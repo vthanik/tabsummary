@@ -1,17 +1,18 @@
 # Time to event
 
-How long until it happened: the death, the relapse, the first adverse event? For some people it
-has not happened when the study ends. You know only that it took longer. A plain mean would
-be wrong, so this kind of data has its own methods.
+Time-to-event data record how long it takes until an event occurs, such as death, relapse or the first
+adverse event. Some subjects have not had the event when the study ends. Their time is censored: the event
+had not occurred when they were last observed. A mean of the observed times would be too short, so these
+data need their own methods.
 
-| Word | What it means |
+| Term | Meaning |
 |---|---|
-| Event | What you wait for, for example death |
-| Censored | It had not happened when the person was last seen |
-| Median survival | The time until half of the people had the event |
-| Hazard ratio | How fast the event comes in one group, divided by the other. Below 1: it comes more slowly |
+| Event | The outcome of interest, for example death |
+| Censored | The event had not occurred when the subject was last observed |
+| Median survival | The time by which half of the subjects have had the event |
+| Hazard ratio | The rate of the event in one group divided by the rate in the other. Below 1, the event occurs at a lower rate |
 
-You need two columns: the time, and whether it happened.
+The data need two columns: the time, and whether the event occurred.
 
 ```python
 import pandas as pd
@@ -30,13 +31,12 @@ table = ts.survival(
 table
 ```
 
-`event={"died": 1}` says which value means "it happened". Every other value means "not yet". In
-trial data it is often the other way round: `event={"CNSR": 0}`.
+`event={"died": 1}` names the value that means "the event occurred". All other values are censored.
+Clinical trial data often use a censoring flag instead: `event={"CNSR": 0}`.
 
-`at=` names the times at which the table shows how many are still without the event. You can
-also write `at="0 to 24 by 6"`.
+`at` sets the times for the event-free percentages. A range also works: `at="0 to 24 by 6"`.
 
-`NE` means "not estimable": the curve never came down that far.
+`NE` means "not estimable": the curve does not reach the level needed for this number.
 
 ## Compare the groups
 
@@ -44,11 +44,10 @@ also write `at="0 to 24 by 6"`.
 table.compare("Men").p_values()
 ```
 
-A hazard ratio of 0.59 means that women died at about 0.59 times the speed of men. The
-p-value is from the log-rank test.
+A hazard ratio of 0.59 means that the rate of death in women was 0.59 times the rate in men. The p-value
+is from the log-rank test.
 
-The groups can differ in something that you want to allow for, such as the stage of the disease.
-Name it in `strata=`:
+To stratify the analysis by a baseline factor, such as disease stage, name it in `strata`:
 
 ```python
 adsl = pd.read_csv("data/cancer_adsl.csv")
@@ -64,22 +63,22 @@ overall = patients.survival(
 overall.compare("Chemotherapy", "hazard ratio (ci)", strata=["STAGE"]).p_values()
 ```
 
-## Pick the rows
+## Choose the statistics
 
 ```python
 overall.stats(["events (%)", "median (ci)", "follow-up"])
 ```
 
-| Word | What it is |
+| Statistic | Meaning |
 |---|---|
-| `events (%)`, `censored (%)` | People with and without the event |
-| `median (ci)`, `q1, q3` | Time until half, a quarter, three quarters had it |
-| `event-free (ci)` | Percent still without it, at each time of `at=` |
-| `at risk` | People still watched, at each time of `at=` |
-| `follow-up` | How long people were watched: the median, with the reversed method |
-| `"mean time to 12 (ci)"` | The mean time without the event, counted up to month 12 |
+| `events (%)`, `censored (%)` | Subjects with the event, and censored subjects |
+| `median (ci)`, `q1, q3` | The median and quartiles of the time to the event |
+| `event-free (ci)` | Percentage without the event at each time in `at` |
+| `at risk` | Subjects still under observation at each time in `at` |
+| `follow-up` | Median follow-up time, by the reverse Kaplan-Meier method |
+| `"mean time to 12 (ci)"` | Restricted mean event-free time up to month 12 |
 
-## Draw the curve
+## Plot the curves
 
 ```python
 overall.compare("Chemotherapy").plot(
@@ -87,24 +86,24 @@ overall.compare("Chemotherapy").plot(
 )
 ```
 
-The curve comes from the same numbers as the table. [More about figures](figures.md).
+The figure uses the same results as the table. [More about figures](figures.md).
 
-## Look at groups of patients
+## Compare within subgroups
 
 ```python
 overall.compare("Chemotherapy", "hazard ratio (ci)").subgroups(["SEX", "STAGE", "ECOG"])
 ```
 
-Each line is a small study of its own, so the intervals are wide. The question to ask is
-whether the effect really differs between the lines: that is the p-value for interaction.
+Each subgroup has fewer patients, so its interval is wider. The p-value for interaction tests whether the
+treatment effect differs between the subgroups. Add it with `interaction=True`.
 
-## The methods
+## Methods
 
-The curve is by Kaplan and Meier, its limits are log-log, and the hazard ratio is from a Cox model
-with the rule of Efron for equal times. The first two are the defaults of SAS. For equal
-times SAS takes the rule of Breslow, so your hazard ratio can differ in the third digit. For the
-other limits write `method="log"` or `method="plain"`.
+The curves are Kaplan-Meier estimates with log-log confidence limits. The hazard ratio is from a Cox model
+with the Efron method for tied event times. The first two are also the defaults of SAS. For ties, SAS uses
+the Breslow method, so the hazard ratio can differ slightly. Other confidence limits are available with
+`method="log"` or `method="plain"`.
 
 ## Parameters
 
-All words are on [the reference page](../reference/survival.md).
+All parameters: [`ts.survival`](../reference/survival.md).

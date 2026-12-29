@@ -144,8 +144,8 @@ def note_least(board: Board, ask: Ask, joined: bool) -> None:
         return
     text, grouped = least_text(least), bool(ask.people.by)
     if (others := others_of(ask)) is None:
-        where = " in one group" if grouped else ""
-        board.note(f"Shown: lines with at least {text}{where}.")
+        where = " in any group" if grouped else ""
+        board.note(f"Rows with at least {text}{where} are shown.")
     elif joined:
         where = " in every group" if grouped else ""
-        board.note(f"{others}: all lines with less than {text}{where}.")
+        board.note(f"{others} includes all rows below {text}{where}.")

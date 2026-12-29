@@ -441,7 +441,7 @@ def test_nobody_has_it() -> None:
     d, design = schools("apiclus1")
     a = sv.survey_proportion([0] * len(d), design, method="logit")
     assert a.estimate == 0 and math.isnan(a.conf_low or 0)
-    assert a.note == "Nobody has it, so there is no interval."
+    assert a.note == "None of the subjects have it, so the interval is not estimable."
 
 
 @pytest.mark.parametrize("make", [pd.Series, pl.Series, list, np.asarray])

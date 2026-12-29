@@ -1,10 +1,10 @@
 """Baseline characteristics
 
-The first table of nearly every article: who the patients are, in two groups. Age is
-even enough for a mean. Weight loss has a long tail, so it gets the median.
+The first table of most articles describes the participants by group. Age is roughly symmetric and is
+summarized by the mean. Weight loss is skewed and is summarized by the median.
 
-The p-value follows the cell: a t test beside the mean, a rank test beside the median, and
-chi-square beside the percent.
+The default test matches the statistic: a t test for the mean, a rank sum test for the median, and a
+chi-square test for the percentages.
 """
 
 import pandas as pd

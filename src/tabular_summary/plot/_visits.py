@@ -72,20 +72,22 @@ class Show:
         middle = self.centre
         if first.endswith(" ci"):
             how = METHODS.get(first, "")
-            return f"Bars: {confidence * 100:.10g}% CI of the {middle}, {how}."
+            return f"Error bars = {confidence * 100:.10g}% CI for the {middle} ({how})."
         if first == "geometric sd":
-            return "Bars: geometric mean divided and multiplied by the geometric SD."
+            return (
+                "Error bars = geometric mean divided and multiplied by the geometric "
+                "SD."
+            )
         if not more:
-            what = {"sd": "SD", "se": "standard error"}[first]
-            return f"Bars: {middle} minus and plus one {what}."
-        rule = "" if first == "min" else ", SAS rule 5"
-        texts = [_NAMES.get(s, f"percentile {s[1:]}") for s in self.spread]
-        return f"Bars: {texts[0]} to {texts[1]}{rule}."
+            what = {"sd": "SD", "se": "SE"}[first]
+            return f"Error bars = {middle} \N{PLUS-MINUS SIGN} {what}."
+        rule = "" if first == "min" else f" ({METHODS['median']})"
+        texts = [_NAMES.get(s, f"P{s[1:]}") for s in self.spread]
+        return f"Error bars = {texts[0]} to {texts[1]}{rule}."
 
 
 _NAMES = {
-    "q1": "first quartile", "q3": "third quartile", "min": "smallest value",
-    "max": "largest value",
+    "q1": "first quartile", "q3": "third quartile", "min": "minimum", "max": "maximum",
 }  # fmt: skip
 CENTRES = ("mean", "median", "geometric mean")
 ALONE = {"mean": ("sd", "se", "mean ci"), "median": ("median ci",),
@@ -230,7 +232,7 @@ def check_logarithms(seen: Visits, show: Show, draft: Draft, drawn: bool) -> Non
             'Write stats="mean (ci)", or choose the rows with where=.'
         )
     if why:
-        draft.note(f"{seen.label}: {why} Where they are, no geometric mean is drawn.")
+        draft.note(f"{seen.label}: {why} No geometric mean is shown there.")
 
 
 def group_name(group: Group) -> str:
@@ -306,7 +308,10 @@ def _gather(
     if empty and time is not None and known.any():
         when = f"{data.label(time)} " if data.is_number(time) else ""
         where_ = ", ".join(empty) if len(empty) < 9 else f"{len(empty)} other times"
-        draft.note(f"No {data.label(value)} at {when * (len(empty) < 9)}{where_}.")
+        draft.note(
+            f"No values of {_read.in_text(data.label(value))} at "
+            f"{when * (len(empty) < 9)}{where_}."
+        )
     names = _apart(apart, [v.label for v in kept])
     kept.sort(key=lambda v: v.label in names)  # these stand at the right
     visits, true_scale, unit = _places_of(asked, time, kept, names, draft)
@@ -352,8 +357,8 @@ def _note_rows(
     has_value = np.zeros(asked.people.count, bool)
     has_value[subject[known]] = True
     reasons = {
-        "without a row in the data": int((in_groups & ~has_row).sum()),
-        "without a value": int((has_row & ~has_value).sum()),
+        "with no row in the data": int((in_groups & ~has_row).sum()),
+        "with no value": int((has_row & ~has_value).sum()),
     }
     draft.note(_read.not_shown(int(in_groups.sum()), reasons))
     if time is None:
@@ -361,10 +366,10 @@ def _note_rows(
     empty = int((known & (data.codes(time)[0] < 0)).sum())
     if empty:
         name = _read.in_text(data.label(time))
-        draft.note(f"Left out: {many(empty, 'value')} without {name}.")
+        draft.note(f"Not shown: {many(empty, 'value')} with missing {name}.")
     other = int((known & in_block & unnamed(data, time, levels)).sum())
     if other:
-        draft.note(f"{many(other, 'value')} at other visits not shown.")
+        draft.note(f"Not shown: {many(other, 'value')} at other visits.")
 
 
 def _one_row_each(
@@ -432,7 +437,7 @@ def _times(
     if found is None:
         return None, ""
     if free := [v.label for v, x in zip(levels, found, strict=True) if x is None]:
-        draft.note(f"No time in the name, so not true to scale: {', '.join(free)}.")
+        draft.note(f"Not drawn to scale (no time in the name): {', '.join(free)}.")
     return _with_ends(found), unit
 
 
@@ -826,7 +831,9 @@ class Below:
             gone = [v.label for i, v in enumerate(seen) if i not in room]
             if gone:
                 what = ", ".join(gone) if len(gone) < 9 else f"{len(gone)} visits"
-                self.draft.note(f"Not printed for lack of room: {head} at {what}.")
+                self.draft.note(
+                    f"Not shown because of limited space: {head} at {what}."
+                )
             for row in rows:
                 row[:] = [t if i in room else "" for i, t in enumerate(row)]
         return out
@@ -870,7 +877,9 @@ class ValueAxis:
             tests = not asked.of_subject(asked.within[0])
             if tests and smallest < 0.5 * (high - low):
                 self.own = True
-                self.draft.note("Each small figure has its own axis for the values.")
+                self.draft.note(
+                    "The scale of the value axis differs between the panels."
+                )
 
     def draw(self, ax: Any, panel: str, label: str) -> None:
         values = (

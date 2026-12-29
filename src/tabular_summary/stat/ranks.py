@@ -249,7 +249,7 @@ def hodges_lehmann(
     if limits and limits[0] < 1:
         limits = None
     if sd > 0 and not limits:
-        note = "There are too few values for an interval of the shift."
+        note = "Too few values for a confidence interval for the shift."
     values = _kth_differences(a, b, [*places, *(limits or ())])
     low_end, high_end = values[2:] if limits else (NAN, NAN)
     return Answer(
@@ -357,7 +357,7 @@ def signed_rank(
     if method == "all the same":
         text = f"Exact {text}"
         p = math.ldexp(1.0, 1 - k)  # only "all up" and "all down" are as extreme
-        note = "All changes are the same, so the p-value is the exact one."
+        note = "All changes are equal, so the exact p-value is given."
     elif method == "exact":
         text = f"Exact {text}"
         p = _exact_signed(ranks, d > 0)
@@ -443,7 +443,7 @@ def _score_test(
     return Answer(
         "location", statistic=chi, df=len(kept) - 1 if len(kept) > 1 else NAN,
         p_value=p, method=method, n=size, more=more,
-        note=f"Left out, because empty: {', '.join(gone)}." if gone else None,
+        note=f"Excluded (no values): {', '.join(gone)}." if gone else None,
     )  # fmt: skip
 
 
@@ -517,7 +517,7 @@ def jonckheere(groups: Groups) -> Answer:
     return Answer(
         "trend", statistic=z, p_value=p, method="Jonckheere-Terpstra test", n=size,
         more=more,
-        note=f"Left out, because empty: {', '.join(gone)}." if gone else None,
+        note=f"Excluded (no values): {', '.join(gone)}." if gone else None,
     )  # fmt: skip
 
 
@@ -576,7 +576,8 @@ def friedman(blocks: ArrayLike) -> Answer:
     return Answer(
         "location", statistic=chi, df=k - 1 if k else NAN, p_value=p, n=b, more=more,
         method="Friedman test",
-        note=f"Subjects left out, because incomplete: {left}." if left else None,
+        note=f"Excluded: {left} subject{'s' * (left != 1)} with incomplete data."
+        if left else None,
     )  # fmt: skip
 
 
@@ -687,44 +688,47 @@ def mood_test(x: ArrayLike, y: ArrayLike) -> Answer:
 # ---- Catalogue --------------------------------------------------------------
 
 CATALOGUE: tuple[Entry, ...] = (
-    Entry("Wilcoxon rank sum test", "Is one group higher than the other?",
+    Entry("Wilcoxon rank sum test",
+          "Are the values in one group higher than in the other?",
           "ts.stat.wilcoxon(high, placebo)", '.p_values("wilcoxon")',
           "PROC NPAR1WAY WILCOXON", "wilcox.test(x, y)",
           ("Mann-Whitney", "U test", "rank sum", "nonparametric", "median")),
-    Entry("Hodges-Lehmann shift", "By how much is one group higher?",
+    Entry("Hodges-Lehmann shift", "How large is the shift between two groups?",
           "ts.stat.hodges_lehmann(high, placebo)",
           '.compare("Placebo", "median difference (ci)")',
           "PROC NPAR1WAY HL", "wilcox.test(x, y, conf.int = TRUE)",
           ("median difference", "Moses", "location shift")),
-    Entry("Wilcoxon signed rank test", "Did the values change in the same subjects?",
+    Entry("Wilcoxon signed rank test",
+          "Did the values change within the same subjects?",
           "ts.stat.signed_rank(after, before)", "", "PROC UNIVARIATE",
           "wilcox.test(x, y, paired = TRUE)", ("paired", "change from baseline")),
-    Entry("Sign test", "Did more subjects go up than down?",
+    Entry("Sign test", "Did more subjects increase than decrease?",
           "ts.stat.sign_test(after, before)", "", "PROC UNIVARIATE", "binom.test",
           ("paired",)),
-    Entry("Kruskal-Wallis test", "Is one of several groups higher?",
+    Entry("Kruskal-Wallis test", "Do the values differ between several groups?",
           "ts.stat.kruskal_wallis(groups)", '.p_values("kruskal-wallis")',
           "PROC NPAR1WAY WILCOXON",
           "kruskal.test", ("rank ANOVA", "nonparametric")),
     Entry("Friedman test", "Do treatments differ within the same subjects?",
           "ts.stat.friedman(rows)", "", "PROC FREQ CMH2 SCORES=RANK",
           "friedman.test", ("repeated measures", "blocks", "crossover")),
-    Entry("Jonckheere-Terpstra test", "Do the values rise with the dose?",
+    Entry("Jonckheere-Terpstra test", "Do the values increase with the dose?",
           "ts.stat.jonckheere([placebo, low, high])", "",
           "PROC FREQ JT", "clinfun::jonckheere.test", ("trend", "ordered", "dose")),
     Entry("Median test", "Do the groups have the same median?",
           "ts.stat.median_test(groups)", "", "PROC NPAR1WAY MEDIAN",
           "coin::median_test", ("Brown-Mood",)),
-    Entry("Van der Waerden test", "Is one group higher, with normal scores?",
+    Entry("Van der Waerden test",
+          "Are the values in one group higher, using normal scores?",
           "ts.stat.van_der_waerden(groups)", "", "PROC NPAR1WAY VW",
           "coin::normal_test", ("normal scores",)),
     Entry("Kolmogorov-Smirnov test", "Do two groups have the same distribution?",
           "ts.stat.ks_test(high, placebo)", "", "PROC NPAR1WAY EDF", "ks.test",
           ("EDF", "cumulative distribution")),
-    Entry("Ansari-Bradley test", "Do two groups spread equally?",
+    Entry("Ansari-Bradley test", "Do two groups have the same variability?",
           "ts.stat.ansari_bradley(high, placebo)", "", "PROC NPAR1WAY AB",
           "ansari.test", ("scale", "dispersion")),
-    Entry("Mood test", "Do two groups spread equally?",
+    Entry("Mood test", "Do two groups have the same variability?",
           "ts.stat.mood_test(high, placebo)", "", "PROC NPAR1WAY MOOD",
           "mood.test", ("scale", "dispersion")),
 )  # fmt: skip

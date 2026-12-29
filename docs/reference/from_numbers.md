@@ -6,7 +6,7 @@
 |---|---|
 | [`combine`](combine.md) | Combine several tables into one |
 | [`stat`](../guide/names.md) | Statistical functions that return numbers |
-| [Finished numbers](../guide/combine.md#use-numbers-that-are-finished) | User guide |
+| [Create a table from existing results](../guide/combine.md#create-a-table-from-existing-results) | User guide |
 
 ## Parameters
 
@@ -20,7 +20,7 @@
 
     - `rows="PARAM"`: one column.
     - `rows=["PARAM", "AVISIT"]`: a list. The second column is nested in the first. If it is empty,
-      the numbers are shown in the row of the first, as in "Stopped" with the reasons below it.
+      the numbers are shown in the row of the first, as in `Discontinued` with the reasons below it.
 
 `columns`
 :   Column with the groups. Each of its values becomes a column of the table.
@@ -104,7 +104,7 @@ layout of a disposition table:
 
 ```python
 left = pd.DataFrame({
-    "status": ["Completed", "Stopped", "Stopped", "Stopped"] * 2,
+    "status": ["Completed", "Discontinued", "Discontinued", "Discontinued"] * 2,
     "reason": ["", "", "Adverse event", "Other"] * 2,
     "arm": ["Placebo"] * 4 + ["High Dose"] * 4,
     "n": [58, 28, 8, 20, 27, 45, 35, 10],
@@ -312,7 +312,7 @@ A column that does not exist:
 table.stats("{means:.1f}")
 ```
 
-Finished numbers cannot be compared, because the data behind them are missing:
+Existing results cannot be compared, because the data behind them are missing:
 
 ```{.python .error}
 table.compare("Placebo")

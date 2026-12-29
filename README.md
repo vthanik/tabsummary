@@ -1,26 +1,25 @@
 # tabular-summary
 
-Give it your data frame and the names of your columns, and it makes the table: who the patients
-are, how many had an adverse event, how long they lived, what explains the result. It calculates as
-SAS does, compares the groups, and writes a note that says how each number was made. It is for
-journal articles and for clinical trials.
+`tabular-summary` creates tables and figures for journal articles and clinical trials from a data frame:
+descriptive statistics, adverse events, survival, group comparisons and regression models. The default
+methods follow SAS, and the footnotes of each table state the methods that were used.
 
-## Install it
+## Installation
 
-The package is a first version, and not on PyPI yet. This line installs it from GitHub, together with
-[`tabular-report`](https://github.com/vthanik/tabular-report), which puts the tables on pages:
+This is a first version and it is not on PyPI yet. Install it from GitHub. The command also installs
+[`tabular-report`](https://github.com/vthanik/tabular-report), which lays out the tables on pages:
 
 ```bash
 pip install git+https://github.com/vthanik/tabular-summary pandas
 ```
 
-You need Python 3.11 or newer. It works with pandas and with Polars. The examples below read small public
-files from this folder, so download it first if you want to run them.
+Python 3.11 or later is required. Both pandas and Polars data frames are supported. The examples below read
+small public files from this repository, so clone it first if you want to run them.
 
 ## A table for an article
 
-Name the columns to describe, and the column with the groups. Then change what you want, one step at
-a time.
+Name the columns to describe and the grouping column. Then set the statistics, the decimal places and the
+tests:
 
 ```python
 import pandas as pd
@@ -52,16 +51,17 @@ Weight loss (pounds), median (Q1, Q3)   8.0 (0.5, 19.0)   4.0 (0.0, 11.0)  0.03
 Weight loss (pounds), missing          10                 4
 ECOG 2 or more, n (%)                  30 (22%)          21 (23%)          0.80
 ───────────────────────────────────────────────────────────────────────────────
-100% is everybody with a value.
+Percentages are based on subjects with a non-missing value.
 p-value: Welch t test for Age (years).
 p-value: Wilcoxon rank sum test for Weight loss (pounds).
-p-value: Chi-square test for ECOG 2 or more.
+p-value: chi-square test for ECOG 2 or more.
 ```
 
-## A table for a trial
+## A table for a clinical trial
 
-Say once who the subjects are. Every table then counts the same people, in the same groups. A patient
-with three headaches counts once, and a patient without any still belongs to the 100%.
+Define the study population once. Every table then uses the same subjects and the same treatment groups. A
+subject with three headaches is counted once, and a subject without an event still counts in the
+denominator.
 
 ```python
 adsl = pd.read_csv("docs/examples/data/adsl.csv")
@@ -70,7 +70,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 
 effects = safety.counts(
     adae,
-    {"AEBODSYS": "Class", "AEDECOD": "Term"},
+    {"AEBODSYS": "System organ class", "AEDECOD": "Preferred term"},
     where={"TRTEMFL": "Y"},
     top_rows={"Any adverse event": "any"},
     at_least="12%",
@@ -80,8 +80,8 @@ print(effects)
 
 ```text
 ─────────────────────────────────────────────────────────────────────────────────────
-Class                                                  Placebo    Low Dose  High Dose
-  Term                                                  N = 86     N = 96     N = 72
+System organ class                                     Placebo    Low Dose  High Dose
+  Preferred term                                        N = 86     N = 96     N = 72
 ─────────────────────────────────────────────────────────────────────────────────────
 Any adverse event                                     65 (75.6)  84 (87.5)  68 (94.4)
 General disorders and administration site conditions  21 (24.4)  51 (53.1)  36 (50.0)
@@ -95,56 +95,56 @@ Skin and subcutaneous tissue disorders                20 (23.3)  39 (40.6)  39 (
 Nervous system disorders                               8 ( 9.3)  22 (22.9)  23 (31.9)
   Dizziness                                            2 ( 2.3)   9 ( 9.4)  10 (13.9)
 ─────────────────────────────────────────────────────────────────────────────────────
-Each subject counts once in a line.
-Shown: lines with at least 12% in one group.
+Each subject is counted once per row.
+Rows with at least 12% in any group are shown.
 ```
 
-## Take it with you
+## Save the results
 
 ```python
 import tabular_report as tr
 
-tr.Report(table).title("Table 1", "Patients at the start").save("table-1.pdf", "table-1.docx")
-effects.numbers  # every number, not rounded
+tr.Report(table).title("Table 1", "Baseline characteristics").save("table-1.pdf", "table-1.docx")
+effects.numbers  # all results, without rounding
 effects.gt()  # a great_tables table
 ```
 
-In Jupyter, Quarto and marimo the table shows itself.
+In Jupyter, Quarto and marimo the table is displayed automatically.
 
-## What it can do
+## Functions
 
-| Question | Call |
+| Purpose | Function |
 |---|---|
-| What is in my data? | `ts.describe()` |
-| How often does each value occur? | `ts.describe(data, "race")` |
-| What do the groups look like? | `ts.summary()` |
-| How many people had it? | `ts.counts()` |
-| How do values change over time? | `ts.over_time()` |
-| How long until it happened? | `ts.survival()` |
-| Who moved from one category to another? | `ts.crosstab()` |
-| What explains the result? | `ts.model()` |
-| I have the numbers already | `ts.from_numbers()` |
-| How does it look as a figure? | `ts.plot`, for example `ts.plot.waterfall()`. See [all figures](https://vthanik.github.io/tabular-summary/guide/figures.html) |
+| Describe a new data set | `ts.describe()` |
+| Count the values of one column | `ts.describe(data, "race")` |
+| Describe and compare groups | `ts.summary()` |
+| Count subjects with adverse events or other events | `ts.counts()` |
+| Summarize values at each visit | `ts.over_time()` |
+| Analyze the time to an event | `ts.survival()` |
+| Create shift tables and cross tables | `ts.crosstab()` |
+| Fit a regression model | `ts.model()` |
+| Create a table from existing results | `ts.from_numbers()` |
+| Draw a figure | `ts.plot`, for example `ts.plot.waterfall()`. See [all figures](https://vthanik.github.io/tabular-summary/guide/figures.html) |
 
-Each one can be followed by `.stats()`, `.precision()`, `.compare()`, `.p_values()`, `.subgroups()`
-and `.plot()`.
+The tables have methods to change and extend them, such as `.stats()`, `.precision()`, `.compare()`,
+`.p_values()`, `.subgroups()` and `.plot()`.
 
-## Read more
+## Documentation
 
-The website shows each table and figure below its code: <https://vthanik.github.io/tabular-summary/>
+The website shows the output of every example: <https://vthanik.github.io/tabular-summary/>
 
 - [Your first table in five minutes](https://vthanik.github.io/tabular-summary/start.html)
-- [How we know the numbers are right](https://vthanik.github.io/tabular-summary/guide/proof.html)
+- [How the numbers are validated](https://vthanik.github.io/tabular-summary/guide/proof.html)
 
-To build the website on your computer, put the folders `tabular-report` and `tabular-summary` beside
-each other. Then type this in `tabular-summary`, and open `site/_site/index.html`:
+To build the website locally, clone `tabular-report` and `tabular-summary` into the same folder. Then run
+these commands in `tabular-summary` and open `site/_site/index.html`:
 
 ```bash
 uv sync --group docs
 uv run python tools/build_site.py
 ```
 
-## Licence
+## License
 
-MIT. The data of the examples have their own licences, see
+MIT. The example data have their own licenses, see
 [SOURCES.txt](docs/examples/data/SOURCES.txt).

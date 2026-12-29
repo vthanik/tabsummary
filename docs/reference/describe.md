@@ -8,7 +8,7 @@
 | [`crosstab`](crosstab.md) | Table of two categories, such as a laboratory shift |
 | [`Result.stats`](stats.md) | Choose the statistics |
 | [`Result.tables`](results.md) | All parts of a table as data frames |
-| [Take a first look at new data](../guide/describe.md#take-a-first-look-at-new-data) | User guide |
+| [Look at new data](../guide/first-look.md) | User guide |
 
 ## Parameters
 
@@ -55,12 +55,12 @@
 :   Adds a row that combines groups: `pool={"Any dose": ["Low Dose", "High Dose"]}`. Requires `by`.
 
 `total`
-:   Adds a row with all subjects below the groups. `True` labels it "Total"; a string is your own
+:   Adds a row with all subjects below the groups. `True` labels it `Total`; a string is your own
     label.
 
 `labels`
 :   Labels for your columns: `labels={"AGE": "Age (years)"}`. Not needed if the data frame has
-    labels already. [Where labels come from](../guide/names.md).
+    labels already. [Use the labels of a SAS file](../guide/subjects.md#use-the-labels-of-a-sas-file).
 
 `confidence`
 :   Confidence level of the intervals, between 0 and 1: `confidence=0.90` gives 90% intervals. It
@@ -76,7 +76,7 @@
 | Distinct | Number of distinct values |
 | Most frequent | The three most frequent values, each with its count |
 
-"all different" means that no value occurs twice, as in a subject ID.
+`all different` means that no value occurs twice, as in a subject ID.
 
 ## Examples
 

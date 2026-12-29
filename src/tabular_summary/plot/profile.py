@@ -126,7 +126,7 @@ def profile(
     ]
     if time.days and any(p.kind in ("amount", "bar") for p in found):
         draft.note(
-            "A bar goes from the start of its first day to the end of its last day."
+            "Bars extend from the start of the first day to the end of the last day."
         )
     look = one.looks([p.section for p in found], words.get("colors"))
     for p in found:
@@ -236,10 +236,8 @@ def _read_points(
         value = table.floats(said["value"], f"{word}: value")
     lost = np.isnan(day) | np.isnan(value)
     if lost.any():
-        what = "a day or a value" if kind == "value" else "a day"
-        draft.note(
-            f"{name}: {many(int(lost.sum()), 'row')} without {what} cannot be drawn."
-        )
+        what = "a missing day or value" if kind == "value" else "a missing day"
+        draft.note(f"{name}: {many(int(lost.sum()), 'row')} with {what} not shown.")
     level: list[str | None] = [None] * table.count
     split = None
     if said.get("color") is not None:
@@ -330,10 +328,7 @@ class _Chart:
         gone = sum(one.gone(s, self.low) for s in panel.section.spans[subject])
         if gone:
             first = one.before(self.low, self.time, self.draft)
-            verb = "is" if gone == 1 else "are"
-            self.draft.note(
-                f"{panel.name}: {gone} ended before {first} and {verb} not shown."
-            )
+            self.draft.note(f"{panel.name}: {gone} ended before {first}, not shown.")
 
     # ---- panels with numbers
 
@@ -398,7 +393,7 @@ class _Chart:
         tests = {p.level for p in points}
         if len(limits) > 1 and len(tests) > 1:
             self.draft.note(
-                f"{panel.name}: the normal ranges are not drawn, because they differ."
+                f"{panel.name}: normal ranges not shown because they differ."
             )
             return
         self.sides.add("range")

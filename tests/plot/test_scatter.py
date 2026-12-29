@@ -42,7 +42,7 @@ def test_points_and_who_is_missing(engine: str) -> None:
         f"{len(people) - len(both)} of {len(people)} subjects are not shown"
     )
     twice = len(both) - len(both.drop_duplicates())
-    assert f"{twice} points lie exactly on another one." in plot.notes
+    assert f"{twice} points coincide with another point." in plot.notes
     check_readable(plot)
 
 
@@ -74,7 +74,8 @@ def test_lines_and_bands_as_r(scale: str) -> None:
         [first["line"], first["low"], first["high"]],
         [want(test, k)[0] for k in ("line", "low", "high")],
     )
-    assert any("Logarithms of x and y" in t for t in plot.notes) == (scale == "log")
+    logs = any("Based on the logarithms of x and y" in t for t in plot.notes)
+    assert logs == (scale == "log")
     check_readable(plot)
 
 
@@ -114,8 +115,8 @@ def test_panels() -> None:
 def test_several_rows_of_a_subject() -> None:
     data = pd.concat([made(20), made(20, seed=2)])
     plot = ts.plot.scatter(data, "x", "y", id="id")
-    assert any("as if they were different subjects" in t for t in plot.notes)
-    assert "2 of 40 rows are not shown: 2 without y." in plot.notes
+    assert any("treat all points as independent" in t for t in plot.notes)
+    assert "2 of 40 rows are not shown: 2 with missing y." in plot.notes
     with pytest.raises(InputError, match="has several points"):
         ts.plot.scatter(data, "x", "y", id="id", marks={"A": {"where": {"id": [1]}}})
 
@@ -139,7 +140,7 @@ def test_odd_numbers_of_subjects(n: int, groups: int, line: str) -> None:
 def test_equal_values_and_long_names() -> None:
     data = made(30).assign(x=5.0)
     plot = ts.plot.scatter(data, "x", "y", by="arm", line=True)
-    assert "No line, too few points: Group 1, Group 2." in plot.notes
+    assert "No line because of too few points: Group 1, Group 2." in plot.notes
     check_readable(plot)
     data = made(30).assign(arm=lambda d: d["arm"] + " " + LONG)
     for more in ({"by": "arm"}, {"panels": "arm"}):

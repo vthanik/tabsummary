@@ -7,7 +7,7 @@
 | [`crosstab`](../crosstab.md) | Table of two categories, such as a laboratory shift |
 | [`plot.bars`](bars.md) | Percent of subjects in each category, as bars |
 | [`plot.flow`](flow.md) | Flow chart of the subjects in a trial |
-| [Flow, sets and gaps](../../guide/figures/flow.md) | User guide |
+| [Patient flow, overlap and missing data](../../guide/figures/flow.md) | User guide |
 
 ## Parameters
 
@@ -18,7 +18,7 @@
 `value`
 :   Category of the subject, which can change between visits. At most 10 categories are possible;
     combine some with `levels` if there are more. A subject without a category is shown as
-    "Missing".
+    `Missing`.
 
     - `value="AVALC"`: one column, if each visit has its own row. Requires `time`.
     - `value=["BNRIND", "ANRIND"]`: a list of 2 to 8 columns, one for each visit, from left to
@@ -48,7 +48,7 @@ adlb = pd.read_csv("data/adlb.csv")
 
 Set the column with the category and the column with the visit. `levels` selects the visits. A
 bar is a category at a visit, and a band the subjects who change from one category to the next.
-Subjects without a scan at a visit are shown as "Missing", so all visits have the same total.
+Subjects without a scan at a visit are shown as `Missing`, so all visits have the same total.
 
 ```python
 visits = {"MONTH": {"Month 2": 2, "Month 6": 6, "Month 12": 12}}
@@ -90,7 +90,7 @@ ts.plot.sankey(
 )
 ```
 
-With `ts.subject_data`, subjects without any scan are included as "Missing":
+With `ts.subject_data`, subjects without any scan are included as `Missing`:
 
 ```python
 patients = ts.subject_data(
@@ -121,7 +121,7 @@ patients.plot.sankey(
 
 ### `colors=`, `legend=`
 
-"Missing" can have a color too:
+`Missing` can have a color too:
 
 ```python
 ts.plot.sankey(

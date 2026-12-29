@@ -8,7 +8,7 @@
 | [`plot.bars`](bars.md) | Percent of subjects in each category, as bars |
 | [`plot.scatter`](scatter.md) | Two numeric columns against each other |
 | [Shared parameters](index.md#shared-parameters) | Colors, axes, legend and size, for all figures |
-| [Counts and shapes](../../guide/figures/counts.md) | User guide |
+| [Counts and distributions](../../guide/figures/counts.md) | User guide |
 
 ## Parameters
 
@@ -25,7 +25,8 @@
 
     - A numeric column, together with `rows`: its mean in each cell.
     - A column without `rows`: the percent of subjects with each of its values.
-    - A list of columns, `["AGE", "WEIGHT", "BMI"]`: their pairwise correlations.
+    - A list of columns, `["AGE", "WEIGHT", "BMI"]`: their pairwise correlations. `.numbers` also
+      contains the p-value and the 95% confidence interval of each correlation.
 
 `rows`
 :   Column that defines the rows of a heat map of means: `rows="PARAM"`. The order comes from the
@@ -90,7 +91,7 @@ safety = ts.subject_data(
     by="TRT01A",
     where={"SAFFL": "Y"},
     levels={"TRT01A": ["Placebo", "Low Dose", "High Dose"]},
-    labels={"AEBODSYS": "Class", "AEDECOD": "Adverse event"},
+    labels={"AEBODSYS": "System organ class", "AEDECOD": "Adverse event"},
 )
 ```
 
@@ -172,6 +173,13 @@ negative one, and 0 no linear relation.
 ```python
 values = ["bilirubin", "albumin", "cholesterol", "copper", "platelets"]
 ts.plot.heatmap(liver, values)
+```
+
+`.numbers` has one row for each pair, including `p_value` and the limits of the 95% confidence interval,
+`conf_low` and `conf_high`, as calculated by `ts.stat.correlation`:
+
+```python
+ts.plot.heatmap(liver, values).numbers.query("row != column")
 ```
 
 ### `method=`: the correlation method

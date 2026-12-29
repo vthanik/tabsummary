@@ -1,8 +1,8 @@
 """Incidence rates of injuries
 
-Handball players train more hours than others, so they have more time to get hurt. A rate allows
-for that: the number of injuries, divided by the hours. Both numbers are functions of `ts.stat`,
-and `ts.from_numbers` makes the table.
+Handball players train for more hours than the others, so they are exposed for longer. The rate accounts
+for this: the number of injuries divided by the hours of exposure. `ts.stat.rate` calculates
+the rate with its confidence interval, and `ts.from_numbers` creates the table.
 """
 
 import pandas as pd
@@ -29,5 +29,5 @@ table = ts.from_numbers(numbers, rows="sport").stats(
     ]
 )
 
-report = tr.Report(table).title("Table 10", "Injuries for 1,000 hours of sport")
+report = tr.Report(table).title("Table 10", "Injuries per 1,000 hours of sport")
 report.save("injury-rates.pdf", "injury-rates.docx", "injury-rates.rtf")

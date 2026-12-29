@@ -1,7 +1,7 @@
 """Figure: Flow of the participants
 
-How many were asked, how many took part, and how many stayed until the end. The counts come from the
-data, and only the first two numbers are written by hand.
+The numbers of participants who were screened, enrolled and followed up. The counts come from the data.
+Only the first two numbers are entered by hand.
 """
 
 import pandas as pd
@@ -18,7 +18,7 @@ figure = ts.plot.flow(
     levels={"treatment": ["Placebo", "Drug"]},
     assessed=424,
     excluded={"Did not take part": 112},
-    stopped={"Got a new liver": {"outcome": "transplant"}},
+    stopped={"Liver transplant": {"outcome": "transplant"}},
 )
 
 report = tr.figure(figure).title("Figure 1", "Participants of the liver trial")

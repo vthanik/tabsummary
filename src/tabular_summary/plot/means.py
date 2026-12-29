@@ -67,7 +67,8 @@ def means(
         time: Column with the planned visit. Do not use the actual day, because each
             point would then be the mean of very few subjects. More than 60 different
             values raise an error.
-            - Names, such as ``"Week 8"``: equally spaced, in the order of ``levels``.
+            - Names with a time, such as ``"Week 8"``: drawn to scale, in the order of
+              ``levels``. Other names: equally spaced.
             - Numbers, such as the week: drawn to scale.
         stats: Estimate and error bar, written as the estimate followed by the bar in
             parentheses. A note names the bar. One of ``"mean (ci)"``, ``"mean (se)"``,
@@ -263,7 +264,7 @@ class _Chart:
                 continue
             x = visit.x + self.offset[g.key]
             if self.draft.y.log and middle <= 0:
-                self.draft.note("A value of 0 or below has no place on a log axis.")
+                self.draft.note("Not shown: values of 0 or below (log axis).")
                 continue
             n = len(self.seen.cell(panel, g, visit).values)
             if low == low:
@@ -321,19 +322,19 @@ class _Chart:
             note(self.show.note(seen.asked.confidence))
         for method in self.methods:
             level = f"{seen.asked.confidence * 100:.10g}% CI"
-            note(f"Bars: {level} of the comparison at each visit, {interval(method)}.")
+            how = interval(method)
+            note(f"Error bars = {level} for the comparison at each visit ({how}).")
         if self.no_bar:
             what = "1 point has" if self.no_bar == 1 else f"{self.no_bar} points have"
-            note(f"{what} no bar, because there are too few different values.")
+            note(f"{what} no error bar because of too few distinct values.")
         if self.no_log:
-            what = "1 bar goes" if self.no_log == 1 else f"{self.no_log} bars go"
-            note(f"{what} down to 0 or below, which a log axis cannot show.")
+            what = "1 error bar" if self.no_log == 1 else f"{self.no_log} error bars"
+            note(f"{what} truncated: lower limit of 0 or below on a log axis.")
         if self.cut:
-            what = "1 bar is" if self.cut == 1 else f"{self.cut} bars are"
-            note(f"{what} longer than the axis.")
+            what = "1 error bar" if self.cut == 1 else f"{self.cut} error bars"
+            note(f"{what} truncated at the end of the axis.")
         if len(self.groups) > 1 and any(self.offset.values()) and self.rows:
-            what = "bars" if self.show.spread or self.ref is not None else "points"
-            note(f"Groups are moved sideways a little, so that all {what} can be seen.")
+            note("Groups are offset horizontally for readability.")
         if len(seen.groups) < 2:
             return
         entries = []

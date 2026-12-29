@@ -47,7 +47,7 @@ def test_the_table_as_it_prints() -> None:
         ["Event-free, % (95% CI)", "", ""],
         ["  At 180 days", "64.9 (56.3, 72.3)", "84.2 (74.8, 90.4)"],
     ]
-    assert table.notes == ("Kaplan-Meier estimates, 95% CI by the log-log method.",)
+    assert table.notes == ("Kaplan-Meier estimates with 95% CI (log-log method).",)
 
 
 def test_the_curve_can_be_drawn_from_the_table() -> None:
@@ -65,7 +65,7 @@ def test_the_curve_can_be_drawn_from_the_table() -> None:
 def test_a_plus_marks_who_is_still_without_the_event() -> None:
     table = lung().stats("range")
     assert table.cell("Range", "Men") == "11, 1022+"
-    assert "+: still without the event at that time." in table.notes
+    assert "+ = censored observation." in table.notes
 
 
 def test_other_units() -> None:
@@ -73,7 +73,7 @@ def test_other_units() -> None:
     labels = [row[0].strip() for row in text(table)]
     assert labels[-2:] == ["At 12 months", "At 24 months"]
     assert table.cell("Median (95% CI)", "Men") == "8.87 (6.97, 10.18)"
-    assert "A month is 30.4375 days." in table.notes
+    assert "1 month = 30.4375 days." in table.notes
 
 
 SMALL = pd.DataFrame(
@@ -86,14 +86,14 @@ def small(data: pd.DataFrame = SMALL, **options: Any) -> ts.Result:
 
 
 def test_nobody_and_everybody_has_the_event() -> None:
-    assert "NE: cannot be estimated." in small().notes
+    assert "NE = not estimable." in small().notes
     table = small(at=[1]).compare("A").p_values()
     assert table.cell("Events, n (%)", "A") == "0"
     assert table.cell("Events, n (%)", "B") == "3 (100)"
     assert table.cell("Median (95% CI)", "A") == "NE"
     assert table.cell("At 1", "A") == "100.0 (NE)"
     assert table.cell("Hazard ratio (95% CI)", "B") == "NE"
-    assert "NE: cannot be estimated." in table.notes
+    assert "NE = not estimable." in table.notes
 
 
 def test_one_subject_and_an_empty_group() -> None:
@@ -108,7 +108,7 @@ def test_rows_without_a_time_are_counted() -> None:
     data = SMALL.assign(t=[1, 2, None, 1, 2, 2])
     table = small(data)
     assert table.cell("Censored, n (%)", "A") == "2 (100)"
-    assert "1 row without a time or an event status is left out." in table.notes
+    assert "Excluded: 1 row with missing time or event status." in table.notes
 
 
 @pytest.mark.parametrize(
@@ -219,7 +219,7 @@ def test_rows_without_a_stratum_are_told(steps: str) -> None:
     if steps == "subgroups":
         table = table.subgroups(["old"])
     told = [n for n in table._board.notes if "stratum" in n]
-    assert told == ["Not in the comparison: 3 rows without a stratum."]
+    assert told == ["Excluded from the comparison: 3 rows with a missing stratum."]
 
 
 def test_follow_up_is_the_reverse_curve_of_r() -> None:
@@ -242,7 +242,7 @@ def test_follow_up_is_the_reverse_curve_of_r() -> None:
     assert table.cell("Median follow-up (95% CI)", "Women") == "529 (376, 740)"
     assert table.cell("Seen for", "Women") == "529"
     assert table.notes[-1] == (
-        "Follow-up: Kaplan-Meier with events and censoring exchanged (reverse)."
+        "Follow-up: reverse Kaplan-Meier method (events and censoring exchanged)."
     )
 
 
@@ -277,7 +277,10 @@ def test_rows_that_repeat_the_subjects_are_told() -> None:
     twice = pd.concat(
         [LUNG.assign(who=who, what="death"), LUNG.assign(who=who, what="relapse")]
     )
-    said = "Each row counts as one subject, but who repeats, once for each what. "
+    said = (
+        "Each row of the data is counted as one subject, but who repeats for each "
+        "what. "
+    )
     said += "Write id='who', or choose one with where={'what': 'relapse'}."
     assert said in lung(twice).notes
     assert said in lung(twice, within="part").notes
@@ -299,8 +302,8 @@ def test_subjects_without_a_time_are_not_in_100_percent() -> None:
     table = people.survival(data, time="time", event={"event": 1})
     assert table.cell("Events, n (%)", "Men") == "109 (80.7)"  # of 135, not of 137
     assert table.notes[1:] == (
-        "3 rows without a time or an event status are left out.",
-        "100% is everybody with a time. Without one: 2 in Men, 1 in Women.",
+        "Excluded: 3 rows with missing time or event status.",
+        "Percentages are based on subjects with a time. No time: 2 in Men, 1 in Women.",
     )
 
 

@@ -1,7 +1,7 @@
-"""Your own notes, marks and symbols
+"""Footnotes, marks and symbols
 
-A note with a place gets a mark, and the mark is printed there too. `tr.markdown` raises the 2 of
-kg/m². Other symbols, such as ≥, are typed as they are.
+A footnote attached to a cell or heading gets a mark, which is also printed there. `tr.markdown` sets the 2
+of kg/m² as a superscript. Other symbols, such as ≥, are typed directly.
 """
 
 import pandas as pd
@@ -21,12 +21,16 @@ table = safety.summary(
 
 report = (
     tr.Report(table)
-    .title("Table 14.1.10", "Patients and treatment", "Safety population")
-    .footnote("SD, standard deviation.")
+    .title(
+        "Table 14.1.10", "Baseline characteristics and exposure", "Safety population"
+    )
+    .footnote("SD = standard deviation.")
     .footnote(
         tr.markdown("Weight divided by the square of the height, in kg/m^2^."),
         rows={"label": "Body mass index"},
     )
-    .footnote("Twelve of them were planned for the high dose.", columns="Low Dose")
+    .footnote(
+        "Includes 12 patients who were randomized to the high dose.", columns="Low Dose"
+    )
 )
 report.save("footnotes.pdf", "footnotes.docx", "footnotes.rtf")

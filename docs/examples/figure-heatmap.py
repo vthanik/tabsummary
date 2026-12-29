@@ -1,6 +1,6 @@
 """Figure: Adverse events as a heat map
 
-A stronger color means a larger percent of the group. The numbers stand in the cells.
+A stronger color means a higher percentage of the group. The cells show the percentages.
 """
 
 import pandas as pd
@@ -17,12 +17,12 @@ figure = safety.plot.heatmap(
     "AEBODSYS",
     where={"TRTEMFL": "Y"},
     at_least="10%",
-    labels={"AEBODSYS": "Class"},
+    labels={"AEBODSYS": "System organ class"},
 )
 
 report = tr.figure(figure).title(
     "Figure 14.3.1.3",
-    "Adverse events by system organ class, percent of patients",
+    "Adverse events by system organ class, percentage of patients",
     "Safety population",
 )
 report.save("figure-heatmap.pdf", "figure-heatmap.docx", "figure-heatmap.rtf")

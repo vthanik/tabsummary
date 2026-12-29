@@ -10,6 +10,7 @@ from matplotlib.colors import to_rgb
 from matplotlib.patches import Rectangle
 from odd import LONG, made, read
 from reading import check_readable
+from reference import HOME, expected, same
 
 import tabular_summary as ts
 from tabular_summary import InputError, SummaryWarning
@@ -115,8 +116,44 @@ def test_correlations(method: str) -> None:
     assert set(seen) == {(i, j) for i in range(4) for j in range(i + 1)}
     for (i, j), (text, _) in seen.items():
         assert text == f"{want[i, j]:.2f}"
-    assert "39 to 40 pairs of values in each cell" in plot.notes[0]
+    assert "39 to 40 pairs of values per cell" in plot.notes[0]
     check_contrast(plot.axes)
+
+
+MEN = pd.read_csv(HOME / "sas/examples/corr_fitness/data.csv")
+P = ["p_value", "conf_low", "conf_high"]
+
+
+def test_correlations_have_a_p_value_and_an_interval_as_in_r() -> None:
+    names = [*MEN.columns]
+    drawn = ts.plot.heatmap(MEN, names).numbers.set_index(["column", "row"])
+    assert [*drawn.columns] == ["panel", "value", "n", *P]
+    for i, one in enumerate(names):
+        assert drawn.loc[(one, one), P].isna().all()
+        for two in names[i + 1 :]:
+            want = expected("fuller", f"correlation {one} {two}")
+            for name, number in want.items():
+                same(drawn.loc[(one, two), name], number, f"{one} {two} {name}")
+
+
+@pytest.mark.parametrize("method", ["pearson", "spearman", "kendall"])
+def test_correlations_have_the_p_value_that_sas_printed(method: str) -> None:
+    printed = pd.read_csv(HOME / "sas/examples/corr_fitness/expected.csv")
+    printed = printed.set_index("element")["value"]
+    drawn = ts.plot.heatmap(MEN, ["weight", "oxygen", "runtime"], method=method)
+    drawn = drawn.numbers.set_index(["column", "row"])
+    pairs = [("weight", "oxygen"), ("weight", "runtime"), ("oxygen", "runtime")]
+    for one, two in pairs:
+        want, p = printed[f"{method} {one} {two} p"], drawn.loc[(one, two), "p_value"]
+        assert p < 0.0001 if want == "<.0001" else f"{p:.4f}" == want
+        found = ts.stat.correlation(MEN[one], MEN[two], method)
+        for name in ("conf_low", "conf_high"):
+            assert drawn.loc[(one, two), name] == pytest.approx(getattr(found, name))
+
+
+def test_only_correlations_have_a_p_value() -> None:
+    drawn = ts.plot.heatmap(LABS, "change", rows="week", columns="test").numbers
+    assert [*drawn.columns] == ["panel", "row", "column", "value", "n"]
 
 
 def test_colors_follow_the_numbers() -> None:
@@ -143,10 +180,10 @@ def test_empty_cells_and_notes() -> None:
         "",
     ]
     assert plot.notes == (
-        "Mean of v.",
-        "1 row without v not counted.",
-        "Some subjects have several values in one cell. All of them count.",
-        "Empty cell: no value.",
+        "Cells = mean of v.",
+        "Excluded: 1 row with missing v.",
+        "Some subjects have more than one value in a cell. All values are included.",
+        "Empty cell = no value.",
     )
 
 
@@ -213,10 +250,10 @@ def test_a_word_of_another_kind_is_an_error(value, more: dict, say: str) -> None
 def test_notes_have_the_words_of_the_figure() -> None:
     labels = {"y": "Change from Start"}
     plot = ts.plot.heatmap(made(30), "y", rows="arm", id="id", labels=labels)
-    assert "Mean of change from start." in plot.notes
+    assert "Cells = mean of change from start." in plot.notes
     events = pd.DataFrame({"id": [1, 1, 2], "term": ["Cough", "Cough", "Rash"]})
     plot = ts.plot.heatmap(events, "term", id="id", out_of=pd.DataFrame({"id": [1, 2]}))
-    assert "Each subject counts once in a row." in plot.notes
+    assert "Each subject is counted once per row." in plot.notes
 
 
 def test_numbers_on_dark_cells_are_white() -> None:

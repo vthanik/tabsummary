@@ -1,6 +1,6 @@
 """Figure: Forest plot of a review
 
-One square for each study, larger for a larger study. The numbers are those of the table of studies.
+One square per study, larger for larger studies. The results are those of the table of studies.
 """
 
 import pandas as pd
@@ -35,6 +35,6 @@ figure = ts.plot.forest(
 )
 
 report = tr.figure(figure).title(
-    "Figure 7", "Tuberculosis with and without the vaccine"
+    "Figure 7", "Risk of tuberculosis with and without the vaccine"
 )
 report.save("figure-review.pdf", "figure-review.docx", "figure-review.rtf")

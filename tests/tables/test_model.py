@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import re
 import warnings
+from importlib import import_module
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -96,7 +99,10 @@ def test_missing_predictor() -> None:
     data.loc[data.index[::10], "age"] = np.nan
     table = birth(data)
     assert compare(table, "odds ratios", "birth missing") == 4
-    assert "170 of 189 rows used. Without a value: age (19)." in table._board.notes
+    assert (
+        "170 of 189 rows are included in the model. Missing "
+        "values: age (19)." in table._board.notes
+    )
 
 
 def test_cox() -> None:
@@ -225,13 +231,17 @@ def test_the_list_of_tables() -> None:
     said = [" ".join(x.split()) for x in repr(table.tables).splitlines()]
     names = [
         "numbers", "estimates", "odds ratios", "tests", "overall test", "fit",
-        "outcome", "levels", "alone", "fitted", "adjusted means", "differences",
+        "goodness of fit", "goodness of fit groups", "outcome", "levels", "alone",
+        "fitted", "adjusted means", "differences",
     ]  # fmt: skip
-    assert len(said) == 1 + len(names)
-    for row, name in zip(said[1:], names, strict=True):
+    assert said[0] == "Name What it is Rows"
+    assert said[-2:] == ["", 'Take one with .tables["estimates"].']
+    for row, name in zip(said[1:-2], names, strict=True):
         assert row.startswith(name)
-    assert "Odds ratios with 95% CI 4 OddsRatios" in said[3]
-    assert "not made: add fitted=True OUTPUT statement augment()" in said[10]
+    assert said[3] == "odds ratios Odds ratios with 95% CI 4"
+    assert said[12] == "fitted not made: add fitted=True -"
+    # Names of other programs find a table, but they do not stand in the list
+    assert "OddsRatios" not in repr(table.tables)
     with pytest.raises(KeyError, match="Here 'OddsRatios' is called 'odds ratios'"):
         table.tables["OddsRatios"]
     with pytest.raises(KeyError, match="is called 'tests'"):
@@ -246,7 +256,7 @@ def test_the_list_of_tables() -> None:
 def test_models_have_the_same_columns(engine: str) -> None:
     logistic = stopped(engine, fitted=True)
     linear = stopped(engine, kind="linear", event=None, empty=None, value="HEIGHTBL")
-    for name in ("estimates", "tests", "fit", "alone"):
+    for name in ("estimates", "tests", "overall test", "fit", "alone"):
         ours, other = logistic.tables[name], linear.tables[name]
         assert [*ours.columns] == [*other.columns]
     row = linear.tables["fit"]["events"]
@@ -422,7 +432,7 @@ def test_a_number_that_may_be_a_category() -> None:
 
 def test_one_level() -> None:
     table = birth(BIRTH.assign(one="A"), predictors=["one", "age"], reference=None)
-    assert any("There is nothing to compare" in n for n in table._board.notes)
+    assert any("No comparison is possible" in n for n in table._board.notes)
 
 
 def test_a_group_called_n() -> None:
@@ -567,8 +577,8 @@ def test_rows_with_another_value_are_left_out_and_told() -> None:
     own = birth(BIRTH[BIRTH["race"] != "other"])
     ours, theirs = ({r[0]: r[1:] for r in printed(t)} for t in (table, own))
     assert ours == theirs
-    assert "Left out: 67 rows with another race." in table.notes
-    assert "122 of 189 rows used." in table.notes
+    assert "Excluded: 67 rows with another value of race." in table.notes
+    assert "122 of 189 rows are included in the model." in table.notes
 
 
 def test_the_reference_by_the_value_in_the_data() -> None:
@@ -750,15 +760,15 @@ def test_an_outcome_that_levels_does_not_name_is_told() -> None:
         BIRTH, kind="ordinal", value="race", predictors=["age"],
         levels={"race": ["white", "black"]},
     )  # fmt: skip
-    assert "Left out: 67 rows with another race." in table.notes
-    assert "122 of 189 rows used." in table.notes
+    assert "Excluded: 67 rows with another value of race." in table.notes
+    assert "122 of 189 rows are included in the model." in table.notes
 
 
 def test_a_reference_without_an_event_is_named() -> None:
     data = BIRTH.assign(low=BIRTH["low"].where(BIRTH["race"] != "white", 0))
     note = (
-        "race 'white': nobody had the event. It is the reference, so nothing in race "
-        "can be compared with it."
+        "race 'white': none of the subjects had the event. It is the reference, so no "
+        "effect of race is estimable."
     )
     with pytest.warns(UserWarning) as said:
         table = birth(data)
@@ -769,7 +779,8 @@ def test_a_reference_without_an_event_is_named() -> None:
             data, kind="poisson", value="low", predictors=["race"],
             reference={"race": "white"},
         )  # fmt: skip
-        note = note.replace("'white': nobody had the event", "'white' has no event")
+        own = "'white': none of the subjects had the event"
+        note = note.replace(own, "'white' has no events")
         assert note in table.notes
     with pytest.warns(UserWarning) as said:
         table = ts.model(
@@ -793,9 +804,9 @@ def test_names_have_a_capital_and_words_have_none() -> None:
     for text, words in zip(
         last,
         [
-            "Logistic regression, profile likelihood limits",
-            "Cox model, exact ties, profile likelihood limits",
-            "Cox model, Breslow ties, Wald limits",
+            "Logistic regression, profile likelihood confidence limits",
+            "Cox model, exact method for ties, profile likelihood confidence limits",
+            "Cox model, Breslow method for ties, Wald confidence limits",
             "scaled by the Pearson statistic",
             "heterogeneous Toeplitz covariance",
             "AR(1) covariance",
@@ -818,3 +829,263 @@ def test_a_difference_of_slopes_has_the_decimals_that_it_needs() -> None:
         shown = table.cell(name, "Difference").split(" (")[0]
         assert float(shown) == pytest.approx(line(found, **where)["estimate"], rel=0.05)
         assert len(shown.partition(".")[2]) >= 2
+
+
+# ---- sums of squares, variance inflation, ROC area, Hosmer and Lemeshow ----
+
+FITNESS = pd.read_csv(HOME / "data/models_fitness.csv")
+REMISSION = pd.read_csv(HOME / "data/models_remission.csv")
+TWO_WAY = pd.read_csv(HOME / "data/models_two_way.csv")
+SUMS = {"df": "df", "sum_of_squares": "ss", "mean_square": "ms", "statistic": "f"}
+
+
+def two_way(**more: Any) -> ts.Result:
+    levels = {"drug": [1, 2, 3, 4], "disease": [1, 2, 3]}
+    said: dict[str, Any] = {"predictors": ["drug*disease"], "levels": levels}
+    return ts.model(TWO_WAY, kind="linear", value="y", **said | more)
+
+
+def fitness() -> ts.Result:
+    names = ["runtime", "age", "weight", "runpulse", "maxpulse", "restpulse"]
+    return ts.model(FITNESS, kind="linear", value="oxygen", predictors=names)
+
+
+def check_overall(table: ts.Result, test: str) -> None:
+    """The three rows of the analysis of variance that SAS printed."""
+    want = expected("fuller", test)
+    rows = table.tables["overall test"]
+    assert rows["column"].tolist() == ["all predictors", "residual", "total"]
+    for name, short in (
+        ("all predictors", "model"), ("residual", "residual"), ("total", "total"),
+    ):  # fmt: skip
+        row = line(rows, column=name)
+        for column, word in SUMS.items():
+            if f"{short} {word}" in want:
+                same(row[column], want[f"{short} {word}"], f"{name} {column}")
+            else:
+                assert pd.isna(row[column]), f"{name} {column}"
+
+
+def test_sums_of_squares_of_an_analysis_of_variance() -> None:
+    table, want = two_way(), expected("fuller", "two way")
+    check_overall(table, "two way")
+    tests = table.tables["tests"]
+    assert len(tests) == 3
+    for name, term in (
+        ("drug", "drug"), ("disease", "disease"), ("drug*disease", "drug:disease"),
+    ):  # fmt: skip
+        row = line(tests, column=name)
+        same(row["sum_of_squares"], want[f"{term} ss"], name)
+        same(row["mean_square"], want[f"{term} ms"], name)
+    fit = line(table.tables["fit"])
+    for name in ("r_squared", "residual_sd"):
+        same(fit[name], want[name], name)
+
+
+def test_a_regression_has_the_numbers_that_proc_reg_prints() -> None:
+    table = fitness()
+    check_overall(table, "fitness")
+    names = ("residual_sd", "r_squared", "adjusted_r_squared")
+    check(line(table.tables["fit"]), "fuller", "fitness", *names)
+    rows = table.tables["estimates"]
+    want = expected("fuller", "fitness vif")
+    for name, number in want.items():
+        same(line(rows, column=name)["vif"], number, name)
+    assert pd.isna(line(rows, column="intercept")["vif"])
+    # One column at a time, the type 3 test is the t test of its coefficient
+    tests = table.tables["tests"].set_index("column")
+    slopes = rows.set_index("column")
+    ms = line(table.tables["overall test"], column="residual")["mean_square"]
+    for name in want:
+        t = slopes.loc[name, "statistic"]
+        assert tests.loc[name, "sum_of_squares"] == pytest.approx(t * t * ms)
+
+
+def test_all_levels_of_a_category_share_one_variance_inflation() -> None:
+    said: dict[str, Any] = {
+        "kind": "linear", "event": None, "value": "bwt", "per": {"age": 5},
+    }  # fmt: skip
+    table = birth(**said)
+    rows, want = table.tables["estimates"], expected("fuller", "birth vif")
+    found = rows[rows["column"] == "race"]["vif"].tolist()
+    assert len(found) == 2 and found[0] == found[1]
+    same(found[0], want["race"], "race")
+    for name in ("age", "smoke"):
+        same(line(rows, column=name)["vif"], want[name], name)
+    names = ("r_squared", "adjusted_r_squared", "residual_sd")
+    check(line(table.tables["fit"]), "fuller", "birth fit", *names)
+    for row in table.tables["tests"].to_dict("records"):
+        want_ss = expected("fuller", "birth fit")[f"{row['column']} ss"]
+        same(row["sum_of_squares"], want_ss, row["column"])
+    apart = two_way(predictors=["drug", "disease"]).tables["estimates"]
+    for name, number in expected("fuller", "two way vif").items():
+        same(apart[apart["column"] == name]["vif"].iloc[0], number, name)
+
+
+def test_a_predictor_that_says_the_same_as_another_has_no_inflation() -> None:
+    data = FITNESS.assign(twice=FITNESS["age"] * 2)
+    names = ["age", "twice", "weight"]
+    with pytest.warns(UserWarning, match="linear combinations of the others"):
+        table = ts.model(data, kind="linear", value="oxygen", predictors=names)
+        rows = table.tables["estimates"].set_index("column")
+    assert rows.loc[["age", "twice"], "estimate"].isna().all()
+    assert rows.loc[["age", "twice"], "vif"].isna().all()
+    # Without the copy it is the squared correlation of the two that are left
+    r = FITNESS["age"].corr(FITNESS["weight"])
+    assert rows.loc["weight", "vif"] == pytest.approx(1 / (1 - r * r))
+
+
+def test_a_model_that_leaves_no_error() -> None:
+    data = pd.DataFrame({"x": [1.0, 2, 3, 4], "y": [2.0, 4, 6, 8]})
+    table = ts.model(data, kind="linear", value="y", predictors=["x"])
+    rows = table.tables["overall test"].set_index("column")
+    assert rows.loc["residual", "sum_of_squares"] == 0
+    assert rows.loc["total", "sum_of_squares"] == pytest.approx(20)
+    row = line(table.tables["tests"])
+    assert (row["df"], row["sum_of_squares"]) == (1, pytest.approx(20))
+    full = ts.model(data[:2], kind="linear", value="y", predictors=["x"])
+    row = line(full.tables["fit"])
+    assert pd.isna(row["adjusted_r_squared"]) and pd.isna(row["residual_sd"])
+    assert pd.isna(full.tables["overall test"]["mean_square"][1])
+
+
+def check_hosmer(table: ts.Result, test: str) -> None:
+    check(line(table.tables["fit"]), "fuller", test, "roc_area", "r_squared")
+    row = line(table.tables["goodness of fit"])
+    check(row, "fuller", test, "statistic", "df", "p_value")
+    check_groups(table, test)
+
+
+def check_groups(table: ts.Result, test: str) -> None:
+    groups = table.tables["goodness of fit groups"]
+    want = expected("fuller", f"{test} groups")
+    assert groups["group"].tolist() == [*range(1, len(groups) + 1)]
+    kinds = {name.rpartition(" ")[0] for name in want}
+    assert len(want) == len(kinds) * len(groups)
+    for name, number in want.items():
+        column, _, group = name.rpartition(" ")
+        same(groups[column][int(group) - 1], number, name)
+    for n, yes, no in (
+        ("rows", "events", "no_events"),
+        ("rows", "expected_events", "expected_no_events"),
+    ):
+        assert (groups[yes] + groups[no]).tolist() == pytest.approx(groups[n].tolist())
+
+
+def remission() -> ts.Result:
+    said: dict[str, Any] = {"kind": "logistic", "event": {"remiss": 1}}
+    return ts.model(REMISSION, **said, predictors=["cell", "li", "temp"])
+
+
+def test_hosmer_and_lemeshow_as_sas_printed_it() -> None:
+    table = remission()
+    row = line(table.tables["goodness of fit"])
+    check(row, "fuller", "remission", "statistic", "df", "p_value")
+    check(line(table.tables["fit"]), "fuller", "remission", "roc_area")
+    check_groups(table, "remission")
+
+
+def test_hosmer_and_lemeshow_with_many_equal_probabilities() -> None:
+    check_hosmer(remission(), "remission R")
+    check_hosmer(birth(), "birth logistic")
+    check_hosmer(birth(predictors=["race", "smoke"]), "birth ties")
+    people = pd.read_csv(HOME / "data/models_disease.csv")
+    said: dict[str, Any] = {"kind": "logistic", "event": {"sick": 1}}
+    table = ts.model(people, **said, predictors=["age"])
+    check_hosmer(table, "disease R")
+    check(line(table.tables["fit"]), "fuller", "disease", "r_squared")
+    # The order of the rows says nothing, although equal probabilities stand there
+    mixed = birth(BIRTH.sample(frac=1, random_state=1), predictors=["race", "smoke"])
+    check_hosmer(mixed, "birth ties")
+
+
+def test_a_small_last_group_joins_the_one_before() -> None:
+    """SAS/STAT 15.1, LOGISTIC: "If the final group has frequency < F / (2G)"."""
+    many = [4, 4, 4, 4, 4, 5, 5, 5, 4, 1]  # 40 rows: 4 for each group, at least 2
+    x = np.repeat(np.arange(10), many)
+    sick = (np.arange(40) % 3 < 1 + x // 4).astype(int)
+    said: dict[str, Any] = {"kind": "logistic", "event": {"sick": 1}}
+    table = ts.model(pd.DataFrame({"x": x, "sick": sick}), **said, predictors=["x"])
+    groups = table.tables["goodness of fit groups"]
+    assert groups["rows"].tolist() == [4, 4, 4, 4, 4, 5, 5, 5, 5]
+    assert line(table.tables["goodness of fit"])["df"] == 7
+
+
+def test_two_groups_are_too_few_for_hosmer_and_lemeshow() -> None:
+    table = birth(predictors=["smoke"], reference=None)
+    row = line(table.tables["goodness of fit"])
+    assert pd.isna(row["statistic"]) and pd.isna(row["p_value"])
+    assert len(table.tables["goodness of fit groups"]) == 2
+
+
+def test_goodness_of_fit_where_a_level_tells_the_event() -> None:
+    """The rows without a finite coefficient count with their own outcome."""
+    data = BIRTH.assign(low=np.where(BIRTH["race"] == "black", 0, BIRTH["low"]))
+    with pytest.warns(UserWarning, match="Not estimable: race 'black'"):
+        table = birth(data)
+        groups = table.tables["goodness of fit groups"]
+    assert groups["rows"].sum() == 189
+    assert groups["expected_events"].sum() == pytest.approx(data["low"].sum())
+    fit = line(table.tables["fit"])
+    assert 0.5 < fit["roc_area"] < 1 and 0 < fit["r_squared"] < 1
+
+
+def test_the_fit_has_one_set_of_columns_for_all_kinds() -> None:
+    cox = ts.model(
+        LUNG, kind="cox", time="time", event={"event": 1}, predictors=["age"]
+    )
+    new = ["r_squared", "adjusted_r_squared", "residual_sd", "roc_area"]
+    for table, full in (
+        (cox, []), (fitness(), new[:3]), (birth(), ["r_squared", "roc_area"]),
+    ):  # fmt: skip
+        row = line(table.tables["fit"])
+        assert [*row][-4:] == new
+        assert [name for name in new if not pd.isna(row[name])] == full
+    for name in ("estimates", "tests", "overall test"):
+        assert [*cox.tables[name]] == [*fitness().tables[name]]
+    assert "goodness of fit" not in cox.tables
+
+
+def test_tables_that_cost_time_wait_until_somebody_asks(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    asked = []
+    for home, name in (("logistic", "hosmer_lemeshow"), ("linear", "inflation")):
+        module = import_module(f"tabular_summary.stat.{home}")
+        own = getattr(module, name)
+
+        def counted(*args: Any, own: Any = own, name: str = name) -> Any:
+            asked.append(name)
+            return own(*args)
+
+        monkeypatch.setattr(module, name, counted)
+    table, other = birth(), fitness()
+    str(table), str(other)
+    assert asked == []
+    for _ in range(2):
+        table.tables["goodness of fit"], other.tables["estimates"]
+    assert asked == ["hosmer_lemeshow", "inflation"]
+
+
+def test_the_page_of_names_knows_every_table() -> None:
+    """The names of SAS and R stand in the documentation, and not in the list."""
+    page = Path(__file__).parents[2] / "docs" / "guide" / "names.md"
+    if not page.exists():
+        pytest.skip("the documentation is not here")
+    text = page.read_text()
+    data = pd.DataFrame(
+        {"g": [*"aabb"] * 5, "x": range(20), "t": range(1, 21), "e": [1, 0] * 10}
+    )
+    results = [
+        ts.survival(data, time="t", event={"e": 1}, by="g").compare("a").p_values(),
+        ts.model(data, kind="cox", time="t", event={"e": 1}, predictors=["x"]),
+        ts.model(data, kind="linear", value="x", predictors=["g"], means="g"),
+        ts.model(data, kind="logistic", event={"e": 1}, predictors=["x"]),
+        ts.crosstab(data, "g", "e"),
+        ts.describe(data),
+    ]
+    for result in results:
+        for name, one in result._board.tables.items():
+            for sas in re.findall(r"[A-Z]\w+", one.get("sas") or ""):
+                if sas != "SAS":
+                    assert re.search(rf"`{name}` \|.*`{sas}`", text), (name, sas)

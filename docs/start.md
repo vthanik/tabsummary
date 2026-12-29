@@ -1,30 +1,30 @@
 # Your first table in five minutes
 
-A summary table says, for each group in your data, how many people there are, what their
-average is, and how many are in each category. You have the data in a data frame. This page
-makes the table.
+A summary table describes the groups in a study: how many participants there are, the average of each
+measurement, and the number in each category. This page builds one from a data frame, step by step.
 
-## The words on this page
+## Terms on this page
 
-| Word | What it means |
+| Term | Meaning |
 |---|---|
 | Data frame | A table in Python, from pandas or Polars |
-| Group | People who belong together, for example everybody who got the same treatment |
-| Mean (SD) | The average, and how far the values spread around it |
-| Median | The value in the middle: half of the people are below it |
-| p-value | How often chance alone would give a difference at least this large |
+| Group | Participants who are analyzed together, for example all who received the same treatment |
+| Mean (SD) | The average and the standard deviation, which measures the spread around it |
+| Median | The middle value: half of the values lie below it |
+| p-value | The probability of a difference at least this large if the groups did not really differ |
 
 ## 1. Install the package
 
-It is not on PyPI yet, so you install it from GitHub. You need Python 3.11 or newer. Type:
+The package is not on PyPI yet, so install it from GitHub. Python 3.11 or later is required. Type
+this in a terminal:
 
 ```bash
 pip install git+https://github.com/vthanik/tabular-summary pandas
 ```
 
-## 2. Have one row for each person
+## 2. Prepare data with one row per person
 
-Copy this into a file or a notebook cell. It types in twelve people, so you need no file.
+Copy this block into a script or a notebook cell. It creates a small data set with twelve people:
 
 ```python
 import pandas as pd
@@ -39,22 +39,23 @@ people = pd.DataFrame({
 people.head(3)
 ```
 
-One weight is missing. That is on purpose.
+One weight is missing on purpose.
 
-## 3. Ask for the table
+## 3. Create the table
 
-Name the columns to describe. `by=` names the column with the groups.
+List the columns to describe. `by` names the column that defines the groups:
 
 ```python
 ts.summary(people, ["age", "weight", "smokes"], by="group")
 ```
 
-You wrote no statistics, so the package chose them. A column of numbers gets four rows. A
-column of words gets a count and a percent. `n` is 5 for one weight: nobody hid the missing one.
+You did not choose any statistics, so the table shows the defaults. A numeric column gets four rows,
+and a text column gets a count and a percentage for each category. For weight, `n` is 5 in one group
+because of the missing value.
 
-## 4. Write your own names
+## 4. Add labels
 
-Use a dictionary: first the column, then the text for the reader.
+Use a dictionary: the column name, then the label to print.
 
 ```python
 ts.summary(
@@ -64,9 +65,9 @@ ts.summary(
 )
 ```
 
-## 5. Say what stands in a cell
+## 5. Choose the statistics
 
-Write the cell as you want to see it. One text makes one row.
+Write the cell as it should appear. Each string makes one row:
 
 ```python
 table = ts.summary(
@@ -77,17 +78,17 @@ table = ts.summary(
 table
 ```
 
-You can also write `"median (q1, q3)"`, `"n/N (%)"` and [much more](guide/stats.md).
+Other examples are `"median (q1, q3)"` and `"n/N (%)"`. [See all statistics](guide/stats.md).
 
-## 6. Say how exact the numbers are
+## 6. Set the decimal places
 
 ```python
 table = table.precision(sd="data+1", percent=".0%")
 table
 ```
 
-`"data+1"` means one decimal more than your data have. `".0%"` means no decimals, with the
-percent sign.
+`"data+1"` is one decimal place more than the data have. `".0%"` is no decimal places and a percent
+sign.
 
 ## 7. Compare the groups
 
@@ -95,12 +96,12 @@ percent sign.
 table.p_values()
 ```
 
-Read the notes below the table. They name the test. With twelve people these p-values say
-little; they only show how the step works.
+The footnotes name the test for each row. With only twelve people these p-values have little
+meaning. They only show how the step works.
 
-## 8. Save it
+## 8. Save the table
 
-`tabular-report` was installed with the package. It writes the files.
+The package `tabular-report` was installed together with this one. It writes the files:
 
 ```{.python .skip}
 import tabular_report as tr
@@ -109,9 +110,9 @@ report = tr.Report(table.p_values()).title("Table 1", "People at the start")
 report.save("table-1.docx", "table-1.pdf")
 ```
 
-## The same with your own data
+## Use your own data
 
-Change three things in this block, the words in `<angle brackets>`:
+Copy this block and replace the parts in `<angle brackets>`:
 
 ```{.python .skip}
 import pandas as pd
@@ -121,19 +122,21 @@ data = pd.read_csv("<your file>.csv")
 ts.summary(data, ["<a column>", "<another column>"], by="<the column with the groups>")
 ```
 
-If you leave the list out, you get every column. If something does not fit, the package
-stops and says what to write. [The messages, and what to do](guide/questions.md).
+Without the list, the table describes every column. If an input does not fit, the call raises an
+error that explains how to correct it. [Common errors and what to do](guide/questions.md).
 
 ## Where to go next
 
 | You have | Read |
 |---|---|
-| No plan yet | [Which table do I need?](guide/which-table.md) |
-| An article with one table of patients | [What stands in a cell](guide/stats.md), then [p-values](guide/compare.md) |
-| A clinical trial with several data sets | [Say once who the subjects are](guide/subjects.md) |
-| Adverse events, medicines or injuries: many rows for one person | [Adverse events and other events](guide/events.md) |
-| Values at several visits | [Values over time](guide/over-time.md) |
-| Time until something happened | [Time to event](guide/survival.md) |
+| New data that you do not know yet | [Look at new data](guide/first-look.md) |
+| No specific table in mind | [Which table do I need?](guide/which-table.md) |
+| An article with a baseline table | [Choose the statistics](guide/stats.md), then [Compare groups](guide/compare.md) |
+| A clinical trial with several data sets | [Define the study population](guide/subjects.md) |
+| Data in the ADaM or SDTM standard | [ADaM and SDTM data](guide/cdisc.md) |
+| Adverse events, medications or injuries, with several rows per person | [Adverse events and other events](guide/events.md) |
+| Measurements at several visits | [Values over time](guide/over-time.md) |
+| The time until an event | [Time to event](guide/survival.md) |
 
-The other pages read small files from a folder `data`. [Take them here](data.md), so that
-you can run every example.
+The other pages read small files from a folder named `data`. [Download them](data.md) to run the
+examples yourself.

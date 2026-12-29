@@ -52,7 +52,7 @@ def test_thick_line_is_the_mean_of_r():
         x, y = here[group]
         assert len(x) == 10
         assert y == pytest.approx([from_r("visits", group, int(w), "mean") for w in x])
-    assert "Thick line: mean at each visit." in plot.notes
+    assert "Thick line = mean at each visit." in plot.notes
 
 
 def test_small_figures_hold_their_own_subjects_on_one_scale():
@@ -92,7 +92,7 @@ def test_one_value_is_a_point_and_is_counted():
     counts = alt().dropna(subset="value").groupby("id").size()
     single = int((counts == 1).sum())
     plot = draw()
-    assert f"{single} lines have only one value and are points." in plot.notes
+    assert f"{single} lines have only one value, shown as a point." in plot.notes
     alone = [
         x for x in plot.pages[0].axes[0].lines
         if len(x.get_xdata()) == 1 and x.get_marker() not in ("None", None)
@@ -107,7 +107,7 @@ def test_a_thin_line_stops_before_the_visit_that_stands_apart():
     plot = ts.plot.lines(table, "value", time="visit", id="id", apart="Highest")
     lines = [x for x in plot.pages[0].axes[0].lines if x.get_gid() in plot._draft.tips]
     assert sorted(list(x.get_ydata()) for x in lines) == [[1, 2, 3], [7], [9]]
-    assert "1 line has only one value and is a point." in plot.notes
+    assert "1 line has only one value, shown as a point." in plot.notes
     # The name of a strong line stands once, at its last value.
     strong = ts.plot.lines(
         table, "value", time="visit", id="id", apart="Highest", highlight="a"
@@ -145,11 +145,11 @@ def test_the_legend_of_many_lines_looks_like_the_lines():
 def test_values_beyond_the_axis_and_below_zero_are_counted():
     plot = draw(y_axis={"max": 80})
     beyond = int((alt()["value"] > 80).sum())
-    assert f"{beyond} values lie beyond the axis and cannot be seen." in plot.notes
+    assert f"Not shown: {beyond} values outside the axis range." in plot.notes
     zero = alt().copy()
     zero.loc[zero.index[:3], "value"] = 0
     notes = draw(zero, y_axis="log").notes
-    assert "3 values are 0 or below and cannot be shown on a log axis." in notes
+    assert "Not shown: 3 values of 0 or below (log axis)." in notes
 
 
 def test_numbers_below():

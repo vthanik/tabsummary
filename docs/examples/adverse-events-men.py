@@ -1,6 +1,6 @@
-"""Adverse events of one sex
+"""Adverse events in one sex only
 
-A prostate problem is a problem of men. `at_risk=` takes only men as the 100% of that line, and `n/N`
+Only men can have a prostate disorder. `at_risk` restricts the denominator of that row to men, and `n/N`
 shows it.
 """
 
@@ -15,7 +15,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 
 table = safety.counts(
     adae,
-    {"AEDECOD": "Term"},
+    {"AEDECOD": "Preferred term"},
     where={
         "TRTEMFL": "Y",
         "AEDECOD": ["Benign prostatic hyperplasia", "Pruritus", "Dizziness"],
@@ -25,7 +25,7 @@ table = safety.counts(
 
 report = tr.Report(table).title(
     "Table 14.3.1.7",
-    "Adverse events that only some patients can have",
+    "Adverse events with a restricted population at risk",
     "Safety population",
 )
 report.save(

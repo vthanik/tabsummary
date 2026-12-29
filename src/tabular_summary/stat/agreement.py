@@ -47,7 +47,8 @@ def _around(out: Answer, z: float) -> Answer:
             std_error=nan,
             conf_low=nan,
             conf_high=nan,
-            note=out.note or "The standard error is 0, so there is no interval.",
+            note=out.note
+            or "The standard error is 0, so the interval is not estimable.",
         )
     half = z * out.std_error
     return out.with_(conf_low=out.estimate - half, conf_high=out.estimate + half)
@@ -102,7 +103,7 @@ def kappa(
     w = np.eye(k) if weights is None else 1 - apart ** _WEIGHTS_POWER[weights]
     seen, chance = float((w * p).sum()), float(rows @ w @ columns)
     if chance > 1 - 1e-12:
-        return out.with_(note="All answers are in one category.")
+        return out.with_(note="All ratings are in one category.")
     estimate = (seen - chance) / (1 - chance)
     near = np.add.outer(w @ columns, rows @ w)
     lost = 1 - estimate
@@ -159,8 +160,7 @@ def _matrix(values: Any) -> tuple[Floats, int]:
 def _left_out(missing: int, what: str) -> str | None:
     if not missing:
         return None
-    many, was = ("", "was") if missing == 1 else ("s", "were")
-    return f"{missing} {what}{many} with a missing value {was} left out."
+    return f"Excluded: {missing} {what}{'s' * (missing != 1)} with missing values."
 
 
 def icc(
@@ -206,7 +206,7 @@ def icc(
         more={"raters": k},
     )
     if n < 2:
-        return out.with_(note=note or "Two or more subjects are needed.")
+        return out.with_(note=note or "Two or more subjects are required.")
     grand = x.mean()
     by_row, by_column = x.mean(1) - grand, x.mean(0) - grand
     between = k * float((by_row**2).sum()) / (n - 1)
@@ -231,7 +231,9 @@ def icc(
     one = (between - error) / (between + (k - 1) * error + lift)
     out = out.with_(estimate=whole(one), df=n - 1, df2=df)
     if error == 0:
-        return out.with_(note=note or "No spread is left, so there is no interval.")
+        return out.with_(
+            note=note or "The residual variance is 0, so the interval is not estimable."
+        )
     f, a = between / error, (1 - level) / 2
     out = out.with_(statistic=f, p_value=float(stats.f.sf(f, n - 1, df)))
     if model == 2:
@@ -308,10 +310,10 @@ def bland_altman(
         more={"sd": nan, "lower": empty, "upper": empty},
     )
     if n == 0:
-        return out.with_(note=note or "There is no pair.")
+        return out.with_(note=note or "There are no pairs.")
     bias = float(d.mean())
     if n == 1:
-        return out.with_(estimate=bias, note=note or "Two or more pairs are needed.")
+        return out.with_(estimate=bias, note=note or "Two or more pairs are required.")
     sd, far = float(d.std(ddof=1)), _z(coverage)
     t = float(stats.t.isf((1 - level) / 2, n - 1))
     ends = {}
@@ -366,7 +368,7 @@ def association(table: ArrayLike, confidence: float = 0.95) -> list[Answer]:
     t = t[t.sum(1) > 0][:, t.sum(0) > 0]
     n = float(t.sum())
     if min(t.shape) < 2:
-        why = "There is only one row or one column with counts."
+        why = "Not estimable: only one row or one column has counts."
         first = Answer(
             "", nan, nan, nan, nan, level, "normal", nan, p_value=nan, note=why
         )
@@ -481,7 +483,7 @@ def diagnostic(
         note = r.note
         if note and "log method" in note:
             note = (
-                "The log interval needs both counts above 0. Use "
+                "The log interval requires both counts to be above 0. Use "
                 f"risk_ratio([{x}, {y}], [{a + c}, {b + d}], "
                 '"miettinen-nurminen").'
             )
@@ -523,7 +525,7 @@ def _delong(yes: Any, *scores: Floats) -> tuple[Floats, Floats]:
 
 def _no_groups(yes: Any) -> str | None:
     if yes.all() or not yes.any():
-        return "Subjects with and without the event are both needed."
+        return "Not estimable: subjects with and without the event are required."
     return None
 
 
@@ -585,10 +587,12 @@ def roc(truth: ArrayLike, score: ArrayLike, confidence: float = 0.95) -> Answer:
     areas, cov = _delong(yes, s)
     area, se = float(areas[0]), sqrt(cov[0, 0])
     if area < 0.5:
-        note = note or "The area is below 0.5: low scores go with the event."
+        note = note or "The area is below 0.5: lower scores indicate the event."
     out = out.with_(estimate=area, more=more, note=note)
     if se != se:
-        return out.with_(note=note or "Two subjects with and two without are needed.")
+        return out.with_(
+            note=note or "Two subjects with and two without the event are required."
+        )
     out = _around(out.with_(std_error=se), _z(level))
     if not se:
         return out
@@ -640,7 +644,9 @@ def compare_roc(
     more = {"areas": (float(areas[0]), float(areas[1]))}
     out = out.with_(estimate=d, more=more)
     if var != var:
-        return out.with_(note=note or "Two subjects with and two without are needed.")
+        return out.with_(
+            note=note or "Two subjects with and two without the event are required."
+        )
     se = sqrt(max(var, 0.0))
     out = _around(out.with_(std_error=se if se > 1e-9 else 0.0), _z(level))
     if se <= 1e-9:
@@ -662,7 +668,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "icc",
-        "How alike are several ratings of one subject?",
+        "How reliable are several ratings of the same subject?",
         "ts.stat.icc([[9, 2, 5], [6, 1, 3], [8, 4, 6]])",
         "",
         "PROC MIXED (variance components)",
@@ -671,7 +677,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "bland_altman",
-        "How far apart are two methods of measurement?",
+        "How well do two methods of measurement agree?",
         "ts.stat.bland_altman(new, old)",
         "",
         "",
@@ -680,7 +686,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "association",
-        "How strongly do two ordered answers go together?",
+        "How strongly are two ordinal variables associated?",
         "ts.stat.association([[26, 26, 23, 18, 9], [6, 7, 9, 14, 23]])",
         "",
         "PROC FREQ; TABLES r*c / CHISQ MEASURES CL; TEST MEASURES;",
@@ -699,7 +705,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "diagnostic",
-        "How good is a test that says yes or no?",
+        "How accurate is a diagnostic test with a positive or negative result?",
         "ts.stat.diagnostic(tp=231, fp=32, fn=27, tn=54)",
         "",
         "PROC FREQ; TABLES test / BINOMIAL; BY truth;",
@@ -716,7 +722,8 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "roc",
-        "How well does a score tell subjects with an event from those without?",
+        "How well does a score discriminate between subjects with and without the "
+        "event?",
         "ts.stat.roc(truth, score)",
         "",
         "PROC LOGISTIC; ROC;",
@@ -725,7 +732,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "compare_roc",
-        "Does one score separate better than another?",
+        "Does one score discriminate better than another?",
         "ts.stat.compare_roc(truth, new, old)",
         "",
         "PROC LOGISTIC; ROCCONTRAST;",

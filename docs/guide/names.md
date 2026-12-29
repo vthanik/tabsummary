@@ -1,7 +1,6 @@
-# How SAS and R names map
+# SAS and R equivalents
 
-You know the name of a statistic in SAS or R, and you want it here. Search with any name that you
-know:
+Use `ts.stat.find` to look up a statistic by its name in SAS or R:
 
 ```python
 import tabular_summary as ts
@@ -13,8 +12,43 @@ ts.stat.find("PROC FREQ RISKDIFF")
 ts.stat.find("wilcox.test")
 ```
 
-Below is the whole list. **Here** shows first how you write it in a table, then the function that
-calculates it alone. SAS and R stand there to help you find it. Similar does not mean identical:
-the help of each function says which option gives the same number.
+The table lists all methods. The column **Here** shows how to request the method in a table, then the
+function in `ts.stat`. The SAS and R names are there for orientation. Similar names do not always mean
+identical methods: the documentation of each function states which option gives the same result.
 
 {{catalogue}}
+
+## The data frames in `.tables`
+
+`table.tables` lists the data frames behind a table. This is where the same numbers stand in the output of SAS and
+R. If you type the SAS name, `.tables["OddsRatios"]`, the message gives the name used here.
+
+| Analysis | Name in `.tables` | SAS (ODS table) | R |
+|---|---|---|---|
+| Survival | `curve` | `ProductLimitEstimates` | `tidy()` |
+| | `medians` | `Quartiles` | `quantile()` |
+| | `events` | `CensoredSummary` | `glance()` |
+| Regression | `estimates` | `ParameterEstimates` | `tidy()` |
+| | `odds ratios` | `OddsRatios` | `tidy(exponentiate = TRUE)` |
+| | `hazard ratios` | `HazardRatios` | `tidy(exponentiate = TRUE)` |
+| | `tests` | `ModelANOVA`, in older SAS `Type3` | |
+| | `overall test` | `GlobalTests`, `OverallANOVA` | |
+| | `fit` | `FitStatistics`, `NObs` | `glance()` |
+| | `goodness of fit` | `LackFitChiSq` | |
+| | `goodness of fit groups` | `LackFitPartition` | |
+| | `outcome` | `ResponseProfile`, `CensoredSummary` | |
+| | `levels` | `ClassLevelInfo`, `ClassLevels` | |
+| | `fitted` | `OUTPUT` statement | `augment()` |
+| | `adjusted means` | `LSMeans` | `emmeans()` |
+| | `differences` | `Diffs`, `LSMeanDiffCL` | `pairs()` |
+| Mixed model | `model tests` | `Tests3` | `car::Anova()` |
+| | `model fit` | `FitStatistics` | `glance()` |
+| | `covariance` | `R` | `VarCorr()` |
+| Comparison | `comparisons` | `Diffs` | `tidy()` |
+| | `tests` | | `tidy()` |
+| Cross table | `cells` | `CrossTabFreqs` | |
+| Description | `numbers` | `Summary` | |
+| | `percentiles` | `Quantiles` | |
+| | `extremes` | `ExtremeObs` | |
+| | `categories` | `NLevels` | |
+| | `value counts` | `OneWayFreqs` | |

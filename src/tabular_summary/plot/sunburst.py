@@ -111,7 +111,7 @@ def sunburst(
     draft.legend(entries, title, named=bool(title))
     picture = _Picture(draft, look, unit, len(rings))
     picture.draw(parts, words.get("size"))
-    all_pages = "On all pages together, " if len(parts) > 1 else ""
+    all_pages = "On all pages combined, " if len(parts) > 1 else ""
     tree.explain(all_pages)
     picture.explain(all_pages)
     return draft.finish(picture.rows, picture.alt())
@@ -147,10 +147,9 @@ class _Tree:
             levels = _levels.in_order(asked, self.data, self.data.need(name, "rings"))
             more = unnamed(self.data, name, levels) & self.use if levels else ~self.use
             if levels and more.any():
-                verb = "is" if more.sum() == 1 else "are"
                 draft.note(
-                    f"{many(int(more.sum()), 'row')} with another "
-                    f"{self.data.label(name)} {verb} not counted."
+                    f"Excluded: {many(int(more.sum()), 'row')} with another value of "
+                    f"{self.data.label(name)}."
                 )
                 self.use = self.use & ~more
             found = [(v.label, v.mask) for v in levels]
@@ -199,16 +198,17 @@ class _Tree:
     def explain(self, all_pages: str) -> None:
         if self.joined:
             pages = [
-                f"{group} {len(n)} small parts with {sum(n)} {self.unit}".strip()
+                f"{len(n)} small segments with {sum(n)} {self.unit}"
+                + f" ({group})" * bool(group)
                 for group, n in self.joined.items()
             ]
-            self.draft.note(f"{OTHER}: {', '.join(pages)}.")
+            self.draft.note(f"{OTHER} = {', '.join(pages)}.")
         if self.undivided:
             verb = "is" if self.undivided == 1 else "are"
             self.draft.note(
-                f"{all_pages}{many(self.undivided, 'part')} {verb} not divided "
-                f"further, because all pieces are below {100 * self.smallest:g}% of "
-                "the whole."
+                f"{all_pages}{many(self.undivided, 'segment')} {verb} not subdivided "
+                f"because all parts are below {100 * self.smallest:g}% of the "
+                "total."
             )
 
 
@@ -494,8 +494,8 @@ class _Picture:
         if self.silent:
             verb = "is" if self.silent == 1 else "are"
             self.draft.note(
-                f"{all_pages}{many(self.silent, 'inner part')} {verb} too thin for a "
-                "name or number."
+                f"{all_pages}{many(self.silent, 'inner segment')} {verb} too thin to "
+                "be labeled."
             )
 
     def alt(self) -> str:

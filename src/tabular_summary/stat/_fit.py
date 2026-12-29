@@ -372,6 +372,8 @@ class Fit:
     _scale: Scale = field(default=LINEAR, repr=False, compare=False)
     _time: str | None = field(default=None, repr=False, compare=False)
     _weights: str = field(default="equal", repr=False, compare=False)
+    _event: Floats | None = field(default=None, repr=False, compare=False)
+    """Yes (1) or no (0) of each row that was used, of a logistic model."""
     _predict: Callable[[Mapping[str, Any]], list[Row]] | None = field(
         default=None, repr=False, compare=False
     )
@@ -795,7 +797,8 @@ def level_rows(design: Design, events: Floats | None = None) -> tuple[LevelRow, 
 
 def limits_name(ci: str) -> str:
     """For the middle of a sentence."""
-    return f"{'profile likelihood' if ci == 'profile' else 'Wald'} limits"
+    how = "profile likelihood" if ci == "profile" else "Wald"
+    return f"{how} confidence limits"
 
 
 def no_reference(row: LevelRow) -> str:
@@ -803,7 +806,7 @@ def no_reference(row: LevelRow) -> str:
     if not row.is_reference:
         return ""
     return (
-        f" It is the reference, so nothing in {row.column} can be compared with it. "
+        f" It is the reference, so no effect of {row.column} is estimable. "
         "Name another one in reference=."
     )
 

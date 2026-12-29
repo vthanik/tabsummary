@@ -1,8 +1,8 @@
 """Change from baseline at week 24 (ANCOVA)
 
-The main result of the public CDISC study: a memory score, where a lower value is better. An efficacy
-table takes the efficacy population and the planned treatment. The model (ANCOVA) compares the groups
-as if all had started at the same score.
+A primary endpoint of the public CDISC pilot study: a cognitive score, where a lower value is better.
+The table uses the efficacy population and the planned treatment. The ANCOVA model compares the groups
+after adjustment for the baseline score.
 """
 
 import pandas as pd

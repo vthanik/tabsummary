@@ -142,7 +142,7 @@ def test_the_smallest_p_values_have_a_name():
     want = plot.numbers.nsmallest(3, "p")["event"]
     assert set(names(plot.pages[0].axes[0])) == set(want)
     under = (plot.numbers["p"] < 0.05).sum()
-    assert f"{under - 3} more events above the line without a name." in plot.notes
+    assert f"{under - 3} more events above the line not labeled." in plot.notes
 
 
 def test_one_name_for_events_at_one_place():
@@ -160,7 +160,7 @@ def test_two_groups_at_one_place_give_one_name():
     events = pd.DataFrame({"id": ids[: 2 * 15], "term": "Rash"})
     plot = draw(events, groups=None, out_of=people, compare="A")
     assert set(names(plot.pages[0].axes[0])) == {"Rash"}
-    assert "2 points at 1 place." in " ".join(plot.notes)
+    assert "2 points at 1 position." in " ".join(plot.notes)
 
 
 def many_events():
@@ -207,8 +207,8 @@ def test_names_cover_nothing(more):
         near = np.hypot(*(along[:, None] - spots[None]).transpose(2, 0, 1)).min(axis=0)
         assert (near < 3).sum() == 0, "a line goes through another symbol"
     # Every name that was asked for is there or counted.
-    lost = [n for n in plot.notes if n.startswith("No room for")]
-    lost = int(lost[0].split()[3]) if lost else 0
+    lost = [n for n in plot.notes if "names not shown" in n]
+    lost = int(lost[0].split()[0]) if lost else 0
     shown = sum(len(text.split("; ")) for text in found)
     under = int((plot.numbers["p"] < 0.05).sum())
     assert shown + lost == min(under, 30)
@@ -276,7 +276,7 @@ def test_ratio_with_nobody_in_one_group():
             assert (x, line.get_marker()) == ((high, ">") if a else (low, "<"))
             seen += 1
     assert seen > 50
-    assert any("only one of the two groups has this event" in t for t in plot.notes)
+    assert any("event in only one of the two groups" in t for t in plot.notes)
     assert ax.get_xlabel() == "Risk ratio, High dose / Placebo"
 
 
@@ -284,7 +284,7 @@ def test_comparisons_without_the_event_are_counted():
     plot = draw(groups=ARMS)
     n = plot.numbers.pivot(index="event", columns="group", values="n")
     nobody = sum((n[g] + n["Placebo"] == 0).sum() for g in ARMS[1:])
-    assert f"{nobody} comparisons without any subject" in " ".join(plot.notes)
+    assert f"{nobody} comparisons with no events" in " ".join(plot.notes)
     assert len(by_event(plot)) == 2 * len(n) - nobody
     assert f"{2 * len(n) - nobody} points at " in " ".join(plot.notes)
     text = words(plot.pages[0])
@@ -315,14 +315,14 @@ def test_panels():
 def test_lines():
     plot = draw(p_line=0.01)
     assert "p = 0.01" in words(plot.pages[0])
-    assert "Full symbol: p <0.01." in plot.notes
+    assert "Filled symbol = p <0.01." in plot.notes
     full = {e for (e, _), v in by_event(plot).items()
             if v[2].get_markerfacecolor() != "white"}  # fmt: skip
     rows = plot.numbers
     assert full == set(rows.loc[rows["p"] < 0.01, "event"])
     none = draw(p_line=None)
     assert not any(t.startswith("p = ") for t in words(none.pages[0]))
-    assert not any("Full symbol" in t for t in none.notes)
+    assert not any("Filled symbol" in t for t in none.notes)
     comma = draw(decimal_mark=",")
     assert "p = 0,05" in words(comma.pages[0])
     with pytest.raises(InputError, match="p_line="):
@@ -348,7 +348,7 @@ def test_nearly_no_data(rows):
     assert len(by_event(plot)) == rows
     assert ("No events" in words(plot.pages[0])) == (rows == 0)
     assert plot.pages[0].axes[0].get_ylim()[1] > 0.02
-    assert not any("corrected" in t for t in plot.notes)
+    assert not any("adjusted" in t for t in plot.notes)
 
 
 def test_eight_groups_are_readable():
@@ -385,5 +385,5 @@ def test_the_same_with_polars_and_from_subject_data():
 
 def test_alt_text():
     alt = draw().alt
-    assert alt.startswith("Difference and p value of 186 events")
+    assert alt.startswith("Difference and p-value of 186 events")
     assert "High dose against Placebo, 158 subjects" in alt

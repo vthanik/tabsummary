@@ -504,12 +504,10 @@ class Design:
                 lost.append("*".join(term))
         if not lost:
             return []
-        inside = (
-            " or stay the same within each stratum" if self.groups is not None else ""
-        )
+        inside = " or constant within each stratum" if self.groups is not None else ""
         return [
-            f"Not estimable: {', '.join(lost)}. These predictors repeat what others "
-            f"say{inside}. Leave one out."
+            f"Not estimable: {', '.join(lost)}. These predictors are linear "
+            f"combinations of the others{inside}. Leave one out."
         ]
 
     # ---- type 3 --------------------------------------------------------------
@@ -671,8 +669,8 @@ def make_design(
                 base[name] = find_level(reference[name], order, name, "reference=")
             if len(order) == 1:
                 notes.append(
-                    f"{name} has only one level, {order[0]!r}. There is nothing to "
-                    "compare."
+                    f"{name} has only one level, {order[0]!r}. No comparison is "
+                    "possible."
                 )
         else:
             x = np.array([float(v) for v in column])
@@ -683,10 +681,12 @@ def make_design(
             scale[name], values[name] = size, x / size
             distinct = len(np.unique(x))
             if distinct == 1:
-                notes.append(f"{name} is {x[0]:g} in every row, so it has no effect.")
+                notes.append(
+                    f"{name} is {x[0]:g} in every row, so its effect is not estimable."
+                )
             elif 3 <= distinct <= 5:
                 notes.append(
-                    f"{name} has only {distinct} different values and is used as a "
+                    f"{name} has only {distinct} distinct values and is used as a "
                     "number. Name it in reference= to make it a category."
                 )
     for name, step in per.items():
@@ -750,7 +750,7 @@ def _levels_of(
         )
     if gone:
         listed = ", ".join(repr(g) for g in gone)
-        notes.append(f"{name}: no complete row has {listed}.")
+        notes.append(f"{name}: {listed} not present in any complete row.")
     return tuple(order)
 
 
@@ -785,6 +785,7 @@ def _empty_cells(design: Design) -> list[str]:
             shown.append(" and ".join(f"{f} {design.levels[f][j]!r}" for f, j in pairs))
         more = f", and {len(empty) - 3} more" if len(empty) > 3 else ""
         out.append(
-            f"No row has {'; or '.join(shown)}{more}. What needs it is not estimable."
+            f"No row has {'; or '.join(shown)}{more}. Effects that depend on this are "
+            "not estimable."
         )
     return out

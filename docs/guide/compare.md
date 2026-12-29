@@ -1,14 +1,14 @@
-# Compare groups, and p-values
+# Compare groups
 
-Two steps compare. `.compare()` says **how large** a difference is, with an interval.
-`.p_values()` says **how surprising** it would be if there were no difference.
+Two methods compare the groups. `.compare()` estimates the **size of the difference**, with a confidence
+interval. `.p_values()` adds a **hypothesis test**.
 
-| Word | What it means |
+| Term | Meaning |
 |---|---|
-| Difference | One group minus the other |
-| Ratio | One group divided by the other. 1 means equal |
-| 95% interval (CI) | Values that fit the data. If 0 is inside the interval of a difference, the data also fit "no difference" |
-| p-value | How often chance alone would give a difference at least this large |
+| Difference | The result in one group minus the result in the other |
+| Ratio | The result in one group divided by the result in the other. 1 means no difference |
+| 95% confidence interval (CI) | The range of values that are compatible with the data. If the interval of a difference includes 0, the data are also compatible with no difference |
+| p-value | The probability of a difference at least this large if the groups did not really differ |
 
 ```python
 import pandas as pd
@@ -32,40 +32,77 @@ overview = safety.counts(
 )
 ```
 
-## Show how large the difference is
+## Estimate the difference
 
-Name the group that you compare with:
+Name the reference group:
 
 ```python
 overview.compare("Placebo")
 ```
 
-**It is always the other group minus the one that you name.** 11.9 means that the low dose has
-11.9 percentage points more than placebo. If you name nobody, it is the first group.
+**The reference group is always subtracted.** A difference of 11.9 for the low dose means that its
+percentage is 11.9 percentage points higher than with placebo. Without a name, the first group is the
+reference.
 
-For a ratio, say which:
+### What the default calculates
+
+You did not name a method, so the table shows the difference of two percentages with the Newcombe
+interval. The footnote below the table always names the method. `method` selects another one:
+
+```python
+overview.compare("Placebo", method="miettinen-nurminen")
+```
+
+All methods give the same difference. Only the interval changes, here for `Any adverse event` with the high
+dose:
+
+| `method` | Result | Typical use |
+|---|---|---|
+| `"newcombe"` | 18.9 (7.7, 29.5) | The default. Accurate, also in small groups |
+| `"miettinen-nurminen"` | 18.9 (8.1, 29.8) | Common in clinical trials, especially for non-inferiority |
+| `"wald"` | 18.9 (8.4, 29.4) | The simple normal approximation. Inaccurate for small groups and rare events |
+| `"wald corrected"` | 18.9 (7.1, 30.6) | The same with a continuity correction |
+| `"agresti-caffo"` | 18.9 (7.5, 28.9) | A simple correction for small groups |
+| `"exact"` | 18.9 (5.8, 30.1) | Very small groups. Wider than the others |
+
+The default depends on the result in the cell:
+
+| Result in the cell | Default comparison |
+|---|---|
+| Percentage | Difference of percentages, Newcombe interval |
+| Mean | Difference of means, t distribution with unequal variances |
+| Median | Difference of medians (Hodges-Lehmann) |
+| Geometric mean | Ratio of geometric means, t distribution on the log scale |
+| Time to an event | Hazard ratio of a Cox model |
+
+[All methods, for each measure](../reference/compare.md#method-the-method-of-the-interval)
+
+### Choose another measure
+
+Name the measure to get a ratio:
 
 ```python
 overview.compare("Placebo", "risk ratio (ci)")
 ```
 
-| You write | You get |
+| Measure | Result |
 |---|---|
-| nothing | The difference, with its interval |
-| `"risk ratio (ci)"` | One percent divided by the other |
-| `"odds ratio (ci)"` | One odds divided by the other |
-| `"mean ratio (ci)"` | The ratio of two geometric means, for drug concentrations |
-| `"standardized difference"` | The difference in units of the SD, without a p-value. Many journals want it in the first table. More than 0.1 is often read as groups that are not alike |
-| `"hazard ratio (ci)"` | For [time to event](survival.md) |
-| `["difference (ci)", "risk ratio (ci)"]` | Both |
+| default | The difference with its confidence interval |
+| `"risk ratio (ci)"` | The ratio of two percentages |
+| `"odds ratio (ci)"` | The ratio of two odds |
+| `"mean ratio (ci)"` | The ratio of two geometric means, usual for drug concentrations |
+| `"standardized difference"` | The difference in units of the SD, without a p-value. Many journals ask for it in the baseline table. Values above 0.1 are often taken as a sign of imbalance |
+| `"hazard ratio (ci)"` | For [time-to-event data](survival.md) |
+| `["difference (ci)", "risk ratio (ci)"]` | Both measures |
 
-`place="below"` puts the comparison under each line and not beside it:
+`place="below"` shows the comparison below each row instead of in a separate column:
 
 ```python
 overview.compare("Placebo", ["difference (ci)", "risk ratio (ci)"], place="below")
 ```
 
-`groups=["High Dose"]` compares only this one. `confidence=0.90` gives 90% intervals.
+`groups=["High Dose"]` compares only this group with the reference. `confidence=0.90` gives 90%
+confidence intervals.
 
 ## Add p-values
 
@@ -73,23 +110,22 @@ overview.compare("Placebo", ["difference (ci)", "risk ratio (ci)"], place="below
 safety.summary(["AGE", "WEIGHTBL", "SEX"]).stats("mean (sd)").p_values()
 ```
 
-You did not name a test, so the package takes the one that fits the cell:
+Without a test name, the default depends on the statistic in the cell:
 
-| The cell shows | Two groups | Three groups or more |
+| Statistic in the cell | Two groups | Three groups or more |
 |---|---|---|
-| A mean | t test for unequal variances (Welch) | Analysis of variance |
-| A geometric mean without a mean, or a `mean ratio` | The same t test, of the logarithms | Analysis of variance of the logarithms |
-| Only a median | Wilcoxon rank sum test | Kruskal-Wallis test |
-| A percent | Chi-square test | Chi-square test |
+| Mean | Welch t test | Analysis of variance |
+| Geometric mean without a mean or median, or `mean ratio (ci)` | Welch t test on the logarithms | Analysis of variance on the logarithms |
+| Median only | Wilcoxon rank sum test | Kruskal-Wallis test |
+| Percentage | Chi-square test | Chi-square test |
 | Time to event | Log-rank test | Log-rank test |
 
-These are the defaults of SAS, and the note below the table names the test that was used. The
-package never looks at your data to pick a test, for example "normal or not". A choice made
-after a look at the data makes p-values too small.
+The footnotes name the test that was used. The package never chooses a test from the data, for example
+after a test for normality, because this can distort the p-values.
 
 ## Choose the test
 
-One test for all, or one for each column:
+Use one test for all rows, or a dictionary with one test per column:
 
 ```python
 safety.summary(["AGE", "WEIGHTBL", "SEX"]).stats("mean (sd)").p_values(
@@ -97,39 +133,39 @@ safety.summary(["AGE", "WEIGHTBL", "SEX"]).stats("mean (sd)").p_values(
 )
 ```
 
-| Name | Use it when |
+| Test | Typical use |
 |---|---|
-| `"t test"` | You compare two means |
-| `"anova"` | You compare the means of three groups or more |
-| `"wilcoxon"`, `"kruskal-wallis"` | The values have a long tail, or are only an order |
-| `"chi-square"` | You compare percents and the groups are large |
-| `"fisher"` | You compare percents and some counts are below 5 |
-| `"trend"` | The groups have an order, such as a dose, and the outcome is yes or no |
+| `"t test"` | Means of two groups |
+| `"anova"` | Means of three groups or more |
+| `"wilcoxon"`, `"kruskal-wallis"` | Skewed or ordinal values |
+| `"chi-square"` | Percentages in large groups |
+| `"fisher"` | Percentages with small expected counts, below 5 |
+| `"trend"` | A binary outcome in ordered groups, such as increasing doses |
 
-If counts are too small for the chi-square test, a note says so.
+If the expected counts are too small for the chi-square test, a footnote says so.
 
-## Both together
+## Estimates with p-values
 
-After `.compare()`, each comparison gets its own p-value:
+After `.compare()`, `.p_values()` tests each comparison separately:
 
 ```python
 overview.compare("Placebo").p_values("fisher")
 ```
 
-## Allow for other things
+## Adjust for other variables
 
-Two groups can differ in more than the treatment. `strata=` compares inside each stratum, for example
-each hospital, and puts the results together:
+`strata` compares the groups within each stratum, for example within each study site, and combines the
+results:
 
 ```python
 overview.compare("Placebo", "risk ratio (ci)", strata=["AGEGR1"]).p_values()
 ```
 
-`adjust=` puts columns into a model, such as the baseline value. The result of a trial takes the
+`adjust` adds covariates to a model, such as the baseline value. The efficacy analysis below uses the
 efficacy population and the planned treatment:
 
 ```python
-adqs = pd.read_csv("data/adqs.csv")  # a memory score, lower is better
+adqs = pd.read_csv("data/adqs.csv")  # a cognitive score, lower is better
 efficacy = ts.subject_data(adsl, id="USUBJID", by="TRT01P", where={"EFFFL": "Y"})
 efficacy.over_time(
     adqs, {"CHG": "Change from baseline"}, time="AVISIT",
@@ -137,42 +173,42 @@ efficacy.over_time(
 ).stats("mean (sd)").compare("Placebo", adjust=["BASE"]).p_values()
 ```
 
-## Look at parts of the people
+## Compare within subgroups
 
-`.subgroups()` repeats one comparison in every part:
+`.subgroups()` repeats one comparison in each subgroup:
 
 ```python
 itching = safety.counts(
-    adae, {"AEDECOD": "Term"}, where={"TRTEMFL": "Y", "AEDECOD": "Pruritus"}
+    adae, {"AEDECOD": "Preferred term"}, where={"TRTEMFL": "Y", "AEDECOD": "Pruritus"}
 )
 itching.compare("Placebo", groups=["High Dose"]).subgroups(
     ["SEX", "AGEGR1"], interaction=True
 )
 ```
 
-The p-value for interaction asks if the effect differs between the lines. A single line with a small
-p-value proves nothing, because many lines give one by chance.
+The p-value for interaction tests whether the effect differs between the subgroups. A small p-value in a
+single subgroup is weak evidence, because with many subgroups some are small by chance.
 
-Name columns that describe the people, such as sex or age group. With the column of the groups itself
-nothing is left to compare, so the call stops:
+Use columns that describe the subjects, such as sex or age group. The grouping column itself raises an
+error, because each subgroup would then contain only one group:
 
 ```{.python .error}
 itching.compare("Placebo", groups=["High Dose"]).subgroups("TRT01A")
 ```
 
-## Correct for many tests
+## Adjust for multiple testing
 
 ```python
 overview.compare("Placebo").p_values("fisher", correct_for="holm", family="all")
 ```
 
-`family=` says which tests belong together: `"groups"` in one line, `"rows"` in one column, or
-`"all"`. `"dunnett"` and `"tukey"` are for means.
+`family` defines which tests are adjusted together: `"groups"` for the comparisons within a row, `"rows"`
+for the rows within a column, or `"all"`. `"dunnett"` and `"tukey"` are available for means, including the
+adjusted means of a linear model: see [an example](../reference/p_values.md#correct_fordunnett-means-against-one-group).
 
-## One test alone, without a table
+## Run a single test
 
-Every statistic is also a function in `ts.stat`. Give it numbers and you get the answer with all
-its parts:
+Every method is also a function in `ts.stat`. It takes the values and returns the complete result:
 
 ```python
 high = adsl.query("TRT01A == 'High Dose'")["WEIGHTBL"]
@@ -180,18 +216,18 @@ placebo = adsl.query("TRT01A == 'Placebo'")["WEIGHTBL"]
 ts.stat.t_test(high, placebo)
 ```
 
-If you know the name in SAS or R, look here: [How SAS and R names map](names.md).
+To find a function by its name in SAS or R, see [SAS and R equivalents](names.md).
 
-## The methods behind the numbers
+## Default methods
 
-| Number | Method | Another one |
+| Result | Default method | Alternative |
 |---|---|---|
-| Interval of a percent | Wilson | `.stats(percent_ci="exact")` for Clopper-Pearson, and others |
-| Difference of percents | Newcombe | `.compare("Placebo", method="wald")` |
-| Risk ratio, odds ratio | On the log scale | `.compare("Placebo", "odds ratio (ci)", method="exact")` |
-| Difference of means | t, unequal variances | `.compare("Placebo", equal_variances=True)` |
-| Percentiles | SAS rule 5 | none |
+| Interval of a percentage | Wilson | `.stats(percent_ci="exact")` for Clopper-Pearson, and others |
+| Interval of a difference in percentages | Newcombe | `.compare("Placebo", method="wald")` |
+| Interval of a risk ratio or odds ratio | Normal approximation on the log scale | `.compare("Placebo", "odds ratio (ci)", method="exact")` |
+| Interval of a difference in means | t distribution, unequal variances | `.compare("Placebo", equal_variances=True)` |
+| Percentiles | SAS percentile definition 5 | none |
 
-Two differences to R that people meet: R corrects the chi-square test of a 2 by 2 table
-(`correct = TRUE`), and SAS and this package do not. R counts quartiles in another way, so they
-can differ in small groups.
+Two defaults differ from R. R applies a continuity correction to the chi-square test of a 2 by 2 table
+(`correct = TRUE`), while SAS and this package do not. R also uses another definition of quartiles, so
+they can differ in small groups.

@@ -38,7 +38,7 @@
     only one value at each time; two raise an error.
 
     - `time="AVISIT"`, names: the order follows the numeric column with the same name and an `N` at
-      the end, here `AVISITN`, if there is one. Otherwise names are sorted, with Week 8 before Week
+      the end, here `AVISITN`, if there is one. `VISIT` follows `VISITNUM`. Otherwise names are sorted, with Week 8 before Week
       16.
     - `time="day"`, numbers: the smallest comes first.
     - `time=["AVISIT", "ATPT"]`: a list of two columns, the visit and the time point within it, such
@@ -74,7 +74,7 @@
 
     - `within="PARAM"`, a column of `data`: one block for each laboratory test.
     - `within="SEX"`, a column of the subjects: one block for women and one for men. The denominator
-      and the row "Missing" then refer to the subjects of the block, while N in the heading stays
+      and the row `Missing` then refer to the subjects of the block, while N in the heading stays
       the whole group.
 
 `where`
@@ -85,6 +85,7 @@
     - `{"AVAL": ">=100, <140"}`: a numeric comparison with `>`, `>=`, `<` or `<=`. A comma joins two
       of them.
     - `{"CHG": None}`: the cell is empty.
+    - `{"AVISIT": "!=Baseline"}`: any other value, or an empty cell. `"!="` alone means that the cell is not empty.
 
     If you name several columns, all conditions must be true. To select subjects, use the `where` of
     `ts.subject_data`.
@@ -100,7 +101,7 @@
       values. Two visits cannot be combined, because a subject would have two values.
 
     A value that you do not list is excluded, and a note counts it. By default, the order [comes
-    from the data](../guide/order.md#put-the-values-in-your-order).
+    from the data](../guide/order.md#set-the-order-of-the-values).
 
 `at`
 :   Times to show. Default: all times.
@@ -108,8 +109,8 @@
     - `at=[0, 10, 20]`, or a single number, `at=10`.
     - `at="0 to 12 by 4"`: a sequence, here 0, 4, 8 and 12.
     - `at="every 6"`: equal steps up to the last time, starting with 6.
-    - `at=["Baseline", "Week 24"]`: names of visits. For visits with names, numbers refer to the
-      column with the `N` at the end: `at=[1, 4]` selects the visits with 1 and 4 in `AVISITN`.
+    - `at=["Baseline", "Week 24"]`, or a single name, `at="Week 24"`: names of visits. For visits with
+      names, numbers refer to the column with the `N` at the end: `at=[1, 4]` selects the visits with 1 and 4 in `AVISITN`.
 
     A note names the times without any value. Unlike `levels`, `at` does not change the order or the
     names.
@@ -147,7 +148,7 @@
 `total`
 :   Adds a column with all subjects at the right.
 
-    - `True`: with the heading "Total".
+    - `True`: with the heading `Total`.
     - A string: with your own heading, `total="All patients"`.
     - `False`: no such column.
 
@@ -226,7 +227,7 @@ safety.over_time(
 ### A categorical column at each visit
 
 For text, the table shows the number and percent of subjects in each category. `levels` sets the
-order. The row "Missing" counts the subjects without a value:
+order. The row `Missing` counts the subjects without a value:
 
 ```python
 creatinine = adlb[adlb["PARAMCD"] == "CREAT"]
@@ -493,7 +494,7 @@ safety.over_time(
 
 ### `total=`: add a total column
 
-`True` uses the label "Total". A string is your own label:
+`True` uses the label `Total`. A string is your own label:
 
 ```python
 safety.over_time(systolic, "AVAL", time="AVISIT", total="All patients").stats(

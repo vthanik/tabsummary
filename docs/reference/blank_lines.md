@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | [`Result.headings`](headings.md) | Set where the labels of parameters and visits are placed |
-| [The look of a table](../guide/style.md) | User guide: fonts, lines and colors |
+| [Apply a house style](../guide/style.md) | User guide |
 
 ## Parameters
 

@@ -63,8 +63,8 @@ def test_equal_variances_reach_the_p_value() -> None:
 
 def test_the_note_says_that_the_interval_is_the_pooled_one() -> None:
     pooled = age().compare("Men", equal_variances=True)
-    assert "Difference of means: t interval, equal variances." in pooled.notes
-    assert "Difference of means: t interval." in age().compare("Men").notes
+    assert "Difference in means: t interval, equal variances." in pooled.notes
+    assert "Difference in means: t interval." in age().compare("Men").notes
 
 
 @pytest.mark.parametrize(
@@ -78,7 +78,7 @@ def test_a_margin_reaches_the_p_value(words: Any) -> None:
         good().compare("Men").p_values(**words),
     ):
         assert p(table) == pytest.approx(want.p_value, rel=1e-12)
-        assert f"p-value: {want.method}." in table.notes
+        assert f"p-value: {want.method[0].lower()}{want.method[1:]}." in table.notes
     plain = good().compare("Men", **words).p_values("chi-square")
     assert p(plain) == pytest.approx(shares(ts.stat.chi_square).p_value, rel=1e-12)
 
@@ -136,7 +136,7 @@ def test_an_exact_shift_has_the_exact_test() -> None:
     a, b = (few[few["sex"] == k]["age"] for k in (2, 1))
     exact = base.compare("Men", method="exact").p_values()
     assert p(exact) == pytest.approx(ts.stat.wilcoxon(a, b, "exact").p_value)
-    assert "p-value: Exact Wilcoxon rank sum test." in exact.notes
+    assert "p-value: exact Wilcoxon rank sum test." in exact.notes
     plain = base.compare("Men").p_values()
     assert p(plain) == pytest.approx(ts.stat.wilcoxon(a, b).p_value)
 
@@ -145,7 +145,7 @@ def test_subgroups_have_the_same_test() -> None:
     words = {"not_worse_by": 0.1, "higher_is_better": True}
     table = good().compare("Men", **words).p_values().subgroups("half")
     want = shares(ts.stat.risk_difference, **words)
-    assert f"p-value: {want.method}." in table.notes
+    assert f"p-value: {want.method[0].lower()}{want.method[1:]}." in table.notes
     assert not said(table, "p-value: Chi")
 
 
@@ -259,7 +259,8 @@ def test_references_of_two_blocks_share_one_row() -> None:
 def test_the_mean_of_the_reference_from_the_first_model_is_said() -> None:
     three = ts.summary(DATA, "age", by="arm").stats("mean")
     own = three.compare("A", adjust="time", use="compared groups")
-    assert said(own, "Adjusted mean of A: from the model with B.")
+    first = "Adjusted mean of A: estimated in the first comparison that includes A."
+    assert said(own, first)
     assert not said(three.compare("A", adjust="time"), "Adjusted mean of A")
 
 
@@ -286,7 +287,7 @@ def test_no_note_about_an_interval_that_is_not_there() -> None:
     assert not any("interval" in n for n in good().compare("Men", "difference").notes)
     assert any("interval" in n for n in good().compare("Men", "difference (ci)").notes)
     [kept] = said(
-        good().compare("Men", "difference", strata="half"), "Difference of percents"
+        good().compare("Men", "difference", strata="half"), "Difference in proportions"
     )
     assert "stratified by half" in kept and "interval" not in kept
     low = good().compare("Men", "difference: difference (ci low)")
@@ -302,7 +303,7 @@ def test_two_rates_say_that_test_and_interval_differ() -> None:
     table = ts.counts(events, ["term"], out_of=people, until="day", **words).stats(
         categories="rate"
     )
-    note = "The test of the rates is exact, the interval is not"
+    note = "The test of the rates is exact but the interval is not"
     assert said(table.compare("Men").p_values(), note)
     exact = table.compare("Men", method="exact").p_values()
     assert not said(exact, note)
@@ -319,12 +320,12 @@ def test_two_rates_say_that_test_and_interval_differ() -> None:
 def test_notes_on_intervals_read_as_english() -> None:
     ratio = ts.summary(DATA, "age", by="sex", levels=SEX).stats("geometric mean")
     assert (
-        "Ratio of geometric means: t interval of the logarithms."
+        "Ratio of geometric means: t interval on the log scale."
         in ratio.compare("Men").notes
     )
     times = ts.survival(DATA, time="time", event={"event": 1}, by="sex", levels=SEX)
     table = times.compare("Men", "mean time ratio to 300 (ci)")
-    assert "Ratio of the mean times: Wald interval on the log scale." in table.notes
+    assert "Ratio of mean times: Wald interval on the log scale." in table.notes
     odds = good().compare("Men", "odds ratio (ci)")
     assert "Odds ratio: Wald interval on the log scale." in odds.notes
 
@@ -332,7 +333,7 @@ def test_notes_on_intervals_read_as_english() -> None:
 def test_a_plain_table_explains_ne() -> None:
     few = pd.DataFrame({"g": ["a", "b", "b"], "x": [1.0, 2.0, 4.0]})
     table = ts.summary(few, "x", by="g").stats("mean (sd)")
-    assert table.notes[-1] == "NE: cannot be estimated."
+    assert table.notes[-1] == "NE = not estimable."
     assert "NE" not in str(table.stats("mean (sd)", no_value="").notes)
     assert "NE" not in str(ts.summary(few, "x").stats("mean (sd)").notes)
     dash = ts.summary(few, "x").stats("min - max", no_value="-")

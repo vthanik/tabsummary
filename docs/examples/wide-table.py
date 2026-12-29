@@ -1,7 +1,7 @@
 """A table that is too wide for one page
 
-Three treatments with three columns each leave no room for the names of the rows. `panels=3` puts
-each treatment on a page of its own, and prints the names of the rows on every page.
+Three treatments with three columns each leave no room for the row labels. `panels=3` prints each treatment
+on its own page and repeats the row labels.
 """
 
 import pandas as pd
@@ -15,7 +15,11 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 
 table = safety.counts(
     adae,
-    {"AEBODSYS": "Class", "AEDECOD": "Term", "AESEV": "Severity"},
+    {
+        "AEBODSYS": "System organ class",
+        "AEDECOD": "Preferred term",
+        "AESEV": "Severity",
+    },
     where={"TRTEMFL": "Y"},
     highest="AESEV",
     across="levels",

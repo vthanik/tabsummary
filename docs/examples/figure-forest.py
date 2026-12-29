@@ -1,7 +1,6 @@
 """Figure: Forest plot of subgroups
 
-One line for each part of the patients. An interval that crosses the line at 1 also fits "no
-effect".
+Each row is a subgroup. A confidence interval that includes 1 is also compatible with no treatment effect.
 """
 
 import pandas as pd

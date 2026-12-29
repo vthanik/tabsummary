@@ -7,7 +7,7 @@
 | [`plot.bland_altman`](bland_altman.md) | Agreement of two methods |
 | [`model`](../model.md) | Regression models, with odds ratios, hazard ratios or adjusted means |
 | [Shared parameters](index.md#shared-parameters) | Colors, axes, legend and size, for all figures |
-| [Two numbers against each other](../../guide/figures/two-numbers.md) | User guide |
+| [Relationship between two variables](../../guide/figures/two-numbers.md) | User guide |
 
 ## Parameters
 

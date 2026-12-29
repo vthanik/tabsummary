@@ -139,7 +139,7 @@ def test_icc_consistency_forgives_a_rater_who_is_always_higher() -> None:
 def test_icc_leaves_out_a_subject_with_a_missing_rating() -> None:
     got = ag.icc([*RATINGS, [3, None, 4, 4], [math.nan, 1, 1, 1]])
     assert got.estimate == pytest.approx(ag.icc(RATINGS).estimate)
-    assert got.n == 5 and got.note.startswith("2 subjects with a missing value were")
+    assert got.n == 5 and got.note.startswith("Excluded: 2 subjects with missing")
 
 
 @pytest.mark.filterwarnings("error")
@@ -163,7 +163,7 @@ def test_icc_extremes(ratings: Any, model: int, average: bool) -> None:
 def test_icc_of_equal_raters_is_1() -> None:
     for model in (1, 2, 3):
         got = ag.icc([[1, 1], [2, 2], [3, 3]], model)
-        assert got.estimate == 1 and "no interval" in got.note
+        assert got.estimate == 1 and "interval is not estimable" in got.note
 
 
 # ---- limits of agreement -------------------------------------------------
@@ -307,7 +307,7 @@ def test_roc_turns_with_the_score_and_says_so() -> None:
     assert a.estimate == pytest.approx(1 - b.estimate)
     assert a.std_error == pytest.approx(b.std_error)
     assert a.statistic == pytest.approx(-b.statistic)
-    assert (a.note is None) and "low scores" in b.note
+    assert (a.note is None) and "lower scores" in b.note
 
 
 def test_roc_area_is_the_area_under_its_curve() -> None:
@@ -339,9 +339,9 @@ def test_compare_roc_swaps_and_leaves_out_missing() -> None:
     [
         ([1, 1, 0, 0], [4, 3, 2, 1], "standard error is 0"),
         ([1, 1, 0, 0], [5, 5, 5, 5], "standard error is 0"),
-        ([1, 1], [4, 3], "both needed"),
-        ([0, 0], [4, 3], "both needed"),
-        ([], [], "both needed"),
+        ([1, 1], [4, 3], "are required"),
+        ([0, 0], [4, 3], "are required"),
+        ([], [], "are required"),
         ([1, 0], [4, 3], "Two subjects"),
     ],
 )

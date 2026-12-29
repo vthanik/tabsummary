@@ -73,7 +73,9 @@ def test_most_limits_the_bars_and_counts_the_rest() -> None:
     plot = draw(most=4)
     want = COMBINED.value_counts()
     assert sorted(seen(plot).values(), reverse=True) == list(want[:4])
-    rest = f"{len(want) - 4} more combinations with {want[4:].sum()} subjects are not"
+    rest = (
+        f"Not shown: {len(want) - 4} more combinations with {want[4:].sum()} subjects."
+    )
     assert any(n.startswith(rest) for n in plot.notes)
 
 

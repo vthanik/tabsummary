@@ -58,7 +58,7 @@ def test_new_names_in_a_call_also_reach_the_columns_of_the_subjects():
         EVENTS, "term", time_at_risk="days", time_unit="days",
         labels={"days": "time on treatment"},
     )  # fmt: skip
-    note = "1 subject without time on treatment left out of the rates."
+    note = "Excluded from the rates: 1 subject with missing time on treatment."
     assert note in found.stats("event rate").notes
     base.counts(EVENTS, "term", labels={"sex": "Gender"})
     assert base.summary("sex").cell("Sex > F", "A")  # only that call changed

@@ -1,7 +1,7 @@
-"""Figure: Swimmer, time on treatment
+"""Figure: Swimmer plot, time on treatment
 
-One lane for each patient, the longest first. Each kind of event has its own symbol, and the legend
-counts the patients.
+One bar per patient, the longest first. Each type of event has its own symbol, and the legend gives the
+number of patients.
 """
 
 import pandas as pd
@@ -30,7 +30,7 @@ figure = efficacy.plot.swimmer(
     marks={
         "Response": {"data": adrs, "day": "STARTM", "symbol": "triangle"},
         "Death": {"day": "DTHMONTH", "symbol": "square", "color": "black"},
-        "Treatment goes on": {"where": {"EOTSTT": "ONGOING"}, "symbol": "arrow"},
+        "Treatment ongoing": {"where": {"EOTSTT": "ONGOING"}, "symbol": "arrow"},
     },
     x_axis={"label": "Months"},
 )

@@ -12,7 +12,7 @@ name and the same parameters as the function. Each link leads to the function. T
 |---|---|
 | [`.summary()`](summary.md) | `safety.summary(["AGE", "SEX"])` |
 | [`.describe()`](describe.md) | `safety.describe()` |
-| [`.counts()`](counts.md) | `safety.counts(adae, {"AEDECOD": "Term"})` |
+| [`.counts()`](counts.md) | `safety.counts(adae, {"AEDECOD": "Preferred term"})` |
 | [`.over_time()`](over_time.md) | `safety.over_time(advs, "AVAL", time="AVISIT", within="PARAM")` |
 | [`.crosstab()`](crosstab.md) | `safety.crosstab(adlb, rows="BNRIND", columns="ANRIND", within="PARAM", where={"AVISIT": "Week 24"})` |
 | [`.survival()`](survival.md) | `safety.survival(adtte, time="AVAL", event={"CNSR": 0})` |
@@ -36,7 +36,7 @@ create from the object.
 | [`summary`](summary.md) | Descriptive statistics of the subjects |
 | [`counts`](counts.md) | Number of subjects with an event |
 | [`Result.stats`](stats.md), [`Result.precision`](precision.md) | Set the statistics and decimals of all tables |
-| [One population for all tables](../guide/subjects.md) | User guide |
+| [Define the study population](../guide/subjects.md) | User guide |
 
 ## Parameters
 
@@ -95,7 +95,7 @@ create from the object.
     - `{"TRT01A": {"Any dose": ["Low Dose", "High Dose"]}}`: a list on the right combines values.
 
     A value that you do not list is excluded, and a note counts it. By default, the order [comes
-    from the data](../guide/order.md#put-the-values-in-your-order).
+    from the data](../guide/order.md#set-the-order-of-the-values).
 
 `pool`
 :   Adds a column that combines groups: `pool={"Any dose": ["Low Dose", "High Dose"]}`. The key is
@@ -107,7 +107,7 @@ create from the object.
 `total`
 :   Adds a column with all subjects at the right.
 
-    - `True`: with the heading "Total".
+    - `True`: with the heading `Total`.
     - A string: with your own heading, `total="All patients"`.
     - `False`: no such column.
 
@@ -320,7 +320,7 @@ other = adae.rename(columns={"USUBJID": "patient_no"})
 safety.counts(other, {"AEDECOD": "Adverse event"}, id="patient_no", at_least="15%")
 ```
 
-[More examples](../guide/subjects.md#change-the-columns-the-groups-or-the-names) in the user
+[Change the columns, the groups or the names](../guide/subjects.md#change-the-columns-the-groups-or-the-names) in the user
 guide.
 
 ### `weights=`, `strata=`, `clusters=`: survey data

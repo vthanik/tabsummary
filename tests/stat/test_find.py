@@ -67,7 +67,8 @@ def test_a_procedure_finds_all_that_it_does() -> None:
 def test_what_is_printed() -> None:
     shown = repr(ts.stat.find("wilcox.test")).split("\n\n")[0]
     assert shown == (
-        "Wilcoxon rank sum test: Is one group higher than the other?\n"
+        "Wilcoxon rank sum test: "
+        "Are the values in one group higher than in the other?\n"
         '  in a table  .p_values("wilcoxon")\n'
         "  direct      ts.stat.wilcoxon(high, placebo)\n"
         "  SAS         PROC NPAR1WAY WILCOXON\n"

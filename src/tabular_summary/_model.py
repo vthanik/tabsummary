@@ -11,7 +11,7 @@ import math
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from functools import partial
+from functools import cache, partial
 from typing import Any, Literal, NoReturn, Self
 
 import narwhals.stable.v2 as nw
@@ -386,6 +386,10 @@ def model(
         A `Result` with the effect of each predictor and its confidence interval.
         ``.p_values()`` adds a test for each predictor, ``.plot()`` draws a forest plot,
         and ``.tables`` lists all other results, such as ``.tables["odds ratios"]``.
+        ``.tables["fit"]`` has R squared and, of a logistic model, the area under the
+        ROC curve. ``.tables["estimates"]`` of a linear model has the variance inflation
+        ``vif``. A predictor with several columns, such as a category with three levels,
+        has one for all of them, the generalized one.
 
     Raises:
         InputError: A column does not exist, a parameter that the model requires is
@@ -692,7 +696,9 @@ def _tell_unnamed(
 ) -> None:
     """The rows with a value that ``levels=`` does not name."""
     if lost := int(unnamed(data, name, levels).sum()):
-        out.notes.append(f"Left out: {many(lost, 'row')} with another {label}.")
+        out.notes.append(
+            f"Excluded: {many(lost, 'row')} with another value of {label}."
+        )
 
 
 def _reference(data: Data, name: str, levels: list[Level], want: Any) -> str:
@@ -760,7 +766,7 @@ def _ordered(ask: Ask, out: Read, name: str) -> None:
         name in ask.levels
         or data.is_number(name)
         or data.declared(name) is not None
-        or data.partner(name) is not None
+        or data.partner(name, strict=True) is not None
     )
     if not has_order:
         found = [one.label for one in levels_of(data, name)]
@@ -779,8 +785,8 @@ def _ordered(ask: Ask, out: Read, name: str) -> None:
     out.outcome.append(text.tolist())
     out.words["order"] = order
     out.notes.append(
-        f"An odds ratio above 1: more often a higher {out.outcome_label} "
-        f"({', '.join(order)})."
+        f"An odds ratio above 1 indicates higher odds of a higher category of "
+        f"{out.outcome_label} (order: {', '.join(order)})."
     )
 
 
@@ -791,7 +797,7 @@ def _event(ask: Ask, out: Read) -> tuple[Mask, Mask]:
     for name, count in gone.items():
         out.empty_cells[out.label(name)] = count
     said = ", ".join(f"{out.label(n)} {_condition(v)}" for n, v in event.items())
-    more = " An empty cell means no event." if empty else ""
+    more = " Missing values are counted as no event." if empty else ""
     out.notes.append(f"Event: {said}.{more}")
     return happened, known
 
@@ -919,12 +925,12 @@ def _known(ask: Ask) -> Known:
     if not used.all():
         lost = [f"{name} ({n})" for name, n in said.empty_cells.items() if n]
         notes.append(
-            f"{int(used.sum())} of {data.count} rows used."
-            + (f" Without a value: {', '.join(lost)}." if lost else "")
+            f"{int(used.sum())} of {data.count} rows are included in the model."
+            + (f" Missing values: {', '.join(lost)}." if lost else "")
         )
     if whole.fit.subjects < whole.fit.rows_used:
         notes.append(
-            f"{whole.fit.rows_used} rows of {many(whole.fit.subjects, 'subject')}."
+            f"{whole.fit.rows_used} rows from {many(whole.fit.subjects, 'subject')}."
         )
     parts = [("", whole.ratios or whole.estimates)]
     alone: list[Any] = []
@@ -935,8 +941,8 @@ def _known(ask: Ask) -> Known:
             ("Together", parts[0][1]),
         ]
         notes.append(
-            "Alone: a model for each predictor. Together: one model with all of them, "
-            "from the same rows."
+            "Alone = separate model for each predictor. Together = one model with all "
+            "predictors. All models use the same rows."
         )
     for one in dict.fromkeys(n for f in (whole, *alone) for n in f.notes):
         _tell(one, notes)
@@ -1068,20 +1074,31 @@ COLUMNS: dict[str, Any] = {
     "at": nw.String(),
 }  # fmt: skip
 """The same for every kind of model."""
+ESTIMATES = COLUMNS | {"vif": nw.Float64()}
 TESTS: dict[str, Any] = {
     "column": nw.String(), "df": nw.Float64(), "df2": nw.Float64(),
     "statistic": nw.Float64(), "p_value": nw.Float64(), "method": nw.String(),
 }  # fmt: skip
+VARIANCE = TESTS | {"sum_of_squares": nw.Float64(), "mean_square": nw.Float64()}
 FIT: dict[str, Any] = {
     "kind": nw.String(), "rows_read": nw.Int64(), "rows_used": nw.Int64(),
     "subjects": nw.Int64(), "events": nw.Int64(), "log_likelihood": nw.Float64(),
     "aic": nw.Float64(), "bic": nw.Float64(), "converged": nw.Boolean(),
+    "r_squared": nw.Float64(), "adjusted_r_squared": nw.Float64(),
+    "residual_sd": nw.Float64(), "roc_area": nw.Float64(),
+}  # fmt: skip
+GROUPS: dict[str, Any] = {
+    "group": nw.Int64(), "rows": nw.Int64(), "events": nw.Int64(),
+    "expected_events": nw.Float64(), "no_events": nw.Int64(),
+    "expected_no_events": nw.Float64(),
 }  # fmt: skip
 _TYPE3 = "ModelANOVA (Type3 in older SAS)"
 SAS: dict[str, dict[str, str]] = {
     # From the "ODS Table Names" of SAS/STAT 9.3 and 15.1.
     "logistic": {
         "odds ratios": "OddsRatios", "tests": _TYPE3, "overall test": "GlobalTests",
+        "goodness of fit": "LackFitChiSq",
+        "goodness of fit groups": "LackFitPartition",
         "outcome": "ResponseProfile", "levels": "ClassLevelInfo",
     },
     "ordinal": {
@@ -1134,13 +1151,93 @@ def _plain(value: Any) -> Any:
     return None if isinstance(value, float) and math.isnan(value) else value
 
 
+Rows = Sequence[Mapping[str, Any]] | Callable[[], Sequence[Mapping[str, Any]]]
+"""A function: the rows are calculated when somebody asks for them."""
+
+
 def table_of(
-    kind: str, name: str, what: str, rows: Sequence[Mapping[str, Any]], schema: Any
+    kind: str, name: str, what: str, rows: Rows, schema: Any
 ) -> dict[str, Any]:
     """One entry of ``.tables``, with its names in SAS and R."""
     r = "tidy(exponentiate = TRUE)" if name.endswith("ratios") else _R.get(name, "")
     sas = SAS[kind].get(name, _ALL_SAS.get(name, ""))
-    return {"what": what, "rows": [*rows], "schema": schema, "sas": sas, "r": r}
+    given = rows if callable(rows) else [*rows]
+    return {"what": what, "rows": given, "schema": schema, "sas": sas, "r": r}
+
+
+def tables_of_fit(fit: Any, level: float) -> dict[str, dict[str, Any]]:
+    """What every model of ``ts.stat`` has, in the order of the list."""
+    from .stat.linear import inflation, sums_of_squares
+    from .stat.logistic import hosmer_lemeshow, roc_area
+
+    kind, more = fit.kind, fit.more
+    is_linear, is_logistic = kind == "linear", kind == "logistic"
+    out: dict[str, dict[str, Any]] = {}
+
+    def add(name: str, what: str, rows: Rows, schema: Any) -> None:
+        out[name] = table_of(kind, name, what, rows, schema)
+
+    def estimates() -> list[dict[str, Any]]:
+        vif = inflation(fit._design) if is_linear else {}
+        rows = records(fit.estimates, level)
+        for row in rows:
+            row["vif"] = None if row["estimate"] is None else vif.get(row["column"])
+        return rows
+
+    def tests() -> list[dict[str, Any]]:
+        sums = sums_of_squares(fit) if is_linear else {}
+        return [_with_sum(t, *sums.get(t.column, (None, 0))) for t in fit.tests]
+
+    def overall() -> list[dict[str, Any]]:
+        test = fit.overall_test
+        if not is_linear:
+            return [of_test(test)]
+        rest, total = (more[f"{x}_sum_of_squares"] for x in ("residual", "total"))
+        left, all_df = more["residual_df"], fit.fit.rows_used - 1
+        return [
+            _with_sum(test, total - rest, all_df - left),
+            {
+                "column": "residual", "df": left, "sum_of_squares": rest,
+                "mean_square": rest / left if left else None,
+            },
+            {"column": "total", "df": all_df, "sum_of_squares": total},
+        ]  # fmt: skip
+
+    def whole() -> list[dict[str, Any]]:
+        names = ("r_squared", "adjusted_r_squared", "residual_sd")
+        own = {k: more.get(k) for k in names} if is_linear or is_logistic else {}
+        area = {"roc_area": roc_area(fit)} if is_logistic else {}
+        return [{k: _plain(v) for k, v in (fit.fit.as_dict() | own | area).items()}]
+
+    what = "Coefficients, standard errors, p"
+    add("estimates", f"{what}, VIF" if is_linear else what, estimates, ESTIMATES)
+    add("tests", "One test for each predictor (type 3)", tests, VARIANCE)
+    if fit.overall_test is not None:
+        what = "All predictors together"
+        what += ", residual and total" if is_linear else ""
+        add("overall test", what, overall, VARIANCE)
+    events = "events, " if fit.fit.events is not None else ""
+    what = f"Rows, {events}AIC, BIC, " + (
+        "R squared, residual SD" if is_linear
+        else "R squared (Cox and Snell), ROC area" if is_logistic
+        else "converged"
+    )  # fmt: skip
+    add("fit", what, whole, FIT)
+    if is_logistic:
+        once = cache(lambda: hosmer_lemeshow(fit))
+        what = "Hosmer-Lemeshow test"
+        add("goodness of fit", what, lambda: [of_test(once()[0])], TESTS)
+        what = "Groups of the Hosmer-Lemeshow test"
+        add("goodness of fit groups", what, lambda: once()[1], GROUPS)
+    return out
+
+
+def _with_sum(test: Any, squares: float | None, df: int) -> dict[str, Any]:
+    """A test with its sum of squares, if the model has one."""
+    if squares is None or not df:
+        return of_test(test)
+    own = {"df": df, "sum_of_squares": squares, "mean_square": squares / df}
+    return of_test(test) | own
 
 
 def tables_of(
@@ -1148,7 +1245,8 @@ def tables_of(
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Everything inside this model, in the order of the list."""
     fit, level = one.fit, one.confidence
-    out: dict[str, Any] = {}
+    made = tables_of_fit(fit, level)
+    out: dict[str, Any] = {"estimates": made.pop("estimates")}
     missing: dict[str, Any] = {}
 
     def add(name: str, what: str, rows: Any, schema: Any = COLUMNS) -> None:
@@ -1158,23 +1256,11 @@ def tables_of(
         about = table_of(one.kind, name, "", [], None)
         missing[name] = (about["sas"], how, about["r"])
 
-    add("estimates", "Coefficients, standard errors, p", records(fit.estimates, level))
     if fit.ratios is not None:
         name = f"{one.measure}s"
         percent = f"{level * 100:.10g}%"
         add(name, f"{name.capitalize()} with {percent} CI", records(fit.ratios, level))
-    add(
-        "tests", "One test for each predictor (type 3)",
-        [of_test(t) for t in fit.tests], TESTS,
-    )  # fmt: skip
-    if fit.overall_test is not None:
-        add(
-            "overall test", "All predictors together", [of_test(fit.overall_test)],
-            TESTS,
-        )  # fmt: skip
-    row = {k: _plain(v) for k, v in fit.fit.as_dict().items()}
-    events = "events, " if fit.fit.events is not None else ""
-    add("fit", f"Rows, {events}AIC, BIC, converged", [row], FIT)
+    out |= made
     if rows := _outcomes(said, fit):
         what = "Each answer" if one.kind == "ordinal" else "How many had the event"
         add("outcome", what, rows, {"outcome": nw.String(), "rows": nw.Int64()})
@@ -1345,9 +1431,10 @@ def _asked_test(note: str, after: Sequence[Any]) -> str:
                 "(Wald|likelihood ratio) tests, type 3", f"{name} tests, type 3", note
             )
     # As in SAS, the p of a line stays a Wald test. Only the overall p is another one.
-    overall = " Overall p: likelihood ratio test, type 3." if after else ""
+    overall = " Overall p-value: likelihood ratio test, type 3." if after else ""
     return note.replace(
-        ", likelihood ratio tests, type 3.", f". p of a line: Wald test.{overall}"
+        ", likelihood ratio tests, type 3.",
+        f". p-value in each row: Wald test.{overall}",
     )
 
 
@@ -1783,15 +1870,18 @@ def _more_notes(board: Board, one: Known, labels: Mapping[str, str]) -> None:
             if not set(t) & set(one.visits) or not set(t) <= set(one.visits)
         ]
         board.note(
-            f"Each difference: minus {one.reference[one.visits[1]]}, at the same "
+            f"Differences are relative to {one.reference[one.visits[1]]} at the same "
             f"{labels.get(one.visits[0]) or one.visits[0]}."
         )
         if others:
-            board.note(f"Also in the model: {', '.join(others)}.")
+            board.note(f"Other terms in the model: {', '.join(others)}.")
         return
     numbers = [t for t in one.terms if not any(c in one.levels for c in t)]
     if one.measure == "difference" and numbers and len(one.terms) > len(numbers):
-        board.note("For a number: the change of the outcome for one step more.")
+        board.note(
+            "Numeric predictors: change in the outcome per unit increase, or per the "
+            "increase stated in the row."
+        )
     joined = [t for t in one.terms if len(t) > 1]
     if not joined or one.fit is None:
         return
@@ -1804,8 +1894,8 @@ def _more_notes(board: Board, one: Known, labels: Mapping[str, str]) -> None:
         text = f"p {text}" if text[0] in "<>" else f"p = {text}"
         what = "difference" if one.measure == "difference" else one.measure
         board.note(
-            f"{_name(labels, term)}: how much the {what} itself changes "
-            f"({text} for all rows together)."
+            f"{_name(labels, term)}: interaction, the change in the {what} (overall "
+            f"{text})."
         )
 
 

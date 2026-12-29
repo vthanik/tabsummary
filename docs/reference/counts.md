@@ -20,7 +20,7 @@
 :   Columns that define the rows of the table, from the broadest to the most detailed.
 
     - `{"AEDECOD": "Adverse event"}`: one row for each term. The value is the heading.
-    - `{"AEBODSYS": "Class", "AEDECOD": "Adverse event"}`: the terms are nested in their class. Each
+    - `{"AEBODSYS": "System organ class", "AEDECOD": "Adverse event"}`: the terms are nested in their class. Each
       row counts a subject once, so a class is not the sum of its terms.
     - `["AEBODSYS", "AEDECOD"]`: a list. The heading is the label of the column, or its name.
 
@@ -163,6 +163,8 @@
     - The name of a column, `"PARAM"`: the subjects of the group with the same value in this column,
       for example everybody with this laboratory test. The column must be one of `columns` or
       `within`.
+    - A list of columns, `["PARAM", "AVISIT"]`: the subjects with the same value in all of them, for
+      example everybody with this test at this visit.
 
     For example, a group has 100 subjects, 80 had an event and 20 had a rash. The rash is 20% with
     `"group"` and 25% with `"any event"`. The rows of `top_rows` always use the whole group.
@@ -220,7 +222,7 @@
 `total`
 :   Adds a column with all subjects at the right.
 
-    - `True`: with the heading "Total".
+    - `True`: with the heading `Total`.
     - A string: with your own heading, `total="All patients"`.
     - `False`: no such column.
 
@@ -266,7 +268,7 @@ adae = adae[adae["TRTEMFL"] == "Y"]
 
 ### Count subjects with an event
 
-A subject with three rashes is counted once in the row "Rash". `out_of` is the data frame with
+A subject with three rashes is counted once in the row `Rash`. `out_of` is the data frame with
 all subjects, because subjects without an event belong to the denominator too. `id` is the
 column that both data frames have, and `by` defines the groups.
 
@@ -296,7 +298,7 @@ The broader category comes first. A class counts each subject once, so its count
 of its terms.
 
 ```python
-terms = {"AEBODSYS": "Class", "AEDECOD": "Adverse event"}
+terms = {"AEBODSYS": "System organ class", "AEDECOD": "Adverse event"}
 safety.counts(adae, terms, at_least="12%")
 ```
 
@@ -342,7 +344,7 @@ safety.counts(
 
 ```python
 safety.counts(
-    adae, flags={"Related to the drug": {"AEREL": ["POSSIBLE", "PROBABLE", None]}}
+    adae, flags={"Related to study drug": {"AEREL": ["POSSIBLE", "PROBABLE", None]}}
 )
 ```
 
@@ -589,7 +591,7 @@ safety.counts(
 
 ### `lowest=`: count each subject once, at the lowest level
 
-`adlb` contains the category "LOW", "NORMAL" or "HIGH" for each visit. A subject with at least
+`adlb` contains the category `LOW`, `NORMAL` or `HIGH` for each visit. A subject with at least
 one low value counts as low:
 
 ```python
@@ -648,6 +650,20 @@ safety.counts(
     {"SEX": "Sex", "AEDECOD": "Adverse event"},
     at_least="25%",
     percent_of="SEX",
+).stats("n/N (%)")
+```
+
+With a list, it is the number of subjects with the same value in each of the columns, here with this test at
+this visit:
+
+```python
+safety.counts(
+    adlb,
+    {"ANRIND": "Result"},
+    within=["PARAM", "AVISIT"],
+    where={"PARAMCD": "K", "AVISIT": ["Week 8", "Week 24"]},
+    levels=result,
+    percent_of=["PARAM", "AVISIT"],
 ).stats("n/N (%)")
 ```
 
@@ -817,6 +833,18 @@ If it is a column of the events, the denominator stays the number of subjects in
 safety.counts(adae, term, within="AESEV", at_least="10%")
 ```
 
+For laboratory results, use `percent_of` to count only the subjects with a result at the visit:
+
+```python
+safety.counts(
+    adlb,
+    flags={"Above the normal range": {"ANRIND": "HIGH"}},
+    within="AVISIT",
+    percent_of="AVISIT",
+    where={"PARAMCD": "CREAT"},
+).stats("n/N (%)")
+```
+
 ### `levels=`: order, names and combined values
 
 The values that you name are always shown, in your order, also with a count of 0. A list on the
@@ -840,17 +868,17 @@ safety.counts(adae, term, levels=doses, at_least="15%")
 
 ### `missing=`: show missing values
 
-The causality is missing for four events. A row labelled "Missing" counts these subjects. Set
+The causality is missing for four events. A row labelled `Missing` counts these subjects. Set
 another label:
 
 ```python
-safety.counts(adae, {"AEREL": "Related to the drug"}, missing="No answer")
+safety.counts(adae, {"AEREL": "Related to study drug"}, missing="No answer")
 ```
 
 `False` removes the row. A note then gives the number of events:
 
 ```python
-safety.counts(adae, {"AEREL": "Related to the drug"}, missing=False)
+safety.counts(adae, {"AEREL": "Related to study drug"}, missing=False)
 ```
 
 ### `pool=`: add a combined group
@@ -876,7 +904,7 @@ safety.counts(adae, term, total="All patients", at_least="15%")
 The columns can then be a simple list:
 
 ```python
-names = {"AEBODSYS": "Class", "AEDECOD": "Adverse event"}
+names = {"AEBODSYS": "System organ class", "AEDECOD": "Adverse event"}
 safety.counts(adae, ["AEBODSYS", "AEDECOD"], labels=names, at_least="15%")
 ```
 
@@ -917,7 +945,7 @@ denominator is unknown:
 ts.counts(adae, term, id="USUBJID")
 ```
 
-The order of values such as "MILD" and "SEVERE" is unknown too. The message shows how to set it:
+The order of values such as `MILD` and `SEVERE` is unknown too. The message shows how to set it:
 
 ```{.python .error}
 safety.counts(adae, {"AEDECOD": "Adverse event", "AESEV": "Severity"}, highest="AESEV")

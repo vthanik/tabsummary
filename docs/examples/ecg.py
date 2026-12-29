@@ -1,8 +1,8 @@
 """ECG: QTc interval above the limits
 
-QTcF is a time in the heartbeat, corrected for the heart rate. Regulators ask for these limits, for
-the value and for the increase from baseline. The numbers are made up, because those of the public
-study are far too high.
+QTcF is the QT interval of the ECG, corrected for heart rate. The limits for the value and for the
+increase from baseline are those of the ICH E14 guideline. The data are simulated, because the values in
+the public study are implausibly high.
 """
 
 import pandas as pd
@@ -32,6 +32,6 @@ table = safety.counts(
 report = (
     tr.Report(table)
     .title("Table 14.3.5.5", "QTc interval above the limits", "Safety population")
-    .footnote("QTcF, QT interval corrected by the formula of Fridericia.")
+    .footnote("QTcF = QT interval corrected for heart rate by Fridericia's formula.")
 )
 report.save("ecg.pdf", "ecg.docx", "ecg.rtf")

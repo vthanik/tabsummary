@@ -148,7 +148,7 @@ def swimmer(
     if panel is not None:
         shown &= panel.code >= 0
     lost = int((inside & ~shown).sum())
-    draft.note(_read.not_shown(int(inside.sum()), {"without a bar": lost}))
+    draft.note(_read.not_shown(int(inside.sum()), {"with no bar": lost}))
     marks = read_marks(asked, words.get("marks"), draft, shown, end / time.factor)
     lanes = _Lanes(asked, draft, outer, inner, marks, end, time, end_text, left_columns)
     lanes.label = _time_label(asked, bars, time)
@@ -238,13 +238,14 @@ def _pieces(
                 np.where(end < 0, end + 1, end),
             )
             draft.note(
-                "A bar goes from the start of its first day to the end of its last day."
+                "Bars extend from the start of the first day to the end of the last "
+                "day."
             )
     use = (subject >= 0) & _read.in_groups(asked)[subject]
     lost = int((use & (np.isnan(start) | np.isnan(end))).sum())
     if lost:
         what = "bar" if lost == 1 else "bars"
-        draft.note(f"{lost} {what} without a start or an end cannot be drawn ({word}).")
+        draft.note(f"Not shown: {lost} {what} with missing start or end ({word}).")
     use &= ~(np.isnan(start) | np.isnan(end))
     level: list[str | None] = [None] * table.count
     split = None
@@ -261,6 +262,9 @@ def _pieces(
         Piece(int(subject[i]), start[i] * time.factor, end[i] * time.factor, level[i])
         for i in np.flatnonzero(use)
     ]
+    if hidden := _hidden(pieces):
+        what = "bar" if hidden == 1 else "bars"
+        draft.note(f"Not visible: {hidden} {what} behind another bar ({word}).")
     if split is None and word == "inner_bars=":
         name = table.label(said["end"])
         mine = {k: v for k, v in (words.get("colors") or {}).items() if k == name}
@@ -268,6 +272,20 @@ def _pieces(
         look = {name: Style(EDGE, fill, "-", "circle")}
         return Bars(pieces, None, look, False, name)
     return Bars(pieces, split, _styles(split, words), False)
+
+
+def _hidden(pieces: Sequence[Piece]) -> int:
+    """Bars that a later bar of the same subject covers from start to end."""
+    later: dict[int, list[Piece]] = {}
+    count = 0
+    for one in reversed(pieces):
+        seen = later.setdefault(one.subject, [])
+        count += any(
+            o.start <= one.start and one.end <= o.end and o.level != one.level
+            for o in seen
+        )
+        seen.append(one)
+    return count
 
 
 def _styles(split: _read.Split | None, words: Mapping[str, Any]) -> dict[str, Style]:

@@ -7,7 +7,7 @@
 | [`plot.means`](means.md) | Mean of each group over time |
 | [`compare`](../compare.md) | Compare the groups: differences and ratios |
 | [Shared parameters](index.md#shared-parameters) | Colors, axes, legend and size, for all figures |
-| [Two numbers against each other](../../guide/figures/two-numbers.md) | User guide |
+| [Relationship between two variables](../../guide/figures/two-numbers.md) | User guide |
 
 ## Parameters
 
@@ -121,7 +121,7 @@ safety.plot.dose_response(
     event={"DCSREAS": "Adverse event"},
     empty="no",
     labels={"dose": "Dose (mg)"},
-    y_axis={"label": "Stopped because of an adverse event (%)"},
+    y_axis={"label": "Discontinued due to an adverse event (%)"},
 )
 ```
 

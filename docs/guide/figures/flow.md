@@ -1,6 +1,7 @@
-# Flow, sets and gaps
+# Patient flow, overlap and missing data
 
-Where people go during a study, what they have in common, and which values are missing.
+These figures show how patients move through a study, which characteristics they share, and which values
+are missing.
 
 ```python
 import pandas as pd
@@ -19,10 +20,10 @@ safety = ts.subject_data(
 )
 ```
 
-## Flow of the patients
+## CONSORT flow diagram
 
-The figure that CONSORT asks for in the report of a randomized trial. It takes the table with one
-row for each patient. The data hold only randomized patients, so the others are written as counts:
+CONSORT recommends a flow diagram for every randomized trial. The data need one row per patient. Here they
+contain only randomized patients, so the numbers assessed and excluded are given as counts:
 
 ```python
 ts.plot.flow(
@@ -31,19 +32,20 @@ ts.plot.flow(
     by="TRT01P",
     levels={"TRT01P": ["Placebo", "Low Dose", "High Dose"]},
     assessed=306,
-    excluded={"Did not pass the screening": 52},
+    excluded={"Screening failure": 52},
     received={"SAFFL": "Y"},
     stopped="DCSREAS",
     analyzed={"SAFFL": "Y"},
 )
 ```
 
-`stopped="DCSREAS"` names the column with the reasons. It is empty for patients who did not stop. The
-counts must add up: if they do not, an error says where they differ.
+`stopped="DCSREAS"` names the column with the reason for discontinuation, which is empty for patients who
+completed the study. The counts must be consistent. If they are not, an error shows where they differ.
 
-## From one category to the next
+## Sankey diagram: changes between categories
 
-Each bar is a category at a visit, and each band shows the patients who go on to the next one:
+Each bar is a category at a visit, and each band shows the patients who move to a category at the next
+visit:
 
 ```python
 safety.plot.sankey(
@@ -55,12 +57,12 @@ safety.plot.sankey(
 )
 ```
 
-Who has no value at a visit is shown as "Missing", so every visit has the same total.
+Patients without a value at a visit are shown as `Missing`, so every visit has the same total.
 
-## A whole and its parts
+## Sunburst chart: parts of a whole
 
-The inner ring is the class of the adverse event, and the outer ring is the term. Here every row counts,
-so these are events and not patients:
+The inner ring shows the system organ classes and the outer ring the preferred terms. `unit="events"`
+counts every row, so these are events and not patients:
 
 ```python
 ts.plot.sunburst(
@@ -72,12 +74,12 @@ ts.plot.sunburst(
 )
 ```
 
-Parts below 2% of the whole are joined to "Other". Without `smallest=` the border is 1%, and
-`smallest=0` shows all. `by=` makes one page for each group.
+Parts smaller than 2% of the whole are combined as `Other`. The default limit is 1%, and `smallest=0`
+shows all parts. `by` creates one page for each group.
 
-## Two or three sets
+## Venn diagram: two or three sets
 
-Who had both adverse events? Each patient counts once, in the part where he or she belongs:
+How many patients had both adverse events? Each patient is counted once, in exactly one area:
 
 ```python
 safety.plot.venn(
@@ -90,9 +92,9 @@ safety.plot.venn(
 )
 ```
 
-## Four sets or more
+## UpSet plot: four sets or more
 
-Each column is one combination, with a dot for each adverse event in it:
+Each column is one combination, with a dot for each adverse event it includes:
 
 ```python
 safety.plot.upset(
@@ -109,10 +111,10 @@ safety.plot.upset(
 )
 ```
 
-## Which values are missing?
+## Patterns of missing values
 
-Each row is a pattern. It shows at which visits the patients have a value, and how many patients share
-this pattern:
+Each row is a pattern: the visits at which patients have a value, and the number of patients with this
+pattern:
 
 ```python
 safety.plot.missing(
@@ -124,9 +126,9 @@ safety.plot.missing(
 )
 ```
 
-Without `time=` the columns of one table stand beside each other: `ts.plot.missing(liver)`.
+Without `time`, the figure compares the columns of one data set: `ts.plot.missing(liver)`.
 
 ## Parameters
 
-Every parameter with its default: [`ts.plot.flow`](../../reference/plot/flow.md), [`ts.plot.sankey`](../../reference/plot/sankey.md), [`ts.plot.sunburst`](../../reference/plot/sunburst.md), [`ts.plot.venn`](../../reference/plot/venn.md), [`ts.plot.upset`](../../reference/plot/upset.md), [`ts.plot.missing`](../../reference/plot/missing.md). Colors, axes and lines are the same in
-all figures: [Figures](../figures.md#change-anything).
+All parameters: [`ts.plot.flow`](../../reference/plot/flow.md), [`ts.plot.sankey`](../../reference/plot/sankey.md), [`ts.plot.sunburst`](../../reference/plot/sunburst.md), [`ts.plot.venn`](../../reference/plot/venn.md), [`ts.plot.upset`](../../reference/plot/upset.md), [`ts.plot.missing`](../../reference/plot/missing.md). For colors, axes
+and reference lines, see [Change the appearance](../figures.md#change-the-appearance).

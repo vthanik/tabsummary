@@ -99,7 +99,9 @@ def test_both_axes_are_equal() -> None:
     ax = plot.axes
     assert ax.get_xlim() == ax.get_ylim() == (0, 60)
     beyond = int((want("highest") > 60).any(axis=1).sum())
-    assert f"{beyond} points lie beyond the axis: triangles at the edge." in plot.notes
+    assert (
+        f"Triangles at the edge = {beyond} points outside the axis range." in plot.notes
+    )
     clipped = want("highest").clip(upper=60)
     np.testing.assert_allclose(points(ax), in_order(clipped))
     signs = [

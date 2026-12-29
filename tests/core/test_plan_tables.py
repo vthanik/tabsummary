@@ -289,7 +289,7 @@ def test_an_empty_answer_can_count():
     found = safety().counts(pilot("adae"), flags=flags, where=TREATED)
     assert found.cell("With", "Low Dose").startswith("73 ")
     assert found.cell("Without", "Low Dose").startswith("72 ")
-    assert "With: 4 rows without AEREL are counted." in found.notes
+    assert "With: includes 4 rows with missing AEREL." in found.notes
 
 
 def test_percent_of_those_with_an_event():

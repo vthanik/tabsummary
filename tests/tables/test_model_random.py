@@ -65,7 +65,7 @@ def test_a_cox_model_that_stopped_too_early_climbs_on() -> None:
 
 def test_a_cox_model_whose_reference_has_no_event() -> None:
     """The two other arms can still be compared with each other."""
-    with pytest.warns(ts.SummaryWarning, match="nothing in arm"):
+    with pytest.warns(ts.SummaryWarning, match="no effect of arm"):
         found = ts.model(
             data("silent"), kind="cox", time="days", event={"died": 1},
             predictors=["arm", "age"], means="arm",

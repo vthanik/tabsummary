@@ -135,9 +135,9 @@ def test_small_pieces_are_joined_within_their_part_and_the_note_counts_them() ->
     pieces = list(zip(second["inside"], second["name"], second["count"], strict=True))
     assert pieces == [("Big", "x", 90), ("Big", "Other", 6)]
     assert got.notes == (
-        "Other: 3 small parts with 6 events.",
-        "1 part is not divided further, because all pieces are below 3.5% of the "
-        "whole.",
+        "Other = 3 small segments with 6 events.",
+        "1 segment is not subdivided because all parts are below 3.5% of the "
+        "total.",
     )
     whole = sunburst(SMALL, ["a", "b"], smallest=0)
     assert (whole.frame["ring"] == 2).sum() == 7
@@ -161,7 +161,7 @@ def test_the_first_ring_has_at_most_eight_names() -> None:
     first = got.frame[got.frame["ring"] == 1]
     assert first["name"].tolist() == [*(f"S{i}" for i in range(11, 3, -1)), "Other"]
     assert first["count"].tolist()[-1] == 10 + 11 + 12 + 13
-    assert got.notes == ("Other: 4 small parts with 46 events.",)
+    assert got.notes == ("Other = 4 small segments with 46 events.",)
     fills = {(to_hex(p.get_facecolor()), p.get_hatch())
              for p in got.figure.findobj(Wedge) if p.r < 63}  # fmt: skip
     assert len(fills) == 9
@@ -199,7 +199,7 @@ def test_levels_give_the_order_and_other_values_are_counted_in_a_note() -> None:
     got = sunburst(ROWS, ["system", "term"], levels=asked)
     assert got.frame.query("ring == 1")["name"].tolist() == ["Eye", "Skin"]
     left = (ROWS["system"] == "Heart").sum()
-    assert got.notes == (f"{left} rows with another system are not counted.",)
+    assert got.notes == (f"Excluded: {left} rows with another value of system.",)
 
     # A row that is left out of the second ring is not in the first ring either.
     got = sunburst(ROWS, ["system", "term"], levels={"term": ["Red", "Pain"]})
@@ -365,6 +365,6 @@ def test_the_note_counts_the_small_parts_of_each_page() -> None:
     data.loc[[0, 1, 2, 100, 101], "b"] = ["p", "q", "r", "p", "q"]
     got = sunburst(data, ["a", "b"], id="id", by="arm", smallest=0.02)
     assert got.notes[0] == (
-        "Other: Drug 3 small parts with 3 subjects, Placebo 2 small parts with 2 "
-        "subjects."
+        "Other = 3 small segments with 3 subjects (Drug), 2 small segments with 2 "
+        "subjects (Placebo)."
     )

@@ -449,7 +449,7 @@ def _in_full(ask: Ask, look: Look, item: Item) -> Board:
     board = _summary.make(ask.once("in full", plain), replace(look, defaults=IN_FULL))
     inside = np.any([*ask.rows.groups], axis=0)
     if categories and not item.missing(inside)[0]:
-        board.note(f"{item.label}: every row has a value.")
+        board.note(f"{item.label}: no missing values.")
     if not categories and (values := np.sort(item.floats[inside & item.known])).size:
         low, high = (
             ", ".join(_print.rounded(float(v), item.places.data) for v in some)
@@ -535,20 +535,20 @@ def _notes(
     if by := [n for n in ask.people.by if ask.options["columns"] is None]:
         text = " and ".join(ask.data.label(n) for n in by if n in ask.data.names)
         if text:
-            board.note(f"Not described: {text}, because by= makes the groups of it.")
+            board.note(f"Not described: {text} (defines the groups).")
     if (least := ask.options["at_least"]) is not None:
         what = (
             f"{least_text(least)} missing values"
             if isinstance(least, str)
             else many(least, "missing value")
         )
-        where = " in one group" if ask.people.by else ""
-        board.note(f"Shown: columns with at least {what}{where}.")
+        where = " in any group" if ask.people.by else ""
+        board.note(f"Columns with at least {what}{where} are shown.")
     inside = np.any([*ask.rows.groups], axis=0)
     for item in shown:
         names = {s.name for p in cells[item.name] for s in p.slots}
         if item.kind == DATES and names & {"min", "max"}:
-            board.note("Dates: min is the first, max the last.")
+            board.note("Dates: min = first date, max = last date.")
         if item.kind == NUMBERS:
             _note_numbers(
                 board, sorted(names), item.floats, inside & item.known, item.label,

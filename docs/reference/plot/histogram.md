@@ -8,7 +8,7 @@
 | [`plot.ecdf`](ecdf.md) | Percent of subjects at or below each value |
 | [`plot.qq`](qq.md) | Comparison with a normal distribution |
 | [Shared parameters](index.md#shared-parameters) | Colors, axes, legend and size, for all figures |
-| [Counts and shapes](../../guide/figures/counts.md) | User guide |
+| [Counts and distributions](../../guide/figures/counts.md) | User guide |
 
 ## Parameters
 

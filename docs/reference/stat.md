@@ -33,6 +33,6 @@ ts.stat.t_test(high, placebo).p_value
 
 **Methods.** `help(ts.stat.risk_difference)` lists the methods of a function, with the option of SAS
 or R that gives the same result. If you know the name of a statistic in SAS or R, search for it with
-`ts.stat.find("PROC FREQ")`, or see [How SAS and R names map](../guide/names.md).
+`ts.stat.find("PROC FREQ")`, or see [SAS and R equivalents](../guide/names.md).
 
 {{statistics}}

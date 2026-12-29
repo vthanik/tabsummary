@@ -165,7 +165,7 @@ def test_of_a_code_and_its_long_name_the_code_is_named() -> None:
 
 
 def test_two_equal_rows_stop_too() -> None:
-    with pytest.raises(ts.InputError, match="No column tells them apart"):
+    with pytest.raises(ts.InputError, match="No single column tells them apart"):
         over(pd.concat([LAB, LAB])).cell("0")
 
 
@@ -233,24 +233,24 @@ def test_wrong_calls_say_what_to_write(options: Any, text: str) -> None:
 def test_the_notes_say_who_is_counted() -> None:
     lab = LAB.assign(week=[0, 4, 0, 4, 0, None, 8])
     result = over(lab, ["x", "c"], levels={"week": [0, 4], "c": ["CR"]})
-    each = "Each visit describes the subjects with a value at that visit."
+    each = "Statistics at each visit are based on subjects with a value at that visit."
     assert result.notes == (
         each,
-        "100% is the subjects with a value at that visit.",
-        "1 row without week left out.",
-        "1 row at other visits not shown.",
-        "c: 2 rows not shown (PR).",
-        "NE: cannot be estimated.",
+        "Percentages are based on subjects with a non-missing value at that visit.",
+        "Excluded: 1 row with missing week.",
+        "Not shown: 1 row at other visits.",
+        "Not shown: 2 rows with another value of c (PR).",
+        "NE = not estimable.",
     )
     assert over(percent_of="group", columns="c").notes == (
-        "100% is all subjects of the group.",
+        "Percentages are based on all subjects in the group.",
     )
     assert over(columns="c").stats(categories="n").notes == ()
     assert over(columns="c").stats(categories="n (ci)").notes == (
-        "100% is the subjects with a value at that visit.",
-        "95% CI of a percent: Wilson.",
+        "Percentages are based on subjects with a non-missing value at that visit.",
+        "95% CI for percentages: Wilson.",
     )
-    left = "Subjects without a value at a visit are not counted."
+    left = "Excluded at each visit: subjects with missing values."
     assert over(columns="c", missing=False).notes[0] == left
     for across in ("levels", "stats"):  # they have no line for the missing
         assert over(columns="c", across=across).notes[0] == left
@@ -301,7 +301,7 @@ def test_an_adjusted_comparison_at_a_visit_without_values(place: str) -> None:
     alone, both = alone.compare(**how).p_values(), both.compare(**how).p_values()
     assert [t for r in rows(both)[1:2] for t in r[2] if t != "NE"] == []
     assert rows(both)[-(len(rows(alone)) - 1) :] == rows(alone)[1:]
-    assert "NE: cannot be estimated." in both.notes
+    assert "NE = not estimable." in both.notes
     assert not any("no model" in note or ":  for" in note for note in both.notes)
 
 
@@ -309,7 +309,7 @@ def test_a_visit_that_no_model_can_use_adds_no_empty_note() -> None:
     late = START.iloc[12:].assign(week=8, d=[2.0, 5, 1, 6, 1, 3, 2, 4, 4, 9, 5, 6])
     table = over(pd.concat([START, late]), "d").stats("mean")
     table = table.compare("A", adjust=["base"], method=ts.mmrm()).p_values()
-    assert "Not in the model, because all values are equal: 0." in table.notes
+    assert "Excluded from the model (all values are equal): 0." in table.notes
     assert not any("no model" in note or ":  for" in note for note in table.notes)
 
 
@@ -325,8 +325,8 @@ def test_an_adjusted_comparison_when_a_group_has_no_values(gone: str, ne: int) -
         if c.role != "group" and (text := row.cells.get(c.key, ""))
     ]
     assert effects.count("NE") == ne and len(effects) == 2
-    model = [n for n in table.notes if n.startswith("Difference of means")]
-    said = "Difference of means: analysis of covariance with base, all groups in one "
+    model = [n for n in table.notes if n.startswith("Difference in means")]
+    said = "Difference in means: analysis of covariance with base, all groups in one "
     assert model == ([f"{said}model."] if gone == "B" else [])
 
 
@@ -338,8 +338,8 @@ def test_an_adjusted_p_value_at_a_visit_without_values() -> None:
 
 
 def test_the_sign_for_no_value_is_explained() -> None:
-    assert "NE: cannot be estimated." in over().stats("mean").notes
-    assert "NE: cannot be estimated." not in over(at=0).stats("mean").notes
+    assert "NE = not estimable." in over().stats("mean").notes
+    assert "NE = not estimable." not in over(at=0).stats("mean").notes
     empty = over().stats("mean").stats(no_value="")
     assert not any("cannot" in note for note in empty.notes)
 
@@ -419,6 +419,13 @@ def test_blood_pressure_needs_the_position() -> None:
     assert result.cell(row, "Placebo") == "59, 135.8, 17.30, 131.0, 100.0, 180.0"
 
 
+def test_rows_without_a_visit_do_not_hide_the_column_that_tells_them_apart() -> None:
+    twice = pd.concat([LAB.assign(place=p) for p in ("Lying", "Standing")])
+    lost = pd.concat([twice.assign(week=None)] * 2)  # no visit: not in the table
+    with pytest.raises(ts.InputError, match="place tells them apart"):
+        over(pd.concat([twice, lost]), time="week").cell("0")
+
+
 # ---- choices that the layouts above do not use
 
 NAMED = LAB.assign(visit=LAB["week"].map({0: "Baseline", 4: "Week 4"}))
@@ -442,7 +449,7 @@ def test_percent_of_the_line() -> None:
         (1, "CR", ["0", "1 (100)"]),
         (1, "PR", ["1 (100)", "0"]),
     ]
-    assert "100% is all subjects of the line." in table.notes
+    assert "Percentages are based on all subjects in the row." in table.notes
 
 
 def test_the_rows_behind_a_cell() -> None:
@@ -495,3 +502,48 @@ def test_more_wrong_calls(options: Any, text: str) -> None:
     data = NAMED.assign(day=pd.Timestamp("2026-01-01"))
     with pytest.raises(ts.InputError, match=re.escape(text)):
         over(data, **options).cell("0")
+
+
+def test_the_advice_keeps_one_row_of_every_subject_at_every_visit() -> None:
+    # The name of the reading (A1, R1, A2, R2) differs at each visit, the reader not.
+    rows = [
+        (who, visit, f"{reader}{visit}", name, value)
+        for who in (1, 2, 3)
+        for visit in (6, 12)
+        for reader, name, value in (("A", "site", 10 + who), ("R", "center", 20 + who))
+    ]
+    names = ["id", "week", "reading", "reader", "x"]
+    data = pd.DataFrame(rows, columns=names)
+    with pytest.raises(ts.InputError, match="reader tells them apart") as said:
+        ts.over_time(data, "x", time="week", id="id")
+    assert "where={'reader': 'center'}" in str(said.value)
+    ts.over_time(data, "x", time="week", id="id", where={"reader": "site"})
+
+
+def test_the_advice_is_never_a_date_a_result_or_a_number_of_the_row() -> None:
+    data = pd.DataFrame(
+        {
+            "id": [1, 1, 2, 2, 3, 3],
+            "week": [1] * 6,
+            "x": [1.0, 2, 3, 4, 5, 6],
+            "text": ["1", "2", "3", "4", "5", "6"],
+            "day": pd.date_range("2024-01-01", periods=6),
+        }
+    )
+    with pytest.raises(ts.InputError, match="No single column tells them apart"):
+        ts.over_time(data, "x", time="week", id="id")
+
+
+def test_a_flag_that_keeps_one_row_is_the_advice() -> None:
+    # Three rows of a subject, one of them for the analysis.
+    data = pd.DataFrame(
+        {
+            "id": [1, 1, 1, 2, 2, 2],
+            "week": [1] * 6,
+            "x": [1.0, 2, 3, 4, 5, 6],
+            "used": [None, None, "Y", None, "Y", None],
+        }
+    )
+    with pytest.raises(ts.InputError, match="Keep one: ") as said:
+        ts.over_time(data, "x", time="week", id="id")
+    assert "where={'used': 'Y'} leaves one row for each" in str(said.value)

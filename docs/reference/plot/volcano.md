@@ -7,7 +7,7 @@
 | [`plot.dots`](dots.md) | Percents of the groups, with the difference between them |
 | [`plot.butterfly`](butterfly.md) | Bars of two groups back to back |
 | [`counts`](../counts.md) | Number of subjects with an event |
-| [How large is the difference?](../../guide/figures/effects.md) | User guide |
+| [Size of an effect](../../guide/figures/effects.md) | User guide |
 
 ## Parameters
 
@@ -36,7 +36,7 @@
     the point.
 
 `test`
-:   Test for the p-values, which are not corrected for multiple testing.
+:   Test for the p-values, which are not adjusted for multiple testing.
 
     - `"fisher"`: Fisher's exact test, also valid for rare events.
     - `"chi-square"`: the chi-square test. A note counts the events with an expected count below 5.
@@ -68,7 +68,7 @@
 ## Examples
 
 The data come from a public CDISC study. `adsl` has one row for each subject, and `adae` one row
-for each adverse event. `TRTEMFL` is "Y" for events that began on treatment.
+for each adverse event. `TRTEMFL` is `Y` for events that began on treatment.
 
 ```python
 import pandas as pd

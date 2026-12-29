@@ -6,6 +6,7 @@ import datetime as dt
 import decimal
 import math
 import re
+from collections import Counter
 from collections.abc import Hashable, Iterable, Mapping, Sequence
 from difflib import SequenceMatcher
 from typing import Any
@@ -25,6 +26,11 @@ TINY = 1e-70
 
 _NUMBER = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
 _RULE = re.compile(rf"\s*(>=|<=|>|<)\s*({_NUMBER})\s*")
+_DAY = r"\d{4}(?:-\d\d(?:-\d\d(?:[T ]\d\d(?::\d\d(?::\d\d)?)?)?)?)?"
+_DATE_RULE = re.compile(rf"\s*(>=|<=|>|<)\s*({_DAY})\s*")
+_ISO = re.compile(rf"{_DAY}(?:[.,]\d+)?(?:Z|[-+]\d\d:?\d\d)?")
+_PART = re.compile(r"[-\dT:]*-[-\dT:]*")
+"""A date without its year or month, such as ``--02-03`` or ``2024---15``."""
 _SIGNS = {
     ">=": np.greater_equal,
     "<=": np.less_equal,
@@ -99,6 +105,8 @@ class Data:
             for k, v in {**found, **(labels or {})}.items()
             if v is not None and str(v).strip()
         }
+        self.before: tuple[Data, Mapping[str, Any]] | None = None
+        """The data before ``where=``, and what it said."""
         self._lists: dict[str, list[Any]] = {}
         self._codes: dict[str, tuple[Codes, list[Any]]] = {}
 
@@ -213,21 +221,55 @@ class Data:
                 return [plain(v) for v in own.categories]
         return None
 
-    def partner(self, name: str) -> dict[Any, Any] | None:
+    def number_column(self, name: str, values: bool = True) -> str | None:
+        """``AVISITN`` for ``AVISIT`` (ADaM), or ``VISITNUM`` for ``VISIT`` (SDTM).
+
+        A name in ADaM has at most 8 characters, so ``AVALCAT1`` goes with ``AVALCA1N``.
+        ``values``: also ``AVAL`` for ``AVALC``, a number that is more than an order.
+        """
+        others = [f"{name}N", f"{name}NUM"]
+        if re.fullmatch(r"\w{6}[A-Z]\d", name):
+            others.append(f"{name[:-2]}{name[-1]}N")
+        if name.endswith("CD"):
+            others.append(f"{name[:-2]}N")
+        if len(name) == 8 and name[-1].isupper():
+            others.append(f"{name[:-1]}N")
+        if name.endswith("C") and values:
+            others.append(name[:-1])
+        for other in others:
+            if other in self.names and self.is_number(other):
+                return other
+        return None
+
+    def beside(self, name: str, letter: str) -> str | None:
+        """The text beside a number: its value as written (C), or its unit (U)."""
+        others = [f"{name}{letter}", f"{name[:-1]}{letter}" if name[-1:] == "N" else ""]
+        found = (o for o in others if o in self.names and not self.is_number(o))
+        return next(found, None)
+
+    def partner(self, name: str, strict: bool = False) -> dict[Any, Any] | None:
         """The numbers of ``AVISITN`` for the texts of ``AVISIT``.
 
-        Only if each text has exactly one number.
+        A text with several numbers, such as an unscheduled visit, takes the one that
+        most rows have, then the smallest. If only few texts have exactly one number,
+        the numbers say something else. ``strict``: each text has exactly one.
         """
-        other = f"{name}N"
-        if other not in self.names or not self.is_number(other):
+        other = self.number_column(name)
+        if other is None:
             return None
-        out: dict[Any, Any] = {}
+        found: dict[Any, Counter[Any]] = {}
         for text, number in zip(self.values(name), self.values(other), strict=True):
-            if text is None:
-                continue
-            if number is None or out.setdefault(text, number) != number:
-                return None
-        return out
+            if text is not None:
+                found.setdefault(text, Counter())
+                if number is not None:
+                    found[text][number] += 1
+        clear = sum(len(numbers) == 1 for numbers in found.values())
+        if clear < len(found) * (1 if strict else 0.5):
+            return None
+        return {
+            text: min(numbers, key=lambda x: (-numbers[x], x)) if numbers else math.inf
+            for text, numbers in found.items()
+        }
 
     def label(self, name: str) -> str:
         return self.labels.get(name) or name
@@ -239,6 +281,13 @@ class Data:
             return self
         kept = self.frame.filter(mask.tolist()).to_native()
         return Data(kept, self.labels)
+
+    def chosen(self, rows: Any) -> Data:
+        """The rows of ``where=``."""
+        out = self.keep(self.where(rows))
+        if out is not self:
+            out.before = (self, rows)
+        return out
 
     def where(self, rows: Any, word: str = "where=") -> Mask:
         """Which rows fulfil ``{"SEX": "F", "AGE": ">=65"}``: all must be true."""
@@ -263,14 +312,67 @@ class Data:
             list(want) if isinstance(want, list | tuple | set | frozenset) else [want]
         )
         codes, values = self.codes(name, word)
+        unwanted = [_not_equal(one, values) for one in wants]
+        if any(one is not None for one in unwanted):
+            if None in unwanted:
+                raise InputError(
+                    f"{word}: the list for {name} holds either the values that you "
+                    'want, or the ones that you do not want: ["!=A", "!=B"].'
+                )
+            keep = np.ones(len(values) + 1, bool)
+            for text in unwanted:
+                keep &= ~self._unwanted(name, str(text), values, word)
+            return keep[codes]
         hit = np.zeros(len(values) + 1, bool)  # the last one is for "no value"
+        so = "the count is 0" if len(wants) == 1 else "it adds nothing"
         for one in wants:
-            hit |= self._hits(name, plain(one), values, word)
+            hit |= self._hits(name, plain(one), values, word, so=so)
         return hit[codes]
 
-    def _hits(
-        self, name: str, want: Any, values: list[Any], word: str, quiet: bool = False
+    def _unwanted(self, name: str, text: str, values: list[Any], word: str) -> Mask:
+        """The rows that ``"!=N"`` leaves out. ``"!="`` leaves out the empty cells."""
+        out = np.zeros(len(values) + 1, bool)
+        if not text:
+            out[-1] = True
+            return out
+        out[:-1] = [same_value(v, text) for v in values]
+        if not out.any():
+            self._never(name, text, values, word, False, "nothing is left out")
+        return out
+
+    def _after(
+        self, name: str, rules: list[tuple[str, str]], values: list[Any], word: str
     ) -> Mask:
+        """Which dates fulfil the rules? Text needs the form 2024-01-31."""
+        out = np.zeros(len(values) + 1, bool)
+        parts: list[str] = []
+        for i, value in enumerate(values):
+            text = value.isoformat() if isinstance(value, dt.date) else value
+            text = text.strip().replace(" ", "T") if isinstance(text, str) else ""
+            if not _ISO.fullmatch(text) and not _PART.fullmatch(text):
+                raise InputError(
+                    f"{word}: this rule needs a column of dates, but {name} holds "
+                    f"{value!r}. A date as text has the form 2024-01-31."
+                )
+            fits = [_fits(text, sign, limit) for sign, limit in rules]
+            out[i] = all(fits)
+            if None in fits and False not in fits:
+                parts.append(text)
+        if parts:
+            one = len(parts) == 1
+            more = ", ..." if len(parts) > 3 else ""
+            warn(
+                f"{word}: {len(parts)} value{'' if one else 's'} of {name} "
+                f"{'is' if one else 'are'} only a part of a date "
+                f"({', '.join(map(repr, parts[:3]))}{more}) and cannot be compared "
+                f"with the limit. {'It is' if one else 'They are'} left out."
+            )
+        return out
+
+    def _hits(
+        self, name: str, want: Any, values: list[Any], word: str, quiet: bool = False,
+        so: str = "the count is 0",
+    ) -> Mask:  # fmt: skip
         """For each different value, and last for "no value": is it meant?"""
         out = np.zeros(len(values) + 1, bool)
         if want is None:
@@ -278,7 +380,12 @@ class Data:
             return out
         same = [same_value(v, want) for v in values]
         rules = _rules(want) if isinstance(want, str) and not any(same) else None
+        if rules and self.is_date(name):
+            rules = None  # 2024 is a year here
         numbers = _as_numbers(values) if rules else None
+        if rules and numbers is None and _date_rules(str(want)):
+            if values and all(_ISO.fullmatch(str(v).strip()) for v in values):
+                rules = None
         if rules and (numbers is not None or not quiet):
             if numbers is None:
                 raise InputError(
@@ -290,25 +397,29 @@ class Data:
                 ok &= _SIGNS[sign](numbers, limit)
             out[:-1] = ok
             return out
+        if isinstance(want, str) and not any(same) and not quiet:
+            if days := _date_rules(want):
+                return self._after(name, days, values, word)
         if not any(same) and isinstance(want, str) and want.lstrip()[:1] in _FIRST:
-            if self.is_number(name) or self.is_date(name):
-                if found := re.fullmatch(r"\s*(?:!=|<>)\s*(.*)", want):
-                    raise InputError(
-                        f"{word}: there is no rule for 'not equal'. Take the rows out "
-                        f'before: data[data["{name}"] != {found[1]}].'
-                    )
+            if self.is_date(name):
+                raise InputError(
+                    f"{word}: {want!r} is no rule for {name}. Write for example "
+                    "'>=2024-01-31', or '>=2024-01-01, <2024-07-01'."
+                )
+            if self.is_number(name):
                 raise InputError(
                     f"{word}: {want!r} is no rule for {name}. Write for example "
                     "'>=65', or '>=18, <65'. A rule needs a number."
                 )
         out[:-1] = same
         if not any(same):
-            self._never(name, want, values, word, quiet)
+            self._never(name, want, values, word, quiet, so)
         return out
 
     def _never(
-        self, name: str, want: Any, values: list[Any], word: str, quiet: bool
-    ) -> None:
+        self, name: str, want: Any, values: list[Any], word: str, quiet: bool,
+        so: str = "the count is 0",
+    ) -> None:  # fmt: skip
         """A value that is not in the data: a typing mistake, or nobody yet?"""
         if _other_kind(values, want):
             some = " and ".join(
@@ -326,7 +437,7 @@ class Data:
         if not quiet:
             more = ", ..." if len(texts) > 12 else ""
             warn(
-                f"{word}: {name} never holds {want!r}, so the count is 0. "
+                f"{word}: {name} never holds {want!r}, so {so}. "
                 f"It holds {', '.join(map(repr, texts[:12])) or 'nothing'}{more}."
             )
 
@@ -388,6 +499,37 @@ def _rules(text: str) -> list[tuple[str, float]] | None:
             return None
         out.append((found[1], float(found[2])))
     return out
+
+
+def _date_rules(text: str) -> list[tuple[str, str]] | None:
+    """``">=2024-01-31"``. A number of four digits is a year only beside a date."""
+    found = [_DATE_RULE.fullmatch(part) for part in text.split(",")]
+    if None in found:
+        return None
+    return [(m[1], m[2].replace(" ", "T")) for m in found if m is not None]
+
+
+def _fits(text: str, sign: str, limit: str) -> bool | None:
+    """Compare as much as the limit says. ``None``: the date says too little."""
+    if not _ISO.fullmatch(text):
+        year = re.match(r"\d{4}", text)
+        if year is None or year[0] == limit[:4]:
+            return None
+        text = year[0]
+    size = min(len(text), len(limit))
+    a, b = text[:size], limit[:size]
+    if a == b and len(text) < len(limit):
+        return None
+    return {">=": a >= b, "<=": a <= b, ">": a > b, "<": a < b}[sign]
+
+
+def _not_equal(want: Any, values: list[Any]) -> str | None:
+    """``"N"`` for ``"!=N"``, if that is no value of the data itself."""
+    if not isinstance(want, str) or not want.lstrip().startswith("!="):
+        return None
+    if any(same_value(v, want) for v in values):
+        return None
+    return want.strip()[2:].strip()
 
 
 def _as_numbers(values: Iterable[Any]) -> Floats | None:

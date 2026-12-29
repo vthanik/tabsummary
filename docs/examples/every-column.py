@@ -1,7 +1,7 @@
 """A first look at new data
 
-Leave out the list of columns, and the table shows all of them. It is a quick check before the
-real work: how many values are missing, and is a number far away from the others?
+Without a list of columns, the table describes all of them. This is a quick check before the analysis for
+missing values and implausible extremes.
 """
 
 import pandas as pd
@@ -15,5 +15,5 @@ table = ts.summary(lung, by="sex", total="Everybody").stats(
     ["n (missing)", "median (min, max)"]
 )
 
-report = tr.Report(table).title("Table 3", "All columns of the data")
+report = tr.Report(table).title("Table 3", "Description of all variables")
 report.save("every-column.pdf", "every-column.docx", "every-column.rtf")

@@ -99,15 +99,15 @@ def test_other_ways_to_write_sets() -> None:
     plot = venn(flags, ["smoker", "Diabetes"], labels={"smoker": "Smoker"})
     assert plot.frame["subjects"].tolist() == [1, 1, 1, 1]
     assert plot.frame["sets"][1] == "Only Smoker"
-    assert "1 subject without Smoker counts as no." in plot.notes
+    assert "Smoker: missing in 1 subject, counted as no." in plot.notes
 
 
 def test_rows_that_belong_to_no_set_are_counted() -> None:
     data = pd.DataFrame({"id": [1, 1, 2, 3], "what": ["Rash", "Cough", "Pain", None]})
     plot = draw(data=data, levels={"what": ["Rash", "Cough"]})
     assert plot.frame["subjects"].tolist() == [1, 0, 0, 2]
-    assert "1 row without what belongs to no set." in plot.notes
-    assert "1 row with another what belongs to no set." in plot.notes
+    assert "Not in any set: 1 row with missing what." in plot.notes
+    assert "Not in any set: 1 row with another value of what." in plot.notes
 
 
 @pytest.mark.parametrize("groups", [1, 2, 3, 5, 8])

@@ -9,7 +9,7 @@
 | [`Result.p_values`](p_values.md) | Add p-values |
 | [`combine`](combine.md) | Combine several tables into one |
 | [`plot.forest`](plot/forest.md) | Forest plot: estimates with their intervals |
-| [Models](../guide/models.md) | User guide |
+| [Regression models](../guide/models.md) | User guide |
 
 ## Parameters
 
@@ -29,7 +29,7 @@
     |---|---|---|---|
     | `"logistic"` | Yes or no | `event` | Odds ratio |
     | `"cox"` | Time to an event, with censoring | `time`, `event` | Hazard ratio |
-    | `"linear"` | A number | `value` | Difference of means |
+    | `"linear"` | A number | `value` | Difference in means |
     | `"mmrm"` | A number at several visits | `value`, `time`, `id` | Difference at each visit |
     | `"ordinal"` | Ordered categories, such as mild, moderate, severe | `value` | Odds ratio of a higher category |
     | `"poisson"` | A count | `value`, often `exposure` | Rate ratio |
@@ -110,8 +110,8 @@
     the effect of 10 years. Default: 1. The p-value does not change.
 
 `alone`
-:   If `True`, shows two sets of columns: "Alone" with one model for each predictor (univariable),
-    and "Together" with all predictors in one model (multivariable). Both use the same rows. Not
+:   If `True`, shows two sets of columns: `Alone` with one model for each predictor (univariable),
+    and `Together` with all predictors in one model (multivariable). Both use the same rows. Not
     available for `"mmrm"` or with an interaction.
 
 `means`
@@ -403,7 +403,7 @@ ts.model(lung, **death, predictors=["age", "sex"], per={"age": 10})
 
 ### `alone=`: unadjusted and adjusted effects
 
-A common table in articles: "Alone" contains one model for each predictor, "Together" one model
+A common table in articles: `Alone` contains one model for each predictor, `Together` one model
 with all of them.
 
 ```python
@@ -612,7 +612,7 @@ ts.model(births, **weight, means="smokes")
 ### `kind=ts.mmrm()`: options of an MMRM
 
 `covariance` is the covariance structure of the visits. The default, `"unstructured"`, makes no
-assumption. A smaller AIC indicates a better fit. The difference is High Dose minus placebo at
+assumption. A smaller AIC indicates a better fit. The difference is `High Dose` minus `Placebo` at
 week 24.
 
 ```python
@@ -710,7 +710,7 @@ model.stats(["events/n (%)", "odds ratio (ci)", "p"]).precision(p=".4f")
 
 ### `.p_values()`: test each predictor
 
-"Overall p" is the test of all categories of a predictor together. `"likelihood ratio"` replaces
+`Overall p` is the test of all categories of a predictor together. `"likelihood ratio"` replaces
 the default, `"wald"`.
 
 ```python
@@ -737,6 +737,49 @@ Select one by its name. Its numbers are not rounded:
 
 ```python
 model.tables["differences"][["level", "reference", "estimate", "conf_low", "conf_high"]]
+```
+
+These data frames describe the fit of the model. They have the same columns for all types of model. A
+statistic that does not exist for a type is missing:
+
+| Data frame | Column | Meaning |
+|---|---|---|
+| `"fit"` | `r_squared` | Linear: the proportion of the variance explained by the model. Logistic: the Cox-Snell R squared, "R-Square" in SAS. Its maximum is below 1. The max-rescaled R squared of SAS is not included |
+| `"fit"` | `adjusted_r_squared` | Linear only: R squared adjusted for the number of predictors |
+| `"fit"` | `residual_sd` | Linear only: residual standard deviation, "Root MSE" in SAS |
+| `"fit"` | `roc_area` | Logistic only: area under the ROC curve, "c" in SAS. 0.5 is no better than chance, 1 is perfect discrimination |
+| `"tests"` | `sum_of_squares`, `mean_square` | Linear only: type 3 sums of squares, one row for each predictor |
+| `"overall test"` | `sum_of_squares`, `mean_square` | Linear only: the rows `all predictors`, `residual` and `total` |
+| `"estimates"` | `vif` | Linear only: variance inflation factor. 1 means that a predictor is not correlated with the others. A categorical predictor has one value for all its levels, the generalized factor of Fox and Monette |
+
+```python
+linear = ts.model(
+    births,
+    kind="linear",
+    value="birth_weight",
+    predictors=["age", "race", "smokes"],
+    reference={"race": "White", "smokes": "no"},
+)
+linear.tables["overall test"]
+```
+
+The type 3 sums of squares of the predictors usually do not add up to the model sum of squares, because
+each one is adjusted for all other predictors. The rows `residual` and `total` are therefore in
+`"overall test"`, as in the analysis of variance table of PROC GLM.
+
+A logistic model also has the Hosmer-Lemeshow test. A small p-value indicates a poor fit:
+
+```python
+logistic = ts.model(births, **low, predictors=["age", "race", "smokes"])
+logistic.tables["goodness of fit"]
+```
+
+The test sorts the rows by the predicted probability and divides them into ten groups, or fewer if many
+rows have the same probability. The groups are those of PROC LOGISTIC. `hoslem.test()` in R forms the
+groups differently, so its p-value can differ:
+
+```python
+logistic.tables["goodness of fit groups"]
 ```
 
 ### `fitted=`: fitted values

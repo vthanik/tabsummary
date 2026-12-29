@@ -183,7 +183,7 @@ def _of_columns(asked: Ask, value: Any, draft: Draft) -> _Found:
         some = gone[_read.in_groups(asked)].any(axis=0)
         if full := int((~some).sum()):
             text = "1 column" if full == 1 else f"{full} columns"
-            draft.note(f"{text} without a gap not shown.")
+            draft.note(f"Not shown: {text} with no missing values.")
         names = [n for n, yes in zip(names, some, strict=True) if yes]
         gone = gone[:, some]
     return _Found([data.label(n) for n in names], gone)
@@ -214,15 +214,15 @@ def _say(draft: Draft, found: _Found, visits: bool) -> None:
         return
     full = int((~gone.any(axis=1)).sum())
     share = draft.number(100 * full / many, 1)
-    draft.note(f"{full} of {many} subjects ({share}%) have every value.")
+    draft.note(f"{full} of {many} subjects ({share}%) have no missing values.")
     if visits and full < many:
         # From the first gap on nothing comes any more: the subject has left.
         left = (np.diff(gone.astype(int), axis=1) >= 0).all(axis=1) & gone.any(axis=1)
         some = int(left.sum())
         back = many - full - some
         draft.note(
-            f"{some} {'has' if some == 1 else 'have'} no value from some visit on, "
-            f"{back} {'has' if back == 1 else 'have'} a value after a gap."
+            f"Missing from one visit onward: {_read.people_text(some)}. Missing "
+            f"intermittently: {_read.people_text(back)}."
         )
 
 
@@ -266,7 +266,7 @@ class _Chart:
             if free / columns >= min(need, 24):
                 break
         if form == "all" and len(found.groups) > 1:
-            draft.note("The patterns of each group are in .numbers.")
+            draft.note("Patterns are shown for all groups combined.")
         self.cell = min(max(need, *whole), CELL[1], free / columns)
         if self.cell < CELL[0]:
             raise InputError(

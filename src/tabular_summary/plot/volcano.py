@@ -64,7 +64,7 @@ def volcano(
             other groups, each has its own color and symbol.
         measure: How two groups are compared. One of ``"difference"``, ``"risk ratio"``
             or ``"odds ratio"``.
-        test: Test for the p-values, which are not corrected for multiple testing. One
+        test: Test for the p-values, which are not adjusted for multiple testing. One
             of ``"fisher"`` or ``"chi-square"``.
         p_line: P-value at which a dashed line is drawn: ``p_line=0.01``. Points above
             it are filled, points below it are open. ``None`` removes the line and fills
@@ -117,7 +117,7 @@ def volcano(
     chart.finish(test)
     count = len({t.name for t in terms.lines})
     alt = (
-        f"{MEASURES[measure].partition(' (')[0]} and p value of {many(count, 'event')}"
+        f"{MEASURES[measure].partition(' (')[0]} and p-value of {many(count, 'event')}"
         f", {terms.label}: {', '.join(map(group_name, others))} against "
         f"{group_name(ref)}"
     )
@@ -354,9 +354,11 @@ class _Chart:
             self.no_room += place_labels(self.draft, ax, labels, points)
         if self.unnamed:
             more = many(self.unnamed, "more event")
-            self.draft.note(f"{more} above the line without a name.")
+            self.draft.note(f"{more} above the line not labeled.")
         if self.no_room:
-            self.draft.note(f"No room for {many(self.no_room, 'name')}.")
+            self.draft.note(
+                f"{many(self.no_room, 'name')} not shown because of limited space."
+            )
 
     def _panel_of(self, ax: Any) -> str:
         return self.terms.panels[[a for a, _ in self.labels].index(ax)]
@@ -369,33 +371,32 @@ class _Chart:
             "fisher": "Fisher exact test", "chi-square": "Pearson chi-square test"
         }[test]  # fmt: skip
         count = len(self.found)
-        text = f"P value: {how}, two-sided"
+        text = f"p-value: {how}, two-sided"
         if count > 1:
-            text += f", not corrected for the {count} comparisons"
+            text += f", not adjusted for multiple testing ({count} comparisons)"
         draft.note(text + ".")
         if self.p_line is not None and any(map(self._full, self.found)):
             line = _axes.plain_text(self.p_line, draft.mark)
-            draft.note(f"Full symbol: p <{line}.")
+            draft.note(f"Filled symbol = p <{line}.")
         if self.open:
             draft.note(
-                "Triangle at the edge: only one of the two groups has this event, so "
-                "there is no ratio."
+                "Triangle at the edge = event in only one of the two groups; ratio not "
+                "estimable."
             )
         places = {(p.panel, p.x, p.p) for p in self.found}
         if len(places) < count:
             draft.note(
-                f"Events with the same numbers lie on each other: {count} points at "
-                f"{many(len(places), 'place')}."
+                f"Events with the same numbers coincide: {count} points at "
+                f"{many(len(places), 'position')}."
             )
         if self.few:
             draft.note(
-                f"{many(self.few, 'comparison')} with an expected count below 5. "
-                "Think of an exact test."
+                f"{many(self.few, 'comparison')} with an expected count below 5; an "
+                "exact test may be more appropriate."
             )
         if self.nobody:
             what = many(self.nobody, "comparison")
-            is_are = "is" if self.nobody == 1 else "are"
-            draft.note(f"{what} without any subject with the event {is_are} not shown.")
+            draft.note(f"Not shown: {what} with no events.")
         if len(self.others) > 1:
             draft.legend(
                 [Entry(legend_text(g), "point", self._symbol(group_name(g), True))

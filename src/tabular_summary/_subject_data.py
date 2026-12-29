@@ -133,7 +133,7 @@ class SubjectData(Steps):
                 **(self._options["labels"] or {}), **(labels or {}),
             }  # fmt: skip
             self._check_names(table, id, own, where, out_of)
-            table = table.keep(table.where(where))
+            table = table.chosen(where)
             if out_of is None:
                 people = self._groups_of(own, None) if own else self._people
                 people = people.named(labels) if labels else people

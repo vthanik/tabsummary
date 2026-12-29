@@ -204,7 +204,7 @@ def test_everybody_changes_by_the_same(size: int) -> None:
     for change in (1, -0.1):
         a = R.signed_rank([change] * size)
         assert a.p_value == pytest.approx(2.0 ** (1 - size))
-        assert "Exact" in (a.method or "") and "same" in (a.note or "")
+        assert "Exact" in (a.method or "") and "equal" in (a.note or "")
         assert math.isnan(R.signed_rank([change] * size, method="t").p_value or 0)
 
 
@@ -343,7 +343,7 @@ def test_odd_data_and_the_shift() -> None:
             assert math.isnan(a.conf_low or 0) and math.isnan(a.conf_high or 0)
         a = R.hodges_lehmann([1, 2], [3, 5], method)
         assert a.estimate == -2.5
-        assert math.isnan(a.conf_low or 0) and "too few" in (a.note or "")
+        assert math.isnan(a.conf_low or 0) and "Too few" in (a.note or "")
     assert R.hodges_lehmann([5, 5], [5, 5]).estimate == 0
 
 
@@ -368,7 +368,7 @@ def test_odd_data_and_one_group(method: str) -> None:
 def test_friedman_leaves_out_incomplete_subjects() -> None:
     a = R.friedman([*EMOTION.tolist(), [1, None, 2, 3]])
     assert a.p_value == R.friedman(EMOTION).p_value
-    assert (a.n, a.note) == (8, "Subjects left out, because incomplete: 1.")
+    assert (a.n, a.note) == (8, "Excluded: 1 subject with incomplete data.")
     assert math.isnan(R.friedman([[1, 1], [2, 2]]).p_value or 0)
     assert math.isnan(R.friedman([[None, 1]]).p_value or 0)
     assert math.isnan(R.friedman([]).p_value or 0)
@@ -377,7 +377,7 @@ def test_friedman_leaves_out_incomplete_subjects() -> None:
 def test_an_empty_group_is_left_out_and_named() -> None:
     a = R.kruskal_wallis({"A": TALL, "B": [], "C": WIDE})
     assert a.p_value == R.kruskal_wallis([TALL, WIDE]).p_value
-    assert (a.df, a.note) == (1, "Left out, because empty: B.")
+    assert (a.df, a.note) == (1, "Excluded (no values): B.")
     b = R.jonckheere({"A": TALL, "B": [], "C": WIDE})
     assert b.p_value == R.jonckheere([TALL, WIDE]).p_value
     assert b.note == a.note

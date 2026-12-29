@@ -146,13 +146,13 @@ def emax(
     weak = bool((scale == 0).any()) or np.linalg.cond(x / scale) > 1e7
     if edge or weak:
         notes.append(
-            "The doses do not show where the effect levels off, so ED50 and Emax are "
-            "not estimable. Do not use these numbers."
+            "ED50 and Emax are not estimable: the doses do not show the plateau of the "
+            "effect. Do not use these estimates."
         )
     if not edge and theta[2] > top:
         notes.append(
-            f"ED50 lies above the highest dose ({top:g}), so it is a guess beyond "
-            "the data."
+            f"ED50 is above the highest dose ({top:g}): an extrapolation beyond the "
+            "data."
         )
     good = not (edge or weak) and df > 0
     cov = np.full((size, size), NAN)
@@ -196,7 +196,8 @@ def emax(
     loglik = -n / 2 * (math.log(2 * math.pi * rest / n) + 1) if rest > 0 else NAN
     return Fit(
         kind="emax",
-        method=f"{'Sigmoid ' if hill else ''}Emax model by least squares, t limits",
+        method=f"{'Sigmoid ' if hill else ''}Emax model by least squares, "
+        "t confidence limits",
         confidence=confidence,
         estimates=tuple(
             row(m, float(v), math.sqrt(c), "estimate", None)
@@ -308,8 +309,8 @@ def crossover(
     notes = []
     if len(both) < len(seen):
         notes.append(
-            f"{len(seen) - len(both)} of {len(seen)} subjects have one period only "
-            "and are left out."
+            f"Excluded: {len(seen) - len(both)} of {len(seen)} subjects with data in "
+            "one period only."
         )
     # Half the difference between the periods, for each order of treatments.
     change: dict[bool, list[float]] = {True: [], False: []}
@@ -409,7 +410,7 @@ def crossover(
         kind="crossover",
         method=(
             "2x2 crossover: sequence, subject within sequence, period and treatment"
-            f"{', on the logarithm' if log else ''}"
+            f"{', on the log scale' if log else ''}"
         ),
         confidence=confidence,
         estimates=estimates,
@@ -544,7 +545,7 @@ def pool_imputations(
     statistic = middle / error if error > 0 else NAN
     k = quantile(confidence, limit) * error if error > 0 else NAN
     back = math.exp if ratio else float
-    note = f"Joined from {m} imputed data sets by Rubin's rules."
+    note = f"Pooled from {m} imputed data sets by Rubin's rules."
     return Answer(
         measure=measure or ("ratio" if ratio else "estimate"),
         estimate=back(middle),
@@ -574,7 +575,8 @@ def pool_imputations(
 CATALOGUE = (
     Entry(
         name="Emax dose response",
-        question="How does the effect rise with the dose, and where does it level off?",
+        question="How does the effect increase with the dose, and where does it reach "
+        "a plateau?",
         direct="ts.stat.emax(change, dose)",
         in_table="",
         sas="PROC NLIN; MODEL y = e0 + emax*dose/(ed50 + dose)",
@@ -583,7 +585,7 @@ CATALOGUE = (
     ),
     Entry(
         name="Crossover and bioequivalence (2x2)",
-        question="Do two products give the same exposure in the same subjects?",
+        question="Do two products give the same exposure within the same subjects?",
         direct='ts.stat.crossover(auc, product, id=id, period=period, reference="R")',
         sas="PROC GLM; MODEL logauc = seq subj(seq) per trt; ESTIMATE",
         r="lm(log(auc) ~ seq + subj + per + trt)",
@@ -591,7 +593,7 @@ CATALOGUE = (
     ),
     Entry(
         name="Join results of imputed data sets",
-        question="What is the one result of many imputed data sets?",
+        question="What is the combined result of several imputed data sets?",
         direct="ts.stat.pool_imputations(estimates, std_errors, complete_df=80)",
         in_table="",
         sas="PROC MIANALYZE EDF=",

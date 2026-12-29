@@ -150,7 +150,7 @@ def test_a_level_without_events_has_no_odds_ratio(ci: str) -> None:
         assert math.isnan(row.estimate)
         assert math.isnan(row.conf_low) and math.isnan(row.conf_high)
     text = " ".join(fit.notes)
-    assert "race 'other': nobody had the event." in text
+    assert "race 'other': none of the subjects had the event." in text
     assert "firth" in text
     # The likelihood ratio test still has a value, the Wald test has none.
     assert math.isnan(fit.tests[0].p_value)
@@ -364,7 +364,7 @@ def test_ordinal_hard_cases() -> None:
         ordinal([1, 1, 1], {"x": [1, 2, 3]})
     fit = ordinal([1, 1, 2, 2, 3, 3], {"x": [1, 2, 3, 4, 5, 6]})
     assert not fit.fit.converged
-    assert "nothing is estimable" in " ".join(fit.notes)
+    assert "No effect is estimable" in " ".join(fit.notes)
     assert all(math.isnan(r.estimate) for r in (*fit.estimates, *fit.ratios))
     d = data("wine")
     fit = ordinal([None, *d["rating"][1:]], d, ["temp"], order=[1, 2, 3, 4, 5, 6])

@@ -1,7 +1,7 @@
 """Vital signs, change beside the value
 
-`across="values"` puts the value and the change beside each other in each group. One
-decimal and smaller letters keep the six columns on the page.
+`across="values"` shows the value and the change side by side in each group. One decimal place and a smaller
+font keep the six columns on one page.
 """
 
 import pandas as pd

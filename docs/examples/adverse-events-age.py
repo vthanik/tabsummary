@@ -1,7 +1,7 @@
 """Adverse events by age group
 
-Two columns in `by=` give two headings: the treatment, and the age groups below it. Each age group has
-its own N, and that is the 100%.
+Two columns in `by` give two levels of headings: the treatment, and the age groups below it. Each age
+group has its own N, which is the denominator.
 """
 
 import pandas as pd
@@ -20,10 +20,10 @@ table = safety.counts(
     levels={"AGEGR1": {"18 to 64": "18-64", "65 or older": ">64"}},
     flags={
         "Any adverse event": {},
-        "Related to the drug": {"AEREL": ["PROBABLE", "POSSIBLE", None]},
+        "Related to study drug": {"AEREL": ["PROBABLE", "POSSIBLE", None]},
         "Severe": {"AESEV": "SEVERE"},
         "Serious": {"AESER": "Y"},
-        "Died of it": {"AEOUT": "FATAL"},
+        "Fatal": {"AEOUT": "FATAL"},
     },
 )
 

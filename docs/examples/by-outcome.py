@@ -1,7 +1,7 @@
-"""Those with and without the outcome
+"""With and without the outcome
 
-How often did it happen in each line? With `percent_of="row"` 100% is everybody in the line, so
-40.5% of the mothers who smoked had a small baby.
+How often the outcome occurred, by characteristic. With `percent_of="row"`, the denominator is the row
+total: 40.5% of the mothers who smoked had a baby with a low birth weight.
 """
 
 import pandas as pd
@@ -27,5 +27,5 @@ table = (
     .p_values()
 )
 
-report = tr.Report(table).title("Table 5", "Mothers of babies with a low birth weight")
+report = tr.Report(table).title("Table 5", "Characteristics of mothers by birth weight")
 report.save("by-outcome.pdf", "by-outcome.docx", "by-outcome.rtf")

@@ -18,6 +18,7 @@ from ._ask import (  # fmt: skip
     Block,
     ask,
     asks_for_missing,
+    blank_is_no,
     block_levels,
     check_flags,
     columns_of,
@@ -52,6 +53,7 @@ from ._words import (
     PERCENTILE,
     SUMS,
     Pattern,
+    beside_name,
     ci,
     read,
 )
@@ -237,7 +239,7 @@ def make(ask: Ask, look: Look) -> Board:
     items, left_out = ask.once("items", lambda: _items(ask))
     for why, names in left_out.items():
         if names:
-            board.note(f"Left out, because {why}: {', '.join(names)}.")
+            board.note(f"Not summarized ({why}): {', '.join(names)}.")
     across = ask.options["across"]
     if across is not None:
         one_of(across, ("stats", "levels"), "across")
@@ -283,7 +285,21 @@ def make(ask: Ask, look: Look) -> Board:
     note_empty(ask, board, check_flags(ask.options["flags"]))
     note_least(board, ask, joined)
     _note_sums(ask, board, look, items)
+    _note_lost(ask, board, items)
     return board
+
+
+def _note_lost(ask: Ask, board: Board, items: Sequence[Item]) -> None:
+    """Who has no row at all in another table, and which values are not numbers."""
+    if not ask.same_table:
+        everybody = np.any([g.members for g in ask.groups], axis=0)
+        everybody[ask.rows.subject[ask.rows.subject >= 0]] = False
+        if gone := int(everybody.sum()):
+            verb = "has" if gone == 1 else "have"
+            board.note(f"{many(gone, 'subject')} {verb} no row in the data.")
+    for item in items:
+        if item.kind == "numbers":
+            ask.check_numbers(board, item.name, item.label)
 
 
 def _heading(ask: Ask, board: Board) -> dict[str, int]:
@@ -411,6 +427,7 @@ def _items(ask: Ask) -> tuple[list[Item], dict[str, list[str]]]:
         needs = tuple(data.need(name, "flags=") for name in rules)
         if any(asks_for_missing(v) for v in rules.values()):
             needs = ()
+        needs = tuple(n for n in needs if not blank_is_no(data, n, rules[n]))
         for name in needs:
             known &= data.codes(name)[0] >= 0
         hit = data.where(rules, "flags=")
@@ -470,17 +487,16 @@ def _every_column(ask: Ask) -> tuple[list[str], dict[str, list[str]]]:
             differs.append(name)
         else:
             show.append(name)
-    return show, {"nearly every row differs": differs, "they are empty": empty}
+    return show, {"nearly all values differ": differs, "no values": empty}
 
 
 def _only_orders(data: Data, name: str) -> bool:
     """Is this ``AGEGR1N``, the numbers that only sort the texts of ``AGEGR1``?"""
-    text = name[:-1]
-    return (
-        name.endswith("N")
-        and text in data.names
+    return any(
+        data.number_column(text, values=False) == name
         and not data.is_number(text)
         and data.partner(text) is not None
+        for text in data.names
     )
 
 
@@ -647,11 +663,11 @@ def _note_sums(ask: Ask, board: Board, look: Look, items: Sequence[Item]) -> Non
             '.stats(categories="sum (percent of sum)").'
         )
         return
-    board.note(f"Sum: the total of {text}.")
+    board.note(f"Sum = total of {text}.")
     inside = np.any([*ask.rows.groups], axis=0)
     gone = int((inside & np.isnan(ask.memo["amounts"])).sum())
     if gone:
-        board.note(f"{many(gone, 'row')} without {text} {_is(gone)} not in the sums.")
+        board.note(f"Excluded from the sums: {many(gone, 'row')} with missing {text}.")
 
 
 # ---- one thing
@@ -711,7 +727,7 @@ def _write_rows(
         row = Row(item.label, cells, deep, "value", name, source, behind, line)
         board.rows.append(row)
         return row
-    if len(patterns) == 1 and not plain:
+    if beside_name(patterns) and not plain:
         text = _joined_name(item.label, patterns[0], ask.confidence)
         cells = {g.key: cell(patterns[0], g) for g in ask.groups}
         line = "" if counts else f"{name}|{patterns[0].text}"
@@ -817,7 +833,7 @@ def _numbers(
             board.note(text)
     if not {"n", "missing", "missing percent"} & set(names):
         # The word "Missing" alone is clear below a heading only.
-        alone = len(patterns) == 1 and not plain
+        alone = beside_name(patterns) and not plain
         below = deep if alone or plain else deep + 1
         _missing(ask, board, block, item, masks, known, below, alone=alone)
 
@@ -979,7 +995,7 @@ def _missing(
     if label is None or (stats and not share):
         count = int(np.any([*empty.values()], axis=0).sum())
         where = f" ({block.text})" if block.text else ""
-        board.note(f"{item.label}: {many(count, 'row')} without a value{where}.")
+        board.note(f"{item.label}: missing in {many(count, 'row')}{where}.")
         return True
     cells = {}
     for g in ask.groups:
@@ -1174,10 +1190,10 @@ METHODS = {
     "mean ci": "t interval",
     "sd ci": "chi-square",
     "median ci": "order statistics",
-    "geometric mean ci": "t interval of the logarithms",
-    "q1": "SAS rule 5",
-    "q3": "SAS rule 5",
-    "median": "SAS rule 5",
+    "geometric mean ci": "t interval on the log scale",
+    "q1": "SAS percentile definition 5",
+    "q3": "SAS percentile definition 5",
+    "median": "SAS percentile definition 5",
 }
 
 
@@ -1231,9 +1247,10 @@ def no_logarithm(values: Any) -> str:
     """Why a geometric mean cannot be calculated. Empty if all values are above 0."""
     zero, negative = int((values == 0).sum()), int((values < 0).sum())
     said = [f"{many(zero, 'value')} {_is(zero)} 0"] if zero else []
-    said += [f"{negative} {_is(negative)} negative"] if negative else []
-    who = "it has" if zero + negative == 1 else "these have"
-    return f"{' and '.join(said)}, and {who} no logarithm." if said else ""
+    if negative:
+        count = str(negative) if zero else many(negative, "value")
+        said.append(f"{count} {_is(negative)} negative")
+    return f"{' and '.join(said)}; the logarithm is not defined." if said else ""
 
 
 def _note_numbers(
@@ -1249,13 +1266,13 @@ def _note_numbers(
             board.note(f"{label}: {said}")
     level = ci(confidence)
     if any(n.startswith("mean ci") for n in names):
-        board.note(f"{level} of a mean: t interval.")
+        board.note(f"{level} for means: t interval.")
     if any(n.startswith("sd ci") for n in names):
-        board.note(f"{level} of an SD: from the chi-square distribution.")
+        board.note(f"{level} for SDs: chi-square distribution.")
     if any(n.startswith("median ci") for n in names):
-        board.note(f"{level} of a median: order statistics, without a distribution.")
+        board.note(f"{level} for medians: order statistics (distribution-free).")
     if any(n.startswith("geometric mean ci") for n in names):
-        board.note(f"{level} of a geometric mean: t interval of the logarithms.")
+        board.note(f"{level} for geometric means: t interval on the log scale.")
 
 
 def _note_shares(
@@ -1263,9 +1280,9 @@ def _note_shares(
 ) -> None:
     base = ask.options["percent_of"]
     if missing and base == "known":
-        board.note("100% is everybody with a value.")
+        board.note("Percentages are based on subjects with a non-missing value.")
     if base == "row":
-        board.note("100% is all subjects of the line.")
+        board.note("Percentages are based on all subjects in the row.")
     if any(s.name.startswith("percent ci") for p in patterns for s in p.slots):
         if ask.people.weights is not None:
             board.note(*ask.people.weights.notes(["percent ci"], ask.confidence))

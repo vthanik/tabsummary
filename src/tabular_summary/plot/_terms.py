@@ -126,7 +126,10 @@ def read_terms(
     }  # fmt: skip
     board = _counts.make(asked, Look())
     # The notes are those of the table, with the words of a figure.
-    said = {"once in a line": f"once in a {line}", "Shown: lines": f"Shown: {line}s"}
+    said = {
+        "once per row": f"once per {line}",
+        "Rows with": f"{line.capitalize()}s with",
+    }
     if stack is not None:
         label = asked.data.label(stack)
         said[f"at the highest {label}"] = f"at the highest {_read.in_text(label)}"

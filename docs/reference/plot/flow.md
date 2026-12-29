@@ -6,7 +6,7 @@
 |---|---|
 | [`summary`](../summary.md) | Descriptive statistics of the subjects |
 | [`plot.sankey`](sankey.md) | Changes between categories from visit to visit |
-| [Flow, sets and gaps](../../guide/figures/flow.md) | User guide |
+| [Patient flow, overlap and missing data](../../guide/figures/flow.md) | User guide |
 
 ## Parameters
 
@@ -52,11 +52,11 @@
     - `stopped={"Withdrew consent": {"DCSREAS": "Withdrawal by subject"}}`: your own text for each
       reason, with its condition.
     - `stopped={"value": "DCSREAS", "where": {"EOSSTT": "DISCONTINUED"}}`: a column and a condition
-      that selects rows. An empty reason is shown as "Reason not recorded".
+      that selects rows. An empty reason is shown as `Reason not recorded`.
     - `stopped={"data": ends, "value": "reason"}`: a column of another data frame. `"where"` selects
       its rows, and `"id"` names its subject column if it differs.
 
-    The most frequent reason comes first, "Other" last. Two reasons for one subject raise an error.
+    The most frequent reason comes first, `Other` last. Two reasons for one subject raise an error.
 
 `analyzed`
 :   Condition for the subjects in the analysis. The box also counts those who were excluded.
@@ -154,7 +154,7 @@ ts.plot.flow(small, id="patient", by="group", levels=order, excluded="why_exclud
 
 ### `received=`, `not_received=`: treatment received
 
-In this study, all subjects received at least one dose. `SAFFL` is "Y" for them:
+In this study, all subjects received at least one dose. `SAFFL` is `Y` for them:
 
 ```python
 trial.plot.flow(received={"SAFFL": "Y"})
@@ -226,7 +226,7 @@ ts.plot.flow(
 
 ### `lost=`: lost to follow-up
 
-These subjects have their own line and are not counted again under "Stopped treatment":
+These subjects have their own line and are not counted again under `Stopped treatment`:
 
 ```python
 trial.plot.flow(lost={"DCSREAS": "Lost to follow-up"}, stopped="DCSREAS")
@@ -234,7 +234,7 @@ trial.plot.flow(lost={"DCSREAS": "Lost to follow-up"}, stopped="DCSREAS")
 
 ### `analyzed=`, `left_out=`: the analysis set
 
-`EFFFL` is "Y" for the subjects in the efficacy analysis:
+`EFFFL` is `Y` for the subjects in the efficacy analysis:
 
 ```python
 trial.plot.flow(analyzed={"EFFFL": "Y"})
@@ -245,7 +245,7 @@ trial.plot.flow(analyzed={"EFFFL": "Y"})
 ```python
 trial.plot.flow(
     analyzed={"EFFFL": "Y"},
-    left_out={"No memory score after the start": {"EFFFL": "N"}},
+    left_out={"No cognitive score after baseline": {"EFFFL": "N"}},
 )
 ```
 
@@ -267,7 +267,7 @@ trial.plot.flow(
     lost={"DCSREAS": "Lost to follow-up"},
     stopped="DCSREAS",
     analyzed={"EFFFL": "Y"},
-    left_out={"No memory score after the start": {"EFFFL": "N"}},
+    left_out={"No cognitive score after baseline": {"EFFFL": "N"}},
 )
 ```
 

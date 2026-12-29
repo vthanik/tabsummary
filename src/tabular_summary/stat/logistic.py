@@ -139,7 +139,7 @@ def logistic(
             )
             notes += _separation_notes(design, shown, y)
     if not converged:
-        notes.append("The fit did not converge. Do not use these numbers.")
+        notes.append("The model did not converge. Do not use these estimates.")
     solution = Likelihood(beta, model.covariance(beta), loglik, model.maximise)
     limits = (lambda c: solution.profile(c, confidence)) if ci == "profile" else None
     name = "Profile likelihood" if ci == "profile" else "Wald"
@@ -190,13 +190,97 @@ def logistic(
         ),
         levels=level_rows(design, y),
         notes=tuple(notes),
-        more={"score_statistic": score, "log_likelihood_without_predictors": zero},
+        more={
+            "score_statistic": score,
+            "log_likelihood_without_predictors": zero,
+            # Cox and Snell: "R-Square" of PROC LOGISTIC / RSQUARE
+            "r_squared": -math.expm1(2 * (zero - loglik) / n),
+        },
         _design=shown,
         _solution=solution,
         _scale=_ODDS,
         _weights=weights,
+        _event=y,
     )
     return with_means(fit, means)
+
+
+def _log_odds(fit: Fit) -> Floats:
+    """The expected log odds of each row. Equal rows have exactly the same.
+
+    A row whose predictors tell the event has -inf or inf (see separation).
+    """
+    design, solution, y = fit._design, fit._solution, fit._event
+    assert design is not None and solution is not None and y is not None
+    inside = np.round(design.x @ solution.beta, 10)
+    if design.keep is None:
+        return np.asarray(inside, dtype=np.float64)
+    out = np.where(y > 0, math.inf, -math.inf)
+    out[design.keep] = inside
+    return out
+
+
+def roc_area(fit: Fit) -> float:
+    """The area under the ROC curve of the model: c of PROC LOGISTIC."""
+    y = fit._event
+    assert y is not None
+    yes, size = y.sum(), len(y)
+    if yes in (0, size):
+        return NAN
+    ranks = stats.rankdata(_log_odds(fit))
+    above = ranks[y > 0].sum() - yes * (yes + 1) / 2
+    return float(above / (yes * (size - yes)))
+
+
+def hosmer_lemeshow(fit: Fit, most: int = 10) -> tuple[TestRow, list[dict[str, Any]]]:
+    """Test the fit in groups of alike probability, and return these groups.
+
+    The groups are those of PROC LOGISTIC / LACKFIT, which are not always equal parts:
+    rows of one probability stay together. SAS/STAT 15.1, "The Hosmer-Lemeshow
+    Goodness-of-Fit Test".
+    """
+    y, p = fit._event, _log_odds(fit)
+    assert y is not None
+    size = len(y)
+    values, place, many = np.unique(p, return_inverse=True, return_counts=True)
+    target = int(size / most + 0.5)
+    group = np.zeros(len(values), dtype=np.intp)
+    now = have = 0
+    for i, count in enumerate(many.tolist()):
+        # The first value of all always opens the first group.
+        if i and now < most - 1 and not (
+            have < target and have + count // 2 <= target
+        ):  # fmt: skip
+            now, have = now + 1, 0
+        have += count
+        group[i] = now
+    if now and have < size / (2 * most):
+        group[group == now] = now - 1
+    of = group[place]
+    rows, events = np.bincount(of), np.bincount(of, y)
+    expected = np.bincount(of, special.expit(p))
+    against = np.bincount(of, special.expit(-p))
+    df, chi = len(rows) - 2, NAN
+    if df > 0:
+        spread = expected * against / rows
+        away = (events - expected) ** 2
+        chi = float(
+            np.divide(away, spread, np.zeros(len(rows)), where=spread > 0).sum()
+        )
+    test = TestRow(
+        "all predictors", max(df, 0), None, chi,
+        float(stats.chi2.sf(chi, df)) if df > 0 else NAN,
+        "Hosmer-Lemeshow test",
+    )  # fmt: skip
+    return test, [
+        {
+            "group": i + 1, "rows": int(rows[i]), "events": int(events[i]),
+            "expected_events": float(expected[i]),
+            "no_events": int(rows[i] - events[i]),
+            "expected_no_events": float(against[i]),
+        }
+        for i in range(len(rows))
+    ]  # fmt: skip
 
 
 class _Binary:
@@ -248,17 +332,17 @@ def _separation_notes(design: Design, shown: Design, y: Floats) -> list[str]:
     if not lost:
         return []
     if y.min() == y.max():
-        who = "Everybody" if y[0] else "Nobody"
-        return [f"{who} has the event, so there is no odds ratio."]
+        who = "all" if y[0] else "none"
+        return [f"Odds ratio not estimable: {who} of the subjects have the event."]
     out = []
     for row in level_rows(design, y):
         if row.events in (0, row.rows):
-            who = "nobody" if row.events == 0 else "everybody"
-            text = f"{row.column} {row.level!r}: {who} had the event."
+            who = "none" if row.events == 0 else "all"
+            text = f"{row.column} {row.level!r}: {who} of the subjects had the event."
             out.append(text + no_reference(row))
     out.append(
-        f"Not estimable: {lost}. The predictors tell the event exactly "
-        "(separation). method='firth' gives a number."
+        f"Not estimable: {lost}. The predictors determine the event completely "
+        "(separation). method='firth' gives an estimate."
     )
     return out
 
@@ -331,7 +415,7 @@ def ordinal(
     used = np.unique(codes)
     if len(used) < len(order):
         gone = [repr(order[i]) for i in range(len(order)) if i not in used]
-        notes.append(f"No complete row has the answer {', '.join(gone)}.")
+        notes.append(f"Category not present in any complete row: {', '.join(gone)}.")
     if len(used) < 2:
         raise InputError("value has only one category. Nothing can be compared.")
     codes = np.searchsorted(used, codes)
@@ -349,8 +433,9 @@ def ordinal(
     if not converged or loglik > -1e-6:
         converged = False
         notes.append(
-            "The fit did not converge, probably because a predictor tells the answer "
-            "exactly. So nothing is estimable. Join categories, or leave it out."
+            "The model did not converge, probably because a predictor determines the "
+            "category completely (separation). No effect is estimable. Combine "
+            "categories, or leave it out."
         )
         beta, cov = np.full(len(beta), NAN), np.full((len(beta),) * 2, NAN)
     elif eta > 12:
@@ -362,8 +447,8 @@ def ordinal(
             design = design.with_(away=vectors[:, lost])
             if names := not_estimable(whole, design):
                 notes.append(
-                    f"Not estimable: {names}. The predictors tell the answer exactly "
-                    "(separation). Leave one out, or join categories."
+                    f"Not estimable: {names}. The predictors determine the category "
+                    "completely (separation). Leave one out, or combine categories."
                 )
     else:
         cov = np.linalg.pinv(model.expected(beta))
@@ -626,7 +711,7 @@ def _shares(
 CATALOGUE = (
     Entry(
         name="Logistic regression (odds ratios)",
-        question="What makes an event more likely, with all predictors together?",
+        question="Which predictors are associated with a binary outcome?",
         direct='ts.stat.logistic(responder, {"group": arm, "age": age})',
         in_table='ts.model(df, kind="logistic", event={"died": 1}, '
         'predictors=["group", "age"])',
@@ -636,7 +721,7 @@ CATALOGUE = (
     ),
     Entry(
         name="Logistic regression with rare events (Firth)",
-        question="What makes a rare event more likely?",
+        question="Which predictors are associated with a rare event?",
         direct='ts.stat.logistic(event, {"group": arm}, method="firth")',
         in_table='ts.model(df, kind=ts.logistic(method="firth"), '
         'event={"died": 1}, predictors=["group"])',
@@ -646,7 +731,8 @@ CATALOGUE = (
     ),
     Entry(
         name="Proportional odds model",
-        question="What moves an ordered answer such as mild, moderate, severe?",
+        question="Which predictors are associated with an ordinal outcome, such as "
+        "severity?",
         direct='ts.stat.ordinal(severity, {"group": arm}, order=["Mild", "Severe"])',
         in_table='ts.model(df, kind="ordinal", value="severity", predictors=["group"])',
         sas="PROC LOGISTIC DESCENDING; MODEL with an ordered outcome",

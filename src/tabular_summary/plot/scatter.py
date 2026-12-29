@@ -111,7 +111,7 @@ def scatter(
     use = (asked.rows.subject >= 0) & (group >= 0) & (panel >= 0)
     label_x, label_y = asked.data.label(x), asked.data.label(y)
     gone = {
-        f"without {_read.in_text(name)}": np.isnan(v)
+        f"with missing {_read.in_text(name)}": np.isnan(v)
         for name, v in ((label_x, at), (label_y, up))
     }
     _points.say_missing(asked, draft, use, gone)
@@ -231,7 +231,7 @@ class _Chart:
         ends = {"x": self.x[self.shown], "y": self.y[self.shown]}
         if self.equal:
             ends = dict.fromkeys(ends, np.concatenate([*ends.values()]))
-            self.draft.note("Thin line: both values are equal.")
+            self.draft.note("Thin line = line of identity (both values equal).")
         beyond = covered = 0
         for i, ax in enumerate(axes):
             for which, text, along in (("x", label_x, room), ("y", label_y, high)):
@@ -329,16 +329,16 @@ class _Chart:
                 )
             else:
                 sign = "tau-b" if self.method == "kendall" else "correlation"
-                draft.note(f"r: {METHODS[self.method]} {sign}.")
+                draft.note(f"r = {METHODS[self.method]} {sign}.")
         if self.line == "straight":
-            text = f"Straight line: least squares, band: {self.level} of the mean"
+            text = f"Line = least-squares regression with {self.level} for the mean"
             fit = self._fit(self.shown) if alone else None
             if fit is not None:
                 slope = self._slope(fit, _points.digits(fit.slope[0]))
                 text += f"; slope {slope.replace('(', f'({self.level} ')}"
             draft.note(text + ".")
         elif self.line == "smooth":
-            draft.note(f"Smooth line: LOESS, span {draft.number(SPAN, 2)}.")
+            draft.note(f"Line = LOESS, span {draft.number(SPAN, 2)}.")
         self._say_limits()
 
     def _say_limits(self) -> None:
@@ -348,13 +348,13 @@ class _Chart:
         used += ["correlation"] if self.method == "pearson" else []
         logs = " and ".join(w for w in "xy" if getattr(draft, w).log)
         if logs and used:
-            draft.note(f"Logarithms of {logs} are used for: {' and '.join(used)}.")
+            draft.note(f"Based on the logarithms of {logs}: {' and '.join(used)}.")
         if self.few:
-            draft.note(f"No line, too few points: {', '.join(self.few)}.")
+            draft.note(f"No line because of too few points: {', '.join(self.few)}.")
         if (self.method or self.line) and len(np.unique(subject)) < len(subject):
             draft.note(
-                "Some subjects have several points. Intervals and p-values take them "
-                "as if they were different subjects."
+                "Some subjects have more than one point. Confidence intervals and "
+                "p-values treat all points as independent."
             )
 
     def _slope(self, fit: Fit, places: int) -> str:

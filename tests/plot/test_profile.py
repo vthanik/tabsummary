@@ -120,7 +120,7 @@ def test_the_band_is_the_normal_range() -> None:
     # Two tests with their own limits: symbols can show them, a band cannot.
     both = alone(where=None, color="test")
     assert edges(both.axes) == set()
-    assert "P: the normal ranges are not drawn, because they differ." in both.notes
+    assert "P: normal ranges not shown because they differ." in both.notes
     assert places(both.axes, "^") == [(1, 36), (8, 150)]
 
 
@@ -252,7 +252,7 @@ def test_a_smaller_page_in_a_report_shows_the_same_picture() -> None:
 
 def test_what_is_missing_is_counted() -> None:
     plot = alone(where=None, color="test")
-    assert "P: 2 rows without a day or a value cannot be drawn." in plot.notes
+    assert "P: 2 rows with a missing day or value not shown." in plot.notes
     two = draw(["S1", "S2"])
     assert len(two.pages) == 2
     assert {"No data", "None"} <= set(words(two.pages[1]))

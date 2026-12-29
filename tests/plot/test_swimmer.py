@@ -141,15 +141,15 @@ def test_marks_from_another_table():
     assert {"Side effect (3)", "First one (3)", "Bad one (2)"} <= set(
         words(plot.pages[0])
     )
-    assert "Side effect: 2 rows have no day and cannot be drawn." in plot.notes
-    assert "Bad one: 1 row has no day and cannot be drawn." in plot.notes
+    assert "Side effect: 2 rows with a missing day not shown." in plot.notes
+    assert "Bad one: 1 row with a missing day not shown." in plot.notes
 
 
 def test_an_empty_day_of_a_subject_means_it_did_not_happen():
     plot = draw(marks={"Death": {"day": "died"}})
     died = SUBJECTS["died"].notna().sum()
     assert f"Death ({died})" in words(plot.pages[0])
-    assert not any("no day" in n for n in plot.notes)
+    assert not any("missing day" in n for n in plot.notes)
 
 
 def test_split_makes_one_mark_for_each_reason():
@@ -249,7 +249,7 @@ def test_missing_and_negative_lengths():
     lost = SUBJECTS.assign(days=SUBJECTS["days"].astype(float))
     lost.loc[[2, 5], "days"] = np.nan
     plot = draw(subjects=lost)
-    assert "2 of 30 subjects are not shown: 2 without a bar." in plot.notes
+    assert "2 of 30 subjects are not shown: 2 with no bar." in plot.notes
     with pytest.raises(InputError, match="below 0"):
         draw(subjects=SUBJECTS.assign(days=-1))
 
@@ -279,3 +279,18 @@ def test_side_effects_of_the_pilot_study():
     want = here.groupby("USUBJID")["ASTDY"].min()
     assert set(first.index) == set(want.index)
     assert np.allclose(first.sort_index(), want.sort_index())
+
+
+def test_a_bar_behind_another_bar_is_counted() -> None:
+    doses = pd.DataFrame(
+        {
+            "id": [1, 1, 2, 2],
+            "drug": ["A", "B", "A", "B"],
+            "first": [1, 1, 1, 11],
+            "last": [10, 10, 10, 20],
+        }
+    )
+    people = ts.subject_data(pd.DataFrame({"id": [1, 2]}), id="id")
+    bars = {"data": doses, "start": "first", "end": "last", "color": "drug"}
+    figure = people.plot.swimmer(bars=bars)
+    assert "Not visible: 1 bar behind another bar (bars=)." in str(figure.notes)

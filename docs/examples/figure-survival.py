@@ -1,7 +1,7 @@
 """Figure: Kaplan-Meier curves
 
-The curves, the patients still watched, the medians and the hazard ratio in one figure. All of it comes
-from the table.
+The survival curves with the numbers at risk, the medians and the hazard ratio. All results come from the
+table.
 """
 
 import pandas as pd

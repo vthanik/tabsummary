@@ -78,10 +78,7 @@ def venn(
     if not groups:
         raise InputError("venn(): there is no group in by=.")
     picture = _Picture(draft, found, look, groups, words.get("size"))
-    draft.note(
-        "All circles have the same size. Only the numbers say how many subjects there "
-        "are."
-    )
+    draft.note("The size of the circles is not proportional to the number of subjects.")
     return draft.finish(picture.rows, picture.alt())
 
 

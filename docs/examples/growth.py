@@ -1,7 +1,7 @@
 """Body weight over time
 
-The same animals are weighed again and again. `at=` picks the days for the table. `n` falls,
-because some chicks died before day 18.
+The same animals are weighed repeatedly. `at` selects the days for the table. `n` decreases because some
+chicks died before day 18.
 """
 
 import pandas as pd
@@ -21,5 +21,5 @@ table = ts.over_time(
     labels={"day": "Day"},
 ).stats(["n", "mean (sd)"])
 
-report = tr.Report(table).title("Table 8", "Weight of the chicks")
+report = tr.Report(table).title("Table 8", "Body weight of chicks by diet")
 report.save("growth.pdf", "growth.docx", "growth.rtf")

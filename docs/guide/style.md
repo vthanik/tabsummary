@@ -1,8 +1,8 @@
-# One look for all tables
+# Apply a house style
 
-Every team has its rules: one decimal for a mean, `NA` in place of `NE`, four decimals for a
-p-value. Write them once, as a function that gets a table and gives it back. `.pipe()` puts it into
-the chain.
+Most teams have a standard format: one decimal place for a mean, `NA` instead of `NE`, four decimal places
+for a p-value. Write it once, as a function that takes a table and returns it. `.pipe()` applies the
+function within a method chain.
 
 ```python
 import pandas as pd
@@ -24,9 +24,10 @@ safety = ts.subject_data(
 safety.summary(["AGE", "WEIGHTBL", "SEX"]).pipe(house_style)
 ```
 
-## Say it once for a whole study
+## Apply it to a whole study
 
-`subject_data` has the same steps. Every table that you make from it starts with them:
+The object from `subject_data` has the same methods. Every table that you create from it starts with
+these settings:
 
 ```python
 safety = ts.subject_data(
@@ -37,26 +38,26 @@ safety = ts.subject_data(
 safety.summary(["AGE"])
 ```
 
-## Change one table
+## Change a single table
 
-The last step wins, and it changes only what you name:
+The last call takes precedence, and it changes only what it names:
 
 ```python
 safety.summary(["BMIBL", "WEIGHTBL"]).stats({"WEIGHTBL": "median (q1, q3)"})
 ```
 
-`BMI` keeps the four rows of the house style. Only the weight has other rows.
+`BMI` keeps the four rows of the house style. Only the rows for weight are different.
 
-## Change words, headings and empty lines
+## Change texts, headings and spacing
 
-`.texts()` changes any words that you see. Write it as the last step:
+`.texts()` replaces any text in the table. Call it last:
 
 ```python
 safety.summary(["AGE", "SEX"]).texts({"Mean (SD)": "Average (SD)", "F": "Female", "M": "Male"})
 ```
 
-`.headings("column")` puts the headings beside the rows and not above them. `.blank_lines()` puts an
-empty line between the groups:
+`.headings("column")` shows the section headings in a column of their own instead of above the rows.
+`.blank_lines()` adds an empty line between the sections:
 
 ```python
 advs = pd.read_csv("data/advs.csv")
@@ -68,21 +69,21 @@ vitals = safety.over_time(
 vitals.headings("column").blank_lines()
 ```
 
-More about them: [`Result.texts`](../reference/texts.md), [`Result.headings`](../reference/headings.md)
-and [`Result.blank_lines`](../reference/blank_lines.md).
+See [`Result.texts`](../reference/texts.md), [`Result.headings`](../reference/headings.md) and
+[`Result.blank_lines`](../reference/blank_lines.md).
 
-## Keep it in one file
+## Share it in a module
 
-Put the function in a file, for example `house.py`, and everybody in the team imports it:
+Save the function in a module, for example `house.py`, so that the whole team can import it:
 
 ```{.python .skip}
 from house import house_style
 ```
 
-## The look of the page
+## Style the page
 
-Fonts, lines and page numbers belong to `tabular-report`. Its reports have the same `.pipe()`, so
-your file can hold two functions: one for the numbers and one for the page.
+Fonts, borders and page numbers are set in `tabular-report`. Its reports also have `.pipe()`, so the
+module can contain two functions, one for the statistics and one for the page:
 
 ```python
 import tabular_report as tr

@@ -17,7 +17,7 @@ from numpy.typing import NDArray
 
 from ._ask import Ask
 from ._data import Data, Floats, text_of
-from ._errors import InputError, one_of
+from ._errors import InputError, one_of, warn
 from ._groups import Group, levels_of, many
 
 if TYPE_CHECKING:
@@ -406,6 +406,7 @@ def _over_visits(
         ask, tuple(groups), np.concatenate(group).astype(np.intp),
         ask.rows.subject[at], values[at], at,
     )  # fmt: skip
+    _warn_of_copies(units, visit, visits.time)
     data, reference = _columns(units, way, ref, visits.time)
     data[visits.time] = visit
     used = [v.label for v in visits.levels if v.label in set(visit)]
@@ -424,6 +425,29 @@ def _over_visits(
     )  # fmt: skip
 
 
+def _warn_of_copies(units: Units, visit: Sequence[str], time: str) -> None:
+    """A visit such as "Last value" repeats another one, so the values count twice."""
+    values: dict[tuple[int, float], set[str]] = {}
+    of_visit: dict[str, list[tuple[int, float]]] = {}
+    for key, at in zip(
+        zip(units.subject.tolist(), units.y.tolist(), strict=True), visit, strict=True
+    ):
+        values.setdefault(key, set()).add(at)
+        of_visit.setdefault(at, []).append(key)
+    copies = [
+        (len(keys), at)
+        for at, keys in of_visit.items()
+        if len(keys) >= 10 and all(len(values[key]) > 1 for key in keys)
+    ]
+    if copies:
+        at = max(copies)[1]
+        warn(
+            f"ts.mmrm(): every value at {at!r} is also the value of the same subject "
+            "at another visit, so the model counts it twice. Leave these rows out, "
+            f"where={{{time!r}: {'!=' + at!r}}}."
+        )
+
+
 def _place(ask: Ask, g: Group) -> int:
     return next(i for i, one in enumerate(ask.groups) if one.key == g.key)
 
@@ -439,12 +463,17 @@ def without_stratum(
         np.unique(u.subject if u.rows is None else u.rows) for u in (units, kept)
     )
     gone = len(every) - len(there)
-    return f"Not in the comparison: {many(gone, word)} without a stratum." * (gone > 0)
+    return (
+        f"Excluded from the comparison: {many(gone, word)} with a missing stratum."
+        * (gone > 0)
+    )
 
 
 def left_out(found: Fit) -> str:
     """The note about rows that the model could not use."""
     gone = found.fit.rows_read - found.fit.rows_used
     return (
-        f"Not in the model: {many(gone, 'row')} with a missing value." if gone else ""
+        f"Excluded from the model: {many(gone, 'row')} with missing values."
+        if gone
+        else ""
     )

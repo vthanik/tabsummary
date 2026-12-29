@@ -7,7 +7,7 @@
 | [`Result.p_values`](p_values.md) | Add p-values |
 | [`Result.subgroups`](subgroups.md) | Repeat a comparison in subgroups |
 | [`plot.forest`](plot/forest.md) | Forest plot: estimates with their intervals |
-| [Compare groups, and p-values](../guide/compare.md) | User guide |
+| [Compare groups](../guide/compare.md) | User guide |
 
 ## Parameters
 
@@ -128,7 +128,7 @@
 
     - `of="WEIGHTBL"`: compare only this column of the table, or a list of columns.
       [Example](#of-one-column-only).
-    - `equal_variances=True`: pooled variance for a difference of means, as in the classical t test.
+    - `equal_variances=True`: pooled variance for a difference in means, as in the classical t test.
       Default: separate variances (Welch). A following `.p_values()` uses the same.
       [Example](#equal_variances-the-classical-t-interval).
     - `not_worse_by` with `higher_is_better`: non-inferiority margin for a difference of
@@ -146,8 +146,8 @@
 ## Examples
 
 The examples use two trials. `adsl` and related data frames come from a public CDISC study with
-the groups Placebo, Low Dose and High Dose. `cancer` is a simulated trial with the groups
-Chemotherapy and New drug.
+the groups `Placebo`, `Low Dose` and `High Dose`. `cancer` is a simulated trial with the groups
+`Chemotherapy` and `New drug`.
 
 ```python
 import pandas as pd

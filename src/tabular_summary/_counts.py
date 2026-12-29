@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import warnings
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from functools import partial
@@ -74,7 +75,7 @@ def counts(
     at_least: int | str | None = None,
     others: str | None = None,
     keep: Callable[[Any], Any] | None = None,
-    percent_of: str = "group",
+    percent_of: str | Sequence[str] = "group",
     at_risk: Mapping[str, Mapping[str, Any]] | None = None,
     time_at_risk: str | None = None,
     until: str | None = None,
@@ -155,6 +156,8 @@ def counts(
               100%.
             - The name of a column, ``"PARAM"``: the subjects of the group with the same
               value in this column.
+            - Several columns, ``["PARAM", "AVISIT"]``: the subjects of the group with a
+              row for the same laboratory test at the same visit.
         at_risk: Restricts the denominator of single rows to the subjects who can have
             the event: ``at_risk={"Benign prostatic hyperplasia": {"SEX": "M"}}``. A
             note names the restriction.
@@ -373,8 +376,10 @@ def _check_words(ask: Ask, path: list[str], flags: Mapping[str, Any]) -> None:
                 'across="levels" each group has a column for each level. Only "any" '
                 'works there. Leave out the line, or across="levels".'
             )
+    options["percent_of"] = _read_base(options["percent_of"])
     if options["percent_of"] not in BASES:
-        _check_base(ask, path, options["percent_of"])
+        for name in _base_columns(options["percent_of"]):
+            _check_base(ask, path, name)
     ask.once("risk", partial(_risks, ask, path, flags))
 
 
@@ -415,6 +420,38 @@ def _distinct(ask: Ask, counter: Counter, label: str, name: str, inside: Mask) -
     return Line(label, name, None, 0, "distinct", rows, n, values, top=True)
 
 
+def _read_base(base: Any) -> Any:
+    """One column in a list is that column. Several are kept together."""
+    if not isinstance(base, list | tuple):
+        return base
+    if not base:
+        raise InputError("percent_of=: name at least one column.")
+    if len(base) == 1:
+        return base[0]
+    for name in base:
+        if name in BASES:
+            raise InputError(
+                f"percent_of=: {name!r} stands alone. A list holds only columns: "
+                'percent_of=["test", "visit"].'
+            )
+    return tuple(dict.fromkeys(base))
+
+
+def _base_columns(base: Any) -> tuple[str, ...]:
+    return base if isinstance(base, tuple) else (base,)
+
+
+def _joined_base(ask: Ask, names: tuple[str, ...]) -> Codes:
+    """One number for each combination of these columns, -1 if one is empty."""
+    each = []
+    for name in names:
+        mine = _base_of_rows(ask, name)
+        each.append(ask.data.codes(name)[0] if mine is None else mine)
+    table = np.stack(each, axis=1)
+    out: Codes = np.unique(table, axis=0, return_inverse=True)[1].reshape(-1)
+    return np.where((table < 0).any(axis=1), -1, out)
+
+
 def _check_base(ask: Ask, path: list[str], base: Any) -> None:
     """100% is everybody with the same test: then a line needs one test, not two."""
     known = [*BASES, *ask.data.names, *ask.people.table.names]
@@ -435,7 +472,7 @@ def _check_base(ask: Ask, path: list[str], base: Any) -> None:
     if len(twice):
         what = f"{text_of(names[twice[0]])!r} has" if path else "The lines have"
         raise InputError(
-            f"percent_of=: {what} several {base}, so 100% is not clear. Write "
+            f"percent_of=: {what} more than one {base}, so 100% is not clear. Write "
             f"within={base!r}, or make {base} the first of the columns."
         )
 
@@ -524,7 +561,9 @@ def _ranked(
         if (ranges or not both) and all(_number(v) is not None for v in out):
             out.sort(key=lambda v: _number(v) or 0.0)
         return out
-    ordered = data.declared(name) is not None or data.partner(name) is not None
+    ordered = (
+        data.declared(name) is not None or data.partner(name, strict=True) is not None
+    )
     numbers = all(_number(v) is not None for v in values)
     if not ordered and not numbers:
         listed = [repr(text_of(v)) for v in sorted(values, key=natural)]
@@ -833,8 +872,14 @@ def _out_of(ask: Ask, counter: Counter, line: Line, key: str) -> int:
     if base == "any event":
         return ask.rows.subjects(group)
     rows = line.rows
-    if not rows.any() and line.inside is not None and line.column != base:
+    names = _base_columns(base)
+    if not rows.any() and line.inside is not None and line.column not in names:
         rows = line.inside  # nobody has it: 100% is that of the line above
+    if len(names) > 1:
+        both = ask.once(("base", names), partial(_joined_base, ask, names))
+        return ask.rows.subjects(
+            group & np.isin(both, np.unique(both[rows & (both >= 0)]))
+        )
     mine = _base_of_rows(ask, base)
     if mine is None:
         codes = data.codes(base)[0]
@@ -916,9 +961,9 @@ def _frequent_ones(
             keep |= above  # a frequent class stays, also if all its terms are rare
     if gone:
         names = ", ".join(gone[:5]) + (" and more" if len(gone) > 5 else "")
-        where = f" ({counter.block.text})" if counter.block.text else ""
-        what = "Not shown" if others is None else f"In the line {others}"
-        board.note(f"{what}: {many(len(gone), 'line')}{where}: {names}.")
+        where = f", {counter.block.text}" if counter.block.text else ""
+        what = "Not shown:" if others is None else f"{others} includes"
+        board.note(f"{what} {names} ({many(len(gone), 'row')}{where}).")
     joined = [] if others is None else _joined(ask, counter, lines, keep, others)
     return [line for line in lines if line.keys in keep] + joined
 
@@ -1208,7 +1253,8 @@ def _check_cumulative(
             "subject is in one line: with highest= or lowest=, or in ts.summary()."
         )
     base = ask.options["percent_of"]
-    same = base in ("group", "any event", *counter.block.names)
+    whole = ("group", "any event", *counter.block.names)
+    same = all(name in whole for name in _base_columns(base))
     same &= in_levels or not ask.memo["risk"]
     if any(p.has(["cumulative percent"]) for p in patterns) and not same:
         raise InputError(no_same_whole(base))
@@ -1353,7 +1399,7 @@ def _notes(
     words = {s.base for p in patterns for s in p.slots}
     people = extreme is not None or not words or words - {*ROWS_COUNT}
     if people and (not ask.same_table or ask.people.twice):
-        text = "Each subject counts once in a line"
+        text = "Each subject is counted once per row"
         if extreme is not None:
             word = "highest" if options["highest"] else "lowest"
             name = extreme.column
@@ -1365,29 +1411,32 @@ def _notes(
             text += f", at the {word} {label}"
         board.note(f"{text}.")
     elif ask.people.id is None:
-        board.note("Each row counts as one subject.")
+        board.note("Each row of the data is counted as one subject.")
     names = {s.name for p in patterns for s in p.slots}
     if "events" in names:
-        board.note("Events: every row of the data counts.")
+        board.note(
+            "Events = all recorded events, including repeated events in a subject."
+        )
     base = options["percent_of"]
     if base == "any event":
-        board.note("100% is everybody with an event.")
+        board.note("Percentages are based on subjects with at least one event.")
     elif base == "row":
-        board.note("100% is all subjects of the line.")
+        board.note("Percentages are based on all subjects in the row.")
     elif base != "group":
-        text = columns.get(base, ask.data.label(base))
-        board.note(f"100% is everybody with the same {text}.")
+        names_of = (columns.get(b, ask.data.label(b)) for b in _base_columns(base))
+        text = " and ".join([*names_of, *_cut_whole(ask, _base_columns(base))])
+        board.note(f"Percentages are based on subjects with the same {text}.")
     note_empty(ask, board, check_flags(options["flags"]))
     for label, rules in ask.memo["risk"].items():
         what = ", ".join(f"{k} = {_said(v)}" for k, v in rules.items())
-        board.note(f"{label}: 100% is only those with {what}.")
+        board.note(f"{label}: percentages are based only on subjects with {what}.")
     note_least(board, ask, joined)
     counted = np.any([*ask.rows.groups], axis=0)
     for name in columns:
         codes = ask.data.codes(name)[0]
         gone = int((counted & (codes < 0)).sum())
         if gone and options["missing"] is False:
-            board.note(f"{columns[name]}: {many(gone, 'row')} without a value.")
+            board.note(f"{columns[name]}: missing in {many(gone, 'row')}.")
         if name in ask.levels:
             levels = levels_of(ask.data, name, ask.levels)
             if said := not_shown(ask.data, name, levels, counted, columns[name]):
@@ -1410,6 +1459,29 @@ def _note_rates(
         return
     word = "event rate" if time.day is None else "rate"
     board.note(f'No cell shows a rate. Write .stats("{word} (ci)").')
+
+
+def _cut_whole(ask: Ask, base: Sequence[str]) -> list[str]:
+    """The conditions of ``where=`` that also took subjects out of the 100%."""
+    who = ask.options.get("id") or ask.people.id
+    if ask.data.before is None or who is None:
+        return []
+    full, rules = ask.data.before
+    if any(name not in full.names for name in base):
+        return []
+    codes = np.c_[tuple(full.codes(name)[0] for name in (*base, who))]
+    _, pair = np.unique(codes, axis=0, return_inverse=True)
+    _, whole = np.unique(codes[:, :-1], axis=0, return_inverse=True)
+    pair, whole = pair.ravel(), whole.ravel()
+    said = []
+    for name, want in rules.items():
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            kept = full.where({name: want})
+        same = np.isin(whole, whole[kept])
+        if len(np.unique(pair[same])) > len(np.unique(pair[kept])):
+            said.append(f"{ask.data.label(name)} = {_said(want)}")
+    return said
 
 
 def _said(value: Any) -> str:

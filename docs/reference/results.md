@@ -7,7 +7,7 @@ printed.
 | | |
 |---|---|
 | `table`, `print(table)` | Show the table in a notebook, or as plain text |
-| `tr.Report(table)` | Create a report page, to save as [PDF, Word or RTF](../guide/files.md) |
+| `tr.Report(table)` | Create a report page. See [Save to PDF, Word and RTF](../guide/files.md) |
 | `table.gt()` | Convert it to a `great_tables` object |
 | `table.plot()` | Draw the [figure](plot/index.md) of the table |
 | `table.frame` | Data frame with the printed text of each cell |
@@ -17,7 +17,7 @@ printed.
 | `table.cell("Mean (SD)", "Men")` | Text of one cell |
 | `table.rows_behind("65 or older", "Men")` | Rows of your data that a cell counts |
 
-[Numbers behind a table](../guide/numbers.md) in the user guide shows how to use them.
+[Extract results](../guide/numbers.md) in the user guide shows how to use them.
 
 ## Properties and methods
 
@@ -84,7 +84,8 @@ printed.
 
     - `table`: function or method that calculated the number, such as `"summary"`, `"compare"` or
       `"p_values"`.
-    - `column`, `level`: the column of your data, and for a category its value.
+    - `column`, `level`: the column of your data, and the category. `level` is empty for a numeric
+      column, because it has no categories.
     - `within`: the block, if the table was made with `within`.
     - `group`, `versus`: the group, and for a comparison the reference group.
     - `statistic`: name of the statistic, such as `"mean"`, `"sd"` or `"p"`. A confidence interval
@@ -99,8 +100,8 @@ printed.
 :   All data frames of the analysis, by name. Some analyses produce more than the table shows, such
     as every step of a survival curve.
 
-    - `table.tables`: prints the list with the name of each data frame, its number of rows, and its
-      name in SAS and R. For a data frame marked "not made", the list says how to get it.
+    - `table.tables`: prints the list with the name of each data frame, its content and its number of
+      rows. For a data frame marked `not made`, the list says how to get it.
     - `table.tables["tests"]`: returns one of them.
     - `[*table.tables]`: returns the names only.
 
@@ -258,7 +259,7 @@ ts.summary(lung, ["age"], by="sex").stats("mean (sd)").numbers.dropna(axis=1, ho
 
 ### `table.tables`: all parts of the table
 
-The list shows the name of each data frame, and its name in SAS and R:
+The list shows the name of each data frame, its content and its number of rows:
 
 ```python
 survival.tables

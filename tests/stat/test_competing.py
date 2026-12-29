@@ -207,7 +207,7 @@ def test_edges_of_the_curve() -> None:
     a = none.at(2)[0]
     assert a.estimate == 0
     assert math.isnan(a.conf_low or 0)
-    assert a.note == "No event until then."
+    assert a.note == "No events up to this time."
     everybody = cr.cumulative_incidence([1, 1, 1], [1, 1, 1])
     assert isinstance(everybody, cr.IncidenceCurve)
     assert everybody.at(9)[0].estimate == 1
@@ -223,7 +223,7 @@ def test_edges_of_the_curve() -> None:
     assert [a.estimate for a in zero.at([0, 1, 2])] == pytest.approx([0.25, 0.5, 0.5])
     after = zero.at(3)[0]
     assert math.isnan(after.estimate)
-    assert after.note == "Nobody was followed that long."
+    assert after.note == "No subject was followed for that long."
     x, f = zero.steps()
     assert len(x) == len(f)
     assert f[-1] == 0.5
@@ -298,7 +298,7 @@ def test_gray_edges() -> None:
     group = [0] * 12 + [1] * 13 + [2] * 16 + [3] * 11 + [0, 1, 1, 2, 2, 2, 3, 2]
     many = cr.gray_test(time, [1] * 60, group)
     assert math.isnan(many.p_value or 0)
-    assert many.note == "Too many events at the same time for this test."
+    assert many.note == "Not estimable: too many events at the same time."
     # A group that nobody is in at the time of any event tells nothing.
     gone = cr.gray_test([1, 5, 6, 7, 8], [0, 1, 1, 2, 1], list("CABAB"))
     without = cr.gray_test([5, 6, 7, 8], [1, 1, 2, 1], list("ABAB"))

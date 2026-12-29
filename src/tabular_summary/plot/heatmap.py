@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal
 
 import numpy as np
@@ -56,6 +56,8 @@ class Grid:
     """What the columns are."""
     show: Mask | None = None
     """Which cells there are, if not all."""
+    more: dict[str, Floats] = field(default_factory=dict)
+    """Other numbers of the cells, only for ``.numbers``."""
 
 
 @figure("marks", "numbers_below", "x_lines", "y_lines", "colors")
@@ -96,7 +98,8 @@ def heatmap(
             - A column without ``rows``: the percent of subjects with each of its
               values.
             - A list of columns, ``["AGE", "WEIGHT", "BMI"]``: their pairwise
-              correlations.
+              correlations. ``.numbers`` also has the p-value and the 95% confidence
+              interval of each pair.
         rows: Column that defines the rows of a heat map of means: ``rows="PARAM"``. The
             order comes from the data or from ``levels``.
         columns: Column that defines the columns of a heat map of means:
@@ -200,20 +203,26 @@ def _correlations(
     x = [asked.data.floats(v, "columns") for v in names]
     shape = (len(panels), len(names), len(names))
     out, n = np.full(shape, np.nan), np.zeros(shape, np.int64)
+    more = {k: np.full(shape, np.nan) for k in ("p_value", "conf_low", "conf_high")}
     for p, i, j in np.ndindex(shape):
         ok = use & (panel == p) & ~np.isnan(x[i]) & ~np.isnan(x[j])
         n[p, i, j] = ok.sum()
         a, b = x[i][ok], x[j][ok]
         if len(a) > 1 and np.ptp(a) > 0 and np.ptp(b) > 0:
-            found = 1.0 if i == j else correlation(a, b, method).estimate
-            out[p, i, j] = np.nan if found is None else found
+            if i == j:
+                out[p, i, j] = 1
+            elif i > j:
+                found = correlation(a, b, method)
+                out[p, i, j] = found.estimate
+                for k, numbers in more.items():
+                    numbers[p, i, j] = getattr(found, k)
     show = np.tril(np.ones(shape[1:], bool))
     pairs = n[:, show]
     few, most = (int(pairs.min()), int(pairs.max())) if pairs.size else (0, 0)
     many = f"{few}" if few == most else f"{few} to {most}"
-    draft.note(f"{METHODS[method]} correlation, {many} pairs of values in each cell.")
+    draft.note(f"{METHODS[method]} correlation, {many} pairs of values per cell.")
     labels = [asked.data.label(v) for v in names]
-    return Grid(panels, labels, labels, out, n, 2, show=show), draft
+    return Grid(panels, labels, labels, out, n, 2, show=show, more=more), draft
 
 
 def _percents(
@@ -237,7 +246,7 @@ def _percents(
             out[p, names.index(term.name), j] = count.percent
             n[p, names.index(term.name), j] = count.n
     heads = [f"{_points.name_of(g) or 'All'}\n(n = {g.count})" for g in groups]
-    draft.note("Percent of subjects.")
+    draft.note("Cells = percentage of subjects.")
     return Grid(terms.panels, names, heads, out, n, 1), draft
 
 
@@ -266,18 +275,20 @@ def _values(
             twice = twice or not once
     label = asked.data.label(value)
     draft.note(
-        f"{stat.capitalize()} of {_read.in_text(label)}."
+        f"Cells = {stat} of {_read.in_text(label)}."
         if n.max(initial=0) > 1
-        else f"{label}."
+        else f"Cells = {_read.in_text(label)}."
     )
     if gone := int((use & np.isnan(y)).sum()):
         draft.note(
-            f"{_points.rows_text(gone)} without {_read.in_text(label)} not counted."
+            f"Excluded: {_points.rows_text(gone)} with missing {_read.in_text(label)}."
         )
     if twice:
-        draft.note("Some subjects have several values in one cell. All of them count.")
+        draft.note(
+            "Some subjects have more than one value in a cell. All values are included."
+        )
     if (n == 0).any():
-        draft.note("Empty cell: no value.")
+        draft.note("Empty cell = no value.")
     top = "" if columns is None else asked.data.label(columns)
     names = [d[0] for d in down], [a[0] for a in across]
     known = np.abs(out[~np.isnan(out)])
@@ -409,7 +420,7 @@ class _Chart:
         size = SIZE if need <= cell + 3 else SMALL
         numbers = need * size / SIZE <= cell + 3
         if not numbers:
-            draft.note("The cells are too narrow for numbers. They are in .numbers.")
+            draft.note("The cells are too narrow to show the numbers.")
         turned = most > cell + 4
         room = 110 if turned else cell - 2
         tops = [
@@ -475,7 +486,7 @@ class _Chart:
                         "panel": grid.panels[p], "row": grid.rows[i],
                         "column": column, "value": value,
                         "n": int(grid.n[p, i, j]),
-                    }
+                    } | {k: float(v[p, i, j]) for k, v in grid.more.items()}
                 )  # fmt: skip
         ax.set_xlim(0, max(len(grid.columns), 1))
         ax.set_ylim(max(len(rows), 1), 0)

@@ -1,6 +1,6 @@
 # Laboratory values
 
-Two figures that show single patients with a value that needs a look.
+Two figures that identify patients with abnormal laboratory values.
 
 ```python
 import pandas as pd
@@ -17,10 +17,10 @@ safety = ts.subject_data(
 )
 ```
 
-## Shift: the start against a later value
+## Shift plot: baseline against a later value
 
-One point for each patient. Points above the slanted line went up. The legend counts the patients
-who became high.
+Each point is one patient. Points above the diagonal line are patients whose value increased. The legend
+gives the number of patients who were not high at baseline and became high.
 
 ```python
 safety.plot.shift(
@@ -29,18 +29,20 @@ safety.plot.shift(
     start={"AVISIT": "Baseline"},
     where={"PARAMCD": "ALT"},
     high="ANRHI",
-    x_axis={"label": "ALT at the start (U/L)", "scale": "log", "min": 5, "max": 200},
-    y_axis={"label": "Highest ALT later (U/L)", "scale": "log", "min": 5, "max": 200},
+    x_axis={"label": "Baseline ALT (U/L)", "scale": "log", "min": 5, "max": 200},
+    y_axis={"label": "Highest ALT after baseline (U/L)", "scale": "log", "min": 5, "max": 200},
 )
 ```
 
-`high="ANRHI"` names the column with the upper limit, because it differs between men and women. One
-number works too. `take="lowest"` or `take="last"` chooses another later value. "Last" also needs `time=`.
+`high="ANRHI"` names the column with the upper limit of normal, which differs between men and women. A
+single number also works. `take="lowest"` or `take="last"` selects another value after baseline. `"last"`
+also needs `time`.
 
-## Liver values: Hy's law
+## Hy's law plot: potential liver injury
 
-One point for each patient: the highest ALT across, the highest bilirubin up, both as multiples of
-the upper limit of normal. A patient in the upper right part may have a severe liver injury.
+Each point is one patient: the highest ALT on the horizontal axis and the highest bilirubin on the
+vertical axis, both as multiples of the upper limit of normal. Patients in the upper right area may have
+severe drug-induced liver injury and need a clinical review.
 
 ```python
 safety.plot.hys_law(
@@ -55,9 +57,9 @@ safety.plot.hys_law(
 )
 ```
 
-With `time=`, both values must be high within 30 days. `within_days=` changes that.
+With `time`, both values must be elevated within 30 days. `within_days` changes this period.
 
 ## Parameters
 
-Every parameter with its default: [`ts.plot.shift`](../../reference/plot/shift.md), [`ts.plot.hys_law`](../../reference/plot/hys_law.md). Colors, axes and lines are the same in
-all figures: [Figures](../figures.md#change-anything).
+All parameters: [`ts.plot.shift`](../../reference/plot/shift.md), [`ts.plot.hys_law`](../../reference/plot/hys_law.md). For colors, axes
+and reference lines, see [Change the appearance](../figures.md#change-the-appearance).

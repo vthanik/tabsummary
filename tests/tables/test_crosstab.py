@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from functools import partial
 from typing import Any
 
 import pandas as pd
@@ -51,6 +52,37 @@ def test_each_subject_once_at_the_worst_value() -> None:
     ]
 
 
+def test_the_sum_stands_where_you_say() -> None:
+    result = cross(
+        highest="end", percent_of="start", total={"first column": "All"}, missing=False
+    )
+    assert [c.label for c in result._board.columns] == ["All", "L", "N", "H"] * 2
+    assert rows(result) == [
+        (0, "start", [""] * 8),
+        (1, "L", ["1", "0", "1 (100)", "0", "0", "0", "0", "0"]),
+        (1, "N", ["1", "0", "1 (100)", "0", "1", "1 (100)", "0", "0"]),
+        (1, "H", ["0"] * 8),
+    ]
+
+
+def test_a_sum_that_is_its_own_100_percent_is_a_count() -> None:
+    one = cross(highest="end", percent_of="end", total=True)
+    assert one.cell("Total", "A | N") == "2"
+    assert one.cell("N", "A | Total") == "1 (50.0)"
+    both = cross(highest="end", percent_of="start", total=True).stats(["n", "%"])
+    assert both.cell("Total", "A | N") == "2"
+    assert rows(both)[2] == (2, "%", ["0", "100", "0", "0", "100", *["0"] * 5])
+
+
+def test_a_first_row_of_sums_keeps_the_cumulative_counts() -> None:
+    call = partial(cross, highest="end", missing=False)
+    words = ["n", "cumulative n"]
+    first = rows(call(total={"first row": "All"}).stats(words))
+    last = rows(call(total={"last row": "All"}).stats(words))
+    assert first[1:3] == last[-2:]
+    assert first[3:] == last[1:-2]
+
+
 def test_a_mean_does_not_fit_a_table_of_counts() -> None:
     with pytest.warns(ts.SummaryWarning, match="has no columns of numbers"):
         cross(highest="end").stats("mean")
@@ -81,7 +113,7 @@ def test_everybody_counts_in_the_group_but_only_the_known_in_the_table() -> None
     assert cross(**options).cell("N", "B | L") == "1 (33.3)"
     result = cross(percent_of="known", **options)
     assert result.cell("N", "B | L") == "1 (100)"
-    assert "start: 1 row without a value." in result.notes
+    assert "Excluded: 2 rows with missing values." in result.notes
 
 
 def test_a_group_with_the_name_all_keeps_its_heading() -> None:
@@ -133,7 +165,10 @@ def test_values_that_are_not_shown_are_told() -> None:
     result = cross(where={"visit": [1, 2]}, levels=levels, lowest="end")
     assert result.cell("Missing", "B | N") == "1 (33.3)"
     one = LAB.assign(end=["N", "N", "X", "N", "N", "N"]).iloc[:4]
-    assert "end: 1 row not shown (X)." in cross(one, levels=levels).notes
+    assert (
+        "Not shown: 1 row with another value of end "
+        "(X)." in cross(one, levels=levels).notes
+    )
 
 
 def test_the_notes_say_who_counts_and_what_100_percent_is() -> None:
@@ -141,29 +176,53 @@ def test_the_notes_say_who_counts_and_what_100_percent_is() -> None:
         words = options.pop("words", "n (%)")
         return cross(**options).stats(categories=words).notes
 
-    highest = "Each subject counts once, at the highest value."
-    assert notes(highest="end") == (highest, "100% is all subjects of the group.")
+    highest = "Each subject is counted once, at the highest value."
+    assert notes(highest="end") == (
+        highest,
+        "Percentages are based on all subjects in the group.",
+    )
     assert notes(highest="end", words="n") == (highest,)
     assert notes(lowest="end", within="visit", percent_of="known") == (
-        "Each subject counts once in a block, at the lowest value.",
-        "100% is all subjects in the table.",
+        "Each subject is counted once in each block, at the lowest value.",
+        "Percentages are based on all subjects in the table.",
     )
     assert notes(highest="end", by=None, percent_of="start") == (
         highest,
-        "100% is everybody with the same start.",
+        "Percentages are based on subjects with the same start.",
     )
     assert notes(highest="end", percent_of="row") == (
         highest,
-        "100% is everybody with the same start.",
+        "Percentages are based on subjects with the same start.",
     )
     own = notes(highest="visit", columns={"end": "Highest value later"}, words="n")
-    assert own == ("Each subject counts once, at the highest value of visit.",)
+    assert own == ("Each subject is counted once, at the highest value of visit.",)
     hidden = notes(highest="end", missing=False, words="n (ci)")
     assert hidden[2:] == (
-        "start: 1 row without a value.",
-        "end: 1 row without a value.",
-        "95% CI of a percent: Wilson.",
+        "Not shown: 2 rows with missing values, included in the denominator.",
+        "95% CI for percentages: Wilson.",
     )
+
+
+def test_one_note_counts_the_rows_that_missing_false_leaves_out() -> None:
+    """A row that is empty on both sides counts once."""
+    data = pd.DataFrame({"a": ["x", "y", None, None], "b": ["u", None, None, "u"]})
+
+    def last(**options: Any) -> str:
+        table = ts.crosstab(data, "a", "b", missing=False, **options)
+        return table.notes[-1]
+
+    assert last(percent_of="known") == "Excluded: 3 rows with missing values."
+    assert last(percent_of="row") == "Excluded: 3 rows with missing values."
+    assert last() == (
+        "Not shown: 3 rows with missing values, included in the denominator."
+    )
+    one = ts.crosstab(data[:2], "a", "b", missing=False, percent_of="known")
+    assert one.notes[-1] == "Excluded: 1 row with missing values."
+    # With its own level, the empty value counts
+    named = {"a": {"x": "x", "y": "y", "None": None}}
+    assert last(levels=named, percent_of="known").startswith("Excluded: 2 rows")
+    whole = ts.crosstab(data, "a", "b", percent_of="known")
+    assert whole.notes == ("Percentages are based on all subjects in the table.",)
 
 
 def test_levels_that_never_occur_warn() -> None:
@@ -182,7 +241,8 @@ def test_no_rows_and_one_row() -> None:
     ("options", "text"),
     [
         ({}, "Subject '4' has 2 rows"),
-        ({}, "highest='end', or choose one with where={'visit': '2'}"),
+        ({}, "highest='end', choose one with where={'visit': '1'}, or show each "),
+        ({}, "in a block of its own, within='visit'."),
         ({"highest": "end", "levels": None}, "It holds 'H', 'L', 'N'. Write"),
         ({"highest": "end", "levels": None}, "levels={'end': [...]}, the lowest first"),
         ({"highest": "start"}, "start stands in the rows"),
@@ -192,6 +252,9 @@ def test_no_rows_and_one_row() -> None:
         ({"percent_of": "column"}, "'end' (the same column)"),
         ({"place": "under"}, "place= must be one of"),
         ({"highest": "end", "total": "N"}, "'N' is a value of end too"),
+        ({"highest": "end", "total": {"left": "N"}}, "total=: 'left' is not a place"),
+        ({"highest": "end", "total": {"first column": "H"}}, "'H' is a value of end"),
+        ({"highest": "end", "total": {"last row": 1}}, "the name of the sum as text"),
         ({"within": "start"}, "in rows= and in within="),
         ({"columns": "endd"}, "Did you mean 'end'"),
     ],
@@ -199,6 +262,14 @@ def test_no_rows_and_one_row() -> None:
 def test_wrong_calls_say_what_to_write(options: Any, text: str) -> None:
     with pytest.raises(ts.InputError, match=re.escape(text)):
         cross(**options).cell("N")
+
+
+def test_the_message_keeps_the_blocks_you_have() -> None:
+    lab = pd.concat([LAB.assign(test="ALT"), LAB.assign(test="K")])
+    with pytest.raises(ts.InputError, match=re.escape("within=['test', 'visit']")):
+        cross(lab, within="test").cell("N")
+    labels = [r[1] for r in rows(cross(lab, within=["test", "visit"], levels=None))]
+    assert labels.count("1") == labels.count("2") == 2
 
 
 def test_two_starts_of_one_subject_stop() -> None:
@@ -264,3 +335,30 @@ def test_shift_to_the_worst_value_as_in_the_report() -> None:
     column = tested._board.columns[-1].key
     found = {r.label: r.cells[column] for r in tested._board.rows if column in r.cells}
     assert sorted(found.values()) == ["0.611", "0.770", "0.811", "0.828"]
+
+
+def test_100_percent_of_a_block_names_all_its_columns() -> None:
+    data = pd.DataFrame(
+        {
+            "who": [1, 2, 3, 1, 2],
+            "test": ["K"] * 5,
+            "week": [1, 1, 1, 2, 2],
+            "before": [0, 0, 1, 0, None],
+            "now": [0, 1, 1, 1, 1],
+        }
+    )
+
+    def table(base: Any) -> ts.Result:
+        return ts.crosstab(
+            data, rows="before", columns="now", id="who", within=["test", "week"],
+            percent_of=base,
+        )  # fmt: skip
+
+    both = table(["test", "week"])
+    found = both.numbers.query("statistic == 'percent'")
+    week_2 = found[found["within"].str.contains("week = 2")]
+    # Two subjects have a row in week 2, one of them without a value before
+    assert {*week_2["out_of"]} == {2}
+    assert "row for the same test and week" in both.gt().as_raw_html()
+    with pytest.raises(ts.InputError, match=r"percent_of=\['test', 'week'\]"):
+        table("test")

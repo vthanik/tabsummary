@@ -6,7 +6,7 @@
 |---|---|
 | [`plot.survival`](survival.md) | Kaplan-Meier curves |
 | [Shared parameters](index.md#shared-parameters) | Colors, axes, legend and size, for all figures |
-| [How long until it happened?](../../guide/figures/time-to-event.md) | User guide |
+| [Time to an event](../../guide/figures/time-to-event.md) | User guide |
 
 ## Parameters
 
@@ -24,8 +24,8 @@
 `event`
 :   Condition that defines the event of interest. All other events belong in `competing`.
 
-    - `event={"outcome": "died"}`: the axis is labelled "With the event (%)".
-    - `event={"Death": {"outcome": "died"}}`: with your own name, "Death (%)".
+    - `event={"outcome": "died"}`: the axis is labelled `With the event (%)`.
+    - `event={"Death": {"outcome": "died"}}`: with your own name, `Death (%)`.
 
 `competing`
 :   Condition that defines the competing events, after which the event of interest can no longer
@@ -173,8 +173,8 @@ reasons = [*adsl["DCSREAS"].dropna().unique()]
 other = [reason for reason in reasons if reason != "Adverse event"]
 stop = {
     "time": "TRTDURD",
-    "event": {"Stopped for an adverse event": {"DCSREAS": "Adverse event"}},
-    "competing": {"Stopped for another reason": {"DCSREAS": other}},
+    "event": {"Discontinued due to an adverse event": {"DCSREAS": "Adverse event"}},
+    "competing": {"Discontinued for another reason": {"DCSREAS": other}},
     "time_unit": "days",
     "x_axis": {"ticks": "every 28", "max": 196},
 }

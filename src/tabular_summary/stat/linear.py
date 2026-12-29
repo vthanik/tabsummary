@@ -11,7 +11,7 @@ from numpy.typing import ArrayLike
 
 from .._errors import one_of
 from ._catalogue import Entry
-from ._design import WEIGHTS, by_column, make_design
+from ._design import WEIGHTS, Design, by_column, make_design
 from ._fit import (
     LINEAR,
     NAN,
@@ -24,6 +24,7 @@ from ._fit import (
     outcome,
     subject_count,
     term_tests,
+    wald,
     with_means,
 )
 from ._input import confidence_level
@@ -111,13 +112,16 @@ def linear(
     notes = [*design.notes, *design.overlap_notes()]
     if df <= 0:
         notes.append(
-            f"{n} rows and {rank} coefficients: nothing is left to estimate the error."
+            f"{n} rows and {rank} coefficients: no degrees of freedom are left for the "
+            "error."
         )
     elif rest == 0:
-        notes.append("The model fits every value exactly, so there are no errors.")
+        notes.append(
+            "The model fits all values exactly, so the residual variance is 0."
+        )
     fit = Fit(
         kind="linear",
-        method="Linear model, type 3 F tests, limits from the t distribution",
+        method="Linear model, type 3 F tests, t confidence limits",
         confidence=confidence,
         estimates=estimates,
         ratios=None,
@@ -142,7 +146,11 @@ def linear(
             "residual_sd": math.sqrt(variance) if variance == variance else NAN,
             "residual_df": df,
             "r_squared": 1 - rest / total if total > 0 else NAN,
+            "adjusted_r_squared": (
+                1 - variance / (total / (n - 1)) if total > 0 else NAN
+            ),
             "residual_sum_of_squares": rest,
+            "total_sum_of_squares": total,
         },
         _design=design,
         _solution=solution,
@@ -151,10 +159,46 @@ def linear(
     return with_means(fit, means)
 
 
+def sums_of_squares(fit: Fit) -> dict[str, tuple[float, int]]:
+    """Type 3 sum of squares and degrees of freedom of each term: SS3 of PROC GLM."""
+    design, solution = fit._design, fit._solution
+    assert design is not None and solution is not None
+    unit = np.eye(design.rank) / design.n
+    return {
+        "*".join(t): wald(design.type3(t), solution.beta, unit) for t in design.terms
+    }
+
+
+def inflation(design: Design) -> dict[str, float]:
+    """The variance inflation of each term.
+
+    One column: 1 / (1 - R squared) of the regression on all others, as VIF of PROC
+    REG. Several columns: the generalized one of Fox and Monette (1992), Journal of
+    the American Statistical Association 87:178, one number for the whole term.
+    """
+    kept, x = design.independent()
+    kept = [j for j in kept if j]  # without the intercept
+    if not kept:
+        return {}
+    apart = x[:, kept] - x[:, kept].mean(0)
+    apart = apart / np.linalg.norm(apart, axis=0)
+    r = apart.T @ apart
+
+    def size(which: np.ndarray[Any, np.dtype[np.bool_]]) -> float:
+        return float(np.linalg.slogdet(r[np.ix_(which, which)])[1])
+
+    whole, out = size(np.ones(len(kept), bool)), {}
+    for term, place in design.places.items():
+        own = np.array([place.start <= j < place.stop for j in kept])
+        if own.any():
+            out["*".join(term)] = math.exp(size(own) + size(~own) - whole)
+    return out
+
+
 CATALOGUE = (
     Entry(
         name="Linear model (ANCOVA)",
-        question="Do the means differ between groups, after adjusting for others?",
+        question="Do the means differ between groups, after adjustment for covariates?",
         direct='ts.stat.linear(change, {"group": arm, "baseline": base}, '
         'means="group")',
         in_table='ts.model(df, kind="linear", value="change", '

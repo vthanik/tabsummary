@@ -25,8 +25,12 @@
 :   Column with the planned visit. Do not use the actual day, because each point would then be the
     mean of very few subjects. More than 60 different values raise an error.
 
-    - Names, such as `"Week 8"`: equally spaced, in the order of `levels`.
+    - Names with a time, such as `"Baseline"` and `"Week 8"`: drawn to scale, in the order of
+      `levels`.
+    - Other names, such as `"Visit 2"`: equally spaced.
     - Numbers, such as the week: drawn to scale.
+
+    `x_axis={"scale": "steps"}` spaces all visits equally.
 
 `stats`
 :   Estimate and error bar, written as the estimate followed by the bar in parentheses. A note names
@@ -99,8 +103,8 @@ systolic = {"PARAMCD": "SYSBP"}
 ### `value` and `time`: the mean at each visit
 
 The vertical bars are 95% confidence intervals of the means. The numbers below are the numbers
-of subjects. `levels` sets the order of the visits. Visits with a name such as "Week 8" are
-evenly spaced:
+of subjects. `levels` sets the order of the visits. Names such as `Week 8` contain a time, so the
+visits are drawn to scale:
 
 ```python
 safety.plot.means(
@@ -140,7 +144,7 @@ change = {
     "time": "AVISIT",
     "where": systolic,
     "levels": {"AVISIT": ["Week 8", "Week 16", "Week 24"]},
-    "labels": {"CHG": "Change of the blood pressure (mmHg)"},
+    "labels": {"CHG": "Change in blood pressure (mmHg)"},
 }
 ```
 
@@ -228,7 +232,7 @@ safety.plot.means(advs, **change, line=False)
 
 ### `apart=`: separate a visit
 
-"End of treatment" is the last value of each subject at any visit. It does not follow week 24 in
+`End of treatment` is the last value of each subject at any visit. It does not follow week 24 in
 time, so it is separated by a line:
 
 ```python
@@ -243,7 +247,7 @@ safety.plot.means(
     where=systolic,
     levels=order,
     apart="End of treatment",
-    labels={"CHG": "Change of the blood pressure (mmHg)"},
+    labels={"CHG": "Change in blood pressure (mmHg)"},
 )
 ```
 
@@ -257,7 +261,7 @@ safety.plot.means(
     where=systolic,
     levels=order,
     apart={"Last value": "End of treatment"},
-    labels={"CHG": "Change of the blood pressure (mmHg)"},
+    labels={"CHG": "Change in blood pressure (mmHg)"},
 )
 ```
 
@@ -313,6 +317,22 @@ safety.plot.means(
     line_types={"Placebo": "dotted", "Low Dose": "dashed", "High Dose": "solid"},
     symbols="circle",
     colors={"Placebo": "#8A8F98", "Low Dose": "#86AEDD", "High Dose": "#1D4E9E"},
+)
+```
+
+### `x_axis={"scale": "steps"}`: visits at equal distances
+
+By default, the distance between two visits corresponds to the time between them. `"steps"` puts all
+visits at the same distance from each other, here 8 and 16 weeks apart:
+
+```python
+safety.plot.means(
+    advs,
+    "AVAL",
+    time="AVISIT",
+    where=systolic,
+    levels={"AVISIT": ["Baseline", "Week 8", "Week 24"]},
+    x_axis={"scale": "steps"},
 )
 ```
 

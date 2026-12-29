@@ -1,7 +1,7 @@
 """Disposition
 
-Two columns in one table: did the patient finish, and the reason if not. The reason stands only for
-those who stopped, so an empty reason is not "missing".
+Two columns in one table: completion status, and the reason for discontinuation. The reason applies only
+to patients who discontinued, so an empty reason is not counted as `Missing`.
 """
 
 import pandas as pd
@@ -16,7 +16,7 @@ table = safety.counts(
     adsl,
     {"EOSSTT": "Status", "DCSREAS": "Reason"},
     missing=False,
-    levels={"EOSSTT": {"Finished": "COMPLETED", "Stopped": "DISCONTINUED"}},
+    levels={"EOSSTT": {"Completed": "COMPLETED", "Discontinued": "DISCONTINUED"}},
 )
 
 report = tr.Report(table).title(

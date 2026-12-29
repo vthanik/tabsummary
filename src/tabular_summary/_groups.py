@@ -59,7 +59,7 @@ def levels_of(
     """The names of a column in order.
 
     First what ``levels=`` says; then the order that the column itself has; then a
-    number column with the same name and an N; then from A to Z.
+    number column with the same name and N or NUM; then from A to Z.
     """
     codes, values = data.codes(name, "levels=")
     want = (levels or {}).get(name)
@@ -162,7 +162,8 @@ def not_shown(
     codes, values = data.codes(name)
     found = sorted({text_of(values[c]) for c in np.unique(codes[other])}, key=natural)
     what = ", ".join(found[:3]) + ", ..." * (len(found) > 3)
-    return f"{label}: {many(int(other.sum()), 'row')} not shown ({what})."
+    count = many(int(other.sum()), "row")
+    return f"Not shown: {count} with another value of {label} ({what})."
 
 
 def _check_words(levels: Any, pool: Any, total: Any) -> None:
@@ -230,6 +231,8 @@ class People:
             keep &= np.array([v in among for v in values] + [False])[codes]
         self.weights, keep, self.notes = read_survey(table, survey, keep)
         self.table = table.keep(keep)
+        if where and self.table is not table:
+            self.table.before = (table, where)
         self.levels = dict(levels or {})
         self._index(id)
         self.groups = self._make_groups(pool, total)
@@ -287,11 +290,11 @@ class People:
             if self.count and not shown.any() and not other.any():
                 raise InputError(f"by=: {name} is empty for all subjects.")
             for lost, what in (
-                (other, f"with another {self.table.label(name)}"),
-                (none & ~other, f"without {self.table.label(name)}"),
+                (other, f"with another value of {self.table.label(name)}"),
+                (none & ~other, f"with missing {self.table.label(name)}"),
             ):
                 if gone := int((lost & ~shown).sum()):
-                    self.notes.append(f"Left out: {many(gone, 'subject')} {what}.")
+                    self.notes.append(f"Excluded: {many(gone, 'subject')} {what}.")
         outer: list[tuple[str, str, Mask, tuple[str, ...]]] = [
             (one.label, SINGLE, self._members(one.mask), (one.label,))
             for one in self.by_levels[0]
@@ -462,7 +465,8 @@ class People:
         raise InputError(
             f"id=: {len(strange)} of the data are not among the subjects: "
             f"{', '.join(strange[:3])}{', ...' if len(strange) > 3 else ''}. "
-            "Add them to the subjects, or leave their rows out."
+            "Add them to the subjects, or leave their rows out. To leave out subjects "
+            "in all tables, use where= of ts.subject_data."
         )
 
     def _row_groups(self, data: Data, subject: Codes) -> list[Mask]:

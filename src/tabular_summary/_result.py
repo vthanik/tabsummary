@@ -523,7 +523,7 @@ class Tables(Mapping[str, Any]):
         if name == "numbers" and name not in self._own:
             return self._result.numbers
         if name in self._made:
-            rows, schema = self._made[name]["rows"], self._made[name].get("schema")
+            rows, schema = _rows(self._made[name]), self._made[name].get("schema")
             keys = list(dict.fromkeys([*(schema or {}), *(k for r in rows for k in r)]))
             return self._result._native(
                 {k: [r.get(k) for r in rows] for k in keys}, schema
@@ -550,23 +550,26 @@ class Tables(Mapping[str, Any]):
         return len(self._made)
 
     def __repr__(self) -> str:
-        lines = [("Name", "What it is", "Rows", "SAS name", "R name")]
+        lines = [("Name", "What it is", "Rows")]
         for name, one in self._made.items():
             count = (
-                len(one["rows"]) if "rows" in one else len(self._result._board.numbers)
+                len(_rows(one)) if "rows" in one else len(self._result._board.numbers)
             )
-            sas, r = one.get("sas", ""), one.get("r", "")
-            lines.append((name, one["what"], str(count), sas, r))
-        for name, (sas, how, *more) in self._result._board.not_made.items():
-            lines.append((name, f"not made: add {how}", "", sas, "".join(more)))
-        width = [max(len(x[i]) for x in lines) for i in range(5)]
-        return "\n".join(
-            "  ".join(
-                x[i].rjust(width[i]) if i == 2 else x[i].ljust(width[i])
-                for i in range(5)
-            ).rstrip()
-            for x in lines
-        )
+            lines.append((name, one["what"], str(count)))
+        for name, (_, how, *_) in self._result._board.not_made.items():
+            lines.append((name, f"not made: add {how}", "-"))
+        a, b, c = (max(len(x[i]) for x in lines) for i in range(3))
+        rows = [f"{x:<{a}}  {y:<{b}}  {z:>{c}}" for x, y, z in lines]
+        first = [*self._made][min(1, len(self._made) - 1)]
+        return "\n".join([*rows, "", f'Take one with .tables["{first}"].'])
+
+
+def _rows(one: dict[str, Any]) -> list[dict[str, Any]]:
+    """The rows of a table. Some are calculated only when somebody asks for them."""
+    if callable(one["rows"]):
+        one["rows"] = one["rows"]()
+    out: list[dict[str, Any]] = one["rows"]
+    return out
 
 
 def _said(names: str = "") -> set[str]:

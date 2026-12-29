@@ -473,13 +473,13 @@ class _Chart:
     def finish(self) -> None:
         for method in self.methods:
             how = "on the log scale" if method == "log" else method
-            self.draft.note(f"Lines: {self.level} of the {self.measure}, {how}.")
+            self.draft.note(f"Lines = {self.level} for the {self.measure} ({how}).")
         if self.cut:
-            self.draft.note("An arrow: the interval goes on beyond the axis.")
+            self.draft.note("Arrow = interval extends beyond the axis range.")
         if self.open:
             self.draft.note(
-                "An open triangle: only one of the two groups has this event, so there "
-                "is no ratio."
+                "Open triangle = event in only one of the two groups; ratio not "
+                "estimable."
             )
         if len(self.terms.groups) > 1:
             self.draft.legend(

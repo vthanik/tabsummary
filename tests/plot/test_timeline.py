@@ -96,19 +96,19 @@ def test_open_ends_are_arrows_and_the_notes_say_why() -> None:
     assert tips(ax, ">") == {where["Cough"], where["Aspirin"]}
     assert tips(ax, "<") == {where["Fever"], where["Aspirin"]}
     notes = " ".join(plot.notes)
-    assert "Side effects: 1 row without a start and an end cannot be drawn." in notes
-    assert "Side effects: 1 ended before day 1 and is not shown." in notes
-    assert "Arrow to the left: started before day 1." in notes
-    assert "Arrow to the left without a start in the data: not known." in notes
-    assert "Arrow to the right: no end is recorded." in notes
+    assert "Side effects: 1 row with missing start and end not shown." in notes
+    assert "Side effects: 1 ended before day 1, not shown." in notes
+    assert "Left arrow = started before day 1." in notes
+    assert "Left arrow without a recorded start = start unknown." in notes
+    assert "Right arrow = no end recorded." in notes
     alone = draw("B2", bars={"Side effects": BARS["Side effects"]})
-    assert "Arrow" not in " ".join(alone.notes)
+    assert "arrow =" not in " ".join(alone.notes)
 
 
 def test_notes_of_bars_without_a_name() -> None:
     notes = draw(bars=BARS["Side effects"]).notes
-    assert "1 row without a start and an end cannot be drawn." in notes
-    assert "1 ended before day 1 and is not shown." in notes
+    assert "1 row with missing start and end not shown." in notes
+    assert "1 ended before day 1, not shown." in notes
 
 
 def test_bars_of_the_same_thing_never_cover_each_other() -> None:

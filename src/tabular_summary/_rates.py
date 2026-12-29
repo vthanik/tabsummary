@@ -98,30 +98,34 @@ class Exposure:
 
         ``rows``: the counted rows. ``years``: the rates whose years are printed.
         """
-        per, ask = f"{self.per:g} year{'' if self.per == 1 else 's'}", self.ask
+        per, ask = f"{self.per:g} subject-year{'' if self.per == 1 else 's'}", self.ask
         if "rate" in words:
             board.note(
-                f"Rate: subjects with the event for {per} until their first event, or "
-                "all their time without one."
+                f"Rate = subjects with the event per {per} at risk. Time at risk ends "
+                "at the first event."
             )
         if "event rate" in words:
-            board.note(f"Event rate: all events, repeated ones too, for {per} at risk.")
+            board.note(
+                f"Event rate = all events, including repeated events, per {per} at "
+                "risk."
+            )
         if len(years) == 1:
-            what = "the time at risk of all subjects."
+            what = "total time at risk of all subjects."
             if "rate" in years:
                 what = (
-                    "the time of all subjects until their first event, or all their "
-                    "time without one."
+                    "total time at risk of all subjects. Time at risk ends at the "
+                    "first event."
                 )
-            board.note(f"Years: {what}")
+            board.note(f"Years = {what}")
         if self.unit in ("days", "weeks"):
-            board.note("A year is 365.25 days.")
+            board.note("1 year = 365.25 days.")
         if interval:
-            board.note(f"{ci(ask.confidence)} of a rate: exact Poisson.")
+            board.note(f"{ci(ask.confidence)} for rates: exact Poisson.")
         lost = int((~self.known).sum())
         name = ask.people.table.label(ask.options["time_at_risk"])
         if lost:
-            board.note(f"{many(lost, 'subject')} without {name} left out of the rates.")
+            what = f"{many(lost, 'subject')} with missing {name}"
+            board.note(f"Excluded from the rates: {what}.")
         if self.day is None or "rate" not in {*words, *years}:
             return
         rows = rows & (ask.rows.subject >= 0)
@@ -131,9 +135,12 @@ class Exposure:
         empty = int((rows & np.isnan(self.day)).sum())
         until = ask.data.label(ask.options["until"])
         for count, what in (
-            (late, f"after the end of {name}: counted, with the whole time"),
-            (empty, f"without {until}: counted, with the whole time"),
-            (int((rows & (self.day == 0)).sum()), f"with {until} 0: counted, no time"),
+            (late, f"after the end of {name}: included, with the full time at risk"),
+            (empty, f"with missing {until}: included, with the full time at risk"),
+            (
+                int((rows & (self.day == 0)).sum()),
+                f"with {until} = 0: included, with no time at risk",
+            ),
         ):
             if count:
                 board.note(f"{many(count, 'event')} {what}.")
@@ -208,5 +215,6 @@ def _check_days(ask: Ask, until: str, day: Floats) -> None:
     raise InputError(
         f"until=: {many(int(early.sum()), 'event')} before the start, the first one of "
         f"subject {who!r} with {until} {text_of(float(day[first]))}. Keep only the "
-        f"events after the start: where={{{until!r}: '>=0'}}."
+        f"events after the start: where={{{until!r}: ['>=0', None]}}. "
+        "None keeps the events without a day."
     )

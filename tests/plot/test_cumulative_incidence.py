@@ -144,7 +144,7 @@ def test_small_figures_are_the_same_as_alone() -> None:
         for a, b in zip(curves(ax), curves(alone.axes), strict=True):
             assert np.array_equal(a.get_xydata(), b.get_xydata())
         p = alone.axes.get_title(loc="right").split("p ")[1]
-        assert f"{value}: p {p}" in " ".join(both.notes)
+        assert f"{value} p {p}" in " ".join(both.notes)
     check_readable(both)
 
 
@@ -156,17 +156,17 @@ def test_from_subject_data_and_who_is_not_shown() -> None:
     subjects = ts.subject_data(people, id="id", by="kind", levels=ORDER)
     plot = subjects.plot.cumulative_incidence(ends, **WORDS)
     assert plot.notes[0] == (
-        "3 of 137 subjects are not shown: 2 without a row in the data, "
-        "1 without a time."
+        "3 of 137 subjects are not shown: 2 with no row in the data, "
+        "1 with missing time."
     )
     assert plot.numbers.drop_duplicates("group")["at_risk"].sum() == 134
 
 
 def test_an_empty_status_is_told() -> None:
     """It counts as last seen without an event, and the reader must know that."""
-    said = "Counted as still without an event: {} with an empty event status."
+    said = "Counted as censored: {} with missing event status."
     ends = BMT.assign(status=BMT["status"].astype(float))
-    assert not any("empty" in note for note in draw(ends).notes)
+    assert not any("missing" in note for note in draw(ends).notes)
     ends.loc[[0, 1], "status"] = np.nan
     assert said.format("2 subjects") in draw(ends).notes
     ends.loc[1, "status"] = 2
@@ -176,13 +176,13 @@ def test_an_empty_status_is_told() -> None:
     two = BMT.assign(died=(BMT["status"] == 2).astype(int), status=BMT["status"] == 1)
     two["status"] = two["status"].astype(float).where(two["died"] == 0)
     plot = draw(two, event={"status": 1}, competing={"died": 1})
-    assert not any("empty" in note for note in plot.notes), "died, so it is known"
+    assert not any("missing" in note for note in plot.notes), "died, so it is known"
 
 
 def test_a_shorter_axis_says_what_is_lost() -> None:
     plot = draw(x_axis={"max": 1})
     late = ((BMT["status"] == 1) & (BMT["days"] > 365.25)).sum()
-    assert f"{late} events are later than 1 and not shown." in plot.notes
+    assert f"Not shown: {late} events after 1." in plot.notes
 
 
 @pytest.mark.parametrize(
@@ -246,7 +246,7 @@ def test_the_words_of_survival_work_here_too() -> None:
     assert "Time to the first event" in words(named.figure)
     ends = BMT.assign(status=BMT["status"].astype(float).replace(0, np.nan))
     plot = draw(ends, empty="no")
-    assert not any("empty" in note for note in plot.notes)
+    assert not any("missing" in note for note in plot.notes)
     pd.testing.assert_frame_equal(plot.numbers, draw().numbers)
     with pytest.raises(InputError, match="empty= must be one of 'no'"):
         draw(empty="yes")

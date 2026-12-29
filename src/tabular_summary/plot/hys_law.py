@@ -222,7 +222,7 @@ def _people(
     either = tests[0] | tests[1]
     seen = np.unique(np.column_stack([panel[either], subject[either]]), axis=0)
     out: list[Person] = []
-    alone = dict.fromkeys(("without a liver value", "without bilirubin"), 0)
+    alone = dict.fromkeys(("with no liver value", "with no bilirubin value"), 0)
     no_day = 0
     # Rounded, so that 120 / 40 is 3 and 3 x the limit counts as 3.
     high = (np.round(share, 9) >= limits[0], np.round(share, 9) > limits[1])
@@ -247,10 +247,11 @@ def _people(
     inside = _read.in_groups(asked)
     here = np.zeros(asked.people.count, bool)
     here[subject[either]] = True
-    none = {"without a row in the data": int((inside & ~here).sum())}
+    none = {"with no row in the data": int((inside & ~here).sum())}
     draft.note(_read.not_shown(int(inside.sum()), none | alone))
     if no_day:
-        draft.note(f"{_read.people_text(no_day)} with both high, but without a day.")
+        what = f"{_read.people_text(no_day)} with both values high"
+        draft.note(f"Not classified as possible Hy's law: {what} but missing days.")
     return out
 
 
@@ -387,24 +388,24 @@ class _Chart:
     def _say(self) -> None:
         a, b = (_points.short(self.draft, v) for v in self.limits)
         text = (
-            f"Possible Hy's law: {self.liver} at least {a} times and total bilirubin "
+            f"Possible Hy's law = {self.liver} at least {a} times and total bilirubin "
             f"more than {b} times the upper limit of normal"
         )
         if self.day is None:
-            text += ", on any two days"
+            text += ", at any time"
         else:
-            text += f", not more than {_points.short(self.draft, self.day)} days apart"
+            text += f", within {_points.short(self.draft, self.day)} days of each other"
         self.draft.note(text + ".")
         self.draft.note(
-            "Each point shows the highest values of a subject, which can be from "
-            "different days."
+            "Each point = highest values of a subject, which may be from different "
+            "days."
         )
         if len(self.panels) > 1:
-            self.draft.note("Numbers in the corners: subjects in each part.")
+            self.draft.note("Numbers in the corners = subjects in each quadrant.")
         if many := sum(map(_late, self.people)):
             days = _points.short(self.draft, self.day or 0)
-            self.draft.note(f"In brackets: {many} with both high, but more than {days} "
-                            "days apart.")  # fmt: skip
+            self.draft.note(f"In parentheses: {many} with both values high, but not "
+                            f"within {days} days of each other.")  # fmt: skip
 
     def _marks(self, axes: list[Any]) -> list[Any]:
         said = self.words.get("marks")

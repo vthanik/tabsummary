@@ -79,7 +79,7 @@ def test_steps_reach_every_table() -> None:
     assert [c.role for c in table._board.columns] == ["group", "group", "effect", "p"]
     # What only one table says has its heading in front. What all say stands there once.
     notes = table.notes
-    assert "A: Difference of means: t interval." in notes
+    assert "A: Difference in means: t interval." in notes
     twice = ts.combine({"A": age(), "B": age()}).compare("Men")
     assert twice.notes == age().compare("Men").notes
 

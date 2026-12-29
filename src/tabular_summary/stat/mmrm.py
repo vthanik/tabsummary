@@ -148,7 +148,7 @@ def mmrm(
     notes = [*design.notes, *design.overlap_notes()]
     if time in outside:
         notes.append(
-            f"The visit is not in the model. To compare at each visit write "
+            f"The visit is not in the model. For comparisons at each visit, write "
             f"'treatment*{time}' in predictors=."
         )
     visits = around.levels[time]
@@ -789,7 +789,8 @@ class _BetweenWithin(Solution):
 CATALOGUE = (
     Entry(
         name="Mixed model for repeated measures (MMRM)",
-        question="How far apart are the groups at each visit, with all visits used?",
+        question="How do the groups differ at each visit, using the data of all "
+        "visits?",
         direct=(
             'ts.stat.mmrm(change, data, ["group*visit", "baseline*visit"], '
             'id="subject", time="visit", means="group")'

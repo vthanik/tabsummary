@@ -210,7 +210,7 @@ def _count(
             )
             notes += _zero_notes(design, shown, y)
     if not converged:
-        notes.append("The fit did not converge. Do not use these numbers.")
+        notes.append("The model did not converge. Do not use these estimates.")
     k = model.k
     cov, k_error = model.covariance(beta)
     mu = np.zeros(n)
@@ -226,8 +226,8 @@ def _count(
         cov = cov * width
     if negative and k == 0:
         notes.append(
-            "The counts vary no more than Poisson allows. The dispersion is 0, and "
-            "this is the Poisson model."
+            "No overdispersion: the estimated dispersion is 0, which gives the "
+            "Poisson model."
         )
     solution = Likelihood(beta, cov, loglik, model.maximise, width)
     names = _rates("adjusted rate" if exposure is not None else "adjusted count")
@@ -247,7 +247,7 @@ def _count(
             f"{'Negative binomial' if negative else 'Poisson'} model with log link"
             f"{', time at risk as offset' if exposure is not None else ''}"
             f"{scaled}, "
-            f"Wald limits, "
+            f"Wald confidence limits, "
             f"{'Wald' if test == 'wald' else 'likelihood ratio'} tests, type 3"
         ),
         confidence=confidence,
@@ -294,12 +294,12 @@ def _zero_notes(design: Design, shown: Design, y: Floats) -> list[str]:
     out = []
     for row in level_rows(design, y):
         if row.events == 0:
-            text = f"{row.column} {row.level!r} has no event."
+            text = f"{row.column} {row.level!r} has no events."
             out.append(text + no_reference(row))
     lost = not_estimable(design, shown)
     if lost:
         out.append(
-            f"Not estimable: {lost}. Without events a rate ratio has no value. "
+            f"Not estimable: {lost}. A rate ratio requires events in both groups. "
             "ts.stat.rate_ratio gives an exact limit."
         )
     return out
@@ -417,7 +417,7 @@ class _Counts:
 CATALOGUE = (
     Entry(
         name="Poisson model (rate ratios)",
-        question="What changes the rate of events, for each year at risk?",
+        question="Which predictors are associated with the rate of events?",
         direct='ts.stat.poisson(events, {"group": arm}, exposure=years)',
         in_table='ts.model(df, kind="poisson", value="falls", exposure="years", '
         'predictors=["group"])',
@@ -427,7 +427,8 @@ CATALOGUE = (
     ),
     Entry(
         name="Negative binomial model (rate ratios)",
-        question="What changes the rate of events, if some have many and most none?",
+        question="Which predictors are associated with the rate of events, if the "
+        "counts vary widely?",
         direct='ts.stat.negative_binomial(events, {"group": arm}, exposure=years)',
         in_table='ts.model(df, kind="negative binomial", value="falls", '
         'exposure="years", predictors=["group"])',

@@ -128,7 +128,7 @@ def test_levels_beside_each_other_need_one_value_each():
 def test_levels_beside_each_other_tell_what_is_not_shown():
     df = pd.DataFrame({"arm": ["A", "A", "B"], "x": ["u", "w", "v"]})
     table = ts.summary(df, ["x"], by="arm", across="levels", levels={"x": ["u", "v"]})
-    assert any("not shown (w)" in n for n in table.notes)
+    assert any("another value of x (w)" in n for n in table.notes)
 
 
 def test_survival_does_not_drop_people_without_an_event():
@@ -149,13 +149,13 @@ def test_no_value_sign_is_not_searched_in_numbers():
             .stats("mean (sd)", no_value=sign)
             .compare("B")
         )
-        assert not any("cannot be estimated" in n for n in table.notes), table.notes
+        assert not any("not estimable" in n for n in table.notes), table.notes
 
 
 def test_no_value_note_stays_when_it_is_printed():
     df = pd.DataFrame({"arm": ["A", "B"], "x": [1, 2]})
     table = ts.summary(df, ["x"], by="arm").stats("mean (sd)").compare("B")
-    assert any(n.startswith("NE: cannot be estimated") for n in table.notes)
+    assert any(n.startswith("NE = not estimable") for n in table.notes)
 
 
 def test_shell_text_with_percent_sign_in_a_comparison():
@@ -201,7 +201,7 @@ def test_the_same_note_for_values_not_shown():
     df = pd.DataFrame({"id": range(12), "arm": ["A", "B"] * 6, "x": values * 2, "w": 1})
     levels = {"x": ["v4"]}
     said = {
-        next(n for n in t.notes if "not shown" in n)
+        next(n for n in t.notes if "Not shown" in n)
         for t in (
             ts.summary(df, ["x"], by="arm", levels=levels),
             ts.counts(df, ["x"], by="arm", id="id", out_of=df, levels=levels),
@@ -209,7 +209,7 @@ def test_the_same_note_for_values_not_shown():
             ts.over_time(df, "x", time="w", by="arm", id="id", levels=levels),
         )
     }
-    assert said == {"x: 10 rows not shown (v1, v2, v3, ...)."}
+    assert said == {"Not shown: 10 rows with another value of x (v1, v2, v3, ...)."}
 
 
 def test_one_row_without_a_time():
@@ -217,7 +217,7 @@ def test_one_row_without_a_time():
         {"t": [1, 2, None, 4], "e": [1, 1, 1, 0], "arm": ["A", "A", "B", "B"]}
     )
     notes = ts.survival(df, time="t", event={"e": 1}, by="arm").notes
-    assert any("1 row without" in n for n in notes) and not any(
+    assert any("1 row with missing" in n for n in notes) and not any(
         "1 rows" in n for n in notes
     )
 
@@ -421,9 +421,9 @@ def test_a_mean_without_a_logarithm_has_one_note_for_its_sign(sign):
         ts.summary(df, "x", by="arm").stats(**cells).compare("B"),
     ):
         assert sign in table.frame["A"].str.strip().tolist()
-        with_sign = [n for n in table.notes if "cannot be" in n]
-        assert with_sign == ([f"{sign}: cannot be estimated."] if sign else [])
-        assert "x: 1 value is 0, and it has no logarithm." in table.notes
+        with_sign = [n for n in table.notes if "= not" in n]
+        assert with_sign == ([f"{sign} = not estimable."] if sign else [])
+        assert "x: 1 value is 0; the logarithm is not defined." in table.notes
 
 
 @pytest.mark.parametrize("what", ["none", "events"])

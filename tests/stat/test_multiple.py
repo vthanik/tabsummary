@@ -12,6 +12,7 @@ import math
 import time
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
@@ -20,6 +21,7 @@ from scipy import integrate, stats
 from tabular_summary._errors import InputError
 from tabular_summary.stat import multiple as M
 from tabular_summary.stat._answer import Answer
+from tabular_summary.stat.linear import linear
 from tabular_summary.stat.numbers import t_test
 
 ROOT = Path(__file__).parents[2] / "validation"
@@ -253,6 +255,97 @@ def test_many_groups_against_a_small_control() -> None:
         want = 1 - integrate.quad(inside, -9, 9, (t,), epsabs=1e-12, limit=400)[0]
         got = M.largest_t_tail(t, math.inf, [share] * size)
         assert got == pytest.approx(want, abs=1e-10)
+
+
+# ---- Groups whose differences are not a product of loadings ----------------
+
+FULLER = list(csv.DictReader((ROOT / "expected/fuller.csv").read_text().splitlines()))
+
+
+def models(name: str) -> Any:
+    """The linear models of ``validation/derive/fuller.R``, and their groups."""
+    if name == "drug":
+        text = (ROOT / "data/models_two_way.csv").read_text()
+        rows = [
+            r for r in csv.DictReader(text.splitlines()) if r["y"] not in ("", "NA")
+        ]
+        x = {k: [r[k] for r in rows] for k in ("drug", "disease")}
+        return linear([float(r["y"]) for r in rows], x, reference={"drug": "1"}), name
+    rows = list(
+        csv.DictReader((ROOT / "data/models_adas_week24.csv").read_text().splitlines())
+    )
+    if name == "six sites":
+        few = {"701", "704", "708", "710", "716", "900"}
+        rows = [r for r in rows if r["site"] in few]
+    x = {k: [r[k] for r in rows] for k in ("arm", "site")}
+    if name == "arm base":
+        del x["site"]
+    of = "site" if "sites" in name else "arm"
+    home = {"arm": "Placebo"} | ({"site": "701"} if "site" in x else {})
+    base = [float(r["base"]) for r in rows]
+    fit = linear([float(r["change"]) for r in rows], x | {"base": base}, reference=home)
+    return fit, of
+
+
+@pytest.mark.parametrize("name", ["drug", "arm", "arm base", "six sites", "all sites"])
+def test_adjusted_means_against_r(name: str) -> None:
+    fit, of = models(name)
+    dunnett = M.of_model(fit, of, home_of(of))
+    pairs = M.pairs_of_model(fit, of)
+    want = [r for r in FULLER if r["test"] == f"{name} dunnett"]
+    assert len(want) == len(dunnett) >= 2
+    for r in want:
+        assert dunnett[r["element"]] == pytest.approx(
+            float(r["value"]), abs=float(r["tolerance"])
+        )
+    want = [r for r in FULLER if r["test"] == f"{name} tukey"]
+    assert len(want) == len(pairs) >= 3
+    for r in want:
+        got = pairs[frozenset(r["element"].split())]
+        assert got == pytest.approx(float(r["value"]), abs=float(r["tolerance"]))
+
+
+def home_of(of: str) -> str:
+    return {"drug": "1", "arm": "Placebo", "site": "701"}[of]
+
+
+@pytest.mark.parametrize("df", [1, 3, 39, 41, 500, math.inf])
+@pytest.mark.parametrize("n", [[5, 5, 5], [40, 3, 9, 12, 2, 30]])
+def test_unadjusted_means_have_one_factor(df: float, n: list[int]) -> None:
+    """The general integral and the one of `largest_t_tail` are two calculations."""
+    own = 1 / np.array(n[1:])
+    cov = np.diag(own) + 1 / n[0]
+    loadings = [math.sqrt(k / (k + n[0])) for k in n[1:]]
+    ts = [0.02, -1.0, 2.5, 8.0]
+    want = [M.largest_t_tail(abs(t), df, loadings) for t in ts]
+    # The guess of the own part changes the way, not the number
+    for guess in (own, own * np.linspace(1, 1.3, len(own))):
+        got = M.largest_t_tails(ts, df, 7 * cov, guess)
+        assert got == pytest.approx(want, abs=1e-9)
+
+
+def test_one_difference_with_a_covariate_is_the_t_distribution() -> None:
+    for df in (1, 6, 90):
+        got = M.largest_t_tails([0.5, 2.0, 5.0], df, np.array([[3.0]]), np.ones(1))
+        want = [2 * stats.t.sf(t, df) for t in (0.5, 2.0, 5.0)]
+        assert got == pytest.approx(want, abs=1e-9)
+
+
+def test_the_general_integral_at_the_edges() -> None:
+    cov = np.array([[2.0, 0.3, 0.9], [0.3, 1.0, -0.2], [0.9, -0.2, 1.5]])
+    out = M.largest_t_tails([0.0, math.inf, math.nan, 2.0], 12, cov, np.ones(3))
+    assert out[:2] == [1.0, 0.0] and math.isnan(out[2])
+    # Bounds of any correlation: one comparison, and Bonferroni
+    one = 2 * float(stats.t.sf(2, 12))
+    assert one < out[3] < 3 * one
+    with pytest.raises(InputError, match="sum of others"):
+        M.largest_t_tails([1.0], 12, np.ones((2, 2)), np.ones(2))
+
+
+def test_too_many_factors_stop_with_help() -> None:
+    noise = np.random.default_rng(1).normal(size=(12, 12))
+    with pytest.raises(InputError, match=r'too long.*correct_for="holm"'):
+        M.largest_t_tails([1.0], 40, noise @ noise.T, np.ones(12))
 
 
 def test_the_distributions_at_the_edges() -> None:

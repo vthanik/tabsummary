@@ -83,11 +83,13 @@ def row_panels(asked: Ask, said: Any, draft: Draft) -> tuple[list[str], Codes]:
         other = int(unnamed(asked.data, said, levels).sum()) if levels else 0
         if other:
             draft.note(
-                f"{rows_text(other)} with another {_read.in_text(label)} not shown."
+                f"Not shown: {rows_text(other)} with another value of "
+                f"{_read.in_text(label)}."
             )
     empty = int(((code < 0) & (asked.rows.subject >= 0)).sum())
     if empty and said not in asked.levels:
-        draft.note(f"{rows_text(empty)} without {_read.in_text(label)} not shown.")
+        what = f"{rows_text(empty)} with missing {_read.in_text(label)}"
+        draft.note(f"Not shown: {what}.")
     return names or [""], code
 
 
@@ -118,7 +120,7 @@ def say_missing(
     inside = _read.in_groups(asked)
     here = np.zeros(asked.people.count, bool)
     here[subject[use]] = True
-    without = {none or "without a row in the data": int((inside & ~here).sum())}
+    without = {none or "with no row in the data": int((inside & ~here).sum())}
     lost, left = {}, use.copy()
     for reason, rows in gone.items():
         lost[reason] = int((rows & left).sum())
@@ -222,15 +224,17 @@ def draw_cloud(
 
 def covered_text(count: int) -> str:
     if count == 1:
-        return "1 point lies exactly on another one."
-    return f"{count} points lie exactly on another one." if count else ""
+        return "1 point coincides with another point."
+    return f"{count} points coincide with another point." if count else ""
 
 
 def beyond_text(count: int) -> str:
     if count == 1:
-        return "1 point lies beyond the axis: a triangle at the edge."
+        return "Triangle at the edge = 1 point outside the axis range."
     return (
-        f"{count} points lie beyond the axis: triangles at the edge." if count else ""
+        f"Triangles at the edge = {count} points outside the axis range."
+        if count
+        else ""
     )
 
 

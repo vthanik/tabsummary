@@ -7,7 +7,7 @@
 | [`plot.venn`](venn.md) | Overlap of two or three sets |
 | [`plot.heatmap`](heatmap.md) | Percents, means or correlations as colors |
 | [`plot.missing`](missing.md) | Pattern of the missing values |
-| [Flow, sets and gaps](../../guide/figures/flow.md) | User guide |
+| [Patient flow, overlap and missing data](../../guide/figures/flow.md) | User guide |
 
 ## Parameters
 
@@ -37,7 +37,7 @@
 ## Examples
 
 A set is a group of subjects with a common property, such as an adverse event. `adsl`, `adae`
-and `adcm` contain the subjects, adverse events and medicines of a public CDISC study. `births`
+and `adcm` contain the subjects, adverse events and medications of a public CDISC study. `births`
 has one row for each of 189 mothers.
 
 ```python
@@ -176,7 +176,7 @@ ts.plot.upset(
 
 ### Get the numbers
 
-"Only Smokes" is the number of mothers with this risk and no other:
+`Only Smokes` is the number of mothers with this risk and no other:
 
 ```python
 figure = ts.plot.upset(births, risks, id="mother")

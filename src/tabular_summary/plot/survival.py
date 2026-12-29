@@ -214,7 +214,7 @@ def _draw(
     if words.get("size") is None:
         draft.size, draft.grows = _size(len(panels), len(names), kinds), True
     if one_minus:
-        draft.note("The share with the event is 100% minus the Kaplan-Meier estimate.")
+        draft.note("Percentage with the event = 100% minus the Kaplan-Meier estimate.")
     last = max([0.0, *(float(v.curve.time[-1]) for v in lines)])
     _only_notes_of(draft, lines, shown)
     chart = _Chart(draft, look, signs, bands, medians, censored)
@@ -412,7 +412,7 @@ def _only_notes_of(draft: Draft, lines: Sequence[Line], shown: Sequence[str]) ->
         for k in (word, f"{word} ci low")
     ]
     said = {
-        "NE:": any("NE" in text for text in seen),
+        "NE =": any("NE" in text for text in seen),
         "Hazard ratio:": "hazard ratio" in shown,
         "p-value:": "p" in shown,
     }
@@ -427,8 +427,8 @@ def _cut(draft: Draft, lines: Sequence[Line]) -> None:
     end = draft.x.max
     many = sum(int(v.curve.events[v.curve.time > end].sum()) for v in lines)
     if many:
-        what = "1 event is" if many == 1 else f"{many} events are"
-        draft.note(f"{what} later than {end:g} and not shown.")
+        what = "1 event" if many == 1 else f"{many} events"
+        draft.note(f"Not shown: {what} after {end:g}.")
 
 
 def _legend(
@@ -477,7 +477,7 @@ def _legend(
         first = {v.group: v for v in reversed(lines)}
         draft.legend([Entry(k, "line", key(first[k])) for k in look if k in first])
     if apart:
-        draft.note("Symbols on the curves: last seen without the event (censored).")
+        draft.note("Symbols on the curves = censored observations.")
     elif signs:
         last = Entry("Censored", "line", censor_look(INK, *signs))
         if len(draft.sections) == 1 and not shown:

@@ -123,7 +123,7 @@ def test_what_is_empty_is_empty_in_the_numbers():
     assert numbers["level"].isna().sum() == (numbers["column"] != "sex").sum()
     named = numbers[numbers["method"].notna()]
     assert set(named["statistic"]) == {"median"}
-    assert set(named["method"]) == {"SAS rule 5"}
+    assert set(named["method"]) == {"SAS percentile definition 5"}
     assert numbers["value"].dtype == float
 
 
@@ -145,7 +145,9 @@ def test_tables_lists_what_is_inside():
 
 def test_notes_are_those_of_the_print():
     found = SUBJECTS.summary("grade")
-    assert found.notes == ("100% is everybody with a value.",)
+    assert found.notes == (
+        "Percentages are based on subjects with a non-missing value.",
+    )
     assert found.notes[0] in str(found)
 
 
@@ -209,5 +211,5 @@ def test_a_long_heading_makes_its_columns_wider():
 
 def test_a_long_note_is_wrapped():
     found = SUBJECTS.summary("sex", levels={"arm": ["A", "Nobody has this arm"]})
-    assert "Left out: 4 subjects with another arm." in str(found)
+    assert "Excluded: 4 subjects with another value of arm." in str(found)
     assert all(len(line) <= 90 for line in str(found).splitlines())

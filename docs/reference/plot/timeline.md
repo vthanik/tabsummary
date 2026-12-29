@@ -7,7 +7,7 @@
 | [`plot.profile`](profile.md) | Values, doses and events of one subject |
 | [`plot.swimmer`](swimmer.md) | One lane for each subject, with treatment and events |
 | [`counts`](../counts.md) | Number of subjects with an event |
-| [One patient](../../guide/figures/one-subject.md) | User guide |
+| [Individual patients](../../guide/figures/one-subject.md) | User guide |
 
 ## Parameters
 
@@ -43,7 +43,7 @@
 `time_unit`
 :   Unit of the time in the data: `"days"`, `"weeks"`, `"months"` or `"years"`. With days, a bar
     includes its last day, and there is no day 0. `None` leaves the times as they are and labels the
-    axis "Time".
+    axis `Time`.
 
 `show_in`
 :   Unit to convert the times to, for example `time_unit="days", show_in="months"`. Requires
@@ -124,13 +124,13 @@ safety.plot.timeline(
 
 ### `bars=` with several parts
 
-Set a name for each section. The study contains no days for the medicines, so these three are
+Set a name for each section. The study contains no days for the medications, so these three are
 simulated. `"id"` is the subject column if it has another name:
 
 ```python
-medicines = pd.DataFrame({
+medications = pd.DataFrame({
     "patient_no": ["01-701-1211"] * 3,
-    "medicine": ["Ibuprofen", "Paracetamol", "Paracetamol"],
+    "medication": ["Ibuprofen", "Paracetamol", "Paracetamol"],
     "first_day": [7, 16, 40],
     "last_day": [14, 20, 44],
 })
@@ -138,12 +138,12 @@ safety.plot.timeline(
     subject="01-701-1211",
     bars={
         "Adverse events": events | {"color": "AESEV"},
-        "Medicines": {
-            "data": medicines,
+        "Medications": {
+            "data": medications,
             "id": "patient_no",
             "start": "first_day",
             "end": "last_day",
-            "text": "medicine",
+            "text": "medication",
         },
     },
 )

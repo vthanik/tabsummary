@@ -1,7 +1,7 @@
-# Order, names and joined groups
+# Order, labels and combined groups
 
-Three words change the columns and rows of a table without a change in your data: `levels=`,
-`pool=` and `total=`. They work in `ts.subject_data` and in every call.
+Three parameters change the rows and columns of a table without changes to your data: `levels`, `pool`
+and `total`. They are available in `ts.subject_data` and in the functions that create a table.
 
 ```python
 import pandas as pd
@@ -10,9 +10,9 @@ import tabular_summary as ts
 adsl = pd.read_csv("data/adsl.csv")
 ```
 
-## Put the values in your order
+## Set the order of the values
 
-Write a list. What you name is what you get, in that order:
+Pass a list. The table shows these values, in this order:
 
 ```python
 ts.summary(adsl, ["SEX"], by="TRT01A", levels={
@@ -21,16 +21,17 @@ ts.summary(adsl, ["SEX"], by="TRT01A", levels={
 })
 ```
 
-If you write nothing, the package looks for an order in this way:
+Without `levels`, the order is the first of these that applies:
 
-1. The order that the column itself has, such as a pandas `Categorical`.
-2. A number column with the same name and an N. `TRT01A` follows `TRT01AN`, and `AVISIT`
-   follows `AVISITN`. Each text must have exactly one number.
-3. From A to Z, with numbers by size: Week 2 stands before Week 10.
+1. The order stored in the column, such as a pandas `Categorical`.
+2. A numeric column for the same variable. Its name has the suffix N, or NUM: `TRT01A` follows `TRT01AN`,
+   and `VISIT` follows `VISITNUM`. A long name is shortened: `AVALCAT1` follows `AVALCA1N`. If a value
+   has several numbers, the most frequent one is used.
+3. Alphabetical order, with numbers sorted by size: Week 2 comes before Week 10.
 
-## Give the values a better name
+## Change the labels of the values
 
-Use a dictionary. Your text stands first, then the value in the data:
+Use a dictionary: the label first, then the value in the data.
 
 ```python
 ts.summary(adsl, ["SEX"], by="TRT01A", levels={
@@ -38,9 +39,9 @@ ts.summary(adsl, ["SEX"], by="TRT01A", levels={
 })
 ```
 
-## Join two values
+## Combine two values
 
-A list behind your text joins them:
+A list of values combines them under one label:
 
 ```python
 ts.summary(adsl, {"RACE": "Race"}, by="TRT01A", levels={
@@ -48,9 +49,9 @@ ts.summary(adsl, {"RACE": "Race"}, by="TRT01A", levels={
 })
 ```
 
-## Join two groups
+## Combine two groups
 
-`pool=` adds a column. The two single columns stay:
+`pool` adds a column for the combined groups. The separate columns stay:
 
 ```python
 ts.summary(
@@ -62,24 +63,25 @@ ts.summary(
 ).stats("mean (sd)")
 ```
 
-A subject who is in both groups counts once in the joined column. That happens in studies
-where people change treatment.
+A subject who belongs to both groups, for example in a crossover study, is counted once in the combined
+column.
 
-`total=True` adds a column for everybody. Write a text if you want another heading:
+`total=True` adds a column with all subjects. A string sets another heading:
 `total="All patients"`.
 
-## Two headings, one above the other
+## Two levels of column headings
 
-Name two columns in `by=`, the upper heading first:
+Pass two columns to `by`, the upper level first:
 
 ```python
 ts.summary(adsl, {"AGE": "Age (years)"}, by=["TRT01A", "SEX"]).stats("mean (sd)")
 ```
 
-## Show a value that nobody has
+## Show a category without subjects
 
-What you write in `levels=` always prints, with a 0 if nobody has it. So an empty category is
-no surprise for the reader:
+Every value in `levels` is shown, with a count of 0 if no subject has it. An expected but empty
+category then remains visible. In a table with a section for each laboratory test (`within="PARAM"`), a test
+shows only the values that it has, because the tests often have different categories:
 
 ```python
 ts.summary(adsl, {"RACE": "Race"}, by="TRT01A", levels={
@@ -87,23 +89,28 @@ ts.summary(adsl, {"RACE": "Race"}, by="TRT01A", levels={
 })
 ```
 
-If you leave a value out of the list, its people are not lost in silence. A note below the
-table counts them.
+Values that are not in the list are not dropped silently. A footnote gives the number of subjects with
+such a value.
 
-## Pick rows with `where=`
+## Select rows with `where`
 
-The same dictionary works for `where=`, `flags=` and `at_risk=`.
+The same type of condition is used by `where`, `flags` and `at_risk`.
 
-| You write | It means |
+| Condition | Meaning |
 |---|---|
-| `{"SEX": "F"}` | Exactly this value |
-| `{"RACE": ["White", "Black"]}` | One of these |
+| `{"SEX": "F"}` | Equal to this value |
+| `{"RACE": ["White", "Black"]}` | One of these values |
 | `{"AGE": ">=65"}` | At least 65 |
-| `{"AGE": ">=18, <65"}` | Both must be true |
-| `{"SEX": "F", "AGE": ">=65"}` | Both columns must fit |
-| `{"DTHFL": None}` | The cell is empty |
+| `{"AGE": ">=18, <65"}` | Both comparisons are true |
+| `{"SEX": "F", "AGE": ">=65"}` | Both columns meet their condition |
+| `{"DTHFL": None}` | The value is missing |
+| `{"DTHFL": "!="}` | The value is not missing |
+| `{"RACE": "!=White"}` | Any other value, including a missing one |
+| `{"RACE": ["!=White", "!=Black"]}` | None of these values |
+| `{"TRTSDT": ">=2013-01-01"}` | On or after this date. The dates are text, such as `2013-01-15`, or real dates |
+| `{"TRTSDT": "<=2013-06"}` | Up to the end of June 2013 |
 
-A word that is not in your data stops the call if it looks like a typing mistake:
+A value that is not in the data raises an error if it looks like a typing error:
 
 ```{.python .error}
 ts.summary(adsl, ["AGE"], where={"RACE": "white"})

@@ -8,7 +8,19 @@ import numpy as np
 import pandas as pd
 import polars as pl
 import pytest
-from reference import ADAS, ARMS, LUNG, SEX, VISITS, check, expected, line, same, text
+from reference import (
+    ADAS,
+    ARMS,
+    HOME,
+    LUNG,
+    SEX,
+    VISITS,
+    check,
+    expected,
+    line,
+    same,
+    text,
+)
 
 import tabular_summary as ts
 
@@ -59,9 +71,12 @@ def test_subjects_without_a_stratum_are_told() -> None:
     base = ts.summary(data, flags=GOOD, by="sex", levels=SEX)
     table = base.compare("Men", strata="part").p_values()
     told = [n for n in table._board.notes if "stratum" in n]
-    assert told == ["Not in the comparison: 3 subjects without a stratum."]
+    assert told == ["Excluded from the comparison: 3 subjects with a missing stratum."]
     ranks = numbers(data).p_values("wilcoxon", strata="part")
-    assert "Not in the comparison: 3 rows without a stratum." in ranks._board.notes
+    assert (
+        "Excluded from the comparison: 3 rows with a missing "
+        "stratum." in ranks._board.notes
+    )
 
 
 def test_shares_in_a_logistic_model() -> None:
@@ -87,8 +102,8 @@ def test_adjusted_means(test: str, options: dict[str, Any]) -> None:
 
 def test_the_note_of_a_mean_ratio_names_its_interval() -> None:
     table = numbers().stats("geometric mean").compare("Men", "mean ratio (ci)")
-    assert any("t interval of the logarithms." in n for n in table.notes)
-    assert not any("t on logs" in n for n in table.notes)
+    assert any("t interval on the log scale." in n for n in table.notes)
+    assert not any("t on the log" in n for n in table.notes)
 
 
 def test_a_mean_ratio_from_a_model() -> None:
@@ -204,7 +219,7 @@ def test_corrected_p_values_by_hand() -> None:
     first = min(1, 2 * small)
     holm = sorted(p_of(step, "p_corrected"))
     assert holm == pytest.approx([first, max(first, large)])
-    assert any("corrected by Holm" in note for note in step.notes)
+    assert any("(Holm)" in note for note in step.notes)
 
 
 def test_dunnett_and_tukey_lie_between_nothing_and_bonferroni() -> None:
@@ -218,6 +233,179 @@ def test_dunnett_and_tukey_lie_between_nothing_and_bonferroni() -> None:
             assert one < more < min(1, many * one) + 0.02
     with pytest.raises(ts.InputError, match="compares all groups with one"):
         adas().compare("all pairs").p_values(correct_for="dunnett")
+
+
+def corrected(table: ts.Result) -> dict[str, float]:
+    """The corrected p-values, by the two groups."""
+    found = table.tables["tests"]
+    names = zip(found["group"], found["reference"], strict=True)
+    return {
+        f"{a} {b}": float(p)
+        for (a, b), p in zip(names, found["p_corrected"], strict=True)
+    }
+
+
+ADJUSTED = [
+    ("arm base", {"adjust": ["base"]}),
+    ("arm", {"adjust": ["base"], "strata": "site"}),
+]
+
+
+@pytest.mark.parametrize("engine", ["pandas", "polars"])
+@pytest.mark.parametrize(("name", "how"), ADJUSTED, ids=["covariate", "strata"])
+def test_dunnett_and_tukey_of_adjusted_means(
+    name: str, how: dict[str, Any], engine: str
+) -> None:
+    data = ADAS if engine == "pandas" else pl.from_pandas(ADAS)
+    base = ts.summary(data, "change", by="arm", levels={"arm": ARMS}).stats("mean (sd)")
+    table = base.compare("Placebo", **how).p_values(correct_for="dunnett")
+    found = corrected(table)
+    assert len(found) == 2
+    for group, want in expected("fuller", f"{name} dunnett").items():
+        same(found[f"{group} Placebo"], want, group)
+    found = corrected(base.compare("all pairs", **how).p_values(correct_for="tukey"))
+    assert len(found) == 3
+    for pair, want in expected("fuller", f"{name} tukey").items():
+        same(found[pair], want, pair)
+    # Before the correction it is the test of the model, and the notes name both
+    plain = base.compare("Placebo", **how).p_values()
+    assert p_of(table) == p_of(plain)
+    assert any(n.startswith("p-value: analysis of covariance") for n in table.notes)
+    assert any("multiple comparisons of the groups (Dunnett)" in n for n in table.notes)
+
+
+def test_tukey_of_adjusted_means_against_the_sas_run() -> None:
+    """PROC GLM, ``lsmeans drug / pdiff=all adjust=tukey``, in our run of SAS."""
+    run = pd.read_csv(HOME / "sas/sas_run.csv", header=None, usecols=[0, 1, 2])
+    data = pd.read_csv(HOME / "data/models_two_way.csv").dropna()
+    data = data.assign(
+        drug=data["drug"].astype(str), disease=data["disease"].astype(str)
+    )
+    base = ts.summary(data, "y", by="drug").stats("mean (sd)")
+    table = base.compare("all pairs", adjust=["disease", "drug*disease"])
+    found = corrected(table.p_values(correct_for="tukey"))
+    want = run[(run[0] == "glm_two_way") & run[1].str.endswith("p Tukey")]
+    assert len(want) == len(found) == 6
+    for name, p in zip(want[1], want[2], strict=True):
+        _, one, _, other, *_ = name.split()
+        assert found[f"{other} {one}"] == pytest.approx(float(p), abs=1e-9)
+
+
+def test_dunnett_of_five_groups_against_one() -> None:
+    sites = ["701", "704", "708", "710", "716", "900"]
+    data = ADAS.assign(site=ADAS["site"].astype(str))
+    data = data[data["site"].isin(sites)]
+
+    def make() -> dict[str, float]:
+        table = ts.summary(data, "change", by="site", levels={"site": sites})
+        table = table.stats("mean (sd)").compare("701", adjust=["base", "arm"])
+        return corrected(table.p_values(correct_for="dunnett"))
+
+    found = make()
+    assert len(found) == 5
+    for group, want in expected("fuller", "six sites dunnett").items():
+        same(found[f"{group} 701"], want, group)
+    assert make() == found  # to the last digit: no random numbers
+
+
+def test_strata_alone_are_a_model_too() -> None:
+    table = adas().compare("Placebo", strata="site").p_values(correct_for="dunnett")
+    plain = p_of(table)
+    for one, more in zip(plain, corrected(table).values(), strict=True):
+        assert one < more < min(1, 2 * one) + 0.02
+
+
+@pytest.mark.parametrize("how", [{}, {"adjust": ["base"]}, {"strata": "site"}])
+@pytest.mark.parametrize("word", ["dunnett", "tukey"])
+def test_the_ratio_of_geometric_means_is_corrected_on_logs(
+    how: dict[str, Any], word: str
+) -> None:
+    data = ADAS.assign(size=np.exp(ADAS["change"] / 20))
+    whom = "Placebo" if word == "dunnett" else "all pairs"
+
+    def make(column: str, shown: str, effect: str) -> dict[str, float]:
+        base = ts.summary(data, column, by="arm", levels={"arm": ARMS}).stats(shown)
+        table = base.compare(whom, effect, **how).p_values(correct_for=word)
+        return corrected(table)
+
+    want = make("change", "mean (sd)", "difference (ci)")
+    found = make("size", "geometric mean", "mean ratio (ci)")
+    assert found == pytest.approx(want, rel=1e-7)
+
+
+def test_a_group_without_values_is_not_counted() -> None:
+    data = ADAS.assign(change=ADAS["change"].where(ADAS["arm"] != "Low"))
+    base = ts.summary(data, "change", by="arm", levels={"arm": ARMS}).stats("mean (sd)")
+    table = base.compare("Placebo", adjust=["base"]).p_values(correct_for="dunnett")
+    tests = table.tables["tests"]
+    assert np.isnan(tests["p_corrected"][0])
+    assert tests["p_corrected"][1] == pytest.approx(tests["p_value"][1])
+    table = base.compare("all pairs", adjust=["base"]).p_values(correct_for="tukey")
+    row = line(table.tables["tests"], group="High", reference="Placebo")
+    assert row["p_corrected"] == pytest.approx(row["p_value"])
+    # and nothing can be compared with a group without values
+    data = ADAS.assign(change=ADAS["change"].where(ADAS["arm"] != "Placebo"))
+    base = ts.summary(data, "change", by="arm", levels={"arm": ARMS}).stats("mean (sd)")
+    table = base.compare("Placebo", adjust=["base"]).p_values(correct_for="dunnett")
+    assert np.isnan(p_of(table, "p_corrected")).all()
+
+
+POOLED = {"pool": {"Any": ["Low", "High"]}}
+NOT_OF_MEANS = [
+    ("wilcoxon", lambda: adas().compare("Placebo"), {"tests": "wilcoxon"}),
+    ("own test", lambda: adas().compare("Placebo"), {"tests": lambda v: 0.5}),
+    (
+        "van Elteren",
+        lambda: adas().compare("Placebo", strata="site"),
+        {"tests": "wilcoxon"},
+    ),
+    (
+        "median",
+        lambda: (
+            ts.summary(ADAS, "change", by="arm", levels={"arm": ARMS})
+            .stats("median")
+            .compare("Placebo")
+        ),
+        {},
+    ),
+    (
+        "mmrm",
+        lambda: (
+            ts.over_time(
+                VISITS, "change", time="visit", id="id", by="arm", levels={"arm": ARMS}
+            )
+            .stats("mean")
+            .compare("Placebo", adjust=["base"], method=ts.mmrm())
+        ),
+        {},
+    ),
+]
+
+
+@pytest.mark.parametrize("word", ["dunnett", "tukey"])
+@pytest.mark.parametrize(
+    ("make", "said"), [x[1:] for x in NOT_OF_MEANS], ids=[x[0] for x in NOT_OF_MEANS]
+)
+def test_only_tests_of_means_get_dunnett_or_tukey(
+    make: Any, said: dict[str, Any], word: str
+) -> None:
+    """Each did print the p-value of a test of means under the name of another."""
+    test = {"tests": said["tests"]} if said else {}
+    with pytest.raises(ts.InputError, match=r'is for means.*correct_for="holm"'):
+        _ = make().p_values(*test.values(), correct_for=word).tables
+
+
+@pytest.mark.parametrize("how", [{}, {"adjust": ["base"]}])
+def test_groups_that_share_subjects_get_no_dunnett(how: dict[str, Any]) -> None:
+    with pytest.raises(ts.InputError, match="'Low' and 'Any' share subjects"):
+        table = adas(**POOLED).compare("Placebo", **how)
+        _ = table.p_values(correct_for="dunnett").tables
+
+
+def test_dunnett_needs_one_model_for_all_groups() -> None:
+    table = adas().compare("Placebo", adjust=["base"], use="compared groups")
+    with pytest.raises(ts.InputError, match=r'one model.*use="all groups"'):
+        _ = table.p_values(correct_for="dunnett").tables
 
 
 def test_all_pairs() -> None:
@@ -288,14 +476,14 @@ def test_nobody_or_everybody_has_it(value: int) -> None:
     found = table.tables["comparisons"]
     assert line(found, measure="difference")["estimate"] == 0
     assert np.isnan(line(found, measure="odds ratio")["estimate"])
-    assert "NE: cannot be estimated." in table.notes
+    assert "NE = not estimable." in table.notes
 
 
 def test_all_values_are_equal() -> None:
     data = tiny(g=list("AAABBB"), y=[2.0] * 6)
     table = ts.summary(data, "y", by="g").stats("mean (sd)").compare("A").p_values()
     assert text(table)[-1][-1] == "NE"
-    assert "NE: cannot be estimated." in table.notes
+    assert "NE = not estimable." in table.notes
 
 
 def test_one_subject_in_a_group_and_an_empty_group() -> None:
@@ -373,7 +561,7 @@ def test_dashes_are_plain() -> None:
 def test_a_number_that_may_be_a_category() -> None:
     data = LUNG.assign(site=np.resize([701, 702, 703], len(LUNG)))
     note = (
-        "site has only 3 different values and is used as a number. "
+        "site has only 3 distinct values and is used as a number. "
         "Name it in levels= to make it a category."
     )
     table = numbers(data).compare("Men", adjust=["site"])
@@ -409,7 +597,7 @@ def test_p_value_of_a_mean_ratio_is_the_one_of_its_interval(cell: Any) -> None:
     want = ts.stat.geometric_mean_ratio(x, y).p_value
     assert abs(want - ts.stat.t_test(x, y).p_value) > 0.05  # the plain test is another
     assert _p_of(table)[-1] == pytest.approx(want, abs=1e-12)
-    assert "p-value: Welch t test on logs." in table.notes
+    assert "p-value: Welch t test on the log scale." in table.notes
 
 
 def test_a_table_of_geometric_means_alone_tests_logarithms() -> None:
@@ -417,7 +605,7 @@ def test_a_table_of_geometric_means_alone_tests_logarithms() -> None:
     table = ts.summary(data, "level", by="group").stats("geometric mean").p_values()
     logs = [np.log(own["level"]) for _, own in data.groupby("group")]
     assert _p_of(table)[-1] == pytest.approx(ts.stat.anova(logs).p_value, abs=1e-12)
-    assert "p-value: Analysis of variance on logs." in table.notes
+    assert "p-value: analysis of variance on the log scale." in table.notes
     named = ts.summary(data, "level", by="group").stats("geometric mean")
     plain = ts.stat.anova([own["level"] for _, own in data.groupby("group")])
     assert _p_of(named.p_values("anova"))[-1] == pytest.approx(plain.p_value)
@@ -432,3 +620,13 @@ def test_two_measures_keep_the_test_of_the_plain_values() -> None:
     table = ts.summary(data, "level", by="group").stats(["mean", "geometric mean"])
     table = table.compare("A", ["difference (ci)", "mean ratio (ci)"]).p_values()
     assert _p_of(table)[-1] == pytest.approx(ts.stat.t_test(x, y).p_value, abs=1e-12)
+
+
+def test_dunnett_with_two_headings_names_the_reason():
+    data = pd.DataFrame({
+        "arm": ["A", "B", "C"] * 8, "sex": ["F"] * 12 + ["M"] * 12,
+        "x": [float(i * i % 7) for i in range(24)],
+    })  # fmt: skip
+    table = ts.summary(data, ["x"], by=["sex", "arm"]).compare("A")
+    with pytest.raises(ts.InputError, match="one column in by="):
+        table.p_values(correct_for="dunnett").numbers  # noqa: B018

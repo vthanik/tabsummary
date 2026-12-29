@@ -1,7 +1,7 @@
 """Cells colored by value
 
-A percent of 20 or more gets a color. `.numbers` holds every percent as a number, and `.gt()` gives a
-table of `great_tables` that you can style cell by cell.
+Percentages of 20 or more are highlighted. `.numbers` contains every percentage as a number, and `.gt()`
+returns a `great_tables` object that you can style cell by cell.
 """
 
 import pandas as pd
@@ -14,7 +14,9 @@ adsl = pd.read_csv("data/adsl.csv")
 adae = pd.read_csv("data/adae.csv")
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 
-table = safety.counts(adae, {"AEDECOD": "Term"}, where={"TRTEMFL": "Y"}, at_least="10%")
+table = safety.counts(
+    adae, {"AEDECOD": "Preferred term"}, where={"TRTEMFL": "Y"}, at_least="10%"
+)
 
 numbers = table.numbers
 numbers = numbers[numbers["statistic"] == "percent"]

@@ -182,10 +182,9 @@ class _Chart:
         rest = order[most:]
         if rest:
             people = sum(found[k] for k in rest)
-            verb = "is" if len(rest) == 1 else "are"
             self.draft.note(
-                f"{many(len(rest), 'more combination')} with "
-                f"{_read.people_text(people)} {verb} not shown."
+                f"Not shown: {many(len(rest), 'more combination')} with "
+                f"{_read.people_text(people)}."
             )
         self.totals = [
             {"sets": self.sets.text(k), "subjects": found[k]} for k in order[:most]

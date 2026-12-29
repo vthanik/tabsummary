@@ -140,11 +140,11 @@ def rate(
         more={"events": int(d), "person_time": t, "per": unit},
     )
     if t == 0:
-        return out.with_(note="There is no time at risk.")
+        return out.with_(note="Not estimable: no time at risk.")
     low, high = way(d, _z(level))
     note = None
     if d == 0 and method in ("normal", "log"):
-        note = 'Without events this method has no interval. Use method="exact".'
+        note = 'No events: this method gives no interval. Use method="exact".'
         low = high = nan
     k = unit / t
     return out.with_(
@@ -257,7 +257,7 @@ def rate_difference(
         more={"events": d.tolist(), "person_time": t.tolist(), "per": unit},
     )
     if (t == 0).any():
-        return out.with_(note="A group has no time at risk.")
+        return out.with_(note="Not estimable: one group has no time at risk.")
     first, second = (float(v) for v in d / t)
     gap, se = first - second, sqrt(float((d / t**2).sum()))
     z = _z(level)
@@ -267,7 +267,7 @@ def rate_difference(
         if se == 0:
             low = high = nan
             note = (
-                "Without events this method has no interval. "
+                "No events: this method gives no interval. "
                 'Use method="miettinen-nurminen".'
             )
         value = gap / se if se else nan
@@ -356,15 +356,15 @@ def rate_ratio(
         more={"events": d.tolist(), "person_time": t.tolist()},
     )
     if (t == 0).any():
-        return out.with_(note="A group has no time at risk.")
+        return out.with_(note="Not estimable: one group has no time at risk.")
     if x1 + x2 == 0:
-        return out.with_(note="There is no event.")
+        return out.with_(note="Not estimable: no events.")
     scale = float(t[1] / t[0])
     ratio = x1 / x2 * scale if x2 else nan
     z = _z(level)
     if method == "log":
         if not x1 or not x2:
-            note = "The log method has no interval when a group has no event. "
+            note = "One group has no events: the log method gives no interval. "
             return out.with_(estimate=ratio, note=note + 'Use method="exact".')
         return _on_log_scale(out, ratio, sqrt(1 / x1 + 1 / x2), z)
     low, high = _part_limits(x1, x1 + x2, z, method == "mid-p")
@@ -379,7 +379,7 @@ def rate_ratio(
         conf_low=low / (1 - low) * scale,
         conf_high=high / (1 - high) * scale if x2 else inf,
         p_value=_tails(law, x1, method, "two-sided", likely),
-        note=None if x2 else "The second group has no event.",
+        note=None if x2 else "The second group has no events.",
     )
 
 
@@ -458,10 +458,10 @@ def stratified_rate_ratio(
     first = float((d[:, 0] * t[:, 1] / whole).sum())
     second = float((d[:, 1] * t[:, 0] / whole).sum())
     if not first or not second:
-        text = "A group has no event" if first or second else "There is no event"
+        text = "One group has no events" if first or second else "No events"
         return out.with_(
             estimate=0.0 if second else nan,
-            note=f"{text}, so there is no interval.",
+            note=f"{text}: the interval is not estimable.",
         )
     v = float((d.sum(1) * t.prod(1) / whole**2).sum()) / (first * second)
     return _on_log_scale(out, first / second, sqrt(v), _z(level))
@@ -547,7 +547,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "Exact Poisson test",
-        "Is a rate different from a fixed one?",
+        "Does a rate differ from a fixed value?",
         "ts.stat.poisson_test(28, 310, rate=5)",
         "",
         "",
@@ -556,7 +556,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "Rate difference",
-        "How many more events are there per 100 patient-years?",
+        "What is the difference between two rates per 100 patient-years?",
         "ts.stat.rate_difference([28, 12], [310, 295])",
         '.compare("Placebo", "rate difference (ci)")',
         "PROC STDRATE, STAT=RATE EFFECT=DIFF",
@@ -565,7 +565,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "Rate ratio",
-        "How many times higher is one rate than the other?",
+        "What is the ratio of two rates?",
         "ts.stat.rate_ratio([28, 12], [310, 295])",
         '.compare("Placebo", "rate ratio (ci)")',
         "PROC STDRATE, STAT=RATE EFFECT=RATIO",
@@ -583,7 +583,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "Time at risk",
-        "How long were the subjects watched until their first event?",
+        "How long were the subjects at risk until their first event?",
         "ts.stat.time_at_risk(first_event, follow_up)",
         "",
         "a DATA step",

@@ -6,7 +6,7 @@
 |---|---|
 | [`plot.upset`](upset.md) | Overlap of many sets |
 | [`crosstab`](../crosstab.md) | Table of two categories, such as a laboratory shift |
-| [Flow, sets and gaps](../../guide/figures/flow.md) | User guide |
+| [Patient flow, overlap and missing data](../../guide/figures/flow.md) | User guide |
 
 ## Parameters
 
@@ -32,7 +32,7 @@
 ## Examples
 
 A set is a group of subjects with a common property, such as an adverse event. `adsl`, `adae`
-and `adcm` contain the subjects, adverse events and medicines of a public CDISC study. `births`
+and `adcm` contain the subjects, adverse events and medications of a public CDISC study. `births`
 has one row for each of 189 mothers.
 
 ```python

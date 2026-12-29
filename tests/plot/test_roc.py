@@ -107,7 +107,8 @@ def test_who_is_missing() -> None:
     )
     plot = ts.plot.roc(data, "s", event={"e": "Y"})
     assert plot.notes[0] == (
-        "2 of 6 subjects are not shown: 1 without s, 1 where the event is not known."
+        "2 of 6 subjects are not shown: 1 with missing s, 1 with missing "
+        "event status."
     )
     with pytest.warns(SummaryWarning, match="below 0.5"):
         ts.plot.roc(data.assign(s=-data["s"]), "s", event={"e": "Y"})

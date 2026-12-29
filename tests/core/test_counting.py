@@ -40,7 +40,7 @@ def test_a_subject_counts_once_in_every_line():
         ("  Rash", {"A": "1 (25.0)", "B": "1 (25.0)"}),
     ]  # fmt: skip
     assert found._board.stub == "Class\n  Term"
-    assert "Each subject counts once in a line." in found.notes
+    assert "Each subject is counted once per row." in found.notes
 
 
 def test_against_pandas_with_many_terms():
@@ -69,7 +69,10 @@ def test_against_pandas_with_many_terms():
 def test_events_count_rows():
     found = count(TREE).stats(categories="n (%) [events]")
     assert row(found, "Rash") == ["1 (25.0) [2]", "1 (25.0) [1]"]
-    assert "Events: every row of the data counts." in found.notes
+    assert (
+        "Events = all recorded events, including repeated events in a "
+        "subject." in found.notes
+    )
     alone = count("term", across="stats").stats(categories=["n (%)", "events"])
     assert [c.label for c in alone._board.columns] == ["n (%)", "Events"] * 2
     assert row(alone, "Rash") == ["1 (25.0)", "2", "1 (25.0)", "1"]
@@ -78,8 +81,8 @@ def test_events_count_rows():
 def test_a_table_without_subjects_counts_rows_and_says_so():
     found = ts.counts(EVENTS, "term")
     assert row(found, "Rash") == ["3 (30.0)"]
-    assert "Each row counts as one subject." in found.notes
-    assert "Each row counts as one subject." not in count().notes
+    assert "Each row of the data is counted as one subject." in found.notes
+    assert "Each row of the data is counted as one subject." not in count().notes
 
 
 def test_who_has_no_event_must_be_known():
@@ -118,7 +121,7 @@ def test_one_line_for_each_question():
         "Yes or not known": ["2 (50.0)", "1 (25.0)"],
         "Grade 2 or more": ["1 (25.0)", "3 (75.0)"],
     }
-    assert "Yes or not known: 1 row without serious is counted." in found.notes
+    assert "Yes or not known: includes 1 row with missing serious." in found.notes
 
 
 def test_terms_below_a_flag():
@@ -156,7 +159,7 @@ def test_a_subject_counts_at_the_highest_level_only():
     assert row(found, "Any > 1") == ["1 (25.0)", "0"]
     assert row(found, "Any > Missing") == ["1 (25.0)", "0"]
     assert row(found, "Skin > 3") == ["1 (25.0)", "0"]
-    assert "Each subject counts once in a line, at the highest Grade." in found.notes
+    assert "Each subject is counted once per row, at the highest Grade." in found.notes
 
 
 @pytest.mark.parametrize("word", ["highest", "lowest"])
@@ -174,7 +177,7 @@ def test_the_lowest_level():
     found = count(WORST, lowest="grade")
     assert row(found, "Rash > 1") == ["1 (25.0)", "0"]
     assert row(found, "Rash > 3") == ["0", "0"]
-    assert "Each subject counts once in a line, at the lowest Grade." in found.notes
+    assert "Each subject is counted once per row, at the lowest Grade." in found.notes
 
 
 def test_levels_that_overlap():
@@ -240,7 +243,7 @@ def test_the_heading_names_the_column_of_the_highest_level():
 
 
 def test_the_note_never_shows_a_name_that_the_table_does_not_show():
-    once = "Each subject counts once in a line, at the highest"
+    once = "Each subject is counted once per row, at the highest"
     found = count({"grade": "Subjects with"}, highest="grade")
     assert f"{once} level." in found.notes
     assert f"{once} grade." in count("grade", highest="grade").notes
@@ -314,7 +317,7 @@ def test_100_percent_is_the_line_above():
     assert row(found, "Skin > Rash") == ["1 (25.0)", "1 (25.0)"]
     assert row(by_group, "Skin > Rash") == ["1/2 (50.0)", "1/2 (50.0)"]
     assert row(by_group, "Head > Cough") == ["0/2", "0/3"]  # nobody, of that class
-    assert "100% is everybody with the same Class." in by_group.notes
+    assert "Percentages are based on subjects with the same Class." in by_group.notes
 
 
 def test_100_percent_is_a_part_of_the_subjects():
@@ -326,11 +329,11 @@ def test_100_percent_is_a_part_of_the_subjects():
 
 def test_100_percent_must_be_clear():
     """A term that only one woman had must not be divided by the women."""
-    with pytest.raises(InputError, match=r"'Ache' has several sex.*within='sex'"):
+    with pytest.raises(InputError, match=r"'Ache' has more than one sex.*within='sex'"):
         count("term", percent_of="sex")
-    with pytest.raises(InputError, match=r"'Ache' has several grade"):
+    with pytest.raises(InputError, match=r"'Ache' has more than one grade"):
         count("term", percent_of="grade")
-    with pytest.raises(InputError, match="The lines have several term"):
+    with pytest.raises(InputError, match="The lines have more than one term"):
         SUBJECTS.counts(EVENTS, flags={"Any": {}}, percent_of="term")
     with pytest.raises(InputError, match=r"percent_of=: 'arms' is not known"):
         count("term", percent_of="arms")
@@ -340,13 +343,13 @@ def test_100_percent_is_only_who_can_have_it():
     found = count("term", at_risk={"Itch": {"sex": "M"}}).stats(categories="n/N (%)")
     assert row(found, "Itch") == ["1/2 (50.0)", "1/2 (50.0)"]
     assert row(found, "Rash") == ["1/4 (25.0)", "1/4 (25.0)"]
-    assert "Itch: 100% is only those with sex = M." in found.notes
+    assert "Itch: percentages are based only on subjects with sex = M." in found.notes
     # the same from the data, if the subjects do not have the column
     own = count("term", at_risk={"Rash": {"serious": ["N"]}}).stats(
         categories="n/N (%)"
     )
     assert row(own, "Rash") == ["1/2 (50.0)", "1/2 (50.0)"]
-    assert "Rash: 100% is only those with serious = N." in own.notes
+    assert "Rash: percentages are based only on subjects with serious = N." in own.notes
 
 
 @pytest.mark.parametrize(
@@ -387,7 +390,7 @@ def test_what_you_name_always_prints_in_your_order():
     found = count("term", levels=levels)
     assert labels(found) == ["Rash", "Cough", "Ache"]
     assert row(found, "Cough") == ["0", "0"]
-    assert "term: 3 rows not shown (Dizzy, Itch)." in found.notes
+    assert "Not shown: 3 rows with another value of term (Dizzy, Itch)." in found.notes
     # sort= for this column says more than levels=
     assert labels(count("term", levels=levels, sort={"term": "alphabet"})) == [
         "Ache", "Cough", "Rash",
@@ -405,10 +408,10 @@ def test_an_unknown_order_stops(sort):
 def test_only_the_frequent_lines():
     found = count(TREE, at_least="50%")
     assert labels(found) == ["Head", "  Ache"]
-    assert "Shown: lines with at least 50% in one group." in found.notes
+    assert "Rows with at least 50% in any group are shown." in found.notes
     assert labels(count("term", at_least=2)) == ["Ache"]
     assert (
-        "Shown: lines with at least 2 subjects in one group."
+        "Rows with at least 2 subjects in any group are shown."
         in count("term", at_least=2).notes
     )
     assert labels(count("term", at_least="25%")) == labels(count("term"))  # the limit
@@ -433,7 +436,7 @@ def test_the_line_of_the_missing_values_comes_last():
     assert row(named, "Skin > Not coded") == ["1 (25.0)", "0"]
     hidden = SUBJECTS.counts(events, "term", missing=False)
     assert "Missing" not in labels(hidden)
-    assert "term: 1 row without a value." in hidden.notes
+    assert "term: missing in 1 row." in hidden.notes
     with pytest.raises(InputError, match="missing=: write the name"):
         SUBJECTS.counts(events, "term", missing=None)
 
@@ -451,7 +454,7 @@ def test_blocks():
     assert labels(found) == ["N", "  Ache", "  Itch", "  Rash", "  Dizzy", "Y",
                              "  Ache", "  Rash"]  # fmt: skip
     assert row(found, "Y > Rash") == ["1 (25.0)", "0"]
-    assert "Left out: 1 row without serious." in found.notes
+    assert "Excluded: 1 row with missing serious." in found.notes
 
 
 # ---- wrong calls

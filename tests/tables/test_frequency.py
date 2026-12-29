@@ -60,7 +60,7 @@ def test_the_four_columns_of_proc_freq(make: Any):
         "Desirable": ["1405", "27.78", "3266", "64.58"],
         "High": ["1791", "35.42", "5057", "100"],
     }
-    assert "chol_status: 152 rows without a value." in found.notes
+    assert "chol_status: missing in 152 rows." in found.notes
     heads = [c.label for c in found._board.columns]
     assert heads == ["n", "%", "Cumulative n", "Cumulative %"]
 
@@ -197,7 +197,7 @@ def test_a_subject_with_two_rare_terms_counts_once_in_the_others():
     found = ts.counts(KINDS, ["term"], id="id", out_of=SHOP, at_least=3, others="Other")
     # x: 1, y: 1 and 2, w: 4. Subject 1 has two of them.
     assert lines(found) == {"z": ["3 (30.0)"], "Other": ["3 (30.0)"]}
-    assert "Other: all lines with less than 3 subjects." in found.notes
+    assert "Other includes all rows below 3 subjects." in found.notes
 
 
 # ---- order and rare categories
@@ -218,7 +218,7 @@ def test_at_least_leaves_rare_categories_out_and_says_so():
     found = ts.summary(SHOP, ["kind"], at_least=3)
     assert [*lines(found)] == ["kind, n (%)", "b", "d", "Missing"]
     assert lines(found)["b"] == ["3 (33.3)"]  # of all, also of those not shown
-    assert "Shown: lines with at least 3 subjects." in found.notes
+    assert "Rows with at least 3 subjects are shown." in found.notes
 
 
 def test_others_is_the_last_line_and_the_sum_is_whole():
@@ -228,7 +228,7 @@ def test_others_is_the_last_line_and_the_sum_is_whole():
         "kind, n (cumulative %)": [], "b": ["3 (33.3)"], "d": ["3 (66.7)"],
         "Other": ["3 (100)"], "Missing": ["1"],
     }  # fmt: skip
-    assert "Other: all lines with less than 30%." in found.notes
+    assert "Other includes all rows below 30%." in found.notes
 
 
 def test_a_test_still_sees_the_categories_that_do_not_print():
@@ -262,7 +262,7 @@ def test_the_sum_of_a_column_and_its_share():
         "a": ["10.75 (60.6)", "0"], "b": ["7.00 (39.4)", "0"],
         "c": ["0", "5.00 (19.2)"], "d": ["0", "21.00 (80.8)"], "Missing": ["0", "1"],
     }  # fmt: skip
-    assert "1 row without cost is not in the sums." in found.notes
+    assert "Excluded from the sums: 1 row with missing cost." in found.notes
     both = ts.summary(SHOP, ["kind"], sum_of="cost", sort="sum")
     both = both.stats(categories="n; sum").precision({"cost": ".1f"})
     assert [*lines(both).values()][1] == ["3; 21.0"]
@@ -341,6 +341,6 @@ def test_a_line_of_100_percent_of_its_own_has_no_cumulative_percent():
 def test_the_note_of_at_least_names_no_group_if_there_is_none():
     people = pd.DataFrame({"reason": ["a"] * 6 + ["b"] * 3 + ["c"]})
     shown = ts.summary(people, ["reason"], at_least="20%")
-    assert "Shown: lines with at least 20%." in shown.notes
+    assert "Rows with at least 20% are shown." in shown.notes
     joined = ts.summary(people, ["reason"], at_least="20%", others="Other")
-    assert "Other: all lines with less than 20%." in joined.notes
+    assert "Other includes all rows below 20%." in joined.notes

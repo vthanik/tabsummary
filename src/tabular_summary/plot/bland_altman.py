@@ -88,7 +88,9 @@ def bland_altman(
         with np.errstate(divide="ignore", invalid="ignore"):
             apart = np.where(middle == 0, np.nan, 100 * apart / middle)
     use = (asked.rows.subject >= 0) & (group >= 0) & (panel >= 0)
-    gone = {f"without {n}": np.isnan(v) for n, v in zip(labels, (a, b), strict=True)}
+    gone = {
+        f"with missing {n}": np.isnan(v) for n, v in zip(labels, (a, b), strict=True)
+    }
     gone["with a mean of 0"] = np.isnan(apart)
     _points.say_missing(asked, draft, use, gone)
     shown = np.flatnonzero(use & ~np.isnan(apart))
@@ -200,7 +202,7 @@ class _Chart:
             sign = "%" if self.percent else ""
             text = f"{NAMES[name]} {self.draft.number(value, digits)}{sign}"
             if not low <= value <= high:
-                self.draft.note(f"{text} lies beyond the axis.")
+                self.draft.note(f"{text} is outside the axis range.")
                 continue
             text += (
                 f"\n({self.draft.interval(under, above, digits) if known else 'NE'})"
@@ -238,17 +240,17 @@ class _Chart:
             if len(self.panels) == 1:
                 draft.note(f"n = {len(self.shown)}.")
             draft.note(
-                "Lines: mean difference and limits of agreement (mean "
+                "Lines = mean difference and limits of agreement (mean "
                 f"\N{PLUS-MINUS SIGN} {draft.number(1.96, 2)} SD), with {level}. "
-                "Grey line: no difference."
+                "Gray line = no difference."
             )
         if None in found:
-            draft.note("Too few points for limits of agreement.")
+            draft.note("Limits of agreement not calculated because of too few points.")
         subject = self.asked.rows.subject[self.shown]
         if len(np.unique(subject)) < len(subject):
             draft.note(
-                "Some subjects have several points. The lines take them as if they "
-                "were different subjects, so the intervals are too narrow."
+                "Some subjects have more than one point. All points are treated as "
+                "independent, so the intervals are too narrow."
             )
 
     def _marks(self, axes: list[Any]) -> list[Any]:

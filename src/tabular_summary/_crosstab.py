@@ -14,7 +14,7 @@ from narwhals.stable.v2.typing import IntoDataFrame
 from ._ask import Ask, Block, ask, missing_line, named, one_table
 from ._board import Board, Column, Have, Row
 from ._compare import Source
-from ._counts import Extreme, _chosen, _extreme
+from ._counts import Extreme, _chosen, _cut_whole, _extreme
 from ._data import Mask, text_of
 from ._errors import InputError, one_of, warn
 from ._groups import SINGLE, Group, Level, levels_of, many, not_shown
@@ -22,12 +22,13 @@ from ._over_time import tell_apart
 from ._result import Result
 from ._steps import Look
 from ._summary import add_up, no_same_whole, only_counts, share_of
-from ._words import BOTH_WAYS, CUMULATIVE, Pattern, shown
+from ._words import BOTH_WAYS, CUMULATIVE, Pattern, read, shown
 
 if TYPE_CHECKING:
     from ._subject_data import SubjectData
 
 BASES = ("group", "known", "row")
+SUMS = ("first row", "last row", "first column", "last column")
 
 
 def crosstab(
@@ -43,8 +44,8 @@ def crosstab(
     levels: Mapping[str, Any] | None = None,
     highest: str | None = None,
     lowest: str | None = None,
-    total: bool | str = False,
-    percent_of: str = "group",
+    total: bool | str | Mapping[str, str] = False,
+    percent_of: str | Sequence[str] = "group",
     missing: bool | str = "Missing",
     place: Literal["beside", "below"] = "beside",
     pool: Mapping[str, Sequence[str]] | None = None,
@@ -92,8 +93,11 @@ def crosstab(
             to the highest.
         lowest: Same as ``highest``, but with the lowest value. You can use only one of
             the two.
-        total: Adds a row and a column with the sums. ``True`` labels both "Total"; a
-            string is your own label.
+        total: Adds sums.
+            - ``True``: a last row and a last column, both labelled "Total". A string is
+              your own label.
+            - ``{"first column": "N"}``: only this one, with your label. You can name
+              "first row", "last row", "first column" and "last column".
         percent_of: Denominator of the percentages.
             - ``"group"``: all subjects of the group, also those without a value.
             - ``"known"``: all subjects shown in the table, so that the cells of a group
@@ -101,11 +105,11 @@ def crosstab(
             - ``"row"``, or the name of the column in ``rows``: the subjects of the same
               row.
             - The name of the column in ``columns``: the subjects of the same column.
-            - The name of a column in ``within``: the subjects with a row in the same
-              block.
+            - The name of the column in ``within``: the subjects with a row in the same
+              block. With two columns in ``within``, name both.
         missing: Label of the row and the column for missing values. They appear only if
             values are missing. ``False``: neither row nor column; a note then counts
-            them.
+            the rows without a value.
         place: Position of the groups in ``by``: ``"beside"`` or ``"below"`` each other.
         pool: Adds a group that combines others: ``pool={"Any dose": ["Low Dose", "High
             Dose"]}``. The original groups stay in the table. To replace them, use
@@ -145,6 +149,9 @@ def crosstab(
         place=place,
     )  # fmt: skip
     return Result(make, question, Look())
+
+
+_COUNT = read("n")
 
 
 # ---- what is counted
@@ -217,12 +224,21 @@ class Grid:
             out = out if one is None else out & one.mask
         return out
 
-    def places(self, side: Side, total: str | None) -> list[Place]:
+    def places(self, side: Side, first: str | None, last: str | None) -> list[Place]:
         """What prints of one side. The sum is of what prints, not of all."""
         found = [Place(one.label, one, one.mask) for one in side.levels]
-        if total is None:
-            return found
-        return [*found, Place(total, None, np.any([p.mask for p in found], axis=0))]
+        sums = [
+            [] if x is None else [Place(x, None, np.any([p.mask for p in found], 0))]
+            for x in (first, last)
+        ]
+        return [*sums[0], *found, *sums[1]]
+
+    def is_whole(self, row: Place, column: Place) -> bool:
+        """Is this sum the 100% of its own line, or of its own column?"""
+        base = self.ask.options["percent_of"]
+        return (column.level is None and base in ("row", self.rows.name)) or (
+            row.level is None and base == self.columns.name
+        )
 
     def add_both_ways(
         self, have: Have, g: Group, row: Place, column: Place, all_of: Mask
@@ -312,9 +328,15 @@ def _stop(
             f"({', '.join(sorted(kinds))}). Keep one with where=."
         )
     help = f"count the worst one, highest={columns.name!r}"
-    found = tell_apart(ask, where, subject[where], {rows.name, columns.name})
-    if found is not None:
-        help += f", or choose one with where={{{found[0]!r}: {found[1][0]!r}}}"
+    found = tell_apart(ask, where, subject[where], rows.name, columns.name)
+    if found is not None and not found.each:
+        help += f", or keep one with {found.where}"
+    elif found is not None:
+        blocks = [*ask.within, found.name]
+        help += (
+            f", choose one with {found.where}, or show each "
+            f"in a block of its own, within={blocks if ask.within else found.name!r}"
+        )
     raise InputError(
         f"{start}, so it would stand in several cells. Say which one counts: {help}."
     )
@@ -338,31 +360,57 @@ def make(ask: Ask, look: Look) -> Board:
             f"highest=: {rows.name} stands in the rows. Name the column of the values "
             f"after the start, here {columns.name!r}."
         )
-    total = options["totals"]
-    if not isinstance(total, bool | str):
-        raise InputError("total=: write True, or the name of the sum as text.")
-    text = total if isinstance(total, str) else "Total" if total else None
+    sums = _sums(options["totals"])
     grids = ask.once("grids", lambda: [*_grids(ask, rows, columns)])
     beside = options["place"] == "beside"
-    shown = _shown_columns(grids, columns, text)
+    shown = _shown_columns(grids, columns, sums)
     board.columns = _columns(ask, columns, shown, beside)
     board.stub = rows.label if ask.within else ""
     board.heads = [rows.label]
     board.tables["cells"] = {
-        "what": "Every cell with its count and its percents, not rounded",
+        "what": "All cells and totals with counts and percentages, not rounded",
         "rows": [], "schema": _schema(ask, rows, columns), "sas": "CrossTabFreqs",
     }  # fmt: skip
     for grid in grids:
-        _write_grid(board, look, grid, shown, text, beside)
+        _write_grid(board, look, grid, shown, sums, beside)
     if not any(r.cells for r in board.rows):
         board.rows = [Row("No values", {}, 0, "empty")]
     _notes(ask, board, look, grids, rows, columns)
     return board
 
 
+def _sums(total: Any) -> dict[str, str]:
+    """Where a sum stands, and its name."""
+    if isinstance(total, bool | str):
+        text = "Total" if total is True else total
+        return {"last row": text, "last column": text} if text else {}
+    if not isinstance(total, Mapping) or not all(
+        isinstance(x, str) for x in total.values()
+    ):
+        raise InputError(
+            "total=: write True, or the name of the sum as text. For one sum alone: "
+            'total={"first column": "N"}.'
+        )
+    for place in total:
+        if place not in SUMS:
+            raise InputError(
+                f"total=: {place!r} is not a place. Write {', '.join(map(repr, SUMS))}."
+            )
+    return dict(total)
+
+
 def _check_base(ask: Ask, rows: Side, columns: Side) -> None:
     base = ask.options["percent_of"]
-    known = [*BASES, rows.name, columns.name, *ask.within]
+    several = isinstance(base, list | tuple)
+    if ask.within and {*(base if several else [base])} == {*ask.within}:
+        ask.options["percent_of"] = ask.within[0]
+        return
+    if base in ask.within:
+        raise InputError(
+            f"percent_of=: a block has one {' and one '.join(ask.within)}. Name them "
+            f"all: percent_of={[*ask.within]}."
+        )
+    known = [*BASES, rows.name, columns.name]
     if base not in known:
         raise InputError(
             f"percent_of=: {base!r} does not fit. Write 'group' (everybody in the "
@@ -377,20 +425,21 @@ def _grids(ask: Ask, rows: Side, columns: Side) -> Iterator[Grid]:
         yield Grid(ask, block, rows, columns, chosen)
 
 
-def _shown_columns(grids: list[Grid], side: Side, total: str | None) -> list[str]:
+def _shown_columns(grids: list[Grid], side: Side, sums: Mapping[str, str]) -> list[str]:
     """All blocks have the same columns. An empty value needs one if there is any."""
     empty = side.empty
     lost = empty is not None and not any((g.chosen & empty.mask).any() for g in grids)
     found = [one.label for one in side.levels if not (lost and one is empty)]
-    return [*found, *([] if total is None else [total])]
+    names = [sums[x] for x in ("first column", "last column") if x in sums]
+    if both := {x for x in names if x in found or names.count(x) > 1}:
+        raise InputError(
+            f"{min(both)!r} is a value of {side.name} too, or the name of two sums. "
+            'Give the sum another name: total="All".'
+        )
+    return [*names[: "first column" in sums], *found, *names["first column" in sums :]]
 
 
 def _columns(ask: Ask, side: Side, shown: list[str], beside: bool) -> list[Column]:
-    if len(set(shown)) < len(shown):
-        raise InputError(
-            f"{shown[-1]!r} is a value of {side.name} too. Give the sum another name: "
-            'total="All".'
-        )
     if not beside:
         return [Column(x, x, (side.label,)) for x in shown]
     out = []
@@ -402,12 +451,13 @@ def _columns(ask: Ask, side: Side, shown: list[str], beside: bool) -> list[Colum
 
 
 def _write_grid(
-    board: Board, look: Look, grid: Grid, shown: list[str], total: str | None,
-    beside: bool,
+    board: Board, look: Look, grid: Grid, shown: list[str],
+    sums: Mapping[str, str], beside: bool,
 ) -> None:  # fmt: skip
     ask, block = grid.ask, grid.block
-    lines = grid.places(grid.rows, total)
-    across = [p for p in grid.places(grid.columns, total) if p.label in shown]
+    lines = grid.places(grid.rows, sums.get("first row"), sums.get("last row"))
+    ends = sums.get("first column"), sums.get("last column")
+    across = [p for p in grid.places(grid.columns, *ends) if p.label in shown]
     printed = [np.any([p.mask for p in side], axis=0) for side in (lines, across)]
     all_of = np.logical_and.reduce(printed) if lines and across else grid.chosen & False
     if not (grid.chosen & all_of).any() and not ask.levels:
@@ -419,10 +469,11 @@ def _write_grid(
     if empty is not None and not (grid.chosen & empty.mask & all_of).any():
         lines = [p for p in lines if p.level is not empty]
     board.tables["cells"]["rows"] += _cells(grid, lines, across, all_of)
-    masks = [p.mask for p in lines]
     so_far = [
-        Place("", None, np.any(masks[: i + 1], axis=0)) for i in range(len(lines))
-    ]
+        p if p.level is None
+        else Place("", None, np.any([o.mask for o in lines[: i + 1] if o.level], 0))
+        for i, p in enumerate(lines)
+    ]  # fmt: skip
     deep = len(block.labels)
     source = _source(grid, across)
     if block.labels:
@@ -453,37 +504,50 @@ def _schema(ask: Ask, rows: Side, columns: Side) -> dict[str, Any]:
     names = [_free(x) for x in ask.within] + group
     names += [_free(rows.name), _free(columns.name)]
     return dict.fromkeys(names, nw.String()) | {
-        "n": nw.Int64(), "percent": nw.Float64(), "row_percent": nw.Float64(),
-        "column_percent": nw.Float64(),
+        "n": nw.Int64(), "expected": nw.Float64(), "percent": nw.Float64(),
+        "row_percent": nw.Float64(), "column_percent": nw.Float64(),
     }  # fmt: skip
 
 
 def _free(name: str) -> str:
     """A column of the data that is called ``n`` must not hide the count."""
-    own = ("group", "n", "percent", "row_percent", "column_percent")
+    own = ("group", "n", "expected", "percent", "row_percent", "column_percent")
     return f"{name}_" if name in own else name
 
 
 def _cells(
     grid: Grid, lines: list[Place], across: list[Place], all_of: Mask
 ) -> Iterator[dict[str, Any]]:
-    """Every cell without the sums: the count and its three percents."""
+    """Every cell and sum: the count, what independence expects, and the percents.
+
+    A sum has ``None`` in the place of the category, and only ``percent``: as in the
+    data set CrossTabFreqs of SAS.
+    """
     ask, block = grid.ask, grid.block
     names = (_free(grid.rows.name), _free(grid.columns.name))
     for g in ask.groups:
         start = {_free(k): v for k, v in block.also.items()}
         start |= {"group": g.key} if ask.people.by else {}
-        for line in (p for p in lines if p.level is not None):
-            for column in (p for p in across if p.level is not None):
+        everybody = grid.count(g, Place("", None, all_of), None)
+        for line in lines:
+            for column in across:
                 n = grid.count(g, line, column)
                 have = share_of(n, grid.out_of(g, line, column, all_of), ask.confidence)
-                grid.add_both_ways(have, g, line, column, all_of)
-                own = dict(zip(names, (line.label, column.label), strict=True))
-                yield start | own | {
-                    "n": n, "percent": have.values.get("percent"),
-                    "row_percent": have.values["row percent"],
-                    "column_percent": have.values["column percent"],
-                }  # fmt: skip
+                own = {
+                    name: None if place.level is None else place.label
+                    for name, place in zip(names, (line, column), strict=True)
+                }
+                out = start | own | {"n": n, "percent": have.values.get("percent")}
+                if line.level is not None and column.level is not None:
+                    grid.add_both_ways(have, g, line, column, all_of)
+                    in_row, in_column = (have.parts[w][1] for w in BOTH_WAYS)
+                    out |= {
+                        "expected": in_row * in_column / everybody if everybody
+                        else None,
+                        "row_percent": have.values["row percent"],
+                        "column_percent": have.values["column percent"],
+                    }  # fmt: skip
+                yield out
 
 
 def _write_line(
@@ -523,8 +587,14 @@ def _write_line(
     rows_behind: dict[str, Callable[[], Mask]] = {
         key(g, c): partial(grid.behind, g, line, c) for g in groups for c in across
     }
+
+    def own(p: Pattern, column: Place) -> Pattern:
+        """``84``, not ``84 (100)``, in a sum that is the 100% itself."""
+        alone = p.has(["n"]) and p.has(["percent"]) and grid.is_whole(line, column)
+        return _COUNT if alone else p
+
     for i, p in enumerate(patterns):
-        cells = {key(g, c): cell(p, g, c) for g in groups for c in across}
+        cells = {key(g, c): cell(own(p, c), g, c) for g in groups for c in across}
         kind = "level" if line.level is not None else "total"
         if i:
             label = p.label(ask.confidence)
@@ -565,10 +635,10 @@ def _notes(
     options, data = ask.options, ask.data
     word = "highest" if options["highest"] else "lowest"
     worst = options["highest"] or options["lowest"]
-    where = " in a block" if ask.within else ""
+    where = " in each block" if ask.within else ""
     if worst is not None:
         of = "" if worst == columns.name else f" of {data.label(worst)}"
-        board.note(f"Each subject counts once{where}, at the {word} value{of}.")
+        board.note(f"Each subject is counted once{where}, at the {word} value{of}.")
     names = {
         s.name
         for p in look.patterns(
@@ -576,31 +646,46 @@ def _notes(
         ) or ()
         for s in p.slots
     } if ask.blocks() else set()  # fmt: skip
-    base = options["percent_of"]
+    base, known = options["percent_of"], True
     if any(n == "N" or ("percent" in n and n not in BOTH_WAYS) for n in names):
+        # Does 100% leave out the subjects without a value?
+        known = base in ("known", "row", rows.name, columns.name)
         labels = {"row": rows.label, rows.name: rows.label, columns.name: columns.label}
         label = labels.get(base)
         if base == "group":
-            of_group = " of the group" if ask.people.by else ""
-            board.note(f"100% is all subjects{of_group}.")
+            of_group = " in the group" if ask.people.by else ""
+            board.note(f"Percentages are based on all subjects{of_group}.")
         elif base == "known":
-            board.note("100% is all subjects in the table.")
+            board.note("Percentages are based on all subjects in the table.")
         elif label is not None:
-            board.note(f"100% is everybody with the same {label}.")
+            board.note(f"Percentages are based on subjects with the same {label}.")
         else:
-            board.note(f"100% is everybody with a row for the same {data.label(base)}.")
-    for word, place in zip(BOTH_WAYS, ("line", "column"), strict=True):
+            same = " and ".join(
+                [*map(data.label, ask.within), *_cut_whole(ask, ask.within)]
+            )
+            board.note(
+                f"Percentages are based on subjects with a row for the same {same}."
+            )
+    for word, place in zip(BOTH_WAYS, ("row", "column"), strict=True):
         if word in names:
             text = shown(word).capitalize()
-            board.note(f"{text} is of everybody in the same {place}.")
+            board.note(f"{text} = percentage of the subjects in the same {place}.")
     counted = np.any([g.chosen for g in grids], axis=0) if grids else np.array([])
     for side in (rows, columns):
         if not grids:
             break
         if said := not_shown(data, side.name, side.levels, counted, side.label):
             board.note(said)
-        gone = int((counted & (data.codes(side.name)[0] < 0)).sum())
-        if gone and missing_line(ask) is None:
-            board.note(f"{side.label}: {many(gone, 'row')} without a value.")
+    if grids and missing_line(ask) is None:
+        empty = [
+            (data.codes(s.name)[0] < 0) & ~np.any([o.mask for o in s.levels], axis=0)
+            for s in (rows, columns)
+        ]
+        if gone := int((counted & (empty[0] | empty[1])).sum()):
+            text = f"{many(gone, 'row')} with missing values"
+            if known:
+                board.note(f"Excluded: {text}.")
+            else:
+                board.note(f"Not shown: {text}, included in the denominator.")
     if any(n.startswith("percent ci") for n in names):
         board.note_percent_ci(ask.confidence)

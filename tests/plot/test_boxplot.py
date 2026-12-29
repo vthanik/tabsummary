@@ -109,7 +109,7 @@ def test_every_value_as_a_point():
 def test_values_that_are_not_drawn_are_counted():
     count = sum(from_r("visits", g, str(w), "outliers") for g in ARMS for w in WEEKS)
     assert (
-        f"{count:g} values lie beyond the lines, not shown." in draw(points=False).notes
+        f"Not shown: {count:g} values beyond the whiskers." in draw(points=False).notes
     )
 
 
@@ -135,7 +135,10 @@ def test_few_values_are_points():
     assert [b["group"] for b in boxes(ax)] == ARMS[1:]
     points = [v for v in ax.lines if v.get_marker() == "o" and max(v.get_xdata()) < 0.5]
     assert sorted(points[0].get_ydata()) == sorted(few["age"].head(4))
-    assert "1 group has fewer than 5 values: points, no box." in plot.notes
+    assert (
+        "1 group has fewer than 5 values; individual values are shown "
+        "instead of a box." in plot.notes
+    )
 
 
 def test_visits_close_together_get_equal_distances():
@@ -145,7 +148,7 @@ def test_visits_close_together_get_equal_distances():
         (a["x"] + b["x"]) / 2 for a, b in zip(found[::2], found[1::2], strict=True)
     ]
     assert np.diff(middles) == pytest.approx(1)
-    assert "The distances of hour are not true to scale." in plot.notes
+    assert "The axis of hour is not drawn to scale." in plot.notes
     assert plot.numbers["time"].nunique() == len(middles)
 
 
@@ -163,7 +166,7 @@ def test_a_shorter_axis_is_told():
     plot = draw(y_axis={"max": 30})
     high = [from_r("visits", g, str(w), "whisker_high") for g in ARMS for w in WEEKS]
     beyond = sum(v > 30 for v in high)
-    assert f"{beyond} boxes go on beyond the axis." in plot.notes
+    assert f"{beyond} boxes extend beyond the axis range." in plot.notes
     assert any(n.startswith("Values: ") for n in plot.notes)
 
 

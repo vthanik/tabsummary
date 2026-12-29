@@ -477,7 +477,7 @@ def test_adjusted_hazard_ratio_as_r() -> None:
             LUNG["time"], LUNG["event"], ARM, covariates=more, strata=LUNG["ecog"]
         )
         every("hr adjusted", three(a))
-    assert a.method == "Wald test, stratified Cox model, Efron for ties"
+    assert a.method == "Wald test, stratified Cox model, Efron method for ties"
 
 
 def test_hazard_ratio_without_an_event_in_a_group() -> None:

@@ -1,6 +1,6 @@
 """Extent of exposure
 
-The days as numbers, and as categories. `flags=` makes a line from any condition.
+Duration of treatment as a numeric summary and in categories. `flags` adds a row for any condition.
 """
 
 import pandas as pd

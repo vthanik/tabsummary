@@ -63,7 +63,7 @@ def test_both_axes_show_the_same_but_zero_has_no_place_on_the_log_axis():
         k: v[0] for k, v in right.items()
     }
     assert len(left) - len(right) == 6
-    assert "A value of 0 or below has no place on a log axis." in plot.notes
+    assert "Not shown: values of 0 or below (log axis)." in plot.notes
 
 
 def test_limit_is_a_line_on_the_log_axis_only():
@@ -78,7 +78,10 @@ def test_limit_is_a_line_on_the_log_axis_only():
 
 def test_note_counts_the_values_below():
     count = int((data("drug")["text"] == "<BLQ").sum())
-    note = f"{count} values below the limit of 0.01: counted as half of the limit."
+    note = (
+        f"{count} values below the limit of quantification (0.01): set to half of the "
+        "limit."
+    )
     assert note in draw(below="half").notes
 
 
@@ -89,7 +92,7 @@ def test_numbers_below_the_limit_count_too():
 
 def test_a_geometric_mean_with_zeros_is_not_drawn():
     plot = draw(stats="geometric mean (ci)", below="zero")
-    assert any("Where they are, no geometric mean is drawn." in n for n in plot.notes)
+    assert any("No geometric mean is shown there." in n for n in plot.notes)
 
 
 def test_we_never_choose_the_rule():
@@ -102,7 +105,9 @@ def test_a_bar_down_to_zero_is_cut_on_the_log_axis():
     late = table["hour"] == 24
     table.loc[late, "value"] = np.where(np.arange(late.sum()) % 9 == 0, 0.5, 0.02)
     plot = draw(table)
-    assert "2 bars go down to 0 or below, which a log axis cannot show." in plot.notes
+    assert (
+        "2 error bars truncated: lower limit of 0 or below on a log axis." in plot.notes
+    )
 
 
 def test_one_axis_and_small_figures():

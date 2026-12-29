@@ -6,7 +6,7 @@
 |---|---|
 | [`summary`](summary.md), [`counts`](counts.md), [`model`](model.md) | Make the tables to combine |
 | [`from_numbers`](from_numbers.md) | Table from numbers that are already calculated |
-| [Several tables in one](../guide/combine.md) | User guide |
+| [Combine tables and use existing results](../guide/combine.md) | User guide |
 
 ## Parameters
 
@@ -68,7 +68,7 @@ events = safety.counts(
     where={"TRTEMFL": "Y"},
     at_least="20%",
 )
-both = ts.combine({"At the start": start, "During the study": events})
+both = ts.combine({"Baseline": start, "During the study": events})
 both
 ```
 
@@ -155,7 +155,7 @@ To change one table, call the method before `ts.combine`. Here, only the first t
 p-values:
 
 ```python
-ts.combine({"At the start": start.p_values(), "During the study": events})
+ts.combine({"Baseline": start.p_values(), "During the study": events})
 ```
 
 ### Combine tables of finished numbers
@@ -172,7 +172,7 @@ peak = ts.from_numbers(
     highest["AVAL"].agg(["mean", "std"]), rows="PARAM", columns="TRT01A"
 ).stats("{mean:.2f} ({std:.2f})")
 
-ts.combine({"At the start": start, "In the blood, mean (SD)": peak})
+ts.combine({"Baseline": start, "In the blood, mean (SD)": peak})
 ```
 
 Side by side, the row labels must match:
@@ -215,13 +215,13 @@ ts.combine({
 several parts:
 
 ```python
-both.cell("At the start > Sex, n (%) > F", "Placebo")
+both.cell("Baseline > Sex, n (%) > F", "Placebo")
 ```
 
 `.rows_behind()` returns the rows of your data that a cell counts:
 
 ```python
-both.rows_behind("At the start > Sex, n (%) > F", "Placebo")[["USUBJID", "SEX"]].head(3)
+both.rows_behind("Baseline > Sex, n (%) > F", "Placebo")[["USUBJID", "SEX"]].head(3)
 ```
 
 `.tables` contains the data frames of all parts. Their names start with the heading of the part:
@@ -242,11 +242,11 @@ ts.combine({"By treatment": start, "By sex": by_sex})
 For tables side by side, at least one row label must match:
 
 ```{.python .error}
-ts.combine({"At the start": start, "During the study": events}, beside=True)
+ts.combine({"Baseline": start, "During the study": events}, beside=True)
 ```
 
 Combine the tables first and format them afterwards. A formatted table cannot be combined:
 
 ```{.python .error}
-ts.combine({"At the start": start.gt()})
+ts.combine({"Baseline": start.gt()})
 ```

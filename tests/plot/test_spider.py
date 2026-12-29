@@ -45,7 +45,7 @@ def test_lines_are_the_rows_of_the_data(engine):
     ]
     assert sorted(lines(plot.axes)) == sorted(want)
     assert len(plot.numbers) == len(SCANS) + SCANS["id"].nunique()
-    assert "Every line starts at time 0 with a change of 0." in plot.notes
+    assert "All lines start at time 0 with a change of 0." in plot.notes
     check_readable(plot)
 
 
@@ -139,7 +139,7 @@ def test_symbols_at_the_edge_are_whole():
 def test_a_shorter_axis_cuts_and_counts():
     plot = draw(x_axis={"max": 100})
     late = int((SCANS["day"] > 100).sum())
-    assert f"{late} values lie beyond the axis and cannot be seen." in plot.notes
+    assert f"Not shown: {late} values outside the axis range." in plot.notes
 
 
 def test_followed_until_here():
@@ -183,6 +183,6 @@ def test_missing_values_are_counted():
     data = pd.concat(
         [SCANS, pd.DataFrame({"id": ["P01"], "day": [np.nan], "change": [5.0]})]
     )
-    assert "1 value has no time and cannot be drawn." in draw(data).notes
+    assert "Not shown: 1 value with missing time." in draw(data).notes
     with pytest.raises(InputError, match="two values of change"):
         draw(pd.concat([SCANS, SCANS.head(1)]))

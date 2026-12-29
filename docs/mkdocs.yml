@@ -1,9 +1,9 @@
 site_name: tabular-summary
 site_url: https://vthanik.github.io/tabular-summary/
-site_description: Tables and figures for journal articles and clinical trials, calculated as SAS does.
+site_description: Tables and figures for journal articles and clinical trials, with the default methods of SAS.
 repo_url: https://github.com/vthanik/tabular-summary
 repo_name: vthanik/tabular-summary
-copyright: MIT licence. Vignesh Thanikachalam.
+copyright: MIT license. Vignesh Thanikachalam.
 docs_dir: pages
 site_dir: _site
 use_directory_urls: false
@@ -58,13 +58,15 @@ nav:
       - User guide:
           - index.md
           - start.md
+          - guide/first-look.md
           - guide/which-table.md
-          - The basics:
+          - Basics:
               - guide/subjects.md
+              - guide/cdisc.md
               - guide/stats.md
               - guide/precision.md
               - guide/order.md
-          - The questions:
+          - Analyses:
               - guide/describe.md
               - guide/events.md
               - guide/over-time.md
@@ -84,7 +86,7 @@ nav:
               - guide/figures/laboratory.md
               - guide/figures/one-subject.md
               - guide/figures/flow.md
-          - Files and notebooks:
+          - Output:
               - guide/files.md
               - guide/style.md
               - guide/numbers.md

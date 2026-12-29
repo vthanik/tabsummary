@@ -70,7 +70,7 @@ def qq(
     use = (asked.rows.subject >= 0) & (group >= 0) & (panel >= 0)
     label = asked.data.label(value)
     _points.say_missing(
-        asked, draft, use, {f"without {_read.in_text(label)}": np.isnan(y)}
+        asked, draft, use, {f"with missing {_read.in_text(label)}": np.isnan(y)}
     )
     shown = np.flatnonzero(use & ~np.isnan(y))
     _points.check_log(draft, "y", y[shown])
@@ -195,11 +195,11 @@ class _Chart:
         draft = self.draft
         if len(self.names) == 1 and len(self.panels) == 1:
             draft.note(f"n = {len(self.shown)}.")
-        of = "the logarithms" if draft.y.log else "the values"
-        draft.note(f"Line: a normal shape with the mean and SD of {of}.")
+        of = "the log-transformed values" if draft.y.log else "the values"
+        draft.note(f"Line = normal distribution with the mean and SD of {of}.")
         if self.confidence:
             level = f"{100 * self.confidence:g}%"
-            draft.note(f"Band: {level} limits of each single value, if normal.")
+            draft.note(f"Band = {level} pointwise limits under normality.")
         subject = self.asked.rows.subject[self.shown]
         if len(np.unique(subject)) < len(subject) and len(self.panels) == 1:
-            draft.note("Some subjects have several values.")
+            draft.note("Some subjects have more than one value.")

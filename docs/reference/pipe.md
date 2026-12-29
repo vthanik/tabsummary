@@ -6,7 +6,7 @@
 |---|---|
 | [`Result.stats`](stats.md), [`Result.precision`](precision.md) | Methods that are often combined in a function |
 | [`subject_data`](subject_data.md#one-style-for-all-tables) | Define the subjects once, for many tables |
-| [The look of a table](../guide/style.md) | User guide: fonts, lines and colors |
+| [Apply a house style](../guide/style.md) | User guide |
 
 ## Parameters
 

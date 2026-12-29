@@ -6,7 +6,7 @@
 |---|---|
 | [`Result.stats`](stats.md) | Choose the statistics |
 | [`texts` in a figure](plot/index.md#shared-parameters) | Replace the texts of a figure |
-| [Order and names](../guide/order.md) | User guide |
+| [Order, labels and combined groups](../guide/order.md) | User guide |
 
 ## Parameters
 
@@ -81,11 +81,11 @@ for note in table.notes:
 ```
 
 ```python
-table.texts({"95% CI of a mean: t interval.": "CI: confidence interval."})
+table.texts({"95% CI for means: t interval.": "CI = confidence interval."})
 ```
 
 ```python
-table.texts({"95% CI of a mean: t interval.": ""})
+table.texts({"95% CI for means: t interval.": ""})
 ```
 
 ### Apply it to all tables of a study

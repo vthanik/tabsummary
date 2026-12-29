@@ -92,7 +92,7 @@ def test_only_the_frequent_lines(least: Any, want: list[str]) -> None:
 def test_a_column_of_several_groups_does_not_make_a_line_frequent() -> None:
     wide = {"total": True, "pool": {"Both": ["A", "B"]}}
     assert [r[1] for r in rows(count(at_least=2, **wide))] == ["Beat"]
-    note = "Shown: lines with at least 2 subjects in one group."
+    note = "Rows with at least 2 subjects in any group are shown."
     assert note in count(at_least=2, **wide).notes
     alone = ts.counts(EVENTS, "term", id="who", out_of=PEOPLE, at_least=2)
     assert [r[1] for r in rows(alone)] == ["Beat", "Itch"]
@@ -144,7 +144,9 @@ def test_who_can_have_a_line_with_a_new_name(name: str) -> None:
     result = count(at_risk={name: {"sex": "M"}}, levels=levels)
     assert result.stats(categories="n/N (%)").cell("Itching", "A") == "1/2 (50.0)"
     assert result.stats(categories="n/N").cell("Others", "A") == "1/3"
-    assert "Itching: 100% is only those with sex = M." in result.notes
+    assert (
+        "Itching: percentages are based only on subjects with sex = M." in result.notes
+    )
 
 
 @pytest.mark.parametrize(
@@ -222,22 +224,22 @@ def test_the_notes_say_how_it_was_counted() -> None:
         missing=False,
     ).stats(categories="n [events]")  # fmt: skip
     assert result.notes == (
-        "Each subject counts once in a line.",
-        "Events: every row of the data counts.",
-        "100% is everybody with an event.",
-        "Itch: 100% is only those with sex = M or no value.",
-        "Shown: lines with at least 1 subject in one group.",
-        "term: 1 row without a value.",
+        "Each subject is counted once per row.",
+        "Events = all recorded events, including repeated events in a subject.",
+        "Percentages are based on subjects with at least one event.",
+        "Itch: percentages are based only on subjects with sex = M or no value.",
+        "Rows with at least 1 subject in any group are shown.",
+        "term: missing in 1 row.",
     )
     worst = count(
         ["term", "grade"], highest="grade", percent_of="row",
         levels=GRADES | {"term": ["Itch"]},
     ).stats(categories="n (ci)")  # fmt: skip
     assert worst.notes == (
-        "Each subject counts once in a line, at the highest grade.",
-        "100% is all subjects of the line.",
-        "term: 3 rows not shown (Beat, Rash).",
-        "95% CI of a percent: Wilson.",
+        "Each subject is counted once per row, at the highest grade.",
+        "Percentages are based on all subjects in the row.",
+        "Not shown: 3 rows with another value of term (Beat, Rash).",
+        "95% CI for percentages: Wilson.",
     )
 
 
@@ -250,7 +252,7 @@ def test_the_notes_say_how_it_was_counted() -> None:
         ({"at_risk": "M"}, 'at_risk=: write {"Pregnancy"'),
         ({"at_risk": {"Itsch": {"sex": "M"}}}, "Did you mean 'Itch'"),
         ({"percent_of": "groups"}, "Did you mean 'group'"),
-        ({"percent_of": "kind", "what": "grade"}, "has several kind"),
+        ({"percent_of": "kind", "what": "grade"}, "has more than one kind"),
         ({"highest": "grade", "lowest": "grade"}, "not both"),
         ({"sort": {"terms": "events"}}, "Did you mean 'term'"),
         ({"at_least": "often"}, 'at_least=: write "5%"'),
@@ -304,9 +306,67 @@ def test_a_table_of_events_alone_does_not_say_that_subjects_count_once():
     people = pd.DataFrame({"id": [1, 2], "arm": ["A", "B"], "days": [100, 200]})
     events = pd.DataFrame({"id": [1, 1, 2], "term": ["Rash", "Rash", "Itch"]})
     study = ts.subject_data(people, id="id", by="arm")
-    once = "Each subject counts once in a line."
+    once = "Each subject is counted once per row."
     rates = study.counts(
         events, {"term": "Term"}, time_at_risk="days", time_unit="days"
     )
     assert once not in rates.stats(categories=["events", "event rate"]).notes
     assert once in rates.stats(categories=["n", "events"]).notes
+
+
+# ---- percent_of= with several columns
+
+
+MEASURED = pd.DataFrame(
+    {
+        "who": [1, 2, 3, 4, 5, 1, 2, 4, 1, 3, 1, 5],
+        "test": ["K"] * 8 + ["Na"] * 4,
+        "week": [1, 1, 1, 1, 1, 2, 2, 2, 1, 1, 2, 2],
+        "flag": list("HLLLHLHLHLLL"),
+    }
+)
+
+
+def test_100_percent_is_the_same_test_and_the_same_week() -> None:
+    def table(base: Any) -> ts.Result:
+        return count("flag", MEASURED, within=["test", "week"], percent_of=base).stats(
+            categories="n/N (%)"
+        )
+
+    both = table(["test", "week"])
+    # K, week 1: subjects 1, 2 and 3 of group A; K, week 2: only 1 and 2
+    shares = both.numbers.query("group == 'A' and statistic == 'N'")
+    found = {(r["within"], r["level"]): int(r["value"]) for _, r in shares.iterrows()}
+    assert found["test = K, week = 1", "L"] == 3
+    assert found["test = K, week = 2", "L"] == 2
+    assert found["test = Na, week = 1", "L"] == 2
+    assert found["test = Na, week = 2", "L"] == 1
+    said = "Percentages are based on subjects with the same test and week."
+    assert said in both.gt().as_raw_html()
+    # The other order of the names is the same question
+    assert table(["week", "test"]).numbers.equals(both.numbers)
+
+
+def test_100_percent_is_the_same_test_and_the_same_sex() -> None:
+    where = {"test": "Na", "week": 1}
+    table = count(
+        "flag", MEASURED, where=where, within="sex", percent_of=["test", "sex"]
+    ).stats(categories="n/N (%)")
+    # Two men in group A (1 and 3) have this test; the woman (2) does not
+    shares = table.numbers.query("group == 'A' and statistic == 'N'")
+    assert {*shares[shares["within"] == "sex = M"]["value"]} == {2}
+    one = count("flag", MEASURED, where=where, percent_of=["test"])
+    assert one.frame.equals(
+        count("flag", MEASURED, where=where, percent_of="test").frame
+    )
+
+
+def test_several_columns_for_100_percent_must_be_clear() -> None:
+    with pytest.raises(ts.InputError, match="'H' has more than one week"):
+        count("flag", MEASURED, within="test", percent_of=["test", "week"])
+    with pytest.raises(ts.InputError, match="'tset' is not known"):
+        count("flag", MEASURED, percent_of=["tset", "week"])
+    with pytest.raises(ts.InputError, match="stands alone"):
+        count("flag", MEASURED, percent_of=["group", "week"])
+    with pytest.raises(ts.InputError, match="at least one column"):
+        count("flag", MEASURED, percent_of=[])

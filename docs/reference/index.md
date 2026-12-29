@@ -16,7 +16,7 @@ ts.summary(data, columns, by="group").stats("mean (sd)").p_values()
 ## Which function do I need?
 
 In the calls below, `safety` is `ts.subject_data(adsl, id="USUBJID", by="TRT01A")`, `terms` is
-`{"AEBODSYS": "Class", "AEDECOD": "Term"}`, and `severity` is `{"AESEV": ["MILD", "MODERATE",
+`{"AEBODSYS": "System organ class", "AEDECOD": "Preferred term"}`, and `severity` is `{"AESEV": ["MILD", "MODERATE",
 "SEVERE"]}`.
 
 <div class="names" markdown>
@@ -32,7 +32,7 @@ In the calls below, `safety` is `ts.subject_data(adsl, id="USUBJID", by="TRT01A"
 | Overview of adverse events | `safety.counts(adae, flags={"Any": {}, "Serious": {"AESER": "Y"}})` |
 | Adverse events by class and term | `safety.counts(adae, terms)` |
 | Adverse events in at least 5% of a group | `safety.counts(adae, terms, at_least="5%")` |
-| Adverse events by worst severity | `safety.counts(adae, {"AEDECOD": "Term", "AESEV": "Severity"}, highest="AESEV", levels=severity)` |
+| Adverse events by worst severity | `safety.counts(adae, {"AEDECOD": "Preferred term", "AESEV": "Severity"}, highest="AESEV", levels=severity)` |
 | Laboratory values and their change from baseline | `safety.over_time(adlb, ["AVAL", "CHG"], time="AVISIT", within="PARAM")` |
 | Laboratory shift table | `safety.crosstab(adlb, rows="BNRIND", columns="ANRIND", within="PARAM", where={"AVISIT": "Week 24"})` |
 | Time to an event with the hazard ratio | `safety.survival(adtte, time="AVAL", event={"CNSR": 0}).compare("Placebo")` |

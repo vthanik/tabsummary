@@ -81,6 +81,8 @@ Where this package and a source disagree, or a source is wrong. By module.
 - **Critical value of Dunnett in the SAS manual.** The PROBMC page prints limits that belong to the critical value 2.513527 (12 degrees of freedom, groups of 4 and 5 against 6). Ours is 2.513483. The bivariate t function of Genz (`mvtnorm`, `TVPACK`) gives a coverage of 0.950000000000 for ours and 0.950004 for the printed one. The same page states a precision of "O(10^-5)" for such values, so the difference is in SAS. The tests allow 5e-5 here. The probability that the page prints, 0.164023105316, agrees in all 12 digits.
 - **ptukey and qtukey of R.** `ptukey` was up to 6e-6 away from two numerical integrals, and `qtukey` stops at 1e-4. For 20 groups with 3 degrees of freedom the 5% critical value differs by 0.0005. Our numbers equal the integrals, and `scipy.stats.studentized_range`, to at least 7 digits. Printed tables do not change.
 - **Dunnett p-values of `multcomp`.** They come from random points and change a little from run to run. Ours are always the same.
+- **Dunnett for adjusted means.** Their correlations are in general not products of two loadings. PROC GLM and PROC MIXED then take the nearest correlations that are (Hsu 1992, printed as "Dunnett-Hsu"). We integrate over the correlations of the model. R `mvtnorm` with the algorithm of Miwa, averaged over the standard deviation, gives the same p-values to 1e-6 for 2, 3 and 5 comparisons, and its simulation to 2e-5 for 10. We have no SAS output of this case, so the size of the difference to SAS is not known.
+- **Tukey for adjusted means.** PROC GLM, `lsmeans drug / pdiff=all adjust=tukey`, equals ours to 1e-9 in our own run (two-way example of the manual).
 
 ## rates
 

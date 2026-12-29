@@ -1,6 +1,7 @@
 """Adverse events: patients and events
 
-25 patients had 36 times an itch. Both numbers stand in one cell.
+Each cell shows the number of patients and the number of events. In the high dose group, 25 patients had
+36 events of pruritus.
 """
 
 import pandas as pd
@@ -14,7 +15,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 
 table = safety.counts(
     adae,
-    {"AEDECOD": "Term"},
+    {"AEDECOD": "Preferred term"},
     where={"TRTEMFL": "Y"},
     top_rows={"Any adverse event": "any"},
     at_least="8%",

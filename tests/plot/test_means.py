@@ -152,14 +152,14 @@ def test_named_visits_stand_at_their_week_and_one_apart():
     lines = [x for x in ax.lines if len(x.get_xdata()) == 3]
     assert len(lines) == 3  # no line leads to the visit that stands apart
     left_out = int((~table["visit"].isin(order) & table["value"].notna()).sum())
-    assert f"{left_out} values at other visits not shown." in plot.notes
+    assert f"Not shown: {left_out} values at other visits." in plot.notes
 
 
 def test_panels_with_far_scales_have_their_own_axis():
     plot = draw(data("labs"), panels="test")
     alt_axis, alb_axis = (ax.get_ylim() for ax in plot.pages[0].axes[:2])
     assert alb_axis[0] > alt_axis[1]
-    assert "Each small figure has its own axis for the values." in plot.notes
+    assert "The scale of the value axis differs between the panels." in plot.notes
     albumin = data("labs")[lambda d: d.test.str.startswith("Alb")]
     want = albumin.groupby(["group", "week"])["value"].mean()
     for (group, week), three in found(plot, 1).items():
@@ -175,7 +175,7 @@ def test_from_subject_data_with_all_subjects():
     table = alt()[lambda d: d["id"] != data("people")["id"][0]].drop(columns="group")
     plot = people.plot.means(table, "value", time="week")
     assert "Placebo (N = 86)" in words(plot.pages[0])
-    assert any("1 without a row" in n for n in plot.notes)
+    assert any("1 with no row" in n for n in plot.notes)
 
 
 def test_missing_values_are_counted():
@@ -183,7 +183,7 @@ def test_missing_values_are_counted():
     gone = table["id"] == table["id"].iloc[0]
     table.loc[gone, "value"] = np.nan
     plot = draw(table)
-    assert "1 of 254 subjects is not shown: 1 without a value." in plot.notes[0] or (
+    assert "1 of 254 subjects is not shown: 1 with no value." in plot.notes[0] or (
         "1 of 254" in plot.notes[0]
     )
 
@@ -196,32 +196,32 @@ def test_a_geometric_mean_of_zero_is_not_drawn_and_the_note_says_why():
         }
     )  # fmt: skip
     more = {"time": "week", "id": "id", "by": "arm", "stats": "geometric mean (ci)"}
-    said = "value: 1 value is 0 and 1 is negative, and these have no logarithm. "
-    note = said + "Where they are, no geometric mean is drawn."
+    said = "value: 1 value is 0 and 1 is negative; the logarithm is not defined. "
+    note = said + "No geometric mean is shown there."
     for ref, count in ((None, 3), ("B", 1)):
         plot = ts.plot.means(table, "value", compare=ref, **more)
         assert note in plot.notes
         assert len(plot.numbers) == count
-    assert any("t interval of the logarithms" in n for n in plot.notes)
+    assert any("t interval on the log scale" in n for n in plot.notes)
     for made in (ts.plot.means, ts.plot.lines):
         words_ = {**more, "stats": "geometric mean"}
         with pytest.raises(InputError, match=r"above 0\. value: 1 value is 0"):
             made(table[table["week"] == 2].query("arm == 'A'"), "value", **words_)
         assert note in made(table, "value", **words_).notes
     good = ts.plot.means(table[table["week"] == 0], "value", **more)
-    assert not any("logarithm." in n for n in good.notes)
+    assert not any("logarithm is" in n for n in good.notes)
 
 
 def test_the_note_about_moved_groups_says_what_is_there():
-    said = "Groups are moved sideways a little, so that all {} can be seen."
-    assert said.format("bars") in draw().notes
-    assert said.format("points") in draw(stats="mean").notes
+    said = "Groups are offset horizontally for readability."
+    assert said in draw().notes
+    assert said in draw(stats="mean").notes
 
 
 def test_one_subject_has_no_bar():
     one = pd.DataFrame({"id": [1, 1], "week": [0, 2], "value": [3.0, 5.0]})
     plot = ts.plot.means(one, "value", time="week", id="id")
-    note = "2 points have no bar, because there are too few different values."
+    note = "2 points have no error bar because of too few distinct values."
     assert note in plot.notes
     assert not [x for x in plot.pages[0].axes[0].lines if x.get_gid() == "bar"]
     check_readable(plot)
@@ -232,7 +232,7 @@ def test_a_bar_beyond_the_axis_is_cut_without_its_cap():
     high = {k: v[2] for k, v in found(plot).items()}
     assert max(high.values()) == 25
     cut = sum(v == 25 for v in high.values())
-    assert any(f"{cut} bars are longer than the axis." == n for n in plot.notes)
+    assert f"{cut} error bars truncated at the end of the axis." in plot.notes
 
 
 @pytest.mark.parametrize("groups", [1, 3, 8])

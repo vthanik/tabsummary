@@ -292,7 +292,7 @@ def test_nothing_left_to_estimate_the_error() -> None:
     assert fit.estimates[1].estimate == pytest.approx(1)
     assert math.isnan(fit.estimates[1].p_value)
     assert math.isnan(fit.estimates[1].conf_low)
-    assert "nothing is left to estimate the error" in fit.notes[-1]
+    assert "no degrees of freedom are left for the error" in fit.notes[-1]
 
 
 def test_without_predictors_it_is_the_mean() -> None:

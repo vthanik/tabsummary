@@ -8,7 +8,7 @@
 | [`plot.boxplot`](boxplot.md) | Median, quartiles and outliers |
 | [`plot.waterfall`](waterfall.md) | One bar for each subject, sorted by height |
 | [Shared parameters](index.md#shared-parameters) | Colors, axes, legend and size, for all figures |
-| [Counts and shapes](../../guide/figures/counts.md) | User guide |
+| [Counts and distributions](../../guide/figures/counts.md) | User guide |
 
 ## Parameters
 
@@ -56,7 +56,7 @@ efficacy = ts.subject_data(
     by="TRT01P",
     where={"EFFFL": "Y"},
     levels={"TRT01P": ["Placebo", "Low Dose", "High Dose"]},
-    labels={"TRT01P": "Treatment", "CHG": "Change of the memory score"},
+    labels={"TRT01P": "Treatment", "CHG": "Change in cognitive score"},
 )
 ```
 

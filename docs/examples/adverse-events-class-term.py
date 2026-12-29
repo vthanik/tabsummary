@@ -1,6 +1,6 @@
 """Adverse events by system organ class and preferred term
 
-The most frequent stand first. `at_least="5%"` keeps the lines where one group reaches 5%.
+Sorted by frequency. `at_least="5%"` keeps the rows with 5% or more in at least one group.
 """
 
 import pandas as pd
@@ -14,7 +14,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 
 table = safety.counts(
     adae,
-    {"AEBODSYS": "Class", "AEDECOD": "Term"},
+    {"AEBODSYS": "System organ class", "AEDECOD": "Preferred term"},
     where={"TRTEMFL": "Y"},
     top_rows={"Any adverse event": "any"},
     at_least="5%",
@@ -22,7 +22,7 @@ table = safety.counts(
 
 report = tr.Report(table).title(
     "Table 14.3.1.2",
-    "Adverse events in 5% of the patients or more",
+    "Adverse events in at least 5% of patients in any group",
     "Safety population",
 )
 report.save(

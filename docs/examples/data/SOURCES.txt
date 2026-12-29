@@ -14,6 +14,10 @@ adsl, adscreen, adae, adcm, admh, adlb, adlbhy, adlbgr, advs, adpc, adpp
     are 1.5 times those of the public file. The file has the same levels for both doses. The
     high dose of the study is 81 mg, the low dose 54 mg. The times are as in the file.
 
+dm, ae, suppae, vs, ds
+    The same study in the SDTM format, from the R package pharmaversesdtm. Licence: Apache
+    License 2.0. Changed: fewer columns and rows. The values are those of the file.
+
 adqs, and the column EFFFL of adsl
     The same study in the files of CDISC and PHUSE, MIT licence:
     https://github.com/phuse-org/phuse-scripts, data/adam/cdiscpilot01.

@@ -1,7 +1,7 @@
-# How long until it happened?
+# Time to an event
 
-The share of people with, or still without, an event over time. The patients of the first figure are
-made up, those of the second took part in a real trial.
+These figures show the percentage of patients with or without an event over time. The data of the first
+example are simulated. The second example uses the public CDISC pilot study.
 
 ```python
 import pandas as pd
@@ -26,13 +26,13 @@ overall.compare("Chemotherapy").plot(  # New drug against Chemotherapy
 )
 ```
 
-The numbers below the curves say how many patients are still watched. `bands=True` adds the
-interval around each curve.
+The numbers below the curves are the patients at risk. `bands=True` adds the confidence interval of each
+curve.
 
-### Change how it looks
+### Change the appearance
 
-Each group can have its own `colors=`, `line_types=` and `symbols=`. The symbols stand where a patient was last seen
-alive. `legend="top"` moves the block with the numbers above the curves:
+`colors`, `line_types` and `symbols` set the style of each group. The symbols mark censored patients, at the
+time they were last observed. `legend="top"` places the legend with its numbers above the curves:
 
 ```python
 overall.compare("Chemotherapy").plot(
@@ -45,19 +45,20 @@ overall.compare("Chemotherapy").plot(
 )
 ```
 
-| You want | You write |
+| Change | Code |
 |---|---|
-| Only some of the numbers, in your order | `legend_numbers=["median", "hazard ratio"]`. There are also `"events"` and `"p"`. `"p"` needs `.p_values()` before `.plot()` |
-| Only the names | `legend_numbers=False` |
-| Nothing at all | `legend=False` |
-| The same symbol for all groups | `symbols="plus"` |
-| No symbols, no dotted lines at the median | `censored=False`, `medians=False` |
-| No numbers below the curves | `numbers_below=False` |
+| Select the numbers in the legend | `legend_numbers=["median", "hazard ratio"]`. Also `"events"` and `"p"`, which needs `.p_values()` before `.plot()` |
+| Show only the group names in the legend | `legend_numbers=False` |
+| Remove the legend | `legend=False` |
+| Use the same symbol for all groups | `symbols="plus"` |
+| Remove the symbols and the dotted lines at the median | `censored=False`, `medians=False` |
+| Remove the numbers below the curves | `numbers_below=False` |
 
-## When another event can come first
+## Cumulative incidence with competing events
 
-A patient who stopped the treatment for another reason cannot stop because of an adverse event any more.
-A survival curve ignores that and shows too many. This figure allows for it:
+A patient who has discontinued for another reason can no longer discontinue because of an adverse event.
+Kaplan-Meier estimates treat these patients as censored and overestimate the incidence. The cumulative
+incidence function accounts for the competing event:
 
 ```python
 trial = pd.read_csv("data/adsl.csv")
@@ -69,17 +70,17 @@ ts.plot.cumulative_incidence(
     id="USUBJID",
     by="TRT01A",
     time="TRTDURD",
-    event={"Stopped because of an adverse event": {"DCSREAS": "Adverse event"}},
-    competing={"Stopped for another reason": {"DCSREAS": other}},
+    event={"Discontinued due to an adverse event": {"DCSREAS": "Adverse event"}},
+    competing={"Discontinued for another reason": {"DCSREAS": other}},
     time_unit="days",
     x_axis={"ticks": "every 28", "max": 196, "label": "Days"},
 )
 ```
 
-`event=` is what you count, and `competing=` is what can come first. Everybody else was still in
-treatment when last seen. `at=84` adds the percent at day 84 to the legend.
+`event` is the event of interest, and `competing` the events that prevent it. All other patients are
+censored at their last observation. `at=84` adds the incidence at day 84 to the legend.
 
 ## Parameters
 
-Every parameter with its default: [`ts.plot.survival`](../../reference/plot/survival.md), [`ts.plot.cumulative_incidence`](../../reference/plot/cumulative_incidence.md). Colors, axes and lines are the same in
-all figures: [Figures](../figures.md#change-anything).
+All parameters: [`ts.plot.survival`](../../reference/plot/survival.md), [`ts.plot.cumulative_incidence`](../../reference/plot/cumulative_incidence.md). For colors, axes
+and reference lines, see [Change the appearance](../figures.md#change-the-appearance).

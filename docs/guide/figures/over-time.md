@@ -1,7 +1,7 @@
 # Values over time
 
-Laboratory values, blood pressure, weight or drug concentration: anything that is measured again and
-again.
+Figures for repeated measurements, such as laboratory values, blood pressure, weight or drug
+concentrations.
 
 ```python
 import pandas as pd
@@ -18,7 +18,7 @@ safety = ts.subject_data(
 )
 ```
 
-## The mean of each group
+## Mean of each group
 
 ```python
 safety.plot.means(
@@ -28,16 +28,16 @@ safety.plot.means(
     where={"PARAMCD": "SYSBP"},
     levels={"AVISIT": ["Week 8", "Week 16", "Week 24"]},
     x_axis={"label": "Visit"},
-    y_axis={"label": "Change of the blood pressure (mmHg)"},
+    y_axis={"label": "Change in blood pressure (mmHg)"},
 )
 ```
 
-The bars are 95% intervals. `stats="mean (se)"` or `stats="median (q1, q3)"` draws something else.
-`compare="Placebo"` shows the difference to placebo.
+The error bars are 95% confidence intervals. `stats="mean (se)"` and `stats="median (q1, q3)"` show other
+statistics. `compare="Placebo"` shows the difference from placebo.
 
-## One line for each person
+## One line per subject
 
-The weight of 50 chicks. `highlight=` names the two that you want to talk about:
+The weight of 50 chicks. `highlight` emphasizes two of them:
 
 ```python
 chicks = pd.read_csv("data/chicks.csv")
@@ -52,13 +52,13 @@ ts.plot.lines(
 )
 ```
 
-`by="diet"` gives each diet its color, `panels="diet"` gives each diet its own small figure, and
-`stats="mean"` adds the mean as a thick line.
+`by="diet"` colors the lines by diet, `panels="diet"` draws one panel per diet, and `stats="mean"` adds the
+mean as a thick line.
 
-## Drug concentration
+## Drug concentrations
 
-The same means on two axes. The normal axis shows the peak, and the log axis shows how fast the drug
-leaves the blood:
+The same means on a linear and on a logarithmic scale. The linear scale shows the peak concentration, and
+the logarithmic scale the rate of elimination:
 
 ```python
 adpc = pd.read_csv("data/adpc.csv")
@@ -75,12 +75,11 @@ safety.plot.concentration(
 )
 ```
 
-`limit=` is the lowest value that the laboratory can measure. What a value below it counts changes the
-mean, so you must say it with
-`below=`: `"zero"`, `"half"`, `"limit"` or `"leave out"`. `below_where=` says how your data mark
-such a value.
+`limit` is the lower limit of quantification. The method for values below it changes the mean, so `below`
+is required: `"zero"`, `"half"`, `"limit"` or `"leave out"`. `below_where` identifies these values in your
+data.
 
 ## Parameters
 
-Every parameter with its default: [`ts.plot.means`](../../reference/plot/means.md), [`ts.plot.lines`](../../reference/plot/lines.md), [`ts.plot.concentration`](../../reference/plot/concentration.md). Colors, axes and lines are the same in
-all figures: [Figures](../figures.md#change-anything).
+All parameters: [`ts.plot.means`](../../reference/plot/means.md), [`ts.plot.lines`](../../reference/plot/lines.md), [`ts.plot.concentration`](../../reference/plot/concentration.md). For colors, axes
+and reference lines, see [Change the appearance](../figures.md#change-the-appearance).

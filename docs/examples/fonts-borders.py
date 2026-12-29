@@ -1,7 +1,7 @@
 """Fonts, colors and borders
 
-`.page()` sets the look of the whole table, `.style()` changes only the rows, columns or headings that
-you name.
+`.page()` sets the appearance of the whole table. `.style()` changes only the rows, columns or headings
+that you name.
 """
 
 import pandas as pd
@@ -20,7 +20,7 @@ table = safety.counts(
     where={"TRTEMFL": "Y"},
     flags={
         "Any adverse event": {},
-        "Related to the drug": {"AEREL": ["PROBABLE", "POSSIBLE", None]},
+        "Related to study drug": {"AEREL": ["PROBABLE", "POSSIBLE", None]},
         "Severe": {"AESEV": "SEVERE"},
         "Serious": {"AESER": "Y"},
     },

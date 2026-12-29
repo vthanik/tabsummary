@@ -288,8 +288,8 @@ class _Chart:
     def finish(self) -> None:
         draft = self.draft
         if self.cut:
-            what = "1 bar goes" if self.cut == 1 else f"{self.cut} bars go"
-            draft.note(f"{what} on beyond the axis.")
+            what = "1 bar extends" if self.cut == 1 else f"{self.cut} bars extend"
+            draft.note(f"{what} beyond the axis range.")
         if self.stack:
             draft.legend(
                 [Entry(n, "bar", bar_look(self.look[n])) for n in self.terms.levels],

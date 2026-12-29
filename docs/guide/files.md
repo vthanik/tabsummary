@@ -1,7 +1,7 @@
-# PDF, Word and RTF
+# Save to PDF, Word and RTF
 
-The sister package `tabular-report` puts a table on pages. It adds the title, the notes, the page
-numbers, and it repeats the headings on each page.
+The companion package `tabular-report` lays out a table on pages. It adds the title, footnotes and page
+numbers, and repeats the column headings on every page.
 
 ```python
 import pandas as pd
@@ -12,37 +12,37 @@ adsl = pd.read_csv("data/adsl.csv")
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 table = safety.summary({"AGE": "Age (years)", "SEX": "Sex", "WEIGHTBL": "Weight (kg)"})
 
-report = tr.Report(table).title("Table 1", "Patients at the start")
+report = tr.Report(table).title("Table 1", "Baseline characteristics")
 report
 ```
 
-`tr.Report(table)` takes over the rows, the headings and the notes. The end of the file name says
-which kind of file you get:
+`tr.Report(table)` uses the rows, headings and footnotes of the table. The file extension determines the
+format:
 
 ```{.python .skip}
 report.save("table-1.pdf", "table-1.docx", "table-1.rtf")
 ```
 
-## Add a note or change the page
+## Add a footnote or change the page
 
-The notes of the table stay. Yours come below them:
+Your footnotes follow those of the table:
 
 ```python
 (
     tr.Report(table)
-    .title("Table 1", "Patients at the start")
-    .footnote("SD, standard deviation.")
+    .title("Table 1", "Baseline characteristics")
+    .footnote("SD = standard deviation.")
     .page(orientation="portrait", font_size=9)
 )
 ```
 
-Everything that a report can do is explained on the website of `tabular-report`: page numbers,
-headers, bold rows, colours, and the look of a journal with `.pipe(tr.journal)`.
+The website of `tabular-report` describes all options: page numbers, headers, bold rows, colors, and a
+journal layout with `.pipe(tr.journal)`.
 
-## A table that is too wide
+## Tables that are too wide
 
-If the numbers of a cell stand in two lines, the page is too narrow. Take smaller letters, or fewer
-decimals:
+If the values in a cell wrap to a second line, the page is too narrow. Use a smaller font or fewer
+decimal places:
 
 ```{.python .skip}
 tr.Report(table).page(font_size=8)
@@ -50,7 +50,7 @@ tr.Report(table).page(font_size=8)
 
 ## Figures
 
-A figure goes on a page in the same way:
+Use `tr.figure` to lay out a figure on a page:
 
 ```python
 patients = pd.read_csv("data/lung.csv")
@@ -60,17 +60,17 @@ curves = ts.survival(
 tr.figure(curves).title("Figure 1", "Survival of men and women")
 ```
 
-## A web page
+## HTML
 
 ```{.python .skip}
 report.save("table-1.html")
 ```
 
-A table in a notebook can also be copied and pasted into Word.
+You can also copy a table from a notebook and paste it into Word.
 
-## In a terminal
+## Show a table in a terminal
 
-Start `python` or `ipython` and write the name of the table. You see it as text:
+In `python` or `ipython`, enter the name of the table. It is shown as text:
 
 === "python"
 
@@ -127,26 +127,27 @@ Start `python` or `ipython` and write the name of the table. You see it as text:
     ─────────────────────────────────────────
     ```
 
-A script shows nothing by itself. Write `print(table)` there.
+In a script, use `print(table)`.
 
-`print(tr.Report(table))` adds your titles and footnotes. A figure cannot be shown as text: you see
-its name and its notes. Save it to look at it, for example with `figure.save("survival.png")`.
+`print(tr.Report(table))` also shows the titles and footnotes. A figure cannot be shown as text: the
+terminal shows its name and footnotes. Save it to a file to view it, for example with
+`figure.save("survival.png")`.
 
-## A long table in a notebook
+## Long tables in a notebook
 
-Jupyter, marimo and VS Code show a table of up to 100 rows whole. A longer one comes 50 rows at a
-time, with buttons for the pages and one that says "Show all". A saved file always holds every row.
-You can choose another number, or no pages:
+Jupyter, marimo and VS Code show a table of up to 100 rows in full. Longer tables are shown in pages of 50
+rows, with navigation buttons and a `Show all` button. A saved file always contains all rows. Set another
+page length, or turn paging off:
 
 ```{.python .skip}
 tr.Report(table).view(rows=30)
 tr.Report(table).view(rows="all")
 ```
 
-## Style it with `great_tables`
+## Style a table with `great_tables`
 
-If you know the package `great_tables`, take the table from there. All of its functions work:
+`.gt()` converts the table to a `great_tables` object, so all methods of that package are available:
 
 ```python
-table.gt().tab_header("Patients at the start").tab_options(table_font_size="13px")
+table.gt().tab_header("Baseline characteristics").tab_options(table_font_size="13px")
 ```

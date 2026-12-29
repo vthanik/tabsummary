@@ -1,7 +1,7 @@
 """Laboratory values by worst grade
 
-A grade says how far a value is from normal, from 0 to 4. `highest=` counts each patient once, at the
-worst grade after the start. The last line joins three grades.
+A toxicity grade from 0 to 4 describes how far a value is outside the normal range. `highest` counts each
+patient once, at the worst grade after baseline. The last row combines three grades.
 """
 
 import pandas as pd

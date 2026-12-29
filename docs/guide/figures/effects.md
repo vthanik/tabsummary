@@ -1,7 +1,7 @@
-# How large is the difference?
+# Size of an effect
 
-A point is the effect, and its line is the 95% interval. If the line crosses "no difference", the
-data also fit no difference.
+Each point is an estimate, and the line through it is the 95% confidence interval. If the line crosses the
+value for no effect, the data are also compatible with no effect.
 
 ```python
 import pandas as pd
@@ -16,7 +16,7 @@ patients = ts.subject_data(
 
 ## Forest plots
 
-One line for each group of patients:
+Hazard ratios in subgroups:
 
 ```python
 adtte = pd.read_csv("data/cancer_adtte.csv")
@@ -30,7 +30,7 @@ effect.subgroups(["SEX", "STAGE", "ECOG"]).plot(
 )
 ```
 
-A model draws the same kind of figure:
+Results of a regression model:
 
 ```python
 births = pd.read_csv("data/births.csv")
@@ -44,12 +44,13 @@ ts.model(
 ).plot()
 ```
 
-You can also give finished numbers to `ts.plot.forest`: the columns with the name, the estimate
-and its two limits.
+`ts.plot.forest` draws existing results from a data frame. Name the columns with the label, the estimate
+and the two limits.
 
-## Adverse events against placebo
+## Adverse events compared with placebo
 
-Left: the percent of patients in each group. Right: the difference. The largest stands on top:
+The left panel shows the percentage of patients in each group, and the right panel the difference from
+placebo. The largest difference is at the top:
 
 ```python
 adsl = pd.read_csv("data/adsl.csv")
@@ -73,13 +74,13 @@ safety.plot.dots(
 )
 ```
 
-`measure="risk ratio"` divides the percents and does not subtract them. `heading="AEBODSYS"` puts the
-terms below their class.
+`measure="risk ratio"` shows the ratio instead of the difference. `heading="AEBODSYS"` groups the preferred
+terms by system organ class.
 
-## All adverse events at once
+## Volcano plot of all adverse events
 
-Each point is an adverse event. At the right are those that more patients had with the high dose than
-with placebo. The higher the point, the smaller is the p value:
+Each point is an adverse event. Events that are more frequent with the high dose are on the right, and
+those that are more frequent with placebo on the left. A higher point means a smaller p-value:
 
 ```python
 two_groups = {"TRT01A": ["Placebo", "High Dose"]}
@@ -94,12 +95,12 @@ safety.plot.volcano(
 )
 ```
 
-The dashed line stands at p = 0.05, and `p_line=0.01` moves it. With so many tests, a few small
-p values come by chance. Use the figure to find what to look at, not as a proof.
+The dashed line marks p = 0.05. `p_line=0.01` moves it. With this many tests, some small p-values occur by
+chance. The figure helps to find events for closer review, and it does not prove a difference.
 
-## Two groups back to back
+## Butterfly plot of two groups
 
-Both sides have the same scale. Each patient counts once, at the worst severity:
+Both sides have the same scale. Each patient is counted once per event, at the maximum severity:
 
 ```python
 safety.plot.butterfly(
@@ -113,10 +114,10 @@ safety.plot.butterfly(
 )
 ```
 
-Without `stack=`, each side is one plain bar.
+Without `stack`, each bar has a single color.
 
 ## Parameters
 
-Every parameter with its default: [`ts.plot.forest`](../../reference/plot/forest.md), [`ts.plot.dots`](../../reference/plot/dots.md),
-[`ts.plot.volcano`](../../reference/plot/volcano.md), [`ts.plot.butterfly`](../../reference/plot/butterfly.md). Colors, axes and lines are the same in
-all figures: [Figures](../figures.md#change-anything).
+All parameters: [`ts.plot.forest`](../../reference/plot/forest.md), [`ts.plot.dots`](../../reference/plot/dots.md),
+[`ts.plot.volcano`](../../reference/plot/volcano.md), [`ts.plot.butterfly`](../../reference/plot/butterfly.md). For colors, axes
+and reference lines, see [Change the appearance](../figures.md#change-the-appearance).

@@ -32,7 +32,7 @@ def test_no_chi_square_test_of_lines_that_share_subjects() -> None:
     levels = {"grade": {"0 or 1": [0, 1], "1 or 2": [1, 2]}}
     table = ts.summary(data, {"grade": "Grade"}, by="arm", levels=levels).p_values()
     assert table.tables["tests"]["p_value"].isna().all()
-    assert "Grade: no test, because its lines share subjects." in table.notes
+    assert "Grade: not tested, because its rows share subjects." in table.notes
 
 
 # ---- an empty group
@@ -51,7 +51,7 @@ def test_an_empty_group_does_not_take_the_test_away() -> None:
     want = ts.summary(alone, ["age", "sex"], **words).p_values().tables["tests"]
     assert want["p_value"].notna().all()
     assert whole.tables["tests"]["p_value"].tolist() == want["p_value"].tolist()
-    assert "Not in the tests, because it is empty: Not used." in whole.notes
+    assert "Excluded from the tests (no subjects): Not used." in whole.notes
 
 
 def test_a_group_without_a_value_is_named() -> None:
@@ -60,7 +60,7 @@ def test_a_group_without_a_value_is_named() -> None:
     )
     table = ts.summary(data, {"age": "Age", "x": "X"}, by="arm").p_values()
     assert table.tables["tests"]["p_value"].notna().all()
-    assert "Age: the test leaves out C, without a value." in table.notes
+    assert "Age: excluded from the test (no values): C." in table.notes
 
 
 def test_one_subject_in_one_of_three_groups() -> None:
@@ -91,8 +91,8 @@ def test_the_note_on_small_counts_names_the_column() -> None:
     )
     table = ts.summary(data, {"sex": "Sex", "rare": "Rare"}, by="arm").p_values()
     assert (
-        "Rare: more than 20% of the cells have an expected count below 5. "
-        "Think of an exact test." in table.notes
+        "Rare: more than 20% of the cells have an expected count below 5; "
+        "an exact test may be more appropriate." in table.notes
     )
 
 
@@ -104,14 +104,14 @@ def test_no_note_says_not_possible_beside_a_test_of_the_same_name() -> None:
         x=[1.0, 2, 4, 3, 5, 6, 8, 9] + [None] * 8,
     )
     table = ts.over_time(data, "x", time="week", by="arm", id="id").p_values()
-    assert not any("not possible" in note for note in table.notes)
+    assert not any("p-value: not estimable" in note for note in table.notes)
     assert any("Welch" in note for note in table.notes)
 
 
 def test_rows_not_shown_are_those_of_the_groups() -> None:
     data = people(arm=["A", "A", "B", None, None], grade=[1, 2, 2, 2, 2])
     table = ts.summary(data, {"grade": "Grade"}, by="arm", levels={"grade": [1]})
-    assert "Grade: 2 rows not shown (2)." in table.notes
+    assert "Not shown: 2 rows with another value of Grade (2)." in table.notes
 
 
 # ---- levels= the wrong way round
@@ -220,7 +220,9 @@ def test_a_crosstab_says_how_to_test_rows_against_columns() -> None:
 def test_everybody_has_the_event() -> None:
     data = people(ill=[1, 1, 1], age=[50, 60, 70])
     table = ts.model(data, kind="logistic", event={"ill": 1}, predictors=["age"])
-    assert "Everybody has the event, so there is no odds ratio." in table.notes
+    assert (
+        "Odds ratio not estimable: all of the subjects have the event." in table.notes
+    )
     assert not any("separation" in note for note in table.notes)
 
 

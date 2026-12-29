@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import warnings
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from itertools import product
@@ -11,8 +12,8 @@ from typing import Any
 import numpy as np
 
 from ._board import Board, RowsBehind
-from ._data import Data, Mask, is_frame
-from ._errors import InputError, one_of
+from ._data import Data, Mask, is_frame, same_value, text_of
+from ._errors import InputError, one_of, warn
 from ._groups import Group, Level, People, Rows, levels_of, many
 from ._steps import Look
 from ._weights import Words
@@ -112,10 +113,13 @@ class Ask:
         shown = np.any([mask for _, mask, _ in out], axis=0) if out else ~empty
         lost = (self.rows.subject >= 0) & ~shown
         label = self.data.label(name)
-        for rows, what in ((lost & empty, "without"), (lost & ~empty, "with another")):
+        for rows, what in (
+            (lost & empty, "with missing"),
+            (lost & ~empty, "with another value of"),
+        ):
             if rows.any():
                 count = many(int(rows.sum()), "row")
-                self.lost.append(f"Left out: {count} {what} {label}.")
+                self.lost.append(f"Excluded: {count} {what} {label}.")
         return out
 
     def of_subject(self, name: str) -> bool:
@@ -142,10 +146,71 @@ class Ask:
         self.blocks()
         for text in [*self.people.notes, *self.lost]:
             out.note(text)
+        self._note_no_group(out)
+        self._note_no_number(out)
         blocks = self.within and self.people.id is None and self.people.by
         if blocks and not _one_row_each(self.data):
-            out.note("N is the number of rows: a subject with two rows counts twice.")
+            out.note("N = number of rows; a subject with two rows is counted twice.")
         return out
+
+    def _note_no_number(self, out: Board) -> None:
+        """A rule such as ``">=0"`` drops the rows without a number."""
+        if self.data.before is None:
+            return
+        full, rules = self.data.before
+        for name, want in rules.items():
+            if not isinstance(want, str) or want.lstrip()[:1] not in ("<", ">"):
+                continue
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                others = full.where({k: v for k, v in rules.items() if k != name})
+            if empty := int((others & (full.codes(name)[0] < 0)).sum()):
+                label = full.label(name)
+                out.note(f"Excluded: {many(empty, 'row')} with missing {label}.")
+
+    def _note_no_group(self, out: Board) -> None:
+        """The other table has the column of ``by=`` too, but some of it is empty."""
+        for name in self.people.by if not self.same_table else ():
+            if name not in self.data.names:
+                continue
+            empty = (self.data.codes(name)[0] < 0) & (self.rows.subject >= 0)
+            if not empty.any():
+                continue
+            text = (
+                f"{many(int(empty.sum()), 'row')} with missing {self.data.label(name)}"
+            )
+            if self.people.moves:
+                out.note(f"Excluded: {text}.")
+            else:
+                out.note(f"Counted in the group of the subject: {text}.")
+
+    def check_numbers(self, out: Board, name: str, label: str) -> None:
+        """What a mean does not say: values that are only text, and other units."""
+        data = self.data
+        inside = np.any([*self.rows.groups], axis=0)
+        known = np.isfinite(self.once(("floats", name), lambda: data.floats(name)))
+        if text := data.beside(name, "C"):
+            codes, values = data.codes(text)
+            only = inside & ~known & (codes >= 0)
+            if only.any():
+                kinds = [text_of(values[c]) for c in np.unique(codes[only])]
+                more = ", ..." if len(kinds) > 3 else ""
+                out.note(
+                    f"Excluded: {many(int(only.sum()), 'row')} with a text and no "
+                    f"number in {label} ({', '.join(kinds[:3])}{more})."
+                )
+        if unit := data.beside(name, "U"):
+            codes, values = data.codes(unit)
+            for block in self.blocks():
+                here = codes[block.mask & inside & known]
+                kinds = [text_of(values[c]) for c in np.unique(here[here >= 0])]
+                if len(kinds) > 1:
+                    where = f" for {', '.join(block.labels)}" if block.labels else ""
+                    warn(
+                        f"{name} has {len(kinds)} units{where}: "
+                        f"{', '.join(kinds[:4])}. One mean of both is wrong. Choose "
+                        f"one with where={{{unit!r}: {kinds[0]!r}}}."
+                    )
 
 
 def names_people(name: str) -> bool:
@@ -189,7 +254,7 @@ def one_table(
                 "table. Both tables must have it."
             )
         people = People(Data(out_of, labels), id=id, **common)
-        return table.keep(table.where(where)), people
+        return table.chosen(where), people
     people = People(table, id=id, where=where, **common)
     return people.table, people
 
@@ -264,20 +329,37 @@ def columns_of(ask: Ask, said: Any) -> dict[str, str]:
 def asks_for_missing(want: Any) -> bool:
     """Does this rule of ``flags=`` name the empty cells?"""
     many = want if isinstance(want, list | tuple | set | frozenset) else [want]
-    return any(v is None or v != v for v in many)  # nan is not nan
+    return any(
+        v is None or v != v or (isinstance(v, str) and v.lstrip().startswith("!="))
+        for v in many  # nan is not nan, and "!=N" is also true for an empty cell
+    )
+
+
+def blank_is_no(data: Data, name: str, want: Any) -> bool:
+    """Does the column hold ``Y`` or nothing? Then an empty cell means "no"."""
+    codes, values = data.codes(name)
+    return len(values) == 1 and same_value(values[0], want) and bool((codes < 0).any())
 
 
 def note_empty(ask: Ask, board: Board, flags: Mapping[str, Conditions]) -> None:
     """``["PROBABLE", None]`` also counts who gave no answer: the reader must know."""
     for text, rules in flags.items():
         for name, want in rules.items():
+            if ask.options["percent_of"] == "known" and blank_is_no(
+                ask.data, name, want
+            ):
+                empty = ask.data.codes(name)[0] < 0
+                lost = many(int((empty & (ask.rows.subject >= 0)).sum()), "row")
+                board.note(
+                    f"{text}: {lost} without {ask.data.label(name)} count as no."
+                )
             if want is None or not asks_for_missing(want):
                 continue
             hit = ask.data.where(rules, "flags=") & (ask.rows.subject >= 0)
             count = int((hit & (ask.data.codes(name)[0] < 0)).sum())
             if count:
-                what = f"{many(count, 'row')} without {ask.data.label(name)}"
-                board.note(f"{text}: {what} {'is' if count == 1 else 'are'} counted.")
+                what = f"{many(count, 'row')} with missing {ask.data.label(name)}"
+                board.note(f"{text}: includes {what}.")
 
 
 def block_levels(ask: Ask, block: Block, levels: list[Level]) -> list[Level]:

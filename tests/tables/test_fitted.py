@@ -6,6 +6,7 @@ is every number the one of the model that was handed over, and what stops.
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 import numpy as np
@@ -75,7 +76,7 @@ def test_a_model_without_its_data() -> None:
     assert row["estimate"] == pytest.approx(women.mean() - men.mean())
     low, high = fit.conf_int(0.1).loc["women"]
     assert (row["conf_low"], row["conf_high"]) == pytest.approx((low, high))
-    assert "t limits" in table.notes[0]
+    assert "t confidence limits" in table.notes[0]
 
 
 def test_events_of_a_hazard_model_are_those_of_its_status() -> None:
@@ -106,7 +107,7 @@ def test_a_model_that_did_not_converge() -> None:
     x = pd.DataFrame({"const": 1, "x": [0, 0, 1, 1, 1, 0]})
     family = sm.families.Binomial()
     fit = sm.GLM([1, 0, 1, 0, 1, 1], x, family=family).fit(maxiter=1)
-    said = "The fit did not converge. Do not use these numbers."
+    said = "The model did not converge. Do not use these estimates."
     assert said in ts.model(fit).notes
 
 
@@ -116,7 +117,7 @@ def test_convergence_of_a_logit(steps: int) -> None:
     fit = birth("low ~ age", maxiter=steps)
     table = ts.model(fit)
     assert bool(line(table.tables["fit"])["converged"]) is (steps == 35)
-    said = "The fit did not converge. Do not use these numbers."
+    said = "The model did not converge. Do not use these estimates."
     assert (said in table.notes) is (steps == 1)
 
 
@@ -138,13 +139,17 @@ def test_the_note_names_the_test_that_was_asked_for() -> None:
     data = pd.DataFrame({"x": [1, 2, 3, 4, 5, 6, 7, 8], "e": [0, 0, 1, 0, 1, 1, 0, 1]})
     table = ts.model(data, kind="logistic", event={"e": 1}, predictors=["x"])
     assert "Wald tests, type 3" in table.p_values().notes[-1]
-    said = "p of a line: Wald test. Overall p: likelihood ratio test, type 3."
+    said = (
+        "p-value in each row: Wald test. Overall p-value: likelihood ratio test, type "
+        "3."
+    )
     assert table.p_values("likelihood ratio").notes[-1].endswith(said)
     how = ts.logistic(test="likelihood ratio")
     alike = ts.model(data, kind=how, event={"e": 1}, predictors=["x"])
-    assert alike.notes[-1].endswith("Wald limits. p of a line: Wald test.")
+    each = "Wald confidence limits. p-value in each row: Wald test."
+    assert alike.notes[-1].endswith(each)
     assert alike.p_values().notes[-1].endswith(said)
-    assert "Wald limits" in table.p_values("likelihood ratio").notes[-1]
+    assert "Wald confidence limits" in table.p_values("likelihood ratio").notes[-1]
 
 
 def test_categories_of_grouped_data_count_subjects() -> None:
@@ -241,3 +246,31 @@ def test_lifelines_knows_the_category_without_a_coefficient() -> None:
     assert line(found, level="c")["reference"] == "b"
     plain = lifelines.CoxPHFitter().fit(data[["time", "event", "age"]], "time", "event")
     assert [r[0] for r in printed(ts.model(plain))] == ["age"]
+
+
+def test_a_model_of_statsmodels_brings_its_r_squared() -> None:
+    fit = smf.ols("change ~ base + C(arm)", ADAS).fit()
+    row = line(ts.model(fit).tables["fit"])
+    assert row["r_squared"] == pytest.approx(fit.rsquared)
+    assert row["adjusted_r_squared"] == pytest.approx(fit.rsquared_adj)
+    assert row["residual_sd"] == pytest.approx(math.sqrt(fit.mse_resid))
+    family = sm.families.Binomial()
+    grouped = smf.glm("low ~ age", BIRTH, family=family).fit()
+    for logit in (birth("low ~ age"), grouped):
+        row = line(ts.model(logit).tables["fit"])
+        want = 1 - math.exp(2 * (logit.llnull - logit.llf) / 189)
+        assert row["r_squared"] == pytest.approx(want)
+        assert pd.isna(row["residual_sd"])
+
+
+def test_a_model_of_ts_stat_has_the_tables_of_ts_model() -> None:
+    columns = {"base": ADAS["base"], "arm": ADAS["arm"]}
+    ours = ts.model(ADAS, kind="linear", value="change", predictors=["base", "arm"])
+    fitted = ts.model(ts.stat.linear(ADAS["change"], columns))
+    assert "vif" in fitted.tables["estimates"]
+    for name in ("estimates", "tests", "overall test", "fit"):
+        pd.testing.assert_frame_equal(fitted.tables[name], ours.tables[name])
+    low = ts.stat.logistic(BIRTH["low"], {"age": BIRTH["age"]})
+    ours = ts.model(BIRTH, kind="logistic", event={"low": 1}, predictors=["age"])
+    for name in ("fit", "goodness of fit", "goodness of fit groups"):
+        pd.testing.assert_frame_equal(ts.model(low).tables[name], ours.tables[name])

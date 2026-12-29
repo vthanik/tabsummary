@@ -1,7 +1,7 @@
-"""How often patients had an adverse event
+"""Number of adverse events per patient
 
-pandas counts the events of each patient, and `summary` puts the patients into classes. A patient
-without an event has no row in `adae`, so the number is empty and becomes 0.
+pandas counts the events of each patient, and `summary` groups the patients by this number. Patients
+without an event have no row in `adae`, so their missing count is set to 0.
 """
 
 import pandas as pd
@@ -21,12 +21,12 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 classes = {"None": 0, "1": 1, "2 or 3": [2, 3], "4 or more": ">=4"}
 
 table = safety.summary(
-    {"EVENTS": "Adverse events", "ITCH": "Events of itching"},
+    {"EVENTS": "Adverse events", "ITCH": "Pruritus events"},
     levels={"EVENTS": classes, "ITCH": classes},
 )
 
 report = tr.Report(table).title(
-    "Table 14.3.1.9", "Number of adverse events for each patient", "Safety population"
+    "Table 14.3.1.9", "Number of adverse events per patient", "Safety population"
 )
 report.save(
     "adverse-events-how-often.pdf",

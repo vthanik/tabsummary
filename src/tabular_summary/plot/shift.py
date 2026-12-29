@@ -170,7 +170,7 @@ def _pairs(
     first, later = _start(asked, start, y)
     use = (subject >= 0) & (group >= 0) & (panel >= 0)
     out: list[Pair] = []
-    reasons = {"without a value at the start": 0, "without a later value": 0}
+    reasons = {"with no baseline value": 0, "with no later value": 0}
     seen = np.unique(np.column_stack([panel[use], subject[use]]), axis=0)
     for p, s in seen.tolist():
         rows = use & (panel == p) & (subject == s)
@@ -231,7 +231,7 @@ def _count_lost(
     inside = _read.in_groups(asked)
     here = np.zeros(asked.people.count, bool)
     here[asked.rows.subject[use]] = True
-    none = {"without a row in the data": int((inside & ~here).sum())}
+    none = {"with no row in the data": int((inside & ~here).sum())}
     if pairs == int(here.sum()):
         draft.note(_read.not_shown(int(inside.sum()), none | reasons))
         return
@@ -239,7 +239,7 @@ def _count_lost(
     if gone := {k: n for k, n in reasons.items() if n}:
         why = ", ".join(f"{n} {reason}" for reason, n in gone.items())
         draft.note(
-            f"In all panels together, {sum(gone.values())} points are missing: {why}."
+            f"In all panels combined, {sum(gone.values())} points are missing: {why}."
         )
 
 
@@ -251,7 +251,7 @@ def _divided(pairs: list[Pair], draft: Draft) -> list[Pair]:
         if p.high > 0
     ]  # fmt: skip
     if lost := len(pairs) - len(out):
-        draft.note(f"{lost} without an upper limit not shown.")
+        draft.note(f"Not shown: {lost} with no upper limit.")
     return out
 
 
@@ -364,28 +364,29 @@ class _Chart:
             if ends:
                 texts.append(f"{name} limit of normal ({' to '.join(ends)})")
                 lines.append(len(ends))
-        note = "Solid line: no change."
+        note = "Solid line = no change."
         if texts:
-            note += f" Dashed lines: {' and '.join(texts)}."
+            note += f" Dashed lines = {' and '.join(texts)}."
         if 2 in lines and not self.multiples:
             note += (
-                " The limits differ between subjects; each one is judged by its own."
+                " The limits differ between subjects; each subject is compared with "
+                "its own limits."
             )
         self.draft.note(note)
         one = len(self.panels) == 1  # else those of high stand above each plot
         high = self.high is not None and (not one or self._prints("high"))
         low = self.low is not None and one and self._prints("low")
         if high or low:
-            also = "" if not low else ", and the same for low"
+            also = "" if not low else "; became low is defined likewise"
             if high:
                 self.draft.note(
-                    "Became high: above the upper limit later, of all who were not "
-                    f"above it at the start{also}."
+                    "Became high = above the upper limit after baseline, among "
+                    f"subjects not above it at baseline{also}."
                 )
             else:
                 self.draft.note(
-                    "Became low: below the lower limit later, of all who were not "
-                    "below it at the start."
+                    "Became low = below the lower limit after baseline, among subjects "
+                    "not below it at baseline."
                 )
 
     def _prints(self, word: str) -> bool:

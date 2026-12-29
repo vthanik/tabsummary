@@ -1,8 +1,8 @@
 """Figure: Cumulative distribution of the change from baseline
 
-Read the curve at any value: it says how many patients had this change or a better one. On this memory
-score a lower value is better. The line at -4 is one possible definition of "better", and the legend
-counts who reached it.
+At each value, the curve shows the percentage of patients with this change or a better one. A lower
+cognitive score is better. The line at -4 is one possible definition of response, and the legend gives the
+number of patients who reached it.
 """
 
 import pandas as pd

@@ -15,8 +15,8 @@
 |---|---|
 | [`Result.compare`](compare.md) | Compare the groups: differences and ratios |
 | [`Result.precision`](precision.md) | Set the number of decimals |
-| [One test without a table](../guide/compare.md#one-test-alone-without-a-table) | `ts.stat`: a test that returns numbers |
-| [Compare groups, and p-values](../guide/compare.md) | User guide |
+| [Run a single test](../guide/compare.md#run-a-single-test) | `ts.stat`: a test that returns numbers |
+| [Compare groups](../guide/compare.md) | User guide |
 
 ## Parameters
 
@@ -25,7 +25,9 @@
 
     - Left out: the test that fits the cell. Means: t test, or analysis of variance for three or
       more groups. Medians alone: Wilcoxon, or Kruskal-Wallis. Percentages: chi-square. Times:
-      log-rank. Rates: an exact test, which requires `.compare()`.
+      log-rank. Rates: an exact test, which requires `.compare()`. The test for means runs on the
+      logarithms if the comparison is `"mean ratio (ci)"`, or if the table shows a geometric mean and
+      no mean or median.
     - `"fisher"`: one test for the whole table. [All names](#names-of-the-tests).
     - `{"AGE": "wilcoxon", "SEX": "fisher"}`: a dictionary with a test for each column. Other
       columns keep the default.
@@ -48,7 +50,8 @@
       [Example](#adjust-the-test-of-a-model).
     - `correct_for`: correction for multiple tests. `"bonferroni"`, `"holm"`, `"hochberg"`,
       `"hommel"` and `"sidak"` control the family-wise error rate, `"fdr"` and `"by"` the false
-      discovery rate. `"dunnett"` (all groups against one) and `"tukey"` (all pairs) are for means.
+      discovery rate. `"dunnett"` (all groups against one) and `"tukey"` (all pairs) are for means,
+      including the adjusted means of a linear model (`adjust`, `strata`).
       [Example](#correct_for-and-family-adjust-for-multiple-testing).
     - `family`: p-values that are corrected together. `"groups"`: the comparisons of a row.
       `"rows"`: all rows of a comparison. `"all"`: all p-values of the table. Required with
@@ -445,10 +448,32 @@ weight = safety.summary("WEIGHTBL").stats("mean (sd)")
 weight.compare("Placebo").p_values(correct_for="dunnett")
 ```
 
+After `.compare()` with `adjust` or `strata`, the Dunnett adjustment is applied to the comparisons of the
+adjusted means:
+
+```python
+adjusted = change.compare("Placebo", adjust=["BASE"])
+adjusted.p_values(correct_for="dunnett")
+```
+
+Adjusted means are correlated because they share the covariates. The p-value takes this correlation into
+account exactly. PROC GLM and PROC MIXED use the Dunnett-Hsu approximation, so the last digits can
+differ. With many groups and many covariates, the calculation would take too long. The function then
+stops with an error that suggests `correct_for="holm"`.
+
+`"dunnett"` and `"tukey"` require t tests or one linear model, and groups that share no subjects. For
+rank tests, percentages, survival times, `ts.mmrm()` and pooled groups, use `correct_for="holm"`.
+
 ### `correct_for="tukey"`: means of all pairs
 
 ```python
 weight.compare("all pairs").p_values(correct_for="tukey")
+```
+
+With `adjust`, the Tukey-Kramer method is applied to the adjusted means:
+
+```python
+change.compare("all pairs", adjust=["BASE"]).p_values(correct_for="tukey")
 ```
 
 ### Errors

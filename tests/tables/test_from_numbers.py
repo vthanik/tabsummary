@@ -104,7 +104,7 @@ def test_order_and_names() -> None:
     table = quartiles(levels=levels, labels={"low": "Lower"})
     assert [c.label for c in table._board.columns] == ["Control", "New"]
     assert [r[0] for r in text(table)] == ["Median", "  estimate", "  Lower", "  high"]
-    assert table.notes == ("Left out: 4 rows with another quartile.",)
+    assert table.notes == ("Excluded: 4 rows with another value of quartile.",)
 
 
 def test_what_is_not_there() -> None:
@@ -239,8 +239,8 @@ def test_an_empty_name_in_the_middle_is_left_out() -> None:
     table = ts.from_numbers(data, rows=["a", "b", "c"]).stats("{n}")
     assert text(table) == [["A", "9"], ["  B", "7"]]
     assert table.notes == (
-        "Left out: 1 row without a value in a.",
-        "Left out: 1 row without a value in b.",
+        "Excluded: 1 row with missing a.",
+        "Excluded: 1 row with missing b.",
     )
 
 
@@ -341,8 +341,8 @@ def test_a_note_tells_empty_cells_from_other_values() -> None:
     data = pd.concat([QUARTILES, QUARTILES.assign(arm=None).head(2)])
     table = quartiles(data, levels={"arm": ["Drug"]})
     assert table.notes == (
-        "Left out: 2 rows without a value in arm.",
-        "Left out: 3 rows with another arm.",
+        "Excluded: 2 rows with missing arm.",
+        "Excluded: 3 rows with another value of arm.",
     )
 
 

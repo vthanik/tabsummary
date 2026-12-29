@@ -106,11 +106,14 @@ def test_days_apart() -> None:
     # The highest ALT is 50 days away, but another high one is 30 days away.
     assert plot.numbers["possible"].to_list() == [True, False]
     assert points(plot.axes).tolist() == [[5, 3], [9, 3]]
-    assert "1 with both high, but more than 30 days apart." in " ".join(plot.notes)
+    assert (
+        "1 with both values high, but not within 30 days of "
+        "each other." in " ".join(plot.notes)
+    )
     data.loc[1, "day"] = np.nan
     plot = ts.plot.hys_law(data, "value", **ask)
     assert not plot.numbers["possible"].any()
-    assert "1 subject with both high, but without a day." in plot.notes
+    assert "1 subject with both values high but missing days." in plot.notes[0]
 
 
 def test_panels_count_their_own() -> None:
@@ -138,8 +141,8 @@ def test_note_counts_who_is_missing() -> None:
     people = pd.DataFrame({"id": range(20)})
     plot = ts.plot.hys_law(data, "value", upper="top", out_of=people, **ASK)
     assert plot.notes[0] == (
-        "4 of 20 subjects are not shown: 1 without a row in the data, "
-        "2 without a liver value, 1 without bilirubin."
+        "4 of 20 subjects are not shown: 1 with no row in the data, "
+        "2 with no liver value, 1 with no bilirubin value."
     )
 
 

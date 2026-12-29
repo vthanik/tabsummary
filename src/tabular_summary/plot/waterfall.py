@@ -88,7 +88,7 @@ def waterfall(
         >>> scans = pd.DataFrame({"id": ["a", "b", "c"], "change": [12, -40, None]})
         >>> plot = ts.plot.waterfall(scans, "change", id="id")
         >>> plot.notes
-        ('1 of 3 subjects is not shown: 1 without a value.',)
+        ('1 of 3 subjects is not shown: 1 with no value.',)
     """
     data, value = _read.split_first(data, value)
     asked = _read.question("waterfall", data, words, color)
@@ -105,7 +105,7 @@ def waterfall(
         lost = order[panel.code[order] < 0]
         if len(lost):
             draft.note(
-                f"{_read.people_text(len(lost))} without {panel.label} not shown."
+                f"Not shown: {_read.people_text(len(lost))} with missing {panel.label}."
             )
         shown &= panel.code >= 0
         order = order[panel.code[order] >= 0]
@@ -168,8 +168,8 @@ def _bars(
     has_bar = np.zeros(asked.people.count, bool)
     has_bar[list(out)] = True
     reasons = {
-        "without a row in the data": int((inside & ~has_row).sum()),
-        "without a value": int((has_row & ~has_bar).sum()),
+        "with no row in the data": int((inside & ~has_row).sum()),
+        "with no value": int((has_row & ~has_bar).sum()),
     }
     draft.note(_read.not_shown(int(inside.sum()), reasons))
     return out, parts

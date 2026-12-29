@@ -6,7 +6,7 @@
 |---|---|
 | [`summary`](../summary.md) | Descriptive statistics of the subjects |
 | [`plot.upset`](upset.md) | Overlap of many sets |
-| [Flow, sets and gaps](../../guide/figures/flow.md) | User guide |
+| [Patient flow, overlap and missing data](../../guide/figures/flow.md) | User guide |
 
 ## Parameters
 
@@ -15,7 +15,7 @@
     After [`ts.subject_data`](../subject_data.md), a subject without any row counts as missing.
 
 `value`
-:   Columns to check. Only empty cells are missing, not codes such as 999 or "Unknown".
+:   Columns to check. Only empty cells are missing, not codes such as 999 or `Unknown`.
 
     - `value=["cholesterol", "triglycerides"]`: these columns, even if no value is missing.
     - `value="AVAL"`: one column, together with `time`.

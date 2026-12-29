@@ -1,7 +1,8 @@
 """Figure: Agreement of two devices (Bland-Altman)
 
-The difference of each pair against its mean, as Bland and Altman proposed. The outer lines hold 95%
-of all differences. The 15 people are made up.
+The difference of each pair of measurements against their mean, as proposed by Bland and Altman. About 95%
+of the differences are expected between the outer lines, the limits of agreement. The data of the 15 people
+are simulated.
 """
 
 import pandas as pd
@@ -53,11 +54,11 @@ figure = ts.plot.bland_altman(
     "wrist",
     "arm",
     labels={"wrist": "Wrist", "arm": "Arm"},
-    x_axis={"label": "Mean of both devices (mmHg)"},
+    x_axis={"label": "Mean of the two devices (mmHg)"},
     y_axis={"label": "Wrist minus arm (mmHg)"},
 )
 
 report = tr.figure(figure).title(
-    "Figure 6", "Blood pressure on the wrist and on the arm"
+    "Figure 6", "Blood pressure measured at the wrist and at the arm"
 )
 report.save("figure-agreement.pdf", "figure-agreement.docx", "figure-agreement.rtf")

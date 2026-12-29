@@ -1,6 +1,6 @@
-# Two numbers against each other
+# Relationship between two variables
 
-Does one number go with another? Do two devices agree? How well does a blood test find the ill?
+Figures for correlation, agreement between two methods, dose-response, diagnostic accuracy and normality.
 
 ```python
 import pandas as pd
@@ -21,17 +21,19 @@ ts.plot.scatter(
     line=True,
     levels={"smokes": {"No": "no", "Yes": "yes"}},
     labels={"smokes": "Smokes"},
-    x_axis={"label": "Weight of the mother (kg)"},
+    x_axis={"label": "Mother's weight (kg)"},
     y_axis={"label": "Birth weight (g)"},
 )
 ```
 
-`line="smooth"` follows the points and draws no straight line. `correlation="spearman"` takes ranks.
+`line="smooth"` draws a smooth curve instead of a straight line. `correlation="spearman"` gives the rank
+correlation.
 
-## Do two devices agree?
+## Agreement: Bland-Altman plot
 
-Each point is one person: the difference of the two devices against their mean. The outer lines hold
-95% of all differences. These 15 people are made up.
+Each point is one person: the difference between the two devices against their mean. About 95% of the
+differences are expected between the outer lines, the limits of agreement. The data of these 15 people are
+simulated.
 
 ```python
 pressure = pd.DataFrame(
@@ -46,14 +48,14 @@ ts.plot.bland_altman(
     "wrist",
     "arm",
     labels={"wrist": "Wrist", "arm": "Arm"},
-    x_axis={"label": "Mean of both devices (mmHg)"},
+    x_axis={"label": "Mean of the two devices (mmHg)"},
     y_axis={"label": "Wrist minus arm (mmHg)"},
 )
 ```
 
-## More dose, more effect?
+## Dose-response curve
 
-60 guinea pigs got vitamin C, in one of three doses, as juice or as pure vitamin:
+Sixty guinea pigs received vitamin C at one of three doses, as orange juice or as pure vitamin C:
 
 ```python
 teeth = pd.read_csv("data/teeth.csv")
@@ -63,20 +65,20 @@ ts.plot.dose_response(
     dose="dose",
     by="given_as",
     subjects=True,
-    labels={"given_as": "Given as"},
-    x_axis={"label": "Dose (mg a day)"},
-    y_axis={"label": "Length of the tooth cells"},
+    labels={"given_as": "Supplement"},
+    x_axis={"label": "Dose (mg/day)"},
+    y_axis={"label": "Length of odontoblasts"},
 )
 ```
 
-With three doses or more, `fit="emax"` draws a curve that levels off. If the
-doses do not show where it does, no curve is drawn and a note says so. For percents, write
-`event={"AVALC": "Y"}` and leave the column with the numbers out.
+With three doses or more, `fit="emax"` fits an Emax model, a curve that levels off at high doses. If the
+data do not show a plateau, no curve is drawn and a footnote says so. For percentages, use
+`event={"AVALC": "Y"}` instead of a column with values.
 
-## How well does a test find the ill?
+## Diagnostic accuracy: ROC curve
 
-312 patients with a liver disease. Which value tells best who died during the study?
-Look at the area under the curve: 1 is perfect, and 0.5 is no better than a coin.
+Which blood or urine value best identifies the patients who died, among 312 patients with a liver disease?
+The area under the curve (AUC) is 1 for perfect discrimination and 0.5 for no discrimination:
 
 ```python
 liver = pd.read_csv("data/liver.csv")
@@ -88,19 +90,19 @@ ts.plot.roc(
 )
 ```
 
-If a **low** value speaks for the event, as with albumin, write `event_when="low"`. `best_cut=True`
-marks the best cut for these data. It will do worse in new data.
+If **low** values indicate the event, as with albumin, use `event_when="low"`. `best_cut=True` marks the
+cut-off that performs best in these data. It usually performs less well in new data.
 
-## Is the shape normal?
+## Normality: Q-Q plot
 
-If it is, the points lie near the line. Bilirubin bends up at the right: a few patients have very high
-values.
+Points close to the line indicate a normal distribution. The bilirubin values curve upward on the right,
+because a few patients have very high values:
 
 ```python
 ts.plot.qq(liver, "bilirubin", band=True, y_axis={"label": "Bilirubin (mg/dL)"})
 ```
 
-On a log axis the values come closer to the line, but many still lie outside the band:
+On a logarithmic scale the values are closer to the line, but many are still outside the band:
 
 ```python
 ts.plot.qq(
@@ -113,5 +115,5 @@ ts.plot.qq(
 
 ## Parameters
 
-Every parameter with its default: [`ts.plot.scatter`](../../reference/plot/scatter.md), [`ts.plot.bland_altman`](../../reference/plot/bland_altman.md), [`ts.plot.dose_response`](../../reference/plot/dose_response.md), [`ts.plot.roc`](../../reference/plot/roc.md), [`ts.plot.qq`](../../reference/plot/qq.md). Colors, axes and lines are the same in
-all figures: [Figures](../figures.md#change-anything).
+All parameters: [`ts.plot.scatter`](../../reference/plot/scatter.md), [`ts.plot.bland_altman`](../../reference/plot/bland_altman.md), [`ts.plot.dose_response`](../../reference/plot/dose_response.md), [`ts.plot.roc`](../../reference/plot/roc.md), [`ts.plot.qq`](../../reference/plot/qq.md). For colors, axes
+and reference lines, see [Change the appearance](../figures.md#change-the-appearance).

@@ -1,14 +1,14 @@
-# Change what stands in a cell
+# Choose the statistics
 
-`.stats()` says **what** stands in a cell. You write the cell the way you want to read it:
-`"mean (sd)"`, `"median (q1, q3)"`, `"n/N (%)"`. How exact the numbers are is a separate step,
+`.stats()` sets **what** a cell shows. Write the cell as it should appear: `"mean (sd)"`,
+`"median (q1, q3)"`, `"n/N (%)"`. The decimal places are set separately, with
 [`.precision()`](precision.md).
 
-| Word | What it means |
+| Term | Meaning |
 |---|---|
-| Numbers | A column such as age or weight. It gets a mean, a median and so on |
-| Categories | A column such as sex. Each value gets a count and a percent |
-| Step | A word with a dot in front, written after the table: `.stats(...)` |
+| Numeric column | A measurement such as age or weight, described by a mean, a median and similar statistics |
+| Categorical column | A characteristic such as sex, described by a count and a percentage for each category |
+| Method | A function written after the table with a dot, such as `.stats(...)` |
 
 ```python
 import pandas as pd
@@ -22,48 +22,52 @@ safety = ts.subject_data(
 safety.summary(["AGE", "SEX"])
 ```
 
-This is what you get without a step.
+These are the default statistics.
 
-## Pick the rows for all numbers
+## Statistics for numeric columns
 
-Each text in the list makes one row:
+Each string in the list makes one row:
 
 ```python
 safety.summary(["AGE", "WEIGHTBL"]).stats(["n", "mean (sd)", "median (q1, q3)"])
 ```
 
-With one text there is only one row, and the name of the statistic moves beside the name of
-the column:
+With a single string there is one row per column, and the name of the statistic follows the label:
 
 ```python
 safety.summary(["AGE", "WEIGHTBL"]).stats("mean (sd)")
 ```
 
-## Pick the cell for all categories
+A list with one string gives the label its own row, with the statistic below it:
+
+```python
+safety.summary(["AGE", "WEIGHTBL"]).stats(["mean (sd)"])
+```
+
+## Statistics for categorical columns
 
 ```python
 safety.summary(["SEX"]).stats(categories="n/N (%)")
 ```
 
-| You write | The cell |
+| Value | Cell |
 |---|---|
-| `categories="n (%)"` | 53 (61.6). You get this if you write nothing |
+| `categories="n (%)"` | 53 (61.6), the default |
 | `categories="n"` | 53 |
 | `categories="%"` | 61.6 |
 | `categories="n/N (%)"` | 53/86 (61.6) |
 | `categories="n (% (ci))"` | 53 (61.6 (51.1, 71.2)) |
-| `categories="n (%) [events]"` | 8 (9.3) [11]. Only for [events](events.md) |
+| `categories="n (%) [events]"` | 8 (9.3) [11], for [event data](events.md) only |
 
-## Add an interval
+## Add a confidence interval
 
-Write `(ci)` behind a mean, a median or a percent. The note below the table says how it was
-calculated.
+Add `(ci)` after a mean, a median or a percentage. The footnote states the method.
 
 ```python
 safety.summary(["AGE", "SEX"]).stats("mean (ci)", categories="% (ci)")
 ```
 
-In a row of its own, the interval needs its full name: `mean ci` or `percent ci`.
+For a separate row, use the full name: `mean ci` or `percent ci`.
 
 ```python
 safety.summary(["AGE", "SEX"]).stats(
@@ -71,38 +75,42 @@ safety.summary(["AGE", "SEX"]).stats(
 )
 ```
 
-The interval of a percent is by Wilson. If your plan asks for another one, name it:
+The default interval for a percentage is the Wilson interval. To use another method, set
+`percent_ci`:
 
 ```python
 safety.summary(["SEX"]).stats(categories="% (ci)", percent_ci="exact")
 ```
 
-| `percent_ci=` | The method |
+| `percent_ci` | Method |
 |---|---|
-| `"wilson"` | Wilson. You get this if you write nothing |
+| `"wilson"` | Wilson score interval, the default |
 | `"exact"` | Clopper-Pearson |
-| `"wald"` | The simple one of many textbooks. Poor for small groups |
-| `"jeffreys"`, `"agresti-coull"`, `"mid-p"`, `"blaker"` | By these names in papers |
+| `"wald"` | Normal approximation. Inaccurate for small groups |
+| `"jeffreys"`, `"agresti-coull"`, `"mid-p"`, `"blaker"` | The methods with these names |
 | `"wilson corrected"`, `"wald corrected"` | With continuity correction |
 
-An interval of 90%: `ts.summary(..., confidence=0.90)`.
+For a 90% confidence interval, use `ts.summary(..., confidence=0.90)`.
 
-## Give each column its own cell
+## Different statistics for each column
 
-Write a dictionary. The first word is a column of your data:
+Use a dictionary with the column names as keys:
 
 ```python
 safety.summary(["AGE", "WEIGHTBL", "SEX"]).stats({
     "AGE": "mean (sd)",
-    "WEIGHTBL": "median (q1, q3)",
+    "WEIGHTBL": ["median (q1, q3)"],
     "SEX": "n",
 })
 ```
 
-## Give one laboratory test its own cell
+The text for `AGE` prints beside the label, and the list for `WEIGHTBL` below it. Use a list for every
+column if all labels should have their own row.
 
-All tests stand in one column, `AVAL`. Go one level deeper: first the column that names the
-test, then the test.
+## Different statistics for one laboratory test
+
+All tests share one value column, `AVAL`. Use a nested dictionary: the column that names the test,
+then the test.
 
 ```python
 adlb = pd.read_csv("data/adlb.csv")
@@ -112,29 +120,30 @@ week_8 = safety.summary(
 week_8.stats(["n", "mean (sd)"]).stats({"PARAMCD": {"K": "median (min, max)"}})
 ```
 
-`{"PARAMCD": {"K": ...}}` reads like `where={"PARAMCD": "K"}`. The other test stays as it was.
+`{"PARAMCD": {"K": ...}}` follows the same pattern as `where={"PARAMCD": "K"}`. The other test keeps
+its statistics.
 
-## Use your own words for a row
+## Change the row labels
 
-Put them in front of a colon:
+Write the label before a colon:
 
 ```python
 safety.summary(["AGE"]).stats(["Average (SD): mean (sd)", "Youngest, oldest: min, max"])
 ```
 
-## Write the digits into the cell
+## Set the decimal places inside the cell
 
-For one special cell, use curly brackets. The digits stand behind the colon:
+For full control of one cell, use curly brackets. The format follows the colon:
 
 ```python
 safety.summary(["AGE"]).stats("{mean:.1f} ({sd:.1f})")
 ```
 
-These digits are final. A later `.precision(mean=".2f")` stops and says so.
+This format is fixed. A later `.precision(mean=".2f")` raises an error.
 
-## Use a statistic of your own
+## Use your own statistic
 
-Give a function. It gets the numbers of one group:
+Pass a function. It receives the values of one group:
 
 ```python
 def half_range(x):
@@ -144,31 +153,31 @@ def half_range(x):
 safety.summary(["AGE"]).stats(["mean (sd)", half_range])
 ```
 
-## Say what an empty cell prints
+## Zero counts and missing results
 
-| Case | You get | To change it |
+| Case | Default | To change it |
 |---|---|---|
-| Nobody | `0`, without a percent | `.stats(zero="0 (0.0)")` |
-| Cannot be calculated, such as the SD of one person | `NE`, "not estimable" | `.stats(no_value="-")` |
+| No subjects | `0`, without a percentage | `.stats(zero="0 (0.0)")` |
+| The statistic cannot be calculated, for example the SD of one value | `NE` (not estimable) | `.stats(no_value="-")` |
 
 ```python
 safety.summary(["RACE"]).stats(zero="0 (0.0)")
 ```
 
-## Four rules, and nothing else to learn
+## Four rules
 
-1. **The first word in a dictionary is a column of your data.** If another dictionary follows,
-   its words are values of that column.
-2. **A word before `=` is a statistic.** `.precision({"weight": ".2f"})` is your column, and
-   `.precision(sd=".2f")` is the SD.
-3. **The last step wins.** Write the general rule first, then the exception. A step changes
-   only what it names.
-4. **Digits inside curly brackets stay.**
+1. **The keys of a dictionary are columns of your data.** In a nested dictionary, the inner keys are
+   values of that column.
+2. **Keyword arguments are statistics.** `.precision({"weight": ".2f"})` refers to your column
+   `weight`, and `.precision(sd=".2f")` to the SD.
+3. **The last call takes precedence.** Set the general format first, then the exceptions. A call
+   changes only what it names.
+4. **A format inside curly brackets is fixed.**
 
-If you turn rule 3 around, the general rule wipes out your exception. The package warns you
-when that happens.
+If a general format follows an exception, it replaces the exception, and the package gives a warning.
 
-## All words for a cell
+## All statistics
 
-`n`, `mean`, `sd`, `median`, `q1`, `q3`, `min`, `max`, `cv`, `geometric mean`, `p95` and many
-more. [The list with formulas and examples](precision.md#every-word-its-formula-and-its-default).
+`n`, `mean`, `sd`, `median`, `q1`, `q3`, `min`, `max`, `cv`, `geometric mean`, `p95` and many more.
+See [the list with formulas and
+examples](precision.md#all-statistics-with-formula-and-default-format).

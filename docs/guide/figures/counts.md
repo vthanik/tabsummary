@@ -1,6 +1,6 @@
-# Counts and shapes
+# Counts and distributions
 
-How many people are in each category, and how the values of a group are spread.
+These figures show the number of subjects in each category and the distribution of numeric values.
 
 ```python
 import pandas as pd
@@ -19,7 +19,7 @@ safety = ts.subject_data(
 )
 ```
 
-## Bars
+## Bar charts
 
 ```python
 cancer = pd.read_csv("data/cancer_adsl.csv")
@@ -33,7 +33,7 @@ ts.plot.bars(
 )
 ```
 
-`stack=True` puts the parts of each group into one bar, up to 100%:
+`stack=True` stacks the categories of each group in one bar that adds up to 100%:
 
 ```python
 ts.plot.bars(
@@ -48,7 +48,8 @@ ts.plot.bars(
 
 ### Adverse events by severity
 
-A column in `stack=` colors each bar. Each patient counts once, at the worst severity:
+A column name in `stack` divides each bar by its categories. Each patient is counted once per event, at the
+maximum severity:
 
 ```python
 safety.plot.bars(
@@ -62,19 +63,19 @@ safety.plot.bars(
 )
 ```
 
-## Histogram
+## Histograms
 
-How many patients are how old? Each bar covers five years:
+The age distribution of the patients, in bins of five years with a normal curve:
 
 ```python
 safety.plot.histogram(adsl, "AGE", width=5, curve="normal", labels={"AGE": "Age (years)"})
 ```
 
-`curve="kernel"` draws a smooth line through the values and assumes no shape.
+`curve="kernel"` draws a kernel density estimate, which does not assume a normal distribution.
 
 ## Box plots
 
-Half of the patients are inside the box, and the line in it is the median:
+The box contains the middle half of the values, and the line inside it is the median:
 
 ```python
 safety.plot.boxplot(
@@ -87,13 +88,13 @@ safety.plot.boxplot(
 )
 ```
 
-The lines end at the last value within 1.5 times the length of the box. `whiskers="min, max"` or
-`whiskers="p5, p95"` changes that.
+The whiskers end at the most extreme value within 1.5 times the interquartile range. To change them, use
+`whiskers="min, max"` or `whiskers="p5, p95"`.
 
-## The whole distribution
+## Cumulative distribution
 
-Choose a change on the lower axis. The height of the curve is the percent of patients with this change
-or a lower one.
+At each value on the horizontal axis, the curve shows the percentage of patients with this change or a
+smaller one:
 
 ```python
 safety.plot.ecdf(
@@ -101,13 +102,13 @@ safety.plot.ecdf(
     "CHG",
     where={"PARAMCD": "SYSBP", "AVISIT": "Week 24"},
     x_lines={-10: "10 mmHg lower"},
-    x_axis={"label": "Change of the systolic blood pressure (mmHg)"},
+    x_axis={"label": "Change in systolic blood pressure (mmHg)"},
 )
 ```
 
-## Heat map
+## Heat maps
 
-A stronger color means a larger percent of the group:
+A stronger color means a higher percentage of the group:
 
 ```python
 safety.plot.heatmap(
@@ -115,11 +116,11 @@ safety.plot.heatmap(
     "AEBODSYS",
     where={"TRTEMFL": "Y"},
     at_least="10%",
-    labels={"AEBODSYS": "Class"},
+    labels={"AEBODSYS": "System organ class"},
 )
 ```
 
-A list of columns shows how strongly they go together:
+With a list of numeric columns, the heat map shows their correlations:
 
 ```python
 liver = pd.read_csv("data/liver.csv")
@@ -132,5 +133,5 @@ ts.plot.heatmap(
 
 ## Parameters
 
-Every parameter with its default: [`ts.plot.bars`](../../reference/plot/bars.md), [`ts.plot.histogram`](../../reference/plot/histogram.md), [`ts.plot.boxplot`](../../reference/plot/boxplot.md), [`ts.plot.ecdf`](../../reference/plot/ecdf.md), [`ts.plot.heatmap`](../../reference/plot/heatmap.md). Colors, axes and lines are the same in
-all figures: [Figures](../figures.md#change-anything).
+All parameters: [`ts.plot.bars`](../../reference/plot/bars.md), [`ts.plot.histogram`](../../reference/plot/histogram.md), [`ts.plot.boxplot`](../../reference/plot/boxplot.md), [`ts.plot.ecdf`](../../reference/plot/ecdf.md), [`ts.plot.heatmap`](../../reference/plot/heatmap.md). For colors, axes
+and reference lines, see [Change the appearance](../figures.md#change-the-appearance).

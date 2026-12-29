@@ -607,15 +607,15 @@ def _repeated(ask: Ask, times: Times) -> str:
             whole = not number or all(float(v).is_integer() for v in values)
             if own.min() < 0 or not whole:
                 continue
-            found = tell_apart(ask, rows, own, {name, *known})
-            if found is None:
+            found = tell_apart(ask, rows, own, name, *known)
+            if found is None or not found.each:
                 continue
-            each = len(np.unique(data.codes(found[0])[0][rows]))
+            each = len(np.unique(data.codes(found.name)[0][rows]))
             if len(rows) >= 0.75 * kinds * each:
                 return (
-                    f"Each row counts as one subject, but {name} repeats, once for "
-                    f"each {found[0]}. Write id={name!r}, or choose one with "
-                    f"where={{{found[0]!r}: {found[1][0]!r}}}."
+                    f"Each row of the data is counted as one subject, but {name} "
+                    f"repeats for each {found.name}. Write id={name!r}, or choose one "
+                    f"with {found.where}."
                 )
     return ""
 
@@ -628,16 +628,16 @@ def _notes(ask: Ask, board: Board, times: Times) -> None:
     if made & {"median", "q1", "q3", "event-free"}:
         limits = any(m.endswith((" ci low", " ci high")) for m in made)
         level = ci(ask.confidence)
-        how = f", {level} by the {ask.options['method']} method" if limits else ""
+        how = f" with {level} ({ask.options['method']} method)" if limits else ""
         board.note(f"Kaplan-Meier estimates{how}.")
     if "mean time" in made:
-        board.note("Mean time: area under the Kaplan-Meier curve, Wald interval.")
+        board.note("Mean time = area under the Kaplan-Meier curve; Wald interval.")
     if "follow-up" in made:
         board.note(
-            "Follow-up: Kaplan-Meier with events and censoring exchanged (reverse)."
+            "Follow-up: reverse Kaplan-Meier method (events and censoring exchanged)."
         )
     if made & {"min", "max", "range"} and any("+" in c for c in cells):
-        board.note("+: still without the event at that time.")
+        board.note("+ = censored observation.")
     board.note_no_value(cells)
     inside = np.zeros(ask.data.count, bool)
     for block in ask.blocks():
@@ -645,9 +645,8 @@ def _notes(ask: Ask, board: Board, times: Times) -> None:
             inside |= rows
     gone = int((inside & ~times.known).sum())
     if gone:
-        verb = "is" if gone == 1 else "are"
-        what = f"{many(gone, 'row')} without a time or an event status"
-        board.note(f"{what} {verb} left out.")
+        what = f"{many(gone, 'row')} with missing time or event status"
+        board.note(f"Excluded: {what}.")
     if not ask.same_table and not ask.within:
         block = ask.blocks()[0]
         lost = [
@@ -657,10 +656,11 @@ def _notes(ask: Ask, board: Board, times: Times) -> None:
         ]
         if lost:
             board.note(
-                f"100% is everybody with a time. Without one: {', '.join(lost)}."
+                "Percentages are based on subjects with a time. "
+                f"No time: {', '.join(lost)}."
             )
     if (unit := ask.options["show_in"]) in ("months", "years"):
-        board.note(f"A {unit[:-1]} is {DAYS[unit]:g} days.")
+        board.note(f"1 {unit[:-1]} = {DAYS[unit]:g} days.")
 
 
 def _tables(ask: Ask, board: Board, times: Times) -> None:

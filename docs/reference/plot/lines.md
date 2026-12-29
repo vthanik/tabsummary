@@ -21,9 +21,13 @@
 `time`
 :   Column with the visit.
 
-    - Names, such as `"Week 8"`: equally spaced, in the order of `levels`.
+    - Names with a time, such as `"Baseline"` and `"Week 8"`: drawn to scale, in the order of
+      `levels`.
+    - Other names, such as `"Visit 2"`: equally spaced.
     - Numbers, such as the day or the week: drawn to scale. The actual day of each subject is
       possible, unless you use `stats`.
+
+    `x_axis={"scale": "steps"}` spaces all visits equally.
 
 `highlight`
 :   Subjects to emphasize, with their ids as in the data: `highlight=[24, 35]`, or a single id.
@@ -169,8 +173,8 @@ ts.plot.lines(
 
 ### Laboratory values
 
-With `ts.subject_data`, the subjects and their groups are known. Visits with a name such as
-"Week 8" are evenly spaced, and `levels` sets their order. These are the subjects with a high
+With `ts.subject_data`, the subjects and their groups are known. Names such as
+`Week 8` contain a time, so the visits are drawn to scale. `levels` sets their order. These are the subjects with a high
 ALT, a liver enzyme:
 
 ```python
@@ -194,7 +198,7 @@ few.plot.lines(
 
 ### `apart=`: separate visits
 
-"Highest" is the highest value of each subject at any visit. It does not follow week 24 in time,
+`Highest` is the highest value of each subject at any visit. It does not follow week 24 in time,
 so it is separated by a line:
 
 ```python

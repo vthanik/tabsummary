@@ -7,7 +7,7 @@
 | [`Result.compare`](compare.md) | Compare the groups: differences and ratios |
 | [`plot.forest`](plot/forest.md) | Forest plot: estimates with their intervals |
 | [`model`](model.md) | Regression models, with odds ratios, hazard ratios or adjusted means |
-| [Look at parts of the people](../guide/compare.md#look-at-parts-of-the-people) | User guide |
+| [Compare within subgroups](../guide/compare.md#compare-within-subgroups) | User guide |
 
 ## Parameters
 
@@ -141,7 +141,7 @@ survival.subgroups(["SEX", "STAGE", "ECOG"], interaction=True)
 The effect is the difference of the means:
 
 ```python
-shrink = efficacy.summary({"BESTCHG": "Best change of the tumor (%)"}).stats(
+shrink = efficacy.summary({"BESTCHG": "Best change in tumor size (%)"}).stats(
     "mean (sd)"
 )
 shrink.compare("Chemotherapy").subgroups(["SEX", "STAGE"])
@@ -200,7 +200,7 @@ safety = ts.subject_data(
     labels={"SEX": "Sex", "AGEGR1": "Age group"},
 )
 itching = safety.counts(
-    adae, {"AEDECOD": "Term"}, where={"AEDECOD": "Pruritus", "TRTEMFL": "Y"}
+    adae, {"AEDECOD": "Preferred term"}, where={"AEDECOD": "Pruritus", "TRTEMFL": "Y"}
 )
 itching.compare("Placebo").subgroups(["SEX", "AGEGR1"])
 ```

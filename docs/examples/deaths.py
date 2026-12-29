@@ -1,7 +1,7 @@
 """Deaths
 
-First how many died, then when and of what. `levels=` cuts the days after the last dose into two
-parts. What you write there always prints, also with nobody in it.
+The number of deaths, then the time and the cause of death. `levels` divides the days after the last dose
+into two periods. Every period in `levels` is shown, even with no deaths.
 """
 
 import pandas as pd

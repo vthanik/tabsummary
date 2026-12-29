@@ -73,7 +73,7 @@
 ## Examples
 
 The data come from a public CDISC study. `adsl` has one row for each subject, and `adlb` one row
-for each subject, laboratory test and visit. ALT is a liver enzyme, and "Baseline" is the visit
+for each subject, laboratory test and visit. ALT is a liver enzyme, and `Baseline` is the visit
 before the first dose. `ANRHI` is the upper limit of normal.
 
 ```python

@@ -1,7 +1,7 @@
 """Figure: Patient flow (CONSORT)
 
-Every report of a randomized trial starts with this figure. The counts come from the data, and must
-add up: if they do not, an error says where they differ.
+CONSORT recommends this diagram for every report of a randomized trial. The counts come from the data and
+must be consistent. If they are not, an error shows where they differ.
 """
 
 import pandas as pd
@@ -17,7 +17,7 @@ figure = ts.plot.flow(
     by="TRT01P",
     levels={"TRT01P": ["Placebo", "Low Dose", "High Dose"]},
     assessed=306,
-    excluded={"Did not pass the screening": 52},
+    excluded={"Screening failure": 52},
     received={"SAFFL": "Y"},
     stopped="DCSREAS",
     analyzed={"SAFFL": "Y"},

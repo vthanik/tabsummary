@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from importlib import import_module
 from typing import Any
@@ -21,14 +21,14 @@ from ._data import Data, same_value
 from ._errors import InputError, nearest, one_of
 from ._groups import People, levels_of
 from ._model import (
+    ESTIMATES,
     FIT,
     KINDS,
-    TESTS,
     Kind,
     Known,
-    of_test,
     records,
     table_of,
+    tables_of_fit,
 )  # fmt: skip
 from ._print import Places, places
 from ._words import ci
@@ -61,6 +61,8 @@ class Raw:
     y: Any = None
     size: Any = None
     """How many subjects stand behind each row."""
+    quality: Callable[[], dict[str, float | None]] = dict
+    """How well it fits: other columns of ``.tables["fit"]``, when asked for."""
     categories: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     """All values of a category, if the model knows them and its table is gone."""
 
@@ -138,19 +140,6 @@ def _own(fit: Any, said: Mapping[str, Any], confidence: float) -> Known:
     design = fit._design
     levels = {k: tuple(map(str, v)) for k, v in design.levels.items()}
     rows = fit.ratios or fit.estimates
-    made = {
-        "estimates": table_of(
-            fit.kind, "estimates", "Coefficients, standard errors, p",
-            records(fit.estimates, fit.confidence), None,
-        ),
-        "tests": table_of(
-            fit.kind, "tests", "One test for each predictor (type 3)",
-            [of_test(t) for t in fit.tests], TESTS,
-        ),
-        "fit": table_of(
-            fit.kind, "fit", "Rows, AIC, BIC, converged", [of_test(fit.fit)], FIT
-        ),
-    }  # fmt: skip
 
     def tests(how: str) -> dict[str, tuple[Any, ...]]:
         """Only the tests that the model was made with."""
@@ -169,7 +158,8 @@ def _own(fit: Any, said: Mapping[str, Any], confidence: float) -> Known:
         fit.fit.rows_used, fit.fit.events,
         {(r.column, str(r.level)): (r.rows, r.events) for r in fit.levels},
         means, (*fit.notes, f"{fit.method}."), _enough(centres),
-        _enough([r.estimate for r in means]), fit, tables=made,
+        _enough([r.estimate for r in means]), fit,
+        tables=tables_of_fit(fit, fit.confidence),
         tests=tests,
     )  # fmt: skip
 
@@ -292,7 +282,24 @@ def _statsmodels(fit: Any, wanted: str | None) -> Raw:
         _converged(fit), frame,
         _groups(model, names, keep),
         np.asarray(model.status if kind == "cox" else y, float), size,
+        lambda: _quality(fit, kind, n),
     )  # fmt: skip
+
+
+def _quality(fit: Any, kind: str, n: int) -> dict[str, float | None]:
+    """R squared and what belongs to it, as ``ts.model(df, ...)`` has them."""
+    if kind == "linear" and _get(fit, "rsquared") is not None:
+        spread = _number(_get(fit, "mse_resid"))
+        return {
+            "r_squared": _number(fit.rsquared),
+            "adjusted_r_squared": _number(_get(fit, "rsquared_adj")),
+            "residual_sd": None if spread is None else math.sqrt(spread),
+        }
+    if kind == "logistic":
+        own, none = _number(_get(fit, "llf")), _number(_get(fit, "llnull"))
+        if own is not None and none is not None:
+            return {"r_squared": -math.expm1(2 * (none - own) / n)}
+    return {}
 
 
 def _sizes(model: Any, rows: int) -> Any:
@@ -341,7 +348,7 @@ def _lifelines(fit: Any) -> Raw:
     return Raw(
         "cox", tuple(map(str, fit.params_.index)), tuple(map(float, fit.params_)),
         tuple(map(float, fit.standard_errors_)), None,
-        f"Cox model of lifelines{_version('lifelines')}, Efron ties",
+        f"Cox model of lifelines{_version('lifelines')}, Efron method for ties",
         len(happened), int(happened.sum()), None,
         _number(_get(fit, "log_likelihood_")), _number(_get(fit, "AIC_partial_")),
         converged=True, categories=_categories(fit),
@@ -442,7 +449,7 @@ def _known(
     made = {
         "estimates": table_of(
             raw.kind, "estimates", "Coefficients, standard errors, p",
-            records(rows, confidence), None,
+            records(rows, confidence), ESTIMATES,
         )
     }  # fmt: skip
     if raw.kind != "linear":
@@ -455,10 +462,12 @@ def _known(
         "aic": raw.aic, "bic": raw.bic,
         "converged": None if raw.converged is None else bool(raw.converged),
     }  # fmt: skip
-    made["fit"] = table_of(raw.kind, "fit", "Rows, AIC, BIC", [line], FIT)
-    notes = [f"{raw.method}, {'Wald' if raw.df is None else 't'} limits."]
+    made["fit"] = table_of(
+        raw.kind, "fit", "Rows, AIC, BIC", lambda: [line | raw.quality()], FIT
+    )
+    notes = [f"{raw.method}, {'Wald' if raw.df is None else 't'} confidence limits."]
     if raw.converged is not None and not raw.converged:
-        notes.insert(0, "The fit did not converge. Do not use these numbers.")
+        notes.insert(0, "The model did not converge. Do not use these estimates.")
     return Known(
         raw.kind, about.measure, confidence, terms, levels, home, (("", shown),),
         raw.n, raw.events, counts, notes=tuple(notes),

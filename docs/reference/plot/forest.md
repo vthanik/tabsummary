@@ -8,7 +8,7 @@
 | [`Result.compare`](../compare.md) | Compare the groups: differences and ratios |
 | [`model`](../model.md) | Regression models, with odds ratios, hazard ratios or adjusted means |
 | [`plot.dots`](dots.md) | Percents of the groups, with the difference between them |
-| [How large is the difference?](../../guide/figures/effects.md) | User guide |
+| [Size of an effect](../../guide/figures/effects.md) | User guide |
 
 ## Parameters
 
@@ -24,12 +24,12 @@
       and `high`.
 
 `label`
-:   Column with the row labels, such as "Women". Default: the column `label`, `level` or `group`. If
+:   Column with the row labels, such as `Women`. Default: the column `label`, `level` or `group`. If
     a label occurs twice, `heading` or `panels` must tell the rows apart.
 
 `estimate`
 :   Column with the estimate, such as the hazard ratio, as a number and not as text. An empty cell
-    is shown as "NE" (not estimable). Default: the column `estimate`.
+    is shown as `NE` (not estimable). Default: the column `estimate`.
 
 `low`
 :   Column with the lower confidence limit. Default: the column `conf_low`.
@@ -39,7 +39,7 @@
     limits raises an error that names the row.
 
 `heading`
-:   Column that groups the rows, such as "Sex" for "Women" and "Men": `heading="part"`. Each new
+:   Column that groups the rows, such as `Sex` for `Women` and `Men`: `heading="part"`. Each new
     value is shown as a bold heading with its rows indented below it. A row with an empty cell has
     no heading, for example the row with all subjects.
 
@@ -65,16 +65,16 @@
 
 `measure`
 :   Name of the estimate: `measure="Hazard ratio"`. It labels the axis and the printed numbers.
-    Default: the measure of the table, or "Estimate". A name with "difference" places the reference
-    line at 0, a name with "ratio" at 1 on a log axis.
+    Default: the measure of the table, or `Estimate`. A name with `difference` places the reference
+    line at 0, a name with `ratio` at 1 on a log axis.
 
 `line`
 :   Position of the reference line for no effect: 1 for a ratio, 0 for a difference. Default: 0 if
-    `measure` contains "difference", otherwise 1. With 1, the axis is logarithmic.
+    `measure` contains `difference`, otherwise 1. With 1, the axis is logarithmic.
 
 `favors`
 :   Two labels with arrows below the axis, for the left and the right of the line: `favors=["New
-    drug", "Chemotherapy"]` prints "Favors New drug" at the left. Check the direction: a hazard
+    drug", "Chemotherapy"]` prints `Favors New drug` at the left. Check the direction: a hazard
     ratio of death below 1 favors the new drug, a response ratio below 1 does not.
 
 `decimals`
@@ -82,7 +82,7 @@
     keeps its own format, set with [`.precision()`](../precision.md).
 
 `confidence`
-:   Confidence level of your limits, for the heading only: `confidence=0.90` prints "90% CI".
+:   Confidence level of your limits, for the heading only: `confidence=0.90` prints `90% CI`.
     Nothing is calculated. For a table of this package, set it when you make the table.
 
 ## Examples
@@ -157,14 +157,14 @@ trial = ts.subject_data(
 )
 memory = trial.summary(
     pd.read_csv("data/adqs.csv"),
-    {"CHG": "Change of the memory score"},
+    {"CHG": "Change in cognitive score"},
     within="AVISIT",
     levels={"AVISIT": ["Week 8", "Week 16", "Week 24"]},
 ).stats("mean (sd)")
 memory.compare("Placebo").plot()
 ```
 
-### Finished numbers: `label=`, `estimate=`, `low=`, `high=`
+### Existing results: `label=`, `estimate=`, `low=`, `high=`
 
 For results of another program, pass a data frame with one row for each estimate. Name the
 columns with the label, the estimate and its limits:

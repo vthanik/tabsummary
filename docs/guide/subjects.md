@@ -1,17 +1,17 @@
-# Say once who the subjects are
+# Define the study population
 
-A study has many tables, and all of them count the same people. `ts.subject_data` takes the
-table with one row for each person and remembers who they are and how they are grouped.
-Every table that you make from it follows.
+All tables of a study should count the same subjects in the same groups. `ts.subject_data` takes the
+data set with one row per subject and stores the population and the grouping. Every table that you
+create from it uses them.
 
-| Word | What it means |
+| Term | Meaning |
 |---|---|
-| Subject | One person, or one animal, that you count |
-| `id=` | The column that names the subject |
-| `by=` | The column with the groups |
-| `N` | All subjects of a group, with or without an event |
+| Subject | The person or animal that is counted |
+| `id` | The column that identifies the subject |
+| `by` | The column that defines the groups |
+| `N` | The number of subjects in a group, with or without an event. It is the denominator |
 
-## Start with the table of subjects
+## Start with the subject-level data
 
 ```python
 import pandas as pd
@@ -24,10 +24,11 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 safety
 ```
 
-`where=` picks the rows: here only the subjects with a `Y` in `SAFFL`. You write the names
-of your own columns. The package knows no name by heart.
+`where` selects the rows: here, the subjects with `"Y"` in `SAFFL`. Column names are always yours. The
+package does not expect any particular name. The names of the CDISC standards are listed in
+[ADaM and SDTM data](cdisc.md).
 
-## Make every table from it
+## Create every table from it
 
 Describe the subjects:
 
@@ -35,49 +36,49 @@ Describe the subjects:
 safety.summary(["AGE", "SEX"])
 ```
 
-Count events from another table. Give that table first:
+Count events from another data set. Pass that data set first:
 
 ```python
-safety.counts(adae, {"AEDECOD": "Term"}, where={"TRTEMFL": "Y"}, at_least="15%")
+safety.counts(adae, {"AEDECOD": "Preferred term"}, where={"TRTEMFL": "Y"}, at_least="15%")
 ```
 
-The table of events has no treatment column. The group belongs to the subject, so the package
-looks it up through `USUBJID`. It also knows that 100% is everybody in the group: subjects
-without an event are not in `adae`, and they still count.
+`adae` does not need a treatment column. Treatment is a property of the subject, so the package looks
+it up in `adsl` by `USUBJID`. The denominator is the number of subjects in the group, so subjects
+without an event, who have no row in `adae`, are still included.
 
-If the other table has another name for the subject, or you want other groups:
-[change the columns, the groups or the names](#change-the-columns-the-groups-or-the-names).
+If the event data use another subject identifier, or if you need other groups, see [Change the
+columns, the groups or the names](#change-the-columns-the-groups-or-the-names).
 
 ## Change the columns, the groups or the names
 
-A call has two tables: the subjects, and the one that you give. Each word looks in one of them:
+A call uses two data sets: the subjects, and the one that you pass. Each parameter refers to one of
+them:
 
 ```{.python .skip}
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})  # adsl
-safety.counts(adae, {"AEDECOD": "Term"}, where={"TRTEMFL": "Y"})                 # adae
+safety.counts(adae, {"AEDECOD": "Preferred term"}, where={"TRTEMFL": "Y"})                 # adae
 ```
 
-| Word | Looks in |
+| Parameter | Refers to |
 |---|---|
-| `id=`, `by=`, `where=` in `ts.subject_data` | `adsl`, the subjects |
-| The columns and `where=` in the call | `adae`, the table that you give |
-| `by=` in the call | `adsl`, the subjects |
-| `id=` in the call | `adae`: its own name for the subject |
+| `id`, `by`, `where` in `ts.subject_data` | `adsl`, the subject-level data |
+| The columns and `where` in the call | `adae`, the data set that you pass |
+| `by` in the call | `adsl`, the subject-level data |
+| `id` in the call | `adae`: its own name for the subject identifier |
 
-**Other groups in all tables.** Name another column of the subjects once:
+**Other groups in all tables.** Name another grouping column when you define the subjects:
 
 ```python
 planned = ts.subject_data(adsl, id="USUBJID", by="TRT01P", where={"SAFFL": "Y"})
 ```
 
-**Other groups in one table.** Write `by=` in the call. `safety` itself does not change:
+**Other groups in one table.** Use `by` in the call. `safety` itself does not change:
 
 ```python
-safety.counts(adae, {"AEDECOD": "Term"}, by="SEX", at_least="20%")
+safety.counts(adae, {"AEDECOD": "Preferred term"}, by="SEX", at_least="20%")
 ```
 
-**Other names for the groups, or joined groups.** The new name stands first, the value of your data
-second:
+**New group labels, or combined groups.** Write the new label first, then the value in the data:
 
 ```python
 renamed = ts.subject_data(
@@ -86,18 +87,18 @@ renamed = ts.subject_data(
     by="TRT01A",
     levels={"TRT01A": {"Placebo": "Placebo", "Active": ["Low Dose", "High Dose"]}},
 )
-renamed.counts(adae, {"AEDECOD": "Term"}, at_least="20%")
+renamed.counts(adae, {"AEDECOD": "Preferred term"}, at_least="20%")
 ```
 
-**The other table has another name for the subject.** Say it with `id=` in the call:
+**A different subject identifier in the event data.** Name it with `id` in the call:
 
 ```python
 other = adae.rename(columns={"USUBJID": "patient_no"})
-safety.counts(other, {"AEDECOD": "Term"}, id="patient_no", at_least="20%")
+safety.counts(other, {"AEDECOD": "Preferred term"}, id="patient_no", at_least="20%")
 ```
 
-**Everybody got both treatments (a crossover).** Then the group belongs to the event and not to the
-person. `out_of=` is a table that says who got what, with one row for each person and treatment:
+**Crossover studies.** Each subject receives several treatments, so the treatment belongs to the event
+and not to the subject. `out_of` is a data set with one row per subject and treatment received:
 
 ```python
 got = pd.DataFrame({"patient": [1, 1, 2, 2, 3, 3], "given": ["Drug", "Placebo"] * 3})
@@ -107,12 +108,12 @@ events = pd.DataFrame({
     "effect": ["Headache", "Headache", "Nausea"],
 })
 crossed = ts.subject_data(pd.DataFrame({"patient": [1, 2, 3]}), id="patient")
-crossed.counts(events, {"effect": "Term"}, by="given", out_of=got)
+crossed.counts(events, {"effect": "Adverse event"}, by="given", out_of=got)
 ```
 
-## See why each subject counts once
+## Each subject is counted once
 
-This is the smallest example that shows it. Six patients, five adverse events:
+A small example with six patients and five adverse events:
 
 ```python
 patients = pd.DataFrame({
@@ -130,14 +131,14 @@ small = ts.subject_data(
 small.counts(effects, {"effect": "Adverse event"})
 ```
 
-Patient 4 had two headaches and counts once: 2 of 3, not 3 of 3. Patients 2, 3 and 6 had
-nothing, and they are still in `N = 3`.
+Patient 4 had two headaches and is counted once: 2 of 3 patients, not 3 of 3. Patients 2, 3 and 6 had
+no adverse event, and they are still included in `N = 3`.
 
-## Choose planned or actual treatment
+## Planned or actual treatment
 
-In a trial, a few people get another treatment than planned. Tables of adverse events use the
-treatment that somebody really got. Tables of the effect use the planned one. You choose
-with `by=`, once for each set of tables:
+In a trial, some subjects receive a treatment other than the one planned. Safety tables usually group
+subjects by actual treatment, and efficacy tables by planned treatment. Set the grouping with `by`,
+once for each population:
 
 ```python
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
@@ -150,25 +151,25 @@ efficacy = ts.subject_data(
 )
 ```
 
-The difference is real. In these data 12 people were planned for the high dose and got the
-low one. Adverse events by actual treatment, which is right:
+In these data, 12 subjects were randomized to the high dose but received the low dose. Adverse events by
+actual treatment, the correct choice for safety:
 
 ```python
 itch = {"AEDECOD": "Pruritus"}
-safety.counts(adae, {"AEDECOD": "Term"}, where={"TRTEMFL": "Y", **itch})
+safety.counts(adae, {"AEDECOD": "Preferred term"}, where={"TRTEMFL": "Y", **itch})
 ```
 
-The same by planned treatment, which is wrong for adverse events. The high dose now looks
+By planned treatment, the same events are partly assigned to the wrong dose. The high dose appears
 safer than it was:
 
 ```python
-efficacy.counts(adae, {"AEDECOD": "Term"}, where={"TRTEMFL": "Y", **itch})
+efficacy.counts(adae, {"AEDECOD": "Preferred term"}, where={"TRTEMFL": "Y", **itch})
 ```
 
-## Use the names that your data already have
+## Use the labels of a SAS file
 
-A SAS file knows that `WEIGHTBL` means "Baseline Weight (kg)". Read it with `pyreadstat` and
-pass the labels on. Then you write only the column:
+A SAS transport file stores labels such as `Baseline Weight (kg)` for `WEIGHTBL`. Read the file with
+`pyreadstat` and pass the labels to `labels`. You then only need the column names:
 
 ```python
 import pyreadstat
@@ -180,35 +181,35 @@ labelled = ts.subject_data(
 labelled.summary(["AGE", "WEIGHTBL", "SEX"]).stats("mean (sd)")
 ```
 
-Three things can name a row. The first one that exists wins:
+The text of a row label is the first of these that exists:
 
-1. The text that you write: `{"WEIGHTBL": "Weight, kg"}`.
-2. The label of the data.
-3. The name of the column.
+1. The label in the call: `{"WEIGHTBL": "Weight, kg"}`.
+2. The label from `labels`.
+3. The column name.
 
-`labels=` is a plain dictionary, so you can also write it yourself:
+`labels` is a normal dictionary, so you can also write it yourself:
 `labels={"AGE": "Age (years)"}`.
 
 ## Parameters
 
-| Word | What you write | If you leave it out |
+| Parameter | Value | Default |
 |---|---|---|
-| `id=` | The column that names the subject | You must write it |
-| `by=` | The column with the groups. Two columns give two headings: `["TRT01A", "SEX"]` | One column for everybody |
-| `where=` | Which subjects: `{"SAFFL": "Y"}` | All of them |
-| `levels=` | [Order and names of the groups](order.md) | The order of the data, see there |
-| `pool=` | [Joined groups](order.md#join-two-groups) | None |
-| `total=` | `True`, or a heading such as `"All patients"` | No column for everybody |
-| `labels=` | Names of the columns | The labels that the data have |
+| `id` | The column that identifies the subject | Required |
+| `by` | The grouping column. Two columns give two levels of headings: `["TRT01A", "SEX"]` | One column with all subjects |
+| `where` | The subjects to include: `{"SAFFL": "Y"}` | All subjects |
+| `levels` | [Order and labels of the groups](order.md) | The order in the data |
+| `pool` | [Combined groups](order.md#combine-two-groups) | None |
+| `total` | `True`, or a heading such as `"All patients"` | No total column |
+| `labels` | Labels of the columns | The labels stored in the data |
 
-What you write in one call wins over what you said here:
-`safety.summary(["AGE"], by="SEX")` has the sexes side by side, and only in that table.
+A parameter in a single call takes precedence:
+`safety.summary(["AGE"], by="SEX")` groups by sex, in that table only.
 
-## If it stops
+## Common errors
 
-| The message says | What to do |
+| Message | What to do |
 |---|---|
-| The data must have one row for each subject | You gave a table with many rows for a person. Give the table of subjects here, and the other one in the call |
-| This table has no column ... | It has another name for the subject. Write it in the call: `id="patient_no"` |
-| ... are not among the subjects | Your table of events has people who are not in the table of subjects. Add them, or leave their rows out |
-| the two tables disagree about ... | The same person has one treatment here and another there. Find out which is right before you count |
+| The data must have one row for each subject | The data set has several rows per subject. Use the subject-level data here, and pass the other data set in the call |
+| This table has no column ... | The subject identifier has another name in this data set. Name it in the call: `id="patient_no"` |
+| ... are not among the subjects | The event data contain subjects who are not in the subject-level data. Add them, or exclude their rows |
+| the two tables disagree about ... | The same subject has different treatments in the two data sets. Find out which is correct before you continue |

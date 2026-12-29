@@ -1,8 +1,8 @@
-# Several tables in one, and finished numbers
+# Combine tables and use existing results
 
-## Put two tables below each other
+## Stack two tables
 
-`ts.combine` takes a dictionary: your heading first, then the table.
+`ts.combine` takes a dictionary with a heading for each table:
 
 ```python
 import pandas as pd
@@ -18,24 +18,25 @@ response = patients.summary(
     {"BOR": "Response"}, levels={"BOR": ["CR", "PR", "SD", "PD", "NE"]}
 )
 
-both = ts.combine({"At the start": start, "At the end": response})
+both = ts.combine({"Baseline": start, "Response": response})
 both
 ```
 
 Both tables must have the same groups.
 
-## Change all of them, or only one
+## Change all tables or only one
 
-A step after `ts.combine` reaches every table. For one table only, write the step before it. Above,
-`.stats("mean (sd)")` belongs to the first table alone. Here `.precision()` changes both:
+A method called after `ts.combine` applies to every table. To change a single table, call the method
+before you combine. Above, `.stats("mean (sd)")` applies only to the first table. Here `.precision()`
+applies to both:
 
 ```python
 both.precision(percent=".0%", mean=".0f", sd=".1f")
 ```
 
-## Put them beside each other
+## Place tables side by side
 
-Now the groups may differ. Rows with the same name stand in one line.
+With `beside=True` the groups can differ. Rows with the same label share one line:
 
 ```python
 rows = {"AGE": "Age (years)", "ECOG": "ECOG score"}
@@ -51,10 +52,10 @@ ts.combine(
 )
 ```
 
-## Use numbers that are finished
+## Create a table from existing results
 
-Sometimes the numbers come from SAS or R, or from a published paper. Put them in a data frame with
-one row for each cell, and `ts.from_numbers` makes the table. Nothing is calculated again.
+Results can come from SAS, from R or from a published article. Put them in a data frame with one row per
+cell, and `ts.from_numbers` creates the table. It does not calculate anything.
 
 ```python
 numbers = pd.DataFrame({
@@ -70,14 +71,14 @@ ts.from_numbers(numbers, rows="quartile", columns="arm").stats(
 )
 ```
 
-The words in curly brackets are the names of your columns. `:.1f` asks for one digit after the point.
+The names in curly brackets are the columns of the data frame. `:.1f` shows one decimal place.
 
-### Add the N, and rows below a row
+### Add group sizes and nested rows
 
-`group_n=` puts the number of people into the headings.
+`group_n` adds the number of subjects to the column headings.
 
-Here `rows=` names two columns, and the second one stands under the first. Where the second is empty,
-the numbers stand in the row of the first:
+`rows` names two columns here, and the second is nested below the first. Rows in which the second is
+empty hold the results of the upper level:
 
 ```python
 people = pd.DataFrame({
@@ -96,12 +97,13 @@ ts.from_numbers(
 ).stats("{n} ({percent:.1f})")
 ```
 
-Nobody prints as `0`, as in every table of the package. `.stats(..., zero="0 (0.0)")` changes that.
+A count of zero is shown as `0`, as in all tables of the package. `.stats(..., zero="0 (0.0)")` changes
+this.
 
-### Give one row its own cells
+### Different statistics for each row
 
-Drug concentrations often mix a mean in one row and a median in the next. Write a dictionary: first
-the column with the names of the rows, then the row.
+Pharmacokinetic tables often have a mean for one parameter and a median for the next. Use a nested
+dictionary: the column with the row labels, then the row.
 
 ```python
 drug = pd.DataFrame({
@@ -123,9 +125,9 @@ ts.from_numbers(drug, rows="Parameter", columns="arm").stats({
 })
 ```
 
-### Leave a cell blank
+### Leave missing cells blank
 
-An empty number prints `NE`, "not estimable". `no_value=""` leaves the cell blank:
+A missing value is shown as `NE` (not estimable). `no_value=""` leaves the cell blank:
 
 ```python
 quartiles = pd.DataFrame({

@@ -1,7 +1,7 @@
 """Predictors of a low birth weight (logistic model)
 
-A logistic model: the outcome is yes or no. An odds ratio of 3 for smoking means that the odds of a
-small baby are 3 times as high.
+Logistic regression for a binary outcome. An odds ratio of 3 for smoking means that the odds of a low
+birth weight are 3 times as high for smokers.
 """
 
 import pandas as pd
@@ -21,5 +21,7 @@ table = ts.model(
     alone=True,
 )
 
-report = tr.Report(table).title("Table 13", "Predictors of a birth weight below 2,500 g")
+report = tr.Report(table).title(
+    "Table 13", "Predictors of a birth weight below 2,500 g"
+)
 report.save("factors-yes-no.pdf", "factors-yes-no.docx", "factors-yes-no.rtf")

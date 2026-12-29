@@ -75,7 +75,7 @@ def test_the_table_that_prints() -> None:
     assert out.cell("Yes", "No") == "1171 (52.3)"
     assert out.cell("Yes", "Yes") == "3958 (100)"
     assert out.cell("No", "Yes") == "0"
-    assert out.notes[0] == "Weighted. Unweighted N = 200 (No 87, Yes 113)."
+    assert out.notes[0] == "Weighted analysis. Unweighted N = 200 (No: 87, Yes: 113)."
 
 
 def test_numbers_against_r() -> None:
@@ -98,8 +98,8 @@ def test_numbers_against_r() -> None:
     d = schools()
     assert get("min") == d.loc[d["awards"] == "Yes", "api00"].min()
     notes = " ".join(out.notes)
-    assert "95% CI of a mean: t interval with the survey design." in notes
-    assert "95% CI of a median: Woodruff interval with the survey design." in notes
+    assert "95% CI for means: t interval with the survey design." in notes
+    assert "95% CI for medians: Woodruff interval with the survey design." in notes
 
 
 def test_words_made_of_others() -> None:
@@ -129,7 +129,7 @@ def test_percents_against_r() -> None:
     )
     both = out.stats(categories="n_unweighted/N_unweighted")
     assert both.cell("Yes", "No") == "39/87"
-    assert "95% CI of a percent: Wald interval with the survey design." in out.notes
+    assert "95% CI for percentages: Wald interval with the survey design." in out.notes
 
 
 def test_missing_values_clusters_and_strata() -> None:
@@ -243,7 +243,7 @@ def test_rows_without_a_weight_are_left_out() -> None:
     d = schools()
     d.loc[[0, 1], "pw"] = [float("nan"), 0.0]
     out = ts.summary(d, ["api00"], by="awards", weights="pw", strata="stype")
-    assert "Left out: 2 rows without a weight." in out.notes
+    assert "Excluded: 2 rows with a missing or zero weight." in out.notes
     assert any("Unweighted N = 198" in n for n in out.notes)
 
 
@@ -276,7 +276,7 @@ def test_differences_against_r() -> None:
         EXPECTED["chi apistrat wide"]["F"]
     )
     notes = " ".join(out.notes)
-    assert "Difference of means: design-based t interval." in notes
+    assert "Difference in means: design-based t interval." in notes
     assert "Rao-Scott chi-square test" in notes
 
 

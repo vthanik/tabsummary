@@ -9,7 +9,7 @@
 | [`describe`](describe.md) | Overview of all columns, or one column in detail |
 | [`Result.p_values`](p_values.md) | Add p-values |
 | [`plot.shift`](plot/shift.md) | Laboratory values after baseline against baseline |
-| [From one category to another](../guide/shift.md) | User guide |
+| [Shift tables and cross tables](../guide/shift.md) | User guide |
 
 ## Parameters
 
@@ -70,6 +70,7 @@
     - `{"AVISITN": ">1, <4"}`: a numeric comparison with `>`, `>=`, `<` or `<=`. A comma joins two
       of them.
     - `{"ANRIND": None}`: the cell is empty.
+    - `{"AVISIT": "!=Baseline"}`: any other value, or an empty cell. `"!="` alone means that the cell is not empty.
 
     If you name several columns, all conditions must be true. To select subjects, use the `where` of
     `ts.subject_data`.
@@ -83,7 +84,8 @@
     - `{"ANRIND": {"Not high": ["LOW", "NORMAL"], "High": "HIGH"}}`: a list on the right combines
       values.
 
-    A value that you list is always shown, with 0 if nobody has it. A value that you do not list is
+    A value that you list is always shown, with 0 if nobody has it. With `within`, a block shows only the
+    values that occur in it. A value that you do not list is
     excluded, and a note counts it. By default, text is often sorted alphabetically, as HIGH, LOW,
     NORMAL, so set the order for a laboratory shift table.
 
@@ -105,8 +107,10 @@
 `total`
 :   Adds a row and a column with the sums.
 
-    - `True`: both are labelled "Total".
+    - `True`: both are labelled `Total`.
     - A string: your own label, `total="All mothers"`.
+    - A dictionary: only the sums that you name, with their labels. The keys are `"first row"`,
+      `"last row"`, `"first column"` and `"last column"`.
     - `False`: no sums.
 
     The sums include only what the table shows, not the values excluded by `levels`. For a group
@@ -124,6 +128,8 @@
       are high now, how many were normal at baseline?
     - The name of a column in `within`, `"PARAM"`: the subjects with a row in the same block, for
       example with this laboratory test.
+    - A list, `["PARAM", "AVISIT"]`: the subjects with the same value in all of these columns. If
+      `within` has several columns, name all of them.
 
     A note names the denominator.
 
@@ -131,8 +137,10 @@
 :   Label of the row and the column for missing values. They appear only if values are missing.
 
     - A string: your own label, `missing="Not known"`.
-    - `False`: neither row nor column. A note then counts the missing values, and with
-      `percent_of="known"` they are not part of the denominator.
+    - `False`: neither row nor column. A footnote gives the number of rows of `data` in which
+      at least one of the two values is missing: `Excluded: 36 rows with missing values.` With `"group"` or
+      a column in `within`, these rows are still part of the denominator, and the footnote says
+      `Not shown: 36 rows with missing values, included in the denominator.`
 
     Subjects without any row in `data`, for example without this visit, count only in N.
 
@@ -294,9 +302,24 @@ safety.crosstab(
 )
 ```
 
+With the visit in `within`, each visit has its own block. `percent_of` uses the subjects with a result at
+this visit:
+
+```python
+safety.crosstab(
+    later,
+    rows={"BNRIND": "Baseline"},
+    columns={"ANRIND": "Value at the visit"},
+    within="AVISIT",
+    where={"PARAMCD": "CREAT"},
+    levels={"BNRIND": high_or_not, "ANRIND": high_or_not},
+    percent_of="AVISIT",
+)
+```
+
 ### `total=`: add totals
 
-`True` adds a row and a column labelled "Total":
+`True` adds a row and a column labelled `Total`:
 
 ```python
 ts.crosstab(births, rows="race", columns="low_weight", total=True)
@@ -306,6 +329,18 @@ A string sets another label:
 
 ```python
 ts.crosstab(births, rows="race", columns="low_weight", total="All mothers")
+```
+
+A dictionary sets the position and the label of each total. This table has a row at the top and a column at
+the right:
+
+```python
+ts.crosstab(
+    births,
+    rows="race",
+    columns="low_weight",
+    total={"first row": "All mothers", "last column": "All births"},
+)
 ```
 
 ### `percent_of=`: choose the denominator
@@ -506,14 +541,37 @@ ts.crosstab(
 ### `.tables["cells"]`: the cells as a data frame
 
 Use it to compare the table with your own numbers or for further calculations. It has one row for each
-cell, without the totals, and the numbers are not rounded:
+cell, and the numbers are not rounded:
 
 ```python
 ts.crosstab(births, "smokes", "low_weight", percent_of="known").tables["cells"]
 ```
 
-`pandas.crosstab` gives the same numbers in four calls. An empty value has its own row or column and is
-part of the denominator. `missing=False` excludes it, as PROC FREQ of SAS does.
+| Column | Meaning |
+|---|---|
+| `n` | Number of subjects |
+| `expected` | Expected count if rows and columns are independent: row total times column total, divided by the total of the table |
+| `percent` | Percentage shown in the table, with the denominator set in `percent_of` |
+| `row_percent` | Percentage of the row total |
+| `column_percent` | Percentage of the column total |
+
+`expected` is available only here and is not printed in the table. The chi-square test compares it with
+`n`.
+
+`total=True` adds the totals as rows. In a row total, the category of the column is missing. In a column
+total, the category of the row is missing. The last row is the grand total, where both are missing:
+
+```python
+ts.crosstab(
+    births, "smokes", "low_weight", percent_of="known", total=True
+).tables["cells"]
+```
+
+A total has no `expected`, `row_percent` and `column_percent`, as in the data set `CrossTabFreqs` of
+PROC FREQ.
+
+`pandas.crosstab` gives the same numbers in several calls. Missing values have their own row or
+column, labelled `Missing`, and are part of the totals. `missing=False` excludes them, as PROC FREQ of SAS does.
 
 ### `.p_values()`: test the groups
 

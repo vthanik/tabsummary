@@ -82,13 +82,11 @@ def _of_column(asked: Ask, name: str, draft: Draft) -> Sets:
     empty = known & (data.codes(name)[0] < 0)
     if empty.any():
         rows = many(int(empty.sum()), "row")
-        draft.note(f"{rows} without {data.label(name)} {_belong(empty)} to no set.")
+        draft.note(f"Not in any set: {rows} with missing {data.label(name)}.")
     other = known & unnamed(data, name, levels) if levels else empty
     if levels and other.any():
         rows = many(int(other.sum()), "row")
-        draft.note(
-            f"{rows} with another {data.label(name)} {_belong(other)} to no set."
-        )
+        draft.note(f"Not in any set: {rows} with another value of {data.label(name)}.")
     if len(levels) < 2:
         one = "no value" if not levels else f"only {levels[0].label!r}"
         raise InputError(f"sets=: {name} has {one}, so nothing can overlap.")
@@ -101,10 +99,6 @@ def _of_column(asked: Ask, name: str, draft: Draft) -> Sets:
     for i, level in enumerate(levels):
         inside[subject[known & level.mask], i] = True
     return Sets([v.label for v in levels], inside, name in asked.levels)
-
-
-def _belong(rows: Mask) -> str:
-    return "belongs" if rows.sum() == 1 else "belong"
 
 
 def _condition(asked: Ask, name: str, said: Any) -> Mask:
@@ -147,9 +141,9 @@ def _yes(asked: Ask, name: str, draft: Draft) -> Mask:
     known = np.zeros(asked.people.count, bool)
     known[subject[(subject >= 0) & (codes >= 0)]] = True
     if gone := int((~known).sum()):
-        verb = "counts" if gone == 1 else "count"
         draft.note(
-            f"{_read.people_text(gone)} without {asked.data.label(name)} {verb} as no."
+            f"{asked.data.label(name)}: missing in {_read.people_text(gone)}, counted "
+            "as no."
         )
     return out
 

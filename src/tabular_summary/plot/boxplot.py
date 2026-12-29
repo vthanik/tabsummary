@@ -12,7 +12,7 @@ from narwhals.stable.v2.typing import IntoDataFrame
 from .._data import Floats
 from .._errors import InputError, one_of
 from .._groups import Group, many
-from .._summary import describe
+from .._summary import METHODS, describe
 from ._base import (
     SIZE,
     Draft,
@@ -45,9 +45,11 @@ from ._visits import (
 )  # fmt: skip
 
 WHISKERS = {
-    "1.5 iqr": "to the last value within 1.5 box lengths of the box",
-    "min, max": "to the smallest and the largest value",
-    "p5, p95": "from the 5th to the 95th percentile",
+    "1.5 iqr": (
+        "most extreme values within 1.5 times the interquartile range of the box"
+    ),
+    "min, max": "minimum and maximum",
+    "p5, p95": "5th and 95th percentiles",
 }
 FEW = 5
 """With fewer values a box would show more than there is."""
@@ -184,9 +186,7 @@ class _Visits:
         size = self._size(width, crowd)
         if size < THIN and seen.true_scale:
             _even(seen)
-            draft.note(
-                f"The distances of {in_text(seen.time_label)} are not true to scale."
-            )
+            draft.note(f"The axis of {in_text(seen.time_label)} is not drawn to scale.")
             size = self._size(width, crowd)
         if size < THIN:
             raise InputError(
@@ -404,30 +404,38 @@ class _Chart:
         note, seen = self.draft.note, self.seen
         boxes = len(self.cells) - self.few
         if boxes:
-            note("Box: quartiles and median, SAS rule 5.")
-            note(f"Lines: {WHISKERS[self.rule]}.")
+            note(
+                "Box = first quartile, median and third quartile "
+                f"({METHODS['median']})."
+            )
+            note(f"Whiskers = {WHISKERS[self.rule]}.")
             if self.points == "outliers" and any(len(b.beyond) for b in self._full()):
-                note("Circles: values beyond the lines.")
+                note("Circles = values beyond the whiskers.")
             if self.points == "all":
-                note("Points: every value.")
+                note("Points = individual values.")
             if self.mean:
-                note("Diamond: mean.")
+                note("Diamond = mean.")
             if self.notches:
-                note("Notch: median minus and plus 1.58 times the box / root of n.")
+                note(
+                    "Notch = median \N{PLUS-MINUS SIGN} 1.58 times the interquartile "
+                    "range divided by the square root of n."
+                )
                 over = sum(b.notch[0] < b.q1 or b.notch[1] > b.q3 for b in self._full())
                 if over:
                     what = "1 notch is" if over == 1 else f"{over} notches are"
-                    note(f"{what} cut at the end of the box.")
+                    note(f"{what} truncated at the end of the box.")
         if self.hidden:
-            is_are = "lies" if self.hidden == 1 else "lie"
-            note(f"{many(self.hidden, 'value')} {is_are} beyond the lines, not shown.")
+            note(f"Not shown: {many(self.hidden, 'value')} beyond the whiskers.")
         if self.few:
             what = "1 group has" if self.few == 1 else f"{self.few} groups have"
             when = " at a visit" if over_time else ""
-            note(f"{what} fewer than {FEW} values{when}: points, no box.")
+            note(
+                f"{what} fewer than {FEW} values{when}; individual values are shown "
+                "instead of a box."
+            )
         if self.cut:
-            what = "1 box goes" if self.cut == 1 else f"{self.cut} boxes go"
-            note(f"{what} on beyond the axis.")
+            what = "1 box extends" if self.cut == 1 else f"{self.cut} boxes extend"
+            note(f"{what} beyond the axis range.")
         if over_time and len(seen.groups) > 1:
             self.draft.legend(
                 [Entry(legend_text(g), "bar", bar_look(self.look[group_name(g)]))

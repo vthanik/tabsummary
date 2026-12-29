@@ -6,7 +6,7 @@
 |---|---|
 | [`counts`](../counts.md) | Number of subjects with an event |
 | [`plot.bars`](bars.md) | Percent of subjects in each category, as bars |
-| [Flow, sets and gaps](../../guide/figures/flow.md) | User guide |
+| [Patient flow, overlap and missing data](../../guide/figures/flow.md) | User guide |
 
 ## Parameters
 
@@ -17,16 +17,16 @@
 `rings`
 :   Two or three columns, from the innermost to the outermost ring: `rings=["AEBODSYS", "AEDECOD"]`.
     The first is the broadest category. The inner ring shows up to 8 categories; the others are
-    combined into "Other". Empty cells are shown as "Not recorded".
+    combined into `Other`. Empty cells are shown as `Not recorded`.
 
 `smallest`
-:   Share of the whole below which segments are combined into "Other", from 0 to 0.5:
+:   Share of the whole below which segments are combined into `Other`, from 0 to 0.5:
     `smallest=0.02` is 2%. Default: 1% for two rings, 2% for three. `0` combines nothing in the
     outer rings. A note gives the number of combined segments.
 
 `unit`
 :   What a row represents: `unit="events"`. The word is shown in the center and in the notes.
-    Default: "subjects" if each subject has one row, otherwise "rows".
+    Default: `subjects` if each subject has one row, otherwise `rows`.
 
 ## Examples
 
@@ -86,7 +86,7 @@ ts.plot.sunburst(
 
 ### `smallest=`: combine small parts
 
-Smaller parts are combined as "Other". `0.02` is 2%. The default is 1% with two rings and 2%
+Smaller parts are combined as `Other`. `0.02` is 2%. The default is 1% with two rings and 2%
 with three:
 
 ```python

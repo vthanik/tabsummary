@@ -1,7 +1,7 @@
-# Take the numbers out
+# Extract results
 
-A table is not a picture. Everything in it can be taken out: one cell for a sentence, all numbers
-without rounding, or the people behind a count.
+Every result in a table is available in Python: a single cell for a sentence, all values without
+rounding, or the rows of data behind a count.
 
 ```python
 import pandas as pd
@@ -17,51 +17,56 @@ table = ts.summary(
 table
 ```
 
-## One cell, for a sentence
+## Use a cell in a sentence
 
-Write the name of the row and of the group:
+Name the row and the group:
 
 ```python
 f"The men were {table.cell('Mean (SD)', 'Men')} years old."
 ```
 
-So the text of your article changes with the data, and nobody copies a number by hand.
+The text of the article then updates with the data, and no result is copied by hand.
 
-Use the names that you gave. If the table says "Age (years), mean (SD)", then `"Age (years)"` is
-enough. If two rows have the same name, put the row above in front, with `>`:
+Use the labels as they appear in the table. For the row `Age (years), mean (SD)`, the text
+`"Age (years)"` is enough. If two rows have the same label, put the label of the section first, followed by `>`:
 
 ```python
 table.cell("Age (years) > Median", "Men")
 ```
 
-## The people behind a cell
+## Show the data behind a cell
 
-The rows have the same names here:
+`.rows_behind()` returns the rows of the data that a count is based on. The labels work in the same way:
 
 ```python
 table.rows_behind("ECOG score > 3", "Men")
 ```
 
-## All numbers, not rounded
+## Get all results without rounding
 
 ```python
-table.numbers[["column", "level", "group", "statistic", "value", "text"]].head(8)
+numbers = table.numbers
+men = numbers[(numbers["group"] == "Men") & numbers["statistic"].isin(["mean", "sd", "n"])]
+men[["column", "level", "group", "statistic", "value", "text"]]
 ```
 
-One row for each number: `value` is exact, and `text` is what the table prints. Give this to the
-person who checks your table.
+The data frame has one row per result: `value` is not rounded, and `text` is the value as printed. It is
+suitable for quality control by a second programmer.
 
-## The table as a data frame
+`level` is the category, here the ECOG score. It is empty for a numeric column such as `age`, which has
+no categories.
+
+## Get the table as a data frame
 
 ```python
 table.frame.head(4)
 ```
 
-`table.frame.to_csv("table-1.csv")` saves it.
+`table.frame.to_csv("table-1.csv")` saves it as a CSV file.
 
-## Everything inside
+## Get additional results
 
-Some results hold more than one table fits. `.tables` prints the list:
+Some analyses produce more results than the table shows. `.tables` lists them:
 
 ```python
 survival = ts.survival(lung, time="days", event={"died": 1}, by="sex")
@@ -72,9 +77,7 @@ survival.tables
 survival.tables["curve"].head(3)
 ```
 
-If you know SAS: this list does what `ods trace on` does, and taking one is `ods output`.
-
-## The notes
+## Get the footnotes
 
 ```python
 table.notes

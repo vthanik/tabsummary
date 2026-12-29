@@ -120,8 +120,8 @@ def read_section(
     empty = np.isnan(start) & np.isnan(end)
     if empty.any():
         draft.note(
-            f"{_head(name)}{many(int(empty.sum()), 'row')} without a start and an end "
-            "cannot be drawn."
+            f"{_head(name)}{many(int(empty.sum()), 'row')} with missing start and end "
+            "not shown."
         )
     texts, split = [name] * table.count, None
     level: list[str | None] = [None] * table.count
@@ -153,7 +153,8 @@ def amounts_in(
     if (value < 0).any():
         raise InputError(f"{word}: value: a bar cannot be {value.min():g} high.")
     if lost := int((np.isnan(value) & ~empty).sum()):
-        draft.note(f"{_head(name)}{many(lost, 'row')} without a value cannot be drawn.")
+        what = f"{many(lost, 'row')} with a missing value"
+        draft.note(f"{_head(name)}{what} not shown.")
     return value
 
 
@@ -355,11 +356,11 @@ class Bars:
         """What the arrows mean."""
         if self.early:
             first = before(low, self.time, self.draft)
-            self.draft.note(f"Arrow to the left: started before {first}.")
+            self.draft.note(f"Left arrow = started before {first}.")
         if self.unknown:
-            self.draft.note("Arrow to the left without a start in the data: not known.")
+            self.draft.note("Left arrow without a recorded start = start unknown.")
         if self.going:
-            self.draft.note("Arrow to the right: no end is recorded.")
+            self.draft.note("Right arrow = no end recorded.")
 
 
 def names_beside(ax: Any, lanes: Sequence[Lane], height: Sequence[float]) -> None:

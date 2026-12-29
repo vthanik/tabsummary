@@ -7,7 +7,7 @@
 | [`counts`](../counts.md) | Number of subjects with an event |
 | [`plot.dots`](dots.md) | Percents of the groups, with the difference between them |
 | [`plot.bars`](bars.md) | Percent of subjects in each category, as bars |
-| [How large is the difference?](../../guide/figures/effects.md) | User guide |
+| [Size of an effect](../../guide/figures/effects.md) | User guide |
 
 ## Parameters
 
@@ -28,7 +28,7 @@
     at the worst, so the length of the bar does not change.
 
     The order of mild, moderate, severe, life-threatening and fatal is known, and so is that of
-    "Grade 1" to "Grade 5". For other values, set it in `levels`, from mild to severe:
+    `Grade 1` to `Grade 5`. For other values, set it in `levels`, from mild to severe:
     `levels={"PAIN": ["a little", "much"]}`. `colors` then refers to these values, not to the
     groups.
 
@@ -70,7 +70,7 @@
 ## Examples
 
 The data come from a public CDISC study. `adsl` has one row for each subject, and `adae` one row
-for each adverse event. `TRTEMFL` is "Y" for events that began on treatment.
+for each adverse event. `TRTEMFL` is `Y` for events that began on treatment.
 
 ```python
 import pandas as pd
@@ -108,7 +108,7 @@ safety.plot.butterfly(
     column="AEBODSYS",
     where=began,
     at_least="10%",
-    labels={"AEBODSYS": "Class"},
+    labels={"AEBODSYS": "System organ class"},
 )
 ```
 

@@ -1,7 +1,7 @@
 """Figure: Baseline against the highest value
 
-One point for each patient. A point above the slanted line went up, and a point above the upper
-limit of normal is a value the doctor looks at.
+Each point is one patient. Points above the diagonal line show an increase, and points above the upper
+limit of normal need a clinical review.
 """
 
 import pandas as pd
@@ -25,8 +25,13 @@ figure = safety.plot.shift(
     start={"AVISIT": "Baseline"},
     where={"PARAMCD": "ALT"},
     high="ANRHI",
-    x_axis={"label": "ALT at the start (U/L)", "scale": "log", "min": 5, "max": 200},
-    y_axis={"label": "Highest ALT later (U/L)", "scale": "log", "min": 5, "max": 200},
+    x_axis={"label": "Baseline ALT (U/L)", "scale": "log", "min": 5, "max": 200},
+    y_axis={
+        "label": "Highest ALT after baseline (U/L)",
+        "scale": "log",
+        "min": 5,
+        "max": 200,
+    },
 )
 
 report = tr.figure(figure).title(

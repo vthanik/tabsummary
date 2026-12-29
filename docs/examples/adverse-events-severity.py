@@ -1,7 +1,7 @@
 """Adverse events by maximum severity
 
-Each patient counts once under each term, at the worst severity. The three lines add up to the line
-above them.
+Each patient is counted once per preferred term, at the maximum severity. The three severity rows add up
+to the row above them.
 """
 
 import pandas as pd
@@ -15,7 +15,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 
 table = safety.counts(
     adae,
-    {"AEDECOD": "Term", "AESEV": "Severity"},
+    {"AEDECOD": "Preferred term", "AESEV": "Severity"},
     where={"TRTEMFL": "Y"},
     highest="AESEV",
     levels={"AESEV": {"Mild": "MILD", "Moderate": "MODERATE", "Severe": "SEVERE"}},

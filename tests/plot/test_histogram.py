@@ -86,7 +86,7 @@ def test_a_bar_for_each_whole_number_stands_around_it():
     found = bars(plot.pages[0].axes[0])
     ages = data("people")["age"].value_counts()
     assert found == {(a - 0.5, a + 0.5): n for a, n in ages.items()}
-    assert "Each bar is one whole number." in plot.notes
+    assert "Each bar = one integer value." in plot.notes
 
 
 @pytest.mark.parametrize(
@@ -119,9 +119,9 @@ def test_panels_and_groups():
 def test_what_cannot_be_seen_is_counted():
     plot = draw(x_axis={"min": 60}, width=5)
     young = int((data("people")["age"] < 60).sum())
-    assert f"{young} values beyond the axis cannot be seen." in plot.notes
+    assert f"Not shown: {young} values outside the axis range." in plot.notes
     some = data("people").assign(age=lambda d: d["age"].where(d.index % 10 > 0))
-    assert any("26 without a value" in n for n in draw(some).notes)
+    assert any("26 with no value" in n for n in draw(some).notes)
 
 
 def test_polars_and_subject_data():

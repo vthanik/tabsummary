@@ -356,7 +356,7 @@ def people_text(count: int) -> str:
 
 
 def not_shown(total: int, reasons: Mapping[str, int]) -> str:
-    """Return ``"4 of 30 subjects are not shown: 3 without a scan, 1 without ..."``."""
+    """Return ``"4 of 30 subjects are not shown: 3 with no scan, 1 with ..."``."""
     gone = {k: n for k, n in reasons.items() if n}
     count = sum(gone.values())
     if not count:

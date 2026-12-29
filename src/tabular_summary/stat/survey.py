@@ -397,7 +397,9 @@ def survey_quantile(
     width = t * rows.error(z)
     low, high = below - width, below + width
     if not (low >= 0 and high <= 1):  # also when there is no error
-        return out.with_(estimate=value, note="Too few values for an interval.")
+        return out.with_(
+            estimate=value, note="Too few values for a confidence interval."
+        )
     ends = find(points, reached, low), find(points, reached, high)
     se = (ends[1] - ends[0]) / (2 * t)
     if method == "interpolated":
@@ -469,10 +471,13 @@ def survey_proportion(
     if not n or np.isnan(se) or (method == "wald" and se > 0):
         return out
     if not 0 < p < 1 or not se:
-        who = "Nobody" if not values[inside].any() else "Everybody"
-        who = "Every cluster has the same share" if 0 < p < 1 else f"{who} has it"
+        who = "None" if not values[inside].any() else "All"
+        who = f"{who} of the subjects have it"
+        who = "All clusters have the same percentage" if 0 < p < 1 else who
         return out.with_(
-            conf_low=nan, conf_high=nan, note=f"{who}, so there is no interval."
+            conf_low=nan,
+            conf_high=nan,
+            note=f"{who}, so the interval is not estimable.",
         )
     t = _t(level, df)
     if method == "logit":
@@ -588,7 +593,7 @@ def survey_rank_test(
         size = np.bincount(at, rows.w[inside])
         place[inside] = ((np.cumsum(size) - size / 2) / size.sum())[at]
     here = np.unique(codes[rows.at][inside])
-    out = _wald(rows, place, codes[rows.at], here, inside, "Kruskal-Wallis")
+    out = _wald(rows, place, codes[rows.at], here, inside, "Kruskal-Wallis test")
     if len(here) != 2:
         return out
     first, second = (
@@ -633,12 +638,12 @@ def _wald(
         method=f"Design-based {name}", n=int(inside.sum()),
     )  # fmt: skip
     if k < 1:
-        return out.with_(note="There is only one group with values.")
+        return out.with_(note="Not estimable: only one group has values.")
     parts = [_ratio(rows.w, x, inside & (codes == c)) for c in here]
     gaps = np.array([p[0] - parts[-1][0] for p in parts[:-1]])
     v = rows.covariance(np.column_stack([p[1] - parts[-1][1] for p in parts[:-1]]))
     if np.isnan(v).any() or np.linalg.matrix_rank(v) < k or df <= 0:
-        return out.with_(note="There are too few clusters for this test.")
+        return out.with_(note="Not estimable: too few clusters.")
     f = float(gaps @ np.linalg.solve(v, gaps)) / k
     return out.with_(statistic=f, p_value=float(stats.f.sf(f, k, df)))
 
@@ -682,18 +687,18 @@ def survey_chi_square(
         "test", statistic=nan, df=nan, df2=nan, p_value=nan, method=_CHI[method], n=n
     )
     if not n:
-        return out.with_(note="There is no value.")
+        return out.with_(note="There are no values.")
     p = (v @ hits / size).reshape(shape)
     use = np.ix_(p.sum(1) > 0, p.sum(0) > 0)
     p, hits = p[use], hits.reshape(len(v), *shape)[:, use[0][:, 0]][:, :, use[1][0]]
     k = (p.shape[0] - 1) * (p.shape[1] - 1)
     if not k:
-        return out.with_(note="A test needs two rows and two columns with values.")
+        return out.with_(note="The test requires two rows and two columns with values.")
     z = v[:, None] * (hits.reshape(len(v), -1) - p.ravel()) / size
     cov = kept.covariance(np.where(inside[:, None], z, 0.0))
     df = kept.df(inside)
     if np.isnan(cov).any() or df <= 0:
-        return out.with_(note="There are too few clusters for this test.")
+        return out.with_(note="Not estimable: too few clusters.")
     expected = np.outer(p.sum(1), p.sum(0))
     pearson = n * float(((p - expected) ** 2 / expected).sum())
     if method == "first order":
@@ -765,7 +770,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "Weighted total",
-        "How many people are there in the population, or what is their sum?",
+        "What is the total in the population of the survey?",
         "ts.stat.survey_total(x, design)",
         '.stats("sum")',
         "PROC SURVEYMEANS, SUM; PROC SURVEYFREQ, weighted frequency",
@@ -774,7 +779,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "Weighted standard deviation",
-        "How far do the values spread in the population of the survey?",
+        "What is the SD in the population of the survey?",
         "ts.stat.survey_sd(x, design)",
         '.stats("mean (sd)")',
         "",
@@ -792,7 +797,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "Weighted percent",
-        "Which part of the population has it?",
+        "What is the percentage in the population of the survey?",
         'ts.stat.survey_proportion(df["smoker"] == "Yes", design)',
         '.stats(categories="% (ci)")',
         "PROC SURVEYFREQ, CL",
@@ -810,7 +815,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "Weighted difference of percents",
-        "How far are two percents of a survey apart?",
+        "What is the difference between two percentages of a survey?",
         'ts.stat.survey_risk_difference(smoker, sex, design, reference="M")',
         '.compare("M")',
         "PROC SURVEYFREQ, RISK",
@@ -837,7 +842,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "Rao-Scott chi-square test",
-        "Do two categories of a survey have to do with each other?",
+        "Are two categorical variables of a survey associated?",
         "ts.stat.survey_chi_square(sex, smoker, design)",
         ".p_values()",
         "PROC SURVEYFREQ, CHISQ",

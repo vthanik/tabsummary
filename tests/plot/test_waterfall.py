@@ -100,8 +100,8 @@ def test_not_evaluable_does_not_look_like_not_recorded():
 
 def test_note_counts_who_is_missing():
     assert draw().notes == (
-        "4 of 30 subjects are not shown: 3 without a row in the data, "
-        "1 without a value.",
+        "4 of 30 subjects are not shown: 3 with no row in the data, "
+        "1 with no value.",
     )
 
 
@@ -223,7 +223,7 @@ def test_column_before_the_table_is_an_error():
 
 def test_only_missing_values():
     plot = ts.plot.waterfall(BEST.assign(change=np.nan), "change", id="id")
-    assert plot.notes == ("27 of 27 subjects are not shown: 27 without a value.",)
+    assert plot.notes == ("27 of 27 subjects are not shown: 27 with no value.",)
     check_readable(plot)
 
 

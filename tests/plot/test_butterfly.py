@@ -196,7 +196,7 @@ def test_bars_start_at_0():
     plot = draw(at_least="5%", x_axis={"max": 20}, x_lines={5: "5 percent"})
     over = sum(p[0][1] > 20 for p in bars(plot).values())
     assert over > 1
-    assert f"{over} bars go on beyond the axis." in plot.notes
+    assert f"{over} bars extend beyond the axis range." in plot.notes
     check_readable(plot)
 
 

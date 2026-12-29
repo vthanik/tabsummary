@@ -185,7 +185,7 @@ class Board:
             return
         word = re.compile(rf"(?<![^\s(,\[]){re.escape(sign)}(?![^\s),;\]])")
         if any(word.search(text) for text in cells):
-            self.note(f"{sign}: cannot be estimated.")
+            self.note(f"{sign} = not estimable.")
 
     def write(
         self,
@@ -242,7 +242,7 @@ class Board:
         from .stat.shares import SHARE_INTERVALS
 
         name = SHARE_INTERVALS[self.look.percent_ci][0]
-        self.note(f"{ci(confidence)} of a percent: {name}.")
+        self.note(f"{ci(confidence)} for percentages: {name}.")
 
     # ---- text
 

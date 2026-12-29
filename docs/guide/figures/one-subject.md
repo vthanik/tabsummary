@@ -1,7 +1,7 @@
-# One patient
+# Individual patients
 
-For the story of one patient, for example in a safety report. `subject=` names the patient. A list of
-ids makes one page for each.
+These figures show the course of a single patient, for example for a safety narrative. `subject` selects
+the patient. A list of ids creates one page per patient.
 
 ```python
 import pandas as pd
@@ -19,7 +19,7 @@ safety = ts.subject_data(
 )
 ```
 
-## Everything that lasted some time
+## Timeline of events
 
 ```python
 safety.plot.timeline(
@@ -37,10 +37,10 @@ safety.plot.timeline(
 )
 ```
 
-An arrow says that no end is recorded. `bars=` can hold several parts, for example adverse events and
-medicines, each with its own table.
+An arrow means that no end date is recorded. `bars` can have several sections, for example adverse events
+and medications, each with its own data set.
 
-## Values and events on the same days
+## Patient profile: values and events
 
 ```python
 safety.plot.profile(
@@ -70,10 +70,10 @@ safety.plot.profile(
 )
 ```
 
-Each part of `panels=` names its columns. `"value"` and `"day"` give a line, `"start"` and `"end"`
-give bars, and `"day"` alone gives symbols.
+Each entry of `panels` names its columns. `"value"` and `"day"` draw a line, `"start"` and `"end"` draw
+bars, and `"day"` alone draws symbols.
 
 ## Parameters
 
-Every parameter with its default: [`ts.plot.timeline`](../../reference/plot/timeline.md), [`ts.plot.profile`](../../reference/plot/profile.md). Colors, axes and lines are the same in
-all figures: [Figures](../figures.md#change-anything).
+All parameters: [`ts.plot.timeline`](../../reference/plot/timeline.md), [`ts.plot.profile`](../../reference/plot/profile.md). For colors, axes
+and reference lines, see [Change the appearance](../figures.md#change-the-appearance).

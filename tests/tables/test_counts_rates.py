@@ -70,15 +70,15 @@ def test_a_rate_stops_the_time_at_the_first_event(make: Any) -> None:
     assert years["Rash", "B"] == 0
     assert values(result, "rate")["Ache", "A"] == pytest.approx(100 * YEAR / 510)
     assert result.notes[1:] == (
-        "Rate: subjects with the event for 100 years until their first event, or all "
-        "their time without one.",
-        "A year is 365.25 days.",
-        "95% CI of a rate: exact Poisson.",
-        "1 subject without days left out of the rates.",
-        "1 event after the end of days: counted, with the whole time.",
-        "1 event without day: counted, with the whole time.",
-        "1 event with day 0: counted, no time.",
-        "NE: cannot be estimated.",
+        "Rate = subjects with the event per 100 subject-years at risk. Time at risk "
+        "ends at the first event.",
+        "1 year = 365.25 days.",
+        "95% CI for rates: exact Poisson.",
+        "Excluded from the rates: 1 subject with missing days.",
+        "1 event after the end of days: included, with the full time at risk.",
+        "1 event with missing day: included, with the full time at risk.",
+        "1 event with day = 0: included, with no time at risk.",
+        "NE = not estimable.",
     )
 
 
@@ -87,9 +87,10 @@ def test_all_events_for_all_the_time() -> None:
     assert values(result, "event rate")["Ache", "A"] == pytest.approx(2 * YEAR / 600)
     assert values(result, "events of the event rate")["Ache", "B"] == 1
     assert (
-        "Event rate: all events, repeated ones too, for 1 year at risk." in result.notes
+        "Event rate = all events, including repeated events, per 1 "
+        "subject-year at risk." in result.notes
     )
-    assert not any("CI of a rate" in note for note in result.notes)
+    assert not any("CI for rates" in note for note in result.notes)
 
 
 def test_the_notes_name_the_time_as_the_table_does() -> None:
@@ -99,7 +100,10 @@ def test_the_notes_name_the_time_as_the_table_does() -> None:
     notes = people.counts(
         EVENTS, "term", time_at_risk="days", until="day", time_unit="days"
     ).stats("rate")
-    assert "1 subject without Time in the study left out of the rates." in notes.notes
+    assert (
+        "Excluded from the rates: 1 subject with missing Time in the "
+        "study." in notes.notes
+    )
 
 
 @pytest.mark.parametrize(
@@ -110,7 +114,7 @@ def test_the_time_can_count_other_units(unit: str, year: float) -> None:
     assert values(result, "years of the event rate")["Ache", "A"] == pytest.approx(
         600 / year
     )
-    assert ("A year is 365.25 days." in result.notes) == (unit == "weeks")
+    assert ("1 year = 365.25 days." in result.notes) == (unit == "weeks")
 
 
 def test_only_those_who_can_have_it_give_time() -> None:
@@ -189,7 +193,7 @@ def test_what_a_rate_needs(options: Any, words: str, say: str) -> None:
 
 def test_an_event_before_the_start_stops_with_help() -> None:
     early = EVENTS.assign(day=[40, -3, 1, 1, 1, 1])
-    with pytest.raises(ts.InputError, match="'day': '>=0'"):
+    with pytest.raises(ts.InputError, match=r"'day': \['>=0', None\]"):
         rates(events=early)
     assert rates(events=early, where={"day": ">=0"}).stats("rate")
 
@@ -224,7 +228,7 @@ def test_keep_takes_a_rule_for_a_row() -> None:
 
     result = rates(time_at_risk=None, until=None, keep=rule)
     assert labels(result) == ["Ache"]
-    assert "Not shown: 1 line: Rash." in result.notes
+    assert "Not shown: Rash (1 row)." in result.notes
 
 
 def test_keep_names_only_the_lines_that_the_rule_took_away() -> None:
@@ -234,7 +238,7 @@ def test_keep_names_only_the_lines_that_the_rule_took_away() -> None:
         more, "term", at_least="40%", keep=lambda r: "Rash" not in r.label
     )
     taken = [note for note in rule.notes if note.startswith("Not shown")]
-    assert taken == ["Not shown: 1 line: Rash."]
+    assert taken == ["Not shown: Rash (1 row)."]
     by_events = rates(
         time_at_risk=None, until=None, keep=lambda row: row.events["A"] == 1
     )
@@ -369,13 +373,13 @@ def test_years_of_two_rates_stand_in_the_cell_of_their_rate() -> None:
 def test_years_need_a_time_and_say_which_one() -> None:
     with pytest.raises(ts.InputError, match="'years' needs the time of each subject"):
         rates(time_at_risk=None, until=None).stats(["n", "years"])
-    until = "Years: the time of all subjects until their first event, or all their time"
+    until = "Years = total time at risk of all subjects. Time at risk ends at the first"
     notes = rates().stats(["n", "years"]).notes
-    assert f"{until} without one." in notes
-    assert any("without a day" in n or "without day" in n for n in notes)
+    assert f"{until} event." in notes
+    assert any("with missing day" in n for n in notes)
     notes = rates(until=None).stats(["n", "years"]).notes
-    assert "Years: the time at risk of all subjects." in notes
-    assert not any("rate" in n and "left out" not in n for n in notes)
+    assert "Years = total time at risk of all subjects." in notes
+    assert not any("rate" in n and "Excluded" not in n for n in notes)
     assert "Years" not in "".join(rates().stats("rate").notes)
 
 

@@ -80,9 +80,9 @@ class IncidenceCurve:
             float(a[i]) if known else NAN
             for a in (self.incidence, self.std_error, self.conf_low, self.conf_high)
         ]
-        note = None if known else "Nobody was followed that long."
+        note = None if known else "No subject was followed for that long."
         if value[0] == 0:
-            note = "No event until then."
+            note = "No events up to this time."
         return Answer(
             measure=f"cumulative incidence at {t:g}",
             estimate=value[0],
@@ -267,7 +267,7 @@ def gray_test(
     note = None
     size = np.linalg.eigvalsh(v) if k else np.zeros(1)
     if size.min() < -1e-9 * size.max():
-        v, note = v * 0, "Too many events at the same time for this test."
+        v, note = v * 0, "Not estimable: too many events at the same time."
     value, df = _rank_quadratic(z, v)
     seen = [int(((code == i) & (s == 1)).sum()) for i in range(k)]
     return Answer(
@@ -505,7 +505,8 @@ class _Subdistribution:
 CATALOGUE: tuple[Entry, ...] = (
     Entry(
         "Cumulative incidence",
-        "What share had this event by a time, when other events can prevent it?",
+        "What percentage has the event by a given time, when competing events can "
+        "prevent it?",
         "ts.stat.cumulative_incidence(time, kind).at([90, 180])",
         "",
         "PROC LIFETEST, TIME / EVENTCODE=1",
@@ -523,7 +524,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "Fine-Gray model",
-        "By what factor does the treatment change the incidence of this event?",
+        "What is the ratio of the subdistribution hazards in two groups?",
         "ts.stat.fine_gray(time, kind, treated)",
         "",
         "PROC PHREG, MODEL / EVENTCODE=1",

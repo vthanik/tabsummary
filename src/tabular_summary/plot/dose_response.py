@@ -204,14 +204,14 @@ class _Trial:
             self.y = np.where(known, happened, np.nan)
             what = " and ".join(map(data.label, self.event))
             if self.empty and any((data.codes(n)[0] < 0).any() for n in self.event):
-                self.draft.note("An empty cell means no event.")
+                self.draft.note("Missing values are counted as no event.")
             self.label = "Subjects with response (%)"
         subject = asked.rows.subject
         use = (subject >= 0) & (self.panel >= 0) & _read.in_groups(asked)[subject]
         no_dose = np.isnan(self.d) & ~self.beside
         gone = {
-            f"without {_read.in_text(data.label(self.dose))}": no_dose,
-            f"without {_read.in_text(what)}": np.isnan(self.y),
+            f"with missing {_read.in_text(data.label(self.dose))}": no_dose,
+            f"with missing {_read.in_text(what)}": np.isnan(self.y),
         }
         _points.say_missing(asked, self.draft, use, gone)
         self.shown = use & ~no_dose & ~np.isnan(self.y)
@@ -268,7 +268,7 @@ class _Trial:
             return
         found = emax(y, d, hill=hill, confidence=self.confidence)
         if not found.fit.converged:
-            why = "the doses do not show where the effect levels off"
+            why = "the maximum effect cannot be estimated from these doses"
             self.no_curve.setdefault(why, []).append(who)
             return
         for text in found.notes:
@@ -506,14 +506,14 @@ class _Chart:
             self.draft.note(f"n (dose){who}: {counts}.")
 
     def _say(self) -> None:
-        kind = "t distribution" if self.trial.event is None else "Wilson"
-        self.draft.note(f"Bars: {self.level}, {kind}.")
+        kind = "t interval" if self.trial.event is None else "Wilson"
+        self.draft.note(f"Error bars = {self.level} ({kind}).")
         if any(s.curve is not None for s in self.series):
             assert self.fit is not None
-            text = f"Curve: {FITS[self.fit]} model, band: {self.level} of the mean"
+            text = f"Curve = {FITS[self.fit]} model with {self.level} for the mean"
             here = len(self.panels) > 1 or len(self.series) == 1
             if here or prints(self.numbers, "ed50"):
-                text += ". ED50 is the dose with half of the largest effect"
+                text += ". ED50 = dose with 50% of the maximum effect"
             if here:
                 each = [
                     self._half(s)
@@ -527,11 +527,11 @@ class _Chart:
             names = "; ".join(w.removeprefix(" of ") for w in whose if w)
             self.draft.note(f"No curve{' for ' + names if names else ''}: {why}.")
         if self.zero is not None:
-            self.draft.note("Dose 0 stands at the left end of the log axis.")
+            self.draft.note("Dose 0 is placed at the left end of the log axis.")
         if self.single:
-            self.draft.note("Grey: single subjects.")
+            self.draft.note("Gray points = individual subjects.")
         if len(self.names) > 1:
-            self.draft.note("Groups are moved sideways a little.")
+            self.draft.note("Groups are offset horizontally for readability.")
 
     def _half(self, one: Series) -> str:
         assert one.half is not None

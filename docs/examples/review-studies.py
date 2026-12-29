@@ -1,7 +1,7 @@
-"""Studies of a review
+"""Studies in a review
 
-One line for each study: how many got sick with the vaccine and without it, and the risk ratio. The
-numbers come from the articles, and `ts.stat.risk_ratio` adds the interval.
+One row per study: the number of tuberculosis cases with and without the vaccine, and the risk ratio. The
+counts come from the published articles, and `ts.stat.risk_ratio` calculates the confidence interval.
 """
 
 import pandas as pd
@@ -33,6 +33,9 @@ table = ts.from_numbers(trials, rows="study").stats(
 report = (
     tr.Report(table)
     .title("Table 17", "Trials of a vaccine against tuberculosis")
-    .footnote("n/N: with tuberculosis, of all. Interval on the log scale.")
+    .footnote(
+        "n/N = subjects with tuberculosis / all subjects. "
+        "95% CI: normal approximation on the log scale."
+    )
 )
 report.save("review-studies.pdf", "review-studies.docx", "review-studies.rtf")

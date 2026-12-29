@@ -105,7 +105,7 @@ def sankey(
     names = found.names
     if (found.code[everybody] < 0).any():
         names = [*names, MISSING]
-        draft.note(f"{MISSING}: no value at this visit.")
+        draft.note(f"{MISSING} = no value at this visit.")
     said = words.get("colors") or {}
     split = _read.Split("", "", found.names, found.code[:, 0], found.number)
     look = _levels.styles_of(_levels.kind_of(split), found.names, said)
@@ -116,10 +116,10 @@ def sankey(
     draft.legend(entries, title, named=bool(title))
     picture = _Picture(draft, found, names, look, groups, words.get("size"))
     if len(groups) > 1:
-        draft.note("The full height is 100 percent of each group.")
+        draft.note("Full height = 100% of each group.")
     if picture.thin:
         verb = "is" if picture.thin == 1 else "are"
-        draft.note(f"{many(picture.thin, 'band')} {verb} too thin for a number.")
+        draft.note(f"{many(picture.thin, 'band')} {verb} too thin to be labeled.")
     return draft.finish(picture.rows, picture.alt())
 
 
@@ -187,8 +187,8 @@ def _long(asked: Ask, value: str, time: str, draft: Draft) -> _Steps:
     _check(asked, value, levels, np.any([v.mask for v in visits], axis=0))
     known = asked.rows.subject >= 0
     if empty := int(((data.codes(time)[0] < 0) & known).sum()):
-        verb = "is" if empty == 1 else "are"
-        draft.note(f"{many(empty, 'row')} without {data.label(time)} {verb} not shown.")
+        what = f"{many(empty, 'row')} with missing {data.label(time)}"
+        draft.note(f"Not shown: {what}.")
     code = np.full((asked.people.count, len(visits)), -1, np.int64)
     for i, visit in enumerate(visits):
         code[:, i] = _place(asked, levels, visit.mask, f"at {visit.label}")

@@ -150,7 +150,7 @@ def test_event_of_one_group_only_has_no_ratio():
     who = events.groupby("term")["group"].agg(set)
     assert said.count("only in High dose") == sum(v == {"High dose"} for v in who)
     assert said.count("only in Placebo") == sum(v == {"Placebo"} for v in who)
-    assert any(n.startswith("An open triangle") for n in plot.notes)
+    assert any(n.startswith("Open triangle = ") for n in plot.notes)
 
 
 def test_long_intervals_end_in_an_arrow():
@@ -165,8 +165,8 @@ def test_long_intervals_end_in_an_arrow():
     ]  # fmt: skip
     arrows = [x for x in plot.pages[0].axes[1].lines if x.get_marker() == ">"]
     assert len(arrows) == len(beyond) > 10
-    assert any("lie beyond the axis" in n for n in plot.notes)
-    assert "An arrow: the interval goes on beyond the axis." in plot.notes
+    assert any("outside the axis range" in n for n in plot.notes)
+    assert "Arrow = interval extends beyond the axis range." in plot.notes
 
 
 def test_classes_are_headings_and_come_again_on_the_next_page():

@@ -1,6 +1,6 @@
 """Figure: Adverse events of one patient
 
-Each bar is one adverse event, from its first to its last day. An arrow says that no end is recorded.
+Each bar is one adverse event, from its first to its last day. An arrow means that no end date is recorded.
 """
 
 import pandas as pd

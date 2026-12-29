@@ -202,7 +202,8 @@ def cox(
     fit = Fit(
         kind="cox",
         method=(
-            f"Cox model, {'exact' if ties == 'exact' else ties.capitalize()} ties"
+            f"Cox model, {'exact' if ties == 'exact' else ties.capitalize()} "
+            "method for ties"
             f"{', stratified' if blocks is not None else ''}"
             f"{', robust errors' if robust else ''}, {limits_name(ci)}, "
             f"{'Wald' if test == 'wald' else 'likelihood ratio'} tests, type 3"
@@ -316,22 +317,22 @@ def _means(x: Floats, blocks: Ints | None) -> Floats:
 
 def _notes(design: Design, shown: Design, d: Floats) -> list[str]:
     if not d.any():
-        return ["There is no event, so there is no hazard ratio."]
+        return ["Hazard ratio not estimable: no events."]
     out = []
     for row in level_rows(design, d):
         if row.events == 0:
-            text = f"{row.column} {row.level!r} has no event."
+            text = f"{row.column} {row.level!r} has no events."
             out.append(text + no_reference(row))
     lost = not_estimable(design, shown)
     if lost:
-        out.append(f"Not estimable: {lost}. The hazard ratio has no finite value.")
+        out.append(f"Not estimable: {lost}. The hazard ratio is not finite.")
     return out
 
 
 CATALOGUE = (
     Entry(
         name="Cox model with several predictors (hazard ratios)",
-        question="What makes the event come earlier, with all predictors together?",
+        question="Which predictors are associated with the time to the event?",
         direct='ts.stat.cox(days, event, {"group": arm, "age": age}, strata=sex)',
         in_table='ts.model(df, kind="cox", time="months", event={"died": 1}, '
         'predictors=["group", "age"])',

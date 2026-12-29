@@ -160,9 +160,10 @@ CATALOGUE = (
     Entry("Cumulative distribution", "How many values are at or below each value?",
           "ts.stat.cumulative(x)", "", "PROC UNIVARIATE CDFPLOT", "ecdf",
           ("ECDF", "CDF", "responder")),
-    Entry("Normal QQ plot", "Do the values have a normal shape?",
+    Entry("Normal QQ plot", "Do the values follow a normal distribution?",
           "ts.stat.normal_plot(x)", "", "PROC UNIVARIATE QQPLOT", "qqnorm",
           ("quantile", "normal probability plot")),
-    Entry("Smooth line", "Which way do the points go, without a straight line?",
+    Entry("Smooth line",
+          "What is the trend of the points, without assuming a straight line?",
           "ts.stat.smooth(x, y)", "", "PROC LOESS", "loess", ("LOESS", "LOWESS")),
 )  # fmt: skip

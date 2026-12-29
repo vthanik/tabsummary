@@ -34,7 +34,7 @@ from ._summary import (
     known_of,
     share_of,
 )
-from ._words import CUMULATIVE, Pattern, read_times
+from ._words import CUMULATIVE, Pattern, beside_name, read_times
 
 if TYPE_CHECKING:
     from ._subject_data import SubjectData
@@ -222,6 +222,8 @@ def _only_at(ask: Ask, name: str, levels: list[Level]) -> tuple[list[Level], lis
     if at is None or not levels:
         return levels, []
     numbers = _numbers_of(data, name, levels)
+    if isinstance(at, str) and any(one.label == at for one in levels):
+        at = [at]
     if isinstance(at, list | tuple) and at and all(isinstance(a, str) for a in at):
         known = {one.label: one for one in levels}
         for text in at:
@@ -255,9 +257,9 @@ def _only_at(ask: Ask, name: str, levels: list[Level]) -> tuple[list[Level], lis
 def _numbers_of(
     data: Data, name: str, levels: Sequence[Level]
 ) -> list[list[float]] | None:
-    """The time of each level as a number, from the column or its partner with N."""
-    source = name if data.is_number(name) else f"{name}N"
-    if source not in data.names or not data.is_number(source):
+    """The time of each level as a number, from the column or its number column."""
+    source = name if data.is_number(name) else data.number_column(name)
+    if source is None:
         return None
     x = data.floats(source)
     out = []
@@ -477,15 +479,15 @@ def _parts(
         if visits:
             out.append(Part(block, visits))
     rows = np.flatnonzero(inside)
-    empty = int((data.codes(names[0])[0][rows] < 0).sum())
-    if empty:
-        count, label = many(empty, "row"), data.label(names[0])
-        notes.append(f"{count} without {label} left out.")
+    for name in names:
+        if empty := int((data.codes(name)[0][rows] < 0).sum()):
+            count, label = many(empty, "row"), data.label(name)
+            notes.append(f"Excluded: {count} with missing {label}.")
     if ask.options["at"] is None:
         first = levels_of(data, names[0], ask.levels)
         other = int(unnamed(data, names[0], first)[rows].sum())
         if other:
-            notes.append(f"{many(other, 'row')} at other visits not shown.")
+            notes.append(f"Not shown: {many(other, 'row')} at other visits.")
     return out, notes
 
 
@@ -538,39 +540,84 @@ def _one_row_each(
             f"{start} in {g.names[0]!r} at {where}, because subjects change the group. "
             "Leave out pool= and total=, or choose one period with where=."
         )
-    found = tell_apart(ask, rows, subject, {*moment.names, item.name})
+    block_rows = np.flatnonzero(block.mask & (ask.rows.subject >= 0))
+    block_rows = block_rows[known_of(item, ask.data.codes(item.name)[0])[block_rows]]
+    found = tell_apart(ask, block_rows, ask.rows.subject[block_rows], item.name,
+                       per=moment.names)  # fmt: skip
     if found is None:
-        hint = "No column tells them apart. Keep one row for each subject and visit."
-    else:
-        name, values = found
         hint = (
-            f"{name} tells them apart ({', '.join(values)}). Write "
-            f"time={[*moment.names, name]!r} to show each, or keep one: "
-            f"where={{{name!r}: {values[0]!r}}}."
+            "No single column tells them apart. Keep one row for each subject and "
+            "visit with where=."
         )
+    elif found.each:
+        hint = (
+            f"{found.name} tells them apart ({', '.join(found.texts)}). Write "
+            f"time={[*moment.names, found.name]!r} to show each, or keep one: "
+            f"{found.where}."
+        )
+    else:
+        hint = f"Keep one: {found.where} leaves one row for each subject and visit."
     raise InputError(f"{start} at {where}. {hint}")
 
 
+@dataclass(frozen=True)
+class Apart:
+    """A column that helps if a subject has several rows."""
+
+    name: str
+    texts: list[str]
+    """Up to 4 of its values, the best one first."""
+    value: str | None
+    """With this value nobody has two rows, and few subjects are lost."""
+    each: bool
+    """Does the column make all rows of a subject different?"""
+
+    @property
+    def where(self) -> str:
+        return f"where={{{self.name!r}: {self.value!r}}}"
+
+
 def tell_apart(
-    ask: Ask, rows: Index, subject: Any, known: set[str]
-) -> tuple[str, list[str]] | None:
-    """The column that makes the rows of each subject different, best one first."""
+    ask: Ask, rows: Index, subject: Any, *known: str, per: Sequence[str] = ()
+) -> Apart | None:
+    """The column that chooses one row for each subject, and for each ``per``.
+
+    One of its values must keep at least half of them. So a date, a result or a number
+    of the row is never the advice.
+    """
     data, people = ask.data, ask.people
-    used = {*known, *ask.within, *people.by, people.id}
+    used = {*known, *per, *ask.within, *people.by, people.id, ask.options.get("id")}
+    codes_per = [data.codes(name)[0][rows] for name in per]
+    if codes_per:  # a row without a visit is not in the table
+        shown = np.min(codes_per, axis=0) >= 0
+        rows, subject = rows[shown], subject[shown]
+        codes_per = [codes[shown] for codes in codes_per]
+    _, key = np.unique(np.c_[(subject, *codes_per)], axis=0, return_inverse=True)
+    key = key.ravel()
+    every = int(key.max(initial=-1)) + 1
     found = []
     for name in data.names:
-        if name in used or name == ask.options.get("id"):
+        if name in used:
             continue
         codes, values = data.codes(name)
         own = codes[rows]
-        if len(np.unique(np.c_[subject, own], axis=0)) < len(rows):
+        kinds, sizes = np.unique(own, return_counts=True)
+        kept = []
+        for c, size in zip(kinds, sizes, strict=True):
+            if 2 * size >= every and len(np.unique(key[own == c])) == size:
+                kept.append((-int(size), -int(c), int(c)))
+        if not kept or len(kinds) < 2:
             continue
-        kinds = np.unique(own)
-        texts = [text_of(values[c]) if c >= 0 else "empty" for c in kinds[:4]]
+        best = min(kept)[2]
+        each = len(np.unique(np.c_[key, own], axis=0)) == len(rows)
+        texts = {int(c): text_of(values[c]) if c >= 0 else "empty" for c in kinds}
+        first = [best, *(c for c in reversed(texts) if c != best)][:4]
         number = data.is_number(name) or data.is_date(name)
-        long = max(map(len, texts), default=0)  # of a code and its long name, the code
-        found.append((len(kinds) > 12, number, len(kinds), long, name, texts[::-1]))
-    return None if not found else (min(found)[4], min(found)[5])
+        long = max(map(len, texts.values()))  # of a code and its long name, the code
+        rank = (not each, min(kept)[0], number, len(kinds), long, name)
+        value = texts[best] if best >= 0 else None
+        found.append((rank, Apart(name, [texts[c] for c in first], value, each)))
+    return min(found, key=lambda one: one[0])[1] if found else None
 
 
 # ---- decimals
@@ -696,7 +743,11 @@ class Page:
     def only(self, part: Part) -> Pattern | None:
         """The one cell of all visits, if there is one. Then a visit is one row."""
         found = {p.text: p for s in part.spots for p in s.patterns(self.look)}
-        several = any(len(s.patterns(self.look)) != 1 for s in part.spots)
+        several = any(
+            len(cells := s.patterns(self.look)) != 1
+            or (not s.is_text and not beside_name(cells))
+            for s in part.spots
+        )
         return None if several or len(found) != 1 else next(iter(found.values()))
 
     def walk(
@@ -784,7 +835,7 @@ class Page:
     def note_missing(self, spot: Spot) -> None:
         """Where no line counts the subjects without a value."""
         if spot.is_text and any(spot.gone().values()):
-            self.board.note("Subjects without a value at a visit are not counted.")
+            self.board.note("Excluded at each visit: subjects with missing values.")
 
     def missing(self, spot: Spot, deep: int) -> None:
         label = missing_line(spot.ask)
@@ -840,9 +891,10 @@ def _below(page: Page) -> Inner:
         for spot in _shown(spots):
             patterns = spot.patterns(page.look)
             text = spot.item.label
-            if len(patterns) == 1:
+            lone = beside_name(patterns)
+            if lone or (len(patterns) == 1 and spot.is_text):
                 text = page.with_name(text, patterns[0])
-            if len(patterns) == 1 and not spot.is_text:
+            if lone and not spot.is_text:
                 page.row(spot, text, patterns[0], deep + 1)
                 continue
             page.heading(text, deep + 1, spot, source=True)
@@ -965,7 +1017,9 @@ def _notes(
     notes: Sequence[str],
 ) -> None:
     if any(item.kind == "numbers" for item in items):
-        board.note("Each visit describes the subjects with a value at that visit.")
+        board.note(
+            "Statistics at each visit are based on subjects with a value at that visit."
+        )
     names: dict[str, set[str]] = {item.name: set() for item in items}
     rows = {item.name: np.zeros(ask.data.count, bool) for item in items}
     for spot in (s for part in parts for s in part.spots):
@@ -979,11 +1033,13 @@ def _notes(
         for n in names[item.name]
     ):  # fmt: skip
         named = [one.hits[-1] for item in items for one in item.levels]
-        who = "a row" if any(named) else "a value"  # an empty value has its own line
+        who = (
+            "a row" if any(named) else "a non-missing value"
+        )  # an empty value has its own line
         text = {
-            "known": f"100% is the subjects with {who} at that visit.",
-            "group": "100% is all subjects of the group.",
-            "row": "100% is all subjects of the line.",
+            "known": f"Percentages are based on subjects with {who} at that visit.",
+            "group": "Percentages are based on all subjects in the group.",
+            "row": "Percentages are based on all subjects in the row.",
         }
         board.note(text[ask.options["percent_of"]])
     for note in notes:
@@ -992,6 +1048,7 @@ def _notes(
         used = sorted(names[item.name])
         if item.kind == "numbers":
             x = ask.once(("floats", item.name), partial(ask.data.floats, item.name))
+            ask.check_numbers(board, item.name, item.label)
             _note_numbers(board, used, x, rows[item.name], item.label, ask.confidence)
         elif any(n.startswith("percent ci") for n in used):
             board.note_percent_ci(ask.confidence)

@@ -8,7 +8,7 @@
 | [`plot.butterfly`](butterfly.md) | Bars of two groups back to back |
 | [`counts`](../counts.md) | Number of subjects with an event |
 | [Shared parameters](index.md#shared-parameters) | Colors, axes, legend and size, for all figures |
-| [Counts and shapes](../../guide/figures/counts.md) | User guide |
+| [Counts and distributions](../../guide/figures/counts.md) | User guide |
 
 ## Parameters
 
@@ -257,7 +257,7 @@ safety.plot.bars(
 
 By default, the denominator is `"group"`, the whole group. With `"any event"`, it is the number
 of subjects with at least one row in the data frame of events, as shown in the legend. The
-figure answers the question which medicines were taken by those who took any:
+figure answers the question which medications were taken by those who took any:
 
 ```python
 adcm = pd.read_csv("data/adcm.csv")
@@ -266,7 +266,7 @@ safety.plot.bars(
     "CMCLAS",
     percent_of="any event",
     at_least="10%",
-    labels={"CMCLAS": "Kind of medicine"},
+    labels={"CMCLAS": "Type of medication"},
 )
 ```
 

@@ -8,7 +8,7 @@
 | [`plot.volcano`](volcano.md) | Effect and p-value of every event |
 | [`plot.butterfly`](butterfly.md) | Bars of two groups back to back |
 | [`plot.forest`](forest.md) | Forest plot: estimates with their intervals |
-| [How large is the difference?](../../guide/figures/effects.md) | User guide |
+| [Size of an effect](../../guide/figures/effects.md) | User guide |
 
 ## Parameters
 
@@ -96,7 +96,7 @@
 ## Examples
 
 The data come from a public CDISC study. `adsl` has one row for each subject, and `adae` one row
-for each adverse event. `TRTEMFL` is "Y" for events that began on treatment.
+for each adverse event. `TRTEMFL` is `Y` for events that began on treatment.
 
 ```python
 import pandas as pd
@@ -133,7 +133,7 @@ safety.plot.dots(
     column="AEBODSYS",
     where={"TRTEMFL": "Y"},
     at_least="20%",
-    labels={"AEBODSYS": "Class"},
+    labels={"AEBODSYS": "System organ class"},
 )
 ```
 

@@ -88,7 +88,7 @@ def test_dose_0_has_a_place_on_a_log_axis() -> None:
     ticks = dict(zip(names, plot.axes.get_xticks(), strict=True))
     assert ticks["0"] == pytest.approx(x[0])
     assert ticks["25"] == 25
-    assert "Dose 0 stands at the left end" in " ".join(plot.notes)
+    assert "Dose 0 is placed at the left end" in " ".join(plot.notes)
     assert plot.numbers["dose"].iloc[0] == 0
 
 
@@ -168,14 +168,17 @@ def test_missing_values_are_counted() -> None:
     data.loc[[1, 2], "dose"] = np.nan
     plot = ts.plot.dose_response(data, "resp", dose="dose", id="id")
     text = " ".join(plot.notes)
-    assert "3 of 84 subjects are not shown: 2 without dose, 1 without resp" in text
+    assert (
+        "3 of 84 subjects are not shown: 2 with missing dose, 1 with missing "
+        "resp" in text
+    )
     assert plot.numbers["n"].sum() == 81
 
 
 def test_a_model_that_is_not_there_is_said() -> None:
     line = CURVE.assign(resp=CURVE["dose"] * 1.0 + np.resize([-1, 1], len(CURVE)))
     plot = ts.plot.dose_response(line, "resp", dose="dose", fit="emax", id="id")
-    assert "No curve: the doses do not show" in " ".join(plot.notes)
+    assert "No curve: the maximum effect cannot" in " ".join(plot.notes)
     assert not any(len(v.get_xdata()) > 100 for v in plot.axes.lines)
     two = CURVE[CURVE["dose"] < 10]
     plot = ts.plot.dose_response(two, "resp", dose="dose", fit="emax", id="id")
@@ -207,7 +210,7 @@ def test_an_empty_cell_can_mean_no_event() -> None:
     plot = ts.plot.dose_response(data, **ask, empty="no")
     assert plot.numbers["n"].to_list() == [4, 4]
     assert plot.numbers["value"].to_list() == [25, 25]
-    assert "An empty cell means no event." in plot.notes
+    assert "Missing values are counted as no event." in plot.notes
     plot = ts.plot.dose_response(data, **ask)
     assert plot.numbers["n"].to_list() == [1, 2]
     only = data.assign(why=data["why"].replace("Moved", None))

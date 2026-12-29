@@ -42,7 +42,7 @@
 `time`
 :   Numeric column with the day: `time="ADY"`. The two elevations must then occur within
     `within_days`. A subject with both, but further apart, is marked with a cross and counted in
-    parentheses, such as "(+1)". Default: at any time.
+    parentheses, such as `(+1)`. Default: at any time.
 
 `within_days`
 :   Maximum number of days between the two elevations. Requires `time`. A note gives the number.

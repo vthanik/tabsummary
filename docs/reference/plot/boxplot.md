@@ -8,7 +8,7 @@
 | [`plot.histogram`](histogram.md) | Distribution of a numeric column |
 | [`over_time`](../over_time.md) | Statistics at each visit |
 | [Shared parameters](index.md#shared-parameters) | Colors, axes, legend and size, for all figures |
-| [Counts and shapes](../../guide/figures/counts.md) | User guide |
+| [Counts and distributions](../../guide/figures/counts.md) | User guide |
 
 ## Parameters
 
@@ -23,8 +23,12 @@
 :   Column with the visits: `time="AVISIT"`. Each visit then has a box for each group. Default: one
     box for each group.
 
-    - Names: equally spaced, in the order of the data or of `levels={"AVISIT": [...]}`.
+    - Names with a time, such as `"Baseline"` and `"Week 8"`: drawn to scale, in the order of
+      the data or of `levels={"AVISIT": [...]}`.
+    - Other names, such as `"Visit 2"`: equally spaced.
     - Numbers, such as the week: drawn to scale.
+
+    `x_axis={"scale": "steps"}` spaces all visits equally.
 
 `whiskers`
 :   End of the whiskers.
@@ -170,7 +174,7 @@ ts.plot.boxplot(
     "albumin",
     by="stage",
     notches=True,
-    labels={"albumin": "Albumin (g/dL)", "stage": "Stage of the disease"},
+    labels={"albumin": "Albumin (g/dL)", "stage": "Disease stage"},
 )
 ```
 

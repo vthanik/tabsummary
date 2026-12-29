@@ -1,7 +1,7 @@
 """Page header, footer and page numbers
 
-The study, the page number and the date belong at the edges of the paper. `{page}` and `{npages}` are
-filled in on every page. These are the pages of the PDF. Click one to read it.
+The page header and footer show the study, the page number and the date. `{page}` and `{npages}` are
+replaced on every page. The images show the pages of the PDF. Click one to open it.
 """
 
 import pandas as pd
@@ -15,7 +15,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 
 table = safety.counts(
     adae,
-    {"AEBODSYS": "Class", "AEDECOD": "Term"},
+    {"AEBODSYS": "System organ class", "AEDECOD": "Preferred term"},
     where={"TRTEMFL": "Y"},
     top_rows={"Any adverse event": "any"},
     at_least="5%",

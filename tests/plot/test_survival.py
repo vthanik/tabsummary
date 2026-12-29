@@ -195,7 +195,7 @@ def test_panels_and_groups():
 def test_shorter_axis_says_what_is_lost():
     plot = draw(x_axis={"max": 200})
     many = int(((PEOPLE["died"] == 1) & (PEOPLE["time"] > 200)).sum())
-    assert f"{many} events are later than 200 and not shown." in plot.notes
+    assert f"Not shown: {many} events after 200." in plot.notes
 
 
 def test_other_unit_of_the_axis():
@@ -322,7 +322,7 @@ def test_a_line_type_and_a_symbol_for_each_group():
     assert [e.look["marker"] for e in first.entries] == ["o", "^"]
     assert not rest  # no line "Censored" with only one of the two symbols
     assert (
-        "Symbols on the curves: last seen without the event (censored)." in plot.notes
+        "Symbols on the curves = censored observations." in plot.notes
     )
     check_readable(plot)
 

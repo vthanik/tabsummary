@@ -176,7 +176,7 @@ def test_every_part_has_its_number_or_is_counted():
             any(a < t.xy[0] < b for a, b in places.get(round(t.xy[1], 4), []))
             for t in ax.texts
         )
-    assert f"{bars - inside} parts are too small for a number." in plot.notes
+    assert f"{bars - inside} segments are too small to be labeled." in plot.notes
 
 
 def test_numbers_of_subjects():
@@ -242,7 +242,7 @@ def test_subjects_without_a_row_are_told():
     some = table[table.index % 4 > 0]
     plot = ages(some, stack=True, id="id", out_of=table)
     gone = len(table) - len(some)
-    assert f"{gone} subjects without ages: the rest of the bar." in plot.notes
+    assert f"Remainder of the bar = {gone} subjects with missing ages." in plot.notes
     ends = [b[1] + b[2] for b in drawn(plot.pages[0].axes[0])]
     assert max(ends) < 100
 
@@ -258,7 +258,7 @@ def test_a_long_table_takes_several_pages():
 
 def test_bars_beyond_the_axis_are_told():
     plot = ages(y_axis={"max": 50})
-    assert "3 bars go on beyond the axis." in plot.notes
+    assert "3 bars extend beyond the axis range." in plot.notes
 
 
 def test_polars_and_subject_data():
@@ -335,7 +335,10 @@ def test_each_small_figure_says_how_many_people_it_has():
         assert titles == [
             f"{sex}\nN = {', '.join(str(sizes[sex, g]) for g in ARMS)}" for sex in "FM"
         ]
-        assert "N: the groups in the order of the legend." in plot.notes
+        assert (
+            "N = number of subjects in each group, in the order of the "
+            "legend." in plot.notes
+        )
         assert "Placebo" in words(plot.figure)
         check_readable(plot)
     some = who.query("group == 'Placebo'")
@@ -349,5 +352,7 @@ def test_each_small_figure_says_how_many_people_it_has():
 
 def test_notes_have_the_words_of_the_figure():
     plot = effects(stack="severity", labels={"severity": "Severity"})
-    assert "Each subject counts once in a bar, at the highest severity." in plot.notes
-    assert "Shown: bars with at least 8% in one group." in plot.notes
+    assert (
+        "Each subject is counted once per bar, at the highest severity." in plot.notes
+    )
+    assert "Bars with at least 8% in any group are shown." in plot.notes

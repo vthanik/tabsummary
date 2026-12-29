@@ -7,7 +7,7 @@
 | [`plot.scatter`](scatter.md) | Two numeric columns against each other |
 | [`plot.roc`](roc.md) | ROC curve of a score |
 | [Shared parameters](index.md#shared-parameters) | Colors, axes, legend and size, for all figures |
-| [Two numbers against each other](../../guide/figures/two-numbers.md) | User guide |
+| [Relationship between two variables](../../guide/figures/two-numbers.md) | User guide |
 
 ## Parameters
 

@@ -1,7 +1,7 @@
 # Values over time
 
-Laboratory tests, blood pressure and scores are measured again and again. `over_time`
-describes each visit. Your data have one row for each person and visit.
+Laboratory values, vital signs and scores are measured repeatedly. `over_time` summarizes them at each
+visit. The data need one row per subject and visit.
 
 ```python
 import pandas as pd
@@ -15,18 +15,18 @@ safety = ts.subject_data(
 )
 ```
 
-## Describe each visit
+## Summarize each visit
 
-Name the column with the values, then the column with the visit:
+Name the column with the values, then the column with the visits:
 
 ```python
 safety.over_time(advs, "AVAL", time="AVISIT", where={"PARAMCD": "SYSBP"})
 ```
 
-`n` falls from visit to visit, because people leave the study. `N` in the heading stays:
-it is everybody in the group.
+`n` decreases from visit to visit because subjects discontinue. `N` in the heading is the number of
+subjects in the group and does not change.
 
-## Show the value and the change
+## Show the value and the change from baseline
 
 ```python
 safety.over_time(
@@ -34,10 +34,10 @@ safety.over_time(
 ).stats("mean (sd)")
 ```
 
-The package does not calculate the change. It must be a column of your data, because only you
-know which value is the start.
+The change from baseline must be a column of your data. The package does not calculate it, because the
+definition of baseline is part of the analysis plan.
 
-Beside each other, in place of below each other:
+To show both side by side:
 
 ```python
 safety.over_time(
@@ -49,14 +49,14 @@ safety.over_time(
 ).stats("mean (sd)")
 ```
 
-| `across=` | What stands beside each other |
+| `across` | Shown in columns |
 |---|---|
-| nothing | The groups only |
-| `"values"` | The value and the change, under each group |
-| `"stats"` | The statistics, under each group |
-| `"levels"` | The answers of a text column, under each group |
+| default | The groups only |
+| `"values"` | The value and the change, within each group |
+| `"stats"` | The statistics, within each group |
+| `"levels"` | The categories of a text column, within each group |
 
-## Make a block for each test
+## Add a section for each test
 
 ```python
 safety.over_time(
@@ -64,8 +64,8 @@ safety.over_time(
 ).stats("mean (sd)")
 ```
 
-`levels=` picks the visits and their order. If you leave it out, the visits follow the number
-column `AVISITN`, if your data have one.
+`levels` selects the visits and their order. Without it, the visits follow the numeric column `AVISITN`
+or `VISITNUM` if your data have one. For a single visit, `at="Week 24"` is enough.
 
 ## Compare with placebo at each visit
 
@@ -76,7 +76,7 @@ safety.over_time(
 ).stats("mean (sd)").compare("Placebo").p_values()
 ```
 
-A change depends on where somebody started. `adjust=` allows for that, with a model at each
+The change usually depends on the baseline value. `adjust` adds the baseline value to a model at each
 visit (ANCOVA):
 
 ```python
@@ -86,7 +86,8 @@ safety.over_time(
 ).stats("mean (sd)").compare("Placebo", adjust=["BASE"]).p_values()
 ```
 
-One model over all visits together (MMRM) also uses what is known of people who left early:
+A mixed model for repeated measures (MMRM) analyzes all visits together, so subjects who discontinue
+early still contribute their observed visits:
 
 ```python
 safety.over_time(
@@ -97,12 +98,12 @@ safety.over_time(
 ).p_values()
 ```
 
-`BASE*AVISIT` means that the effect of the start value may differ from visit to visit.
+`BASE*AVISIT` allows the effect of the baseline value to differ between visits.
 
-## Use text at each visit
+## Summarize categories at each visit
 
-A column of text gets a count and a percent for each value. 100% is everybody with a value at
-that visit:
+A text column gets a count and a percentage for each category. The denominator is the number of subjects
+with a value at that visit:
 
 ```python
 adlb = pd.read_csv("data/adlb.csv")
@@ -118,8 +119,8 @@ safety.over_time(
 
 ## Use it for an article
 
-The same call with other names. 50 chicks on four diets, weighed on many days. `at=` picks
-the days:
+The same function works for any repeated measurement. This example has 50 chicks on four diets, weighed
+on 12 days. `at` selects the days to show:
 
 ```python
 chicks = pd.read_csv("data/chicks.csv")
@@ -133,21 +134,21 @@ ts.over_time(
 ).stats("mean (sd)")
 ```
 
-You can also write `at="0 to 18 by 6"` or `at="every 6"`.
+A range also works: `at="0 to 18 by 6"` or `at="every 6"`.
 
-## If somebody has two rows at one visit
+## Several rows for one visit
 
-Then nobody can say which one is right, and the package does not guess. It stops and shows
-which column tells the rows apart:
+If a subject has two rows for the same visit, the package does not choose one of them. It raises an error
+and names the column that distinguishes the rows:
 
 ```{.python .error}
 twice = pd.concat([chicks, chicks.query("chick == 1 and day == 6")])
 ts.over_time(twice, "weight", time="day", by="diet", id="chick")
 ```
 
-Pick one row with `where=`, for example `where={"ANL01FL": "Y"}`, or show both with
+Select one row with `where`, for example `where={"ANL01FL": "Y"}`, or show both with
 `time=["AVISIT", "ATPT"]`.
 
 ## Parameters
 
-All words are on [the reference page](../reference/over_time.md).
+All parameters: [`ts.over_time`](../reference/over_time.md).

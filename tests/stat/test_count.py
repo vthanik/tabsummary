@@ -125,7 +125,7 @@ def test_a_group_without_events_has_no_ratio(kind) -> None:
     fit = kind(events, MADE, ["arm", "age"], exposure=MADE["time"], reference=HOME)
     row = one(fit.ratios, "High")
     assert math.isnan(row.estimate) and math.isnan(row.conf_high)
-    assert "arm 'High' has no event." in fit.notes
+    assert "arm 'High' has no events." in fit.notes
     use = [a != "High" for a in MADE["arm"]]
     d = {k: [v for v, u in zip(c, use, strict=True) if u] for k, c in MADE.items()}
     want = kind(d["events"], d, ["arm", "age"], exposure=d["time"], reference=HOME)

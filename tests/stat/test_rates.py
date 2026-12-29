@@ -107,7 +107,7 @@ def test_rate_without_events_or_time() -> None:
         assert "exact" in (b.note or "")
     none = rt.rate(0, 0)
     assert math.isnan(none.estimate or 0)
-    assert none.note == "There is no time at risk."
+    assert none.note == "Not estimable: no time at risk."
     assert rt.rate(1, 10, method="normal").conf_low == 0
     assert rt.rate(1, 10, method="byar", confidence=0.999).conf_low == 0
 
@@ -237,7 +237,7 @@ def test_groups_without_events() -> None:
     open_end = rt.rate_ratio([7, 0], [50, 45], "exact")
     assert math.isnan(open_end.estimate or 0)
     assert open_end.conf_high == math.inf
-    assert open_end.note == "The second group has no event."
+    assert open_end.note == "The second group has no events."
     for method in ("log", "exact", "mid-p", "exact by likelihood"):
         for x, t in (([0, 0], [5, 6]), ([1, 1], [0, 6])):
             a = rt.rate_ratio(x, t, method)
@@ -287,7 +287,7 @@ def test_strata_edges() -> None:
     zero = rt.stratified_rate_ratio([[0, 3]], [[5, 5]])
     assert zero.estimate == 0
     assert math.isnan(zero.conf_high or 0)
-    assert zero.note == "A group has no event, so there is no interval."
+    assert zero.note == "One group has no events: the interval is not estimable."
 
 
 # ---- Time at risk ----

@@ -8,7 +8,8 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Iterable, Sequence
-from typing import Any
+from functools import cache
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from scipy import optimize, special
@@ -18,6 +19,9 @@ from ._answer import Answer
 from ._catalogue import Entry
 from ._input import Floats, confidence_level, numbers
 from .numbers import Groups, _Column, read_groups
+
+if TYPE_CHECKING:
+    from ._fit import Fit
 
 __all__ = ["adjust_p", "dunnett", "tukey"]
 
@@ -153,6 +157,171 @@ def largest_t_tail(t: float, df: float, loadings: Sequence[float]) -> float:
         return out
 
     return _over_sd(tail, df)
+
+
+_MOST = 1_000_000
+"""Points times comparisons: about a second."""
+
+
+def largest_t_tails(
+    t_values: Sequence[float], df: float, cov: Floats, own: Floats
+) -> list[float]:
+    """P(the largest of several |t| is above t), for each of ``t_values``.
+
+    ``cov``: the covariance of the differences from one control, on any scale. For
+    unadjusted means their correlation is a product of two loadings, and
+    `largest_t_tail` is enough. A covariate adds to it, so here
+    ``cov = diag(own) * c + F @ F.T`` with as few columns of ``F`` as it takes. Given
+    the values of these factors the differences are independent, and their chances
+    multiply. What is left is one integral for each factor, over the normal curve.
+
+    ``own``: any guess of what each difference has for itself, such as 1 / n of its
+    group. A good guess gives few factors. The result does not depend on it.
+
+    No random numbers, so the same data always give the same p-value, good to about 8
+    decimals. SAS replaces the covariance by one with a single factor (Hsu 1992,
+    "Dunnett-Hsu").
+    """
+    ways = [_factors(cov, d) for d in (np.asarray(own, float), np.diag(cov))]
+    slopes, rest = min(ways, key=lambda way: _points(way[0]))
+    z, share = _nodes((slopes**2).sum(0), _MOST // len(cov))
+    middle = z @ slopes.T
+
+    def tail(c: float) -> float:
+        """The same for a known SD."""
+        edge = c / rest
+        outside = special.ndtr(middle - edge) + special.ndtr(-middle - edge)
+        inside = np.log1p(-np.minimum(outside, 1.0 - 1e-16)).sum(axis=1)
+        return min(1.0, float(-(np.expm1(inside) * share).sum()))
+
+    if math.isinf(df):
+        return [NAN if math.isnan(t) else tail(abs(t)) for t in t_values]
+    # The average over s of `_over_sd`. All t share the points log(t * s) = k * step.
+    step = 0.9 / math.sqrt(2 * df + 50)
+    known = cache(lambda k: tail(math.exp(k * step)))
+    top = math.log(df / 2) * df / 2 - math.lgamma(df / 2) + math.log(2)
+    low = -(30 + max(0.0, top)) / df if df < 40 else -9 / math.sqrt(2 * df)
+    out = []
+    for t in map(abs, t_values):
+        if math.isnan(t) or t in (0, math.inf):
+            out.append({0: 1.0, math.inf: 0.0}.get(t, NAN))
+            continue
+        high = 7 / math.sqrt(2 * df) + 0.5
+        first, last = ((w + math.log(t)) / step for w in (low, high))
+        k = np.arange(math.floor(first), math.ceil(last))
+        w = k * step - math.log(t)
+        height = top + df * w - df / 2 * np.exp(2 * w)
+        k, height = k[height > -30], height[height > -30]
+        parts = [
+            math.exp(h) * known(i) for i, h in zip(k.tolist(), height, strict=True)
+        ]
+        out.append(min(1.0, math.fsum(parts) * step))
+    return out
+
+
+def _factors(cov: Floats, own: Floats) -> tuple[Floats, Floats]:
+    """Slopes on independent normal factors, one column each, and what stays.
+
+    That is the share of the SD of each difference that no factor explains.
+    """
+    size = np.sqrt(own)
+    values, vectors = np.linalg.eigh(cov / np.outer(size, size))
+    least = float(values[0])
+    if not least > 1e-9 * float(values[-1]):
+        raise InputError("Dunnett: one difference is the sum of others.")
+    share = np.maximum(values / least - 1, 0.0)
+    order = np.argsort(-share)
+    order = order[: max(1, int((share > 1e-13).sum()))]
+    rest = size * math.sqrt(least) / np.sqrt(np.diag(cov))
+    return np.asarray(vectors[:, order] * np.sqrt(share[order])), rest
+
+
+def _count(size: float) -> tuple[int, int]:
+    """How many points one factor needs: trapezoid rule, and Gauss and Hermite.
+
+    ``size``: the sum of its squared slopes. Good to about 1e-10.
+    """
+    even = 2 * math.ceil(7.5 * math.sqrt(1 + size) / 0.9) + 1
+    return even, math.ceil(-23 / math.log(size / (1 + size))) + 1 if size > 1e-10 else 1
+
+
+def _points(slopes: Floats) -> int:
+    return math.prod(min(_count(size)) for size in (slopes**2).sum(0))
+
+
+def _nodes(sizes: Floats, most: int) -> tuple[Floats, Floats]:
+    """Points and weights of independent normal values, one column for each factor."""
+    z, weight = np.zeros((1, 0)), np.ones(1)
+    for size in sizes:
+        even, few = _count(size)
+        if even <= few:
+            one = np.linspace(-7.5, 7.5, even)
+            own = np.exp(-one * one / 2) / math.sqrt(2 * math.pi) * (one[1] - one[0])
+        else:
+            one, own = np.polynomial.hermite_e.hermegauss(few)
+            own = own / math.sqrt(2 * math.pi)
+        if z.shape[1] == 0:  # z and -z give the same, so one half is enough
+            keep = one > -1e-9
+            one, own = one[keep], np.where(one[keep] < 1e-9, 1, 2) * own[keep]
+        z = np.column_stack([np.repeat(z, len(one), axis=0), np.tile(one, len(z))])
+        weight = np.outer(weight, own).ravel()
+        keep = weight > 1e-14
+        z, weight = z[keep], weight[keep]
+        if len(z) > most:
+            raise InputError(
+                "The exact p-value of Dunnett takes too long for so many groups with "
+                'these covariates. Write correct_for="holm", family="groups".'
+            )
+    return z, weight
+
+
+def of_model(
+    fit: Fit, of: str, reference: Any, levels: Sequence[Any] | None = None
+) -> dict[Any, float]:
+    """Dunnett for the adjusted means of a linear model, by level.
+
+    ``levels``: the ones that are compared. Without it all but the reference.
+    """
+    found = {r.level: r for r in fit.compare_means(of, reference=reference)}
+    found = {
+        k: r for k, r in found.items()
+        if (levels is None or k in levels) and r.statistic == r.statistic
+    }  # fmt: skip
+    if not found:
+        return {}
+    design, solution = fit._parts("adjusted means")
+    names = list(design.levels[of])
+
+    def mean(level: Any) -> Floats:
+        return fit._mean((of,), (names.index(level),), None, None)
+
+    rows = np.array([design.to_basis(mean(k) - mean(reference)) for k in found])
+    rows_of = {r.level: r.rows for r in fit.levels if r.column == of}
+    own = np.array([1 / rows_of[k] for k in found])
+    assert solution.df is not None
+    tails = largest_t_tails(
+        [r.statistic or 0.0 for r in found.values()], solution.df,
+        rows @ solution.cov @ rows.T, own,
+    )  # fmt: skip
+    return dict(zip(found, tails, strict=True))
+
+
+def pairs_of_model(
+    fit: Fit, of: str, levels: Sequence[Any] | None = None
+) -> dict[frozenset[Any], float]:
+    """Tukey and Kramer for each pair of adjusted means of a linear model."""
+    rows = [
+        r for r in fit.compare_means(of)
+        if (levels is None or {r.level, r.reference} <= {*levels})
+        and r.statistic == r.statistic
+    ]  # fmt: skip
+    count = len({k for r in rows for k in (r.level, r.reference)})
+    return {
+        frozenset((r.level, r.reference)): range_tail(
+            abs(r.statistic or 0.0) * math.sqrt(2), count, r.df or NAN
+        )
+        for r in rows
+    }
 
 
 def range_tail(q: float, count: int, df: float) -> float:
@@ -306,7 +475,8 @@ def tukey(groups: Groups, confidence: float = 0.95) -> list[Answer]:
 # ---- Catalogue --------------------------------------------------------------
 
 CATALOGUE: tuple[Entry, ...] = (
-    Entry("Adjusted p-values", "What are the p-values worth, when there are many?",
+    Entry("Adjusted p-values",
+          "What are the p-values after adjustment for multiple testing?",
           'ts.stat.adjust_p([0.01, 0.03, 0.2], "holm")',
           '.p_values(correct_for="holm", family="rows")',
           "PROC MULTTEST INPVALUES=", "p.adjust",

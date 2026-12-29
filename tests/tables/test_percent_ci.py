@@ -37,11 +37,11 @@ def tables():
 def test_every_table_takes_the_interval_that_was_asked_for(at):
     table = list(tables())[at].stats(categories=CELL)
     assert WILSON in text(table)
-    assert "95% CI of a percent: Wilson." in table.notes
+    assert "95% CI for percentages: Wilson." in table.notes
     exact = table.stats(percent_ci="exact")
     assert EXACT in text(exact) and WILSON not in text(exact)
-    assert "95% CI of a percent: Clopper-Pearson." in exact.notes
-    assert "95% CI of a percent: Wilson." not in exact.notes
+    assert "95% CI for percentages: Clopper-Pearson." in exact.notes
+    assert "95% CI for percentages: Wilson." not in exact.notes
     low = exact.numbers[exact.numbers["statistic"] == "percent ci low"]
     assert set(low["method"]) == {"Clopper-Pearson"}
     assert low["value"].round(3).eq(6.674).any()

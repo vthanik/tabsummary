@@ -70,7 +70,7 @@ def survey(
     )
     lost = int((keep & ~(design.weights > 0)).sum())
     keep = keep & (design.weights > 0)
-    said = f"Left out: {lost} row{'s' * (lost > 1)} without a weight."
+    said = f"Excluded: {lost} row{'s' * (lost > 1)} with a missing or zero weight."
     return Weights(design, keep, data, words), keep, [said] if lost else []
 
 
@@ -95,10 +95,10 @@ class Weights:
         return int(rounded(self.size(rows), 0))
 
     def note(self, groups: Mapping[str, Mask]) -> str:
-        each = ", ".join(f"{key} {int(rows.sum())}" for key, rows in groups.items())
+        each = ", ".join(f"{key}: {int(rows.sum())}" for key, rows in groups.items())
         everybody = int(np.any([*groups.values()], axis=0).sum())
         more = f" ({each})" if len(groups) > 1 else ""
-        return f"Weighted. Unweighted N = {everybody}{more}."
+        return f"Weighted analysis. Unweighted N = {everybody}{more}."
 
     # ---- from the table to the design
 
@@ -203,8 +203,12 @@ class Weights:
         """How the intervals were made."""
         level = ci(confidence)
         return [
-            f"{level} of a {word}: {METHODS[f'{word} ci']}."
-            for word in ("mean", "median", "percent")
+            f"{level} for {many}: {METHODS[f'{word} ci']}."
+            for word, many in (
+                ("mean", "means"),
+                ("median", "medians"),
+                ("percent", "percentages"),
+            )
             if any(n.startswith(f"{word} ci") for n in names)
         ]
 
@@ -359,5 +363,5 @@ class Weighted:
         if asked == "anova" or len(groups) > 2:
             return sv.survey_anova(x, group, design), False
         if len(np.unique(group[~np.isnan(group)])) < 2:
-            return Answer("test", p_value=np.nan, method="not possible"), False
+            return Answer("test", p_value=np.nan, method="not estimable"), False
         return sv.survey_t_test(x, group, design), False

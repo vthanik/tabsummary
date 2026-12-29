@@ -102,7 +102,7 @@ def test_area_follows_the_weight():
     order = ROWS.dropna().sort_values("n")["hr"]
     assert list(size[v] for v in order) == sorted(size.values())
     assert len(set(size.values())) == 5
-    assert "A larger square stands for a larger value of n." in plot.notes
+    assert "The size of the squares increases with the value of n." in plot.notes
 
 
 def test_overall_is_a_small_diamond_on_a_line_like_the_other_rows():
@@ -122,10 +122,10 @@ def test_arrows_where_the_axis_ends():
     marks = found(plot)
     assert set(marks["Asia"]) == {("line", 0.31, 1.0), (">", 1.0), ("s", 0.64)}
     assert set(marks["Americas"]) == {("line", 0.25, 0.93), ("<", 0.25), ("s", 0.44)}
-    assert "An arrow: the interval goes on beyond the axis." in plot.notes
+    assert "Arrow = interval extends beyond the axis range." in plot.notes
     assert "0.64 (0.31, 1.32)" in words(plot.pages[0])
     gone = draw(x_axis={"min": 0.5, "max": 1})
-    assert "2 estimates lie beyond the axis and cannot be seen." in gone.notes
+    assert "Not shown: 2 estimates outside the axis range." in gone.notes
 
 
 def test_infinite_limit():
@@ -196,7 +196,9 @@ def test_subgroups_draw_the_numbers_of_the_table():
     plot = table.plot()
     want = pd.DataFrame(table._board.tables["subgroups"]["rows"])
     assert "Subgroup" in words(plot.pages[0])
-    assert "A larger square stands for more subjects." in plot.notes
+    assert (
+        "The size of the squares increases with the number of subjects." in plot.notes
+    )
     assert len(plot.pages[0].axes) == want["group"].nunique() == 2
     for i, (_, own) in enumerate(want.groupby("group", sort=False)):
         marks = found(plot, i)
@@ -279,7 +281,7 @@ def test_means_and_percentages_do_not_mix():
 
 
 def test_the_note_on_the_weight_can_be_read():
-    note = "A larger square stands for a larger value of Subjects."
+    note = "The size of the squares increases with the value of Subjects."
     assert note in draw(weight="n", labels={"n": "Subjects"}).notes
 
 

@@ -25,13 +25,13 @@ Bools = NDArray[np.bool_]
 TIES = ("efron", "breslow", "exact")
 
 _NO_MAXIMUM = (
-    "The hazard ratio has no finite estimate: one side has no event, "
-    "or a covariate splits the events perfectly."
+    "The hazard ratio has no finite estimate: one group has no events, "
+    "or a covariate separates the events completely."
 )
 _NO_INFORMATION = (
-    "A covariate is constant or repeats the others, so it has no estimate."
+    "A covariate is constant or a combination of the others: not estimable."
 )
-_NOT_CONVERGED = "The model did not converge."
+_NOT_CONVERGED = "The model did not converge. Do not use these estimates."
 
 
 @dataclass(frozen=True, eq=False)
@@ -616,7 +616,7 @@ def solve(problem: Likelihood, events: int) -> Solved:
     notes = [
         text
         for text, true in (
-            ("There is no event.", events == 0),
+            ("There are no events.", events == 0),
             (_NO_MAXIMUM, bool(lost)),
             (_NO_INFORMATION, events > 0 and len(use) < p),
             (_NOT_CONVERGED, not converged),

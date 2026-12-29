@@ -34,7 +34,7 @@
     - `{"outcome": ["died", "transplant"]}`: one of several values.
     - Several columns: all conditions must be true.
 
-    Check the row "Events" of the table. A number that is far too high means that 0 and 1 are the
+    Check the row `Events` of the table. A number that is far too high means that 0 and 1 are the
     wrong way round. For empty cells, see `empty`.
 
 `empty`
@@ -97,7 +97,7 @@
     - `at="every 365"`: equal steps up to the last time in the data. 0 is not included.
 
     The numbers are in the unit of the table: months if you set `show_in="months"`. A time after the
-    last time of a group often cannot be estimated, and the cell shows "NE". Without `at`, the table
+    last time of a group often cannot be estimated, and the cell shows `NE`. Without `at`, the table
     has no such rows, and `.stats()` does not accept `at risk` and `event-free`.
 
 `time_unit`
@@ -135,7 +135,7 @@
       values.
 
     A group that you do not list is excluded, and a note counts it. By default, the order [comes
-    from the data](../guide/order.md#put-the-values-in-your-order).
+    from the data](../guide/order.md#set-the-order-of-the-values).
 
 `pool`
 :   Adds a column that combines groups: `pool={"ECOG 0 or 1": ["ECOG 0", "ECOG 1"]}`. The key is the
@@ -145,7 +145,7 @@
 `total`
 :   Adds a column with all subjects at the right, with its own curve and median.
 
-    - `True`: with the heading "Total".
+    - `True`: with the heading `Total`.
     - A string: with your own heading, `total="All patients"`.
     - `False`: no such column.
 

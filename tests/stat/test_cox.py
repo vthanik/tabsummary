@@ -320,7 +320,7 @@ def test_constant_and_repeated_columns() -> None:
     alone = fit_cox(VET["time"], VET["event"], columns(VET, "karno", "age"))
     assert np.isnan(fit.coef[[0, 2]]).all()
     assert fit.coef[[1, 3]] == pytest.approx(alone.coef)
-    assert "constant or repeats" in str(fit.note)
+    assert "constant or a combination" in str(fit.note)
     assert not fit.converged
 
 

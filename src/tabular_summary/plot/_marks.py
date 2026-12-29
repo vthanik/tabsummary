@@ -91,8 +91,8 @@ def _parts(
     lost = use & np.isnan(day)
     if own and lost.any():
         many = int(lost.sum())
-        rows = "1 row has" if many == 1 else f"{many} rows have"
-        draft.note(f"{name}: {rows} no day and cannot be drawn.")
+        rows = "1 row" if many == 1 else f"{many} rows"
+        draft.note(f"{name}: {rows} with a missing day not shown.")
     # An empty day among the subjects means that it did not happen.
     use &= ~np.isnan(day)
     if said.get("split") is None:
@@ -102,10 +102,11 @@ def _parts(
     levels = values_in_order(asked, table, split)
     other = int((unnamed(table, split, levels) & use).sum()) if levels else 0
     if other:
-        draft.note(f"{name}: {other} with another {table.label(split)} are not drawn.")
+        what = f"{other} with another value of {table.label(split)}"
+        draft.note(f"{name}: {what} not shown.")
     empty = int(((table.codes(split)[0] < 0) & use).sum()) if own else 0
     if empty:
-        draft.note(f"{name}: {empty} without {table.label(split)} are not drawn.")
+        draft.note(f"{name}: {empty} with missing {table.label(split)} not shown.")
     for level in levels:
         here = use & level.mask
         if here.any() or split in asked.levels:

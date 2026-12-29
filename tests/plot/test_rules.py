@@ -357,7 +357,7 @@ def test_a_last_visit_without_a_time_is_said() -> None:
     assert _places(plot)["End of study"] == pytest.approx(
         8 + 8 / 3
     )  # one middle step more
-    note = "No time in the name, so not true to scale: End of study."
+    note = "Not drawn to scale (no time in the name): End of study."
     assert note in plot.notes
 
 

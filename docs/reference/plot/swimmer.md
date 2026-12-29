@@ -7,7 +7,7 @@
 | [`plot.waterfall`](waterfall.md) | One bar for each subject, sorted by height |
 | [`plot.spider`](spider.md) | Change from baseline, one line for each subject |
 | [`plot.timeline`](timeline.md) | Events of one subject over time |
-| [Figures for cancer trials](../../guide/figures/cancer.md) | User guide |
+| [Tumor response in oncology trials](../../guide/figures/cancer.md) | User guide |
 
 ## Parameters
 
@@ -66,7 +66,7 @@
 `time_unit`
 :   Unit of the time in the data: `"days"`, `"weeks"`, `"months"` or `"years"`. It labels the axis
     and sets suitable ticks, such as 28 days or 12 weeks. Default: the axis shows the label of the
-    column in `bars`, or "Time".
+    column in `bars`, or `Time`.
 
     With `"days"` and a `"start"`, a bar includes its last day: day 5 to day 7 are three days.
 
@@ -145,7 +145,7 @@ patients.plot.swimmer(
     color="BOR",
     marks={
         "Death": {"day": "DTHMONTH", "symbol": "square", "color": "black"},
-        "Treatment goes on": {"where": {"EOTSTT": "ONGOING"}, "symbol": "arrow"},
+        "Treatment ongoing": {"where": {"EOTSTT": "ONGOING"}, "symbol": "arrow"},
     },
 )
 ```

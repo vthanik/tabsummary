@@ -1,7 +1,7 @@
 """Protocol deviations
 
-A deviation is anything that was not done as the study plan says. A patient can stand in more than one
-line. The deviations are made up, because the public study has none.
+A protocol deviation is any departure from the study protocol. A patient can appear in several rows. The
+deviations are simulated, because the public study has none.
 """
 
 import pandas as pd

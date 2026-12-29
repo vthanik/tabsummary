@@ -124,10 +124,10 @@ def roc(
     values = [asked.data.floats(s, "score") for s in scores]
     labels = [asked.data.label(s) for s in scores]
     gone = {
-        f"without {_read.in_text(n)}": np.isnan(v)
+        f"with missing {_read.in_text(n)}": np.isnan(v)
         for n, v in zip(labels, values, strict=True)
     }
-    gone["where the event is not known"] = unknown
+    gone["with missing event status"] = unknown
     _points.say_missing(asked, draft, use, gone)
     shown = use & ~unknown & ~np.isnan(np.array(values)).any(axis=0)
     _points.one_row_each(asked, np.flatnonzero(shown), panel)
@@ -344,17 +344,19 @@ class _Chart:
         draft = self.draft
         one, said = len(self.panels) == 1, self.beside
         limits = not one or prints(said, "area", limits=True)
-        about = " Interval of the area: DeLong." if limits else ""
-        draft.note(f"Dashed line: chance.{about}")
+        about = " CI for the area: DeLong." if limits else ""
+        draft.note(f"Dashed line = chance.{about}")
         seen = not one or prints(said, "area")
         if seen and any(not self.found[k].more for k in self.found):
-            draft.note("NE: subjects with and without the event are both needed.")
+            draft.note(
+                "NE = not estimable (subjects with and without the event are needed)."
+            )
         if self.low:
-            draft.note("A low score speaks for the event.")
+            draft.note("Lower scores indicate the event.")
         if self.best:
             draft.note(
-                "Symbol: the cut with the largest sensitivity + specificity (Youden), "
-                "chosen from these data."
+                "Symbol = cutoff with the largest sum of sensitivity and specificity "
+                "(Youden index), selected from these data."
             )
         if self.head == "Score" and len(self.names) == 2 and len(self.panels) == 1:
             self._compare()
@@ -375,6 +377,6 @@ class _Chart:
         )
         text = text.replace("(", f"({100 * self.confidence:g}% CI ")
         draft.note(
-            f"Difference of the areas, first minus second: {text}, "
+            f"Difference in areas (first minus second): {text}, "
             f"{_points.p_text(draft, answer.p_value)} (DeLong test)."
         )

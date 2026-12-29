@@ -51,9 +51,57 @@ def test_the_three_rules_of_the_order():
     assert order(alone, "visit") == ["Baseline", "End", "Week 2", "Week 10"]
 
 
-def test_a_text_with_two_numbers_is_no_order():
-    odd = pd.concat([VISITS, pd.DataFrame({"visit": ["End"], "visitN": [-1]})])
-    assert order(odd, "visit") == ["Baseline", "End", "Week 2", "Week 10"]
+@pytest.mark.parametrize("other", ["VISITN", "VISITNUM"])
+def test_a_visit_follows_its_number_in_adam_and_in_sdtm(other):
+    names = {"visit": "VISIT", "visitN": other}
+    visits = VISITS.rename(columns=names).assign(x=1.5, who=[*"12345"])
+    assert order(visits, "VISIT") == ["Baseline", "Week 2", "Week 10", "End"]
+    kept = ts.over_time(visits, "x", time="VISIT", id="who", at=[2, 10])
+    assert "Week 10" in str(kept) and "End" not in str(kept)
+    # The number that only sorts the visits is not described.
+    assert other not in str(ts.summary(visits.assign(z=[*"aabbb"])))
+
+
+@pytest.mark.parametrize(
+    ("text", "number"),
+    [("AVALCAT1", "AVALCA1N"), ("BASECAT1", "BASECA1N"), ("PCHGCAT2", "PCHGCA2N"),
+     ("BCHGCAT1", "BCHGCA1N"), ("PBCHGCA1", "PBCHGC1N"), ("CHGCAT1", "CHGCAT1N")],
+)  # fmt: skip
+def test_the_short_number_names_of_adam(text, number):
+    """All pairs of ADaMIG 1.3 whose number name lost a letter, for 8 characters."""
+    data = pd.DataFrame({text: ["Low", "High", "Mid"], number: [1, 3, 2]})
+    assert order(data, text) == ["Low", "Mid", "High"]
+    assert number not in str(ts.summary(data.assign(z=[*"aab"])))
+
+
+def test_the_number_with_an_n_wins_over_num():
+    data = pd.DataFrame({"VISIT": ["a", "b"], "VISITN": [2, 1], "VISITNUM": [1, 2]})
+    assert order(data, "VISIT") == ["b", "a"]
+
+
+def test_one_visit_with_two_numbers_does_not_lose_the_order():
+    odd = {"visit": ["End", "End", "Week 10", "Unscheduled", "Unscheduled"]}
+    more = pd.DataFrame({**odd, "visitN": [-1, None, 10, 2.1, 10.2]})
+    assert order(pd.concat([VISITS, VISITS, more]), "visit") == [
+        "Baseline", "Week 2", "Unscheduled", "Week 10", "End",
+    ]  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("text", "number"),
+    [("MCRIT1ML", "MCRIT1MN"), ("AVALC", "AVAL"), ("BASEC", "BASE"),
+     ("APERIODC", "APERIOD"), ("ASPERC", "ASPER"), ("AEBODSYS", "AEBODSYN"),
+     ("PARAMCD", "PARAMN"), ("LBSTRESC", "LBSTRESN")],
+)  # fmt: skip
+def test_the_other_pairs_of_text_and_number(text, number):
+    data = pd.DataFrame({text: ["Low", "High", "Mid"], number: [1, 3, 2]})
+    assert order(data, text) == ["Low", "Mid", "High"]
+
+
+def test_a_result_as_a_number_is_described():
+    """It is a value, and not only the order of the text."""
+    data = pd.DataFrame({"AVALC": ["1", "3", "2"], "AVAL": [1, 3, 2], "z": [*"aab"]})
+    assert "AVAL\n" in str(ts.summary(data, by="z"))
 
 
 def test_the_order_of_the_column_itself():
@@ -101,7 +149,7 @@ def test_a_level_can_stand_for_no_value():
     found = ts.summary(PEOPLE, "grade", levels={"grade": {"low": "low", "?": None}})
     assert labels(found) == ["grade, n (%)", "  low", "  ?"]  # and no line "Missing"
     assert row(found, "low") + row(found, "?") == ["4 (50.0)", "1 (12.5)"]
-    assert "grade: 3 rows not shown (high)." in found.notes
+    assert "Not shown: 3 rows with another value of grade (high)." in found.notes
 
 
 @pytest.mark.parametrize(
@@ -119,7 +167,7 @@ def test_wrong_levels_stop(levels, say):
     if say is None:  # four letters are too short to call it a mistake
         found = ts.summary(PEOPLE, "grade", levels=levels)
         assert found.cell("lowe") == "0"
-        assert "grade: 4 rows not shown (low)." in found.notes
+        assert "Not shown: 4 rows with another value of grade (low)." in found.notes
         return
     with pytest.raises(InputError, match=say):
         ts.summary(PEOPLE, "sex", levels=levels)
@@ -174,9 +222,9 @@ def test_a_group_without_subjects_stays():
 
 def test_who_is_in_no_group_is_named_in_a_note():
     found = ts.summary(PEOPLE, "age", by="grade")
-    assert found.notes[0] == "Left out: 1 subject without grade."
+    assert found.notes[0] == "Excluded: 1 subject with missing grade."
     found = ts.summary(PEOPLE, "age", by="arm", levels={"arm": ["A"]})
-    assert found.notes[0] == "Left out: 4 subjects with another arm."
+    assert found.notes[0] == "Excluded: 4 subjects with another value of arm."
     assert heads(found) == {"A": 4}
 
 
@@ -360,7 +408,7 @@ def test_percent_of_a_column_of_the_subjects():
     found = people.counts(events, "sex", percent_of="sex")
     assert row(found, "F") == ["1 (50.0)", "2 (100)"]
     assert row(found, "M") == ["2 (100)", "1 (50.0)"]
-    assert "100% is everybody with the same sex." in found.notes
+    assert "Percentages are based on subjects with the same sex." in found.notes
 
 
 def test_a_question_only_for_some_subjects():

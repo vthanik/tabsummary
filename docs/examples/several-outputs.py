@@ -1,7 +1,7 @@
 """Several tables and a figure in one file
 
-`tr.save` writes a list of reports to one file. Each one starts a new page, keeps its own title, and
-the page numbers go on. To write one of them alone, use `reports[0].save("table.pdf")`.
+`tr.save` writes a list of reports to one file. Each report starts on a new page and keeps its own title,
+and the page numbers continue. To save a single report, use `reports[0].save("table.pdf")`.
 """
 
 import pandas as pd
@@ -17,7 +17,7 @@ table = safety.summary(
     {"AGE": "Age (years)", "SEX": "Sex"}, levels={"SEX": {"Female": "F", "Male": "M"}}
 ).stats(["n", "mean (sd)", "median", "min, max"])
 events = safety.counts(
-    adae, {"AEDECOD": "Term"}, where={"TRTEMFL": "Y"}, at_least="12%"
+    adae, {"AEDECOD": "Preferred term"}, where={"TRTEMFL": "Y"}, at_least="12%"
 )
 bars = safety.plot.dots(
     adae,

@@ -1,7 +1,7 @@
-# Questions and mistakes
+# Common errors and questions
 
-The package stops when a table could be wrong. The message says what is wrong and what to write.
-These are the ones that people meet first.
+The package raises an error when an input is ambiguous or the table could be wrong. The message states the
+problem and how to correct it. These are the most common cases:
 
 ```python
 import pandas as pd
@@ -13,79 +13,81 @@ adae = pd.read_csv("data/adae.csv")
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 ```
 
-## A name is not in the data
+## A column name is not in the data
 
 ```{.python .error}
 ts.summary(lung, ["Age"], by="sex")
 ```
 
-Column names are read letter by letter, so `Age` is not `age`.
+Column names are case-sensitive: `Age` is not `age`.
 
-## A word that the package does not know
+## An unknown statistic
 
 ```{.python .error}
 ts.summary(lung, ["age"], by="sex").stats("mean (stdev)")
 ```
 
-[All words for a cell](stats.md).
+[All statistics](precision.md#all-statistics-with-formula-and-default-format)
 
-## The group to compare with
+## An unknown reference group
 
 ```{.python .error}
 safety.summary(["AGE"]).compare("placebo")
 ```
 
-Write it as it stands in the heading of the table.
+Write the group exactly as it appears in the column heading.
 
-## The table with everybody is missing
+## The denominator is missing
 
 ```{.python .error}
-ts.counts(adae, {"AEDECOD": "Term"}, id="USUBJID")
+ts.counts(adae, {"AEDECOD": "Preferred term"}, id="USUBJID")
 ```
 
-People without an adverse event are not in the list of adverse events. Say who they are:
-`out_of=adsl`, or start with `ts.subject_data`.
+Subjects without an adverse event have no row in the adverse event data, so the denominator is unknown.
+Name the data set with all subjects in `out_of`, here `out_of=adsl`, or start with `ts.subject_data`.
 
-## Two rows for one person
+## Several rows for one subject
 
 ```{.python .error}
 ts.subject_data(pd.concat([adsl, adsl.head(2)]), id="USUBJID", by="TRT01A")
 ```
 
-The table of the subjects has one row for each. `.drop_duplicates()` helps only if the rows are
-really equal, so look at them first.
+The subject-level data must have one row per subject. Look at the rows first. `.drop_duplicates()` is
+correct only if they are identical.
 
-## An empty value in a yes or no column
+## A missing value in the outcome
 
 ```{.python .error}
 adsl["DIED"] = adsl["DTHFL"].where(adsl["DTHFL"] == "Y")
 ts.model(adsl, kind="logistic", event={"DIED": "Y"}, predictors=["AGE"])
 ```
 
-Empty can mean "no" or "nobody knows". Only you can say it.
+A missing value can mean "no event" or "unknown". Only you can decide which one applies.
 
 ## Questions
 
-**Why is the percent not of the whole group?** In `summary`, 100% is everybody with a value. Write
-`percent_of="group"` for the whole group. The note below the table always says which one it is.
+**Why are the percentages not based on the whole group?** In `summary`, the default denominator is the
+number of subjects with a non-missing value. Use `percent_of="group"` for the whole group. The footnote
+below the table states the denominator.
 
-**Why is my p-value different from R?** R and SAS have some different defaults, and
-this package follows SAS. [The list](proof.md#where-we-differ-from-sas-or-r).
+**Why does my p-value differ from R?** Some defaults of R and SAS differ, and this package follows SAS.
+[See the list of differences](proof.md#where-we-differ-from-sas-or-r).
 
-**Can I change the test after I see the data?** You can, but the p-value then says less than it
-seems to. Decide before you look, and write it in your plan.
+**Can I change the test after I have seen the data?** The code allows it, but the p-value then no longer has
+its stated meaning. Choose the test in advance and document it in the analysis plan.
 
-**Does it change my data?** No. It reads them.
+**Does the package change my data?** No. It only reads them.
 
-**How large may the data be?** A table over time with 100,000 rows takes about a second,
-and so does an MMRM with 1,000 patients and 9 visits.
+**How large can the data be?** A table over time with 100,000 rows takes about one second, and so does an
+MMRM with 1,000 patients and 9 visits.
 
-**Where do I report a mistake?** Send the call, what came out, and what you expected. A small
-made-up data frame is best. Never send data of real patients.
+**How do I report a problem?** Open an issue on
+[GitHub](https://github.com/vthanik/tabular-summary/issues) with the call, the output and the result that
+you expected. Use a small simulated data frame. Never send data of real patients.
 
-### Does it work with Polars?
+### Does the package work with Polars?
 
-Yes. Read your file with Polars instead of pandas. Everything else is written in the same way:
+Yes. Read the file with Polars instead of pandas. The rest of the code is the same:
 
 ```python
 import polars as pl
@@ -95,19 +97,18 @@ table = ts.summary(patients, {"age": "Age (years)"}, by="sex")
 table
 ```
 
-The kind of table that you put in is the kind that you get back. Here `.frame` (the table as you see
-it) is a data frame of Polars:
+The results have the same type as the input. Here `.frame`, the table as shown, is a Polars data frame:
 
 ```python
 table.frame
 ```
 
-It is the same with `.numbers` (every number, not rounded) and with each table in `.tables`. So you
-can go on with the words of Polars:
+The same applies to `.numbers`, which has all results without rounding, and to each table in `.tables`. You
+can continue with Polars expressions:
 
 ```python
 table.numbers.filter(pl.col("statistic") == "mean").select("group", "value")
 ```
 
-If you put in a pandas data frame, all of them are pandas data frames. [More about what comes
-out](../reference/results.md#pandas-and-polars).
+With a pandas data frame as input, all of them are pandas data frames. [More about the
+results](../reference/results.md#pandas-and-polars).

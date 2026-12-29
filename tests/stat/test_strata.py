@@ -177,7 +177,7 @@ CALLS: dict[str, Any] = {
 def test_a_stratum_with_one_group_has_weight_0_and_is_counted(name: str) -> None:
     a, b = CALLS[name](X, N), CALLS[name](ONE_ARM_X, ONE_ARM_N)
     _alike(a, b)
-    assert "2 strata have only one group" in b.note
+    assert "2 strata with only one group" in b.note
     assert b.n == a.n + 29
 
 
@@ -311,7 +311,7 @@ def test_cmh_leaves_out_an_answer_that_nobody_gave() -> None:
 @pytest.mark.parametrize("tables", [[[[3, 4]]], [[[3], [4]]], [[[0, 0], [3, 4]]]])
 def test_cmh_with_one_group_or_one_answer_is_not_estimable(tables: Any) -> None:
     got = strata.cmh(tables)
-    assert math.isnan(got.p_value) and "only one group or one answer" in got.note
+    assert math.isnan(got.p_value) and "only one group or one category" in got.note
 
 
 def test_van_elteren_is_cmh_with_modified_ridits() -> None:
@@ -341,7 +341,7 @@ def test_van_elteren_leaves_out_missing_values_and_strata_with_one_group() -> No
         ["a", "b", "b", None],
     )
     assert b.statistic == pytest.approx(a.statistic)
-    assert "1 stratum has only one group" in b.note and b.more["strata"] == 2
+    assert "1 stratum with only one group" in b.note and b.more["strata"] == 2
 
 
 def test_van_elteren_all_equal() -> None:
@@ -386,7 +386,7 @@ def test_stratified_proportion_edges() -> None:
     assert everybody.conf_low == pytest.approx(1 - none.conf_high)
     one = strata.stratified_proportion([20], [50])
     assert one.conf_low == pytest.approx(shares.proportion(20, 50).conf_low)
-    assert "Nobody" in strata.stratified_proportion([0], [0]).note
+    assert "no subjects" in strata.stratified_proportion([0], [0]).note
     empty = strata.stratified_proportion([4, 0], [10, 0], [1, 1])
     assert empty.estimate == pytest.approx(0.4)
 

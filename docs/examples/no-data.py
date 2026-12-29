@@ -1,7 +1,7 @@
-"""A table with nobody in it
+"""A table without data
 
-Nobody died later than 30 days after the last dose. The study report still needs the table, so it
-prints with its title, its headings and one line that says so.
+No patient died more than 30 days after the last dose. The study report still needs the table, so it is
+printed with its title, its headings and a line that states this.
 """
 
 import pandas as pd

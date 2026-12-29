@@ -25,6 +25,7 @@ from ._compare import (
     _pattern,
     _test,
     _wanted,
+    name_in_note,
     put_column,
 )
 from ._errors import InputError
@@ -91,7 +92,7 @@ def subgroups(
         if gone:
             one = many(gone, "row" if whole.rows is not None else "subject")
             text = own.get(name, _label_of(ask, name))
-            notes.append(f"{text}: {one} without a value.")
+            notes.append(f"{text}: missing in {one}.")
 
     fresh = ask.board(board.look)
     board.rows, board.numbers, board.notes = [], [], fresh.notes
@@ -336,7 +337,7 @@ def _p(
         group=g.key, versus=ref.key,
     )  # fmt: skip
     if name is None:
-        board.note(f"p-value: {found.method}.")
+        board.note(f"p-value: {name_in_note(found.method or '')}.")
 
 
 # ---- does the effect depend on the part?
@@ -371,7 +372,7 @@ def _interactions(
                 mine = (line["column"], line["group"], line["reference"])
                 if mine == (name, g.key, ref.key) and line["measure"] == first:
                     line["p_interaction"] = found.p_value
-    both = ", with the two compared groups" if len(ask.groups) > 2 else ""
+    both = ", based on the two compared groups" if len(ask.groups) > 2 else ""
     board.note(f"p for interaction: {how}{both}.")
 
 
@@ -436,7 +437,7 @@ def _spread(g: Group, ref: Group, parts: Sequence[Part], measure: str) -> Answer
         if variance > 0:
             effects.append(effect)
             weights.append(1 / variance)
-    name = "chi-square test of equal effects, weights 1 / variance"
+    name = "chi-square test of homogeneity, inverse-variance weights"
     if len(effects) < 2:
         return Answer("test", p_value=NAN, method=name)
     e, w = np.array(effects), np.array(weights)

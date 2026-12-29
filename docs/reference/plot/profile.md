@@ -7,7 +7,7 @@
 | [`plot.timeline`](timeline.md) | Events of one subject over time |
 | [`plot.lines`](lines.md) | One line for each subject |
 | [`plot.hys_law`](hys_law.md) | ALT or AST against bilirubin, to detect liver injury |
-| [One patient](../../guide/figures/one-subject.md) | User guide |
+| [Individual patients](../../guide/figures/one-subject.md) | User guide |
 
 ## Parameters
 
@@ -23,7 +23,7 @@
 `time_unit`
 :   Unit of the time in the data: `"days"`, `"weeks"`, `"months"` or `"years"`. With days, a bar
     includes its last day, and there is no day 0. `None` leaves the times as they are and labels the
-    axis "Time".
+    axis `Time`.
 
 `show_in`
 :   Unit to convert the times to, for example `time_unit="days", show_in="months"`. Requires

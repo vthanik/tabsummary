@@ -75,10 +75,10 @@ def test_notes() -> None:
     data = pd.DataFrame({"a": [1, 2, 3, 5, None, 1], "b": [2, 2, 1, 5, 1, -1]})
     plot = ts.plot.bland_altman(data, "a", "b", percent=True)
     assert plot.notes[0] == (
-        "2 of 6 subjects are not shown: 1 without a, 1 with a mean of 0."
+        "2 of 6 subjects are not shown: 1 with missing a, 1 with a mean of 0."
     )
     plot = ts.plot.bland_altman(made(30), "x", "y", y_axis={"max": 1})
-    assert any("Upper limit" in t and "beyond the axis" in t for t in plot.notes)
+    assert any("Upper limit" in t and "outside the axis range" in t for t in plot.notes)
     check_readable(plot)
     twice = pd.concat([made(20), made(20, seed=2)])
     plot = ts.plot.bland_altman(twice, "x", "y", id="id")
@@ -94,7 +94,7 @@ def test_odd_numbers_of_subjects(n: int, groups: int) -> None:
     plot = ts.plot.bland_altman(data, "x", "y", by="arm" if n else None)
     check_readable(plot)
     assert len(points(plot.axes)) == max(n - 1, 0)
-    few = "Too few points for limits of agreement." in plot.notes
+    few = "Limits of agreement not calculated because of too few points." in plot.notes
     assert few == (n < 4)
 
 

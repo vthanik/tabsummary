@@ -83,6 +83,7 @@ ROWS = frame(
     text=["60", "65", "70", "80"],
     when=pd.to_datetime(["2024-01-01", "2024-02-01", None, "2024-03-01"]),
     flag=["Y", "", "Y", None],
+    iso=["2024-01-01", "2024-02-01T10:30", None, "2024-03"],
 )
 
 
@@ -109,6 +110,21 @@ ROWS = frame(
         ({"when": dt.datetime(2024, 1, 1)}, [0]),
         ({"when": "2024-02-01"}, [1]),
         ({"sex": "F", "age": ">=60"}, [0]),
+        ({"sex": "!=F"}, [1, 2]),  # as in Python: an empty cell is not F
+        ({"sex": "!= F"}, [1, 2]),
+        ({"sex": "!="}, [0, 1, 3]),
+        ({"flag": "!="}, [0, 2]),
+        ({"sex": ["!=F", "!=M"]}, [2]),
+        ({"sex": ["!=F", "!="]}, [1]),
+        ({"age": "!=65"}, [0, 2, 3]),
+        ({"age": ["!=65", "!="]}, [0, 2]),
+        ({"when": "!=2024-02-01"}, [0, 2, 3]),
+        ({"when": ">=2024-02-01"}, [1, 3]),
+        ({"when": ">2024-01-01, <2024-03-01"}, [1]),
+        ({"when": "<=2024-02"}, [0, 1]),  # a whole month
+        ({"iso": ">=2024-02-01"}, [1, 3]),
+        ({"iso": "<=2024-02-01"}, [0, 1]),  # the whole day, whatever the hour
+        ({"iso": ">2024-02-01T08:00"}, [1, 3]),
     ],
 )
 def test_which_rows(where, rows):
@@ -131,7 +147,12 @@ def test_a_value_that_looks_like_a_rule_is_a_value_first():
         ({"age": ">=sixty"}, "is no rule for age"),
         ({"age": "≥65"}, "is no rule for age"),
         ({"age": "=65"}, "is no rule for age"),
-        ({"when": ">2024-01-01"}, "is no rule for when"),
+        ({"when": ">=January"}, "is no rule for when.*'>=2024-01-31'"),
+        ({"when": ">=65"}, "is no rule for when.*'>=2024-01-31'"),
+        ({"sex": ">=2024-01-01"}, "needs a column of dates, but sex holds 'F'"),
+        ({"age": ">=2024-01-01"}, "needs a column of dates, but age holds"),
+        ({"sex": ["F", "!=M"]}, "either the values that you want, or"),
+        ({"sex": ["!=F", None]}, "either the values that you want, or"),
     ],
 )
 def test_a_wrong_condition_stops_with_help(where, say):
@@ -149,6 +170,25 @@ def test_a_typing_mistake_stops_but_a_value_of_nobody_only_warns():
         assert not data.where({"status": "MILD"}).any()
     with pytest.warns(SummaryWarning, match="never holds 'Week 4'"):
         data.where({"visit": "Week 4"})
+
+
+def test_not_equal_to_a_value_that_is_not_there():
+    data = Data(frame(status=["SEVERE", "MODERATE"]))
+    with pytest.raises(InputError, match="Did you mean 'SEVERE'"):
+        data.where({"status": "!=SEVER"})
+    with pytest.warns(SummaryWarning, match="never holds 'MILD', so nothing is left"):
+        assert data.where({"status": "!=MILD"}).all()
+
+
+def test_part_of_a_date_counts_only_if_it_is_clear():
+    data = Data(frame(day=["2024-02", "2024-01", "2024", "2024-02-20", "--02-03"]))
+    say = r"3 values of day are only a part of a date \('2024-02', '2024', '--02-03'\)"
+    with pytest.warns(SummaryWarning, match=say):
+        found = data.where({"day": ">=2024-02-10"})
+    assert found.tolist() == [False, False, False, True, False]
+    data = Data(frame(day=["2024-02-03", "2024-01", "2023"]))
+    assert data.where({"day": "<2024-02-10, >=2024"}).tolist() == [True, True, False]
+    assert data.where({"day": ">=2024"}).tolist() == [True, True, False]
 
 
 def test_a_known_category_without_rows_is_no_mistake():
@@ -258,7 +298,12 @@ def test_the_partner_with_the_order():
         )
     )  # fmt: skip
     assert data.partner("visit") == {"Week 2": 2, "Baseline": 0}
-    assert data.partner("arm") is None  # one text with two numbers
-    assert data.partner("place") is None  # a text without a number
+    # A text with two numbers takes the one that most rows have, then the smaller
+    assert data.partner("arm") == {"a": 1, "b": 1}
+    assert data.partner("arm", strict=True) is None
+    assert data.partner("place") == {"x": 1, "y": np.inf}  # without a number: last
+    assert data.partner("place", strict=True) is None
     assert data.partner("text") is None  # the partner holds text
     assert data.partner("visitN") is None
+    many = frame(site=[*"aabbc"], siteN=[1, 2, 3, 4, 5])
+    assert Data(many).partner("site") is None  # these numbers say something else

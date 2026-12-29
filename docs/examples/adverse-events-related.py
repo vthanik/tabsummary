@@ -1,6 +1,6 @@
-"""Adverse events by relationship to the drug
+"""Adverse events by relationship to study drug
 
-`across="levels"` puts "not related" and "related" beside each other in each group.
+`across="levels"` shows `Not related` and `Related` side by side in each group.
 """
 
 import pandas as pd
@@ -14,7 +14,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 
 table = safety.counts(
     adae,
-    {"AEDECOD": "Term", "AEREL": "Related"},
+    {"AEDECOD": "Preferred term", "AEREL": "Related"},
     where={"TRTEMFL": "Y"},
     highest="AEREL",
     across="levels",
@@ -28,7 +28,9 @@ table = safety.counts(
 )
 
 report = tr.Report(table).title(
-    "Table 14.3.1.5", "Adverse events by relationship to the drug", "Safety population"
+    "Table 14.3.1.5",
+    "Adverse events by relationship to study drug",
+    "Safety population",
 )
 report.save(
     "adverse-events-related.pdf",

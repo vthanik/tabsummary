@@ -68,8 +68,8 @@ class Sheet:
     measure: str
     stub: str = ""
     notes: Sequence[str] = ()
-    amount: str = "more subjects"
-    """What a larger square means."""
+    amount: str = "the number of subjects"
+    """What the size of a square shows."""
 
 
 @figure(
@@ -286,7 +286,7 @@ def _from_frame(
     heads = [f"{measure}\n({interval})", *heads_right]
     sheet = Sheet(out, heads_left, {p: heads for p in dict.fromkeys(panel)}, measure)
     if "weight" in found:
-        sheet.amount = f"a larger value of {data.label(found['weight'])}"
+        sheet.amount = f"the value of {data.label(found['weight'])}"
     return sheet
 
 
@@ -600,15 +600,12 @@ def _draw(
         chart.draw(ax, panel)
     chart.stripes(axes)
     if chart.cut:
-        draft.note("An arrow: the interval goes on beyond the axis.")
+        draft.note("Arrow = interval extends beyond the axis range.")
     if chart.lost:
-        one = chart.lost == 1
-        draft.note(
-            f"{chart.lost} estimate{'' if one else 's'} {'lies' if one else 'lie'} "
-            "beyond the axis and cannot be seen."
-        )
+        what = f"{chart.lost} estimate{'s' * (chart.lost != 1)}"
+        draft.note(f"Not shown: {what} outside the axis range.")
     if any(i.weight for i in sheet.items):
-        draft.note(f"A larger square stands for {sheet.amount}.")
+        draft.note(f"The size of the squares increases with {sheet.amount}.")
     rows = len(points)
     alt = f"Forest plot of {sheet.measure}, {rows} estimate{'s' * (rows != 1)}"
     return draft.finish(chart.rows, alt)

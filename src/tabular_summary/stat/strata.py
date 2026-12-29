@@ -128,8 +128,8 @@ class _Two:
         left_out = int((~ok & (n.sum(1) > 0)).sum())
         note = None
         if left_out:
-            some = "1 stratum has" if left_out == 1 else f"{left_out} strata have"
-            note = f"{some} only one group and cannot be used (weight 0)."
+            some = "1 stratum" if left_out == 1 else f"{left_out} strata"
+            note = f"Excluded: {some} with only one group (weight 0)."
         t, n = t[ok], n[ok]
         return cls(t[:, 0, 0], n[:, 0], t[:, 1, 0], n[:, 1], int(np.sum(layers)), note)
 
@@ -240,7 +240,7 @@ def cmh(
         n=int(whole.sum()),
     )
     if rows.sum() < 2 or columns.sum() < 2:
-        return out.with_(note="There is only one group or one answer.")
+        return out.with_(note="Not estimable: only one group or one category.")
     top: Any = 0.0
     var: Any = 0.0
     lonely = 0
@@ -260,12 +260,14 @@ def cmh(
         var = var + n * n / (n - 1) * np.kron(of_rows, of_columns)
     df = int(np.linalg.matrix_rank(var, hermitian=True)) if use else 0
     if df == 0:
-        return out.with_(note="No stratum has two groups with different answers.")
+        return out.with_(
+            note="Not estimable: no stratum has two groups with different responses."
+        )
     value = float(top @ np.linalg.pinv(var, hermitian=True) @ top)
     note = None
     if lonely:
-        some = "1 stratum has" if lonely == 1 else f"{lonely} strata have"
-        note = f"{some} only one group and cannot be used (weight 0)."
+        some = "1 stratum" if lonely == 1 else f"{lonely} strata"
+        note = f"Excluded: {some} with only one group (weight 0)."
     return out.with_(statistic=value, df=df, p_value=_chi_p(value, df), note=note)
 
 
@@ -308,12 +310,14 @@ def common_odds_ratio(
     )
     events = float((s.x1 + s.x2).sum())
     if len(n) == 0 or events in (0, float(n.sum())):
-        return out.with_(estimate=nan, note=s.note or "All answers are the same.")
+        return out.with_(estimate=nan, note=s.note or "All responses are the same.")
     if method == "exact":
         rows = s.rows()
         law, seen = _Conditional.of(rows), int(s.x1.sum())
         if len(law.log_weight) == 1:
-            return out.with_(estimate=nan, note="No stratum can compare the groups.")
+            return out.with_(
+                estimate=nan, note="Not estimable: no stratum has both groups."
+            )
         low, high = law.interval(seen, float(ndtr(-_z(level))), 1.0)
         out = out.with_(
             p_value=_less_likely(law.chances(0.0), seen - law.low),
@@ -335,8 +339,8 @@ def common_odds_ratio(
     return _log_limits(out, ratio, v, _z(level))
 
 
-_EMPTY = "The strata are empty."
-_NO_LIMITS = 'A group has no event in any stratum. method="exact" gives a limit.'
+_EMPTY = "The strata have no subjects."
+_NO_LIMITS = 'A group has no events in any stratum. method="exact" gives a limit.'
 
 
 def _log_limits(out: Answer, ratio: float, v: float, z: float) -> Answer:
@@ -382,7 +386,8 @@ def common_risk_ratio(
     top = s.n1 * s.n2 * (s.x1 + s.x2) - s.x1 * s.x2 * s.n
     if not r.sum() or not q.sum() or not (top / s.n**2).sum():
         return out.with_(
-            note=out.note or "A group has no event, or everybody has the event."
+            note=out.note
+            or "Not estimable: a group with no events, or events in all subjects."
         )
     v = float((top / s.n**2).sum() / (r.sum() * q.sum()))
     return _log_limits(out, ratio, v, _z(level))
@@ -470,7 +475,7 @@ def common_risk_difference(
         return out.with_(
             estimate=float((s.weight * s.d).sum()),
             note=s.note
-            or "A stratum has no spread, so this method has no weight for it. "
+            or "The variance is 0 in a stratum, so this method has no weight for it. "
             'Use method="mantel-haenszel".',
         )
     low, high = how.interval(_z(level))
@@ -482,7 +487,7 @@ def common_risk_difference(
         more={} if how.weights is None else {"weights": how.weights},
     )
     if isnan(low):
-        out = out.with_(note=s.note or 'No spread. Use method="newcombe".')
+        out = out.with_(note=s.note or 'The variance is 0. Use method="newcombe".')
     if limits is not None:
         return _margin_test(
             out,
@@ -687,7 +692,7 @@ def stratified_proportion(
         n=int(n.sum()),
     )
     if len(n) == 0:
-        return out.with_(note="Nobody is in any stratum.")
+        return out.with_(note="The strata have no subjects.")
     z, p = _z(level), x / n
     w = _yan_su(p, n, z) if own is None else own / own.sum()
     low, high = _wilson_strata(x, n, w, z)
@@ -745,7 +750,7 @@ def breslow_day(
     r = float((s.x1 * (s.n2 - s.x2) / s.n).sum())
     q = float((s.x2 * (s.n1 - s.x1) / s.n).sum())
     if k < 2 or r == 0 or q == 0:
-        few = "The common odds ratio, or a second stratum, is missing."
+        few = "Not estimable: no common odds ratio, or fewer than two strata."
         return out.with_(note=s.note or few)
     psi = r / q
     x1, n1, n2, m = s.x1[ok], s.n1[ok], s.n2[ok], m[ok]
@@ -782,7 +787,9 @@ def zelen(
     laws = [(_Conditional.of([row]), int(row[0])) for row in s.rows()]
     laws = [(law, x) for law, x in laws if len(law.log_weight) > 1]
     if len(laws) < 2:
-        return out.with_(note=s.note or "Fewer than two strata can compare the groups.")
+        return out.with_(
+            note=s.note or "Not estimable: fewer than two strata have both groups."
+        )
     laws.sort(key=lambda v: len(v[0].log_weight))
     each = [(law.k - law.low, np.log(law.chances(0.0)), x - law.low) for law, x in laws]
     goal = sum(x for _, _, x in each)
@@ -843,7 +850,7 @@ def gail_simon(
         d, var, n = d[both], se[both] ** 2, None
     ok = var > 0
     if not ok.all():
-        note = note or "A stratum without spread was left out."
+        note = note or "Excluded: strata with a variance of 0."
     z = d[ok] / np.sqrt(var[ok])
     k = len(z)
     out = Answer(
@@ -855,7 +862,7 @@ def gail_simon(
         note=note,
     )
     if k < 2:
-        return out.with_(note=note or "Two or more strata are needed.")
+        return out.with_(note=note or "Two or more strata are required.")
     up, down = float((z[z > 0] ** 2).sum()), float((z[z < 0] ** 2).sum())
 
     def p(q: float, of: int) -> float:
@@ -894,7 +901,7 @@ def mantel_fleiss(tables: ArrayLike, out_of: ArrayLike | None = None) -> Answer:
     enough = value >= 5
     if not enough:
         out = out.with_(
-            note=f"The criterion is {value:.1f}, below 5: the CMH test is doubtful. "
+            note=f"The criterion is {value:.1f}, below 5: the CMH test may be invalid. "
             'Use common_odds_ratio(..., method="exact").'
         )
     return out.with_(statistic=value, more={"enough": enough})
@@ -948,8 +955,8 @@ def van_elteren(
         var += len(a) * len(b) / (n * (n - 1)) * spread / (n + 1) ** 2
     note = None
     if lonely:
-        some = "1 stratum has" if lonely == 1 else f"{lonely} strata have"
-        note = f"{some} only one group and cannot be used (weight 0)."
+        some = "1 stratum" if lonely == 1 else f"{lonely} strata"
+        note = f"Excluded: {some} with only one group (weight 0)."
     out = Answer(
         "shift",
         statistic=nan,
@@ -961,7 +968,7 @@ def van_elteren(
         more={"strata": used},
     )
     if var <= 0:
-        return out.with_(note=note or "No stratum can compare the groups.")
+        return out.with_(note=note or "Not estimable: no stratum has both groups.")
     z = top / sqrt(var)
     return out.with_(
         statistic=z * z, p_value=_two_sided(z), more={"strata": used, "z": z}
@@ -975,7 +982,7 @@ _T = "[[16, 5], [12, 7]], out_of=[[27, 25], [28, 26]]"
 CATALOGUE: tuple[Entry, ...] = (
     Entry(
         "cmh",
-        "Do the groups differ, when compared inside strata?",
+        "Do the groups differ, when compared within strata?",
         f"ts.stat.cmh({_T})",
         '.p_values(strata=["center"])',
         "PROC FREQ; TABLES s*g*r / CMH;",
@@ -1002,7 +1009,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "common_risk_difference",
-        "By how much do two shares differ over all strata?",
+        "What is the difference between two percentages over all strata?",
         f"ts.stat.common_risk_difference({_T})",
         '.compare("Placebo", "difference (ci)", strata=["center"])',
         "PROC FREQ; TABLES s*g*r / COMMONRISKDIFF(CL=MH);",
@@ -1017,7 +1024,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "stratified_proportion",
-        "How large is a share over all strata?",
+        "What is the percentage over all strata?",
         "ts.stat.stratified_proportion([20, 35, 12], out_of=[50, 60, 20])",
         "",
         "",
@@ -1062,7 +1069,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "van_elteren",
-        "Are the values of one group higher, when compared inside strata?",
+        "Are the values in one group higher, when compared within strata?",
         "ts.stat.van_elteren(high, placebo, high_site, placebo_site)",
         '.p_values("wilcoxon", strata=["center"])',
         "PROC FREQ; TABLES s*g*y / CMH2 SCORES=MODRIDIT;",

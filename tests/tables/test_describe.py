@@ -51,7 +51,7 @@ def test_every_column_has_a_line_below_its_kind(make: Any):
     assert rows["empty"] == {
         "n": "0", "Missing (missing %)": "6 (100)", "Distinct": "0",
     }  # fmt: skip
-    assert "Dates: min is the first, max the last." in found.notes
+    assert "Dates: min = first date, max = last date." in found.notes
 
 
 def test_the_table_of_missing_values():
@@ -61,10 +61,10 @@ def test_the_table_of_missing_values():
         "Rows: 6", "Columns: 7", "empty", "sex", "age", "seen", "smoker",
     ]  # fmt: skip
     assert lines(found)["sex"] == {"Missing": "2", "N": "6", "Missing %": "33.3"}
-    assert "Shown: columns with at least 1 missing value." in found.notes
+    assert "Columns with at least 1 missing value are shown." in found.notes
     half = ts.describe(DATA, at_least="50%")
     assert [*lines(half)][2:] == ["Categories", "empty"]
-    assert "Shown: columns with at least 50% missing values." in half.notes
+    assert "Columns with at least 50% missing values are shown." in half.notes
     none = ts.describe(DATA, ["who"], at_least=1)
     assert [*lines(none)][2:] == ["No column has so many missing values"]
 
@@ -80,7 +80,7 @@ def test_groups_have_a_line_each_below_the_column():
         ("sex", None), ("A", "F (2), M (1)"), ("B", "F (1)"), ("Total", "F (3), M (1)"),
     ]  # fmt: skip
     assert found.cell("age > B", "Missing (missing %)") == "1 (33.3)"
-    assert "Not described: arm, because by= makes the groups of it." in found.notes
+    assert "Not described: arm (defines the groups)." in found.notes
     behind = found.rows_behind("age > B", "n")
     assert behind["who"].tolist() == ["p4", "p5", "p6"]
 
@@ -100,7 +100,7 @@ def test_the_words_of_stats_and_precision():
     assert [c.label for c in found._board.columns] == [
         "n", "Average", "P90", "Mean (95% CI)", "Min",
     ]  # fmt: skip
-    assert "95% CI of a mean: t interval." in found.notes
+    assert "95% CI for means: t interval." in found.notes
     assert found.precision(mean=".2f").cell("age", "Average") == "67.60"
     own = ts.describe(DATA).stats(["n", lambda x: x.max() - x.min()])
     assert own._board.rows[3].cells.popitem()[1] == "21.0"

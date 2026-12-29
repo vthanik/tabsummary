@@ -7,7 +7,7 @@
 | [`plot.spider`](spider.md) | Change from baseline, one line for each subject |
 | [`plot.swimmer`](swimmer.md) | One lane for each subject, with treatment and events |
 | [`subject_data`](../subject_data.md) | Define the subjects once, for many tables |
-| [Figures for cancer trials](../../guide/figures/cancer.md) | User guide |
+| [Tumor response in oncology trials](../../guide/figures/cancer.md) | User guide |
 
 ## Parameters
 
@@ -63,7 +63,7 @@ patients = ts.subject_data(
     by="TRT01P",
     where={"ITTFL": "Y"},
     levels={"TRT01P": ["Chemotherapy", "New drug"]},
-    labels={"BESTCHG": "Best change of the tumor size (%)", "BOR": "Best response"},
+    labels={"BESTCHG": "Best change in tumor size (%)", "BOR": "Best response"},
 )
 ```
 
@@ -94,7 +94,7 @@ stage3 = ts.subject_data(
     adsl,
     id="USUBJID",
     where={"STAGE": "III", "TRT01P": "New drug"},
-    labels={"BESTCHG": "Best change of the tumor size (%)", "BOR": "Best response"},
+    labels={"BESTCHG": "Best change in tumor size (%)", "BOR": "Best response"},
 )
 ```
 
@@ -144,7 +144,7 @@ stage3.plot.waterfall(
     where={"MONTH": [2, 12]},
     pair="MONTH",
     levels={"MONTH": {"Month 2": 2, "Month 12": 12}},
-    labels={"PCHG": "Change of the tumor size (%)"},
+    labels={"PCHG": "Change in tumor size (%)"},
 )
 ```
 
@@ -180,7 +180,7 @@ stage3.plot.waterfall(
     "BESTCHG",
     color="BOR",
     marks={
-        "Treatment goes on": {"where": {"EOTSTT": "ONGOING"}, "symbol": "star"},
+        "Treatment ongoing": {"where": {"EOTSTT": "ONGOING"}, "symbol": "star"},
         "Died": {"where": {"DTHMONTH": ">0"}, "symbol": "cross", "color": "black"},
     },
 )

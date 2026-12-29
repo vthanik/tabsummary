@@ -17,8 +17,8 @@ from ._read import people_text
 from ._visits import Cell, Visits, group_name, read_visits
 
 CURVES = {
-    "normal": "Line: normal curve with the mean and the SD of the values.",
-    "kernel": "Line: density, normal kernel, bandwidth by the rule of Silverman.",
+    "normal": "Line = normal curve with the mean and SD of the values.",
+    "kernel": "Line = kernel density estimate (normal kernel, Silverman bandwidth).",
 }
 MOST = 200
 """More bars than this are a mistake."""
@@ -133,17 +133,21 @@ def histogram(
         values = part.cell.values
         chart.beyond += int(((values < limits[0]) | (values > limits[1])).sum())
     if chart.any:
-        text = f"{chart.width:.10g} wide and holds its left end, not its right one"
+        text = (
+            f"an interval of width {chart.width:.10g}, including the left end and "
+            "excluding the right end"
+        )
         whole = chart.edges[0] % 1 == 0.5 and chart.width == 1
-        draft.note(f"Each bar is {'one whole number' if whole else text}.")
+        draft.note(f"Each bar = {'one integer value' if whole else text}.")
     if curve is not None:
         draft.note(CURVES[curve])
         if none := sum(not len(x) for x, _ in lines):
             draft.note(
-                f"No line for {many(none, 'group')} with fewer than 2 different values."
+                f"No line for {many(none, 'group')} with fewer than 2 distinct values."
             )
     if chart.beyond:
-        draft.note(f"{many(chart.beyond, 'value')} beyond the axis cannot be seen.")
+        what = many(chart.beyond, "value")
+        draft.note(f"Not shown: {what} outside the axis range.")
     alt = f"Histogram of {seen.label}, {people_text(seen.shown())}"
     if len(seen.groups) > 1:
         alt += ", by group: " + ", ".join(seen.names)

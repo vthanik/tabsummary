@@ -217,18 +217,16 @@ def run_heart_tables(d: Any) -> dict[str, float]:
         out |= {f"{x.level}: n": x.n, f"{x.level}: percent": x.percent}
         out |= {f"{x.level}: cumulative n": x.cumulative_n}
         out |= {f"{x.level}: cumulative percent": x.cumulative_percent}
-    table = ts.crosstab(d, "sex", "status", percent_of="known", missing=False)
+    table = ts.crosstab(
+        d, "sex", "status", percent_of="known", missing=False, total=True
+    )
     for x in table.tables["cells"].itertuples():
-        cell = f"{x.sex}, {x.status}"
+        cell = f"{x.sex or 'all'}, {x.status or 'all'}"
         out |= {f"{cell}: n": x.n, f"{cell}: percent": x.percent}
-        out |= {f"{cell}: row percent": x.row_percent}
-        out |= {f"{cell}: column percent": x.column_percent}
-    known = d.dropna()
-    for column, name in (("sex", "{}, all"), ("status", "all, {}")):
-        for x in ts.describe(known, column).tables["value counts"].itertuples():
-            row = name.format(x.level)
-            out |= {f"{row}: n": x.n, f"{row}: percent": x.percent}
-    return out | {"all, all: n": len(known), "all, all: percent": 100.0}
+        if x.sex and x.status:
+            out |= {f"{cell}: row percent": x.row_percent}
+            out |= {f"{cell}: column percent": x.column_percent}
+    return out
 
 
 def run_heart_cholesterol(d: Any) -> dict[str, float]:

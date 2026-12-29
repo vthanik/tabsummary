@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
 from decimal import Decimal
 from typing import Any
@@ -151,6 +151,9 @@ class Pattern:
     """A function of the user."""
     below: bool = False
     """An interval right after its own statistic. It stands one step further in."""
+    listed: bool = False
+    """The only cell of a list: ``["mean (sd)"]`` has a row below the name, and the
+    text ``"mean (sd)"`` stands beside it."""
 
     @property
     def slots(self) -> tuple[Slot, ...]:
@@ -197,8 +200,8 @@ def ci(confidence: float) -> str:
 
 def interval(method: str) -> str:
     """How a note calls an interval: ``"t interval"``."""
-    logs = method == "t on logs"
-    return "t interval of the logarithms" if logs else f"{method} interval"
+    logs = method == "t on the log scale"
+    return "t interval on the log scale" if logs else f"{method} interval"
 
 
 def shown(name: str, confidence: float = 0.95, of: bool = False) -> str:
@@ -267,7 +270,14 @@ def read_all(patterns: Any, before: str = "mean", word: str = ".stats()") -> Any
         out.append(cell)
     if not out:
         raise InputError(f"{word}: the list is empty.")
+    if len(out) == 1 and many is patterns:
+        out[0] = replace(out[0], listed=True)
     return tuple(out)
+
+
+def beside_name(cells: Sequence[Pattern]) -> bool:
+    """Does one cell stand beside the name, with no row of its own?"""
+    return len(cells) == 1 and not cells[0].listed
 
 
 def _split_label(pattern: str) -> tuple[str | None, str]:

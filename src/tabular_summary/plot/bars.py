@@ -599,21 +599,22 @@ class _Chart:
         draft = self.draft
         if self.limits:
             draft.note(
-                f"Lines: {100 * self.confidence:.10g}% CI of the percent, Wilson."
+                f"Error bars = {100 * self.confidence:.10g}% CI for the percentage "
+                "(Wilson)."
             )
         if self.missed:
             draft.note(
-                f"{many(self.missed, 'subject')} without {in_text(self.terms.label)}: "
-                "the rest of the bar."
+                f"Remainder of the bar = {many(self.missed, 'subject')} with missing "
+                f"{in_text(self.terms.label)}."
             )
         if self.small:
-            what = "1 part is" if self.small == 1 else f"{self.small} parts are"
-            draft.note(f"{what} too small for a number.")
+            what = "1 segment is" if self.small == 1 else f"{self.small} segments are"
+            draft.note(f"{what} too small to be labeled.")
         if self.narrow:
-            draft.note("The bars are too thin for their numbers.")
+            draft.note("The bars are too thin to be labeled.")
         if self.cut:
-            what = "1 bar goes" if self.cut == 1 else f"{self.cut} bars go"
-            draft.note(f"{what} on beyond the axis.")
+            what = "1 bar extends" if self.cut == 1 else f"{self.cut} bars extend"
+            draft.note(f"{what} beyond the axis range.")
         if self.stack and self.levels:
             title = (
                 ""
@@ -629,7 +630,9 @@ class _Chart:
                  for g in self.terms.groups]
             )  # fmt: skip
         if len(self.panels) > 1 and len(self.terms.groups) > 1 and self.panels[0].below:
-            draft.note("N: the groups in the order of the legend.")
+            draft.note(
+                "N = number of subjects in each group, in the order of the legend."
+            )
         if self.lying and not self.own_size:
             self._fit()
 

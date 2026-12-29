@@ -5,9 +5,9 @@
 | | |
 |---|---|
 | [`Result.precision`](precision.md) | Set the number of decimals |
-| [All words for a cell](../guide/precision.md#every-word-its-formula-and-its-default) | All statistics with their formulas |
+| [All statistics, with formula and default format](../guide/precision.md#all-statistics-with-formula-and-default-format) | All statistics with their formulas |
 | [`summary`](summary.md), [`counts`](counts.md) | Make the table |
-| [Change what stands in a cell](../guide/stats.md) | User guide |
+| [Choose the statistics](../guide/stats.md) | User guide |
 
 ## Parameters
 
@@ -16,7 +16,8 @@
     Default: `n`, `mean (sd)`, `median` and `min, max`.
 
     - `"mean (sd)"`: one row for each column.
-    - `["n", "mean (sd)"]`: a list with one row for each entry.
+    - `["n", "mean (sd)"]`: a list with one row for each entry, below the label of the column. A list with
+      one entry, `["mean (sd)"]`, also gives the label its own row.
     - `{"AGE": "mean (sd)", "WEIGHTBL": ["n", "median"]}`: a dictionary with the cells of each
       column. Columns that you do not name do not change.
     - `{"PARAMCD": {"K": "mean (sd)"}}`: a nested dictionary for one value of a column, such as one
@@ -28,7 +29,7 @@
 
     - The name of a statistic: `n`, `missing`, `mean`, `sd`, `se`, `median`, `q1`, `q3`, `iqr`,
       `min`, `max`, `range`, `cv`, `geometric mean`. [All statistics and their
-      formulas](../guide/precision.md#every-word-its-formula-and-its-default).
+      formulas](../guide/precision.md#all-statistics-with-formula-and-default-format).
     - `p` and a number for a percentile: `"p10, p90"`.
     - `(ci)` after a mean, median, geometric mean or SD for its confidence interval. The level is
       set with `confidence` when you make the table.
@@ -103,7 +104,7 @@ safety = ts.subject_data(
 
 ### The default
 
-By default, a numeric column has four rows, and a category shows "n (%)":
+By default, a numeric column has four rows, and a category shows `n (%)`:
 
 ```python
 safety.summary(["AGE", "SEX"])
@@ -122,6 +123,12 @@ safety.summary(["AGE", "WEIGHTBL"]).stats("mean (sd)")
 
 ```python
 safety.summary("AGE").stats(["n", "mean (sd)", "median (q1, q3)", "min, max"])
+```
+
+A list with a single string also puts the statistic below the label:
+
+```python
+safety.summary(["AGE", "WEIGHTBL"]).stats(["mean (sd)"])
 ```
 
 ### A dictionary: different statistics for each column
@@ -189,7 +196,7 @@ treated.summary(
 ```
 
 [All statistics, with their
-formulas](../guide/precision.md#every-word-its-formula-and-its-default)
+formulas](../guide/precision.md#all-statistics-with-formula-and-default-format)
 
 ### Choose the row label
 
@@ -257,7 +264,7 @@ safety.summary("RACE", sort="subjects").stats(
 ```
 
 [Frequencies and cumulative
-percentages](../guide/describe.md#frequencies-and-cumulative-percent) in the user guide.
+percentages](../guide/describe.md#frequencies-and-cumulative-percentages) in the user guide.
 
 Numbers and categories in one call:
 

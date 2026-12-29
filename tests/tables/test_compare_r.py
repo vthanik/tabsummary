@@ -218,9 +218,9 @@ def test_a_test_of_your_own() -> None:
     ("family", "want", "said"),
     [
         # Two rows and two comparisons: which p-values share the correction?
-        ("groups", [[0, 1], [2, 3]], "for the groups in one row"),
-        ("rows", [[0, 2], [1, 3]], "for the rows of one comparison"),
-        ("all", [[0, 1, 2, 3]], "for all p-values of the table"),
+        ("groups", [[0, 1], [2, 3]], "the groups in each row"),
+        ("rows", [[0, 2], [1, 3]], "the rows of each comparison"),
+        ("all", [[0, 1, 2, 3]], "all p-values in the table"),
     ],
 )
 def test_who_shares_a_correction(family: str, want: list[Any], said: str) -> None:
@@ -240,8 +240,8 @@ def test_who_shares_a_correction(family: str, want: list[Any], said: str) -> Non
             assert p[order[i]]["p_corrected"] == pytest.approx(by_hand)
     note = base.p_values(correct_for="fdr", family=family).notes[-1]
     assert note == (
-        "p-values are corrected by the false discovery rate (Benjamini-Hochberg) "
-        f"{said}. Intervals are not corrected."
+        f"p-values are adjusted for multiple testing across {said} "
+        "(Benjamini-Hochberg false discovery rate). Intervals are not adjusted."
     )
 
 
@@ -390,7 +390,7 @@ def test_a_group_that_the_model_cannot_use() -> None:
     table = adas(data=data).stats("mean (sd)").compare("Placebo", adjust="base")
     found = table.tables["comparisons"]
     assert np.isnan(line(found, group="Low")["estimate"])
-    assert "NE: cannot be estimated." in table.notes
+    assert "NE = not estimable." in table.notes
     own = ts.summary(
         data[data["arm"] != "Low"],
         "change",
@@ -416,7 +416,7 @@ def test_a_visit_where_all_changes_are_0_is_not_in_the_mmrm() -> None:
         )
 
     table, alone = fitted(data), fitted(VISITS)
-    assert "Not in the model, because all values are equal: 0." in table.notes
+    assert "Excluded from the model (all values are equal): 0." in table.notes
     found, want = (t.tables["comparisons"] for t in (table, alone))
     assert found.loc[found["within"] == "visit = 0", "estimate"].isna().all()
     for visit in (8, 16, 24):
@@ -503,7 +503,7 @@ MISTAKES: list[tuple[Callable[[], ts.Result], str]] = [
     ),
     (
         lambda: shares().compare("Men").p_values(correct_for="tukey"),
-        "is for means without strata",
+        "is for means",
     ),
     (lambda: numbers().p_values({"tim": "wilcoxon"}), "no column 'tim'.*'time'"),
     (lambda: numbers().p_values({"time": "fisher"}), "'fisher' does not fit time"),

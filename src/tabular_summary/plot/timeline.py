@@ -72,7 +72,7 @@ def timeline(
         ...     effects, 7, id="id", bars={"start": "from", "end": "to", "text": "what"}
         ... )
         >>> plot.notes[-1]
-        'Arrow to the right: no end is recorded.'
+        'Right arrow = no end recorded.'
     """
     data, subject = _read.split_first(data, subject)
     if not isinstance(bars, Mapping) or not bars:
@@ -96,7 +96,7 @@ def timeline(
     ]  # fmt: skip
     if time.days:
         draft.note(
-            "A bar goes from the start of its first day to the end of its last day."
+            "Bars extend from the start of the first day to the end of the last day."
         )
     look = one.looks(sections, words.get("colors"))
     chart = _Chart(draft, sections, time, one.Bars(draft, look, time))
@@ -176,8 +176,7 @@ class _Chart:
             gone = [s for s in section.spans[subject] if one.gone(s, self.low)]
             if gone:
                 first = one.before(self.low, self.time, self.draft)
-                what = f"{len(gone)} ended before {first} and "
-                what += "is not shown." if len(gone) == 1 else "are not shown."
+                what = f"{len(gone)} ended before {first}, not shown."
                 self.draft.note(f"{section.name}: {what}" if section.name else what)
 
     def _events(self, ax: Any, title: str, subject: int, y: float) -> None:

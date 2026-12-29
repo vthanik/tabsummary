@@ -263,14 +263,14 @@ def proportion(
         more={"events": int(x)},
     )
     if n == 0:
-        return base.with_(note="Nobody is in this group.")
+        return base.with_(note="The group has no subjects.")
     p = x / n
     low, high = interval(x, n, _z(level))
     note = None
     if isnan(low):
         note = (
-            "The Wald interval has no width when nobody or everybody has the event. "
-            'Use method="wilson".'
+            "None or all of the subjects have the event: the Wald interval has no "
+            'width. Use method="wilson".'
         )
     return base.with_(
         estimate=p,
@@ -428,8 +428,8 @@ def _few(expected: Floats) -> str | None:
     if share <= 0.2:
         return None
     return (
-        f"{100 * share:.0f}% of the cells have an expected count below 5. "
-        "Think of an exact test."
+        f"{100 * share:.0f}% of the cells have an expected count below 5; an exact "
+        "test may be more appropriate."
     )
 
 
@@ -467,7 +467,7 @@ def chi_square(
         "association", statistic=nan, p_value=nan, method=_CHI[method], n=int(n)
     )
     if n == 0 or df == 0:
-        return base.with_(note="There is only one group or one answer.")
+        return base.with_(note="Not estimable: only one group or one category.")
     e = np.outer(t.sum(1), t.sum(0)) / n
     if method == "likelihood ratio":
         value = float(2 * xlogy(t, t / e).sum())
@@ -505,7 +505,7 @@ def fisher(
     n = int(t.sum())
     base = Answer("association", p_value=nan, method="Fisher exact test", n=n)
     if t.size == 0 or 1 in t.shape:
-        return base.with_(note="There is only one group or one answer.")
+        return base.with_(note="Not estimable: only one group or one category.")
     p, at = _exact_table(t, limit)
     more: dict[str, Any] = {"table_probability": at}
     if full.shape == (2, 2):
@@ -871,7 +871,7 @@ def risk_difference(
         more={"first": p1, "second": p2},
     )
     if n1 == 0 or n2 == 0:
-        return out.with_(note="A group is empty.")
+        return out.with_(note="Not estimable: one group has no subjects.")
     how = _Difference(x1, n1, x2, n2, method)
     if method.startswith("exact") and (n1 + 1) * (n2 + 1) > 250_000:
         raise _too_large("The exact method", 'Use method="miettinen-nurminen".')
@@ -880,8 +880,8 @@ def risk_difference(
     note = None
     if se == 0 and method in ("wald", "wald corrected", "hauck-anderson"):
         note = (
-            "Nobody or everybody has the event in both groups, so this method "
-            'sees no spread. Use method="newcombe" or "miettinen-nurminen".'
+            "In both groups, none or all of the subjects have the event, so the "
+            'variance is 0. Use method="newcombe" or "miettinen-nurminen".'
         )
     out = out.with_(std_error=se, conf_low=low, conf_high=high, note=note)
     if limits is not None:
@@ -956,9 +956,10 @@ def _margin_test(
     assert out.conf_low is not None and out.conf_high is not None
     met = out.conf_low > low and out.conf_high < high
     if len(tests) == 2:
-        what = f"Two one-sided tests, equal within {low:g} and {high:g}"
+        what = f"Two one-sided equivalence tests, margins {low:g} and {high:g}"
     else:
-        what = f"One-sided test of not worse by {high if low == -inf else -low:g}"
+        margin = high if low == -inf else -low
+        what = f"One-sided non-inferiority test, margin {margin:g}"
     return out.with_(
         p_value=max(tests) if not any(map(isnan, tests)) else nan,
         method=f"{what} ({name})",
@@ -1100,7 +1101,9 @@ def _unconditional(x1: float, n1: float, x2: float, n2: float, name: str) -> Ans
         p_value=nan,
         method=name,
         n=int(n1 + n2),
-        note="A group is empty." if n1 == 0 or n2 == 0 else None,
+        note="Not estimable: one group has no subjects."
+        if n1 == 0 or n2 == 0
+        else None,
         more={"first": p1, "second": p2},
     )
 
@@ -1191,7 +1194,7 @@ def _open_end(out: Answer, low: float, high: float) -> Answer:
     """No upper limit is ``nan``, with a note."""
     if high < inf:
         return out.with_(conf_low=low, conf_high=high)
-    note = "The ratio has no upper limit, because a count is 0."
+    note = "No upper confidence limit, because a count is 0."
     return out.with_(conf_low=low, conf_high=nan, note=out.note or note)
 
 
@@ -1222,9 +1225,9 @@ def risk_ratio(
     ratio = (x1 / n1) / (x2 / n2) if n1 and n2 and x2 else nan
     out = _ratio_answer("risk ratio", counted, ratio, level, name)
     if n1 == 0 or n2 == 0:
-        return out.with_(note="A group is empty.")
+        return out.with_(note="Not estimable: one group has no subjects.")
     if x1 + x2 == 0:
-        return out.with_(note="Nobody has the event.")
+        return out.with_(note="Not estimable: no events.")
     if method == "log":
         v = 1 / x1 + 1 / x2 - 1 / n1 - 1 / n2 if x1 and x2 else nan
         return _log_interval(out, ratio, v, _z(level), test)
@@ -1244,8 +1247,8 @@ def risk_ratio(
 def _log_interval(out: Answer, ratio: float, v: float, z: float, test: str) -> Answer:
     if isnan(v) or v <= 0:
         return out.with_(
-            note="The log method has no interval when a count is 0 or everybody has "
-            'the event. Use method="miettinen-nurminen".',
+            note="A count is 0 or all subjects have the event: the log method gives no "
+            'interval. Use method="miettinen-nurminen".',
             method=test,
             statistic=nan,
             p_value=nan,
@@ -1374,10 +1377,11 @@ def odds_ratio(
     ratio = x1 * (n2 - x2) / under if under else nan
     out = _ratio_answer("odds ratio", counted, ratio, level, name)
     if n1 == 0 or n2 == 0:
-        return out.with_(note="A group is empty.")
+        return out.with_(note="Not estimable: one group has no subjects.")
     if x1 + x2 in (0, n1 + n2):
         return out.with_(
-            estimate=nan, note="Nobody or everybody has the event in both groups."
+            estimate=nan,
+            note="In both groups, none or all of the subjects have the event.",
         )
     if method == "log":
         cells = (x1, n1 - x1, x2, n2 - x2)
@@ -1457,7 +1461,7 @@ def number_needed(
         more={**d.more, "difference": d.estimate},
     )
     if gain == 0:
-        out = out.with_(note="Both shares are equal, so there is no such number.")
+        out = out.with_(note="Not estimable: the two percentages are equal.")
     if isnan(low) or isnan(high):
         return out
     if low > 0 or high < 0:
@@ -1467,7 +1471,7 @@ def number_needed(
     harm = (1 / -low, inf) if low < 0 else None
     return out.with_(
         note=out.note
-        or "The difference can be 0, so the interval runs through infinity.",
+        or "The interval of the difference includes 0, so this one includes infinity.",
         more={**out.more, "benefit": benefit, "harm": harm},
     )
 
@@ -1504,7 +1508,7 @@ def cochran_armitage(
     gap = s - float((n * s).sum()) / total
     var = p * (1 - p) * float((n * gap**2).sum())
     if var <= 0:
-        return base.with_(note="All groups or all answers are the same.")
+        return base.with_(note="Not estimable: only one group or one category.")
     z = float((x * gap).sum()) / sqrt(var)
     return base.with_(statistic=z, p_value=_two_sided(z))
 
@@ -1574,7 +1578,7 @@ def mcnemar(
         tail = float(stats.binom.cdf(min(b, c), changed, 0.5))
         return out.with_(p_value=min(1.0, 2 * tail))
     if changed == 0:
-        return out.with_(note=out.note or "Nobody changed.")
+        return out.with_(note=out.note or "There are no discordant pairs.")
     top = abs(b - c) - (1 if method == "corrected" else 0)
     value = max(top, 0) ** 2 / changed
     return out.with_(statistic=value, p_value=_chi_p(value, 1))
@@ -1632,12 +1636,12 @@ def bowker(table: ArrayLike) -> Answer:
         more={"df_used": int((both > 0).sum())},
     )
     if both.sum() == 0:
-        return base.with_(note="Nobody changed.")
+        return base.with_(note="There are no discordant pairs.")
     keep = both > 0
     value = float(((up - down)[keep] ** 2 / both[keep]).sum())
     note = None
     if not keep.all():
-        note = f"{int((~keep).sum())} pairs of categories have no subject."
+        note = f"{int((~keep).sum())} pairs of categories have no subjects."
     return base.with_(statistic=value, p_value=_chi_p(value, len(i)), note=note)
 
 
@@ -1672,7 +1676,7 @@ def cochran_q(*conditions: ArrayLike) -> Answer:
         more={"shares": columns / len(x) if len(x) else columns * nan},
     )
     if under == 0:
-        return out.with_(note="Nobody changed.")
+        return out.with_(note="All subjects have the same response each time.")
     value = (k - 1) * (k * float((columns**2).sum()) - total**2) / under
     return out.with_(statistic=value, p_value=_chi_p(value, k - 1))
 
@@ -1682,7 +1686,7 @@ def cochran_q(*conditions: ArrayLike) -> Answer:
 CATALOGUE: tuple[Entry, ...] = (
     Entry(
         "proportion",
-        "How large is a share, and how sure is it?",
+        "What is the percentage, with its confidence interval?",
         "ts.stat.proportion(28, 75)",
         '.stats(categories="% (ci)")',
         "PROC FREQ; TABLES / BINOMIAL(CL=WILSON);",
@@ -1691,7 +1695,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "frequencies",
-        "How often does each category occur, and how many up to here?",
+        "How often does each category occur, with cumulative counts?",
         "ts.stat.frequencies([1861, 1405, 1791])",
         '.stats(categories="n (%); cumulative n (cumulative %)")',
         "PROC FREQ; TABLES status;",
@@ -1700,7 +1704,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "binomial_test",
-        "Is a share different from a fixed one?",
+        "Does a percentage differ from a fixed value?",
         "ts.stat.binomial_test(28, 75, share=0.25)",
         "",
         "PROC FREQ; TABLES / BINOMIAL(P=0.25); EXACT BINOMIAL;",
@@ -1709,7 +1713,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "goodness_of_fit",
-        "Do counts fit shares that were fixed before?",
+        "Do the counts agree with percentages specified in advance?",
         "ts.stat.goodness_of_fit([20, 30, 50], [0.25, 0.25, 0.5])",
         "",
         "PROC FREQ; TABLES / CHISQ TESTP=(25 25 50);",
@@ -1718,7 +1722,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "chi_square",
-        "Are the shares equal in all groups?",
+        "Are the percentages equal in all groups?",
         "ts.stat.chi_square([[28, 47], [12, 63]])",
         ".p_values()",
         "PROC FREQ; TABLES / CHISQ;",
@@ -1727,7 +1731,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "fisher",
-        "Are the shares equal in all groups, when counts are small?",
+        "Are the percentages equal in all groups, when counts are small?",
         "ts.stat.fisher([[3, 9], [8, 2]])",
         '.p_values("fisher")',
         "PROC FREQ; EXACT FISHER;",
@@ -1736,7 +1740,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "risk_difference",
-        "By how much do two shares differ?",
+        "What is the difference between two percentages?",
         "ts.stat.risk_difference([28, 12], out_of=[75, 75])",
         '.compare("Placebo", "difference (ci)")',
         "PROC FREQ; TABLES / RISKDIFF(CL=(NEWCOMBE MN));",
@@ -1754,7 +1758,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "risk_ratio",
-        "How many times as large is one share as another?",
+        "What is the ratio of two percentages?",
         "ts.stat.risk_ratio([28, 12], out_of=[75, 75])",
         '.compare("Placebo", "risk ratio (ci)")',
         "PROC FREQ; TABLES / RELRISK;",
@@ -1763,7 +1767,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "odds_ratio",
-        "How many times as large are the odds?",
+        "What is the ratio of the odds in two groups?",
         "ts.stat.odds_ratio([28, 12], out_of=[75, 75])",
         '.compare("Placebo", "odds ratio (ci)")',
         "PROC FREQ; TABLES / OR; EXACT OR;",
@@ -1772,7 +1776,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "number_needed",
-        "How many must be treated for one more good result?",
+        "How many subjects must be treated for one additional favorable outcome?",
         "ts.stat.number_needed([28, 12], out_of=[75, 75])",
         "",
         "1 / the limits of RISKDIFF",
@@ -1781,7 +1785,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "barnard",
-        "Are two shares equal, exactly and with more power than Fisher?",
+        "Are two percentages equal, exactly and with more power than Fisher?",
         "ts.stat.barnard([7, 2], out_of=[10, 10])",
         "",
         "PROC FREQ; EXACT BARNARD;",
@@ -1790,7 +1794,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "boschloo",
-        "Are two shares equal, exactly and with more power than Fisher?",
+        "Are two percentages equal, exactly and with more power than Fisher?",
         "ts.stat.boschloo([7, 2], out_of=[10, 10])",
         "",
         "",
@@ -1799,7 +1803,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "cochran_armitage",
-        "Does the share rise or fall with the dose?",
+        "Does the percentage increase or decrease with the dose?",
         "ts.stat.cochran_armitage([6, 7, 9], out_of=[32, 33, 32], scores=[0, 5, 10])",
         '.p_values("trend")',
         "PROC FREQ; TABLES / TREND;",
@@ -1808,7 +1812,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "mcnemar",
-        "Did a yes or no change within the same subjects?",
+        "Did a binary outcome change within the same subjects?",
         "ts.stat.mcnemar([[30, 12], [5, 40]])",
         "",
         "PROC FREQ; TABLES / AGREE; EXACT MCNEM;",
@@ -1817,7 +1821,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "bowker",
-        "Did categories change more in one direction than back?",
+        "Did the categories change more often in one direction than in the other?",
         "ts.stat.bowker(table)",
         "",
         "PROC FREQ; TABLES / AGREE;",
@@ -1826,7 +1830,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "cochran_q",
-        "Is the share of yes equal at several visits, in the same subjects?",
+        "Is the percentage equal at several visits within the same subjects?",
         "ts.stat.cochran_q(week_4, week_8, week_12)",
         "",
         "PROC FREQ; TABLES a*b*c / AGREE;",

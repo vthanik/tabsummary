@@ -10,6 +10,7 @@ from typing import Any
 import pandas as pd
 import polars as pl
 import pytest
+from reference import HOME, expected, same
 
 import tabular_summary as ts
 
@@ -48,7 +49,7 @@ def test_one_name_shows_every_value_of_the_column(make: Any):
     assert [c.label for c in found._board.columns] == [
         "n", "%", "Cumulative n", "Cumulative %",
     ]  # fmt: skip
-    assert "sex: 1 row without a value." in found.notes
+    assert "sex: missing in 1 row." in found.notes
 
 
 def test_a_list_of_one_name_stays_one_line():
@@ -57,7 +58,7 @@ def test_a_list_of_one_name_stays_one_line():
 
 
 def test_the_note_says_that_nothing_is_missing():
-    assert "arm: every row has a value." in ts.describe(SMALL.dropna(), "arm").notes
+    assert "arm: no missing values." in ts.describe(SMALL.dropna(), "arm").notes
 
 
 def test_one_name_of_a_number_shows_its_percentiles_and_ends():
@@ -193,10 +194,10 @@ def test_the_numbers_hold_the_other_moments():
 # ---- the cells of a cross table
 
 
-def test_cells_hold_the_count_and_three_percents():
-    found = ts.crosstab(SMALL, "sex", "arm", missing=False, total=True).tables["cells"]
+def test_cells_hold_the_count_and_the_percents():
+    found = ts.crosstab(SMALL, "sex", "arm", missing=False).tables["cells"]
     assert [*found.columns] == [
-        "sex", "arm", "n", "percent", "row_percent", "column_percent",
+        "sex", "arm", "n", "expected", "percent", "row_percent", "column_percent",
     ]  # fmt: skip
     assert lines(found, "sex", "arm", "n", "row_percent") == [
         ("F", "A", 3, 75), ("F", "B", 1, 25), ("M", "A", 2, 50), ("M", "B", 2, 50),
@@ -204,6 +205,67 @@ def test_cells_hold_the_count_and_three_percents():
     assert found["column_percent"].tolist() == [
         pytest.approx(x) for x in (60, 100 / 3, 40, 200 / 3)
     ]
+
+
+def test_the_sums_are_rows_without_a_category():
+    """As in the data set CrossTabFreqs: no percent of the row or column there."""
+    found = ts.crosstab(SMALL, "sex", "arm", percent_of="known", missing=False,
+                        total=True)  # fmt: skip
+    names = ("sex", "arm", "n", "expected", "percent", "row_percent")
+    assert lines(found.tables["cells"], *names) == [
+        ("F", "A", 3, 2.5, 37.5, 75), ("F", "B", 1, 1.5, 12.5, 25),
+        ("F", None, 4, None, 50, None),
+        ("M", "A", 2, 2.5, 25, 50), ("M", "B", 2, 1.5, 25, 50),
+        ("M", None, 4, None, 50, None),
+        (None, "A", 5, None, 62.5, None), (None, "B", 3, None, 37.5, None),
+        (None, None, 8, None, 100, None),
+    ]  # fmt: skip
+    cells = found.tables["cells"]
+    sums = cells[cells["sex"].isna() | cells["arm"].isna()]
+    assert sums["column_percent"].isna().all()
+    assert "expected" not in str(found)
+
+
+def test_the_sums_and_expected_counts_are_those_that_sas_printed():
+    eyes = pd.read_csv(HOME / "sas/examples/freq_eyes_hair/data.csv")
+    eyes = eyes.loc[eyes.index.repeat(eyes["count"])]
+    found = ts.crosstab(eyes, "eyes", "hair", total=True).tables["cells"]
+    want = expected("fuller", "eyes hair")
+    seen = 0
+    for eye, hair, n, count, percent in lines(
+        found, "eyes", "hair", "n", "expected", "percent"
+    ):
+        if eye and hair:
+            same(count, want[f"{eye} {hair}"], f"{eye} {hair}")
+        elif eye or hair:
+            same(n, want[f"total {eye or hair}"], f"total {eye or hair}")
+            same(percent, want[f"percent {eye or hair}"], f"percent {eye or hair}")
+        else:
+            assert (n, percent) == (762, 100)
+        seen += 1
+    assert seen == 4 * 6
+
+
+def test_the_sums_belong_to_their_group_and_block():
+    data = pd.concat(
+        [SMALL.dropna().assign(g="x", w=1), SMALL.dropna()[:5].assign(g="y", w=2)]
+    )
+    found = ts.crosstab(data, "sex", "arm", by="g", within="w", total="All").tables[
+        "cells"
+    ]
+    grand = found[found["sex"].isna() & found["arm"].isna()]
+    assert lines(grand, "w", "group", "n") == [
+        ("1", "x", 8), ("1", "y", 0), ("2", "x", 0), ("2", "y", 5),
+    ]  # fmt: skip
+    # Nobody in the group: there is nothing to expect
+    empty = found[(found["w"] == "1") & (found["group"] == "y")]
+    assert empty["expected"].isna().all()
+
+
+def test_missing_is_a_category_and_not_a_sum():
+    found = ts.crosstab(SMALL, "sex", "arm", total=True).tables["cells"]
+    assert ("F", "Missing", 1) in lines(found, "sex", "arm", "n")
+    assert lines(found, "sex", "arm", "n")[-1] == (None, None, 10)
 
 
 def test_cells_are_those_of_pandas():
@@ -229,10 +291,11 @@ def test_cells_name_the_group_and_the_block():
     assert len(found) == 8
 
 
-def test_a_column_with_the_name_of_a_number_is_not_lost():
-    data = SMALL.dropna().rename(columns={"sex": "n"})
-    found = ts.crosstab(data, "n", "arm").tables["cells"]
-    assert lines(found, "n_", "arm", "n")[0] == ("F", "A", 3)
+@pytest.mark.parametrize("name", ["n", "expected"])
+def test_a_column_with_the_name_of_a_number_is_not_lost(name: str):
+    data = SMALL.dropna().rename(columns={"sex": name})
+    found = ts.crosstab(data, name, "arm").tables["cells"]
+    assert lines(found, f"{name}_", "arm", "n")[0] == ("F", "A", 3)
 
 
 # ---- four numbers in the table
@@ -268,8 +331,8 @@ def test_they_fit_into_one_cell_and_follow_percent():
     table = ts.crosstab(SMALL.dropna(), rows="sex", columns="arm")
     found = table.stats("n (row %)").precision(percent=".0f")
     assert cells(found)["M"] == ["2 (50)", "2 (50)"]
-    assert "Row % is of everybody in the same line." in found.notes
-    assert not any(note.startswith("100% is") for note in found.notes)
+    assert "Row % = percentage of the subjects in the same row." in found.notes
+    assert not any(note.startswith("Percentages are") for note in found.notes)
 
 
 def test_they_do_not_change_with_percent_of_or_the_groups():

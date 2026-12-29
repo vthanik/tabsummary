@@ -153,8 +153,8 @@ def cumulative_incidence(
     unclear = int((use & (kind == 0) & (main.empty | other.empty)).sum())
     if unclear and empty is None:
         draft.note(
-            f"Counted as still without an event: {many(unclear, 'subject')} with an "
-            "empty event status."
+            f"Counted as censored: {many(unclear, 'subject')} with missing event "
+            "status."
         )
     lines, tests = [], []
     who = asked.rows.subject
@@ -198,7 +198,7 @@ def cumulative_incidence(
     chart.cut(lines)
     others = [other.name] if other.name else []
     draft.note(
-        "Estimates of Aalen and Johansen"
+        "Aalen-Johansen estimates"
         + (f", with {others[0]} as competing event." if others else ".")
     )
     _tests(draft, tests, len(names))
@@ -282,12 +282,12 @@ def _rows(asked: Ask, x: Floats, panel: _read.Split | None, draft: Draft) -> Mas
     shown = np.zeros(asked.people.count, bool)
     shown[found] = True
     reasons = {
-        "without a row in the data": int((inside & ~has).sum()),
-        "without a time": int((has & ~shown).sum()),
+        "with no row in the data": int((inside & ~has).sum()),
+        "with missing time": int((has & ~shown).sum()),
     }
     if panel is not None and (lost := int((has & (panel.code < 0)).sum())):
-        reasons["without a time"] -= lost
-        reasons[f"without {panel.label}"] = lost
+        reasons["with missing time"] -= lost
+        reasons[f"with missing {panel.label}"] = lost
     draft.note(_read.not_shown(int(inside.sum()), reasons))
     return good
 
@@ -350,8 +350,8 @@ class _Chart:
             int(v.curve.events[v.curve.time > end].sum()) for v in lines if v.kind == 1
         )
         if many:
-            what = "1 event is" if many == 1 else f"{many} events are"
-            self.draft.note(f"{what} later than {end:g} and not shown.")
+            what = "1 event" if many == 1 else f"{many} events"
+            self.draft.note(f"Not shown: {what} after {end:g}.")
 
 
 def _tests(draft: Draft, tests: Sequence[tuple[str, Any]], panels: int) -> None:
@@ -359,9 +359,7 @@ def _tests(draft: Draft, tests: Sequence[tuple[str, Any]], panels: int) -> None:
     texts = []
     for name, answer in tests:
         if answer.p_value is None or answer.p_value != answer.p_value:
-            draft.note(
-                f"Gray's test cannot be calculated{f' for {name}' * bool(name)}."
-            )
+            draft.note(f"Gray's test not estimable{f' for {name}' * bool(name)}.")
             continue
         p = draft.local(_print.p_value(answer.p_value, ".3f"))
         texts.append((name, f"p {p}" if p[0] in "<>" else f"p = {p}"))
@@ -371,11 +369,11 @@ def _tests(draft: Draft, tests: Sequence[tuple[str, Any]], panels: int) -> None:
         ax.set_title(
             f"Gray's test: {texts[0][1]}", loc="right", pad=pad, weight="normal"
         )
-        draft.note("Gray's test compares the curves of all groups.")
+        draft.note("Gray's test: overall comparison of all groups.")
     elif texts:
         draft.note(
-            "Gray's test compares the groups. "
-            + ", ".join(f"{name}: {text}" for name, text in texts)
+            "Gray's test, overall comparison of all groups in each panel: "
+            + ", ".join(f"{name} {text}" for name, text in texts)
             + "."
         )
 
@@ -414,7 +412,7 @@ def _legend(
 
 def _until(draft: Draft, one: Any) -> str:
     if one.estimate != one.estimate:
-        draft.note("NE: nobody was followed that long.")
+        draft.note("NE = not estimable (no subject was followed for that long).")
         return "NE"
     text = f"{draft.number(100 * one.estimate, 1)}%"
     if one.conf_low != one.conf_low:

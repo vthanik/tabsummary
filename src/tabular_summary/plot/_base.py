@@ -105,7 +105,8 @@ SAYS = {
     " can be distinguished by color-blind readers and in grayscale.",
     "x_axis": 'Settings of the horizontal axis: ``{"label": "Week", "max": 24}``. '
     'Keys: ``"label"``, ``"ticks"``, ``"min"``, ``"max"``, ``"scale"``, ``"base"``,'
-    ' ``"show"``, ``"reverse"``. ``"log"`` is short for ``{"scale": "log"}``.',
+    ' ``"show"``, ``"reverse"``. ``"log"`` is short for ``{"scale": "log"}``.'
+    ' For visits, ``{"scale": "steps"}`` spaces them equally.',
     "y_axis": "Settings of the vertical axis, with the same keys as ``x_axis``: "
     '``{"label": "Change (mmHg)", "min": -20, "max": 10}``.',
     "x_lines": 'Vertical reference lines. For example ``{24: "End of treatment"}``.',
@@ -1038,9 +1039,9 @@ class Draft:
                 gone[name] = gone.get(name, 0) + int(out.sum())
                 artist.set_data(np.where(out, np.nan, x), np.where(out, np.nan, y))
         for name, number in gone.items():
-            what = "1 symbol lies" if number == 1 else f"{number} symbols lie"
+            what = "1 symbol" if number == 1 else f"{number} symbols"
             head = name.capitalize() if name.islower() else name
-            self.note(f"{head}: {what} beyond the axis and cannot be seen.")
+            self.note(f"{head}: {what} outside the axis range not shown.")
 
 
 def _move_apart(ax: Any, which: str, texts: Sequence[tuple[Any, float]]) -> None:
@@ -1117,8 +1118,8 @@ def rows_below(
 
 AT_RISK = {
     "at risk": "Number at risk",
-    "events": "Events until then",
-    "censored": "Censored until then",
+    "events": "Cumulative events",
+    "censored": "Cumulative censored",
 }
 
 

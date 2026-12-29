@@ -110,7 +110,8 @@ def spider(
     shown = np.zeros(asked.people.count, bool)
     shown[list(lines)] = True
     if panel is not None and (lost := int((shown & (panel.code < 0)).sum())):
-        draft.note(f"{_read.people_text(lost)} without {panel.label} not shown.")
+        what = f"{_read.people_text(lost)} with missing {panel.label}"
+        draft.note(f"Not shown: {what}.")
         shown &= panel.code >= 0
     look = (
         styled(split.levels, words, number=split.number, places=split.places)
@@ -154,8 +155,8 @@ def _lines(
     good = use & ~np.isnan(x) & ~np.isnan(y)
     no_time = int((use & np.isnan(x) & ~np.isnan(y)).sum())
     if no_time:
-        what = "1 value has" if no_time == 1 else f"{no_time} values have"
-        draft.note(f"{what} no time and cannot be drawn.")
+        what = "1 value" if no_time == 1 else f"{no_time} values"
+        draft.note(f"Not shown: {what} with missing time.")
     out, added = {}, False
     for s in np.unique(subject[good]):
         own = good & (subject == s)
@@ -171,14 +172,14 @@ def _lines(
             xs, ys, added = np.r_[0.0, xs], np.r_[0.0, ys], True
         out[int(s)] = (xs, ys)
     if added:
-        draft.note("Every line starts at time 0 with a change of 0.")
+        draft.note("All lines start at time 0 with a change of 0.")
     has_row = np.zeros(asked.people.count, bool)
     has_row[subject[use]] = True
     has_line = np.zeros(asked.people.count, bool)
     has_line[list(out)] = True
     reasons = {
-        "without a row in the data": int((inside & ~has_row).sum()),
-        "without a value": int((has_row & ~has_line).sum()),
+        "with no row in the data": int((inside & ~has_row).sum()),
+        "with no value": int((has_row & ~has_line).sum()),
     }
     draft.note(_read.not_shown(int(inside.sum()), reasons))
     return out
@@ -327,8 +328,8 @@ class _Web:
     def _outside(self, ax: Any, subjects: Any) -> None:
         many = sum(int(self._beyond(ax, *self.lines[int(s)]).sum()) for s in subjects)
         if many:
-            what = "1 value lies" if many == 1 else f"{many} values lie"
-            self.draft.note(f"{what} beyond the axis and cannot be seen.")
+            what = "1 value" if many == 1 else f"{many} values"
+            self.draft.note(f"Not shown: {what} outside the axis range.")
 
 
 def _below(

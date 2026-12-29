@@ -38,7 +38,7 @@ title in PDF, Word or RTF, with the package `tabular-report` |
     of `ts.subject_data`.
 
     - `by="TRT01A"`: one column.
-    - `by=["TRT01A", "SEX"]`: two columns. Each combination, such as "Placebo, F", is a group.
+    - `by=["TRT01A", "SEX"]`: two columns. Each combination, such as `Placebo, F`, is a group.
 
 `out_of`
 :   Data frame with all subjects, one row each: `out_of=adsl`. Use it if `data` does not contain the
@@ -74,7 +74,7 @@ title in PDF, Word or RTF, with the package `tabular-report` |
     groups stay in the figure. To replace them, use `levels`.
 
 `total`
-:   Adds a group with all subjects. `True` labels it "Total"; a string is your own label:
+:   Adds a group with all subjects. `True` labels it `Total`; a string is your own label:
     `total="All patients"`.
 
 `labels`
@@ -114,7 +114,9 @@ title in PDF, Word or RTF, with the package `tabular-report` |
       or as a dictionary with your own tick labels, `{"Start": 0, "One year": 12}`.
     - `"min"` and `"max"`: axis limits. Values outside are not drawn, and in many figures a note
       counts them.
-    - `"scale"`: `"linear"` (default) or `"log"`. A log axis cannot show 0 or negative values.
+    - `"scale"`: `"linear"` (default) or `"log"`. A log axis cannot show 0 or negative values. For the
+      visits in `means`, `lines` and `boxplot` also `"steps"`, which puts all visits at the same
+      distance from each other. [Example](means.md#x_axisscale-steps-visits-at-equal-distances).
     - `"base"`: base of a log axis. With `2`, the ticks are at 1, 2, 4 and 8. Default: 10.
     - `"show"`: number format of the ticks, `"number"` (default), `"percent"` (0.2 is shown as 20%),
       or for a log axis `"power"` (10²) or `"exponent"` (2).
@@ -492,7 +494,7 @@ safety.plot.means(
     "CHG",
     time="AVISIT",
     levels=later,
-    y_axis={"reverse": True, "label": "Change of the memory score"},
+    y_axis={"reverse": True, "label": "Change in cognitive score"},
 )
 ```
 
@@ -551,7 +553,7 @@ patients.plot.swimmer(
     "TRTDURM",
     marks={
         "Death": {"day": "DTHMONTH", "symbol": "square", "color": "black"},
-        "Treatment goes on": {"where": {"EOTSTT": "ONGOING"}, "symbol": "arrow"},
+        "Treatment ongoing": {"where": {"EOTSTT": "ONGOING"}, "symbol": "arrow"},
     },
 )
 ```

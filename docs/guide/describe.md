@@ -1,7 +1,8 @@
-# Describe groups
+# Describe groups of subjects
 
-`ts.summary` answers one question: what do these groups look like? It makes the first table of
-an article, and the demographics of a trial. You need one row for each person.
+`ts.summary` creates the table of baseline characteristics in an article, and the demographics table
+of a clinical trial. The data need one row per subject. For a quick check of new data, use
+[`ts.describe`](first-look.md) instead.
 
 ```python
 import pandas as pd
@@ -11,13 +12,13 @@ lung = pd.read_csv("data/lung.csv")
 ts.summary(lung, {"age": "Age (years)", "ecog": "ECOG score"}, by="sex")
 ```
 
-The names in the dictionary are for the reader. If your data have labels, a plain list is
-enough: `["age", "ecog"]`.
+The dictionary holds the labels. If the data have labels already, a list of columns is enough:
+`["age", "ecog"]`.
 
-## Treat a number as a category
+## Treat a numeric column as categorical
 
-The ECOG score is a number, but a mean of it says little. Write its values in `levels=`, and it
-becomes a category:
+The ECOG score is stored as a number, but it is an ordered category. List its values in `levels` to
+show counts and percentages:
 
 ```python
 ts.summary(
@@ -30,7 +31,7 @@ ts.summary(
 
 ## Count a condition
 
-`flags=` adds a line for each condition. Your text stands first, then what must be true:
+`flags` adds one row for each condition: the label first, then the condition.
 
 ```python
 ts.summary(
@@ -44,18 +45,18 @@ ts.summary(
 ).stats("mean (sd)")
 ```
 
-The rules that you can write are on the page about
-[picking rows](order.md#pick-rows-with-where).
+All types of conditions are described in [Select rows with
+`where`](order.md#select-rows-with-where).
 
-## Say what 100% is
+## Set the denominator
 
-Some values are missing in nearly every study. `percent_of=` says if they belong to the 100%:
+`percent_of` sets the denominator of the percentages. It matters when values are missing:
 
-| You write | 100% is |
+| Value | Denominator |
 |---|---|
-| `percent_of="known"`, or nothing | Everybody with a value |
-| `percent_of="group"` | Everybody in the group |
-| `percent_of="row"` | Everybody in the line, over all groups |
+| `percent_of="known"`, the default | Subjects with a non-missing value |
+| `percent_of="group"` | All subjects in the group |
+| `percent_of="row"` | All subjects in the row, over all groups |
 
 ```python
 ts.summary(
@@ -67,12 +68,12 @@ ts.summary(
 )
 ```
 
-The line "Missing" counts those without a value. Give it another name with
-`missing="Not known"`, or hide it with `missing=False`.
+The row `Missing` counts the subjects without a value. Change its label with
+`missing="Not known"`, or remove it with `missing=False`.
 
-## Make a block for each value
+## Repeat the rows for each category
 
-`within=` repeats the rows for each value of a column:
+`within` creates a section for each value of a column:
 
 ```python
 births = pd.read_csv("data/births.csv")
@@ -85,7 +86,7 @@ ts.summary(
 ).stats(["n", "mean (sd)"])
 ```
 
-## Put the statistics beside each other
+## Show the statistics in columns
 
 ```python
 ts.summary(
@@ -93,8 +94,8 @@ ts.summary(
 ).stats(["n", "mean", "sd", "median", "min", "max"])
 ```
 
-`across="levels"` puts the values of a category beside each other. That fits a questionnaire,
-where every question has the same answers:
+`across="levels"` shows the categories in columns. This suits a questionnaire in which all questions
+have the same answers:
 
 ```python
 answers = pd.DataFrame({
@@ -105,71 +106,16 @@ order = ["Agree", "Neutral", "Disagree"]
 ts.summary(answers, list(answers), across="levels", levels={c: order for c in answers})
 ```
 
-## Take a first look at new data
+## Frequencies and cumulative percentages
 
-`ts.describe` needs only the data. It gives one line for each column: how many values there are, how
-many are missing, the mean and the median of a number, and the most frequent values of a text:
+A frequency table shows how often each value occurs. It has up to four statistics:
 
-```python
-ts.describe(births)
-```
-
-`sort="missing"` puts the column with the most empty cells first, and `at_least=1` shows only the
-columns that have one:
-
-```python
-ts.describe(lung, sort="missing", at_least=1)
-```
-
-[All words of `ts.describe`](../reference/describe.md)
-
-## Count one column quickly
-
-Write one name instead of a list, and `ts.describe` shows this column in full:
-
-```python
-ts.describe(births, "race")
-```
-
-```python
-ts.describe(births, "birth_weight")
-```
-
-To check numbers that somebody else calculated, take the data frame behind it. Nothing is rounded
-there:
-
-```python
-ts.describe(births, "race").tables["value counts"]
-```
-
-Two columns against each other are a cross table. Its data frame has the count of each cell, and the
-percent of the whole table, of the line and of the column:
-
-```python
-ts.crosstab(births, "race", "smokes", percent_of="known").tables["cells"]
-```
-
-### What is counted
-
-| You want to count | You write |
+| Statistic | Meaning |
 |---|---|
-| The rows with a value | `ts.describe`, the word `n` |
-| The empty cells | `ts.describe`, the word `missing` |
-| How many distinct values there are | `ts.describe`, the word `distinct` |
-| People, each person once | [`ts.counts`](../reference/counts.md), the word `n` |
-| Events, every row | [`ts.counts`](../reference/counts.md), the word `events` |
-
-## Frequencies and cumulative percent
-
-A frequency table says how often each value occurs. PROC FREQ of SAS prints four numbers for it.
-Here each of them is a word in the cell:
-
-| Word | What it counts |
-|---|---|
-| `n` | The people in this line |
-| `%` | Their percent |
-| `cumulative n` | The people in this line and in all lines above it |
-| `cumulative %` | The same as a percent. The last line is 100 |
+| `n` | Number of subjects in the row |
+| `%` | Percentage of subjects in the row |
+| `cumulative n` | Number of subjects in the row and all rows above it |
+| `cumulative %` | The same as a percentage. The last row is 100 |
 
 ```python
 ecog = {"ecog": [0, 1, 2, 3]}
@@ -178,33 +124,32 @@ ts.summary(lung, {"ecog": "ECOG score"}, levels=ecog, across="stats").stats(
 )
 ```
 
-Read the third line like this: 99.6% of the patients have a score of 2 or less.
+The third row shows that 99.6% of the patients have a score of 2 or less.
 
-A patient without a value is outside, as in SAS. `percent_of="group"` counts these patients in, which
-is the option `MISSING` of PROC FREQ.
+Subjects with a missing value are not included. `percent_of="group"` includes them in the denominator.
 
-### The most frequent first
+### Sort by frequency
 
-Races and reasons have no order of their own. `sort="subjects"` puts the most frequent first, so the
-cumulative percent says how much the first lines cover. `at_least=` leaves out the rare lines, and
-`others=` joins them into one line:
+Categories such as race or reason for discontinuation have no natural order. `sort="subjects"` starts
+with the most frequent one, so the cumulative percentage shows how much the first rows cover.
+`at_least` removes rare categories, and `others` combines them in one row:
 
 ```python
 adsl = pd.read_csv("data/adsl.csv")
 ts.summary(
     adsl,
-    {"DCSREAS": "Reason to stop"},
+    {"DCSREAS": "Reason for discontinuation"},
     across="stats",
     sort="subjects",
     at_least="4%",
-    others="Another reason",
+    others="Other reasons",
 ).stats(categories=["n", "%", "cumulative n", "cumulative %"])
 ```
 
-### Add up an amount
+### Sum a numeric column
 
-`sum_of=` names a column of numbers. Each line then shows its sum, and its part of the whole sum.
-Here the days on treatment:
+`sum_of` names a numeric column. Each row shows its sum and the percentage of the total sum, here for
+the days on treatment:
 
 ```python
 ts.summary(
@@ -212,14 +157,14 @@ ts.summary(
 ).stats(categories=["n", "sum", "percent of sum"])
 ```
 
-The cumulative words also work with [`ts.crosstab`](../reference/crosstab.md),
-[`ts.over_time`](../reference/over_time.md), and with [`ts.counts`](../reference/counts.md) if
-`highest=` or `lowest=` counts each person once.
+The cumulative statistics are also available in [`ts.crosstab`](../reference/crosstab.md) and
+[`ts.over_time`](../reference/over_time.md), and in [`ts.counts`](../reference/counts.md) when
+`highest` or `lowest` counts each subject once.
 
-## Weigh the answers of a survey
+## Analyze a weighted survey
 
-In a survey, one person can stand for 50 others and another for 500. A column of the data says how
-many. Name it in `weights=`, and all numbers are weighted:
+In a survey, each respondent represents a different number of people in the population. This number, the
+sampling weight, is a column of the data. With `weights`, all statistics are weighted:
 
 ```python
 survey = pd.DataFrame({
@@ -239,10 +184,10 @@ ts.summary(
 ).stats(["mean (ci)", "n_unweighted"], categories="n_unweighted (%) (ci)")
 ```
 
-`strata=` names the parts from which people were drawn separately, and `clusters=` what was drawn
-first, here the towns. Both make the intervals right. Do not cut the data before the call: use
-`where=`.
+`strata` names the sampling strata and `clusters` the primary sampling units, here the towns. The
+confidence intervals then account for the survey design. Do not filter the data before the call, because
+the design needs all rows: use `where` instead.
 
 ## Parameters
 
-All words are on [the reference page](../reference/summary.md).
+All parameters: [`ts.summary`](../reference/summary.md).

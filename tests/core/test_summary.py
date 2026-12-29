@@ -38,7 +38,9 @@ def test_what_prints_if_nothing_is_written():
     assert row(found, "high") == ["1 (33.3)", "2 (50.0)"]
     assert row(found, "Missing") == ["1", "0"]
     assert row(found, "smoker, n (%)") == ["1 (33.3)", "2 (50.0)"]
-    assert found.notes == ("100% is everybody with a value.",)
+    assert found.notes == (
+        "Percentages are based on subjects with a non-missing value.",
+    )
 
 
 def test_every_number_again():
@@ -133,7 +135,7 @@ def test_a_logarithm_of_zero_does_not_exist_and_the_note_says_why():
     x = pd.DataFrame({"x": [0, 0, -1.5, 4]})
     found = ts.summary(x, "x").stats(["geometric mean", "mean"])
     assert found.cell("Geometric mean") == "NE"
-    assert found.notes[0].startswith("x: 2 values are 0 and 1 is negative, and these")
+    assert found.notes[0].startswith("x: 2 values are 0 and 1 is negative; ")
     assert ts.summary(x, "x", where={"x": ">0"}).stats("geometric mean").notes == ()
 
 
@@ -164,7 +166,7 @@ def test_what_100_percent_is():
     assert cell("row") == "2 (50.0)"
     found = ts.summary(PEOPLE, "grade", by="arm", percent_of="row", total=True)
     assert row(found, "high") == ["1 (33.3)", "2 (66.7)", "3 (100)"]
-    assert "100% is all subjects of the line." in found.notes
+    assert "Percentages are based on all subjects in the row." in found.notes
     with pytest.raises(InputError, match=r"percent_of= must be one of"):
         ts.summary(PEOPLE, "grade", percent_of="arm")
 
@@ -197,13 +199,13 @@ def test_flags_count_a_condition():
     )  # fmt: skip
     assert row(found, "70 or older, n (%)") == ["2 (50.0)", "1 (33.3)"]
     assert row(found, "Older men, n (%)") == ["2 (50.0)", "0"]
-    assert "100% is everybody with a value." in found.notes
+    assert "Percentages are based on subjects with a non-missing value." in found.notes
 
 
 def test_none_in_a_flag_counts_the_missing_ones_and_says_so():
     found = ts.summary(PEOPLE, by="arm", flags={"Low?": {"grade": ["low", None]}})
     assert row(found, "Low?, n (%)") == ["3 (75.0)", "2 (50.0)"]
-    assert found.notes == ("Low?: 1 row without grade is counted.",)
+    assert found.notes == ("Low?: includes 1 row with missing grade.",)
     only = ts.summary(PEOPLE, by="arm", flags={"No grade": {"grade": None}})
     assert row(only, "No grade, n (%)") == ["1 (25.0)", "0"]
 
@@ -216,7 +218,7 @@ def test_the_line_of_the_missing_values():
     assert row(found, "Not known") == ["1", "0"]
     hidden = ts.summary(PEOPLE, "grade", by="arm", missing=False)
     assert "Missing" not in "".join(labels(hidden))
-    assert "grade: 1 row without a value." in hidden.notes
+    assert "grade: missing in 1 row." in hidden.notes
     assert labels(ts.summary(PEOPLE, "grade", missing=True))[-1] == "  Missing"
     for wrong in (None, 3, "", " "):
         with pytest.raises(InputError, match=r"missing=: write the name"):
@@ -275,7 +277,8 @@ def test_a_test_prints_only_the_levels_that_it_has():
     text = labels(found)
     assert text[text.index("K") :] == ["K", "  word, n (%)", "    low", "    high",
                                        "pH", "  word, n (%)", "    neg"]  # fmt: skip
-    assert found.notes == ()  # nothing is hidden: K never holds "pos"
+    # nothing else is hidden: K never holds "pos"
+    assert found.notes == ("4 subjects have no row in the data.",)
 
 
 def test_parts_of_the_subjects_have_their_own_100_percent():
@@ -286,9 +289,9 @@ def test_parts_of_the_subjects_have_their_own_100_percent():
 
 def test_rows_in_no_block_are_named():
     found = ts.summary(PEOPLE, "age", within="grade")
-    assert "Left out: 1 row without grade." in found.notes
+    assert "Excluded: 1 row with missing grade." in found.notes
     found = ts.summary(PEOPLE, "age", within="grade", levels={"grade": ["low"]})
-    assert "Left out: 3 rows with another grade." in found.notes
+    assert "Excluded: 3 rows with another value of grade." in found.notes
 
 
 def test_the_line_of_missing_values_says_whose_they_are():
@@ -340,7 +343,7 @@ def test_statistics_as_columns():
     assert found.cell("F", "B | n (%)") == "2 (50.0)"
     assert found.notes == ()  # "n" already says it
     without = found.stats("mean")
-    assert "age: 1 row without a value." in without.notes
+    assert "age: missing in 1 row." in without.notes
     assert "Missing" not in "".join(labels(without))
 
 
@@ -348,7 +351,7 @@ def test_levels_as_columns():
     found = ts.summary(PEOPLE, ["grade"], by="arm", across="levels")
     assert [c.label for c in found._board.columns] == ["high", "low"] * 2
     assert found.cell("grade", "A | low") == "2 (66.7)"
-    assert "100% is everybody with a value." in found.notes
+    assert "Percentages are based on subjects with a non-missing value." in found.notes
     with pytest.raises(InputError, match=r"needs columns with categories"):
         ts.summary(PEOPLE, ["age"], across="levels")
     with pytest.raises(InputError, match=r"across= must be one of"):
@@ -363,7 +366,7 @@ def test_a_list_of_cells_makes_a_row_for_each():
     assert labels(found) == ["sex", "  F", "    n", "    % (95% CI)",
                              "  M", "    n", "    % (95% CI)"]  # fmt: skip
     assert found.cell("F > % (95% CI)", "A") == "50.0 (15.0, 85.0)"
-    assert "95% CI of a percent: Wilson." in found.notes
+    assert "95% CI for percentages: Wilson." in found.notes
 
 
 # ---- no list of columns
@@ -378,8 +381,8 @@ def test_every_column_that_makes_sense():
     shown = [r.label for r in found._board.rows if r.indent == 0]
     assert shown == ["age", "weight", "sex, n (%)", "grade, n (%)", "smoker, n (%)",
                      "site", "siteN"]  # fmt: skip
-    assert "Left out, because nearly every row differs: name." in found.notes
-    assert "Left out, because they are empty: empty." in found.notes
+    assert "Not summarized (nearly all values differ): name." in found.notes
+    assert "Not summarized (no values): empty." in found.notes
 
 
 @pytest.mark.parametrize("name", ["patient", "Subject", "personId", "patient_no", "ID"])
@@ -387,7 +390,7 @@ def test_the_numbers_of_the_patients_are_no_measurement(name):
     frame = PEOPLE.drop(columns="id").assign(**{name: [1015, 1023, *range(40, 46)]})
     found = ts.summary(frame, by="arm")
     assert name not in " ".join(labels(found))
-    assert f"nearly every row differs: {name}." in found.notes[0]
+    assert f"(nearly all values differ): {name}." in found.notes[0]
     assert ts.summary(frame, [name], by="arm").cell("Min, Max", "A")  # asked for
 
 
@@ -424,7 +427,7 @@ def test_a_category_with_too_many_values_stops():
     with pytest.raises(InputError, match=r"60 different values.*ts.counts"):
         ts.summary(names, "x")
     found = ts.summary(names, "x", levels={"x": ["name 1", "name 2"]})
-    assert found.notes[0].startswith("x: 58 rows not shown (")
+    assert found.notes[0].startswith("Not shown: 58 rows with another value of x (")
 
 
 # ---- pandas and Polars, and other names

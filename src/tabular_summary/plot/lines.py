@@ -60,7 +60,8 @@ def lines(
             ``panels`` for one panel for each measurement.
         value: Numeric column to draw. A change from baseline is not calculated.
         time: Column with the visit.
-            - Names, such as ``"Week 8"``: equally spaced, in the order of ``levels``.
+            - Names with a time, such as ``"Week 8"``: drawn to scale, in the order of
+              ``levels``. Other names: equally spaced.
             - Numbers, such as the day or the week: drawn to scale. The actual day of
               each subject is possible, unless you use ``stats``.
         highlight: Subjects to emphasize, with their ids as in the data:
@@ -283,17 +284,16 @@ class _Chart:
         if self.show is not None:
             thick = any(r["part"] == self.show.centre for r in self.rows)
             check_logarithms(seen, self.show, self.draft, thick)
-            note(f"Thick line: {self.show.centre} at each visit.")
+            note(f"Thick line = {self.show.centre} at each visit.")
         if self.single:
-            one = self.single == 1
-            what = "1 line has" if one else f"{self.single} lines have"
-            note(f"{what} only one value and {'is a point' if one else 'are points'}.")
+            what = "1 line has" if self.single == 1 else f"{self.single} lines have"
+            note(f"{what} only one value, shown as a point.")
         if self.low:
-            what = "1 value is" if self.low == 1 else f"{self.low} values are"
-            note(f"{what} 0 or below and cannot be shown on a log axis.")
+            what = "1 value" if self.low == 1 else f"{self.low} values"
+            note(f"Not shown: {what} of 0 or below (log axis).")
         if self.beyond:
-            what = "1 value lies" if self.beyond == 1 else f"{self.beyond} values lie"
-            note(f"{what} beyond the axis and cannot be seen.")
+            what = "1 value" if self.beyond == 1 else f"{self.beyond} values"
+            note(f"Not shown: {what} outside the axis range.")
         entries = []
         if len(seen.groups) > 1:
             bare = self.show is None and self.strong is None and self.crowd > FEW

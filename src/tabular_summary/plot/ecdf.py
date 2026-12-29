@@ -78,7 +78,7 @@ def ecdf(
     use &= _read.in_groups(asked)[asked.rows.subject]
     label = asked.data.label(value)
     _points.say_missing(
-        asked, draft, use, {f"without {_read.in_text(label)}": np.isnan(y)}
+        asked, draft, use, {f"with missing {_read.in_text(label)}": np.isnan(y)}
     )
     shown = use & ~np.isnan(y)
     _points.one_row_each(asked, np.flatnonzero(shown), panel)

@@ -7,8 +7,8 @@ title: Tables for articles and clinical trials
 
 # Tables for articles and clinical trials
 
-Give it your data frame. It counts, calculates as SAS does, and gives you the finished
-table, with notes that say how each number was made.
+Start from a data frame and get the finished table: descriptive statistics, adverse events,
+survival, group comparisons and regression models, with footnotes that state the methods.
 
 <div class="go" markdown>
 [Make your first table](start.md){ .md-button .md-button--primary }
@@ -41,7 +41,7 @@ lung = pd.read_csv("data/lung.csv")
 
 ## Build a table one step at a time
 
-You start with one line. Each step changes one thing. The new lines are marked.
+Start with one call and refine the table step by step. The highlighted lines are new.
 
 === "1. Data"
 
@@ -56,8 +56,8 @@ You start with one line. Each step changes one thing. The new lines are marked.
     ts.summary(lung, ["age", "weight_loss"], by="sex")
     ```
 
-    Name the columns to describe, and the column with the groups. The rows and the
-    decimals are chosen for you.
+    Name the columns to describe and the grouping column. Statistics and decimal places have
+    sensible defaults.
 
     </div>
     <div markdown>
@@ -69,7 +69,7 @@ You start with one line. Each step changes one thing. The new lines are marked.
     </div>
     </div>
 
-=== "2. Names"
+=== "2. Labels"
 
     <div class="pair" markdown>
     <div markdown>
@@ -86,7 +86,7 @@ You start with one line. Each step changes one thing. The new lines are marked.
     )
     ```
 
-    Write your own names. A line in `flags=` counts everybody who meets a condition.
+    Give each row a label. `flags` adds a row that counts the patients who meet a condition.
 
     </div>
     <div markdown>
@@ -104,7 +104,7 @@ You start with one line. Each step changes one thing. The new lines are marked.
     </div>
     </div>
 
-=== "3. Cells"
+=== "3. Statistics"
 
     <div class="pair" markdown>
     <div markdown>
@@ -119,7 +119,7 @@ You start with one line. Each step changes one thing. The new lines are marked.
     )
     ```
 
-    Write a cell the way you want to read it.
+    Write each cell as it should appear in the table.
 
     </div>
     <div markdown>
@@ -132,7 +132,7 @@ You start with one line. Each step changes one thing. The new lines are marked.
     </div>
     </div>
 
-=== "4. Digits"
+=== "4. Precision"
 
     <div class="pair" markdown>
     <div markdown>
@@ -145,7 +145,7 @@ You start with one line. Each step changes one thing. The new lines are marked.
     )
     ```
 
-    Say how exact a number prints. `"data+1"` is one decimal more than your data have.
+    Set the decimal places. `"data+1"` is one more than the data have.
 
     </div>
     <div markdown>
@@ -172,8 +172,8 @@ You start with one line. Each step changes one thing. The new lines are marked.
     )
     ```
 
-    The test follows the cell: a t test for a mean, a rank test for a median, chi-square
-    for a percent. The notes name it.
+    The default test matches the statistic: a t test for a mean, a rank sum test for a median and
+    a chi-square test for a percentage. The footnotes name the tests.
 
     </div>
     <div markdown>
@@ -195,14 +195,14 @@ You start with one line. Each step changes one thing. The new lines are marked.
     report.save("table-1.pdf", "table-1.docx", "table-1.rtf")
     ```
 
-    The sister package `tabular-report` puts the table on pages: PDF, Word and RTF.
+    The companion package `tabular-report` lays out the table on pages for PDF, Word and RTF.
 
-    [All kinds of files](guide/files.md)
+    [More about output files](guide/files.md)
 
-## In a trial, say once who the subjects are
+## Define the analysis population once
 
-Then every table counts the same people, in the same groups. A patient with three
-headaches counts once, and a patient without any still belongs to the 100%.
+Every table then uses the same subjects and the same treatment groups. A subject with three
+headaches is counted once, and a subject without an event still counts in the denominator.
 
 ```python
 import pandas as pd
@@ -214,20 +214,30 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 
 safety.counts(
     adae,
-    {"AEBODSYS": "Class", "AEDECOD": "Term"},
+    {"AEBODSYS": "System organ class", "AEDECOD": "Preferred term"},
     where={"TRTEMFL": "Y"},
     at_least="12%",
     top_rows={"Any adverse event": "any"},
 )
 ```
 
-The treatment comes from `adsl`, the events from `adae`. For other columns, other groups or another
-name for the patient, see [which word looks in which
-table](guide/subjects.md#change-the-columns-the-groups-or-the-names).
+The treatment comes from `adsl` and the events from `adae`. To use other columns, other groups or
+another subject identifier, see [Change the columns, the groups or the
+names](guide/subjects.md#change-the-columns-the-groups-or-the-names).
 
-[Adverse events, all the usual tables](guide/events.md)
+[Adverse events: all standard tables](guide/events.md)
 
-## Draw it from the same numbers
+## Look at new data first
+
+`ts.describe` shows what each column contains and what is missing:
+
+```python
+ts.describe(adsl, ["AGE", "TRTDURD", "SEX"])
+```
+
+[Look at new data](guide/first-look.md)
+
+## Plot the same results
 
 ```python
 cancer = pd.read_csv("data/cancer_adsl.csv")
@@ -245,20 +255,19 @@ overall.compare("Chemotherapy").plot(y_axis={"label": "Alive (%)"})
 
 [All figures](guide/figures.md)
 
-## The numbers are checked from outside
+## Validated against independent sources
 
-Each statistic is compared with printed SAS output, published papers or R. The package
-never checks itself: {{total}} expected values were written down first, each with its
-source. Where a source disagrees with us, the reason is written down too.
+Results are compared with SAS output, published papers and R. {{total}} expected values are recorded
+with their sources. Where a source gives a different result, the reason is documented.
 
-[How we know the numbers are right](guide/proof.md)
+[How the numbers are validated](guide/proof.md)
 
-## Install it
+## Installation
 
-The package is a first version and not on PyPI yet. This line installs it from GitHub:
+This is a first version and it is not on PyPI yet. Install it from GitHub:
 
 ```bash
 pip install git+https://github.com/vthanik/tabular-summary pandas
 ```
 
-You need Python 3.11 or newer. It works with pandas and Polars.
+Python 3.11 or later is required. Both pandas and Polars data frames are supported.

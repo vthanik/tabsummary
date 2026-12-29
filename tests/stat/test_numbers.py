@@ -494,7 +494,7 @@ def test_an_empty_group_is_left_out_and_named() -> None:
     without = N.anova({"A": WOMEN, "C": MEN})
     assert with_empty.p_value == without.p_value
     assert with_empty.df == 1
-    assert with_empty.note == "Left out, because empty: B."
+    assert with_empty.note == "Excluded (no values): B."
     assert list(with_empty.more["means"]) == ["A", "C"]
 
 

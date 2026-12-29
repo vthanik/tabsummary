@@ -1,7 +1,7 @@
 """Laboratory grades worse than at baseline
 
-N is the number of patients with this test, and 100% of the lines below it. A patient counts at the
-worst grade, and only if it was higher than at baseline.
+N is the number of patients with a result for this test, and it is the denominator of the rows below it. A
+patient is counted at the worst grade, and only if it is higher than at baseline.
 """
 
 import pandas as pd

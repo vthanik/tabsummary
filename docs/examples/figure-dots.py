@@ -1,7 +1,7 @@
-"""Figure: Adverse events, percent and risk difference
+"""Figure: Adverse events, percentage and risk difference
 
-Left: the percent of patients in each group. Right: the difference to placebo with its 95% interval.
-The largest difference stands on top.
+The left panel shows the percentage of patients in each group, and the right panel the risk difference
+from placebo with its 95% confidence interval. The largest difference is at the top.
 """
 
 import pandas as pd
@@ -24,6 +24,6 @@ figure = safety.plot.dots(
 )
 
 report = tr.figure(figure).title(
-    "Figure 14.3.1.1", "Adverse events against placebo", "Safety population"
+    "Figure 14.3.1.1", "Adverse events compared with placebo", "Safety population"
 )
 report.save("figure-dots.pdf", "figure-dots.docx", "figure-dots.rtf")

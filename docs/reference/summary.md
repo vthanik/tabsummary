@@ -8,7 +8,7 @@
 | [`Result.precision`](precision.md) | Set the number of decimals |
 | [`Result.compare`](compare.md), [`Result.p_values`](p_values.md) | Compare the groups |
 | [`subject_data`](subject_data.md) | Define the subjects once, for many tables |
-| [Describe groups](../guide/describe.md) | User guide |
+| [Describe groups of subjects](../guide/describe.md) | User guide |
 
 ## Parameters
 
@@ -46,6 +46,8 @@
     - `{"AGE": ">=65, <75"}`: a numeric comparison with `>`, `>=`, `<` or `<=`. A comma joins two of
       them.
     - `{"WEIGHT": None}`: the cell is empty.
+    - `{"RACE": "!=White"}`: any other value, or an empty cell. `"!="` alone means that the cell is not empty.
+    - `{"TRTSDT": ">=2013-01-01"}`: a date.
 
     If you name several columns, all conditions must be true.
 
@@ -72,7 +74,7 @@
 
     A value that you list is always shown, with 0 if nobody has it. A value that you do not list is
     excluded, and a note counts it. By default, the order [comes from the
-    data](../guide/order.md#put-the-values-in-your-order).
+    data](../guide/order.md#set-the-order-of-the-values).
 
 `pool`
 :   Adds a column that combines groups: `pool={"Any dose": ["Low Dose", "High Dose"]}`. The key is
@@ -82,7 +84,7 @@
 `total`
 :   Adds a column with all subjects at the right.
 
-    - `True`: with the heading "Total".
+    - `True`: with the heading `Total`.
     - A string: with your own heading, `total="All patients"`.
     - `False`: no such column.
 
@@ -110,7 +112,7 @@
 
 `sort`
 :   Order of the categories. By default, it is [the order of the
-    values](../guide/order.md#put-the-values-in-your-order).
+    values](../guide/order.md#set-the-order-of-the-values).
 
     - `"subjects"`: most subjects first, over all groups.
     - `"Placebo"`, the name of a group: most subjects in this group first.
@@ -344,13 +346,13 @@ ts.summary(lung, {"ecog": "ECOG score"}, by="sex", levels=ecog)
 With `"known"`, the default, the denominator is the number of subjects with a value:
 
 ```python
-ts.summary(adsl, {"DCSREAS": "Reason to stop"}, by="TRT01A", percent_of="known")
+ts.summary(adsl, {"DCSREAS": "Reason for discontinuation"}, by="TRT01A", percent_of="known")
 ```
 
 With `"group"`, the denominator is the number of subjects in the group:
 
 ```python
-ts.summary(adsl, {"DCSREAS": "Reason to stop"}, by="TRT01A", percent_of="group")
+ts.summary(adsl, {"DCSREAS": "Reason for discontinuation"}, by="TRT01A", percent_of="group")
 ```
 
 With `"row"`, it is the number of subjects in the row, so the groups of a row add up to 100%:
@@ -361,12 +363,12 @@ ts.summary(lung, {"ecog": "ECOG score"}, by="sex", levels=ecog, percent_of="row"
 
 ### `missing=`: show missing values
 
-Subjects without a value are counted in a row labelled "Missing". Set another label:
+Subjects without a value are counted in a row labelled `Missing`. Set another label:
 
 ```python
 ts.summary(
     adsl,
-    {"DCSREAS": "Reason to stop"},
+    {"DCSREAS": "Reason for discontinuation"},
     by="TRT01A",
     missing="Stayed to the end",
 )
@@ -389,7 +391,7 @@ A dictionary sets the order of each column separately:
 ```python
 ts.summary(
     adsl,
-    {"RACE": "Race", "DCSREAS": "Reason to stop"},
+    {"RACE": "Race", "DCSREAS": "Reason for discontinuation"},
     by="TRT01A",
     sort={"RACE": "alphabet", "DCSREAS": "Placebo"},
 )
@@ -403,11 +405,11 @@ them, so that no subject is lost:
 ```python
 ts.summary(
     adsl,
-    {"DCSREAS": "Reason to stop"},
+    {"DCSREAS": "Reason for discontinuation"},
     by="TRT01A",
     sort="subjects",
     at_least="10%",
-    others="Another reason",
+    others="Other reasons",
 )
 ```
 
@@ -427,7 +429,7 @@ For an ordered category, the cumulative count is the number of subjects with at 
 here an ECOG score of 1 or less, or of 2 or less. For other categories, use `sort="subjects"`,
 so that the most frequent ones come first:
 
-The row "Missing" is not included. With `percent_of="group"` it is, as with the option `MISSING`
+The row `Missing` is not included. With `percent_of="group"` it is, as with the option `MISSING`
 in PROC FREQ:
 
 ```python

@@ -211,7 +211,9 @@ def test_are_the_shares_further_apart_than_chance(measure: str) -> None:
     done = shares().compare("Men", said).subgroups(["part"], interaction=True)
     test = f"interaction risk {measure}"
     same(p_of(done), expected("tables", test)["p_value"], test)
-    said = "p for interaction: chi-square test of equal effects, weights 1 / variance."
+    said = (
+        "p for interaction: chi-square test of homogeneity, inverse-variance weights."
+    )
     assert said in done._board.notes
 
 
@@ -239,7 +241,8 @@ def test_three_groups_have_a_test_for_each_pair() -> None:
         check(row, "tables", f"subgroup arms {g}", *NUMBERS)
         same(p_of(done, g), expected("tables", f"interaction arms {g}")["p_value"], g)
     assert (
-        "p for interaction: F test, type 3, linear model, with the two compared groups."
+        "p for interaction: F test, type 3, linear model, based on the two compared "
+        "groups."
         in done._board.notes
     )
 
@@ -250,11 +253,11 @@ def test_subjects_without_a_value_are_in_no_part() -> None:
     done = survival(data).subgroups(["old"])
     found = done.tables["subgroups"]
     assert found["n_group"].sum() + found["n_reference"].sum() == 2 * len(LUNG) - 2
-    assert "old: 2 rows without a value." in done._board.notes
+    assert "old: missing in 2 rows." in done._board.notes
     people = data.assign(who=range(len(data)))
     base = ts.subject_data(people, id="who", by="sex", levels=SEX | AGE)
     table = base.counts(people, flags={"Any event": {}}).compare("Men")
-    assert "old: 2 subjects without a value." in table.subgroups(["old"])._board.notes
+    assert "old: missing in 2 subjects." in table.subgroups(["old"])._board.notes
 
 
 def test_only_the_line_that_is_compared() -> None:
@@ -331,7 +334,7 @@ def test_a_part_that_the_test_cannot_use() -> None:
     done = base.compare("Men", adjust=["age"]).p_values().subgroups(["part"])
     rows = {row[0].strip(): row for row in text(done)}
     assert rows["women"][1:] == ["0", "4", "NE", "NE"]
-    assert "NE: cannot be estimated." in done._board.notes
+    assert "NE = not estimable." in done._board.notes
 
 
 def test_a_model_without_a_complete_row_in_one_part() -> None:

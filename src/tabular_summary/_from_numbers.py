@@ -203,9 +203,9 @@ def make(ask: Ask, look: Look) -> Board:
             shown |= _empty(data, rows[rows.index(name) :])
         empty, label = data.codes(name)[0] < 0, data.label(name)
         if lost := int((~shown & empty).sum()):
-            board.note(f"Left out: {many(lost, 'row')} without a value in {label}.")
+            board.note(f"Excluded: {many(lost, 'row')} with missing {label}.")
         if lost := int((~shown & ~empty).sum()):
-            board.note(f"Left out: {many(lost, 'row')} with another {label}.")
+            board.note(f"Excluded: {many(lost, 'row')} with another value of {label}.")
     lines = [
         Line(names, path, mask, _cells_of(ask, look, names, path, mask))
         for path, mask in _walk(data, names, len(within), known)

@@ -1,19 +1,18 @@
-# Models
+# Regression models
 
-`.compare()` asks if the groups differ. A model asks **what else explains the result**: age, sex,
-smoking, and the treatment, all at the same time.
+`.compare()` estimates the difference between groups. A regression model relates the outcome to **several
+variables at the same time**, for example age, sex, smoking and treatment.
 
-| Word | What it means |
+| Term | Meaning |
 |---|---|
-| Outcome | What you want to explain, for example a low birth weight |
-| Predictor | What may explain it, for example smoking |
-| Odds ratio | How the odds change with the predictor. 1 means that it changes nothing |
-| Reference | The category that the others are compared with |
+| Outcome | The result to explain, for example a low birth weight |
+| Predictor | A variable that may be associated with the outcome, for example smoking |
+| Odds ratio | The factor by which the odds of the outcome change with the predictor. 1 means no association |
+| Reference | The category that the other categories are compared with |
 
-Read the call from left to right: which data, which kind of model, what happened, what may
-explain it.
+A call names the data, the type of model, the outcome and the predictors.
 
-## Yes or no
+## Binary outcome: logistic regression
 
 ```python
 import pandas as pd
@@ -32,11 +31,11 @@ model = ts.model(
 model
 ```
 
-`alone=True` shows each predictor in a model of its own, beside the model with all together. That
-is the usual table of an article. `per={"age": 5}` gives the effect of 5 years, because the
-effect of one year is hard to read.
+`alone=True` adds the unadjusted results: each predictor in a model of its own, beside the model with all
+predictors. This is the usual layout in articles. `per={"age": 5}` gives the odds ratio for a difference
+of 5 years, because the effect of a single year is small.
 
-## Time to event
+## Time to event: Cox model
 
 ```python
 lung = pd.read_csv("data/lung.csv")
@@ -51,7 +50,7 @@ ts.model(
 )
 ```
 
-## A number
+## Continuous outcome: linear model
 
 ```python
 ts.model(
@@ -63,50 +62,63 @@ ts.model(
 )
 ```
 
-## All kinds
+## All types of models
 
-| `kind=` | The outcome | You get |
+| `kind` | Outcome | Result |
 |---|---|---|
-| `"logistic"` | `event=`: yes or no | Odds ratios |
-| `"cox"` | `time=` and `event=` | Hazard ratios |
-| `"linear"` | `value=`: a number | Differences. With `means=` also adjusted means |
-| `"mmrm"` | `value=`, `time=` the visit, `id=` | The same for each visit |
-| `"ordinal"` | `value=`: ordered categories | Odds ratios |
-| `"poisson"`, `"negative binomial"` | `value=`: a count, and `exposure=` for the time | Rate ratios |
+| `"logistic"` | `event`: binary | Odds ratios |
+| `"cox"` | `time` and `event` | Hazard ratios |
+| `"linear"` | `value`: continuous | Mean differences. With `means` also adjusted means |
+| `"mmrm"` | `value`, with `time` for the visit and `id` | Mean differences at each visit |
+| `"ordinal"` | `value`: ordered categories | Odds ratios |
+| `"poisson"`, `"negative binomial"` | `value`: a count, with `exposure` for the time | Rate ratios |
 
-| You want | You write |
+| Task | Code |
 |---|---|
-| Does the effect differ between men and women? | `predictors=["treatment*sex"]` |
-| Another reference | `reference={"race": "Black"}` |
-| Each hospital with its own base (Cox) | `strata=["hospital"]` |
+| Test whether the treatment effect differs between men and women | `predictors=["treatment*sex"]` |
+| Change the reference category | `reference={"race": "Black"}` |
+| Stratify a Cox model by hospital | `strata=["hospital"]` |
 
-## Look inside
+## Access all results
 
-A model has more numbers than one table shows. `.tables` lists them:
+A model produces more results than the table shows. `.tables` lists them:
 
 ```python
 model.tables
 ```
 
-Take one by its name. It is a data frame, and nothing in it is rounded:
+Select one by its name. The result is a data frame, and its values are not rounded:
 
 ```python
 odds = model.tables["odds ratios"]
 odds[["column", "level", "reference", "estimate", "conf_low", "conf_high"]]
 ```
 
-The SAS and R names are there to help you find a piece. Similar does not mean identical: the
-note under the table names the method.
+To assess the fit of the model, use these data frames:
 
-## What it stops
-
-| Mistake | What happens |
+| Statistic | Data frame and column |
 |---|---|
-| The event column holds only `yes` or nothing | It stops. If empty means "no event", add `empty="no"` |
-| The reference is not in the data | It stops and lists the right names |
-| A predictor is missing for some people | They are left out, and the note counts them |
-| Nobody in a category had the event | That line says `NE`, never an odds ratio of a billion |
+| R squared, for a linear or a logistic model | `model.tables["fit"]`, column `r_squared` |
+| Area under the ROC curve of a logistic model | `model.tables["fit"]`, column `roc_area` |
+| Hosmer-Lemeshow goodness-of-fit test of a logistic model | `model.tables["goodness of fit"]` |
+| Analysis of variance of a linear model | `model.tables["overall test"]` |
+| Variance inflation factor (VIF) of a linear model | `model.tables["estimates"]`, column `vif` |
+
+```python
+model.tables["fit"][["rows_used", "events", "aic", "r_squared", "roc_area"]]
+```
+
+To find a data frame by its name in SAS or R, see [SAS and R equivalents](names.md#the-data-frames-in-tables).
+
+## Checks
+
+| Problem | Result |
+|---|---|
+| The event column contains only `yes` and missing values | An error. If missing means "no event", add `empty="no"` |
+| The reference category is not in the data | An error that lists the valid categories |
+| A predictor is missing for some subjects | These subjects are excluded, and a footnote gives their number |
+| No subject in a category had the event | The row shows `NE` instead of an extremely large odds ratio |
 
 ## Parameters
 
-All words are on [the reference page](../reference/model.md).
+All parameters: [`ts.model`](../reference/model.md).

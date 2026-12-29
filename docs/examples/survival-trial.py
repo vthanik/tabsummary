@@ -1,7 +1,7 @@
 """Overall survival
 
-The median with its interval, survival after 12 and 24 months, and the hazard ratio. The stage of the
-disease is a stratum: patients are compared with others of the same stage.
+Median survival with its confidence interval, survival at 12 and 24 months, and the hazard ratio. The
+comparison is stratified by disease stage, so patients are compared within the same stage.
 """
 
 import pandas as pd

@@ -8,7 +8,7 @@
 | [`plot.cumulative_incidence`](cumulative_incidence.md) | Cumulative incidence with a competing event |
 | [`plot.forest`](forest.md) | Forest plot: estimates with their intervals |
 | [Shared parameters](index.md#shared-parameters) | Colors, axes, legend and size, for all figures |
-| [How long until it happened?](../../guide/figures/time-to-event.md) | User guide |
+| [Time to an event](../../guide/figures/time-to-event.md) | User guide |
 
 ## Parameters
 

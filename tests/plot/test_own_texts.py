@@ -46,10 +46,10 @@ def test_a_long_name_gets_its_room() -> None:
 
 
 def test_part_of_a_text_and_a_note() -> None:
-    plot = DRAW["scatter"](texts={"95% CI": "95% KI", "r: Pearson correlation.": None})
+    plot = DRAW["scatter"](texts={"95% CI": "95% KI", "r = Pearson correlation.": None})
     assert "r (95% KI)" in everything(plot)
     assert "95% CI" not in everything(plot)
-    assert not any(note.startswith("r: ") for note in plot.notes)
+    assert not any(note.startswith("r = ") for note in plot.notes)
 
 
 def test_the_marks_of_an_axis() -> None:

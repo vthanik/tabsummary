@@ -702,7 +702,7 @@ def median_ci(x: ArrayLike, confidence: float = 0.95) -> Answer:
     rank_low, rank_high, coverage = _median_ranks(c.n, level)
     note = None
     if c.n and not rank_low:
-        note = "There are too few values for an interval of the median."
+        note = "Too few values for a confidence interval for the median."
     return Answer(
         "median", c.median, None, low, high, level, "order statistics", n=c.n,
         note=note,
@@ -718,7 +718,8 @@ def geometric_mean_ci(x: ArrayLike, confidence: float = 0.95) -> Answer:
     level, c = confidence_level(confidence), _Column(x)
     low, high = c.geometric_mean_ci(level)
     return Answer(
-        "geometric mean", c.geometric_mean, None, low, high, level, "t on logs",
+        "geometric mean", c.geometric_mean, None, low, high, level,
+        "t on the log scale",
         df=c.n - 1 if c.n > 1 else NAN, n=c.n, note=_not_positive(c),
         more={"cv": c.geometric_cv, "se": c.geometric_se},
     )  # fmt: skip
@@ -726,7 +727,7 @@ def geometric_mean_ci(x: ArrayLike, confidence: float = 0.95) -> Answer:
 
 def _not_positive(*columns: _Column) -> str | None:
     if any(c.n and c.min <= 0 for c in columns):
-        return "A value of 0 or below has no logarithm, so nothing can be estimated."
+        return "Not estimable: values of 0 or below have no logarithm."
     return None
 
 
@@ -884,11 +885,13 @@ def geometric_mean_ratio(
         size = min(one.logs.n, two.logs.n)
         u, v = one.logs.x[:size], two.logs.x[:size]
         logs = _Column.of(_even(u - v, 1 + np.maximum(np.abs(u), np.abs(v))))
-        a = _one_mean(logs, math.log(ratio), level, "", "Paired t test on logs")
+        a = _one_mean(
+            logs, math.log(ratio), level, "", "Paired t test on the log scale"
+        )
     else:
         a = _two_means(one.logs, two.logs, equal_variances, math.log(ratio), level)
-        kind = "t test on logs, equal variances" if equal_variances else None
-        a = a.with_(method=kind or "Welch t test on logs")
+        kind = "t test on the log scale, equal variances" if equal_variances else None
+        a = a.with_(method=kind or "Welch t test on the log scale")
     more: dict[str, Any] = {
         "geometric_mean_1": one.geometric_mean,
         "geometric_mean_2": two.geometric_mean,
@@ -901,7 +904,7 @@ def geometric_mean_ratio(
     return a.with_(
         measure="geometric mean ratio", estimate=_exp(a.estimate), std_error=None,
         conf_low=_exp(a.conf_low), conf_high=_exp(a.conf_high),
-        conf_method=(a.conf_method or "").replace("t", "t on logs", 1),
+        conf_method=(a.conf_method or "").replace("t", "t on the log scale", 1),
         n=one.n if paired else one.n + two.n, note=note, more=more,
     )  # fmt: skip
 
@@ -933,7 +936,7 @@ def read_groups(groups: Groups) -> tuple[list[Any], list[Floats]]:
 
 def _empty_note(names: Sequence[Any], sizes: Sequence[int]) -> str | None:
     gone = [str(k) for k, size in zip(names, sizes, strict=True) if not size]
-    return f"Left out, because empty: {', '.join(gone)}." if gone else None
+    return f"Excluded (no values): {', '.join(gone)}." if gone else None
 
 
 def _one_way(columns: Sequence[_Column]) -> dict[str, float]:
@@ -1104,9 +1107,13 @@ def _from_table(
     """The p-value on the line between two points of the table, as UNIVARIATE."""
     note = None
     if value < points[0]:
-        note = f"The p-value is above {tails[0]:g}, where the table of this test ends."
+        note = (
+            f"The p-value is above {tails[0]:g}, the limit of the table for this test."
+        )
     elif value > points[-1]:
-        note = f"The p-value is below {tails[-1]:g}, where the table of this test ends."
+        note = (
+            f"The p-value is below {tails[-1]:g}, the limit of the table for this test."
+        )
     return float(np.interp(value, points, tails)), note
 
 
@@ -1136,13 +1143,13 @@ def normality(x: ArrayLike, method: str = "shapiro-wilk") -> Answer:
     name = "-".join(w.capitalize() for w in method.split("-"))
     name = {"cramer-von mises": "Cramer-von Mises"}.get(method, name)
     if c.n < 3 or c.squares == 0:
-        note = "The test needs three or more values that are not all equal."
+        note = "The test requires three or more values that are not all equal."
     elif method == "shapiro-wilk":
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", UserWarning)
             value, p = map(float, stats.shapiro(c.sorted))
         if c.n > 5000:
-            note = "With more than 5000 values this p-value is only a rough guide."
+            note = "The p-value may be inaccurate for more than 5000 values."
     else:
         z = (c.sorted - c.mean) / c.sd
         place = np.arange(1, c.n + 1)
@@ -1476,73 +1483,83 @@ CATALOGUE: tuple[Entry, ...] = (
             "count", "number of subjects"),
     _number("missing", "missing", "How many values are missing?", "PROC MEANS NMISS",
             "sum(is.na(x))", "not recorded"),
-    _number("mean", "mean", "What is the average?", "PROC MEANS MEAN", "mean(x)",
+    _number("mean", "mean",
+            "What is the arithmetic mean?", "PROC MEANS MEAN", "mean(x)",
             "average", "arithmetic mean"),
-    _number("sd", "sd", "How far are single values from the average?",
+    _number("sd", "sd", "How much do the values vary around the mean?",
             "PROC MEANS STD", "sd(x)", "standard deviation", "spread"),
-    _number("se", "se", "How exactly is the average known?", "PROC MEANS STDERR",
+    _number("se", "se", "How precise is the estimate of the mean?", "PROC MEANS STDERR",
             "sd(x) / sqrt(length(x))", "standard error", "sem"),
     _number("variance", "variance", "What is the square of the SD?", "PROC MEANS VAR",
             "var(x)", "spread"),
-    _number("sum", "total", "What do all values make together?", "PROC MEANS SUM",
+    _number("sum", "total", "What is the sum of all values?", "PROC MEANS SUM",
             "sum(x)", "total"),
-    _number("median", "median", "What is the value in the middle?",
+    _number("median", "median", "What is the middle value?",
             "PROC MEANS MEDIAN", "quantile(x, 0.5, type = 2)", "50th percentile"),
-    _number("q1", "q1", "Below which value lies the lowest quarter?", "PROC MEANS Q1",
+    _number("q1", "q1", "Below which value do 25% of the values lie?", "PROC MEANS Q1",
             "quantile(x, 0.25, type = 2)", "quartile", "25th percentile"),
-    _number("q3", "q3", "Above which value lies the highest quarter?",
+    _number("q3", "q3", "Below which value do 75% of the values lie?",
             "PROC MEANS Q3", "quantile(x, 0.75, type = 2)", "quartile",
             "75th percentile"),
-    _number("iqr", "iqr", "How wide is the middle half?", "PROC MEANS QRANGE",
+    _number("iqr", "iqr",
+            "What is the distance between the first and the third quartile?",
+            "PROC MEANS QRANGE",
             "IQR(x, type = 2)", "interquartile range"),
     _number("min", "smallest", "What is the smallest value?", "PROC MEANS MIN",
             "min(x)", "minimum", "lowest"),
     _number("max", "largest", "What is the largest value?", "PROC MEANS MAX",
             "max(x)", "maximum", "highest"),
-    _number("range", "value_range", "How far apart are the ends?", "PROC MEANS RANGE",
+    _number("range", "value_range",
+            "What is the difference between maximum and minimum?", "PROC MEANS RANGE",
             "diff(range(x))"),
-    Entry("Percentile", "Below which value lies a given share?",
+    Entry("Percentile", "Below which value does a given percentage of the values lie?",
           "ts.stat.quantile(x, 0.9)", '.stats("p90")', "PROC UNIVARIATE PCTLPTS=",
           "quantile(x, 0.9, type = 2)", ("quantile", "p5", "p95", "percentile")),
     _number("cv", "cv", "How large is the SD compared with the mean?",
             "PROC MEANS CV", "100 * sd(x) / mean(x)", "coefficient of variation"),
-    _number("mad", "mad", "How far is a typical value from the median?",
+    _number("mad", "mad", "What is the median absolute deviation from the median?",
             "PROC UNIVARIATE ROBUSTSCALE", "mad(x, constant = 1)",
             "median absolute deviation"),
-    _number("mode", "mode", "Which value comes most often?", "PROC UNIVARIATE", "",
+    _number("mode", "mode", "Which value is the most frequent?", "PROC UNIVARIATE", "",
             "most frequent"),
-    _number("trimmed mean", "trimmed_mean", "What is the mean without the extremes?",
+    _number("trimmed mean", "trimmed_mean",
+            "What is the mean without the most extreme values?",
             "PROC UNIVARIATE TRIMMED=0.1", "mean(x, trim = 0.1)", "robust mean"),
     _number("geometric mean", "geometric_mean",
-            "What is the average of values that spread by factors?", _GEO,
+            "What is the mean on the logarithmic scale, transformed back?", _GEO,
             "exp(mean(log(x)))", "gmean", "concentration", "titre", "titer"),
-    _number("geometric sd", "geometric_sd", "By which factor do values spread?",
+    _number("geometric sd", "geometric_sd",
+            "How much do the values vary on the logarithmic scale, as a factor?",
             _GEO, "exp(sd(log(x)))", "gsd"),
-    _number("geometric se", "geometric_se", "How exactly is the geometric mean known?",
+    _number("geometric se", "geometric_se",
+            "How precise is the estimate of the geometric mean?",
             "PROC SURVEYMEANS GEOMEAN", "exp(mean(log(x))) * sd(log(x)) / sqrt(n)"),
-    _number("geometric cv", "geometric_cv", "How large is the spread on the log scale?",
+    _number("geometric cv", "geometric_cv",
+            "What is the coefficient of variation from the logarithms?",
             _GEO, "100 * sqrt(exp(var(log(x))) - 1)", "gcv", "between-subject"),
-    _number("skewness", "skewness", "Does the shape lean to one side?",
+    _number("skewness", "skewness", "Is the distribution asymmetric?",
             "PROC UNIVARIATE", "e1071::skewness(x, type = 2)", "asymmetry"),
-    _number("kurtosis", "kurtosis", "Are the tails heavy?", "PROC UNIVARIATE",
+    _number("kurtosis", "kurtosis",
+            "Does the distribution have heavy tails?", "PROC UNIVARIATE",
             "e1071::kurtosis(x, type = 2)", "tails"),
-    _number("mean ci", "mean_ci", "Between which limits lies the true mean?",
+    _number("mean ci", "mean_ci", "What is the confidence interval of the mean?",
             "PROC MEANS CLM", "t.test(x)$conf.int", "confidence interval"),
-    _number("median ci", "median_ci", "Between which limits lies the true median?",
+    _number("median ci", "median_ci", "What is the confidence interval of the median?",
             "PROC UNIVARIATE CIPCTLDF", "", "distribution free"),
     _number("geometric mean ci", "geometric_mean_ci",
-            "Between which limits lies the true geometric mean?", _GEO,
+            "What is the confidence interval of the geometric mean?", _GEO,
             "exp(t.test(log(x))$conf.int)", "confidence interval"),
-    _number("sd ci", "sd_ci", "Between which limits lies the true SD?",
+    _number("sd ci", "sd_ci", "What is the confidence interval of the SD?",
             "PROC TTEST CI=EQUAL", "", "confidence interval"),
     Entry("t test", "Do two means differ, and by how much?",
           "ts.stat.t_test(high, placebo)",
           '.compare("Placebo", "difference (ci)").p_values()', "PROC TTEST",
           "t.test(x, y)", ("Welch", "Satterthwaite", "Student", "pooled")),
-    Entry("Paired t test", "Did the mean change in the same subjects?",
+    Entry("Paired t test", "Did the mean change within the same subjects?",
           "ts.stat.t_test(after, before, paired=True)", "", "PROC TTEST PAIRED",
           "t.test(x, y, paired = TRUE)", ("change from baseline",)),
-    Entry("Ratio of geometric means", "By which factor do two groups differ?",
+    Entry("Ratio of geometric means",
+          "What is the ratio of the geometric means of two groups?",
           "ts.stat.geometric_mean_ratio(test, reference, confidence=0.90)",
           '.compare("Placebo", "mean ratio (ci)")', "PROC TTEST DIST=LOGNORMAL",
           "exp(t.test(log(x), log(y))$conf.int)", ("bioequivalence", "GMR", "AUC")),
@@ -1550,13 +1567,13 @@ CATALOGUE: tuple[Entry, ...] = (
           "ts.stat.anova(groups)", ".p_values()", "PROC GLM",
           "oneway.test(var.equal = TRUE)", ("ANOVA", "F test")),
     Entry("Welch analysis of variance",
-          "Do the means of several groups differ, if their variances do?",
+          "Do the means of several groups differ, allowing for unequal variances?",
           "ts.stat.welch_anova(groups)", "", "PROC GLM MEANS / WELCH",
           "oneway.test()", ("ANOVA", "unequal variances")),
-    Entry("Test for equal variances", "Do the groups spread equally?",
+    Entry("Test for equal variances", "Do the groups have the same variance?",
           'ts.stat.equal_variances(groups, "levene")', "", "PROC GLM HOVTEST",
           "car::leveneTest", ("Levene", "Brown-Forsythe", "Bartlett", "folded F")),
-    Entry("Test for a normal shape", "Are the values normal?",
+    Entry("Test for a normal shape", "Do the values follow a normal distribution?",
           "ts.stat.normality(x)", "", "PROC UNIVARIATE NORMAL", "shapiro.test",
           ("Shapiro-Wilk", "Anderson-Darling", "Kolmogorov-Smirnov",
            "Cramer-von Mises", "Lilliefors", "Gauss")),
@@ -1567,13 +1584,14 @@ CATALOGUE: tuple[Entry, ...] = (
           "ts.stat.standardized_difference(high, placebo)", "", "",
           "smd::smd", ("SMD", "balance", "propensity")),
     Entry("Standardized difference of categories",
-          "Are the groups balanced at baseline, in a category?",
+          "Are the groups balanced at baseline in a categorical variable?",
           "ts.stat.standardized_difference_shares([20, 55], [35, 35])", "", "",
           "smd::smd", ("SMD", "balance", "propensity")),
-    Entry("All numbers of one column", "What are all the numbers of a column at once?",
+    Entry("All numbers of one column",
+          "What are the descriptive statistics of a column?",
           "ts.stat.describe(x)", "", "PROC UNIVARIATE", "summary(x)",
           ("summary", "descriptive statistics")),
-    Entry("Correlation", "Do two measurements go together?",
+    Entry("Correlation", "How strongly are two measurements correlated?",
           'ts.stat.correlation(x, y, "spearman")', "", "PROC CORR FISHER",
           "cor.test", ("Pearson", "Spearman", "Kendall", "tau", "rho")),
 )  # fmt: skip

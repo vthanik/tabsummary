@@ -70,7 +70,7 @@ def test_other_words_change_inside_the_longer_texts() -> None:
     table = model().texts({"Odds ratio": "OR", "Wald": "WALD"})
     assert "OR (95% CI)" in str(table)
     assert "Odds ratio" not in str(table)
-    assert "WALD limits, WALD tests" in table.notes[-1]
+    assert "WALD confidence limits, WALD tests" in table.notes[-1]
 
 
 def test_a_part_of_a_word_never_changes() -> None:
@@ -91,7 +91,7 @@ def test_the_number_of_subjects_in_a_heading() -> None:
 
 def test_an_empty_text_takes_a_note_away() -> None:
     table = base().summary("age").stats("mean (ci)")
-    note = "95% CI of a mean: t interval."
+    note = "95% CI for means: t interval."
     assert note in table.notes
     assert table.texts({note: ""}).notes == table.texts({note: None}).notes == ()
 

@@ -162,7 +162,7 @@ def test_symbols_beyond_a_shorter_axis_are_counted():
     late = int((SUBJECTS["died"] > 300).sum())
     assert late > 1
     assert (
-        f"Death: {late} symbols lie beyond the axis and cannot be seen." in plot.notes
+        f"Death: {late} symbols outside the axis range not shown." in plot.notes
     )
 
 
@@ -378,8 +378,8 @@ def test_numbers_at_risk_stand_under_their_marks():
     found = [[text for _, text in sorted(r)] for _, r in sorted(rows.items())][::-1]
     assert found == [
         ["Number at risk"], ["A", "5", "5", "4", "1", "1"],
-        ["Events until then"], ["A", "0", "1", "2", "2", "2"],
-        ["Censored until then"], ["A", "0", "0", "1", "2", "2"],
+        ["Cumulative events"], ["A", "0", "1", "2", "2", "2"],
+        ["Cumulative censored"], ["A", "0", "0", "1", "2", "2"],
     ]  # fmt: skip
 
 

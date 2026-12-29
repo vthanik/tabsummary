@@ -7,7 +7,7 @@
 | [`plot.waterfall`](waterfall.md) | One bar for each subject, sorted by height |
 | [`plot.swimmer`](swimmer.md) | One lane for each subject, with treatment and events |
 | [`plot.lines`](lines.md) | One line for each subject |
-| [Figures for cancer trials](../../guide/figures/cancer.md) | User guide |
+| [Tumor response in oncology trials](../../guide/figures/cancer.md) | User guide |
 
 ## Parameters
 
@@ -21,7 +21,7 @@
 
 `time`
 :   Numeric column with the time, such as days or months, drawn to scale. For visits with names,
-    such as "Week 8", use [`ts.plot.lines`](lines.md).
+    such as `Week 8`, use [`ts.plot.lines`](lines.md).
 
 `color`
 :   What the color of the lines shows. Default: the groups in `by`.
@@ -67,7 +67,7 @@ adsl = pd.read_csv("data/cancer_adsl.csv")
 adtr = pd.read_csv("data/cancer_adtr.csv")
 adrs = pd.read_csv("data/cancer_adrs.csv")
 names = {
-    "PCHG": "Change of the tumor size (%)",
+    "PCHG": "Change in tumor size (%)",
     "MONTH": "Months",
     "BOR": "Best response",
     "TRT01P": "Treatment",
@@ -165,7 +165,7 @@ stage3.plot.spider(
     "MONTH",
     marks={
         "Response starts": {"data": adrs, "day": "STARTM", "symbol": "triangle"},
-        "Treatment goes on": {"where": {"EOTSTT": "ONGOING"}, "symbol": "arrow"},
+        "Treatment ongoing": {"where": {"EOTSTT": "ONGOING"}, "symbol": "arrow"},
     },
 )
 ```

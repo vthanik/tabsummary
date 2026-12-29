@@ -97,7 +97,8 @@ def test_the_note_counts_who_left() -> None:
     text = " ".join(plot.notes)
     assert f"{full.sum()} of {len(gone)} subjects" in text
     back = len(gone) - full.sum() - left.sum()
-    assert f"{left.sum()} have no value from some visit on, {back} have a value" in text
+    assert f"Missing from one visit onward: {left.sum()} subjects." in text
+    assert f"Missing intermittently: {back} subjects." in text
 
 
 def table() -> pd.DataFrame:
@@ -127,7 +128,7 @@ def test_without_columns_all_with_a_gap() -> None:
     assert plot.numbers.query("kind == 'column'")["missing"].unique().tolist() == [
         "y", "a", "b",
     ]  # fmt: skip
-    assert "2 columns without a gap not shown." in plot.notes
+    assert "Not shown: 2 columns with no missing values." in plot.notes
     check_readable(plot)
 
 
@@ -222,5 +223,5 @@ def test_the_note_about_one_subject() -> None:
     )
     plot = ts.plot.missing(data, "pain", time="week", id="id")
     assert plot.notes[-1] == (
-        "1 has no value from some visit on, 1 has a value after a gap."
+        "Missing from one visit onward: 1 subject. Missing intermittently: 1 subject."
     )

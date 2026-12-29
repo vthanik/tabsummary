@@ -68,8 +68,8 @@ EXAMPLES = {
         "adverse-events-event-rate adverse-events-time adverse-events-age deaths "
         "figure-dots figure-incidence figure-heatmap figure-venn figure-upset "
         "figure-timeline figure-profile",
-        "Laboratory": "lab-by-visit lab-shift lab-grade lab-worsening lab-marked "
-        "lab-liver figure-shift figure-liver",
+        "Laboratory": "lab-by-visit lab-shift lab-shift-grade lab-grade lab-worsening "
+        "lab-marked lab-liver figure-shift figure-liver",
         "Vital signs and ECG": "vital-below vital-beside vital-columns vital-listing "
         "ecg ecg-by-visit figure-means",
         "Pharmacokinetics": "concentration-time concentration",
@@ -83,7 +83,7 @@ EXAMPLES = {
         "Regression": "models-beside factors-yes-no figure-odds",
         "Survival": "survival-article factors-survival figure-survival-article",
         "Agreement and diagnosis": "diagnosis figure-roc figure-agreement",
-        "Reviews and finished numbers": "review-studies finished-numbers figure-review",
+        "Reviews and existing results": "review-studies finished-numbers figure-review",
     },
     "More": {
         "Page and layout": "page-header one-page-each wide-table no-data "
@@ -195,22 +195,27 @@ class Made(dict[str, str]):
         return word
 
 
-def shown(value: Any) -> str:
+PAGE, WIDE_PAGE = 710, 950
+"""Room for a table in pixels: beside the list of the headings, and on a page without
+it, such as an example or a guide that starts with ``hide: [toc]``."""
+
+
+def shown(value: Any, room: int = PAGE) -> str:
     """HTML of what a block of code ends with."""
     if isinstance(value, ts.stat.Answer | list):
         return text(repr(value))
     if type(value).__name__ == "Figure" and hasattr(value, "__tabular_report__"):
         return picture(value)
     if isinstance(value, tr.Report):
-        return table(value)
+        return table(value, room)
     if isinstance(value, ts.Result):
         # The site makes a wide table smaller, so the paper must not limit it.
-        return table(tr.Report(value).page(margins=0.25))
+        return table(tr.Report(value).page(margins=0.25), room)
     kind = type(value).__module__.split(".")[0]
     if kind == "great_tables":
-        return table(tr.Report(value))
+        return table(tr.Report(value), room)
     if kind in ("pandas", "polars") and hasattr(value, "columns"):
-        return table(tr.Report(_as_text(value)).page(margins=0.25))
+        return table(tr.Report(_as_text(value)).page(margins=0.25), room)
     return text(value if isinstance(value, str) else repr(value))
 
 
@@ -230,11 +235,6 @@ def _as_text(frame: Any) -> Any:
         return f"{value:.6g}" if isinstance(value, float) else str(value)
 
     return pd.DataFrame({str(c): [one(v) for v in frame[c]] for c in frame.columns})
-
-
-PAGE, WIDE_PAGE = 710, 950
-"""Room for a table in pixels, on a guide and on an example, which has no list at its
-right side."""
 
 
 def table(report: tr.Report, room: int = PAGE) -> str:
@@ -575,6 +575,7 @@ def page(path: Path) -> tuple[Made, list[str]]:
     text_ = (DOCS / path).read_text("utf-8")
     stem = str(path.with_suffix("")).replace("/", "-")
     made, late = Made(), []
+    room = WIDE_PAGE if text_.startswith("---\nhide: [toc]") else PAGE
 
     def write(code: str, space: str, marks: str, value: Any, told: str) -> str:
         lines = re.search(r'hl_lines="[^"]*"', marks)
@@ -584,7 +585,7 @@ def page(path: Path) -> tuple[Made, list[str]]:
         if told:
             out.append(made.put(text(told), stem))
         if value is not None:
-            out.append(made.put(shown(value), stem))
+            out.append(made.put(shown(value, room), stem))
         return textwrap.indent("\n\n".join(out), space) + "\n"
 
     said: dict[str, object] = {"__name__": path.stem}
@@ -1005,20 +1006,23 @@ def _entries() -> dict[str, tuple[Any, ...]]:
 
 
 SUBJECTS = {
-    "numbers": "Numbers: means, spread, shape, relation",
-    "ranks": "Numbers by rank",
-    "shares": "Shares and percents",
-    "strata": "Shares inside strata",
-    "rates": "Rates",
+    "numbers": "Continuous data: means, spread, shape, correlation",
+    "ranks": "Rank tests",
+    "shares": "Percentages",
+    "strata": "Stratified analyses of percentages",
+    "rates": "Incidence rates",
     "survival": "Time to event",
     "competing": "Competing events",
-    "multiple": "Many comparisons",
-    "linear": "Models of a number",
-    "logistic": "Models of yes or no",
-    "count": "Models of a count",
-    "cox_model": "Models of time to event",
-    "mmrm": "Models over all visits",
-    "other_models": "More models",
+    "multiple": "Multiple testing",
+    "linear": "Linear models",
+    "logistic": "Logistic models",
+    "count": "Models for counts",
+    "cox_model": "Cox models",
+    "mmrm": "Mixed models for repeated measures",
+    "other_models": "Other models",
+    "agreement": "Agreement and diagnostic accuracy",
+    "relation": "Distribution and smoothing",
+    "survey": "Survey data",
 }
 
 
@@ -1099,7 +1103,7 @@ def words(_: Path) -> str:
     out = []
     for group, some in NUMBERS.items():
         out.append(f"### {group}\n")
-        out.append("| Word | What it is | Formula | Default | Prints |")
+        out.append("| Statistic | Meaning | Formula | Default | Example |")
         out.append("|---|---|---|---|---|")
         for word, about, formula in some:
             made = ts.summary(placebo, ["WEIGHTBL"]).stats(f"x: {word}")
@@ -1116,7 +1120,7 @@ def default_of(word: str) -> str:
 
     kind = _words.kind_of(word)
     plain = {
-        "whole": "whole number", "centre": "`data+1`", "spread": "`data+2`",
+        "whole": "integer", "centre": "`data+1`", "spread": "`data+2`",
         "same": "`data`",
     }  # fmt: skip
     return plain.get(kind) or f"`{DEFAULTS['ratio' if kind == 'effect' else kind]}`"
@@ -1126,10 +1130,10 @@ def other_words(_: Path) -> str:
     """The words of counts, percents and comparisons."""
     from words import OTHERS
 
-    out = ["| Word | What it is | Default | Looks like |", "|---|---|---|---|"]
+    out = ["| Statistic | Meaning | Default | Example |", "|---|---|---|---|"]
     for word, about, example_ in OTHERS:
         default = (
-            "as the numbers"
+            "as the values"
             if word == "difference"
             else default_of(word.removesuffix(" to 24"))
         )

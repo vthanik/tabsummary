@@ -160,6 +160,17 @@ level$AVAL <- level$AVAL * more(level)
 level$AVALC <- ifelse(startsWith(level$PCSTRESC, "<"), "<BLQ", "")
 save(level[c("USUBJID", "HOUR", "AVAL", "AVALC")], "adpc")
 
+# The same study as SDTM. The values stay as they are in the file.
+known <- function(data, columns) as.data.frame(data)[columns]
+save(known(dm, c("USUBJID", "RFXSTDTC", "AGE", "SEX", "RACE", "ARMCD", "ARM", "ACTARMCD", "ACTARM")), "dm")
+save(known(ae, c("USUBJID", "AESEQ", "AEBODSYS", "AEDECOD", "AESEV", "AESER", "AESTDY")), "ae")
+save(known(suppae, c("USUBJID", "RDOMAIN", "IDVAR", "IDVARVAL", "QNAM", "QVAL")), "suppae")
+save(known(ds, c("USUBJID", "DSSEQ", "DSCAT", "DSDECOD")), "ds")
+standing <- subset(vs, VSTESTCD %in% c("SYSBP", "DIABP") & VSTPTNUM == 817 & !is.na(VSSTRESN))
+save(known(standing, c(
+  "USUBJID", "VSTESTCD", "VSTEST", "VSSTRESN", "VSSTRESU", "VSBLFL", "VISITNUM", "VISIT"
+)), "vs")
+
 # ---- 2. data sets of R
 
 lung <- survival::lung

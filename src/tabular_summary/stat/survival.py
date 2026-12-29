@@ -219,7 +219,9 @@ class Curve:
             conf_method=self.conf_type,
             method="Kaplan-Meier",
             n=self.n,
-            note=None if reached == reached else "The curve does not fall that far.",
+            note=None
+            if reached == reached
+            else "Not reached: the curve does not fall to this level.",
         )
 
     def median(self) -> Answer:
@@ -248,7 +250,7 @@ class Curve:
                 std_error=NAN,
                 conf_low=NAN,
                 conf_high=NAN,
-                note="Nobody was followed that long.",
+                note="No subject was followed for that long.",
             )
         i = int(np.searchsorted(self.time, t, side="right")) - 1
         s = float(self.survival[i])
@@ -256,7 +258,9 @@ class Curve:
         if s in (0.0, 1.0):
             limits = NAN, NAN
             note = (
-                "Everybody had the event before." if s == 0 else "No event until then."
+                "All events occurred before."
+                if s == 0
+                else "No events up to this time."
             )
         return out.with_(
             estimate=s,
@@ -295,7 +299,7 @@ class Curve:
                 std_error=NAN,
                 conf_low=NAN,
                 conf_high=NAN,
-                note=f"Nobody was followed until {until:g}.",
+                note=f"No subject was followed until {until:g}.",
             )
         use = self.time <= until
         t, s = self.time[use], self.survival[use]
@@ -693,7 +697,8 @@ def hazard_ratio(
         "score": fit.score,
         "likelihood ratio": fit.likelihood_ratio,
     }[test]([0])
-    how = f"Cox model, {ties.capitalize() if ties != 'exact' else 'exact'} for ties"
+    how = "Cox model, "
+    how += f"{ties.capitalize() if ties != 'exact' else 'exact'} method for ties"
     if strata is not None:
         how = "stratified " + how
     return _ratio(
@@ -849,7 +854,9 @@ def survival_difference(
     return out.with_(
         method="Kaplan-Meier, Wald test",
         n=a.n + b.n,
-        note="In one group nobody was followed that long." if unknown else None,
+        note="In one group, no subject was followed for that long."
+        if unknown
+        else None,
         more={"first": first, "second": second, "compared": compared},
     )
 
@@ -1075,7 +1082,7 @@ class MeanCurve:
             confidence=self.confidence,
             conf_method="log",
             method="Nelson-Aalen, robust variance",
-            note=None if known else "Nobody was followed that long.",
+            note=None if known else "No subject was followed for that long.",
         )
 
 
@@ -1269,7 +1276,7 @@ def win_ratio(
             confidence=level,
             p_value=NAN,
             n=n + m,
-            note="A group is empty.",
+            note="Not estimable: one group has no subjects.",
         )
     wins, losses = _pairs(a, b, timed)
     pw, pl = wins[0].sum() / (n * m), losses[0].sum() / (n * m)
@@ -1306,7 +1313,7 @@ def win_ratio(
             out = _ratio(NAN, NAN, level, name).with_(
                 estimate=0.0 if down > 0 else NAN,
                 p_value=NAN,
-                note="No win or no loss, so the ratio has no interval.",
+                note="No wins or no losses: the interval is not estimable.",
             )
     return out.with_(
         method="all pairs, prioritized outcomes", n=n + m, more=out.more | more
@@ -1370,7 +1377,7 @@ def _pairs(
 CATALOGUE: tuple[Entry, ...] = (
     Entry(
         "Kaplan-Meier curve",
-        "What share of the subjects is still without the event at each time?",
+        "What percentage of the subjects is event-free at each time?",
         "ts.stat.kaplan_meier(time, event).at([6, 12])",
         'ts.survival(df, time="months", event={"died": 1}, at=[6, 12])',
         "PROC LIFETEST TIMELIST=",
@@ -1379,7 +1386,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "Median time to event",
-        "When did half of the subjects have the event?",
+        "By what time have half of the subjects had the event?",
         "ts.stat.kaplan_meier(time, event).median()",
         'ts.survival(df, time="months", event={"died": 1})',
         "PROC LIFETEST, Quartile Estimates",
@@ -1388,7 +1395,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "Log-rank test",
-        "Do the curves of the groups differ?",
+        "Do the survival curves of the groups differ?",
         "ts.stat.log_rank(time, event, group, strata=sex)",
         ".p_values()",
         "PROC LIFETEST, STRATA / TEST=LOGRANK",
@@ -1397,7 +1404,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "Weighted log-rank tests",
-        "Do the curves differ, with more weight on early or late times?",
+        "Do the survival curves differ, with more weight on early or late events?",
         "ts.stat.log_rank(time, event, group, method='wilcoxon')",
         '.p_values("wilcoxon")',
         "PROC LIFETEST, STRATA / TEST=(WILCOXON TARONE PETO MODPETO FLEMING(1,0))",
@@ -1413,7 +1420,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "Log-rank test for trend",
-        "Does survival get better or worse with the dose?",
+        "Does survival improve or worsen with the dose?",
         "ts.stat.log_rank(time, event, dose, trend=True)",
         "",
         "PROC LIFETEST, STRATA / TREND",
@@ -1422,7 +1429,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "One group against a known curve",
-        "Is survival better than a known median?",
+        "Does survival differ from a known curve?",
         "ts.stat.log_rank_one_sample(time, event, median=12)",
         "",
         "",
@@ -1431,7 +1438,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "Hazard ratio",
-        "By what factor does the treatment change the risk of the event?",
+        "What is the ratio of the hazards in two groups?",
         "ts.stat.hazard_ratio(time, event, treated)",
         '.compare("Placebo", "hazard ratio (ci)")',
         "PROC PHREG TIES=EFRON",
@@ -1440,7 +1447,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "Restricted mean survival time",
-        "How much time without the event does the treatment win until a day?",
+        "What is the mean event-free time up to a given time?",
         "ts.stat.rmst(time, event, treated, until=365)",
         '.stats("mean time to 365 (ci)")',
         "PROC LIFETEST RMST(TAU=365)",
@@ -1449,7 +1456,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "Difference of survival at a time",
-        "How many percent more are without the event at a day?",
+        "How do the event-free percentages of two groups differ at a given time?",
         "ts.stat.survival_difference(time, event, treated, at=365)",
         '.compare("Placebo", "difference at 365 (ci)")',
         "",
@@ -1458,7 +1465,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "Follow-up time",
-        "How long were the subjects followed?",
+        "What is the median follow-up time?",
         "ts.stat.follow_up(time, event)",
         '.stats("follow-up")',
         "PROC LIFETEST with events and censoring exchanged",
@@ -1467,7 +1474,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "Is the hazard ratio constant",
-        "Does the effect of the treatment change over time?",
+        "Does the hazard ratio change over time?",
         "ts.stat.proportional_hazards(time, event, treated)",
         "",
         "",
@@ -1476,7 +1483,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "Life table",
-        "What is the survival in intervals of a year?",
+        "What is the survival in time intervals, such as years?",
         "ts.stat.life_table(time, event, breaks=range(0, 16))",
         "",
         "PROC LIFETEST METHOD=LT INTERVALS=",
@@ -1485,7 +1492,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "Mean number of events",
-        "How many events does a subject have on average until a time?",
+        "What is the mean number of events per subject by a given time?",
         "ts.stat.mean_events(start, stop, event, subject).at(12)",
         "",
         "PROC PHREG COVS(AGGREGATE), BASELINE CMF=",
@@ -1494,7 +1501,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "Rate ratio of repeated events",
-        "By what factor does the treatment change the rate of all events?",
+        "What is the ratio of the event rates, including repeated events?",
         "ts.stat.recurrent_ratio(start, stop, event, treated, subject)",
         "",
         "PROC PHREG COVS(AGGREGATE), ID",
@@ -1503,7 +1510,7 @@ CATALOGUE: tuple[Entry, ...] = (
     ),
     Entry(
         "Win ratio",
-        "Who does better, looking at the most important outcome first?",
+        "Which group has better outcomes, comparing the most important outcome first?",
         "ts.stat.win_ratio(treated, [(time, death), score])",
         "",
         "",

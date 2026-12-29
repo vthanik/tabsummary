@@ -332,7 +332,7 @@ def test_a_roc_curve_without_numbers_still_names_its_score() -> None:
         (roc, "DeLong", [True, "area", "{area:.2f} [{low:.2f}]"], ["n", "{area:.2f}"]),
         (shift, "Became high", [True, "high", {"H": "{high}/{high_of}"}], ["n", "low"]),
         (shift, "Became low", ["low", "{low_of}"], [True, "n", "high"]),
-        (shift, "the same for low", [True, ["high", "low"]], ["high", "low"]),
+        (shift, "low is defined likewise", [True, ["high", "low"]], ["high", "low"]),
         (dose_response, "ED50", [True, "ed50"], []),
     ],
 )

@@ -18,8 +18,8 @@ Use these strings in `what`, or for a single statistic:
 | | |
 |---|---|
 | [`Result.stats`](stats.md) | Choose the statistics |
-| [All words and their defaults](../guide/precision.md#every-word-its-formula-and-its-default) | All statistics with their formulas and default decimals |
-| [Say how exact a number prints](../guide/precision.md) | User guide |
+| [All statistics, with formula and default format](../guide/precision.md#all-statistics-with-formula-and-default-format) | All statistics with their formulas and default decimals |
+| [Set the decimal places](../guide/precision.md) | User guide |
 
 ## Parameters
 
@@ -52,7 +52,7 @@ Use these strings in `what`, or for a single statistic:
     `geometric_mean`.
 
     - `mean`, `sd`, `se`, `median`, `q1`, `min` and all other [statistics of
-      `.stats()`](../guide/precision.md#every-word-its-formula-and-its-default).
+      `.stats()`](../guide/precision.md#all-statistics-with-formula-and-default-format).
       [Example](#statistics-one-statistic-for-example-mean).
     - `ci`: limits of the confidence intervals. [Example](#ci-only-the-limits-of-an-interval).
     - `percent`: percentages, and differences of percentages. [Example](#percent-compare-percents).
@@ -91,7 +91,7 @@ safety = ts.subject_data(
 
 By default, the number of decimals follows the usual rules for clinical trials and depends on
 the data. Percentages have one decimal. See [the default
-rules](../guide/precision.md#what-happens-if-you-write-nothing).
+rules](../guide/precision.md#default-decimal-places).
 
 ```python
 table = safety.summary(["WEIGHTBL", "SEX"]).stats(["mean (sd)", "min, max"])

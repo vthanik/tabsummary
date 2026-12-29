@@ -1,9 +1,9 @@
 """Vital signs, one column for each statistic
 
-Some plans ask for the statistics as columns and the groups below each other. `within=` takes the
-treatment, and `across="stats"` does the rest.
+Some table shells show the statistics in columns and the groups below each other. `within` names the
+treatment, and `across="stats"` moves the statistics into columns.
 
-`"ci"` belongs to the statistic before it, so it stands behind the mean.
+`"ci"` belongs to the statistic before it, here the mean.
 """
 
 import pandas as pd

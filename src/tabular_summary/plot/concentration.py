@@ -31,8 +31,8 @@ from ._visits import (
 from .means import _Chart
 
 RULES = {
-    "zero": "counted as 0", "half": "counted as half of the limit",
-    "limit": "counted as the limit", "leave out": "left out",
+    "zero": "set to 0", "half": "set to half of the limit",
+    "limit": "set to the limit", "leave out": "excluded",
 }  # fmt: skip
 SCALES = {"both": ("Linear axis", "Log axis"), "linear": ("",), "log": ("",)}
 
@@ -209,9 +209,10 @@ class _Rule:
     def note(self) -> str:
         if not self.count:
             return ""
-        limit = "" if self.limit is None else f" of {self.limit:g}"
+        limit = "" if self.limit is None else f" ({self.limit:g})"
         what = RULES[str(self.below)]
-        return f"{many(self.count, 'value')} below the limit{limit}: {what}."
+        count = many(self.count, "value")
+        return f"{count} below the limit of quantification{limit}: {what}."
 
 
 def _middles(chart: _Chart) -> list[float]:
