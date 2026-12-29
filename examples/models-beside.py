@@ -1,7 +1,8 @@
 """Three linear models side by side
 
 Each model adds one predictor. The cells show the mean difference in grams with its standard error in
-parentheses. The estimated effect of smoking is larger after adjustment for race.
+parentheses, and stars for a small p-value. The estimated effect of smoking is larger after adjustment for
+race.
 """
 
 import pandas as pd
@@ -20,7 +21,7 @@ for count in (1, 2, 3):
         value="birth_weight",
         predictors=dict(list(predictors.items())[:count]),
         levels={"smokes": ["no", "yes"], "race": ["White", "Black", "Other"]},
-    ).stats("difference (se)")
+    ).stats("difference (se){stars}")
 table = ts.combine(models, beside=True)
 
 report = tr.Report(table).title("Table 12", "Predictors of birth weight (g)")

@@ -49,9 +49,9 @@ vaccine
     13 trials of a vaccine against tuberculosis. Colditz GA and others (1994), JAMA 271(9):
     698-702. An extract of dat.bcg in the R package metadat, licence GPL-2 or later.
 
-addv, adeg
-    Made up, for the patients of the pilot study. Its files have no protocol deviations, and
-    the QTcF of nearly everybody in them is longer than 500 ms. No deviation and no
-    QTcF in these two files is real.
-cancer_adsl, cancer_adtte, cancer_adrs, cancer_adtr, players, injuries
-    Made up. No patient and no player in them exists.
+addv, adeg, adegint
+    Made up, for the patients of the pilot study. Its files have no protocol deviations and no
+    assessment of the ECG, and the QTcF of nearly everybody in them is longer than 500 ms. No
+    deviation, no QTcF and no assessment in these three files is real.
+cancer_adsl, cancer_adtte, cancer_adrs, cancer_adtr, players, injuries, crossover
+    Made up. No patient, player or volunteer in them exists.

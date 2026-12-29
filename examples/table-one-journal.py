@@ -37,6 +37,5 @@ report = (
     tr.Report(table)
     .pipe(tr.journal)
     .title("Table 1", "Baseline characteristics by smoking during pregnancy")
-    .footnote("SD = standard deviation. Q1 and Q3 = first and third quartiles.")
 )
 report.save("table-one-journal.pdf", "table-one-journal.docx", "table-one-journal.rtf")

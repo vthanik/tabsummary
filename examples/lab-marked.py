@@ -13,22 +13,24 @@ adsl = pd.read_csv("data/adsl.csv")
 adlbhy = pd.read_csv("data/adlbhy.csv")
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 
-table = safety.counts(
-    adlbhy,
-    within="PARAM",
-    percent_of="PARAM",
-    flags={
-        "Above 1.5 x ULN": {"R2ANRHI": ">1.5"},
-        "Above 2 x ULN": {"R2ANRHI": ">2"},
-        "Above 3 x ULN": {"R2ANRHI": ">3"},
-        "Above 5 x ULN": {"R2ANRHI": ">5"},
-    },
-    labels={"PARAM": "test"},
-).stats(categories="n/N")
+table = (
+    safety.counts(
+        adlbhy,
+        within="PARAM",
+        percent_of="PARAM",
+        flags={
+            "Above 1.5 x ULN": {"R2ANRHI": ">1.5"},
+            "Above 2 x ULN": {"R2ANRHI": ">2"},
+            "Above 3 x ULN": {"R2ANRHI": ">3"},
+            "Above 5 x ULN": {"R2ANRHI": ">5"},
+        },
+        labels={"PARAM": "test"},
+    )
+    .stats(categories="n/N")
+    .abbreviations({"ULN": "upper limit of normal"})
+)
 
-report = (
-    tr.Report(table)
-    .title("Table 14.3.4.4", "Marked laboratory abnormalities", "Safety population")
-    .footnote("ULN = upper limit of normal.")
+report = tr.Report(table).title(
+    "Table 14.3.4.4", "Marked laboratory abnormalities", "Safety population"
 )
 report.save("lab-marked.pdf", "lab-marked.docx", "lab-marked.rtf")
