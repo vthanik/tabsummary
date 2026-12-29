@@ -1,7 +1,7 @@
 """Best overall response
 
-The best response of each patient, and the two usual rates below it: "response" is complete or
-partial, "disease control" also counts stable disease.
+The best response of each patient, followed by the two usual rates: the response rate includes complete and
+partial responses, and the disease control rate also includes stable disease.
 """
 
 import pandas as pd

@@ -1,7 +1,8 @@
-"""Adverse events for 100 years of treatment
+"""Exposure-adjusted incidence of adverse events
 
-Patients on placebo stayed longer, so they had more time to get an adverse event. A rate allows for
-that: the patients with the event, divided by the time until their first one.
+Patients on placebo were treated for longer, so they had more time to develop an adverse event. The
+exposure-adjusted incidence rate accounts for this: the number of patients with the event, divided by the
+total time to the first event.
 """
 
 import pandas as pd
@@ -21,7 +22,7 @@ safety = ts.subject_data(
 
 table = safety.counts(
     adae,
-    {"AEBODSYS": "Class", "AEDECOD": "Term"},
+    {"AEBODSYS": "System organ class", "AEDECOD": "Preferred term"},
     where={"TRTEMFL": "Y"},
     time_at_risk="TRTDURD",
     until="ASTDY",
@@ -33,7 +34,7 @@ table = safety.counts(
 ).stats(["n", "Rate: {rate:.1f}"])
 
 report = tr.Report(table).title(
-    "Table 14.3.1.8", "Adverse events for 100 patient years", "Safety population"
+    "Table 14.3.1.8", "Adverse events per 100 patient-years", "Safety population"
 )
 report.save(
     "adverse-events-exposure.pdf",

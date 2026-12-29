@@ -1,8 +1,8 @@
 """Baseline characteristics of a randomized trial
 
-CONSORT asks for no p-values here: chance made the groups, so every difference is chance. The
-standardized difference says how alike they are, in units of the SD. Many readers call more than 0.1
-unequal.
+CONSORT advises against significance tests of baseline characteristics, because in a randomized trial any
+difference is due to chance. The standardized difference shows the balance between the groups in units of
+the SD. Values above 0.1 are often taken as a sign of imbalance.
 """
 
 import pandas as pd
@@ -18,7 +18,7 @@ table = (
         {
             "age": "Age (years)",
             "sex": "Sex",
-            "stage": "Stage of the disease",
+            "stage": "Disease stage",
             "albumin": "Albumin (g/dL)",
             "bilirubin": "Bilirubin (mg/dL)",
         },
@@ -30,5 +30,7 @@ table = (
     .compare("Placebo", "standardized difference")
 )
 
-report = tr.Report(table).title("Table 2", "Patients of the liver trial at the start")
+report = tr.Report(table).title(
+    "Table 2", "Baseline characteristics in the liver trial"
+)
 report.save("table-one-balance.pdf", "table-one-balance.docx", "table-one-balance.rtf")

@@ -1,7 +1,7 @@
 """Demographics and baseline characteristics
 
-Who took part, for each treatment and together. The rows follow the usual table of a trial:
-`n (missing)` shows gaps at once.
+The characteristics of the patients by treatment and in total, in the usual layout of a clinical trial.
+`n (missing)` shows missing values at a glance.
 """
 
 import pandas as pd
@@ -23,7 +23,7 @@ table = safety.summary(
         "BMIBL": "Body mass index",
     },
     levels={
-        "AGEGR1": {"18 to 64": "18-64", "Older than 64": ">64"},
+        "AGEGR1": {"18 to 64": "18-64", "65 or older": ">64"},
         "SEX": {"Female": "F", "Male": "M"},
     },
 ).stats(["n (missing)", "mean (sd)", "median", "min, max"])

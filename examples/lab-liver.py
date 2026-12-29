@@ -1,7 +1,7 @@
-"""Liver tests far above normal
+"""Elevated liver tests
 
-The last part asks for two things together: ALT or AST above its limit, and bilirubin above its own
-within 30 days. pandas puts the two values into one row, and `combine` stacks the three tables.
+The last section combines two conditions: ALT or AST above its limit, and bilirubin above its own limit
+within 30 days. pandas joins the two values in one row, and `combine` stacks the three tables.
 """
 
 import pandas as pd
@@ -37,11 +37,17 @@ table = ts.combine(
             {"Above 3 x and 2 x ULN": {"R2ANRHI": ">3", "R2ANRHI_BILI": ">2"}},
         ),
     }
-).texts({"100% is everybody with an event.": "100% is everybody with a value."})
+).texts(
+    {
+        "Percentages are based on subjects with at least one event.": (
+            "Percentages are based on subjects with a non-missing value."
+        )
+    }
+)
 
 report = (
     tr.Report(table)
     .title("Table 14.3.4.6", "Liver tests above the limits", "Safety population")
-    .footnote("ULN, upper limit of normal.")
+    .footnote("ULN = upper limit of normal.")
 )
 report.save("lab-liver.pdf", "lab-liver.docx", "lab-liver.rtf")

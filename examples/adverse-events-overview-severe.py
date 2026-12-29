@@ -1,7 +1,7 @@
 """Overview of adverse events, all and severe
 
-Each group has two columns: all events, and the severe ones. `across="levels"` puts them beside each
-other, and "All" holds every severity.
+Each group has two columns: all events and severe events. `across="levels"` shows them side by side, and
+`All` includes every severity.
 """
 
 import pandas as pd
@@ -22,10 +22,10 @@ table = safety.counts(
     levels={"AESEV": {"All": ["MILD", "MODERATE", "SEVERE"], "Severe": "SEVERE"}},
     flags={
         "Any adverse event": {},
-        "Related to the drug": {"AEREL": ["PROBABLE", "POSSIBLE", None]},
+        "Related to study drug": {"AEREL": ["PROBABLE", "POSSIBLE", None]},
         "Serious": {"AESER": "Y"},
         "Serious and related": {"AESER": "Y", "AEREL": ["PROBABLE", "POSSIBLE", None]},
-        "Died of it": {"AEOUT": "FATAL"},
+        "Fatal": {"AEOUT": "FATAL"},
     },
 )
 

@@ -1,7 +1,7 @@
-"""Before and after a therapy
+"""Before and after therapy
 
-Each group has the weight before, the weight after, and the mean change with its interval. The
-lines below compare the change with usual care, as if all had the same weight before (ANCOVA).
+Each group has the weight before, the weight after, and the mean change with its confidence interval. The
+rows below compare the change with usual care, adjusted for the weight before therapy (ANCOVA).
 """
 
 import pandas as pd
@@ -26,7 +26,5 @@ table = (
     .p_values()
 )
 
-report = tr.Report(table).title(
-    "Table 6", "Weight in pounds, before and after three therapies"
-)
+report = tr.Report(table).title("Table 6", "Weight (pounds) before and after therapy")
 report.save("before-after.pdf", "before-after.docx", "before-after.rtf")

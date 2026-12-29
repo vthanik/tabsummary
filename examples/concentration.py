@@ -1,8 +1,8 @@
 """Pharmacokinetic parameters
 
-The geometric mean and its CV are usual for drug concentrations, because these are compared as
-ratios. `.3g` prints three figures, for 0.0123 as well as for 1234. The levels of
-the high dose are partly made up: 1.5 times those of the public file.
+Drug concentrations are usually summarized by the geometric mean and its CV, because they are compared as
+ratios. `.3g` shows three significant figures, for 0.0123 as well as for 1234. The concentrations of the
+high dose are partly simulated: 1.5 times those in the public file.
 """
 
 import pandas as pd

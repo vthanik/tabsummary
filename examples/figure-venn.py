@@ -1,7 +1,7 @@
 """Figure: Two adverse events in the same patient
 
-Each patient is counted once, in the part of the circles where he or she belongs. Patients with
-neither adverse event stand outside.
+Each patient is counted once, in exactly one area of the diagram. Patients with neither event are counted
+outside the circles.
 """
 
 import pandas as pd

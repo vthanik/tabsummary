@@ -1,7 +1,7 @@
-"""Figure: Spider, change in tumor size over time
+"""Figure: Spider plot, change in tumor size over time
 
-One line for each patient, from the start of the treatment. `panels=` gives each group its own small
-figure, because 160 lines in one are a tangle.
+One line per patient, from the start of treatment. `panels` draws one panel per treatment group, which
+keeps the lines of 160 patients readable.
 """
 
 import pandas as pd
@@ -26,7 +26,7 @@ figure = efficacy.plot.spider(
     panels="TRT01P",
     y_lines={20: "+20%", -30: "-30%"},
     x_axis={"label": "Months"},
-    y_axis={"label": "Change of the tumor size (%)"},
+    y_axis={"label": "Change in tumor size (%)"},
 )
 
 report = tr.figure(figure).title(

@@ -1,7 +1,7 @@
 """Three linear models side by side
 
-Each model has one more predictor. The number is the difference in grams, with its standard error in
-brackets. The effect of smoking grows when race is held equal.
+Each model adds one predictor. The cells show the mean difference in grams with its standard error in
+parentheses. The estimated effect of smoking is larger after adjustment for race.
 """
 
 import pandas as pd
@@ -23,5 +23,5 @@ for count in (1, 2, 3):
     ).stats("difference (se)")
 table = ts.combine(models, beside=True)
 
-report = tr.Report(table).title("Table 12", "What goes with the birth weight")
+report = tr.Report(table).title("Table 12", "Predictors of birth weight (g)")
 report.save("models-beside.pdf", "models-beside.docx", "models-beside.rtf")

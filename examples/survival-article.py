@@ -1,7 +1,7 @@
 """Survival by sex
 
-The table of a survival study: deaths, the median, and how many live after 6, 12 and 24 months.
-Below it stand the hazard ratio and the log-rank test.
+A standard table of a survival study: deaths, median survival, and the percentage alive at 6, 12 and 24
+months. The hazard ratio and the log-rank test are shown below.
 """
 
 import pandas as pd

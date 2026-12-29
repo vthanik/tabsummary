@@ -1,7 +1,8 @@
-"""Figure: Time to stopping because of an adverse event
+"""Figure: Time to discontinuation due to an adverse event
 
-A patient who stopped for another reason cannot stop because of an adverse event any more. This curve
-allows for that. A survival curve would show too many.
+A patient who has discontinued for another reason can no longer discontinue because of an adverse event.
+The cumulative incidence function accounts for this competing event. A Kaplan-Meier estimate would be too
+high.
 """
 
 import pandas as pd
@@ -17,13 +18,13 @@ other = [
 
 figure = safety.plot.cumulative_incidence(
     time="TRTDURD",
-    event={"Stopped because of an adverse event": {"DCSREAS": "Adverse event"}},
-    competing={"Stopped for another reason": {"DCSREAS": other}},
+    event={"Discontinued due to an adverse event": {"DCSREAS": "Adverse event"}},
+    competing={"Discontinued for another reason": {"DCSREAS": other}},
     time_unit="days",
     x_axis={"ticks": "every 28", "max": 196, "label": "Days"},
 )
 
 report = tr.figure(figure).title(
-    "Figure 14.3.1.2", "Time to stopping the treatment", "Safety population"
+    "Figure 14.3.1.2", "Time to treatment discontinuation", "Safety population"
 )
 report.save("figure-incidence.pdf", "figure-incidence.docx", "figure-incidence.rtf")

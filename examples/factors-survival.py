@@ -1,7 +1,7 @@
 """Predictors of death (Cox model)
 
-A Cox model with four predictors. "Alone" is a model with one predictor, "Together" holds all of
-them. The effect of age is for 10 years, because one year changes little.
+A Cox model with four predictors. `Alone` is a model with one predictor, and `Together` a model with all
+of them. The hazard ratio for age is per 10 years, because the effect of a single year is small.
 """
 
 import pandas as pd

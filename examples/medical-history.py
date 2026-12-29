@@ -1,7 +1,7 @@
 """Medical history
 
-The same call as for adverse events: the class, and below it the condition. A patient who had
-something twice counts once.
+The same function as for adverse events, with the conditions listed below their class. A patient who had a
+condition twice is counted once.
 """
 
 import pandas as pd

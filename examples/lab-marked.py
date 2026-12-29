@@ -1,7 +1,7 @@
 """Marked laboratory abnormalities
 
-How many patients had a liver test far above the normal range? ULN is the upper limit of normal.
-`n/N` shows the patients above the limit, and all patients with a value after the start.
+The number of patients with liver tests far above the normal range. ULN is the upper limit of normal.
+`n/N` shows the patients above the limit and all patients with a value after baseline.
 """
 
 import pandas as pd
@@ -29,6 +29,6 @@ table = safety.counts(
 report = (
     tr.Report(table)
     .title("Table 14.3.4.4", "Marked laboratory abnormalities", "Safety population")
-    .footnote("ULN, upper limit of normal.")
+    .footnote("ULN = upper limit of normal.")
 )
 report.save("lab-marked.pdf", "lab-marked.docx", "lab-marked.rtf")

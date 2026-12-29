@@ -1,7 +1,7 @@
 """Injuries by sport
 
-A player can have many injuries, and counts once in a line. `out_of=` is the list of all
-players: without it nobody knows how many had no injury.
+A player can have several injuries but is counted once in each row. `out_of` is the list of all players,
+which provides the denominator.
 """
 
 import pandas as pd

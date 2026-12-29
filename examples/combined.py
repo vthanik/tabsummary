@@ -1,7 +1,7 @@
 """Baseline and response in one table
 
-Who the patients are and how they did, on one page. Your own headings stand above each part, and
-the numbers of patients stand once at the top.
+Baseline characteristics and response on one page. Each section has its own heading, and the group sizes
+are shown once at the top.
 """
 
 import pandas as pd
@@ -20,7 +20,7 @@ start = patients.summary(
 response = patients.summary(
     {"BOR": "Best response"}, levels={"BOR": ["CR", "PR", "SD", "PD", "NE"]}
 )
-table = ts.combine({"At the start": start, "At the end": response})
+table = ts.combine({"Baseline": start, "Response": response})
 
 report = tr.Report(table).title("Table 11", "Baseline characteristics and response")
 report.save("combined.pdf", "combined.docx", "combined.rtf")

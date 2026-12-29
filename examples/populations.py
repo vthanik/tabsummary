@@ -1,7 +1,7 @@
 """Analysis populations
 
-How many of the randomized patients are in each population. Each line is a condition on `adsl`, and
-100% is everybody who was randomized.
+The number of randomized patients in each population. Each row is a condition on `adsl`, and the
+denominator is all randomized patients.
 """
 
 import pandas as pd
@@ -26,7 +26,7 @@ table = randomized.counts(
         "Safety population": {"SAFFL": "Y"},
         "Efficacy population": {"EFFFL": "Y"},
         "Not in the efficacy population": {"EFFFL": "N"},
-        "Finished the study": {"EOSSTT": "COMPLETED"},
+        "Completed the study": {"EOSSTT": "COMPLETED"},
     },
 )
 

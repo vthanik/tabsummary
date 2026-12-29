@@ -1,7 +1,7 @@
 """Enrollment by country and site
 
-The sites stand below their country, the largest first. `counts` takes `adsl` itself: every patient
-has one row there.
+The sites are listed below their country, the largest first. `counts` uses `adsl` itself, which has one
+row per patient.
 """
 
 import pandas as pd

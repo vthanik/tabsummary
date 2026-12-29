@@ -1,7 +1,7 @@
-"""Figure: ROC curves of two blood values
+"""Figure: ROC curves of two laboratory values
 
-A good test runs close to the upper left corner. The area under the curve (AUC) is 1 for a perfect
-test and 0.5 for a coin.
+The curve of an accurate test runs close to the upper left corner. The area under the curve (AUC) is 1 for
+perfect discrimination and 0.5 for no discrimination.
 """
 
 import pandas as pd
@@ -18,5 +18,7 @@ figure = ts.plot.roc(
     labels={"bilirubin": "Bilirubin", "copper": "Copper in urine"},
 )
 
-report = tr.figure(figure).title("Figure 5", "Two values that tell cirrhosis")
+report = tr.figure(figure).title(
+    "Figure 5", "Discrimination of two laboratory values for cirrhosis"
+)
 report.save("figure-roc.pdf", "figure-roc.docx", "figure-roc.rtf")

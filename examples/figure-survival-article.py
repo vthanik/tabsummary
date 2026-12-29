@@ -1,7 +1,7 @@
 """Figure: Survival curves of two groups
 
-The share of patients still alive at each time. Below the curves stand the patients who are still
-watched, because the end of a curve rests on few people.
+The estimated percentage of patients alive over time. The numbers below the curves are the patients at
+risk. The end of a curve is based on few patients and is therefore less precise.
 """
 
 import pandas as pd

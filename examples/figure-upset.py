@@ -1,7 +1,8 @@
 """Figure: Combinations of adverse events
 
-Each column is one combination, with a dot for each adverse event in it. The bar above counts the
-patients who had exactly this combination. With four or more sets, circles are hard to read.
+Each column is one combination, with a dot for each adverse event it includes. The bar above shows the
+number of patients with exactly this combination. For four or more sets, this plot is easier to read than
+a Venn diagram.
 """
 
 import pandas as pd

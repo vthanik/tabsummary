@@ -1,6 +1,6 @@
 """Vital signs, change below the value
 
-Four statistics for the value and the change, at each visit.
+Four statistics for the value and for the change from baseline, at each visit.
 """
 
 import pandas as pd

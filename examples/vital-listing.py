@@ -1,7 +1,7 @@
-"""Vital signs with the names in columns
+"""Vital signs with labels in separate columns
 
-Test, visit and statistic stand in columns of their own on the left, and each name is printed once.
-`.blank_lines()` puts an empty line between the two tests.
+Test, visit and statistic have their own columns on the left, and each label is printed once.
+`.blank_lines()` adds an empty line between the two tests.
 """
 
 import pandas as pd

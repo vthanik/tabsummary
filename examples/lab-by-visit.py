@@ -1,7 +1,7 @@
 """Laboratory values by visit
 
-The value and the change below each other, in a block for each test. The decimals follow the data of
-each test: potassium has more than the liver test.
+The value and the change from baseline, in a section for each test. The number of decimal places follows
+the data of each test, so potassium has more than ALT.
 """
 
 import pandas as pd

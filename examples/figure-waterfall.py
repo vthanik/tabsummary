@@ -1,7 +1,7 @@
-"""Figure: Waterfall, best change in tumor size
+"""Figure: Waterfall plot, best change in tumor size
 
-One bar for each patient. The color is the response that the doctor recorded, not the height of the
-bar. The lines at +20% and -30% stand there because the code asks for them.
+One bar per patient. The color shows the recorded best response, not the height of the bar. The code adds
+the reference lines at +20% and -30%.
 """
 
 import pandas as pd
@@ -23,7 +23,7 @@ figure = efficacy.plot.waterfall(
     color="BOR",
     levels={"BOR": ["CR", "PR", "SD", "PD", "NE"]},
     y_lines={20: "+20%", -30: "-30%"},
-    y_axis={"label": "Best change of the tumor size (%)"},
+    y_axis={"label": "Best change in tumor size (%)"},
 )
 
 report = tr.figure(figure).title(

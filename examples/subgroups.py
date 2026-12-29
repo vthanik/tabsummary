@@ -1,7 +1,7 @@
 """Overall survival by subgroup
 
-One line for each part of the patients, with the hazard ratio. The p-value for interaction asks if the
-effect differs between the lines.
+One row per subgroup, with the hazard ratio. The p-value for interaction tests whether the treatment effect
+differs between the subgroups.
 """
 
 import pandas as pd

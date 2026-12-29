@@ -1,8 +1,8 @@
 """Correlation matrix
 
-Each number says how strongly two measurements go together, from -1 to 1. `ts.stat.correlation`
-calculates one pair, a loop makes all of them, and `ts.from_numbers` puts them in their place. Each
-pair stands once, so the upper half stays empty.
+Each cell is the correlation of two measurements, from -1 to 1. `ts.stat.correlation` calculates one pair,
+a loop covers all pairs, and `ts.from_numbers` creates the table. Each pair is shown once, so the upper
+half is empty.
 """
 
 import pandas as pd
@@ -34,7 +34,7 @@ table = ts.from_numbers(numbers, rows="measurement", columns="with").stats(
 
 report = (
     tr.Report(table)
-    .title("Table 7", "Correlation of the size of penguins")
+    .title("Table 7", "Correlation of body measurements in penguins")
     .footnote(
         "Pearson correlation of 342 penguins. * p < 0.05, ** p < 0.01, *** p < 0.001."
     )

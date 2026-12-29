@@ -1,7 +1,7 @@
-"""Frequencies with a cumulative percent
+"""Frequencies with cumulative percentages
 
-How often each value occurs, the most frequent first. The two last columns add up the lines from the
-top. PROC FREQ of SAS prints the same four numbers.
+The frequency of each category, the most frequent first. The last two columns are cumulative. The table
+has the same four statistics as PROC FREQ in SAS.
 """
 
 import pandas as pd
@@ -13,7 +13,7 @@ adsl = pd.read_csv("data/adsl.csv")
 safety = ts.subject_data(adsl, id="USUBJID", where={"SAFFL": "Y"})
 
 table = safety.summary(
-    {"RACE": "Race", "DCSREAS": "Reason for leaving the study"},
+    {"RACE": "Race", "DCSREAS": "Reason for discontinuation"},
     across="stats",
     sort="subjects",
     at_least="3%",
@@ -22,6 +22,6 @@ table = safety.summary(
 ).stats(categories=["n", "%", "cumulative n", "cumulative %"])
 
 report = tr.Report(table).title(
-    "Table 14.1.11", "Race and reason for leaving the study", "Safety population"
+    "Table 14.1.11", "Race and reason for discontinuation", "Safety population"
 )
 report.save("frequency.pdf", "frequency.docx", "frequency.rtf")

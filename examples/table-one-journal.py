@@ -1,7 +1,7 @@
-"""Table 1 with the look of a journal
+"""Table 1 in a journal layout
 
-`tr.journal` gives any table the usual look of an article: upright page, Times New Roman, three
-black lines and no vertical ones. A step after it changes what your journal wants in another way.
+`tr.journal` applies a common journal layout to any table: portrait page, Times New Roman, three
+horizontal lines and no vertical lines. Methods called after it adapt the layout to a specific journal.
 """
 
 import pandas as pd
@@ -36,7 +36,7 @@ table = (
 report = (
     tr.Report(table)
     .pipe(tr.journal)
-    .title("Table 1", "Mothers who smoked during pregnancy, and others")
-    .footnote("SD, standard deviation. Q1 and Q3, first and third quartile.")
+    .title("Table 1", "Baseline characteristics by smoking during pregnancy")
+    .footnote("SD = standard deviation. Q1 and Q3 = first and third quartiles.")
 )
 report.save("table-one-journal.pdf", "table-one-journal.docx", "table-one-journal.rtf")

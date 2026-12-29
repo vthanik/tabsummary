@@ -1,7 +1,7 @@
 """Analysis populations by site
 
-The populations stand beside each other here, and the sites in the lines. A patient can be in several
-populations, so the data get one row for each patient and population.
+The populations are shown in columns and the sites in rows. A patient can belong to several populations, so
+the data are reshaped to one row per patient and population.
 """
 
 import pandas as pd
@@ -15,7 +15,7 @@ populations = {
     "Randomized": adsl["RANDFL"] == "Y",
     "Safety": adsl["SAFFL"] == "Y",
     "Efficacy": adsl["EFFFL"] == "Y",
-    "Finished the study": adsl["EOSSTT"] == "COMPLETED",
+    "Completed the study": adsl["EOSSTT"] == "COMPLETED",
 }
 members = pd.concat(
     [adsl[inside].assign(POPULATION=name) for name, inside in populations.items()]

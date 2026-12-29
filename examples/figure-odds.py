@@ -1,7 +1,7 @@
 """Figure: Odds ratios of a model
 
-The model of the table as a figure. A line that does not cross the 1 is a clear sign that the
-predictor goes with the outcome.
+The results of the logistic model as a figure. If a confidence interval does not include 1, the data
+indicate an association between the predictor and the outcome.
 """
 
 import pandas as pd

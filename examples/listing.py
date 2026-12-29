@@ -1,7 +1,7 @@
 """Listing of adverse events
 
-A listing shows the records themselves, so nothing is counted. `tr.Report` takes the data frame as it
-is, and `.groups()` prints each patient only once.
+A listing shows individual records without any counts. `tr.Report` takes the data frame directly, and
+`.groups()` prints each patient identifier only once.
 """
 
 import pandas as pd

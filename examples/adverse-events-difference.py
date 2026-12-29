@@ -1,7 +1,7 @@
 """Adverse events compared with placebo
 
-The difference in percentage points with its 95% interval, and an exact test. Many lines mean many
-tests, so a single small p-value is weak evidence.
+Risk differences in percentage points with 95% confidence intervals, and Fisher's exact test. With many
+rows there are many tests, so a single small p-value is weak evidence.
 """
 
 import pandas as pd
@@ -16,7 +16,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 table = (
     safety.counts(
         adae,
-        {"AEDECOD": "Term"},
+        {"AEDECOD": "Preferred term"},
         where={"TRTEMFL": "Y"},
         at_least="10%",
     )
@@ -25,7 +25,9 @@ table = (
 )
 
 report = tr.Report(table).title(
-    "Table 14.3.1.6", "Adverse events, high dose against placebo", "Safety population"
+    "Table 14.3.1.6",
+    "Adverse events, high dose compared with placebo",
+    "Safety population",
 )
 report.save(
     "adverse-events-difference.pdf",

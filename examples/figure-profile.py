@@ -1,6 +1,7 @@
 """Figure: Patient profile
 
-Laboratory values above, adverse events below, on the same days. The shaded part is the normal range.
+Laboratory values and adverse events of one patient on the same time axis. The shaded area is the normal
+range.
 """
 
 import pandas as pd

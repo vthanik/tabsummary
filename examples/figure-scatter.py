@@ -1,6 +1,6 @@
 """Figure: Correlation of two measurements
 
-One point for each birth, with a line for each group. The legend gives the correlation.
+Each point is one birth, with a regression line for each group. The legend gives the correlation.
 """
 
 import pandas as pd
@@ -19,9 +19,9 @@ figure = ts.plot.scatter(
     line=True,
     levels={"smokes": {"No": "no", "Yes": "yes"}},
     labels={"smokes": "Smokes"},
-    x_axis={"label": "Weight of the mother (kg)"},
+    x_axis={"label": "Mother's weight (kg)"},
     y_axis={"label": "Birth weight (g)"},
 )
 
-report = tr.figure(figure).title("Figure 2", "Weight of mother and child")
+report = tr.figure(figure).title("Figure 2", "Mother's weight and birth weight")
 report.save("figure-scatter.pdf", "figure-scatter.docx", "figure-scatter.rtf")

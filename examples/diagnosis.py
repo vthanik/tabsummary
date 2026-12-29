@@ -1,7 +1,7 @@
 """Sensitivity and specificity
 
-How well does a blood value find the patients with cirrhosis? The biopsy is the truth.
-`ts.stat.diagnostic` takes the four counts of each test, and `ts.from_numbers` makes the table.
+How accurately do blood values identify patients with cirrhosis, with the biopsy as reference standard?
+`ts.stat.diagnostic` takes the four counts of each test, and `ts.from_numbers` creates the table.
 """
 
 import pandas as pd
@@ -37,7 +37,7 @@ table = ts.from_numbers(numbers, rows="test", columns="measure").stats(
 
 report = (
     tr.Report(table)
-    .title("Table 16", "Blood values that tell cirrhosis, percent (95% CI)")
-    .footnote("Cirrhosis is stage 4 in the biopsy. Wilson interval.")
+    .title("Table 16", "Diagnostic accuracy of blood values for cirrhosis, % (95% CI)")
+    .footnote("Cirrhosis = histologic stage 4. 95% CI: Wilson interval.")
 )
 report.save("diagnosis.pdf", "diagnosis.docx", "diagnosis.rtf")

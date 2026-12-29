@@ -1,7 +1,7 @@
 """One page for each laboratory test
 
-Make one table for each test in a loop, and put the list of them into one file. Each page has the name
-of its test in the title.
+A loop creates one table per test, and the list of tables is saved to one file. The title of each page
+names the test.
 """
 
 import pandas as pd

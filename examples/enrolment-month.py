@@ -1,7 +1,7 @@
 """Enrollment by month, cumulative
 
-How many patients joined the study in each month, and how many had joined by its end. A month without
-a new patient has a line too, because `levels=` names every month.
+The number of patients enrolled in each month, and the cumulative number at the end of the month. A month
+without enrollment has a row too, because `levels` lists every month.
 """
 
 import pandas as pd

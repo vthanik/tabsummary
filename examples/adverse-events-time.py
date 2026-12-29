@@ -1,7 +1,7 @@
 """Adverse events by time on treatment
 
-How many patients had their first event within 4 weeks, within 12 weeks, or at any time? A period holds
-the shorter ones, so the numbers grow from left to right.
+Patients whose first event occurred within 4 weeks, within 12 weeks, or at any time. The periods are
+cumulative, so the numbers increase from left to right.
 """
 
 import pandas as pd
@@ -15,7 +15,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 
 table = safety.counts(
     adae,
-    {"AEDECOD": "Term", "ASTDY": "Period"},
+    {"AEDECOD": "Preferred term", "ASTDY": "Period"},
     where={"TRTEMFL": "Y"},
     across="levels",
     levels={"ASTDY": {"4 weeks": "<=28", "12 weeks": "<=84", "Any time": ">=1"}},

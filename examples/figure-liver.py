@@ -1,7 +1,8 @@
-"""Figure: Possible liver injury (Hy's law)
+"""Figure: Potential liver injury (Hy's law)
 
-One point for each patient: the highest liver value across, the highest bilirubin up. Both are
-multiples of the upper limit of normal. A patient in the upper right part needs a closer look.
+Each point is one patient: the highest ALT on the horizontal axis and the highest bilirubin on the
+vertical axis, as multiples of the upper limit of normal. Patients in the upper right area need a clinical
+review.
 """
 
 import pandas as pd

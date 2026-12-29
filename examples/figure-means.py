@@ -1,7 +1,7 @@
 """Figure: Vital signs, mean change by visit
 
-The mean change with its 95% interval. The numbers below say how many patients each point stands
-for.
+The mean change from baseline with its 95% confidence interval. The numbers below the axis are the
+patients with a value at each visit.
 """
 
 import pandas as pd
@@ -20,7 +20,7 @@ figure = safety.plot.means(
     where={"PARAMCD": "SYSBP"},
     levels={"AVISIT": ["Week 8", "Week 16", "Week 24"]},
     x_axis={"label": "Visit"},
-    y_axis={"label": "Change of the blood pressure (mmHg)"},
+    y_axis={"label": "Change in blood pressure (mmHg)"},
 )
 
 report = tr.figure(figure).title(

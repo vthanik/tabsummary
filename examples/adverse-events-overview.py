@@ -1,6 +1,6 @@
 """Overview of adverse events
 
-One line for each question. A missing answer to "related?" counts as related, which is the careful
+Each row is one condition. Events with a missing relationship count as related, which is the conservative
 choice.
 """
 
@@ -18,10 +18,10 @@ table = safety.counts(
     where={"TRTEMFL": "Y"},
     flags={
         "Any adverse event": {},
-        "Related to the drug": {"AEREL": ["PROBABLE", "POSSIBLE", None]},
+        "Related to study drug": {"AEREL": ["PROBABLE", "POSSIBLE", None]},
         "Severe": {"AESEV": "SEVERE"},
         "Serious": {"AESER": "Y"},
-        "Died of it": {"AEOUT": "FATAL"},
+        "Fatal": {"AEOUT": "FATAL"},
     },
 )
 

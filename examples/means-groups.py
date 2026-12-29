@@ -1,8 +1,7 @@
 """Means of three groups (mean ± SD)
 
-The usual table of biology, food and plant science: one line for each measurement, one column for
-each group. The p-value asks if all groups have the same mean. Medical journals often ask for
-`"mean (sd)"` instead.
+A common layout in the life sciences: one row per measurement and one column per group. The p-value tests
+whether all groups have the same mean. Many medical journals ask for `"mean (sd)"` instead.
 """
 
 import pandas as pd
@@ -29,5 +28,5 @@ table = (
     .p_values("anova")
 )
 
-report = tr.Report(table).title("Table 4", "Size of three species of penguins")
+report = tr.Report(table).title("Table 4", "Body measurements of three penguin species")
 report.save("means-groups.pdf", "means-groups.docx", "means-groups.rtf")

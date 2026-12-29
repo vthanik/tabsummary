@@ -8,7 +8,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Tables and figures for journal articles and clinical trials, calculated as SAS does.">
+        <meta name="description" content="Tables and figures for journal articles and clinical trials, with the default methods of SAS.">
       
       
       
@@ -17,7 +17,7 @@
       
       
       
-        <link rel="prev" href="./subjects.html">
+        <link rel="prev" href="./cdisc.html">
       
       
         <link rel="next" href="./precision.html">
@@ -31,7 +31,7 @@
     
     
       
-        <title>Change what stands in a cell - tabular-summary</title>
+        <title>Choose the statistics - tabular-summary</title>
       
     
     
@@ -123,7 +123,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Change what stands in a cell
+              Choose the statistics
             
           </span>
         </div>
@@ -226,6 +226,8 @@
       
         
           
+        
+      
         
       
         
@@ -526,6 +528,8 @@
       
         
       
+        
+      
     
     
     
@@ -616,6 +620,33 @@
   
   
     <li class="md-nav__item">
+      <a href="./first-look.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Look at new data
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="./which-table.html" class="md-nav__link">
         
   
@@ -655,6 +686,8 @@
       
         
       
+        
+      
     
     
     
@@ -668,17 +701,17 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_1_4" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_1_5" checked>
         
           
-          <label class="md-nav__link" for="__nav_1_1_4" id="__nav_1_1_4_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_1_1_5" id="__nav_1_1_5_label" tabindex="0">
             
   
   
   <span class="md-ellipsis">
     
   
-  The basics
+  Basics
 
     
   </span>
@@ -689,12 +722,12 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_1_1_4_label" aria-expanded="true">
-            <label class="md-nav__title" for="__nav_1_1_4">
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_1_1_5_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_1_1_5">
               <span class="md-nav__icon md-icon"></span>
               
   
-  The basics
+  Basics
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
@@ -713,7 +746,34 @@
   <span class="md-ellipsis">
     
   
-  Say once who the subjects are
+  Define the study population
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./cdisc.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  ADaM and SDTM data
 
     
   </span>
@@ -749,7 +809,7 @@
   <span class="md-ellipsis">
     
   
-  Change what stands in a cell
+  Choose the statistics
 
     
   </span>
@@ -766,7 +826,7 @@
   <span class="md-ellipsis">
     
   
-  Change what stands in a cell
+  Choose the statistics
 
     
   </span>
@@ -792,10 +852,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#pick-the-rows-for-all-numbers" class="md-nav__link">
+  <a href="#statistics-for-numeric-columns" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Pick the rows for all numbers
+        Statistics for numeric columns
       </span>
     </span>
   </a>
@@ -803,10 +863,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#pick-the-cell-for-all-categories" class="md-nav__link">
+  <a href="#statistics-for-categorical-columns" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Pick the cell for all categories
+        Statistics for categorical columns
       </span>
     </span>
   </a>
@@ -814,10 +874,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#add-an-interval" class="md-nav__link">
+  <a href="#add-a-confidence-interval" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Add an interval
+        Add a confidence interval
       </span>
     </span>
   </a>
@@ -825,10 +885,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#give-each-column-its-own-cell" class="md-nav__link">
+  <a href="#different-statistics-for-each-column" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Give each column its own cell
+        Different statistics for each column
       </span>
     </span>
   </a>
@@ -836,10 +896,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#give-one-laboratory-test-its-own-cell" class="md-nav__link">
+  <a href="#different-statistics-for-one-laboratory-test" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Give one laboratory test its own cell
+        Different statistics for one laboratory test
       </span>
     </span>
   </a>
@@ -847,10 +907,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#use-your-own-words-for-a-row" class="md-nav__link">
+  <a href="#change-the-row-labels" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Use your own words for a row
+        Change the row labels
       </span>
     </span>
   </a>
@@ -858,10 +918,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#write-the-digits-into-the-cell" class="md-nav__link">
+  <a href="#set-the-decimal-places-inside-the-cell" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Write the digits into the cell
+        Set the decimal places inside the cell
       </span>
     </span>
   </a>
@@ -869,10 +929,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#use-a-statistic-of-your-own" class="md-nav__link">
+  <a href="#use-your-own-statistic" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Use a statistic of your own
+        Use your own statistic
       </span>
     </span>
   </a>
@@ -880,10 +940,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#say-what-an-empty-cell-prints" class="md-nav__link">
+  <a href="#zero-counts-and-missing-results" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Say what an empty cell prints
+        Zero counts and missing results
       </span>
     </span>
   </a>
@@ -891,10 +951,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#four-rules-and-nothing-else-to-learn" class="md-nav__link">
+  <a href="#four-rules" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Four rules, and nothing else to learn
+        Four rules
       </span>
     </span>
   </a>
@@ -902,10 +962,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#all-words-for-a-cell" class="md-nav__link">
+  <a href="#all-statistics" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        All words for a cell
+        All statistics
       </span>
     </span>
   </a>
@@ -935,7 +995,7 @@
   <span class="md-ellipsis">
     
   
-  Say how exact a number prints
+  Set the decimal places
 
     
   </span>
@@ -962,7 +1022,7 @@
   <span class="md-ellipsis">
     
   
-  Order, names and joined groups
+  Order, labels and combined groups
 
     
   </span>
@@ -1022,17 +1082,17 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_1_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_1_6" >
         
           
-          <label class="md-nav__link" for="__nav_1_1_5" id="__nav_1_1_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_1_1_6" id="__nav_1_1_6_label" tabindex="0">
             
   
   
   <span class="md-ellipsis">
     
   
-  The questions
+  Analyses
 
     
   </span>
@@ -1043,12 +1103,12 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_1_1_5_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_1_1_5">
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_1_1_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_1_1_6">
               <span class="md-nav__icon md-icon"></span>
               
   
-  The questions
+  Analyses
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
@@ -1067,7 +1127,7 @@
   <span class="md-ellipsis">
     
   
-  Describe groups
+  Describe groups of subjects
 
     
   </span>
@@ -1175,7 +1235,7 @@
   <span class="md-ellipsis">
     
   
-  From one category to another
+  Shift tables and cross tables
 
     
   </span>
@@ -1202,7 +1262,7 @@
   <span class="md-ellipsis">
     
   
-  Compare groups, and p-values
+  Compare groups
 
     
   </span>
@@ -1229,7 +1289,7 @@
   <span class="md-ellipsis">
     
   
-  Models
+  Regression models
 
     
   </span>
@@ -1256,7 +1316,7 @@
   <span class="md-ellipsis">
     
   
-  Several tables in one, and finished numbers
+  Combine tables and use existing results
 
     
   </span>
@@ -1320,10 +1380,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_1_6" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_1_7" >
         
           
-          <label class="md-nav__link" for="__nav_1_1_6" id="__nav_1_1_6_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_1_1_7" id="__nav_1_1_7_label" tabindex="0">
             
   
   
@@ -1341,8 +1401,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_1_1_6_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_1_1_6">
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_1_1_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_1_1_7">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -1392,7 +1452,7 @@
   <span class="md-ellipsis">
     
   
-  How long until it happened?
+  Time to an event
 
     
   </span>
@@ -1419,7 +1479,7 @@
   <span class="md-ellipsis">
     
   
-  How large is the difference?
+  Size of an effect
 
     
   </span>
@@ -1446,7 +1506,7 @@
   <span class="md-ellipsis">
     
   
-  Figures for cancer trials
+  Tumor response in oncology trials
 
     
   </span>
@@ -1500,7 +1560,7 @@
   <span class="md-ellipsis">
     
   
-  Counts and shapes
+  Counts and distributions
 
     
   </span>
@@ -1527,7 +1587,7 @@
   <span class="md-ellipsis">
     
   
-  Two numbers against each other
+  Relationship between two variables
 
     
   </span>
@@ -1581,7 +1641,7 @@
   <span class="md-ellipsis">
     
   
-  One patient
+  Individual patients
 
     
   </span>
@@ -1608,7 +1668,7 @@
   <span class="md-ellipsis">
     
   
-  Flow, sets and gaps
+  Patient flow, overlap and missing data
 
     
   </span>
@@ -1658,17 +1718,17 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_1_7" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_1_8" >
         
           
-          <label class="md-nav__link" for="__nav_1_1_7" id="__nav_1_1_7_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_1_1_8" id="__nav_1_1_8_label" tabindex="0">
             
   
   
   <span class="md-ellipsis">
     
   
-  Files and notebooks
+  Output
 
     
   </span>
@@ -1679,12 +1739,12 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_1_1_7_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_1_1_7">
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_1_1_8_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_1_1_8">
               <span class="md-nav__icon md-icon"></span>
               
   
-  Files and notebooks
+  Output
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
@@ -1703,7 +1763,7 @@
   <span class="md-ellipsis">
     
   
-  PDF, Word and RTF
+  Save to PDF, Word and RTF
 
     
   </span>
@@ -1730,7 +1790,7 @@
   <span class="md-ellipsis">
     
   
-  One look for all tables
+  Apply a house style
 
     
   </span>
@@ -1757,7 +1817,7 @@
   <span class="md-ellipsis">
     
   
-  Take the numbers out
+  Extract results
 
     
   </span>
@@ -1864,7 +1924,7 @@
   <span class="md-ellipsis">
     
   
-  Questions and mistakes
+  Common errors and questions
 
     
   </span>
@@ -1918,7 +1978,7 @@
   <span class="md-ellipsis">
     
   
-  The data of the examples
+  Example data
 
     
   </span>
@@ -2487,7 +2547,7 @@
   <span class="md-ellipsis">
     
   
-  Frequencies with a cumulative percent
+  Frequencies with cumulative percentages
 
     
   </span>
@@ -2903,7 +2963,7 @@
   <span class="md-ellipsis">
     
   
-  Figure: Waterfall, best change in tumor size
+  Figure: Waterfall plot, best change in tumor size
 
     
   </span>
@@ -2930,7 +2990,7 @@
   <span class="md-ellipsis">
     
   
-  Figure: Swimmer, time on treatment
+  Figure: Swimmer plot, time on treatment
 
     
   </span>
@@ -2957,7 +3017,7 @@
   <span class="md-ellipsis">
     
   
-  Figure: Spider, change in tumor size over time
+  Figure: Spider plot, change in tumor size over time
 
     
   </span>
@@ -3225,7 +3285,7 @@
   <span class="md-ellipsis">
     
   
-  How often patients had an adverse event
+  Number of adverse events per patient
 
     
   </span>
@@ -3306,7 +3366,7 @@
   <span class="md-ellipsis">
     
   
-  Adverse events by relationship to the drug
+  Adverse events by relationship to study drug
 
     
   </span>
@@ -3360,7 +3420,7 @@
   <span class="md-ellipsis">
     
   
-  Adverse events of one sex
+  Adverse events in one sex only
 
     
   </span>
@@ -3387,7 +3447,7 @@
   <span class="md-ellipsis">
     
   
-  Adverse events for 100 years of treatment
+  Exposure-adjusted incidence of adverse events
 
     
   </span>
@@ -3414,7 +3474,7 @@
   <span class="md-ellipsis">
     
   
-  All adverse events for 100 years of treatment
+  Adverse event rate per 100 patient-years, all events
 
     
   </span>
@@ -3522,7 +3582,7 @@
   <span class="md-ellipsis">
     
   
-  Figure: Adverse events, percent and risk difference
+  Figure: Adverse events, percentage and risk difference
 
     
   </span>
@@ -3549,7 +3609,7 @@
   <span class="md-ellipsis">
     
   
-  Figure: Time to stopping because of an adverse event
+  Figure: Time to discontinuation due to an adverse event
 
     
   </span>
@@ -3731,6 +3791,8 @@
       
         
       
+        
+      
     
     
     
@@ -3817,6 +3879,33 @@
     
   
   Laboratory shift from baseline
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/lab-shift-grade.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Laboratory shift from baseline to the worst grade
 
     
   </span>
@@ -3924,7 +4013,7 @@
   <span class="md-ellipsis">
     
   
-  Liver tests far above normal
+  Elevated liver tests
 
     
   </span>
@@ -3978,7 +4067,7 @@
   <span class="md-ellipsis">
     
   
-  Figure: Possible liver injury (Hy's law)
+  Figure: Potential liver injury (Hy's law)
 
     
   </span>
@@ -4162,7 +4251,7 @@
   <span class="md-ellipsis">
     
   
-  Vital signs with the names in columns
+  Vital signs with labels in separate columns
 
     
   </span>
@@ -4216,7 +4305,7 @@
   <span class="md-ellipsis">
     
   
-  ECG by visit, the value and its class
+  ECG by visit: values and categories
 
     
   </span>
@@ -4654,7 +4743,7 @@
   <span class="md-ellipsis">
     
   
-  Table 1 with the look of a journal
+  Table 1 in a journal layout
 
     
   </span>
@@ -4869,7 +4958,7 @@
   <span class="md-ellipsis">
     
   
-  Those with and without the outcome
+  With and without the outcome
 
     
   </span>
@@ -4896,7 +4985,7 @@
   <span class="md-ellipsis">
     
   
-  Before and after a therapy
+  Before and after therapy
 
     
   </span>
@@ -5478,7 +5567,7 @@
   <span class="md-ellipsis">
     
   
-  Figure: ROC curves of two blood values
+  Figure: ROC curves of two laboratory values
 
     
   </span>
@@ -5565,7 +5654,7 @@
   <span class="md-ellipsis">
     
   
-  Reviews and finished numbers
+  Reviews and existing results
 
     
   </span>
@@ -5581,7 +5670,7 @@
               <span class="md-nav__icon md-icon"></span>
               
   
-  Reviews and finished numbers
+  Reviews and existing results
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
@@ -5600,7 +5689,7 @@
   <span class="md-ellipsis">
     
   
-  Studies of a review
+  Studies in a review
 
     
   </span>
@@ -5627,7 +5716,7 @@
   <span class="md-ellipsis">
     
   
-  Finished numbers from another program
+  Results from another program
 
     
   </span>
@@ -5904,7 +5993,7 @@
   <span class="md-ellipsis">
     
   
-  A table with nobody in it
+  A table without data
 
     
   </span>
@@ -5958,7 +6047,7 @@
   <span class="md-ellipsis">
     
   
-  Your own notes, marks and symbols
+  Footnotes, marks and symbols
 
     
   </span>
@@ -8927,7 +9016,7 @@
   <span class="md-ellipsis">
     
   
-  How SAS and R names map
+  SAS and R equivalents
 
     
   </span>
@@ -9089,10 +9178,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#pick-the-rows-for-all-numbers" class="md-nav__link">
+  <a href="#statistics-for-numeric-columns" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Pick the rows for all numbers
+        Statistics for numeric columns
       </span>
     </span>
   </a>
@@ -9100,10 +9189,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#pick-the-cell-for-all-categories" class="md-nav__link">
+  <a href="#statistics-for-categorical-columns" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Pick the cell for all categories
+        Statistics for categorical columns
       </span>
     </span>
   </a>
@@ -9111,10 +9200,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#add-an-interval" class="md-nav__link">
+  <a href="#add-a-confidence-interval" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Add an interval
+        Add a confidence interval
       </span>
     </span>
   </a>
@@ -9122,10 +9211,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#give-each-column-its-own-cell" class="md-nav__link">
+  <a href="#different-statistics-for-each-column" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Give each column its own cell
+        Different statistics for each column
       </span>
     </span>
   </a>
@@ -9133,10 +9222,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#give-one-laboratory-test-its-own-cell" class="md-nav__link">
+  <a href="#different-statistics-for-one-laboratory-test" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Give one laboratory test its own cell
+        Different statistics for one laboratory test
       </span>
     </span>
   </a>
@@ -9144,10 +9233,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#use-your-own-words-for-a-row" class="md-nav__link">
+  <a href="#change-the-row-labels" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Use your own words for a row
+        Change the row labels
       </span>
     </span>
   </a>
@@ -9155,10 +9244,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#write-the-digits-into-the-cell" class="md-nav__link">
+  <a href="#set-the-decimal-places-inside-the-cell" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Write the digits into the cell
+        Set the decimal places inside the cell
       </span>
     </span>
   </a>
@@ -9166,10 +9255,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#use-a-statistic-of-your-own" class="md-nav__link">
+  <a href="#use-your-own-statistic" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Use a statistic of your own
+        Use your own statistic
       </span>
     </span>
   </a>
@@ -9177,10 +9266,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#say-what-an-empty-cell-prints" class="md-nav__link">
+  <a href="#zero-counts-and-missing-results" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Say what an empty cell prints
+        Zero counts and missing results
       </span>
     </span>
   </a>
@@ -9188,10 +9277,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#four-rules-and-nothing-else-to-learn" class="md-nav__link">
+  <a href="#four-rules" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Four rules, and nothing else to learn
+        Four rules
       </span>
     </span>
   </a>
@@ -9199,10 +9288,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#all-words-for-a-cell" class="md-nav__link">
+  <a href="#all-statistics" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        All words for a cell
+        All statistics
       </span>
     </span>
   </a>
@@ -9265,47 +9354,6 @@
       
         
       
-    
-    
-    
-    
-      <li class="md-path__item">
-        <a href="../index.html" class="md-path__link">
-          
-  
-  <span class="md-ellipsis">
-    User guide
-  </span>
-
-        </a>
-      </li>
-    
-  
-
-    
-  
-
-      
-        
-  
-  
-    
-    
-      
-        
-          
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
         
       
     
@@ -9325,12 +9373,59 @@
     
   
 
+    
+  
+
       
         
   
   
     
     
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../index.html" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    User guide
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+    
+    
+      
+        
       
         
       
@@ -9349,7 +9444,7 @@
           
   
   <span class="md-ellipsis">
-    The basics
+    Basics
   </span>
 
         </a>
@@ -9371,29 +9466,29 @@
   
 
 
-<h1 id="change-what-stands-in-a-cell">Change what stands in a cell<a class="headerlink" href="#change-what-stands-in-a-cell" title="Permanent link">&para;</a></h1>
-<p><code>.stats()</code> says <strong>what</strong> stands in a cell. You write the cell the way you want to read it:
-<code>"mean (sd)"</code>, <code>"median (q1, q3)"</code>, <code>"n/N (%)"</code>. How exact the numbers are is a separate step,
+<h1 id="choose-the-statistics">Choose the statistics<a class="headerlink" href="#choose-the-statistics" title="Permanent link">&para;</a></h1>
+<p><code>.stats()</code> sets <strong>what</strong> a cell shows. Write the cell as it should appear: <code>"mean (sd)"</code>,
+<code>"median (q1, q3)"</code>, <code>"n/N (%)"</code>. The decimal places are set separately, with
 <a href="precision.html"><code>.precision()</code></a>.</p>
 <table>
 <thead>
 <tr>
-<th>Word</th>
-<th>What it means</th>
+<th>Term</th>
+<th>Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Numbers</td>
-<td>A column such as age or weight. It gets a mean, a median and so on</td>
+<td>Numeric column</td>
+<td>A measurement such as age or weight, described by a mean, a median and similar statistics</td>
 </tr>
 <tr>
-<td>Categories</td>
-<td>A column such as sex. Each value gets a count and a percent</td>
+<td>Categorical column</td>
+<td>A characteristic such as sex, described by a count and a percentage for each category</td>
 </tr>
 <tr>
-<td>Step</td>
-<td>A word with a dot in front, written after the table: <code>.stats(...)</code></td>
+<td>Method</td>
+<td>A function written after the table with a dot, such as <code>.stats(...)</code></td>
 </tr>
 </tbody>
 </table>
@@ -9408,32 +9503,35 @@
 <span class="n">safety</span><span class="o">.</span><span class="n">summary</span><span class="p">([</span><span class="s2">"AGE"</span><span class="p">,</span> <span class="s2">"SEX"</span><span class="p">])</span>
 </code></pre></div>
 <div class="made"><div><div class="tabular-report" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><colgroup><col style="width:1.081in"><col style="width:1.081in"><col style="width:1.081in"><col style="width:1.081in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> </th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Placebo<br>N = 86</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Low Dose<br>N = 96</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">High Dose<br>N = 72</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Age (years)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">           </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">           </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">           </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">n</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">86         </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">96         </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">72         </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Mean (SD)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">75.2 (8.59)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">76.0 (8.11)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">73.8 (7.94)</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Median</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">76.0       </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">78.0       </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">75.5       </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Min, Max</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">52, 89     </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">51, 88     </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">56, 88     </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Sex, n (%)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">           </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">           </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">           </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">F</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">53 (61.6)  </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">55 (57.3)  </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">35 (48.6)  </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">M</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">33 (38.4)  </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">41 (42.7)  </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">37 (51.4)  </td></tr></tbody></table></div></div></div>
-<p>This is what you get without a step.</p>
-<h2 id="pick-the-rows-for-all-numbers">Pick the rows for all numbers<a class="headerlink" href="#pick-the-rows-for-all-numbers" title="Permanent link">&para;</a></h2>
-<p>Each text in the list makes one row:</p>
+<p>These are the default statistics.</p>
+<h2 id="statistics-for-numeric-columns">Statistics for numeric columns<a class="headerlink" href="#statistics-for-numeric-columns" title="Permanent link">&para;</a></h2>
+<p>Each string in the list makes one row:</p>
 <div class="highlight"><pre><span></span><code><span class="n">safety</span><span class="o">.</span><span class="n">summary</span><span class="p">([</span><span class="s2">"AGE"</span><span class="p">,</span> <span class="s2">"WEIGHTBL"</span><span class="p">])</span><span class="o">.</span><span class="n">stats</span><span class="p">([</span><span class="s2">"n"</span><span class="p">,</span> <span class="s2">"mean (sd)"</span><span class="p">,</span> <span class="s2">"median (q1, q3)"</span><span class="p">])</span>
 </code></pre></div>
 <div class="made"><div><div class="tabular-report" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><colgroup><col style="width:1.581in"><col style="width:1.581in"><col style="width:1.581in"><col style="width:1.581in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> </th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Placebo<br>N = 86</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Low Dose<br>N = 96</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">High Dose<br>N = 72</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Age (years)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                 </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                 </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                 </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">n</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">86               </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">96               </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">72               </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Mean (SD)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">75.2 (8.59)      </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">76.0 (8.11)      </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">73.8 (7.94)      </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Median (Q1, Q3)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">76.0 (69.0, 82.0)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">78.0 (71.0, 82.0)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">75.5 (70.0, 79.0)</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Weight (kg)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                 </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                 </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                 </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">n</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">86               </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">96               </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">72               </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Mean (SD)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">62.8 (12.77)     </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">67.8 (14.49)     </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">69.5 (14.36)     </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Median (Q1, Q3)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">60.6 (53.5, 74.4)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">66.7 (55.8, 78.3)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">69.0 (56.7, 80.3)</td></tr></tbody></table></div></div></div>
-<p>With one text there is only one row, and the name of the statistic moves beside the name of
-the column:</p>
+<p>With a single string there is one row per column, and the name of the statistic follows the label:</p>
 <div class="highlight"><pre><span></span><code><span class="n">safety</span><span class="o">.</span><span class="n">summary</span><span class="p">([</span><span class="s2">"AGE"</span><span class="p">,</span> <span class="s2">"WEIGHTBL"</span><span class="p">])</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="s2">"mean (sd)"</span><span class="p">)</span>
 </code></pre></div>
 <div class="made"><div><div class="tabular-report" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><colgroup><col style="width:1.997in"><col style="width:1.164in"><col style="width:1.164in"><col style="width:1.164in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> </th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Placebo<br>N = 86</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Low Dose<br>N = 96</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">High Dose<br>N = 72</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Age (years), mean (SD)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">75.2 (8.59) </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">76.0 (8.11) </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">73.8 (7.94) </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Weight (kg), mean (SD)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">62.8 (12.77)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">67.8 (14.49)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">69.5 (14.36)</td></tr></tbody></table></div></div></div>
-<h2 id="pick-the-cell-for-all-categories">Pick the cell for all categories<a class="headerlink" href="#pick-the-cell-for-all-categories" title="Permanent link">&para;</a></h2>
+<p>A list with one string gives the label its own row, with the statistic below it:</p>
+<div class="highlight"><pre><span></span><code><span class="n">safety</span><span class="o">.</span><span class="n">summary</span><span class="p">([</span><span class="s2">"AGE"</span><span class="p">,</span> <span class="s2">"WEIGHTBL"</span><span class="p">])</span><span class="o">.</span><span class="n">stats</span><span class="p">([</span><span class="s2">"mean (sd)"</span><span class="p">])</span>
+</code></pre></div>
+<div class="made"><div><div class="tabular-report" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><colgroup><col style="width:1.081in"><col style="width:1.164in"><col style="width:1.164in"><col style="width:1.164in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> </th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Placebo<br>N = 86</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Low Dose<br>N = 96</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">High Dose<br>N = 72</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Age (years)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Mean (SD)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">75.2 (8.59) </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">76.0 (8.11) </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">73.8 (7.94) </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Weight (kg)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Mean (SD)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">62.8 (12.77)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">67.8 (14.49)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">69.5 (14.36)</td></tr></tbody></table></div></div></div>
+<h2 id="statistics-for-categorical-columns">Statistics for categorical columns<a class="headerlink" href="#statistics-for-categorical-columns" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="n">safety</span><span class="o">.</span><span class="n">summary</span><span class="p">([</span><span class="s2">"SEX"</span><span class="p">])</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">categories</span><span class="o">=</span><span class="s2">"n/N (%)"</span><span class="p">)</span>
 </code></pre></div>
 <div class="made"><div><div class="tabular-report" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><colgroup><col style="width:1.164in"><col style="width:1.164in"><col style="width:1.164in"><col style="width:1.164in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> </th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Placebo<br>N = 86</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Low Dose<br>N = 96</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">High Dose<br>N = 72</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Sex, n/N (%)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">F</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">53/86 (61.6)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">55/96 (57.3)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">35/72 (48.6)</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">M</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">33/86 (38.4)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">41/96 (42.7)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">37/72 (51.4)</td></tr></tbody></table></div></div></div>
 <table>
 <thead>
 <tr>
-<th>You write</th>
-<th>The cell</th>
+<th>Value</th>
+<th>Cell</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>categories="n (%)"</code></td>
-<td>53 (61.6). You get this if you write nothing</td>
+<td>53 (61.6), the default</td>
 </tr>
 <tr>
 <td><code>categories="n"</code></td>
@@ -9453,37 +9551,37 @@ the column:</p>
 </tr>
 <tr>
 <td><code>categories="n (%) [events]"</code></td>
-<td>8 (9.3) [11]. Only for <a href="events.html">events</a></td>
+<td>8 (9.3) [11], for <a href="events.html">event data</a> only</td>
 </tr>
 </tbody>
 </table>
-<h2 id="add-an-interval">Add an interval<a class="headerlink" href="#add-an-interval" title="Permanent link">&para;</a></h2>
-<p>Write <code>(ci)</code> behind a mean, a median or a percent. The note below the table says how it was
-calculated.</p>
+<h2 id="add-a-confidence-interval">Add a confidence interval<a class="headerlink" href="#add-a-confidence-interval" title="Permanent link">&para;</a></h2>
+<p>Add <code>(ci)</code> after a mean, a median or a percentage. The footnote states the method.</p>
 <div class="highlight"><pre><span></span><code><span class="n">safety</span><span class="o">.</span><span class="n">summary</span><span class="p">([</span><span class="s2">"AGE"</span><span class="p">,</span> <span class="s2">"SEX"</span><span class="p">])</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="s2">"mean (ci)"</span><span class="p">,</span> <span class="n">categories</span><span class="o">=</span><span class="s2">"% (ci)"</span><span class="p">)</span>
 </code></pre></div>
-<div class="made"><div><div class="tabular-report" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><colgroup><col style="width:2.331in"><col style="width:1.581in"><col style="width:1.581in"><col style="width:1.581in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> </th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Placebo<br>N = 86</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Low Dose<br>N = 96</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">High Dose<br>N = 72</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Age (years), mean (95% CI)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">75.2 (73.4, 77.1)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">76.0 (74.3, 77.6)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">73.8 (71.9, 75.6)</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Sex, % (95% CI)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                 </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                 </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                 </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">F</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">61.6 (51.1, 71.2)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">57.3 (47.3, 66.7)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">48.6 (37.4, 59.9)</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">M</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">38.4 (28.8, 48.9)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">42.7 (33.3, 52.7)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">51.4 (40.1, 62.6)</td></tr></tbody><tfoot><tr style="background:none"><td colspan="4" style="padding:3px 0 0;border:0;text-align:left"><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">95% CI of a mean: t interval.</div><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">95% CI of a percent: Wilson.</div></td></tr></tfoot></table></div></div></div>
-<p>In a row of its own, the interval needs its full name: <code>mean ci</code> or <code>percent ci</code>.</p>
+<div class="made"><div><div class="tabular-report" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><colgroup><col style="width:2.331in"><col style="width:1.581in"><col style="width:1.581in"><col style="width:1.581in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> </th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Placebo<br>N = 86</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Low Dose<br>N = 96</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">High Dose<br>N = 72</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Age (years), mean (95% CI)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">75.2 (73.4, 77.1)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">76.0 (74.3, 77.6)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">73.8 (71.9, 75.6)</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Sex, % (95% CI)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                 </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                 </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                 </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">F</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">61.6 (51.1, 71.2)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">57.3 (47.3, 66.7)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">48.6 (37.4, 59.9)</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">M</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">38.4 (28.8, 48.9)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">42.7 (33.3, 52.7)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">51.4 (40.1, 62.6)</td></tr></tbody><tfoot><tr style="background:none"><td colspan="4" style="padding:3px 0 0;border:0;text-align:left"><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">95% CI for means: t interval.</div><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">95% CI for percentages: Wilson.</div></td></tr></tfoot></table></div></div></div>
+<p>For a separate row, use the full name: <code>mean ci</code> or <code>percent ci</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="n">safety</span><span class="o">.</span><span class="n">summary</span><span class="p">([</span><span class="s2">"AGE"</span><span class="p">,</span> <span class="s2">"SEX"</span><span class="p">])</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span>
     <span class="p">[</span><span class="s2">"mean (sd)"</span><span class="p">,</span> <span class="s2">"mean ci"</span><span class="p">],</span> <span class="n">categories</span><span class="o">=</span><span class="p">[</span><span class="s2">"n (%)"</span><span class="p">,</span> <span class="s2">"percent ci"</span><span class="p">]</span>
 <span class="p">)</span>
 </code></pre></div>
-<div class="made"><div><div class="tabular-report" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><colgroup><col style="width:1.081in"><col style="width:1.164in"><col style="width:1.164in"><col style="width:1.164in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> </th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Placebo<br>N = 86</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Low Dose<br>N = 96</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">High Dose<br>N = 72</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Age (years)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Mean (SD)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">75.2 (8.59) </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">76.0 (8.11) </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">73.8 (7.94) </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 29.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">95% CI</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">(73.4, 77.1)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">(74.3, 77.6)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">(71.9, 75.6)</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Sex</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">F</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 29.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">n (%)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">53 (61.6)   </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">55 (57.3)   </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">35 (48.6)   </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 29.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">95% CI</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">(51.1, 71.2)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">(47.3, 66.7)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">(37.4, 59.9)</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">M</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 29.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">n (%)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">33 (38.4)   </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">41 (42.7)   </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">37 (51.4)   </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 29.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">95% CI</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">(28.8, 48.9)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">(33.3, 52.7)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">(40.1, 62.6)</td></tr></tbody><tfoot><tr style="background:none"><td colspan="4" style="padding:3px 0 0;border:0;text-align:left"><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">95% CI of a mean: t interval.</div><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">95% CI of a percent: Wilson.</div></td></tr></tfoot></table></div></div></div>
-<p>The interval of a percent is by Wilson. If your plan asks for another one, name it:</p>
+<div class="made"><div><div class="tabular-report" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><colgroup><col style="width:1.081in"><col style="width:1.164in"><col style="width:1.164in"><col style="width:1.164in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> </th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Placebo<br>N = 86</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Low Dose<br>N = 96</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">High Dose<br>N = 72</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Age (years)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Mean (SD)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">75.2 (8.59) </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">76.0 (8.11) </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">73.8 (7.94) </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 29.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">95% CI</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">(73.4, 77.1)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">(74.3, 77.6)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">(71.9, 75.6)</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Sex</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">F</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 29.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">n (%)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">53 (61.6)   </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">55 (57.3)   </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">35 (48.6)   </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 29.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">95% CI</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">(51.1, 71.2)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">(47.3, 66.7)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">(37.4, 59.9)</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">M</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">            </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 29.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">n (%)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">33 (38.4)   </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">41 (42.7)   </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">37 (51.4)   </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 29.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">95% CI</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">(28.8, 48.9)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">(33.3, 52.7)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">(40.1, 62.6)</td></tr></tbody><tfoot><tr style="background:none"><td colspan="4" style="padding:3px 0 0;border:0;text-align:left"><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">95% CI for means: t interval.</div><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">95% CI for percentages: Wilson.</div></td></tr></tfoot></table></div></div></div>
+<p>The default interval for a percentage is the Wilson interval. To use another method, set
+<code>percent_ci</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="n">safety</span><span class="o">.</span><span class="n">summary</span><span class="p">([</span><span class="s2">"SEX"</span><span class="p">])</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">categories</span><span class="o">=</span><span class="s2">"% (ci)"</span><span class="p">,</span> <span class="n">percent_ci</span><span class="o">=</span><span class="s2">"exact"</span><span class="p">)</span>
 </code></pre></div>
-<div class="made"><div><div class="tabular-report" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><colgroup><col style="width:1.414in"><col style="width:1.581in"><col style="width:1.581in"><col style="width:1.581in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> </th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Placebo<br>N = 86</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Low Dose<br>N = 96</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">High Dose<br>N = 72</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Sex, % (95% CI)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                 </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                 </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                 </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">F</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">61.6 (50.5, 71.9)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">57.3 (46.8, 67.3)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">48.6 (36.7, 60.7)</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">M</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">38.4 (28.1, 49.5)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">42.7 (32.7, 53.2)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">51.4 (39.3, 63.3)</td></tr></tbody><tfoot><tr style="background:none"><td colspan="4" style="padding:3px 0 0;border:0;text-align:left"><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">95% CI of a percent: Clopper-Pearson.</div></td></tr></tfoot></table></div></div></div>
+<div class="made"><div><div class="tabular-report" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><colgroup><col style="width:1.414in"><col style="width:1.581in"><col style="width:1.581in"><col style="width:1.581in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> </th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Placebo<br>N = 86</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Low Dose<br>N = 96</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">High Dose<br>N = 72</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Sex, % (95% CI)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                 </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                 </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                 </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">F</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">61.6 (50.5, 71.9)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">57.3 (46.8, 67.3)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">48.6 (36.7, 60.7)</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">M</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">38.4 (28.1, 49.5)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">42.7 (32.7, 53.2)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">51.4 (39.3, 63.3)</td></tr></tbody><tfoot><tr style="background:none"><td colspan="4" style="padding:3px 0 0;border:0;text-align:left"><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">95% CI for percentages: Clopper-Pearson.</div></td></tr></tfoot></table></div></div></div>
 <table>
 <thead>
 <tr>
-<th><code>percent_ci=</code></th>
-<th>The method</th>
+<th><code>percent_ci</code></th>
+<th>Method</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>"wilson"</code></td>
-<td>Wilson. You get this if you write nothing</td>
+<td>Wilson score interval, the default</td>
 </tr>
 <tr>
 <td><code>"exact"</code></td>
@@ -9491,11 +9589,11 @@ calculated.</p>
 </tr>
 <tr>
 <td><code>"wald"</code></td>
-<td>The simple one of many textbooks. Poor for small groups</td>
+<td>Normal approximation. Inaccurate for small groups</td>
 </tr>
 <tr>
 <td><code>"jeffreys"</code>, <code>"agresti-coull"</code>, <code>"mid-p"</code>, <code>"blaker"</code></td>
-<td>By these names in papers</td>
+<td>The methods with these names</td>
 </tr>
 <tr>
 <td><code>"wilson corrected"</code>, <code>"wald corrected"</code></td>
@@ -9503,40 +9601,43 @@ calculated.</p>
 </tr>
 </tbody>
 </table>
-<p>An interval of 90%: <code>ts.summary(..., confidence=0.90)</code>.</p>
-<h2 id="give-each-column-its-own-cell">Give each column its own cell<a class="headerlink" href="#give-each-column-its-own-cell" title="Permanent link">&para;</a></h2>
-<p>Write a dictionary. The first word is a column of your data:</p>
+<p>For a 90% confidence interval, use <code>ts.summary(..., confidence=0.90)</code>.</p>
+<h2 id="different-statistics-for-each-column">Different statistics for each column<a class="headerlink" href="#different-statistics-for-each-column" title="Permanent link">&para;</a></h2>
+<p>Use a dictionary with the column names as keys:</p>
 <div class="highlight"><pre><span></span><code><span class="n">safety</span><span class="o">.</span><span class="n">summary</span><span class="p">([</span><span class="s2">"AGE"</span><span class="p">,</span> <span class="s2">"WEIGHTBL"</span><span class="p">,</span> <span class="s2">"SEX"</span><span class="p">])</span><span class="o">.</span><span class="n">stats</span><span class="p">({</span>
     <span class="s2">"AGE"</span><span class="p">:</span> <span class="s2">"mean (sd)"</span><span class="p">,</span>
-    <span class="s2">"WEIGHTBL"</span><span class="p">:</span> <span class="s2">"median (q1, q3)"</span><span class="p">,</span>
+    <span class="s2">"WEIGHTBL"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"median (q1, q3)"</span><span class="p">],</span>
     <span class="s2">"SEX"</span><span class="p">:</span> <span class="s2">"n"</span><span class="p">,</span>
 <span class="p">})</span>
 </code></pre></div>
-<div class="made"><div><div class="tabular-report" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><colgroup><col style="width:2.497in"><col style="width:1.581in"><col style="width:1.581in"><col style="width:1.581in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> </th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Placebo<br>N = 86</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Low Dose<br>N = 96</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">High Dose<br>N = 72</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Age (years), mean (SD)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">75.2 (8.59)      </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">76.0 (8.11)      </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">73.8 (7.94)      </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Weight (kg), median (Q1, Q3)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">60.6 (53.5, 74.4)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">66.7 (55.8, 78.3)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">69.0 (56.7, 80.3)</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Sex, n</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                 </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                 </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                 </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">F</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">53               </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">55               </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">35               </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">M</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">33               </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">41               </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">37               </td></tr></tbody></table></div></div></div>
-<h2 id="give-one-laboratory-test-its-own-cell">Give one laboratory test its own cell<a class="headerlink" href="#give-one-laboratory-test-its-own-cell" title="Permanent link">&para;</a></h2>
-<p>All tests stand in one column, <code>AVAL</code>. Go one level deeper: first the column that names the
-test, then the test.</p>
+<div class="made"><div><div class="tabular-report" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><colgroup><col style="width:1.997in"><col style="width:1.581in"><col style="width:1.581in"><col style="width:1.581in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> </th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Placebo<br>N = 86</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Low Dose<br>N = 96</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">High Dose<br>N = 72</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Age (years), mean (SD)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">75.2 (8.59)      </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">76.0 (8.11)      </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">73.8 (7.94)      </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Weight (kg)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                 </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                 </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                 </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Median (Q1, Q3)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">60.6 (53.5, 74.4)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">66.7 (55.8, 78.3)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">69.0 (56.7, 80.3)</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Sex, n</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                 </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                 </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                 </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">F</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">53               </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">55               </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">35               </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">M</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">33               </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">41               </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">37               </td></tr></tbody></table></div></div></div>
+<p>The text for <code>AGE</code> prints beside the label, and the list for <code>WEIGHTBL</code> below it. Use a list for every
+column if all labels should have their own row.</p>
+<h2 id="different-statistics-for-one-laboratory-test">Different statistics for one laboratory test<a class="headerlink" href="#different-statistics-for-one-laboratory-test" title="Permanent link">&para;</a></h2>
+<p>All tests share one value column, <code>AVAL</code>. Use a nested dictionary: the column that names the test,
+then the test.</p>
 <div class="highlight"><pre><span></span><code><span class="n">adlb</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">"data/adlb.csv"</span><span class="p">)</span>
 <span class="n">week_8</span> <span class="o">=</span> <span class="n">safety</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span>
     <span class="n">adlb</span><span class="p">,</span> <span class="s2">"AVAL"</span><span class="p">,</span> <span class="n">within</span><span class="o">=</span><span class="s2">"PARAM"</span><span class="p">,</span> <span class="n">where</span><span class="o">=</span><span class="p">{</span><span class="s2">"AVISIT"</span><span class="p">:</span> <span class="s2">"Week 8"</span><span class="p">,</span> <span class="s2">"PARAMCD"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"ALT"</span><span class="p">,</span> <span class="s2">"K"</span><span class="p">]}</span>
 <span class="p">)</span>
 <span class="n">week_8</span><span class="o">.</span><span class="n">stats</span><span class="p">([</span><span class="s2">"n"</span><span class="p">,</span> <span class="s2">"mean (sd)"</span><span class="p">])</span><span class="o">.</span><span class="n">stats</span><span class="p">({</span><span class="s2">"PARAMCD"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"K"</span><span class="p">:</span> <span class="s2">"median (min, max)"</span><span class="p">}})</span>
 </code></pre></div>
-<div class="made"><div><div class="tabular-report" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><colgroup><col style="width:2.664in"><col style="width:1.497in"><col style="width:1.497in"><col style="width:1.497in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">AVAL</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Placebo<br>N = 86</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Low Dose<br>N = 96</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">High Dose<br>N = 72</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Alanine Aminotransferase (U/L)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">n</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">72              </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">60              </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">56              </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Mean (SD)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">16.7 (9.34)     </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">17.6 (7.86)     </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">22.8 (17.49)    </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Potassium (mmol/L)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Median (Min, Max)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> 4.10 (3.5, 5.1)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> 4.30 (3.4, 5.3)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> 4.30 (3.5, 5.4)</td></tr></tbody></table></div></div></div>
-<p><code>{"PARAMCD": {"K": ...}}</code> reads like <code>where={"PARAMCD": "K"}</code>. The other test stays as it was.</p>
-<h2 id="use-your-own-words-for-a-row">Use your own words for a row<a class="headerlink" href="#use-your-own-words-for-a-row" title="Permanent link">&para;</a></h2>
-<p>Put them in front of a colon:</p>
+<div class="made"><div><div class="tabular-report" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><colgroup><col style="width:2.664in"><col style="width:1.497in"><col style="width:1.497in"><col style="width:1.497in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">AVAL</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Placebo<br>N = 86</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Low Dose<br>N = 96</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">High Dose<br>N = 72</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Alanine Aminotransferase (U/L)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">n</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">72              </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">60              </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">56              </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Mean (SD)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">16.7 (9.34)     </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">17.6 (7.86)     </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">22.8 (17.49)    </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Potassium (mmol/L)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Median (Min, Max)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> 4.10 (3.5, 5.1)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> 4.30 (3.4, 5.3)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> 4.30 (3.5, 5.4)</td></tr></tbody><tfoot><tr style="background:none"><td colspan="4" style="padding:3px 0 0;border:0;text-align:left"><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">65 subjects have no row in the data.</div></td></tr></tfoot></table></div></div></div>
+<p><code>{"PARAMCD": {"K": ...}}</code> follows the same pattern as <code>where={"PARAMCD": "K"}</code>. The other test keeps
+its statistics.</p>
+<h2 id="change-the-row-labels">Change the row labels<a class="headerlink" href="#change-the-row-labels" title="Permanent link">&para;</a></h2>
+<p>Write the label before a colon:</p>
 <div class="highlight"><pre><span></span><code><span class="n">safety</span><span class="o">.</span><span class="n">summary</span><span class="p">([</span><span class="s2">"AGE"</span><span class="p">])</span><span class="o">.</span><span class="n">stats</span><span class="p">([</span><span class="s2">"Average (SD): mean (sd)"</span><span class="p">,</span> <span class="s2">"Youngest, oldest: min, max"</span><span class="p">])</span>
 </code></pre></div>
 <div class="made"><div><div class="tabular-report" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><colgroup><col style="width:1.664in"><col style="width:1.081in"><col style="width:1.081in"><col style="width:1.081in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> </th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Placebo<br>N = 86</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Low Dose<br>N = 96</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">High Dose<br>N = 72</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Age (years)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">           </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">           </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">           </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Average (SD)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">75.2 (8.59)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">76.0 (8.11)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">73.8 (7.94)</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Youngest, oldest</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">52, 89     </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">51, 88     </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">56, 88     </td></tr></tbody></table></div></div></div>
-<h2 id="write-the-digits-into-the-cell">Write the digits into the cell<a class="headerlink" href="#write-the-digits-into-the-cell" title="Permanent link">&para;</a></h2>
-<p>For one special cell, use curly brackets. The digits stand behind the colon:</p>
+<h2 id="set-the-decimal-places-inside-the-cell">Set the decimal places inside the cell<a class="headerlink" href="#set-the-decimal-places-inside-the-cell" title="Permanent link">&para;</a></h2>
+<p>For full control of one cell, use curly brackets. The format follows the colon:</p>
 <div class="highlight"><pre><span></span><code><span class="n">safety</span><span class="o">.</span><span class="n">summary</span><span class="p">([</span><span class="s2">"AGE"</span><span class="p">])</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="s2">"</span><span class="si">{mean:.1f}</span><span class="s2"> (</span><span class="si">{sd:.1f}</span><span class="s2">)"</span><span class="p">)</span>
 </code></pre></div>
 <div class="made"><div><div class="tabular-report" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><colgroup><col style="width:1.997in"><col style="width:0.997in"><col style="width:0.997in"><col style="width:0.997in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> </th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Placebo<br>N = 86</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Low Dose<br>N = 96</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">High Dose<br>N = 72</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Age (years), mean (SD)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">75.2 (8.6)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">76.0 (8.1)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">73.8 (7.9)</td></tr></tbody></table></div></div></div>
-<p>These digits are final. A later <code>.precision(mean=".2f")</code> stops and says so.</p>
-<h2 id="use-a-statistic-of-your-own">Use a statistic of your own<a class="headerlink" href="#use-a-statistic-of-your-own" title="Permanent link">&para;</a></h2>
-<p>Give a function. It gets the numbers of one group:</p>
+<p>This format is fixed. A later <code>.precision(mean=".2f")</code> raises an error.</p>
+<h2 id="use-your-own-statistic">Use your own statistic<a class="headerlink" href="#use-your-own-statistic" title="Permanent link">&para;</a></h2>
+<p>Pass a function. It receives the values of one group:</p>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">half_range</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
     <span class="k">return</span> <span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">-</span> <span class="nb">min</span><span class="p">(</span><span class="n">x</span><span class="p">))</span> <span class="o">/</span> <span class="mi">2</span>
 
@@ -9544,24 +9645,24 @@ test, then the test.</p>
 <span class="n">safety</span><span class="o">.</span><span class="n">summary</span><span class="p">([</span><span class="s2">"AGE"</span><span class="p">])</span><span class="o">.</span><span class="n">stats</span><span class="p">([</span><span class="s2">"mean (sd)"</span><span class="p">,</span> <span class="n">half_range</span><span class="p">])</span>
 </code></pre></div>
 <div class="made"><div><div class="tabular-report" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><colgroup><col style="width:1.164in"><col style="width:1.081in"><col style="width:1.081in"><col style="width:1.081in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> </th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Placebo<br>N = 86</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Low Dose<br>N = 96</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">High Dose<br>N = 72</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Age (years)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">           </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">           </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">           </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Mean (SD)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">75.2 (8.59)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">76.0 (8.11)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">73.8 (7.94)</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Half range</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">18.5       </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">18.5       </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">16.0       </td></tr></tbody></table></div></div></div>
-<h2 id="say-what-an-empty-cell-prints">Say what an empty cell prints<a class="headerlink" href="#say-what-an-empty-cell-prints" title="Permanent link">&para;</a></h2>
+<h2 id="zero-counts-and-missing-results">Zero counts and missing results<a class="headerlink" href="#zero-counts-and-missing-results" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
 <th>Case</th>
-<th>You get</th>
+<th>Default</th>
 <th>To change it</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Nobody</td>
-<td><code>0</code>, without a percent</td>
+<td>No subjects</td>
+<td><code>0</code>, without a percentage</td>
 <td><code>.stats(zero="0 (0.0)")</code></td>
 </tr>
 <tr>
-<td>Cannot be calculated, such as the SD of one person</td>
-<td><code>NE</code>, "not estimable"</td>
+<td>The statistic cannot be calculated, for example the SD of one value</td>
+<td><code>NE</code> (not estimable)</td>
 <td><code>.stats(no_value="-")</code></td>
 </tr>
 </tbody>
@@ -9569,21 +9670,21 @@ test, then the test.</p>
 <div class="highlight"><pre><span></span><code><span class="n">safety</span><span class="o">.</span><span class="n">summary</span><span class="p">([</span><span class="s2">"RACE"</span><span class="p">])</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">zero</span><span class="o">=</span><span class="s2">"0 (0.0)"</span><span class="p">)</span>
 </code></pre></div>
 <div class="made"><div><div class="tabular-report" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><colgroup><col style="width:1.581in"><col style="width:0.914in"><col style="width:0.914in"><col style="width:0.914in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> </th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Placebo<br>N = 86</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Low Dose<br>N = 96</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">High Dose<br>N = 72</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">RACE, n (%)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">         </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">         </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">         </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">American Indian</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"> 0 ( 0.0)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"> 0 ( 0.0)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"> 1 ( 1.4)</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Black</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"> 8 ( 9.3)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"> 6 ( 6.3)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"> 9 (12.5)</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">White</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">78 (90.7)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">90 (93.8)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">62 (86.1)</td></tr></tbody></table></div></div></div>
-<h2 id="four-rules-and-nothing-else-to-learn">Four rules, and nothing else to learn<a class="headerlink" href="#four-rules-and-nothing-else-to-learn" title="Permanent link">&para;</a></h2>
+<h2 id="four-rules">Four rules<a class="headerlink" href="#four-rules" title="Permanent link">&para;</a></h2>
 <ol>
-<li><strong>The first word in a dictionary is a column of your data.</strong> If another dictionary follows,
-   its words are values of that column.</li>
-<li><strong>A word before <code>=</code> is a statistic.</strong> <code>.precision({"weight": ".2f"})</code> is your column, and
-   <code>.precision(sd=".2f")</code> is the SD.</li>
-<li><strong>The last step wins.</strong> Write the general rule first, then the exception. A step changes
-   only what it names.</li>
-<li><strong>Digits inside curly brackets stay.</strong></li>
+<li><strong>The keys of a dictionary are columns of your data.</strong> In a nested dictionary, the inner keys are
+   values of that column.</li>
+<li><strong>Keyword arguments are statistics.</strong> <code>.precision({"weight": ".2f"})</code> refers to your column
+   <code>weight</code>, and <code>.precision(sd=".2f")</code> to the SD.</li>
+<li><strong>The last call takes precedence.</strong> Set the general format first, then the exceptions. A call
+   changes only what it names.</li>
+<li><strong>A format inside curly brackets is fixed.</strong></li>
 </ol>
-<p>If you turn rule 3 around, the general rule wipes out your exception. The package warns you
-when that happens.</p>
-<h2 id="all-words-for-a-cell">All words for a cell<a class="headerlink" href="#all-words-for-a-cell" title="Permanent link">&para;</a></h2>
-<p><code>n</code>, <code>mean</code>, <code>sd</code>, <code>median</code>, <code>q1</code>, <code>q3</code>, <code>min</code>, <code>max</code>, <code>cv</code>, <code>geometric mean</code>, <code>p95</code> and many
-more. <a href="precision.html#every-word-its-formula-and-its-default">The list with formulas and examples</a>.</p>
+<p>If a general format follows an exception, it replaces the exception, and the package gives a warning.</p>
+<h2 id="all-statistics">All statistics<a class="headerlink" href="#all-statistics" title="Permanent link">&para;</a></h2>
+<p><code>n</code>, <code>mean</code>, <code>sd</code>, <code>median</code>, <code>q1</code>, <code>q3</code>, <code>min</code>, <code>max</code>, <code>cv</code>, <code>geometric mean</code>, <code>p95</code> and many more.
+See <a href="precision.html#all-statistics-with-formula-and-default-format">the list with formulas and
+examples</a>.</p>
 
 
 
@@ -9617,7 +9718,7 @@ more. <a href="precision.html#every-word-its-formula-and-its-default">The list w
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="./subjects.html" class="md-footer__link md-footer__link--prev" aria-label="Previous: Say once who the subjects are">
+          <a href="./cdisc.html" class="md-footer__link md-footer__link--prev" aria-label="Previous: ADaM and SDTM data">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
@@ -9627,20 +9728,20 @@ more. <a href="precision.html#every-word-its-formula-and-its-default">The list w
                 Previous
               </span>
               <div class="md-ellipsis">
-                Say once who the subjects are
+                ADaM and SDTM data
               </div>
             </div>
           </a>
         
         
           
-          <a href="./precision.html" class="md-footer__link md-footer__link--next" aria-label="Next: Say how exact a number prints">
+          <a href="./precision.html" class="md-footer__link md-footer__link--next" aria-label="Next: Set the decimal places">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Say how exact a number prints
+                Set the decimal places
               </div>
             </div>
             <div class="md-footer__button md-icon">
@@ -9657,7 +9758,7 @@ more. <a href="precision.html#every-word-its-formula-and-its-default">The list w
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      MIT licence. Vignesh Thanikachalam.
+      MIT license. Vignesh Thanikachalam.
     </div>
   
   

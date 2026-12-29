@@ -1,7 +1,7 @@
-"""Finished numbers from another program
+"""Results from another program
 
-The numbers were calculated elsewhere, for example in SAS. `ts.from_numbers` calculates nothing: it
-only puts each number in its place.
+The results were calculated elsewhere, for example in SAS. `ts.from_numbers` does not calculate anything.
+It arranges the results in a table.
 """
 
 import pandas as pd
@@ -24,6 +24,6 @@ table = ts.from_numbers(numbers, rows="quartile", columns="arm").stats(
 )
 
 report = tr.Report(table).title(
-    "Table 18", "Months until the relapse, with 95% interval"
+    "Table 18", "Time to relapse (months), with 95% confidence interval"
 )
 report.save("finished-numbers.pdf", "finished-numbers.docx", "finished-numbers.rtf")

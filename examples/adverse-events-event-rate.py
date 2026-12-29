@@ -1,7 +1,7 @@
-"""All adverse events for 100 years of treatment
+"""Adverse event rate per 100 patient-years, all events
 
-Here every event counts, also the second and the third one of a patient. The rate is the number of
-events, divided by the time on treatment of the whole group, the patient years.
+This rate counts every event, including repeated events in the same patient. It is the number of events
+divided by the total time on treatment of the group, in patient-years.
 """
 
 import pandas as pd
@@ -21,7 +21,7 @@ safety = ts.subject_data(
 
 table = safety.counts(
     adae,
-    {"AEBODSYS": "Class", "AEDECOD": "Term"},
+    {"AEBODSYS": "System organ class", "AEDECOD": "Preferred term"},
     where={"TRTEMFL": "Y"},
     time_at_risk="TRTDURD",
     time_unit="days",
@@ -29,11 +29,11 @@ table = safety.counts(
     across="stats",
     sort="events",
     at_least="12%",
-).stats(["events", "Patient years: years", "Rate: {event rate:.1f}"])
+).stats(["events", "Patient-years: years", "Rate: {event rate:.1f}"])
 
 report = tr.Report(table).title(
     "Table 14.3.1.11",
-    "All adverse events for 100 patient years",
+    "All adverse events per 100 patient-years",
     "Treated patients with a known time on treatment",
 )
 report.save(

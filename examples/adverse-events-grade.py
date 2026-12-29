@@ -1,10 +1,10 @@
 """Adverse events by grade group
 
-Three columns for each group: any grade, grade 3-4 and grade 5. `levels=` names the columns and
-says which grades belong to each. A grade may stand in several columns.
+Three columns for each treatment group: any grade, grade 3-4 and grade 5. `levels` defines the columns
+and the grades in each. A grade can be part of several columns.
 
-The study recorded the severity and not the grade. The example makes grades of it: mild is 1,
-moderate is 2, severe is 3, and an event that ended in death is 5.
+The study recorded severity instead of grades. The example derives the grades: mild is 1, moderate is 2,
+severe is 3, and a fatal event is 5.
 """
 
 import pandas as pd

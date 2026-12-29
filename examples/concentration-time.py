@@ -1,8 +1,8 @@
 """Drug concentration by time after the dose
 
-Each planned time is a line, and the statistics stand beside each other. A value below the limit of the
-test counts as 0, and a geometric mean needs values above 0. The levels of the high dose are partly
-made up: 1.5 times those of the public file.
+Each row is a planned sampling time, and the statistics are shown in columns. Values below the limit of
+quantification count as 0. The geometric mean requires values above 0. The concentrations of the high
+dose are partly simulated: 1.5 times those in the public file.
 """
 
 import pandas as pd
@@ -33,7 +33,9 @@ table = (
 report = (
     tr.Report(table)
     .title(
-        "Table 14.4.2", "Concentration in plasma (ug/mL) by time", "Treated patients"
+        "Table 14.4.2",
+        "Plasma concentration (ug/mL) by time after the dose",
+        "Treated patients",
     )
     .page(font_size=9)
 )

@@ -1,7 +1,7 @@
 """Screening
 
-Everybody who was screened, from the first visit to the end of the study. Nobody has a treatment
-before the randomization, so the table has one column with everybody.
+All screened patients, from the first visit to the end of the study. Treatment is assigned only at
+randomization, so the table has a single column.
 """
 
 import pandas as pd
@@ -19,7 +19,7 @@ table = ts.counts(
     missing=False,
     levels={
         "RANDFL": {"Not randomized": "N", "Randomized": "Y"},
-        "EOSSTT": {"Finished the study": "COMPLETED", "Stopped early": "DISCONTINUED"},
+        "EOSSTT": {"Completed the study": "COMPLETED", "Discontinued": "DISCONTINUED"},
     },
     at_least=1,
 ).texts({"All": "Screened"})

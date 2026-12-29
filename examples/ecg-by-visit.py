@@ -1,7 +1,7 @@
-"""ECG by visit, the value and its class
+"""ECG by visit: values and categories
 
-One visit shows the QTcF as a number and in classes. The class is a second column with the same values,
-and `levels=` cuts it. The numbers are made up.
+Each visit shows the QTcF as a value and in categories. The categories come from a second column with the
+same values, which `levels` divides into intervals. The data are simulated.
 """
 
 import pandas as pd
@@ -36,7 +36,7 @@ table = (
 report = (
     tr.Report(table)
     .title("Table 14.3.5.4", "QTcF interval by visit", "Safety population")
-    .footnote("QTcF, QT interval corrected by the formula of Fridericia.")
+    .footnote("QTcF = QT interval corrected for heart rate by Fridericia's formula.")
     .page(font_size=8)
 )
 report.save("ecg-by-visit.pdf", "ecg-by-visit.docx", "ecg-by-visit.rtf")
