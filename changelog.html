@@ -10017,6 +10017,8 @@
 <ul>
 <li>Values are centered below their heading in Times New Roman and Arial, for example with <code>tr.journal</code> and in a
   notebook. In Courier New the numbers still stand below each other.</li>
+<li><code>ts.summary(..., unit="events")</code> summarizes <a href="reference/summary.html#unit-summarize-events-and-not-subjects">all events of a subject</a>,
+  for example the mean duration of all adverse events. N in the heading stays the number of subjects.</li>
 <li><code>not_worse_by</code> and <code>equal_within</code> also work for a difference of means, with or without <code>adjust</code>, <code>strata</code>
   and <code>ts.mmrm()</code>, and in <code>ts.stat.t_test</code>.</li>
 <li><code>.headings("column", levels=1)</code> gives only the outer labels, such as the parameter or the system organ
@@ -10047,6 +10049,14 @@
 </ul>
 <p>Fixed since the package became public on 29 December 2026:</p>
 <ul>
+<li>A visit without a time point, such as Baseline, lost all its rows with <code>within=["AVISIT", "ATPT"]</code> in <code>ts.counts</code>,
+  <code>ts.crosstab</code> and <code>ts.summary</code>, if the time point was empty. If your data have such rows, make the table again.</li>
+<li>The footnote on subjects with a missing value counted only the last of two nested flags of the same name.</li>
+<li><code>ts.combine</code> with <code>.headings("column")</code> moved the labels one column to the left if a heading had the same text as
+  the only block below it.</li>
+<li>Several footnotes now say which block or row they are about, and the meaning of n and N fits a table with a
+  column of denominators.</li>
+<li><code>known=</code> no longer counts empty cells that <code>levels=</code> gives a row of their own.</li>
 <li><code>percent_of</code> in <code>ts.counts</code>: if <code>levels</code> had ranges such as <code>"&gt;=60, &lt;70"</code> or joined values, 100% counted only
   the subjects whose value also occurred among the events, so the percentages were too high. 1 of 2 subjects
   could print as <code>1 (100)</code>. 100% is now every subject of the range. If you used <code>percent_of</code> with a column of
