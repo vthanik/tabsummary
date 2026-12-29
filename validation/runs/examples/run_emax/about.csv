@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+run_emax,NLIN,84 made-up responses at 7 doses: Emax model with and without a steepness,validation/sas/programs/run_emax.sas,"run in SAS 9.4 M9 (9.04.01M9P060525), SAS/STAT 15.4, 29 December 2026"

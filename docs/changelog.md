@@ -1,10 +1,20 @@
 # Changes
 
-## 0.1.0, not published yet
+## 0.1.0, on GitHub, not on PyPI yet
 
 The first version. Names can still change until version 1.0.
 
-Corrected before it was published:
+Corrected since it became public on 29 December 2026:
+
+- The p-value beside a `"mean ratio (ci)"` was the one of the plain values, so it could disagree
+  with the interval. It now tests the logarithms, as the interval does. A table that shows a
+  geometric mean and no mean does the same.
+- `cumulative_incidence`: the standard error was wrong by up to 0.0017 if two kinds of event
+  happened at the same time. It now equals SAS 9.4 and R.
+- MMRM: some standard errors were wrong by about 0.000005, because the search ended one step early.
+- The notes of a figure no longer explain a number that `legend_numbers=` took out of the legend.
+
+Corrected before that day:
 
 - `highest=` and `lowest=` counted subjects in the wrong class if `levels=` had a wide class such as
   "Any" before the others, and the numbers were on both sides of 0 or the values were words.

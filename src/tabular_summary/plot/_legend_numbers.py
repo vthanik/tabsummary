@@ -98,6 +98,17 @@ def beside_names(
     return heads, list(zip(*columns, strict=True)) if columns else [()] * groups
 
 
+def prints(said: Any, word: str, *, limits: bool = False) -> bool:
+    """Do the numbers of this word stand in the legend? A note about them is needed only
+    then. ``limits``: does the interval stand there?"""
+    if said is None or isinstance(said, bool):
+        return said is not False
+    texts = [said] if isinstance(said, str) else said
+    texts = texts.values() if isinstance(texts, Mapping) else texts
+    field = "low" if limits else word
+    return any(one == word or f"{{{field}" in one for one in texts)
+
+
 def _head(said: str | None, one: Column, all_: Sequence[Column], own: str) -> str:
     if said is None:
         return own

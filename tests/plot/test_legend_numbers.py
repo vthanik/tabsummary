@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import pandas as pd
 import pytest
 from reading import check_readable
 from test_dose_response import trial
@@ -320,3 +321,32 @@ def test_a_roc_curve_without_numbers_still_names_its_score() -> None:
     for by in ("arm", None):
         assert "Score: Bilirubin." in roc(False, by=by, **said).notes
         assert "Score: Bilirubin." not in roc("n", by=by, **said).notes
+
+
+# ---- a note about a number that nobody sees is not needed
+
+
+@pytest.mark.parametrize(
+    ("draw", "text", "shown", "gone"),
+    [
+        (roc, "DeLong", [True, "area", "{area:.2f} [{low:.2f}]"], ["n", "{area:.2f}"]),
+        (shift, "Became high", [True, "high", {"H": "{high}/{high_of}"}], ["n", "low"]),
+        (shift, "Became low", ["low", "{low_of}"], [True, "n", "high"]),
+        (shift, "the same for low", [True, ["high", "low"]], ["high", "low"]),
+        (dose_response, "ED50", [True, "ed50"], []),
+    ],
+)
+def test_the_notes_explain_only_what_the_legend_prints(
+    draw: Any, text: str, shown: list[Any], gone: list[Any]
+) -> None:
+    for said in shown:
+        assert text in " ".join(draw(said).notes), said
+    for said in [*gone, False]:
+        assert text not in " ".join(draw(said).notes), said
+
+
+def test_with_panels_the_notes_stay_for_the_numbers_above_each_plot() -> None:
+    data = pd.concat([LATER.assign(test="one"), LATER.assign(test="two")])
+    more: dict[str, Any] = {"panels": "test", "start": "before", "high": 55, **BY}
+    plot = ts.plot.shift(data, "x", legend_numbers=False, **more)
+    assert "Became high" in " ".join(plot.notes)

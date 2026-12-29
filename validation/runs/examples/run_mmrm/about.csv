@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+run_mmrm,MIXED,"FEV data: seven shapes of the covariance, between-within degrees of freedom",validation/sas/programs/mmrm_structures.sas,"run in SAS 9.4 M9 (9.04.01M9P060525), SAS/STAT 15.4, 29 December 2026"

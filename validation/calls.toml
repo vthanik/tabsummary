@@ -4,6 +4,7 @@
 # test     the plain name of the test
 # example  the folder under sas/examples or r/examples. Its about.csv has the address
 # sas      the statements that make the number, read from the page or manual of the example
+#          or from our programs in sas/programs
 # r        the call in sas/check/*.R or r/make.R. "Our own code" where R has no function
 # python   the call in sas/others/*.py or r/others/*.py. The first package named is printed
 # ours     the call in sas/ours/*.py or r/ours/*.py
@@ -58,7 +59,7 @@ show = { "Skewness" = "skewness", "Kurtosis" = "kurtosis" }
 method = "One group"
 test = "Shapiro-Wilk test of a normal distribution"
 example = "precipitation_normality"
-sas = "none"
+sas = "PROC UNIVARIATE NORMAL; VAR x;"
 r = "shapiro.test(x)"
 python = "scipy: stats.shapiro(x)"
 ours = "ts.stat.normality(x)"
@@ -162,7 +163,7 @@ show = { "F" = "Levene F", "p-value" = "Levene p" }
 method = "Several means"
 test = "Bartlett test of equal variances"
 example = "insect_sprays"
-sas = "none"
+sas = "PROC GLM; CLASS spray; MODEL count = spray; MEANS spray / HOVTEST=BARTLETT;"
 r = "bartlett.test(count ~ spray)"
 python = "scipy: stats.bartlett(*g)"
 ours = "ts.stat.equal_variances(g, \"bartlett\")"
@@ -172,7 +173,7 @@ show = { "Chi-square" = "bartlett statistic", "df" = "bartlett df", "p-value" = 
 method = "Several means"
 test = "Tukey: all pairs, treatment 2 against treatment 1"
 example = "plant_growth"
-sas = "none"
+sas = "PROC GLM; CLASS group; MODEL weight = group; LSMEANS group / ADJUST=TUKEY CL PDIFF;"
 r = "TukeyHSD(aov(weight ~ group))"
 python = "scipy: stats.tukey_hsd(*g)"
 ours = "ts.stat.tukey(g)"
@@ -818,7 +819,7 @@ show = { "Log hazard ratio" = "low risk estimate", "Standard error" = "low risk 
 method = "Cox model"
 test = "Ties by Efron, women against men"
 example = "lung_survival"
-sas = "none"
+sas = "PROC PHREG; MODEL time*status(0) = age sex / TIES=EFRON RISKLIMITS;"
 r = "survival::coxph(Surv(time, status) ~ age + sex)"
 python = "lifelines: CoxPHFitter().fit(...)"
 ours = "ts.stat.cox(time, status, d, names)"
@@ -828,7 +829,7 @@ show = { "Hazard ratio" = "sex ratio", "Lower 95%" = "sex ratio low", "Upper 95%
 method = "Cox model"
 test = "Proportional hazards test, sex"
 example = "lung_survival"
-sas = "none"
+sas = "PROC PHREG ZPH(TRANSFORM=KM); MODEL time*status(0) = age sex / TIES=EFRON;"
 r = "survival::cox.zph(...)"
 python = "none"
 ours = "ts.stat.proportional_hazards(time, status, x)"
@@ -954,7 +955,7 @@ show = { "Ratio" = "Female 35-54 ratio", "Lower 95%" = "Female 35-54 ratio low",
 method = "Counts and rates"
 test = "Ratio of two rates, exact"
 example = "rates_two_groups"
-sas = "none"
+sas = "none: PROC STDRATE has the ratio, but no exact limits"
 r = "poisson.test(events, years)"
 python = "none"
 ours = "ts.stat.rate_ratio(x, years, \"exact\")"
@@ -1131,6 +1132,8 @@ MULTTEST = "Several tests at once (PROC MULTTEST)"
 NPAR1WAY = "Rank tests (PROC NPAR1WAY)"
 PHREG = "Cox models (PROC PHREG)"
 STDRATE = "Rates (PROC STDRATE)"
+NLIN = "Dose response (PROC NLIN)"
+SURVEYMEANS = "Surveys (PROC SURVEYMEANS)"
 TTEST = "t-tests (PROC TTEST)"
 UNIVARIATE = "One group (PROC UNIVARIATE)"
 shares = "Proportions"

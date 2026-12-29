@@ -24,10 +24,11 @@ if str(HERE) not in sys.path:
 import pandas as pd  # noqa: E402
 import run  # noqa: E402
 import tabular_report as tr  # noqa: E402
-from run import DIFFERENT, EQUAL, SKIPPED, SOURCES, Line  # noqa: E402
+from run import DIFFERENT, EQUAL, SAS_RUN, SKIPPED, SOURCES, Line  # noqa: E402
 
 import tabular_summary as ts  # noqa: E402
 
+NAMES = {"SAS": "SAS manual"} | {s: s for s in SOURCES[1:]}
 PDF = HERE / "how-we-validate.pdf"
 PACKAGES = ("scipy", "statsmodels", "lifelines", "pandas", "numpy")
 ANY = " ".join(f"{p}:" for p in PACKAGES)
@@ -65,8 +66,8 @@ def python_value(x: Line, call: str) -> float | None:
 
 
 def beside(x: Line, call: str) -> dict[str, str]:
-    """The four numbers. A difference is never hidden by too few digits."""
-    values = {"R": x.r, "Python": python_value(x, call)}
+    """The five numbers. A difference is never hidden by too few digits."""
+    values = {"SAS run": x.run, "R": x.r, "Python": python_value(x, call)}
     digits = 2
     for s, v in values.items():
         while (
@@ -78,6 +79,7 @@ def beside(x: Line, call: str) -> dict[str, str]:
             digits += 1
     return {
         "SAS": x.sas if x.sas is not None else "none",
+        "SAS run": number(x.run, x, digits),
         "R": number(x.r, x, digits),
         "Python": number(values["Python"], x, digits),
         "ours": number(x.ours, x, digits),
@@ -133,12 +135,12 @@ def problems_of(calls: Calls, lines: Lines) -> list[str]:
                 out.append(f"{name}: there is no '{element}' in {t['example']}")
                 continue
             missing = {
-                "sas": x.sas is None,
+                "sas": x.sas is None and (x.run is None or t.get("sas") == "none"),
                 "r": x.r is None,
                 "ours": "ours" in x.why,
             }
             for side, gone in missing.items():
-                if side in t and t[side] != "none" and gone:
+                if side in t and not t[side].startswith("none") and gone:
                     out.append(f"{name}, {label.strip()}: no number of {side}")
                 if t.get(side) == "none" and not gone:
                     out.append(f"{name}, {label.strip()}: {side} has a number, no call")
@@ -190,18 +192,19 @@ def wrapped(text: str, inches: float, size: float = 7) -> list[str]:
 
 
 COLUMNS = {
-    "method": ("Method", 0.89),
-    "test": ("Test, and name of the example", 1.0),
-    "statistic": ("Statistic", 0.98),
-    "sas": ("SAS call", 1.19),
-    "r": ("R call", 1.19),
-    "python": ("Python call", 1.19),
-    "ours": ("Our call", 1.19),
-    "SAS": ("SAS", 0.69),
+    "method": ("Method", 0.85),
+    "test": ("Test, and name of the example", 0.96),
+    "statistic": ("Statistic", 0.94),
+    "sas": ("SAS call", 1.02),
+    "r": ("R call", 1.02),
+    "python": ("Python call", 1.02),
+    "ours": ("Our call", 1.02),
+    "SAS": ("SAS manual", 0.69),
+    "SAS run": ("SAS run", 0.69),
     "R": ("R", 0.69),
     "Python": ("Python", 0.69),
     "us": ("Ours", 0.69),
-    "same": ("Same?", 0.48),
+    "same": ("Same?", 0.58),
 }
 
 
@@ -214,7 +217,7 @@ def rows_of(
         shown = [lines[t["example"], e] for e in t["show"].values()]
         text = {side: t[side] for side in ("sas", "r", "python", "ours")}
         if text["sas"] == "none":
-            text["sas"] = "none: this example has no SAS output"
+            text["sas"] = "none: SAS has no such number"
         if text["python"] == "none":
             text["python"] = f"none: {shown[0].no_python}"
         if text["ours"] == "none":
@@ -226,14 +229,13 @@ def rows_of(
             row = {k: v[i] if i < len(v) else "" for k, v in down.items()}
             row |= {"block": block, "first": i == 0 and block > 0}
             row |= {"method": t["method"], "grey": i >= len(name)}
-            row |= {"statistic": "", "SAS": "", "R": "", "Python": "", "us": ""}
-            row |= {"same": "", "wrong": ""}
+            row |= dict.fromkeys(("statistic", *SOURCES, "us", "same", "wrong"), "")
             if i < len(shown):
                 b = beside(shown[i], t["python"])
                 row |= {"statistic": [*t["show"]][i].strip(), "us": b["ours"]}
                 row |= {s: b[s] for s in SOURCES}
                 row["same"] = same(shown[i], numbers)
-                row["wrong"] = " ".join(differ(shown[i]))
+                row["wrong"] = "|".join(differ(shown[i]))
             out.append(row)
     return pd.DataFrame(out)
 
@@ -279,9 +281,12 @@ def red(report: tr.Report, d: pd.DataFrame) -> tr.Report:
     if d.wrong.any():
         report = report.style(rows=lambda d: d.wrong != "", columns="same", color=RED)
     for s in SOURCES:
-        if d.wrong.str.contains(s).any():
+        theirs = d.wrong.str.split("|").map(lambda w, s=s: s in w)
+        if theirs.any():
             report = report.style(
-                rows=lambda d, s=s: d.wrong.str.contains(s), columns=s, color=RED
+                rows=lambda d, s=s: d.wrong.str.split("|").map(lambda w: s in w),
+                columns=s,
+                color=RED,
             )
     return report
 
@@ -304,6 +309,7 @@ def first_page(lines: Lines) -> tr.Report:
     ]
     p = shown["p-value"]
     call = {"what": "What we typed", "SAS": "PROC TTEST;\nCLASS Gender;\nVAR Score;"}
+    call |= {"SAS run": "the same"}
     call |= {"R": "t.test(x, y,\nvar.equal = TRUE)", "same": ""}
     call |= {"Python": "stats.ttest_ind(x, y)"}
     call |= {"ours": "ts.stat.t_test(x, y,\nequal_variances=True)"}
@@ -316,9 +322,11 @@ def first_page(lines: Lines) -> tr.Report:
         "What we do",
         "1. We look for a result that somebody else has published: printed output of "
         "SAS in a manual or on a public web page, with its data.",
-        "2. We calculate the same result from the same data with tabular-summary.",
-        "3. We calculate it again in R, and in Python where a package has the test.",
-        "4. A program puts the numbers beside each other and compares them digit by "
+        "2. We run the same steps in SAS ourselves, to see more digits than the manual "
+        "prints.",
+        "3. We calculate the same result from the same data with tabular-summary.",
+        "4. We calculate it again in R, and in Python where a package has the test.",
+        "5. A program puts the numbers beside each other and compares them digit by "
         "digit. The same program fills this paper, so nobody types our "
         "results by hand.",
         "",
@@ -341,17 +349,18 @@ def first_page(lines: Lines) -> tr.Report:
     ]
     notes = [
         "When do we say that two numbers are equal?",
-        "SAS: our number, rounded as SAS printed it, shows the same digits. Here SAS "
-        f"printed {p.sas}. We have {number(p.ours, p, 4)}, which rounds to {p.sas}. "
-        "So they are equal.",
-        "R and Python: the two numbers differ by less than "
+        "SAS manual: our number, rounded as SAS printed it, shows the same digits. "
+        f"Here SAS printed {p.sas}. We have {number(p.ours, p, 4)}, which rounds to "
+        f"{p.sas}. So they are equal.",
+        "SAS run, R and Python: the two numbers differ by less than "
         f"{run.R_TOLERANCE * 1e6:.0f} part in a million. Some models are found step by "
-        "step. For them the limit is wider, and the files r_results.csv name it.",
+        "step. For R the limit is then wider, and the files r_results.csv name it.",
         "A number that is not equal is always shown as not equal, even if we know why.",
     ]
     labels = {
         "what": "",
         "SAS": "SAS (published)",
+        "SAS run": "SAS (run by us)",
         "R": "R (run by us)",
         "Python": "Python (run by us)",
         "ours": "tabular-summary",
@@ -387,6 +396,8 @@ def totals_page(groups: dict[str, list[Line]], calls: Calls) -> tr.Report:
         body.append(row(title, "Together", lines))
     everything = [x for g in groups.values() for x in g]
     body.append(row("All examples", "Together", everything))
+    differs = [x for x in everything if x.result("SAS run") == DIFFERENT]
+    gone, early = len(differs), sum(x.why["SAS run"] == run.EARLY for x in differs)
     d = pd.DataFrame(body)
     labels = {"topic": "Topic", "examples": "Examples", "all": "Numbers"}
     for s in SOURCES:
@@ -395,13 +406,14 @@ def totals_page(groups: dict[str, list[Line]], calls: Calls) -> tr.Report:
     r = page(tr.Report(d, columns=labels), 7.5)
     r = r.title(
         "Table 1. How many numbers we compared",
-        "Each number of tabular-summary against the same number of SAS, R and Python",
+        "Each number of tabular-summary against the same number of SAS, R and Python. "
+        f"SAS manual: printed by somebody else. SAS run: SAS {SAS_RUN}.",
     ).style(part="title", rows=2, bold=False)
     r = r.groups("group", display="row", blank_line=False)
     r = r.spanners(
-        {f"{s}": [f"{s} {k}" for k in (EQUAL, DIFFERENT, SKIPPED)] for s in SOURCES}
+        {NAMES[s]: [f"{s} {k}" for k in (EQUAL, DIFFERENT, SKIPPED)] for s in SOURCES}
     )
-    r = r.style(spanner=[*SOURCES], align="center")
+    r = r.style(spanner=[*NAMES.values()], align="center")
     r = r.style(rows={"topic": "Together"}, bold=True, border_top=LIGHT)
     r = r.style(columns="topic", width=3.0)
     r = r.style(columns=[*labels][1:], align="right")
@@ -410,8 +422,11 @@ def totals_page(groups: dict[str, list[Line]], calls: Calls) -> tr.Report:
         "Different: we know the reason, wholly or in part. Table 4 gives every "
         "reason with its count. If a number differs without a reason, this paper "
         "cannot be made.",
-        "Not compared: SAS did not print this number, the Python packages have no such "
-        "test, or tabular-summary does not offer it. Table 5 says which.",
+        f"SAS run: {early} of the {gone} numbers that differ are equal if SAS gets "
+        "stricter limits for the end of its steps.",
+        "Not compared: the manual did not print this number, we did not run it "
+        "in SAS, the Python packages have no such test, or tabular-summary does "
+        "not offer it. Table 5 says which.",
         "Python is equal only if every Python package that has the number agrees.",
     )
 
@@ -430,14 +445,15 @@ def tests_pages(
     ).style(part="title", rows=2, bold=False)
     for k, (_, width) in COLUMNS.items():
         r = r.style(columns=k, width=width)
-    values = ["SAS", "R", "Python", "us"]
+    values = [*SOURCES, "us"]
     r = r.style(columns=values, align="right")
     r = r.style(columns=values, part="header", align="right")
     r = r.style(rows={"grey": True}, columns="test", color=GREY)
     r = r.style(rows={"first": True}, border_top=LIGHT)
     return red(r, d).footnote(
-        "SAS: as printed. R, Python and ours: with more digits, so that you can round "
-        "them yourself. none: this program did not print or does not have the number.",
+        "SAS manual: as printed. SAS run, R, Python and ours: with more "
+        "digits, so that you can round them yourself. none: this program did "
+        "not print or does not have the number.",
         "Same? yes: everybody who has the number agrees with us. no (1): the red "
         "number differs from ours, and Table 4 gives reason 1. Lower 95%, upper 95%: "
         "the ends of the 95% interval.",
@@ -497,17 +513,16 @@ def pilot_page(
             row = {"table": t["table"] if i == 0 else "", "first": i == 0 < block}
             row |= {"what": what[i] if i < len(what) else ""}
             row |= {"call": call[i] if i < len(call) else ""}
-            row |= {"same": "", "wrong": ""}
-            row |= {"statistic": "", "SAS": "", "R": "", "Python": "", "ours": ""}
+            row |= dict.fromkeys(("statistic", *SOURCES, "ours", "same", "wrong"), "")
             if i < len(shown):
                 label, x = shown[i]
                 row |= {"statistic": label.strip(), **beside(x, ANY)}
-                row |= {"same": same(x, numbers), "wrong": " ".join(differ(x))}
+                row |= {"same": same(x, numbers), "wrong": "|".join(differ(x))}
             body.append(row)
     labels = {
         "table": "Table", "what": "What it shows", "call": "Our call",
-        "statistic": "Statistic", "SAS": "Report (SAS)", "R": "R", "Python": "Python",
-        "ours": "Ours", "same": "Same?",
+        "statistic": "Statistic", "SAS": "Report (SAS)", "SAS run": "SAS run",
+        "R": "R", "Python": "Python", "ours": "Ours", "same": "Same?",
     }  # fmt: skip
     c = Counter(x.result("SAS") for x in total)
     tables = len({x.place for x in total})
@@ -520,10 +535,10 @@ def pilot_page(
         f"of the report: {c[EQUAL]} are equal and {c[DIFFERENT]} differ, with a "
         "reason. This page shows some of them, with a difference of each kind.",
     ).style(part="title", rows=2, bold=False)
-    widths = (0.65, 2.15, 2.6, 1.3, 0.85, 0.85, 0.85, 0.85, 0.75)
+    widths = (0.65, 2.15, 2.6, 1.2, 0.72, 0.72, 0.72, 0.72, 0.72, 0.65)
     for k, w in zip(labels, widths, strict=True):
         r = r.style(columns=k, width=w)
-    values = ["SAS", "R", "Python", "ours"]
+    values = [*SOURCES, "ours"]
     r = r.style(columns=values, align="right")
     r = r.style(columns=values, part="header", align="right")
     r = r.style(rows={"first": True}, border_top=LIGHT)
@@ -549,6 +564,7 @@ def reasons_page(lines: list[Line], numbers: dict[tuple[str, str], int]) -> tr.R
         far = max(mine, key=lambda x: run.apart(x, s))
         theirs = {
             "SAS": far.sas or "",
+            "SAS run": run.show(far.run),
             "R": run.show(far.r),
             "Python": run.show(
                 max(far.python.values(), key=lambda v: abs(v - (far.ours or 0)))
@@ -560,10 +576,10 @@ def reasons_page(lines: list[Line], numbers: dict[tuple[str, str], int]) -> tr.R
         body.append(
             {
                 "no": i,
-                "who": s,
+                "who": NAMES[s],
                 "count": len(mine),
                 "why": reason,
-                "far": f"{far.example}, {far.element}: {s} {theirs}, "
+                "far": f"{far.example}, {far.element}: {NAMES[s]} {theirs}, "
                 f"ours {run.show(far.ours)}",
                 "examples": ", ".join(f"{k} ({n})" for k, n in where.items()),
             }
@@ -576,17 +592,19 @@ def reasons_page(lines: list[Line], numbers: dict[tuple[str, str], int]) -> tr.R
     r = page(tr.Report(pd.DataFrame(body), columns=labels), 8)
     r = r.title(
         "Table 4. Every kind of difference, and why",
-        f"SAS differs from us in {c['SAS']} numbers, R in {c['R']}, a Python package "
-        f"in {c['Python']}. A reason counts only if another program gives our number, "
-        "or if R, stopped where SAS stops, prints the digits of SAS.",
+        f"A SAS manual differs from us in {c['SAS']} numbers, our SAS run in "
+        f"{c['SAS run']}, R in {c['R']}, a Python package in {c['Python']}. A reason "
+        "counts only if we checked it: another program gives our number, SAS itself "
+        "gives it with stricter limits, or our formula, changed as the reason says, "
+        "gives the number of SAS.",
     ).style(part="title", rows=2, bold=False)
     for k, w in zip(labels, (0.55, 0.7, 0.65, 3.9, 2.4, 2.6), strict=True):
         r = r.style(columns=k, width=w, valign="top")
     r = r.style(rows=lambda d: d.no > 1, border_top=LIGHT)
     return r.footnote(
         "The largest difference is measured as a share of our number. The columns "
-        "'ours and SAS', 'ours and R' and 'ours and Python' of validation/report.csv "
-        "say 'different' for each single number.",
+        "'ours and SAS', 'ours and SAS run', 'ours and R' and 'ours and Python' of "
+        "validation/report.csv say 'different' for each single number.",
     )
 
 
@@ -600,13 +618,16 @@ def left_out_page(lines: list[Line]) -> tr.Report:
         elif not x.python:
             python.setdefault(x.no_python, []).append(x)
     kinds.append(("tabular-summary has no such number, or another formula", ours))
-    unpublished = [x for x in lines if x.sas is None and "ours" not in x.why]
-    of_r = {
-        "SAS did not publish the number. R and Python are compared": [
-            x for x in unpublished
-        ]
+    left = [x for x in lines if "ours" not in x.why]
+    of_sas = {
+        "No manual prints it, and we did not run it in SAS": [
+            x for x in left if x.sas is None and x.run is None
+        ],
+        "A manual or a report prints it, but we did not run it in SAS": [
+            x for x in left if x.sas is not None and x.run is None
+        ],
     }
-    kinds.append(("No number of SAS", of_r))
+    kinds.append(("No number of SAS", {k: v for k, v in of_sas.items() if v}))
     not_r = [x for x in lines if x.r is None and "ours" not in x.why]
     kinds.append(("No number of R", {"Not calculated in R": not_r} if not_r else {}))
     kinds.append(("No number of a Python package", python))
@@ -633,12 +654,15 @@ def left_out_page(lines: list[Line]) -> tr.Report:
     return r.style(columns="count", part="header", align="right")
 
 
-def limits_page(groups: dict[str, list[Line]]) -> tr.Report:
+def limits_page() -> tr.Report:
     fine = "https://docs.astral.sh/uv/"
     body = [
-        ("What is not proven", "We have no SAS. SAS in this paper always means output "
-         "that somebody printed or gave us. If it has four digits, we cannot check the "
-         "fifth."),
+        ("What is not proven", "We ran SAS once, on 29 December 2026, through SAS "
+         "OnDemand for Academics. A number that has only a value of a manual "
+         "was not in that run. If the manual printed four digits, we cannot check "
+         "the fifth."),
+        ("", "Most numbers of the pilot study were not run in SAS again. Its data is "
+         "fetched and not kept in this repository."),
         ("", "scipy is not independent of us. tabular-summary uses it for the normal, "
          "t, F and chi-square distributions and to look for the best fit. An error "
          "there would stand in both columns. SAS and R do not use scipy."),
@@ -649,9 +673,9 @@ def limits_page(groups: dict[str, list[Line]]) -> tr.Report:
          "formula is right for these data. It does not show it for every data set."),
         ("", "Of the pilot study we left out the tables of laboratory means (14-6.01), "
          "of shifts (14-6.05), of vital signs, and the survival figure."),
-        ("", "The six standard errors of reason "
-         "KENWARD in Table 4 are explained only in part. The question is still open."),
-        ("Run it yourself", "You need no SAS and no R."),
+        ("Run it yourself", "You need no SAS and no R. If you have SAS, the "
+         "programs are in validation/sas/programs. Run "
+         "macros.sas first, and then any other."),
         ("", "1. Put the folders tabular-report and tabular-summary beside each "
          "other."),
         ("", f"2. Install uv ({fine}). Open a terminal in the folder tabular-summary "
@@ -669,24 +693,13 @@ def limits_page(groups: dict[str, list[Line]]) -> tr.Report:
          "do step 4 again. You get FAIL and the name of the number. Then change the "
          "digit back."),
     ]  # fmt: skip
-    lines = [x for g in groups.values() for x in g]
-    numbers = number_reasons(lines)
-    partly = [i for (_, reason), i in numbers.items() if "a part of" in reason]
-    out = []
-    for head, text in body:
-        if "KENWARD" in text:
-            if not partly:
-                continue
-            many = sum(
-                len(m) for (_, w), m in run.reasons(lines).items() if "a part of" in w
-            )
-            text = (
-                f"For {many} standard errors of the pilot study (reason "
-                f"{', '.join(map(str, partly))} in Table 4) we know only a part of the "
-                "reason. The rest is still open."
-            )
-        out.append({"head": head, "text": text})
-    r = page(tr.Report(pd.DataFrame(out), columns={"head": "", "text": ""}), 9)
+    r = page(
+        tr.Report(
+            pd.DataFrame(body, columns=["head", "text"]),
+            columns={"head": "", "text": ""},
+        ),
+        9,
+    )
     r = r.title("What is not proven, and how you run it yourself")
     r = r.page(lines={"header": None})
     r = r.style(columns="head", width=1.7, bold=True, valign="top")
@@ -713,12 +726,13 @@ def sources_page(lines: list[Line], calls: Calls) -> tr.Report:
             ("ethz.ch", "Help pages of R"),
             ("cdisc-org", "CDISC pilot study"),
             ("run of SAS", "Counts from a run of SAS, not from a manual"),
+            ("validation/sas/programs", "Our own examples, in this repository"),
         ):
             if part in address:
                 return name
         raise SystemExit(f"make_pdf.py does not know whose page this is: {address}")
 
-    order = ("Manuals", "Counts", "CAMIS", "SAS output", "Help", "CDISC")
+    order = ("Manuals", "Counts", "CAMIS", "SAS output", "Help", "CDISC", "Our")
     body = [
         {
             "who": owner(a),
@@ -787,7 +801,7 @@ def main() -> int:
         pilot_page(calls, lines, numbers, pilot),
         reasons_page(everything, numbers),
         left_out_page(everything),
-        limits_page(groups),
+        limits_page(),
         sources_page(everything, calls),
     ]
     tr.save(reports, PDF)

@@ -28,7 +28,11 @@ HERE = Path(__file__).resolve().parent
 EQUAL, DIFFERENT, SKIPPED = "equal", "different", "not compared"
 R_TOLERANCE = 1e-6
 """How far R and Python packages may be away, as a share of their number."""
-SOURCES = ("SAS", "R", "Python")
+SOURCES = ("SAS", "SAS run", "R", "Python")
+"""``SAS`` is output that SAS published in a manual or a paper, ``SAS run`` is what
+SAS printed when we ran the program ourselves."""
+SAS_RUN = "9.4 M9 (9.04.01M9P060525), SAS/STAT 15.4, on 29 December 2026"
+"""Where and when the numbers of the files sas_run.csv were made."""
 
 
 # The comparer. tests/test_validation.py shows that each part can fail.
@@ -76,6 +80,14 @@ STEPS = (
     "{}. A model is found by repeated steps, and SAS ends them a little early. R, "
     "stopped at the same step, prints the digits of SAS; R run to the end equals us"
 )
+EARLY = (
+    "A model is found by repeated steps, and SAS ends them a little early. The same "
+    "program with stricter limits for the end gives our number"
+)
+ALSO = (
+    "The same program in SAS {} prints these digits too. With stricter limits for the "
+    "end of the repeated steps it gives our number"
+).format(SAS_RUN.split(" (")[0])
 
 
 @dataclass
@@ -88,6 +100,9 @@ class Line:
     sas: str | None = None
     decimals: int = 0
     place: str = ""
+    run: float | None = None
+    run_strict: float | None = None
+    run_place: str = ""
     r: float | None = None
     r_from: str = ""
     r_tolerance: float = R_TOLERANCE
@@ -104,6 +119,10 @@ class Line:
             return (
                 EQUAL if as_printed(self.sas, self.decimals, self.ours) else (DIFFERENT)
             )
+        if source == "SAS run":
+            if self.run is None or "ours" in self.why:
+                return SKIPPED
+            return EQUAL if near(self.run, self.ours) else DIFFERENT
         if source == "R":
             if self.r is None or "ours" in self.why:
                 return SKIPPED
@@ -128,10 +147,18 @@ def explain(
 ) -> None:
     """Write down why somebody differs from us, if that is known and shown.
 
-    Two ways, and no third one. SAS: a proof gives the digits that SAS printed.
-    Anybody: ``differences.csv`` names the reason, and somebody else equals us.
+    Three ways, and no fourth one. SAS ended its steps early: the same program with
+    stricter limits gives our number. SAS in a manual: a proof gives the digits that
+    it printed. Anybody: ``differences.csv`` names the reason, and somebody else
+    equals us.
     """
     results = {s: line.result(s) for s in SOURCES}
+    strict = line.run_strict is not None and near(line.run_strict, line.ours)
+    if strict and results["SAS run"] == DIFFERENT:
+        line.why["SAS run"], results["SAS run"] = EARLY, "explained"
+    if strict and results["SAS"] == DIFFERENT and line.sas and line.run is not None:
+        if as_printed(line.sas, line.decimals, line.run):
+            line.why["SAS"], results["SAS"] = ALSO, "explained"
     if results["SAS"] == DIFFERENT and proof and line.sas:
         if proof.explains(line.sas, line.decimals):
             line.why["SAS"] = (
@@ -157,6 +184,7 @@ def join(
     procedure: str,
     source: str,
     not_available: Mapping[str, str] | None = None,
+    sas_run: Mapping[str, Mapping[str, str]] | None = None,
 ) -> tuple[list[Line], list[str]]:
     """Put the numbers of all sources beside each other, by name.
 
@@ -171,7 +199,8 @@ def join(
         if k > 1
     ]
     printed = {row["element"]: row for row in expected}
-    known = [*printed, *(n for n in r if n not in printed)]
+    sas_run = sas_run or {}
+    known = list(dict.fromkeys([*printed, *r, *sas_run]))
     everywhere = {n for numbers in python.values() for n in numbers}
     problems += [
         f"{example}: nobody else has the number '{n}'"
@@ -185,6 +214,11 @@ def join(
             line.sas = printed[n]["value"]
             line.decimals = int(printed[n]["decimals"])
             line.place = printed[n]["place"]
+        if n in sas_run:
+            line.run = float(sas_run[n]["value"])
+            line.run_place = sas_run[n]["place"]
+            if sas_run[n]["strict"]:
+                line.run_strict = float(sas_run[n]["strict"])
         if n in r:
             line.r = float(r[n]["value"])
             line.r_from = r[n]["from"]
@@ -268,8 +302,10 @@ def run_examples(root: Path) -> tuple[list[Line], list[str]]:
     ours, reasons = calculations(root / "ours")
     others, not_available = calculations(root / "others")
     r: dict[str, dict[str, dict[str, str]]] = {}
-    for row in rows(root / "r_results.csv"):
-        r.setdefault(row["example"], {})[row["element"]] = row
+    sas_run: dict[str, dict[str, dict[str, str]]] = {}
+    for name, kept in (("r_results.csv", r), ("sas_run.csv", sas_run)):
+        for row in rows(root / name):
+            kept.setdefault(row["example"], {})[row["element"]] = row
     differences = {
         (d["example"], d["element"], d["source"]): d["reason"]
         for d in rows(root / "differences.csv")
@@ -315,9 +351,16 @@ def run_examples(root: Path) -> tuple[list[Line], list[str]]:
             about["procedure"],
             about["source"],
             not_available.get(name),
+            sas_run.get(name),
         )
         lines += more
         problems += wrong
+    folders = {f.name for f in (root / "examples").iterdir()}
+    problems += [
+        f"{e}: stands in sas_run.csv, but there is no such example"
+        for e in sas_run
+        if e not in folders
+    ]
     return lines, problems
 
 
@@ -400,31 +443,41 @@ def write_csv(lines: list[Line], path: Path) -> None:
                 "example",
                 "procedure",
                 "element",
-                "SAS",
+                "SAS manual",
+                "SAS run",
+                "SAS run, stricter",
                 "R",
                 "R from",
                 "Python",
                 "ours",
                 "equal?",
                 "ours and SAS",
+                "ours and SAS run",
                 "ours and R",
                 "ours and Python",
                 "reason",
                 "place",
+                "place in the run",
                 "source",
             ]
         )
         for x in lines:
             w.writerow(
-                [x.example, x.procedure, x.element, cell_sas(x), cell_r(x), x.r_from]
+                [x.example, x.procedure, x.element, cell_sas(x), cell_run(x)]
+                + [show(x.run_strict), cell_r(x), x.r_from]
                 + [cell_python(x), show(x.ours), x.verdict()]
                 + [x.result(s) for s in SOURCES]
-                + ["; ".join(x.why.values()), x.place, x.source]
+                + ["; ".join(x.why.values()), x.place]
+                + [x.run_place, x.source]
             )
 
 
 def cell_sas(x: Line) -> str:
     return x.sas if x.sas is not None else "not available: SAS did not publish it"
+
+
+def cell_run(x: Line) -> str:
+    return show(x.run) if x.run is not None else "not available: not run in SAS"
 
 
 def cell_r(x: Line) -> str:
@@ -491,7 +544,11 @@ def summary_table(lines: list[Line]) -> str:
         body.append([td(name), *(td(k, True) for k in cells)])
         classes.append("different" if open_ones else "")
 
-    for s, name in (("SAS", "SAS (published output)"), ("R", "R (run by us)")):
+    for s, name in (
+        ("SAS", "SAS (published output)"),
+        ("SAS run", f"SAS {SAS_RUN.split(' (')[0]} (run by us)"),
+        ("R", "R (run by us)"),
+    ):
         add(f"Ours against {name}", [(x.result(s), s in x.why) for x in lines])
     for p in packages(lines):
         results = []
@@ -527,11 +584,11 @@ def reasons_table(lines: list[Line]) -> str:
     body = []
     for (s, reason), mine in reasons(lines).items():
         far = max(mine, key=lambda x: apart(x, s))
-        cell = {"SAS": cell_sas, "R": cell_r, "Python": cell_python}[s](far)
+        cell = CELLS[s](far)
         examples = ", ".join(sorted({x.example for x in mine}))
         body.append(
             [
-                td("Python package" if s == "Python" else s),
+                td(NAMES[s]),
                 td(len(mine), True),
                 td(reason),
                 td(f"{far.example}, {far.element}: {cell}, ours {show(far.ours)}"),
@@ -542,10 +599,20 @@ def reasons_table(lines: list[Line]) -> str:
     return table(head, body, [""] * len(body))
 
 
+CELLS = {"SAS": cell_sas, "SAS run": cell_run, "R": cell_r, "Python": cell_python}
+NAMES = {
+    "SAS": "SAS manual",
+    "SAS run": "SAS run",
+    "R": "R",
+    "Python": "Python package",
+}
+
+
 def apart(x: Line, source: str) -> float:
     """How far somebody is from us, as a share of our number."""
     theirs = {
         "SAS": [float((x.sas or "0").lstrip("<>"))],
+        "SAS run": [x.run or 0.0],
         "R": [x.r or 0.0],
         "Python": list(x.python.values()),
     }[source]
@@ -578,13 +645,15 @@ def procedure_table(lines: list[Line]) -> str:
             many = c[EQUAL] + c[DIFFERENT]
             row.append(td(f"{c[EQUAL]} of {many}" if many else "none", True))
         body.append(row)
-    head = ["procedure or topic", "examples", "equal to SAS", "equal to R"]
-    return table([*head, "equal to Python"], body, [""] * len(body))
+    head = ["procedure or topic", "examples", "equal to SAS manual"]
+    head += ["equal to SAS run", "equal to R", "equal to Python"]
+    return table(head, body, [""] * len(body))
 
 
 def example_blocks(lines: list[Line]) -> str:
     out = []
-    head = ["number", "SAS", "R", "Python", "ours", "equal?", "where it stands"]
+    head = ["number", "SAS manual", "SAS run", "R", "Python", "ours", "equal?"]
+    head.append("where it stands")
     for name in dict.fromkeys(x.example for x in lines):
         mine = [x for x in lines if x.example == name]
         c = Counter(x.verdict() for x in mine)
@@ -593,16 +662,16 @@ def example_blocks(lines: list[Line]) -> str:
         for x in mine:
             v = x.verdict()
             why = {s: r for s, r in x.why.items() if s != "ours"}
-            word = "; ".join(f"{s} differs: {r}" for s, r in why.items())
+            word = "; ".join(f"{NAMES[s]} differs: {r}" for s, r in why.items())
             word = word or (x.why.get("ours") and f"not compared: {x.why['ours']}") or v
             ours = "not available" if x.ours is None else show(x.ours)
             body.append(
                 [
                     td(x.element),
-                    *(number_cell(f(x)) for f in (cell_sas, cell_r, cell_python)),
+                    *(number_cell(f(x)) for f in CELLS.values()),
                     number_cell(ours),
                     td(word),
-                    td(x.place),
+                    td(x.place or (x.run_place and f"SAS run: {x.run_place}")),
                 ]
             )
             classes.append(DIFFERENT if v == DIFFERENT else "explained" if why else "")
@@ -644,6 +713,9 @@ def write_html(
         f"<p class='result {word.lower()}'>VALIDATION RESULT: {word}</p>",
         f"<p>{len(lines)} numbers from {examples} examples stand here side by side: "
         "SAS, R, established Python packages, and ours.</p>",
+        "<p>SAS manual: output that SAS or a paper published. SAS run: we ran the "
+        f"program in SAS {SAS_RUN}, and kept all digits. The programs stand in "
+        "validation/sas/programs.</p>",
         "<h2>Summary</h2>",
         summary_table(lines),
     ]
@@ -652,7 +724,8 @@ def write_html(
         out.append("<h2>Findings: nobody has explained these</h2><ul>")
         out += [
             f"<li>{html.escape(x.example)}, {html.escape(x.element)}: SAS "
-            f"{html.escape(cell_sas(x))}, R {html.escape(cell_r(x))}, Python "
+            f"manual {html.escape(cell_sas(x))}, SAS run "
+            f"{html.escape(cell_run(x))}, R {html.escape(cell_r(x))}, Python "
             f"{html.escape(cell_python(x))}, ours {show(x.ours)}</li>"
             for x in bad
         ]
@@ -668,8 +741,10 @@ def write_html(
     for title, g in groups.items():
         out += [f"<h3>{html.escape(title)}, by procedure</h3>", procedure_table(g)]
     out.append(
-        "<h2>What equal means</h2><p>SAS: our number, rounded, has every digit "
-        "that SAS printed. R and Python: our number is within a share of "
+        "<h2>What equal means</h2><p>SAS manual: our number, rounded, has every "
+        "digit that SAS printed. SAS run: our number is within a share of "
+        f"{R_TOLERANCE:g} of the full number of SAS, or within 1e-9 near 0. R and "
+        "Python: our number is within a share of "
         f"{R_TOLERANCE:g} of theirs. Where a model is found by repeated steps the "
         "share is larger; r_results.csv names it for each number.</p>"
         "<p>scipy also stands inside this package: its distributions (normal, t, "
@@ -714,6 +789,7 @@ def run_all() -> tuple[dict[str, list[Line]], list[str]]:
         ("Published examples of SAS", "sas"),
         ("Published examples of R", "r"),
         ("The public CDISC pilot study", "pilot"),
+        ("Our own examples, run in SAS", "runs"),
     ):
         root = HERE / folder
         if (root / "examples").is_dir():
@@ -747,7 +823,7 @@ def main(arguments: list[str] | None = None) -> int:
         for s in SOURCES:
             c = Counter(x.result(s) for x in g)
             print(
-                f"  against {s:<6} {c[EQUAL]} equal, {c[DIFFERENT]} different, "
+                f"  against {NAMES[s]:<14} {c[EQUAL]} equal, {c[DIFFERENT]} different, "
                 f"{c[SKIPPED]} not compared"
             )
     print(
@@ -759,6 +835,7 @@ def main(arguments: list[str] | None = None) -> int:
         if x.verdict() == DIFFERENT:
             print(
                 f"DIFFERENT {x.example}: {x.element}: SAS {cell_sas(x)}, "
+                f"SAS run {cell_run(x)} ({show(x.run_strict)}), "
                 f"R {cell_r(x)}, Python {cell_python(x)}, ours {show(x.ours)}"
             )
     for reason in dict.fromkeys(

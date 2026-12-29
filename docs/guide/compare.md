@@ -78,6 +78,7 @@ You did not name a test, so the package takes the one that fits the cell:
 | The cell shows | Two groups | Three groups or more |
 |---|---|---|
 | A mean | t test for unequal variances (Welch) | Analysis of variance |
+| A geometric mean without a mean, or a `mean ratio` | The same t test, of the logarithms | Analysis of variance of the logarithms |
 | Only a median | Wilcoxon rank sum test | Kruskal-Wallis test |
 | A percent | Chi-square test | Chi-square test |
 | Time to event | Log-rank test | Log-rank test |

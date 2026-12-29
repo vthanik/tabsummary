@@ -6,8 +6,10 @@ import math
 import random
 import re
 import time as clock
+from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import pytest
 from model_values import FIELDS, SAS, R, by_test, data, mirrored, one, printed, same
 
@@ -118,6 +120,19 @@ def test_nine_visits_and_250_subjects_as_r_and_fast() -> None:
     # R stops a little earlier. Our likelihood is the higher one.
     assert ours["minus2"] <= R["mmrm nine visits"]["minus2"][0] + 1e-9
     same("mmrm nine visits", ours, near_0=1e-4)
+
+
+def test_the_search_goes_on_to_the_top() -> None:
+    # It once stopped a step early here: 0.673490 where SAS 9.4 M9 gives 0.673487.
+    folder = Path(__file__).parents[2] / "validation" / "sas" / "examples"
+    d = pd.read_csv(folder / "camis_mmrm_kenward_roger" / "data.csv")
+    fit = mmrm(
+        d["fev1"], d, ["race", "arm", "arm*visit"], means="arm", id="id",
+        time="visit", covariance="compound symmetry", df="between-within",
+        levels={"arm": ["PBO", "TRT"], "visit": ["VIS1", "VIS2", "VIS3", "VIS4"]},
+    )  # fmt: skip
+    (all_visits,) = [x for x in fit.differences if not x.at]
+    assert all_visits.std_error == pytest.approx(0.67348660163798, rel=5e-7)
 
 
 def test_between_within() -> None:

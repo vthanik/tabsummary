@@ -33,12 +33,14 @@ Where this package and a source disagree, or a source is wrong. By module.
   0.508494 at its third step, and -0.803372 and 0.508515 at the end. R `cmprsk::crr`
   ends at the same place as we do. The standard errors agree in all digits. The
   tolerance for these two coefficients is 0.00003.
-- **Standard error of the cumulative incidence with ties between kinds of events.** When
-  the event of interest and another event fall on the same day, `cmprsk::cuminc` takes
-  them as independent. SAS (`ERROR=AALEN`) takes them as shares of one risk set. We
-  follow SAS. The difference is small: 0.07332 against 0.07333 for the transplants in
-  days. Without such ties all three agree to 1e-9, which the test "cif apart" shows.
-  The printed digits of SAS do not separate the two, so this rests on the SAS formula.
+- **Standard error of the cumulative incidence with ties between kinds of events. This was
+  a mistake of ours, corrected on 29 December 2026.** The event of interest and another
+  event can fall on the same time. The formula in the SAS manual (`ERROR=AALEN`) takes
+  them as shares of one risk set, and we followed it. A run of SAS 9.4 M9 shows that the
+  program does something else: it takes them as independent, as `cmprsk::cuminc`. Now all
+  three agree to 1e-9. For the transplants in days our error was off by up to 0.00003.
+  With the times in quarters, where many events share a time, by up to 0.0017. The
+  printed digits of the manual were too few to show it. `error="delta"` was right.
 
 - **Ties in Gray's test.** The SAS manual gives the variance without a factor for tied
   events. Its printed results have one: 11.9229 (Output 74.4.5) comes out with the factor
@@ -61,16 +63,16 @@ Where this package and a source disagree, or a source is wrong. By module.
 - **Interval of the Pearson correlation.** PROC CORR moves the estimate for bias before it makes the interval, R does not. We follow SAS; `bias_adjusted=False` gives the R interval.
 - **Glass' delta.** `effectsize::glass_delta` corrects for small groups unless `adjust = FALSE` is written. Ours is the plain one.
 - **Standardized difference.** The R package `smd` divides a variance by n, `tableone` by n - 1. We use n - 1 (Austin 2009) and equal `tableone`.
-- **Folded F test with groups of different size.** SAS doubles the upper tail of F' = larger divided by smaller variance (TTEST manual, "Folded F Statistic"). R `var.test` doubles the smaller tail. The two differ only when the upper tail is above one half: we then give 1, R for example 0.974. We follow SAS. The limit at 1 is ours, because the manual does not say what SAS prints there.
+- **Folded F test with groups of different size.** SAS doubles the upper tail of F' = larger divided by smaller variance (TTEST manual, "Folded F Statistic"). R `var.test` doubles the smaller tail. The two differ only when the upper tail is above one half: we then give 1, R for example 0.974. We follow SAS. The limit at 1 is ours, because the manual does not say what SAS prints there. Our own SAS run has 13 against 12 values with F' = 9.06 and p = 0.000913, and equals us.
 - **Interval of Kendall's tau-b.** `DescTools::KendallTauB` gives a slightly wider interval for some tables (standard error 0.22721 against 0.22694 for the table 5, 6, 2, 5). Ours is the formula of PROC FREQ and equals the delta method, worked out numerically, to 1e-11 for 61 tables. `DescTools` also cuts the limits at -1 and 1, SAS does not.
-- **Equal changes.** If all changes of a paired t test are the same but for rounding (3.3 - 3.0 and 0.6 - 0.3), there is no p-value. The same holds for equal distances in the tests of Levene and Brown and Forsythe. A test on the plain numbers would print a p-value near 0. What SAS prints here was not checked.
+- **Equal changes.** If all changes of a paired t test are the same but for rounding (3.3 - 3.0 and 0.6 - 0.3), there is no p-value. The same holds for equal distances in the tests of Levene and Brown and Forsythe. SAS does test the plain numbers. For 25 pairs with a change of 0.3 it prints t = 4513641110577648 and p < .0001 (SAS run of 29 December 2026).
 
 ## ranks
 
 - **Ansari-Bradley and Mood with equal values.** `stats::ansari.test` gives equal values the score of their mean rank. SAS gives them the mean of their scores. We follow SAS and equal `coin` with `ties.method = "average-scores"`.
 - **Signed rank test.** `wilcox.test` of R changes to the normal approximation as soon as two values are equal. SAS stays exact up to 20 changes and then takes the t approximation. We follow SAS; `method="normal"` gives the R number.
 - **Direction of the Hodges-Lehmann shift.** SAS takes the larger group as the reference. Here it is always the second group, so the sign can differ from a SAS listing.
-- **Signed rank test, more than 20 changes and all the same.** The t approximation of SAS divides by 0. We give the exact p-value, 2 divided by 2 to the power of the number of changes, and a note. What SAS prints here was not checked.
+- **Signed rank test, more than 20 changes and all the same.** The t approximation of SAS divides by 0. We give the exact p-value, 2 divided by 2 to the power of the number of changes, and a note. SAS prints p = 0 for 25 changes of 1 (SAS run of 29 December 2026), which no exact test can give. Its sign test on the same data, 5.96e-8, is right and equals ours.
 - **Two samples without overlap.** `stats::ks.test` of R 4.5.3 gives p = 0 when D = 1. The exact p-value for 2 against 5 values is 2/21 = 0.0952, and that is ours.
 - **Exact Hodges-Lehmann interval of very small groups.** `wilcox.test` gives the widest interval that there is, with a warning, also if it covers less than was asked for. We give no interval and a note.
 
@@ -92,9 +94,9 @@ Where this package and a source disagree, or a source is wrong. By module.
 - **Rate difference.** The default is the score interval of Miettinen and Nurminen, the
   same as R `ratesci`. SAS PROC STDRATE has only the normal approximation:
   `method="normal"`.
-- **Not compared with SAS output.** The manual prints no Mantel-Haenszel example for rates
-  (only for risks). The variance is the formula of the SAS manual and the result equals
-  R `metafor` to 1e-9.
+- **Common ratio of rates over strata.** The manual prints no Mantel-Haenszel example for
+  rates (only for risks). Our own SAS run of PROC STDRATE with four strata, one of them
+  without an event, equals us in ratio, limits, z and p-value.
 
 ## shares
 
@@ -108,7 +110,9 @@ Where this package and a source disagree, or a source is wrong. By module.
 - **"Stratified Miettinen-Nurminen" is two methods.** The paper of 1985 has its own weights, which depend on the tested difference. Most analysis plans and the R package `tern` take the CMH weights. For the example of CAMIS (difference 0.0802) the limits are -0.034667 to 0.179864 with the weights of the paper, which is what the SAS macro SCORECI prints, and -0.03463 to 0.17997 with the CMH weights. Both are here, under two names. PROC FREQ has neither: its `CL=SCORE` is the summary score, -0.0396 to 0.1761.
 - **Stratified Wilson limits of `tern` and `cardx`.** They find the weights of Yan and Su by repetition, but stop when the weights move less than 0.001, and use the quantile of the step before. For 9/10, 1/14, 6/44 and 30/61 they give 0.24701 to 0.37657. At the end of the repetition it is 0.24688 to 0.37674. With weights given by the user the two agree to 1e-9. Their estimate is the plain share, ours the weighted one that belongs to the interval.
 - **Exact common odds ratio of `mantelhaen.test`.** `uniroot` with its default tolerance ends at 14.6508, the solution is 14.6537. We solve to the end.
-- **Not compared with SAS output:** minimum risk, Zelen, Mantel-Fleiss and Tarone's adjustment. The first three rest on the formula in the SAS manual and a second calculation in R, Tarone on `DescTools`.
+- **Minimum risk, Zelen, Mantel-Fleiss and Tarone's adjustment.** No manual prints an example. Our own SAS run (`runs/examples/run_strata`) equals us in all of them.
+- **Gail and Simon, if no stratum goes the other way.** The statistic is then 0, and the chance of 0 or more is 1. PROC FREQ prints 0.5 for two strata, because its formula leaves out the chance of exactly 0. We print 1.
+- **Exact score limits of a difference in PROC FREQ.** SAS searches them by steps and ends early. For 56 of 70 against 48 of 80 it prints 0.03822057 where the chance is 0.0250028. At 0.03821911 it is 0.02500000, and that is our limit.
 
 ## agreement
 
@@ -133,8 +137,8 @@ Where this package and a source disagree, or a source is wrong. By module.
   hypothesis is written. We write each level minus the reference, and equal
   `mmrm::df_md` with that matrix (200.13 against 200.14). `car::Anova` writes it another
   way and gives 200.63. The F value is the same.
-- **Errors of the Firth model.** We take the information of the plain likelihood. We
-  believe that SAS does so too, but have no printed SAS output to prove it. `vcov()` of `logistf` 1.26 also weighs the rows by the penalty, and its
+- **Errors of the Firth model.** We take the information of the plain likelihood, and
+  so does SAS: our own run of PROC LOGISTIC with FIRTH equals us in 35 numbers. `vcov()` of `logistf` 1.26 also weighs the rows by the penalty, and its
   errors are 1 to 3% smaller. Coefficients and profile limits are equal.
 - **Errors of the negative binomial model.** We allow for the unknown dispersion, as
   GENMOD does. `MASS::glm.nb` takes it as known. The reference is `numDeriv::hessian` of
@@ -160,25 +164,41 @@ Where this package and a source disagree, or a source is wrong. By module.
 - **Degrees of freedom of a subgroup in SAS.** The text of the manual says that strata without rows of the subgroup count by default. The printed limits (Outputs 118.6.1 and 118.6.4) leave them out, and so do we.
 - **One degree of freedom less in R.** `svyttest`, `svyranktest` and `regTermTest` take one away for each further group. For the api data the t test has p = 0.02417 in R and 0.02416 here. `survey_design(df=...)` gives the number of R.
 - **`svyranktest` depends on the order of the rows.** This happens if tied values have different weights. After shuffling the rows of the api data t goes from 1.83 to 1.86. We give tied values the middle of their places, so the order does not matter. Without ties, or with equal weights, both agree.
-- **Rao-Scott, second order.** `method="second order"` is the default of `svychisq`, to all digits. `CHISQ(SECONDORDER)` of SAS uses the shares under the null hypothesis, so it is close but not equal. The table prints the first order test, the default of SAS.
+- **Rao-Scott, second order.** `method="second order"` is the default of `svychisq`, to all digits. `CHISQ(SECONDORDER)` of SAS takes the shares under the null hypothesis, and compares with a simple sample whose variance has (1 - sampled share) / (n - 1) for 1 / n. With both changes `runs/check.R` gets the number of SAS to 14 digits: 0.688155 where R and we have 0.672713. The table prints the first order test, the default of SAS.
 - **Rows without a value.** SAS leaves them out of the design, R keeps them for the error (`NOMCAR` in SAS). The default is that of SAS, `missing="stay"` is that of R.
 - **Medians.** SAS puts a line between two values, R takes the next value. The median of the api scores is 671.1 with SAS and 676 with R, for the schools with an award. Both are here, the table prints that of SAS.
 - **Only the first stage counts.** That is how SAS does it. R adds the variance of a second stage if the design names one.
-- **Not compared with SAS output:** quantiles and the second order test. The manual prints neither. The quantiles rest on the formula in the manual, with the errors of R, and on `svyquantile(qrule = "hf4")` for data without ties.
+- **Quantiles of a survey.** The manual prints none. Our own SAS run equals us in the three quartiles, their errors and limits.
 
 ## From the SAS examples
 
-`validation/run.py` compares 4409 numbers of published examples. No number was found where this
-package is wrong. What it did find:
+`validation/run.py` compares 4760 numbers of 134 examples. 2701 of them were also run in SAS 9.4 M9 on
+29 December 2026, with full digits. Two mistakes of this package came out, and both are corrected:
+
+- **Error of the cumulative incidence with ties.** If two kinds of event happen on the same day, our
+  standard error was up to 0.0017 away from PROC LIFETEST. A printed manual had no such day.
+- **End of the search in an MMRM.** Where the likelihood is flat we stopped one step early, so some
+  errors were off by 5 millionths (0.673490 for 0.673487). We now go on to the top.
+
+What else it found:
 
 - **SAS stops one or two steps early.** This explains 115 of the 127 differences with printed SAS
-  numbers (MIXED, PHREG, LOGISTIC, GENMOD). R, stopped at the same step, prints the digits of SAS
-  (`sas/proofs.csv`, `pilot/proofs.csv`).
-- **Errors of adjusted means, PROC MIXED with Kenward and Roger, table 14-3.11 of the CDISC pilot
-  study.** SAS prints 0.4930180, 0.5236211 and 0.5552215. We give 0.4929670, 0.5235566 and 0.5551961,
-  and `mmrm` 0.3.18 equals us. The steps of SAS made by hand in R give all covariances and the
-  likelihood to the last digit, but not these errors. The estimates, limits and p-values agree as
-  printed, but for one p-value, 0.55625. Open: which matrix SAS puts into the correction.
+  numbers, and 383 of the 399 with our own run (MIXED, PHREG, LOGISTIC, GENMOD, NLIN). The same program
+  with stricter limits for the end gives our number (column "SAS run, stricter" in `report.csv`).
+  The largest is a p-value of PROC PHREG, 0.0021833 for 0.0021784.
+- **Table 14-3.11 of the CDISC pilot study is settled.** The report of 2006 prints the errors
+  0.4930180, 0.5236211 and 0.5552215. SAS 9.4 M9 with the same program and data gives another number,
+  0.4929639 for the first, and 0.4929670 with stricter limits. That is ours. So the older SAS made the
+  difference.
+- **Point of the studentized range in PROC GLM.** For three groups of ten SAS takes 3.5063254886 as the
+  95% point. Its own function PROBMC gives p = 0.05000001 at 3.506426, which is the point of R, scipy
+  and us. So limits of Tukey differ in the fifth digit.
+- **`ZPH` of PROC PHREG is the test of 1994.** It takes the covariance as constant over time. R (since
+  survival 3.0) and we use the score test of the full model. For age in the lung data: 0.7229 in SAS,
+  0.6474 here.
+- **Type III test of a product in PROC MIXED with Satterthwaite.** The denominator degrees of freedom
+  depend on which visit is the base. SAS takes the last, we the first. With our base SAS gives our
+  p-value.
 - **p-values of the CDISC pilot report are rounded two times.** 0.05745 stands there as 0.058. To 4
   digits first and then to 3 fits 233 of 234 p-values of the adverse events.
 - **"CMH test" of table 14-3.13 is the test of the row means.** The report does not say it. General

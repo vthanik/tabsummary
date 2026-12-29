@@ -40,6 +40,10 @@ def compare(ours, printed=ELEMENTS, r=R, python=None, **more):
         "TTEST",
         "a manual",
         more.get("not_available"),
+        {
+            k: {"value": str(v), "strict": str(strict or ""), "place": "TTests; Probt"}
+            for k, (v, strict) in more.get("sas_run", {}).items()
+        },
     )
     return {x.element: x for x in lines}, problems
 
@@ -70,6 +74,44 @@ def test_r_and_python_are_compared_with_more_digits_than_sas_prints(source):
     assert lines["p"].result("SAS") == "equal"
     assert lines["p"].result(source) == "different"
     assert lines["p"].verdict() == "different"
+
+
+def test_a_run_of_sas_is_compared_with_more_digits_than_a_manual_prints():
+    far = {"mean": (R["mean"], None), "p": (0.04172, None)}
+    lines, problems = compare(R, r={}, sas_run=far)
+    assert problems == []
+    assert [lines["p"].result(s) for s in run.SOURCES[:2]] == ["equal", "different"]
+    assert lines["p"].verdict() == "different"
+    lines, _ = compare(R, r={}, sas_run={"p": (0.04171, None)})
+    assert lines["p"].result("SAS run") == lines["p"].verdict() == "equal"
+    assert lines["mean"].result("SAS run") == "not compared"
+
+
+def test_a_number_that_only_a_run_of_sas_has_is_compared():
+    lines, problems = compare({"p": 1.0}, printed={}, r={}, sas_run={"p": (1.0, None)})
+    assert (lines["p"].verdict(), problems) == ("equal", [])
+    lines, _ = compare({"p": 1.0}, printed={}, r={}, sas_run={"p": (1.1, None)})
+    assert lines["p"].verdict() == "different"
+    _, problems = compare({}, printed={}, r={}, sas_run={"p": (1.0, None)})
+    assert problems == ["example: we give no number for 'p'"]
+
+
+def test_stricter_limits_in_sas_explain_a_difference_only_if_they_give_our_number():
+    def told(strict, manual=ELEMENTS):
+        lines, _ = compare(
+            WRONG_P, printed=manual, r={}, sas_run={"p": (0.04171, strict)}
+        )
+        return lines["p"]
+
+    x = told(0.04185)
+    assert x.verdict() == "equal"
+    # Both the manual and the run are still counted, and shown, as different.
+    assert x.result("SAS") == x.result("SAS run") == "different"
+    assert set(x.why) == {"SAS", "SAS run"}
+    assert told(0.04175).verdict() == told(None).verdict() == "different"
+    # The manual printed what the run does not give: nobody has explained that.
+    x = told(0.04185, {**ELEMENTS, "p": ("0.0415", 4)})
+    assert (x.verdict(), set(x.why)) == ("different", {"SAS run"})
 
 
 def test_one_of_two_python_packages_is_enough_to_differ():
@@ -196,6 +238,23 @@ def test_a_folder_of_examples_is_calculated(tmp_path):
     assert problems == []
 
 
+def test_a_run_of_sas_needs_its_example(tmp_path):
+    (tmp_path / "sas_run.csv").write_text(
+        "example,element,value,strict,place\nsmall,mean,2.5,,Summary\nsmal,p,1,,x\n"
+    )
+    lines, problems = example(
+        tmp_path, "def small(d):\n    return {'mean': d.x.mean()}"
+    )
+    assert (lines[0].run, lines[0].verdict()) == (2.5, "different")
+    assert problems == ["smal: stands in sas_run.csv, but there is no such example"]
+
+
+def test_every_run_of_sas_has_its_program():
+    for path in (FOLDER / "runs" / "examples").glob("*/about.csv"):
+        source = run.rows(path)[0]["source"]
+        assert (FOLDER.parent / source).is_file(), source
+
+
 def test_a_calculation_that_stops_is_a_problem(tmp_path):
     lines, problems = example(tmp_path, "def small(d):\n    return {'mean': 1 / 0}")
     assert len(problems) == 1
@@ -231,7 +290,7 @@ def test_the_program_ends_with_1_when_a_number_is_wrong(
     assert ("nobody has explained" in report) is wrong
 
 
-@pytest.mark.parametrize("folder", ["sas", "r", "pilot"])
+@pytest.mark.parametrize("folder", ["sas", "r", "pilot", "runs"])
 def test_the_published_examples_agree(folder):
     pytest.importorskip("statsmodels")
     pytest.importorskip("lifelines")
@@ -242,7 +301,8 @@ def test_the_published_examples_agree(folder):
     ] == []
     if folder != "pilot":  # Its data are not part of this repository.
         compared = [x for x in lines if x.verdict() == "equal"]
-        assert len(compared) > 0.9 * len(lines)
+        # The folder runs also keeps numbers of SAS that this package does not have.
+        assert len(compared) > (0.75 if folder == "runs" else 0.9) * len(lines)
 
 
 # how-we-validate.pdf
@@ -333,7 +393,8 @@ def test_the_pdf_prints_the_numbers_of_the_report(pdf):
 
     for key, row in zip(shown, table.to_dict("records"), strict=True):
         kept = report[key]
-        for name, cell in (("SAS", "SAS"), ("R", "R"), ("us", "ours")):
+        cells = {"SAS": "SAS manual", "SAS run": "SAS run", "R": "R", "us": "ours"}
+        for name, cell in cells.items():
             if row[name] == "none":
                 assert kept[cell] == "" or kept[cell].startswith("not available")
             elif name == "SAS":
@@ -349,5 +410,5 @@ def test_the_pdf_prints_the_numbers_of_the_report(pdf):
         said = "yes" if "equal" in results else "none"
         assert row["same"].startswith("no (" if "different" in results else said), key
         # If this fails, run validation/make_pdf.py again.
-        cells = [row[k] for k in ("SAS", "R", "Python", "us", "same")]
+        cells = [row[k] for k in (*run.SOURCES, "us", "same")]
         assert " ".join(cells) in text, (key, cells)

@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+run_geometric,TTEST,20 made-up values of a crossover: geometric means and their ratios,validation/sas/programs/run_geometric.sas,"run in SAS 9.4 M9 (9.04.01M9P060525), SAS/STAT 15.4, 29 December 2026"

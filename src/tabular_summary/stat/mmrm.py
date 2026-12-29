@@ -575,7 +575,7 @@ class _Problem:
             except np.linalg.LinAlgError:
                 break
             gain = -float(gradient @ move)
-            if abs(gain) < 1e-11 * (1 + abs(value)) and good:
+            if abs(gain) < 1e-16 * (1 + abs(value)) and good:
                 w = 2 * np.linalg.inv(observed)
                 if np.linalg.cond(_scaled(observed)) > 1e12:
                     break

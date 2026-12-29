@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+run_rate_strata,STDRATE,"Events and years in four strata, one of them without an event",validation/sas/programs/run_rate_strata.sas,"run in SAS 9.4 M9 (9.04.01M9P060525), SAS/STAT 15.4, 29 December 2026"

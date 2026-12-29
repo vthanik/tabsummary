@@ -381,3 +381,54 @@ def test_a_number_that_may_be_a_category() -> None:
     levels = SEX | {"site": [701, 702, 703]}
     named = numbers(data, levels=levels).compare("Men", adjust=["site"])
     assert note not in named._board.notes
+
+
+# ---- the p-value of a ratio of means belongs to its interval ----
+
+
+def _doses() -> pd.DataFrame:
+    groups = {"A": [1.0, 2, 4, 9, 30], "B": [3.0, 8, 9, 20, 90], "C": [2.0, 7, 7, 40]}
+    return pd.DataFrame([(g, v) for g, own in groups.items() for v in own]).set_axis(
+        ["group", "level"], axis=1
+    )
+
+
+def _p_of(table: ts.Result) -> list[float]:
+    own = table.numbers.query("statistic == 'p'")["value"]
+    return [float(p) for p in own.dropna()]
+
+
+@pytest.mark.parametrize(
+    "cell", ["geometric mean", ["mean", "geometric mean"], ["geometric mean", "median"]]
+)
+def test_p_value_of_a_mean_ratio_is_the_one_of_its_interval(cell: Any) -> None:
+    data = _doses().query("group != 'C'")
+    x, y = (data.loc[data["group"] == g, "level"] for g in "BA")
+    table = ts.summary(data, "level", by="group").stats(cell)
+    table = table.compare("A", "mean ratio (ci)").p_values()
+    want = ts.stat.geometric_mean_ratio(x, y).p_value
+    assert abs(want - ts.stat.t_test(x, y).p_value) > 0.05  # the plain test is another
+    assert _p_of(table)[-1] == pytest.approx(want, abs=1e-12)
+    assert "p-value: Welch t test on logs." in table.notes
+
+
+def test_a_table_of_geometric_means_alone_tests_logarithms() -> None:
+    data = _doses()
+    table = ts.summary(data, "level", by="group").stats("geometric mean").p_values()
+    logs = [np.log(own["level"]) for _, own in data.groupby("group")]
+    assert _p_of(table)[-1] == pytest.approx(ts.stat.anova(logs).p_value, abs=1e-12)
+    assert "p-value: Analysis of variance on logs." in table.notes
+    named = ts.summary(data, "level", by="group").stats("geometric mean")
+    plain = ts.stat.anova([own["level"] for _, own in data.groupby("group")])
+    assert _p_of(named.p_values("anova"))[-1] == pytest.approx(plain.p_value)
+    zero = data.assign(level=data["level"].where(data["level"] > 1, 0))
+    empty = ts.summary(zero, "level", by="group").stats("geometric mean").p_values()
+    assert _p_of(empty) == []
+
+
+def test_two_measures_keep_the_test_of_the_plain_values() -> None:
+    data = _doses().query("group != 'C'")
+    x, y = (data.loc[data["group"] == g, "level"] for g in "BA")
+    table = ts.summary(data, "level", by="group").stats(["mean", "geometric mean"])
+    table = table.compare("A", ["difference (ci)", "mean ratio (ci)"]).p_values()
+    assert _p_of(table)[-1] == pytest.approx(ts.stat.t_test(x, y).p_value, abs=1e-12)

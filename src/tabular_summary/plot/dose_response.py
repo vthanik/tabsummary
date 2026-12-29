@@ -25,7 +25,7 @@ from ._base import (
     wide,
 )
 from ._colors import HAIR, INK, SOFT, Style
-from ._legend_numbers import beside_names, estimates
+from ._legend_numbers import beside_names, estimates, prints
 
 FITS = {"emax": "Emax", "sigmoid emax": "Sigmoid Emax"}
 CAP = 5.0
@@ -128,7 +128,7 @@ def dose_response(
         for name, rows in groups
     ]
     chart = _Chart(draft, series, [n for n, _ in groups], panels, words, trial)
-    chart.fit, chart.single, chart.beside = fit, subjects, legend_numbers
+    chart.fit, chart.single, chart.numbers = fit, subjects, legend_numbers
     chart.legend(_points.by_label(asked))
     if words.get("size") is None:
         down = -(-len(panels) // 3)
@@ -279,7 +279,9 @@ class _Chart:
     trial: _Trial
     fit: str | None = None
     single: bool = False
-    beside: Any = True
+    beside: str = ""
+    """The name of the group that stands apart, if there is one."""
+    numbers: Any = True
     """``legend_numbers=``."""
     need: float = 0.0
 
@@ -484,9 +486,11 @@ class _Chart:
         self.draft.note(f"Bars: {self.level}, {kind}.")
         if any(s.curve is not None for s in self.series):
             assert self.fit is not None
-            text = f"Curve: {FITS[self.fit]} model, band: {self.level} of the mean. "
-            text += "ED50 is the dose with half of the largest effect"
-            if len(self.panels) > 1 or len(self.series) == 1:
+            text = f"Curve: {FITS[self.fit]} model, band: {self.level} of the mean"
+            here = len(self.panels) > 1 or len(self.series) == 1
+            if here or prints(self.numbers, "ed50"):
+                text += ". ED50 is the dose with half of the largest effect"
+            if here:
                 each = [
                     self._half(s)
                     + _who(s.name, self.panels[s.panel]).replace(" of ", " for ", 1)
@@ -512,7 +516,7 @@ class _Chart:
 
     def legend(self, label: str) -> None:
         if len(self.names) == 1:
-            _points.no_table(self.beside)
+            _points.no_table(self.numbers)
             return
         known, needs = {}, {}
         if self.fit is None:
@@ -529,7 +533,7 @@ class _Chart:
             head = f"ED50 ({self.level})"
             known["ed50"] = [estimates("ed50", head, texts, halves, places)]
         many = len(self.names)
-        heads, cells = beside_names(self.draft, self.beside, known, needs, many)
+        heads, cells = beside_names(self.draft, self.numbers, known, needs, many)
         entries = []
         for name, beside in zip(self.names, cells, strict=True):
             style = self.styles[name]

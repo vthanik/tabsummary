@@ -1,0 +1,216 @@
+example,element,value,strict,place
+admissions_cmh,statistic,1.52460666044344,,CMH; AltHypothesis Nonzero Correlation; Value
+admissions_cmh,p,0.21692369705551,,CMH; AltHypothesis Nonzero Correlation; Prob
+admissions_cmh,df,1.0,,CMH; AltHypothesis Nonzero Correlation; DF
+admissions_cmh,odds ratio,0.90469682825862,,"CommonRelRisks; StudyType Case-Control, Statistic Odds Ratio, Method Mantel-Haenszel; Value"
+admissions_cmh,odds ratio low,0.77190736175935,,"CommonRelRisks; StudyType Case-Control, Statistic Odds Ratio, Method Mantel-Haenszel; LowerCL"
+admissions_cmh,odds ratio high,1.06032976443665,,"CommonRelRisks; StudyType Case-Control, Statistic Odds Ratio, Method Mantel-Haenszel; UpperCL"
+airquality_kruskal,statistic,29.2665763061169,,KruskalWallisTest; Variable ozone; ChiSquare
+airquality_kruskal,p,6.9007141185468e-06,,KruskalWallisTest; Variable ozone; Prob
+airquality_kruskal,df,4.0,,KruskalWallisTest; Variable ozone; DF
+approval_mcnemar,plain statistic,17.3559322033898,,McNemarsTest; row 1; ChiSquare
+approval_mcnemar,plain p,3.099293441e-05,,McNemarsTest; row 1; Prob
+depression_signed_rank,p,0.0390625,,"TestsForLocation; VarName d, Test Signed Rank, Testlab S, pType Pr >= |S|; pValue"
+dobson_poisson,intercept,3.04452243012301,3.04452243012301,ParameterEstimates; Parameter Intercept; Estimate
+dobson_poisson,outcome 2,-0.45425523306356,-0.45425523306356,"ParameterEstimates; Parameter outcome, Level1 2; Estimate"
+dobson_poisson,outcome 3,-0.29298709789266,-0.29298709789266,"ParameterEstimates; Parameter outcome, Level1 3; Estimate"
+dobson_poisson,intercept se,0.17089865149899,0.17089865149899,ParameterEstimates; Parameter Intercept; StdErr
+dobson_poisson,outcome 2 se,0.20217075651851,0.20217075651851,"ParameterEstimates; Parameter outcome, Level1 2; StdErr"
+dobson_poisson,outcome 3 se,0.19274234344212,0.19274234344212,"ParameterEstimates; Parameter outcome, Level1 3; StdErr"
+dobson_poisson,treatment 2 se,0.19999999783796,0.19999999783796,"ParameterEstimates; Parameter treatment, Level1 2; StdErr"
+dobson_poisson,treatment 3 se,0.19999999839976,0.19999999839976,"ParameterEstimates; Parameter treatment, Level1 3; StdErr"
+dobson_poisson,log likelihood,-23.3806592009789,-23.3806592009789,ModelFit; Criterion Full Log Likelihood; Value
+heart_transplant,age,0.03053631460133,0.03053631491417,ParameterEstimates; Parameter age; Estimate
+heart_transplant,surgery,-0.7733207674926,-0.77332764530047,ParameterEstimates; Parameter surgery; Estimate
+heart_transplant,transplant,0.01609555923211,0.01609560529652,ParameterEstimates; Parameter transplant; Estimate
+heart_transplant,age se,0.01389279036053,0.01389278663087,ParameterEstimates; Parameter age; StdErr
+heart_transplant,surgery se,0.35966708935288,0.35966798811069,ParameterEstimates; Parameter surgery; StdErr
+heart_transplant,transplant se,0.30858583055188,0.30858580422852,ParameterEstimates; Parameter transplant; StdErr
+heart_transplant,age ratio,1.03100732998912,1.03100733031166,ParameterEstimates; Parameter age; HazardRatio
+heart_transplant,surgery ratio,0.46147805967931,0.4614748857328,ParameterEstimates; Parameter surgery; HazardRatio
+heart_transplant,transplant ratio,1.01622579052257,1.01622583733441,ParameterEstimates; Parameter transplant; HazardRatio
+heart_transplant,age ratio low,1.00331241982773,1.00331242747582,ParameterEstimates; Parameter age; HRLowerCL
+heart_transplant,surgery ratio low,0.22803519245898,0.22803322239374,ParameterEstimates; Parameter surgery; HRLowerCL
+heart_transplant,transplant ratio low,0.55503641499252,0.55503646919586,ParameterEstimates; Parameter transplant; HRLowerCL
+heart_transplant,age ratio high,1.05946671593462,1.05946670852136,ParameterEstimates; Parameter age; HRUpperCL
+heart_transplant,surgery ratio high,0.93389970762384,0.93389492954839,ParameterEstimates; Parameter surgery; HRUpperCL
+heart_transplant,transplant ratio high,1.86062541020328,1.86062539991691,ParameterEstimates; Parameter transplant; HRUpperCL
+heart_transplant,age p,0.02794930399137,0.02794926033658,ParameterEstimates; Parameter age; ProbChiSq
+heart_transplant,surgery p,0.0315471827837,0.03154609542153,ParameterEstimates; Parameter surgery; ProbChiSq
+heart_transplant,transplant p,0.95840192192075,0.95840179943254,ParameterEstimates; Parameter transplant; ProbChiSq
+infert_logistic,intercept,-1.70785141852484,-1.70786007134079,"ParameterEstimates; Variable Intercept, _ESTTYPE_ MLE; Estimate"
+infert_logistic,spontaneous,1.19720004447404,1.19720503528203,"ParameterEstimates; Variable spontaneous, _ESTTYPE_ MLE; Estimate"
+infert_logistic,induced,0.41812540123893,0.41812939503887,"ParameterEstimates; Variable induced, _ESTTYPE_ MLE; Estimate"
+infert_logistic,intercept se,0.26770889975554,0.26770948368695,"ParameterEstimates; Variable Intercept, _ESTTYPE_ MLE; StdErr"
+infert_logistic,spontaneous se,0.21164299768605,0.21164328462657,"ParameterEstimates; Variable spontaneous, _ESTTYPE_ MLE; StdErr"
+infert_logistic,induced se,0.2056272391702,0.20562745649665,"ParameterEstimates; Variable induced, _ESTTYPE_ MLE; StdErr"
+infert_logistic,intercept p,1.7765628491334e-10,1.776349348375e-10,"ParameterEstimates; Variable Intercept, _ESTTYPE_ MLE; ProbChiSq"
+infert_logistic,spontaneous p,1.5431496411631e-08,1.5430066452605e-08,"ParameterEstimates; Variable spontaneous, _ESTTYPE_ MLE; ProbChiSq"
+infert_logistic,induced p,0.04201066779266,0.04200892415835,"ParameterEstimates; Variable induced, _ESTTYPE_ MLE; ProbChiSq"
+infert_logistic,matched spontaneous,1.98587551667772,1.98587551668229,"step matched; ParameterEstimates; Variable spontaneous, _ESTTYPE_ CMLE; Estimate"
+infert_logistic,matched induced,1.40901163187513,1.40901163187923,"step matched; ParameterEstimates; Variable induced, _ESTTYPE_ CMLE; Estimate"
+infert_logistic,matched spontaneous se,0.35244353980717,0.35244353980782,"step matched; ParameterEstimates; Variable spontaneous, _ESTTYPE_ CMLE; StdErr"
+infert_logistic,matched induced se,0.36071243624892,0.36071243624948,"step matched; ParameterEstimates; Variable induced, _ESTTYPE_ CMLE; StdErr"
+insect_sprays,bartlett statistic,25.9598253203686,,"Bartlett; Effect spray, Dependent count, Source spray; ChiSq"
+insect_sprays,bartlett p,9.085122332e-05,,"Bartlett; Effect spray, Dependent count, Source spray; ProbChiSq"
+insect_sprays,bartlett df,5.0,,"Bartlett; Effect spray, Dependent count, Source spray; DF"
+insect_sprays,welch statistic,36.0654438935772,,"Welch; Effect spray, Dependent count, Source spray; FValue"
+insect_sprays,welch p,7.9993794556733e-12,,"Welch; Effect spray, Dependent count, Source spray; ProbF"
+insect_sprays,equal variances statistic,34.7022820554917,,"OverallANOVA; Dependent count, Source Model; FValue"
+insect_sprays,equal variances p,3.1825837261451e-17,,"OverallANOVA; Dependent count, Source Model; ProbF"
+insect_sprays,kruskal statistic,54.6913446223714,,KruskalWallisTest; Variable count; ChiSquare
+insect_sprays,kruskal p,1.5108444394185e-10,,KruskalWallisTest; Variable count; Prob
+insect_sprays,kruskal df,5.0,,KruskalWallisTest; Variable count; DF
+job_satisfaction,fisher p,0.78268493896642,,FishersExact; Name1 XP2_FISH; nValue1
+lung_survival,men: q25,144.0,,Quartiles; Transform LOG; Estimate
+lung_survival,men: median,270.0,,Quartiles; Transform LOG; Estimate
+lung_survival,men: q75,457.0,,Quartiles; Transform LOG; Estimate
+lung_survival,men: q25 low,105.0,,step loglog; Quartiles; Transform LOGLOG; LowerLimit
+lung_survival,men: median low,210.0,,step loglog; Quartiles; Transform LOGLOG; LowerLimit
+lung_survival,men: q75 low,371.0,,step loglog; Quartiles; Transform LOGLOG; LowerLimit
+lung_survival,men: q25 high,176.0,,step loglog; Quartiles; Transform LOGLOG; UpperLimit
+lung_survival,men: median high,306.0,,step loglog; Quartiles; Transform LOGLOG; UpperLimit
+lung_survival,men: q75 high,567.0,,step loglog; Quartiles; Transform LOGLOG; UpperLimit
+lung_survival,women: q25,226.0,,Quartiles; Transform LOG; Estimate
+lung_survival,women: median,426.0,,Quartiles; Transform LOG; Estimate
+lung_survival,women: q75,687.0,,Quartiles; Transform LOG; Estimate
+lung_survival,women: q25 low,167.0,,step loglog; Quartiles; Transform LOGLOG; LowerLimit
+lung_survival,women: median low,345.0,,step loglog; Quartiles; Transform LOGLOG; LowerLimit
+lung_survival,women: q75 low,524.0,,step loglog; Quartiles; Transform LOGLOG; LowerLimit
+lung_survival,women: q25 high,310.0,,Quartiles; Transform LOG; UpperLimit
+lung_survival,women: median high,524.0,,step loglog; Quartiles; Transform LOGLOG; UpperLimit
+lung_survival,women: q75 high,765.0,,step loglog; Quartiles; Transform LOGLOG; UpperLimit
+lung_survival,men: at 365 days,0.33608783463937,,ProductLimitEstimates; row 1; Survival
+lung_survival,men: se at 365 days,0.04342358884179,,ProductLimitEstimates; row 1; StdErr
+lung_survival,log-rank,10.3267419548856,,HomTests; Test Log-Rank; ChiSq
+lung_survival,log-rank p,0.00131116452035,,HomTests; Test Log-Rank; ProbChiSq
+lung_survival,peto,12.7141514011576,,"HomTests; Test Fleming(1, 0); ChiSq"
+lung_survival,age,0.01704429736911,0.01704533185016,ParameterEstimates; Parameter age; Estimate
+lung_survival,sex,-0.51309524150969,-0.51321851983618,ParameterEstimates; Parameter sex; Estimate
+lung_survival,age se,0.00922324557009,0.00922327347725,ParameterEstimates; Parameter age; StdErr
+lung_survival,sex se,0.1674543013698,0.16745796243624,ParameterEstimates; Parameter sex; StdErr
+lung_survival,age ratio,1.01719038018499,1.0171914324497,ParameterEstimates; Parameter age; HazardRatio
+lung_survival,sex ratio,0.59863977353473,0.59856597877402,ParameterEstimates; Parameter sex; HazardRatio
+lung_survival,age ratio low,0.99896760152153,0.99896858029451,ParameterEstimates; Parameter age; HRLowerCL
+lung_survival,sex ratio low,0.4311498190606,0.43109357756029,ParameterEstimates; Parameter sex; HRLowerCL
+lung_survival,age ratio high,1.03574557169318,1.03574669980516,ParameterEstimates; Parameter age; HRUpperCL
+lung_survival,sex ratio high,0.83119501067758,0.83109851223797,ParameterEstimates; Parameter sex; HRUpperCL
+lung_survival,age p,0.06460642793039,0.06459101206334,ParameterEstimates; Parameter age; ProbChiSq
+lung_survival,sex p,0.00218332382991,0.00217844493879,ParameterEstimates; Parameter sex; ProbChiSq
+lung_survival,proportional age p,0.72285161327505,,"step km; zphTest; Transform 1-KM, Predictor age; pValue"
+lung_survival,proportional sex p,0.11798317458807,,"step km; zphTest; Transform 1-KM, Predictor sex; pValue"
+mendel_binomial,share,0.73729729729729,,BinomialCLs; Type Clopper-Pearson (Exact); Proportion
+mendel_binomial,"p, smaller tail twice",0.39201853410816,,BinomialTest; Name1 XP2_BIN; nValue1
+mendel_binomial,exact low,0.70766826407903,,BinomialCLs; Type Clopper-Pearson (Exact); LowerCL
+mendel_binomial,exact high,0.76540655824152,,BinomialCLs; Type Clopper-Pearson (Exact); UpperCL
+mtcars_two_groups,pooled statistic,-4.10612698310069,,"TTests; Variable mpg, Method Pooled, Variances Equal; tValue"
+mtcars_two_groups,pooled p,0.00028502074393,,"TTests; Variable mpg, Method Pooled, Variances Equal; Probt"
+mtcars_two_groups,pooled df,30.0,,"TTests; Variable mpg, Method Pooled, Variances Equal; DF"
+mtcars_two_groups,pooled low,-10.8483689708612,,"ConfLimits; Variable mpg, Class Diff (1-2), Method Pooled, Variances Equal; LowerCLMean"
+mtcars_two_groups,pooled high,-3.64150957164887,,"ConfLimits; Variable mpg, Class Diff (1-2), Method Pooled, Variances Equal; UpperCLMean"
+mtcars_two_groups,rank sum p,0.00187139133317,,step ranks; WilcoxonTest; Variable mpg; Prob2
+mtcars_two_groups,variance p,0.06690592421587,,"Equality; Variable mpg, Method Folded F; ProbF"
+ovarian_survival,log-rank,1.06273986129141,,HomTests; Test Log-Rank; ChiSq
+ovarian_survival,log-rank p,0.30259111698909,,HomTests; Test Log-Rank; ProbChiSq
+ovarian_survival,rx,-0.80397296734766,-0.80397301266511,ParameterEstimates; Parameter rx; Estimate
+ovarian_survival,age,0.14732659056276,,ParameterEstimates; Parameter age; Estimate
+ovarian_survival,rx se,0.63204936706107,0.63204937187945,ParameterEstimates; Parameter rx; StdErr
+ovarian_survival,age se,0.04614704690007,,ParameterEstimates; Parameter age; StdErr
+ovarian_survival,rx ratio,0.44754733633243,0.44754731605073,ParameterEstimates; Parameter rx; HazardRatio
+ovarian_survival,age ratio,1.15873233228506,,ParameterEstimates; Parameter age; HazardRatio
+ovarian_survival,rx ratio low,0.12966942351214,0.12966941641127,ParameterEstimates; Parameter rx; HRLowerCL
+ovarian_survival,age ratio low,1.05852882234495,,ParameterEstimates; Parameter age; HRLowerCL
+ovarian_survival,rx ratio high,1.54468657940395,1.54468652399048,ParameterEstimates; Parameter rx; HRUpperCL
+ovarian_survival,age ratio high,1.26842140671087,,ParameterEstimates; Parameter age; HRUpperCL
+ovarian_survival,rx p,0.20336964948166,0.20336962745236,ParameterEstimates; Parameter rx; ProbChiSq
+ovarian_survival,age p,0.00141024262945,,ParameterEstimates; Parameter age; ProbChiSq
+party_gender,statistic,30.0701490957546,,ChiSq; Statistic Chi-Square; Value
+party_gender,p,2.9535891832117e-07,,ChiSq; Statistic Chi-Square; Prob
+party_gender,df,2.0,,ChiSq; Statistic Chi-Square; DF
+plant_growth,F,4.84608786238012,,"OverallANOVA; Dependent weight, Source Model; FValue"
+plant_growth,p,0.01590995832562,,"OverallANOVA; Dependent weight, Source Model; ProbF"
+plant_growth,trt1-ctrl difference,-0.37099999999999,,"step dunnett; LSMeanDiffCL; Effect group, Dependent weight, group trt1, _group ctrl; Difference"
+plant_growth,trt1-ctrl low,-1.06219621301296,,"LSMeanDiffCL; Effect group, Dependent weight, group ctrl, _group trt1; UpperCL, other sign"
+plant_growth,trt1-ctrl high,0.32019621301296,,"LSMeanDiffCL; Effect group, Dependent weight, group ctrl, _group trt1; LowerCL, other sign"
+plant_growth,trt1-ctrl p Tukey,0.3908711442021,,"Diff; Effect group, Dependent weight, RowName 1; 2"
+plant_growth,trt2-ctrl difference,0.49399999999999,,"step dunnett; LSMeanDiffCL; Effect group, Dependent weight, group trt2, _group ctrl; Difference"
+plant_growth,trt2-ctrl low,-0.19719621301296,,"LSMeanDiffCL; Effect group, Dependent weight, group ctrl, _group trt2; UpperCL, other sign"
+plant_growth,trt2-ctrl high,1.18519621301296,,"LSMeanDiffCL; Effect group, Dependent weight, group ctrl, _group trt2; LowerCL, other sign"
+plant_growth,trt2-ctrl p Tukey,0.19799599129957,,"Diff; Effect group, Dependent weight, RowName 1; 3"
+plant_growth,trt2-trt1 difference,0.86499999999999,,"LSMeanDiffCL; Effect group, Dependent weight, group trt1, _group trt2; Difference, other sign"
+plant_growth,trt2-trt1 low,0.17380378698703,,"LSMeanDiffCL; Effect group, Dependent weight, group trt1, _group trt2; UpperCL, other sign"
+plant_growth,trt2-trt1 high,1.55619621301296,,"LSMeanDiffCL; Effect group, Dependent weight, group trt1, _group trt2; LowerCL, other sign"
+plant_growth,trt2-trt1 p Tukey,0.01200642397949,,"Diff; Effect group, Dependent weight, RowName 2; 3"
+precipitation_normality,shapiro-wilk W,0.964559168662,,"TestsForNormality; VarName rain, Test Shapiro-Wilk, TestLab W, pType Pr < W; Stat"
+precipitation_normality,shapiro-wilk p,0.04492528977531,,"TestsForNormality; VarName rain, Test Shapiro-Wilk, TestLab W, pType Pr < W; pValue"
+precipitation_normality,q1,29.1,,"Quantiles; VarName rain, Quantile 25% Q1; Estimate"
+precipitation_normality,median,36.6,,"Quantiles; VarName rain, Quantile 50% Median; Estimate"
+precipitation_normality,q3,42.8,,"Quantiles; VarName rain, Quantile 75% Q3; Estimate"
+rates_two_groups,rate ratio,1.97148809523809,,Effect; row 1; RateRatio
+rounding_friedman,statistic,11.1428571428571,,CMH; AltHypothesis Row Mean Scores Differ; Value
+rounding_friedman,p,0.00380504077551,,CMH; AltHypothesis Row Mean Scores Differ; Prob
+rounding_friedman,df,2.0,,CMH; AltHypothesis Row Mean Scores Differ; DF
+sleep_t_test,welch statistic,-1.86081346748685,,"TTests; Variable extra, Method Pooled, Variances Equal; tValue"
+sleep_t_test,welch p,0.07939414018735,,"TTests; Variable extra, Method Satterthwaite, Variances Unequal; Probt"
+sleep_t_test,welch df,17.7764735161784,,"TTests; Variable extra, Method Satterthwaite, Variances Unequal; DF"
+sleep_t_test,difference,-1.58,,"step paired; ConfLimits; Variable1 g1, Variable2 g2, Difference g1 - g2; Mean"
+sleep_t_test,welch low,-3.3654832307117,,"ConfLimits; Variable extra, Class Diff (1-2), Method Satterthwaite, Variances Unequal; LowerCLMean"
+sleep_t_test,welch high,0.2054832307117,,"ConfLimits; Variable extra, Class Diff (1-2), Method Satterthwaite, Variances Unequal; UpperCLMean"
+sleep_t_test,paired statistic,-4.06212768338203,,"step paired; TTests; Variable1 g1, Variable2 g2, Difference g1 - g2; tValue"
+sleep_t_test,paired p,0.00283289019738,,"step paired; TTests; Variable1 g1, Variable2 g2, Difference g1 - g2; Probt"
+sleep_t_test,paired df,9.0,,"step paired; TTests; Variable1 g1, Variable2 g2, Difference g1 - g2; DF"
+sleep_t_test,paired difference,-1.58,,"step paired; ConfLimits; Variable1 g1, Variable2 g2, Difference g1 - g2; Mean"
+sleep_t_test,paired low,-2.45988576327698,,"step paired; ConfLimits; Variable1 g1, Variable2 g2, Difference g1 - g2; LowerCLMean"
+sleep_t_test,paired high,-0.70011423672301,,"step paired; ConfLimits; Variable1 g1, Variable2 g2, Difference g1 - g2; UpperCLMean"
+smokers_four_groups,statistic,12.6004112971276,,ChiSq; Statistic Chi-Square; Value
+smokers_four_groups,p,0.00558547666162,,ChiSq; Statistic Chi-Square; Prob
+smokers_four_groups,df,3.0,,ChiSq; Statistic Chi-Square; DF
+smokers_four_groups,trend statistic,8.224922285197643,,"TrendTest; Name1 _TREND_; nValue1, squared"
+smokers_four_groups,trend p,0.00413189747764,,TrendTest; Name1 P2_TREND; nValue1
+smokers_four_groups,trend df,1.0,,ChiSq; Statistic Mantel-Haenszel Chi-Square; DF
+tea_tasting,"p, one-sided",0.24285714285714,,FishersExact; Name1 XPR_FISH; nValue1
+tea_tasting,p,0.48571428571428,,FishersExact; Name1 XP2_FISH; nValue1
+tooth_growth,intercept,11.55,,"ParameterEstimates; Dependent len, Parameter Intercept; Estimate"
+tooth_growth,VC - OJ,-8.25500000000001,,"ParameterEstimates; Dependent len, Parameter supp VC; Estimate"
+tooth_growth,dose,7.81142857142856,,"ParameterEstimates; Dependent len, Parameter dose; Estimate"
+tooth_growth,VC*dose,3.90428571428572,,"ParameterEstimates; Dependent len, Parameter dose*supp VC; Estimate"
+tooth_growth,intercept se,1.58139427227613,,"ParameterEstimates; Dependent len, Parameter Intercept; StdErr"
+tooth_growth,VC - OJ se,2.23642922731203,,"ParameterEstimates; Dependent len, Parameter supp VC; StdErr"
+tooth_growth,dose se,1.19542170548131,,"ParameterEstimates; Dependent len, Parameter dose; StdErr"
+tooth_growth,VC*dose se,1.69058158864685,,"ParameterEstimates; Dependent len, Parameter dose*supp VC; StdErr"
+tooth_growth,intercept p,1.0895576730664e-09,,"ParameterEstimates; Dependent len, Parameter Intercept; Probt"
+tooth_growth,VC - OJ p,0.00050733930317,,"ParameterEstimates; Dependent len, Parameter supp VC; Probt"
+tooth_growth,dose p,2.0277525656435e-08,,"ParameterEstimates; Dependent len, Parameter dose; Probt"
+tooth_growth,VC*dose p,0.02463135813448,,"ParameterEstimates; Dependent len, Parameter dose*supp VC; Probt"
+tooth_growth,R-square,0.72955436984757,,FitStatistics; Dependent len; RSquare
+tooth_growth,residual sd,4.08314245354216,,FitStatistics; Dependent len; RootMSE
+tuna_correlation,pearson,0.57118155756382,,PearsonCorr; Variable score; lightness
+tuna_correlation,pearson p,0.10817305434949,,PearsonCorr; Variable score; Plightness
+tuna_correlation,pearson low,-0.14974263303675,,"FisherPearsonCorr; Var lightness, WithVar score; Lcl"
+tuna_correlation,pearson high,0.89557946183873,,"FisherPearsonCorr; Var lightness, WithVar score; Ucl"
+tuna_correlation,kendall,0.44444444444444,,KendallCorr; Variable score; lightness
+tuna_correlation,spearman,0.6,,SpearmanCorr; Variable score; lightness
+veteran_strata,"log-rank, strata cell",0.70174334684431,,HomTests; Test Log-Rank; ChiSq
+veteran_strata,"log-rank, strata cell p",0.40219852378067,,HomTests; Test Log-Rank; ProbChiSq
+veteran_strata,trt,0.23283467471067,0.23283467688949,ParameterEstimates; Parameter trt; Estimate
+veteran_strata,karno,-0.0358011223088,-0.03580112300016,ParameterEstimates; Parameter karnofsky; Estimate
+veteran_strata,trt se,0.20109874476655,0.20109874489548,ParameterEstimates; Parameter trt; StdErr
+veteran_strata,karno se,0.00553019092604,0.00553019093073,ParameterEstimates; Parameter karnofsky; StdErr
+veteran_strata,trt ratio,1.26217279299498,1.26217279574504,ParameterEstimates; Parameter trt; HazardRatio
+veteran_strata,karno ratio,0.96483215799568,0.96483215732863,ParameterEstimates; Parameter karnofsky; HazardRatio
+veteran_strata,trt ratio low,0.85102683078566,0.85102683242484,ParameterEstimates; Parameter trt; HRLowerCL
+veteran_strata,karno ratio low,0.95443083797052,0.9544308373019,ParameterEstimates; Parameter karnofsky; HRLowerCL
+veteran_strata,trt ratio high,1.87195056812257,1.87195057267427,ParameterEstimates; Parameter trt; HRUpperCL
+veteran_strata,karno ratio high,0.97534683087362,0.97534683020826,ParameterEstimates; Parameter karnofsky; HRUpperCL
+veteran_strata,trt p,0.24694049156082,0.24694048744139,ParameterEstimates; Parameter trt; ProbChiSq
+veteran_strata,karno p,9.5594443567516e-11,9.5594367905462e-11,ParameterEstimates; Parameter karnofsky; ProbChiSq
+warpbreaks_two_way,wool F,3.33931600006586,,"ModelANOVA; Dependent breaks, Source wool; FValue"
+warpbreaks_two_way,wool p,0.0736136689806,,"ModelANOVA; Dependent breaks, Source wool; ProbF"
+warpbreaks_two_way,tension F,7.53665069459309,,"ModelANOVA; Dependent breaks, Source tension; FValue"
+warpbreaks_two_way,tension p,0.00137777752262,,"ModelANOVA; Dependent breaks, Source tension; ProbF"
+warpbreaks_two_way,B - A,-5.77777777777777,,"ParameterEstimates; Dependent breaks, Parameter wool B; Estimate"
+warpbreaks_two_way,B - A se,3.16178310894083,,"ParameterEstimates; Dependent breaks, Parameter wool B; StdErr"
+warpbreaks_two_way,M - L,-10.0,,"ParameterEstimates; Dependent breaks, Parameter tension M; Estimate"
+warpbreaks_two_way,M - L se,3.87237764712783,,"ParameterEstimates; Dependent breaks, Parameter tension M; StdErr"
+warpbreaks_two_way,H - L,-14.7222222222222,,"ParameterEstimates; Dependent breaks, Parameter tension H; Estimate"
+warpbreaks_two_way,H - L se,3.87237764712783,,"ParameterEstimates; Dependent breaks, Parameter tension H; StdErr"

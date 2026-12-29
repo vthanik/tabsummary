@@ -1,0 +1,72 @@
+example,element,value,strict,place
+pilot_adas_mmrm,-2 log likelihood,3087.84303514717,3087.84303487459,FitStatistics; Descr -2 Res Log Likelihood; Value
+pilot_adas_mmrm,covariance 11,16.8208606894987,16.8212770827789,"CovParms; CovParm UN(1, 1), Subject id; Estimate"
+pilot_adas_mmrm,covariance 21,11.2056120899137,11.2059489999539,"CovParms; CovParm UN(2, 1), Subject id; Estimate"
+pilot_adas_mmrm,covariance 22,28.2581055116614,28.2585159018618,"CovParms; CovParm UN(2, 2), Subject id; Estimate"
+pilot_adas_mmrm,covariance 31,11.8852622419336,11.8850819042931,"CovParms; CovParm UN(3, 1), Subject id; Estimate"
+pilot_adas_mmrm,covariance 32,14.445100782067,14.4451977896763,"CovParms; CovParm UN(3, 2), Subject id; Estimate"
+pilot_adas_mmrm,covariance 33,31.3943714005493,31.3947549715621,"CovParms; CovParm UN(3, 3), Subject id; Estimate"
+pilot_adas_mmrm,AIC,3099.84303514717,3099.84303487459,FitStatistics; Descr AIC (Smaller is Better); Value
+pilot_adas_mmrm,BIC,3120.57496183931,3120.57496156674,FitStatistics; Descr BIC (Smaller is Better); Value
+pilot_adas_mmrm,test of the covariance,114.497932867029,114.497933139601,LRT; row 1; ChiSq
+pilot_adas_mmrm,test of the covariance p,4.585995762789e-23,4.5859951538747e-23,LRT; row 1; ProbChiSq
+pilot_adas_mmrm,type III df arm,2.0,2.0,Tests3; Effect arm; NumDF
+pilot_adas_mmrm,type III df2 arm,200.396083602042,200.390484924557,Tests3; Effect arm; DenDF
+pilot_adas_mmrm,type III F arm,0.2005923019574,0.20058478279221,Tests3; Effect arm; FValue
+pilot_adas_mmrm,type III p arm,0.81841005289538,0.81841619896265,Tests3; Effect arm; ProbF
+pilot_adas_mmrm,type III df site,10.0,10.0,Tests3; Effect site; NumDF
+pilot_adas_mmrm,type III df2 site,217.571370837731,217.562601776156,Tests3; Effect site; DenDF
+pilot_adas_mmrm,type III F site,2.32343446154808,2.3233994038212,Tests3; Effect site; FValue
+pilot_adas_mmrm,type III p site,0.01285441469278,0.01285594988704,Tests3; Effect site; ProbF
+pilot_adas_mmrm,type III df visit,2.0,2.0,Tests3; Effect visit; NumDF
+pilot_adas_mmrm,type III df2 visit,158.765146040777,158.75771703515,Tests3; Effect visit; DenDF
+pilot_adas_mmrm,type III F visit,0.71282271933622,0.7127959031175,Tests3; Effect visit; FValue
+pilot_adas_mmrm,type III p visit,0.49182057034497,0.49183371469295,Tests3; Effect visit; ProbF
+pilot_adas_mmrm,type III df arm*visit,4.0,4.0,Tests3; Effect arm*visit; NumDF
+pilot_adas_mmrm,type III df2 arm*visit,186.999233892264,186.990547992263,Tests3; Effect arm*visit; DenDF
+pilot_adas_mmrm,type III F arm*visit,1.24690494090396,1.24686599627244,Tests3; Effect arm*visit; FValue
+pilot_adas_mmrm,type III p arm*visit,0.29262688767117,0.29264296864708,Tests3; Effect arm*visit; ProbF
+pilot_adas_mmrm,type III df baseline,1.0,1.0,Tests3; Effect base; NumDF
+pilot_adas_mmrm,type III df2 baseline,212.749324322897,212.743149131783,Tests3; Effect base; DenDF
+pilot_adas_mmrm,type III F baseline,0.00379219950416,0.00379243679756,Tests3; Effect base; FValue
+pilot_adas_mmrm,type III p baseline,0.95095445003789,0.95095291919696,Tests3; Effect base; ProbF
+pilot_adas_mmrm,type III df baseline*visit,2.0,2.0,Tests3; Effect visit; NumDF
+pilot_adas_mmrm,type III df2 baseline*visit,158.047354172466,158.040010421874,Tests3; Effect base*visit; DenDF
+pilot_adas_mmrm,type III F baseline*visit,0.33807729823643,0.33808086360085,Tests3; Effect base*visit; FValue
+pilot_adas_mmrm,type III p baseline*visit,0.71365460732703,0.71365209757822,Tests3; Effect base*visit; ProbF
+pilot_adas_mmrm,placebo mean,1.5535456650706,1.55354472392868,"LSMeans; Effect arm, arm Placebo; Estimate"
+pilot_adas_mmrm,placebo mean se,0.49296393981238,0.49296704469576,"LSMeans; Effect arm, arm Placebo; StdErr"
+pilot_adas_mmrm,placebo mean t,3.15143875566613,3.15141699763614,"LSMeans; Effect arm, arm Placebo; tValue"
+pilot_adas_mmrm,placebo mean p,0.00190342541532,0.00190356824761,"LSMeans; Effect arm, arm Placebo; Probt"
+pilot_adas_mmrm,placebo mean low,0.58081054825532,0.58080328769413,"LSMeans; Effect arm, arm Placebo; Lower"
+pilot_adas_mmrm,placebo mean high,2.52628078188589,2.52628616016322,"LSMeans; Effect arm, arm Placebo; Upper"
+pilot_adas_mmrm,low mean,1.51361737360575,1.51361523664656,"LSMeans; Effect arm, arm Low; Estimate"
+pilot_adas_mmrm,low mean se,0.52355305695191,0.52355663483767,"LSMeans; Effect arm, arm Low; StdErr"
+pilot_adas_mmrm,low mean t,2.89104867884437,2.89102484035154,"LSMeans; Effect arm, arm Low; tValue"
+pilot_adas_mmrm,low mean p,0.0042415152709,0.00424183629205,"LSMeans; Effect arm, arm Low; Probt"
+pilot_adas_mmrm,low mean low,0.48154879357644,0.48153943403414,"LSMeans; Effect arm, arm Low; Lower"
+pilot_adas_mmrm,low mean high,2.54568595363507,2.54569103925898,"LSMeans; Effect arm, arm Low; Upper"
+pilot_adas_mmrm,high mean,1.12695037049334,1.1269538909826,"LSMeans; Effect arm, arm High; Estimate"
+pilot_adas_mmrm,high mean se,0.5551921242773,0.55519612796036,"LSMeans; Effect arm, arm High; StdErr"
+pilot_adas_mmrm,high mean t,2.0298385391549,2.02983024237348,"LSMeans; Effect arm, arm High; tValue"
+pilot_adas_mmrm,high mean p,0.04360513112867,0.04360601727644,"LSMeans; Effect arm, arm High; Probt"
+pilot_adas_mmrm,high mean low,0.03263258877591,0.03262804208767,"LSMeans; Effect arm, arm High; Lower"
+pilot_adas_mmrm,high mean high,2.22126815221077,2.22127973987753,"LSMeans; Effect arm, arm High; Upper"
+pilot_adas_mmrm,placebo - low,0.03992829146484,0.03992948728211,"Diffs; Effect arm, arm Low, _arm Placebo; Estimate, other sign"
+pilot_adas_mmrm,placebo - low se,0.70021999518758,0.70022453865577,"Diffs; Effect arm, arm Low, _arm Placebo; StdErr"
+pilot_adas_mmrm,placebo - low t,0.05702249541467,0.0570238331818,"Diffs; Effect arm, arm Low, _arm Placebo; tValue, other sign"
+pilot_adas_mmrm,placebo - low p,0.95458557835055,0.95458451569999,"Diffs; Effect arm, arm Low, _arm Placebo; Probt"
+pilot_adas_mmrm,placebo - low low,-1.34103600852548,-1.34104401369136,"Diffs; Effect arm, arm Low, _arm Placebo; Upper, other sign"
+pilot_adas_mmrm,placebo - low high,1.42089259145518,1.42090298825559,"Diffs; Effect arm, arm Low, _arm Placebo; Lower, other sign"
+pilot_adas_mmrm,placebo - high,0.42659529457726,0.42659083294607,"Diffs; Effect arm, arm High, _arm Placebo; Estimate, other sign"
+pilot_adas_mmrm,placebo - high se,0.72373201197706,0.72373680738641,"Diffs; Effect arm, arm High, _arm Placebo; StdErr"
+pilot_adas_mmrm,placebo - high t,0.58943820021433,0.58942812993938,"Diffs; Effect arm, arm High, _arm Placebo; tValue, other sign"
+pilot_adas_mmrm,placebo - high p,0.55624528471277,0.55625204373184,"Diffs; Effect arm, arm High, _arm Placebo; Probt"
+pilot_adas_mmrm,placebo - high low,-1.00069485513002,-1.00070902111173,"Diffs; Effect arm, arm High, _arm Placebo; Upper, other sign"
+pilot_adas_mmrm,placebo - high high,1.85388544428454,1.85389068700388,"Diffs; Effect arm, arm High, _arm Placebo; Lower, other sign"
+pilot_adas_mmrm,low - high,0.38666700311241,0.38666134566396,"Diffs; Effect arm, arm High, _arm Low; Estimate, other sign"
+pilot_adas_mmrm,low - high se,0.7481271020449,0.74813225280148,"Diffs; Effect arm, arm High, _arm Low; StdErr"
+pilot_adas_mmrm,low - high t,0.51684667225062,0.51683555175713,"Diffs; Effect arm, arm High, _arm Low; tValue, other sign"
+pilot_adas_mmrm,low - high p,0.6058028356214,0.60581060080529,"Diffs; Effect arm, arm High, _arm Low; Probt"
+pilot_adas_mmrm,low - high low,-1.08806765074948,-1.08808369845042,"Diffs; Effect arm, arm High, _arm Low; Upper, other sign"
+pilot_adas_mmrm,low - high high,1.86140165697431,1.86140638977834,"Diffs; Effect arm, arm High, _arm Low; Lower, other sign"

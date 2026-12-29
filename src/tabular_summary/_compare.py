@@ -1602,7 +1602,7 @@ def _model_p(t: Trial) -> Answer:
             "more levels. Use strata=."
         )
     if t.pair is not None:
-        out = t.pair.modelled(logs=_on_logs(t.source))
+        out = t.pair.modelled(logs=_on_logs(t))
         return out if out.method else out.with_(method=NO_TEST)
     way, by = t.plan.way, t.ask.people.by[0]
     if way.model is not None:
@@ -1619,8 +1619,26 @@ def _model_p(t: Trial) -> Answer:
     )  # fmt: skip
 
 
-def _on_logs(source: Source) -> bool:
-    return "geometric mean" in source.names and "mean" not in source.names
+def _on_logs(t: Trial) -> bool:
+    """Does the test take logarithms? As the ratio of geometric means does, or if the
+    geometric mean is the only middle that the table shows."""
+    if t.source.kind != "numbers":
+        return False
+    if asked := {name for name, _ in _asked(t.plan, t.source)}:
+        return asked == {"mean ratio"}
+    names = t.source.names
+    return "geometric mean" in names and "mean" not in names
+
+
+def _log_t_test(t: Trial) -> Answer:
+    from .stat import numbers
+
+    if len(t.groups) == 2:
+        return t.call(numbers.geometric_mean_ratio, *t.values, name="t test")
+    if any(np.min(v, initial=1) <= 0 for v in t.values):
+        return Answer("test", p_value=NAN, method=NO_TEST)
+    out = t.call(numbers.anova, [np.log(v) for v in t.values], name="t test")
+    return out.with_(method=f"{out.method} on logs")
 
 
 TESTS: dict[str, dict[str, Callable[[Trial], Answer]]] = {
@@ -1918,6 +1936,9 @@ def _test(
         if (own := _of_interval(trial)) is not None:
             return own
     only = "median" in source.names and "mean" not in source.names
+    ratio = plan.pairs and _on_logs(trial)  # .compare() decides before the median
+    if asked is None and (ratio or (not only and _on_logs(trial))):
+        return _model_p(trial) if plan.way.strata else _log_t_test(trial)
     test = asked or (
         "wilcoxon" if kind == "numbers" and only else next(iter(TESTS[kind]))
     )

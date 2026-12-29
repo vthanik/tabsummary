@@ -14,7 +14,7 @@ from .._errors import InputError, one_of
 from . import _axes, _points, _read
 from ._base import Draft, Entry, Figure, figure
 from ._colors import SOFT, STRIPE
-from ._legend_numbers import Column, beside_names, counts
+from ._legend_numbers import Column, beside_names, counts, prints
 
 TAKE = {"highest": "Highest", "lowest": "Lowest", "last": "Last"}
 
@@ -348,9 +348,12 @@ class _Chart:
                 " The limits differ between subjects; each one is judged by its own."
             )
         self.draft.note(note)
-        if self.high is not None or self.low is not None:
-            also = "" if self.low is None else ", and the same for low"
-            if self.high is not None:
+        one = len(self.panels) == 1  # else those of high stand above each plot
+        high = self.high is not None and (not one or self._prints("high"))
+        low = self.low is not None and one and self._prints("low")
+        if high or low:
+            also = "" if not low else ", and the same for low"
+            if high:
                 self.draft.note(
                     "Became high: above the upper limit later, of all who were not "
                     f"above it at the start{also}."
@@ -360,6 +363,9 @@ class _Chart:
                     "Became low: below the lower limit later, of all who were not "
                     "below it at the start."
                 )
+
+    def _prints(self, word: str) -> bool:
+        return prints(self.beside, word) or prints(self.beside, f"{word}_of")
 
     def _marks(self, axes: list[Any]) -> list[Any]:
         said = self.words.get("marks")

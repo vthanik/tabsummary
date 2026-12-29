@@ -2,17 +2,20 @@
 
 This folder shows that the package calculates right. It takes examples whose results other people have
 already published, calculates each one again, and puts the numbers side by side: SAS, R, Python
-packages, and this package. You need no SAS and no R to run it.
+packages, and this package. We also ran 2701 of the numbers in SAS ourselves, to see all their digits.
+You need no SAS and no R to run the check.
 
-On 29 December 2026 it compared 4437 numbers from 123 examples. We know the reason of every
-difference but six. For those six, very small ones, we know a part of it (see "Why some numbers
-differ").
+On 29 December 2026 it compared 4760 numbers from 134 examples. We know the reason of every
+difference (see "Why some numbers differ").
 
 ## Words you will meet
 
 - **Example**: one small data set with a result that somebody published.
-- **Equal to SAS**: our number, rounded as SAS prints it, shows the same digits.
-- **Equal to R or Python**: our number is the same to about six digits.
+- **SAS manual**: output that SAS or a paper printed. Often it has only four digits.
+- **SAS run**: what SAS 9.4 M9 (9.04.01M9P060525, SAS/STAT 15.4) gave when we ran the example on 29
+  December 2026. It has all digits.
+- **Equal to a SAS manual**: our number, rounded as SAS prints it, shows the same digits.
+- **Equal to a SAS run, to R or to Python**: our number is the same to about six digits.
 - **Reason known**: the numbers differ, and we can say why. It is still counted as different.
 - **Not compared**: the package does not calculate this number, or another program has no function for
   it. The report says which.
@@ -34,7 +37,8 @@ differ").
    uv run python validation/pilot/fetch.py
    ```
 
-   If you skip this step, 1834 numbers are "not compared", and the program tells you so.
+   If you skip this step, the pilot study and the heart attack study are "not compared", and the program
+   tells you so.
 
 5. Compare:
 
@@ -83,11 +87,16 @@ that stands twice.
 
 ## What was compared
 
-| Where the numbers come from | Examples | Against SAS | Against R | Against Python |
-|---|---|---|---|---|
-| Published SAS output | 88 | 2107 equal, 108 different | 2199 equal, 15 different | 1472 equal, 31 different |
-| Help pages of R | 26 | SAS did not publish these | 229 equal | 212 equal |
-| Report of the CDISC pilot study | 9 | 1826 equal, 19 different | 1845 equal | 1709 equal |
+| Where the numbers come from | Examples | Against a SAS manual | Against our SAS run | Against R | Against Python |
+|---|---|---|---|---|---|
+| Published SAS output | 88 | 2107 equal, 108 different | 1855 equal, 281 different | 2214 equal | 1472 equal, 31 different |
+| Help pages of R | 26 | SAS did not publish these | 181 equal, 34 different | 229 equal | 212 equal |
+| Report of the CDISC pilot study | 9 | 1826 equal, 19 different | 12 equal, 59 different | 1845 equal | 1709 equal |
+| Our own examples, for what no manual prints | 11 | none | 254 equal, 25 different | 4 equal | none |
+| Together | 134 | 3933 equal, 127 different | 2302 equal, 399 different | 4292 equal | 3393 equal, 31 different |
+
+Of the 399 numbers that differ from our SAS run, 383 are equal as soon as SAS gets stricter limits for
+the end of its steps.
 
 The CDISC pilot study is a clinical trial that was made public to show how a submission looks. We
 calculated nine kinds of tables from its data and compared them with the printed report: who stopped
@@ -95,32 +104,36 @@ early, who took part, three efficacy scores, adverse events, and laboratory valu
 
 ## Why some numbers differ
 
-Most of the 127 differences with SAS have one cause. A model is found in steps, and SAS stops a step or
-two early. For each of these we stopped R at the same step. It then printed the digits of SAS. Run to
-the end, R gives our number. The file `sas/proofs.csv` holds the numbers of these stopped runs, and
-`run.py` compares them. It does not take our word for it.
+Most differences with SAS have one cause. A model is found in steps, and SAS stops a step or two early.
+We checked it in SAS itself: the same program with stricter limits for the end gives our number. Both
+numbers stand in `sas_run.csv` (`value` and `strict`) and in `report.csv`, and `run.py` compares them. It
+does not take our word for it.
 
 For the others, `differences.csv` in each folder names the reason. A reason counts only if a second
-program gives our number. These are the ones to know:
+program gives our number, or if our formula, changed as the reason says, gives the number of SAS. These
+are the ones to know:
 
 - The study report seems to round its p-values two times. It prints 0.058 where the value is 0.05745.
 - The public data of the pilot study changed after the report. The report has 39 people who stopped
   because of an adverse event, the data have 40.
 - statsmodels 0.15.0 has an error in its interval of Miettinen and Nurminen, and one in the robust
   error of a Cox model with several rows per person. SAS and R agree with us on both.
-- Six standard errors in table 14-3.11 of the study differ from SAS by up to 0.014%. R gives our
-  numbers. We found only a part of the reason.
+- Six standard errors in table 14-3.11 of the study differ from ours by up to 0.014%. The report is of
+  2006. SAS of today, with the same program and data and stricter limits, gives our numbers.
 
 ## What is not proven
 
-- We have no SAS. "SAS" always means output that somebody printed or gave us, and a manual that prints
-  four digits cannot check a fifth.
+- We ran SAS on one day, through SAS OnDemand for Academics. `run.py` compares with the numbers of that
+  day, it does not start SAS.
+- Of the pilot study only table 14-3.11 was run in SAS. The rest is compared with the printed report, and
+  so is the heart attack study with its printed output. A manual that prints four digits cannot check a
+  fifth.
 - 147 numbers of the SAS examples are not compared. For most of them the package has no method: the Firth
   correction of a Cox model, Savage scores, or models of repeated visits fitted by plain maximum
   likelihood. For some it uses another formula on purpose. The report lists every one.
 - scipy is not independent of us. We use it for the normal, t, F and chi-square distributions and to
   search for the best fit, so an error there would be in both columns. SAS and R are independent.
-- 1010 of the 4437 Python cells are empty. No Python package here has the model of repeated visits
+- 1333 of the 4760 Python cells are empty. No Python package here has the model of repeated visits
   (MMRM), or the exact test of Fisher for more than two groups. Each empty cell gives its reason.
 - From the study report we left out the tables of laboratory means (14-6.01), of shifts (14-6.05), of
   vital signs, and the survival figure. For the laboratory ranges we begin with the counts that the
@@ -147,6 +160,23 @@ If your packages are in a folder of their own, name it first:
 export R_LIBS_VALIDATION=<folder with your R packages>
 ```
 
+## Make the numbers of SAS again
+
+You need this only if you want to check the column "SAS run". SAS OnDemand for Academics is free and is
+enough. The programs hold their data, so there is nothing to load.
+
+1. Open SAS Studio and paste `sas/programs/macros.sas`. Run it. It makes four small helpers and prints
+   nothing.
+2. In the same session paste the program of an example, such as `sas/programs/ttest_paired.sas`. Run it.
+3. The result is one long table. Each line names the step, the table of SAS, the row, the column and the
+   number with all digits.
+4. Find the line of your number: the column `place in the run` in `report.csv` gives step, table, row and
+   column.
+
+`sas_run.csv` in `sas`, `r`, `pilot` and `runs` keeps the numbers. `strict` is the number of the same
+program with stricter limits. `Rscript check.R`, typed in the folder `runs`, makes the four numbers in R
+that settle where SAS and we differ.
+
 ## Add an example
 
 1. Make a folder: `validation/sas/examples/<name>`.
@@ -162,12 +192,15 @@ export R_LIBS_VALIDATION=<folder with your R packages>
 
 | Folder or file | What it holds |
 |---|---|
-| `sas`, `r`, `pilot` | The three groups of examples |
+| `sas`, `r`, `pilot`, `runs` | The four groups of examples. `runs` has those that we made ourselves and ran in SAS |
+| `sas/programs` | The SAS programs, with their data |
 | `calls.toml`, `make_pdf.py` | What the PDF shows, and the script that makes it |
 | `*/examples` | Data and printed numbers |
 | `*/ours` | How this package calculates them |
 | `*/others` | How scipy, statsmodels, lifelines and pandas calculate them |
 | `*/r_results.csv` | What R gave |
+| `*/sas_run.csv` | What SAS gave when we ran it |
+| `*/differences.csv`, `*/proofs.csv` | Why a number differs, and the numbers that show it |
 | `expected`, `derive`, `data` | Numbers for the tests of the package, and the R scripts that made them |
 
 ## Sources and licences

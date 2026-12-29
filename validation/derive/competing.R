@@ -56,21 +56,10 @@ for (g in names(printed)) for (k in 1:4) {
   sas(paste("cif sas", g), paste(c("est", "se", "low", "high")[k], at),
       printed[[g]][k, ], 5.1e-5, paste(LT, "Outputs 74.4.2 to 74.4.4"))
 }
-# The variance as the SAS manual writes it, term by term. cmprsk takes the two kinds
-# of events at the same time as independent, SAS as shares of one risk set. Without
-# such ties ("apart": other events a quarter of a day later) both are the same.
-sas_se <- function(t, s, cause, at) {
-  u <- sort(unique(t[s > 0 & t <= at]))
-  y <- sapply(u, function(x) sum(t >= x))
-  d <- sapply(u, function(x) sum(t == x & s > 0))
-  dj <- sapply(u, function(x) sum(t == x & s == cause))
-  before <- c(1, cumprod(1 - d / y))[seq_along(u)]
-  f <- cumsum(before * dj / y)
-  gap <- f[length(u)] - f
-  sqrt(sum(gap^2 * d / ((y - 1) * (y - d))) +
-         sum(before^2 * dj * (y - dj) / (y^2 * (y - 1))) -
-         2 * sum(gap * before * dj * (y - dj) / (y * (y - d) * (y - 1))))
-}
+# The variance of cmprsk takes the two kinds of events at the same time as independent.
+# SAS does the same: see validation/expected/sas_run.csv. The formula printed in the SAS
+# manual is another one when both kinds fall on one time. "apart" has no such times:
+# there the other events come a quarter of a day later.
 b$apart <- b$days + 0.25 * (b$status == 2)
 f <- cuminc(b$apart, b$status, b$disease)
 p <- timepoints(f, c(100, 400, 2000))
@@ -86,10 +75,7 @@ for (name in c("days", "quarter")) {
   for (g in 1:3) for (cause in 1:2) {
     key <- paste(g, cause)
     add(paste("cif", name), paste(key, "est", when), p$est[key, ])
-    own <- b[b$disease == g, ]
-    add(paste("cif", name), paste(key, "se", when),
-        sapply(when, function(w) sas_se(own[[name]], own$status, cause, w)),
-        source = "Formula in base R")
+    add(paste("cif", name), paste(key, "se", when), sqrt(p$var[key, ]))
   }
   add(paste("gray", name), paste("cause", 1:2), f$Tests[, 1])
   s <- cuminc(b[[name]], b$status, b$disease, strata = b$male)

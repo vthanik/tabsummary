@@ -1,0 +1,5 @@
+"example","element","value","from","tolerance"
+"run_shares","difference exact low","0.0382191125328224","base R 4.5.3","1e-06"
+"run_strata","gail-simon p","1","base R 4.5.3","1e-06"
+"run_survey","second order","0.672713318703462","base R 4.5.3","1e-06"
+"run_survey","second order p","0.417359958717088","base R 4.5.3","1e-06"

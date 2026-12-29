@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+run_survey,SURVEYMEANS,"40 pupils in three grades: mean, total, quartiles, Rao-Scott tests",validation/sas/programs/run_survey.sas,"run in SAS 9.4 M9 (9.04.01M9P060525), SAS/STAT 15.4, 29 December 2026"

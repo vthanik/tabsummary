@@ -1,4 +1,8 @@
-"""Competing events. Values: validation/expected/competing.csv, from SAS and R."""
+"""Competing events. Values: validation/expected, from SAS and R.
+
+``competing.csv`` holds what SAS prints in its manual and what R gives,
+``sas_run.csv`` what our own run of SAS 9.4 gives.
+"""
 
 from __future__ import annotations
 
@@ -21,15 +25,16 @@ from tabular_summary.stat._cox import fit_cox
 ROOT = Path(__file__).parents[2] / "validation"
 
 
-def _expected() -> dict[str, dict[str, tuple[float, float]]]:
+def _expected(name: str) -> dict[str, dict[str, tuple[float, float]]]:
     out: dict[str, dict[str, tuple[float, float]]] = defaultdict(dict)
-    with (ROOT / "expected/competing.csv").open() as f:
+    with (ROOT / f"expected/{name}.csv").open() as f:
         for r in csv.DictReader(f):
             out[r["test"]][r["element"]] = float(r["value"]), float(r["tolerance"])
     return out
 
 
-EXPECTED = _expected()
+EXPECTED = _expected("competing")
+SAS_RUN = _expected("sas_run")
 
 
 def data(name: str) -> dict[str, np.ndarray]:
@@ -42,11 +47,15 @@ BMT["quarter"] = np.ceil(BMT["days"] / 91)
 BMT["apart"] = BMT["days"] + 0.25 * (BMT["status"] == 2)
 
 
-def every(test: str, ours: dict[str, float | None]) -> None:
+def every(
+    test: str,
+    ours: dict[str, float | None],
+    source: dict[str, dict[str, tuple[float, float]]] = EXPECTED,
+) -> None:
     """All values of the source, not only those that we thought of."""
-    assert set(ours) == set(EXPECTED[test])
+    assert set(ours) == set(source[test])
     for element, value in ours.items():
-        expected, tolerance = EXPECTED[test][element]
+        expected, tolerance = source[test][element]
         assert value == pytest.approx(expected, abs=tolerance, nan_ok=True), element
 
 
@@ -84,6 +93,31 @@ def test_incidence_with_and_without_ties(name: str, when: tuple[int, ...]) -> No
                 ours[f"{g} {cause} est {t}"] = a.estimate
                 ours[f"{g} {cause} se {t}"] = a.std_error
     every(f"cif {name}", ours)
+
+
+@pytest.mark.parametrize("test", sorted(t for t in SAS_RUN if t.startswith("cif ")))
+def test_incidence_as_our_run_of_sas_gives_it(test: str) -> None:
+    """Quarters: many events of both kinds at one time. The aalen error was
+    wrong there until 29 December 2026, by up to 0.0017."""
+    _, name, error, cause = test.split()
+    curves = cr.cumulative_incidence(
+        BMT[name], BMT["status"], BMT["disease"].astype(int), int(cause), error=error
+    )
+    assert isinstance(curves, dict)
+    when = (1, 5, 20) if name == "quarter" else (100, 400, 2000)
+    ours: dict[str, float | None] = {}
+    for g, curve in curves.items():
+        for t, a in zip(when, curve.at(when), strict=True):
+            ours[f"{g} est {t}"], ours[f"{g} se {t}"] = a.estimate, a.std_error
+            ours[f"{g} low {t}"], ours[f"{g} high {t}"] = a.conf_low, a.conf_high
+    every(test, ours, SAS_RUN)
+
+
+@pytest.mark.parametrize("test", sorted(t for t in SAS_RUN if t.startswith("gray ")))
+def test_gray_as_our_run_of_sas_gives_it(test: str) -> None:
+    _, name, cause = test.split()
+    a = cr.gray_test(BMT[name], BMT["status"], BMT["disease"], cause=int(cause))
+    every(test, {"statistic": a.statistic, "p": a.p_value}, SAS_RUN)
 
 
 def test_without_competing_events_it_is_one_minus_kaplan_meier() -> None:

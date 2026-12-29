@@ -1,0 +1,324 @@
+example,element,value,strict,place
+run_shares,difference wald corrected low,0.04411204200617,,PdiffCLs; Type Wald (Corrected); LowerCL
+run_shares,difference wald corrected high,0.35588795799382,,PdiffCLs; Type Wald (Corrected); UpperCL
+run_shares,difference agresti-caffo low,0.05245292663805,,PdiffCLs; Type Agresti-Caffo; LowerCL
+run_shares,difference agresti-caffo high,0.33575845547576,,PdiffCLs; Type Agresti-Caffo; UpperCL
+run_shares,difference hauck-anderson low,0.04940685445081,,PdiffCLs; Type Hauck-Anderson; LowerCL
+run_shares,difference hauck-anderson high,0.35059314554918,,PdiffCLs; Type Hauck-Anderson; UpperCL
+run_shares,difference miettinen-nurminen low,0.05282972157001,,PdiffCLs; Type Miettinen-Nurminen; LowerCL
+run_shares,difference miettinen-nurminen high,0.33817294239997,,PdiffCLs; Type Miettinen-Nurminen; UpperCL
+run_shares,difference newcombe corrected low,0.04276787200288,,PdiffCLs; Type Newcombe (Corrected); LowerCL
+run_shares,difference newcombe corrected high,0.34218627843818,,PdiffCLs; Type Newcombe (Corrected); UpperCL
+run_shares,difference wald low,0.05750489914903,,"RiskDiffCol1; Row Difference, Control 1; LowerCL"
+run_shares,difference wald high,0.34249510085096,,"RiskDiffCol1; Row Difference, Control 1; UpperCL"
+run_shares,difference exact low,0.03822057457067,,"RiskDiffCol1; Row Difference, Control 1; ExactLowerCL"
+run_shares,difference exact high,0.34525660938811,,"RiskDiffCol1; Row Difference, Control 1; ExactUpperCL"
+run_shares,difference,0.2,,"RiskDiffCol1; Row Difference, Control 1; Risk"
+run_shares,difference se,0.07270291799999,,"RiskDiffCol1; Row Difference, Control 1; ASE"
+run_shares,risk ratio,1.33333333333333,,RelativeRiskCLs; Type Wald; RelativeRisk
+run_shares,risk ratio wald low,1.07662642276319,,RelativeRiskCLs; Type Wald; LowerCL
+run_shares,risk ratio wald high,1.65124851126638,,RelativeRiskCLs; Type Wald; UpperCL
+run_shares,risk ratio score low,1.0790471195281,,RelativeRiskCLs; Type Score; LowerCL
+run_shares,risk ratio score high,1.6721453590905,,RelativeRiskCLs; Type Score; UpperCL
+run_shares,risk ratio exact low,1.06226731047915,,RelativeRiskCLs; Type Exact (Score); LowerCL
+run_shares,risk ratio exact high,1.69215402333946,,RelativeRiskCLs; Type Exact (Score); UpperCL
+run_shares,risk ratio likelihood ratio low,1.08126267394019,,RelativeRiskCLs; Type Likelihood Ratio; LowerCL
+run_shares,risk ratio likelihood ratio high,1.67167662048164,,RelativeRiskCLs; Type Likelihood Ratio; UpperCL
+run_shares,risk ratio wald modified low,1.07596715411992,,RelativeRiskCLs; Type Wald Modified; LowerCL
+run_shares,risk ratio wald modified high,1.64447748303642,,RelativeRiskCLs; Type Wald Modified; UpperCL
+run_shares,odds ratio,2.66666666666666,,OddsRatioCLs; Type Wald; OddsRatio
+run_shares,odds ratio wald low,1.27621787053643,,OddsRatioCLs; Type Wald; LowerCL
+run_shares,odds ratio wald high,5.57201969607437,,OddsRatioCLs; Type Wald; UpperCL
+run_shares,odds ratio exact low,1.20911547892371,,OddsRatioCLs; Type Exact; LowerCL
+run_shares,odds ratio exact high,6.03987301313971,,OddsRatioCLs; Type Exact; UpperCL
+run_shares,odds ratio mid-p low,1.27615914685512,,OddsRatioCLs; Type Mid-p; LowerCL
+run_shares,odds ratio mid-p high,5.67086646084369,,OddsRatioCLs; Type Mid-p; UpperCL
+run_shares,odds ratio score low,1.28157319330299,,OddsRatioCLs; Type Score; LowerCL
+run_shares,odds ratio score high,5.5402022220854,,OddsRatioCLs; Type Score; UpperCL
+run_shares,odds ratio likelihood ratio low,1.29630720103159,,OddsRatioCLs; Type Likelihood Ratio; LowerCL
+run_shares,odds ratio likelihood ratio high,5.70365027010363,,OddsRatioCLs; Type Likelihood Ratio; UpperCL
+run_shares,odds ratio wald modified low,1.26053433131226,,OddsRatioCLs; Type Wald Modified; LowerCL
+run_shares,odds ratio wald modified high,5.40865720903363,,OddsRatioCLs; Type Wald Modified; UpperCL
+run_shares,barnard p,0.00886519198782,,BarnardsTest; nValue1
+run_shares,fisher p,0.01252112974802,,FishersExact; nValue1
+run_shares,pearson,7.02341137123745,,ChiSq; Statistic Chi-Square; Value
+run_shares,pearson p,0.00804508136819,,ChiSq; Statistic Chi-Square; Prob
+run_shares,likelihood ratio,7.18406671364714,,ChiSq; Statistic Likelihood Ratio Chi-Square; Value
+run_shares,likelihood ratio p,0.00735538018003,,ChiSq; Statistic Likelihood Ratio Chi-Square; Prob
+run_shares,corrected,6.11427041029622,,ChiSq; Statistic Continuity Adj. Chi-Square; Value
+run_shares,corrected p,0.01340947517866,,ChiSq; Statistic Continuity Adj. Chi-Square; Prob
+run_shares,not worse by 0.3 p,3.0497826486453e-12,,margins; PdiffNoninf; PValue
+run_shares,equal within 0.3 low,0.08041434163774,,margins; PdiffEquiv; LowerCL
+run_shares,equal within 0.3 high,0.31958565836225,,margins; PdiffEquiv; UpperCL
+run_shares,equal within 0.3 p,0.08449434463415,,margins; PdiffEquivTest; Test Overall; PValue
+run_strata,mantel-haenszel difference,0.27375985788496,,CommonPdiff; Method Mantel-Haenszel; Value
+run_strata,mantel-haenszel low,0.09650282509486,,CommonPdiff; Method Mantel-Haenszel; LowerCL
+run_strata,mantel-haenszel high,0.45101689067505,,CommonPdiff; Method Mantel-Haenszel; UpperCL
+run_strata,mantel-haenszel z,3.0270136728663,,CommonPdiffTests; Method Mantel-Haenszel; Z
+run_strata,mantel-haenszel z p,0.00246982786423,,CommonPdiffTests; Method Mantel-Haenszel; Prob
+run_strata,minimum risk difference,0.2758924037367,,CommonPdiff; Method Minimum Risk; Value
+run_strata,minimum risk low,0.09444584733265,,CommonPdiff; Method Minimum Risk; LowerCL
+run_strata,minimum risk high,0.45733896014075,,CommonPdiff; Method Minimum Risk; UpperCL
+run_strata,minimum risk z,2.85492973674587,,CommonPdiffTests; Method Minimum Risk; Z
+run_strata,minimum risk z p,0.00430463511749,,CommonPdiffTests; Method Minimum Risk; Prob
+run_strata,newcombe difference,0.27375985788496,,CommonPdiff; Method Newcombe; Value
+run_strata,newcombe low,0.08937271319122,,CommonPdiff; Method Newcombe; LowerCL
+run_strata,newcombe high,0.43279301133293,,CommonPdiff; Method Newcombe; UpperCL
+run_strata,summary score difference,0.26107456293349,,CommonPdiff; Method Summary Score; Value
+run_strata,summary score low,0.0890050685052,,CommonPdiff; Method Summary Score; LowerCL
+run_strata,summary score high,0.43314405736179,,CommonPdiff; Method Summary Score; UpperCL
+run_strata,summary score z,2.97377953209732,,CommonPdiffTests; Method Summary Score; Z
+run_strata,summary score z p,0.00294156341721,,CommonPdiffTests; Method Summary Score; Prob
+run_strata,"newcombe, minimum risk weights low",0.09145555021626,,CommonPdiff; Method Newcombe (MR); LowerCL
+run_strata,"newcombe, minimum risk weights high",0.43479376366807,,CommonPdiff; Method Newcombe (MR); UpperCL
+run_strata,cmh,8.30516933545919,,CMH; AltHypothesis General Association; Value
+run_strata,cmh p,0.00395323963841,,CMH; AltHypothesis General Association; Prob
+run_strata,odds ratio,3.31316806913804,,"CommonRelRisks; StudyType Case-Control, Statistic Odds Ratio, Method Mantel-Haenszel; Value"
+run_strata,odds ratio low,1.44561319018612,,"CommonRelRisks; StudyType Case-Control, Statistic Odds Ratio, Method Mantel-Haenszel; LowerCL"
+run_strata,odds ratio high,7.59337472075961,,"CommonRelRisks; StudyType Case-Control, Statistic Odds Ratio, Method Mantel-Haenszel; UpperCL"
+run_strata,risk ratio,2.16359684246653,,"CommonRelRisks; StudyType Cohort, Statistic Relative Risk (Column 1), Method Mantel-Haenszel, Control 1; Value"
+run_strata,risk ratio low,1.23356795117686,,"CommonRelRisks; StudyType Cohort, Statistic Relative Risk (Column 1), Method Mantel-Haenszel, Control 1; LowerCL"
+run_strata,risk ratio high,3.79480618985373,,"CommonRelRisks; StudyType Cohort, Statistic Relative Risk (Column 1), Method Mantel-Haenszel, Control 1; UpperCL"
+run_strata,odds ratio exact low,1.35340534954545,,CommonOddsRatioCL; nValue1
+run_strata,odds ratio exact high,8.45509163137709,,CommonOddsRatioCL; nValue1
+run_strata,odds ratio exact p,0.00505903235517,,CommonOddsRatioTest; nValue1
+run_strata,tarone,1.49053733734712,,EqualOddsRatios; nValue1
+run_strata,tarone p,0.22213310764123,,EqualOddsRatios; nValue1
+run_strata,zelen p,0.38955110424788,,EqualOddsRatios; nValue1
+run_strata,mantel-fleiss,19.2443019943019,,MantelFleiss; nValue1
+run_strata,gail-simon,0.0,,GailSimonTest; Statistic Q (Two-Sided); Value
+run_strata,gail-simon p,0.5,,GailSimonTest; Statistic Q (Two-Sided); Prob
+run_geometric,R mean,98.7449455045999,,"ConfLimits; Variable auc, Class R; GeomMean"
+run_geometric,R low,83.1534405589516,,"ConfLimits; Variable auc, Class R; LowerCLGeomMean"
+run_geometric,R high,117.259901660878,,"ConfLimits; Variable auc, Class R; UpperCLGeomMean"
+run_geometric,R cv,24.37415494336,,"ConfLimits; Variable auc, Class R; CV,  times 100"
+run_geometric,T mean,102.332870298677,,"ConfLimits; Variable auc, Class T; GeomMean"
+run_geometric,T low,86.5776941654872,,"ConfLimits; Variable auc, Class T; LowerCLGeomMean"
+run_geometric,T high,120.955131047372,,"ConfLimits; Variable auc, Class T; UpperCLGeomMean"
+run_geometric,T cv,23.694182275072002,,"ConfLimits; Variable auc, Class T; CV,  times 100"
+run_geometric,all mean,100.522901375617,,one group; ConfLimits; Variable auc; GeomMean
+run_geometric,all low,90.2051793277333,,one group; ConfLimits; Variable auc; LowerCLGeomMean
+run_geometric,all high,112.0207706063,,one group; ConfLimits; Variable auc; UpperCLGeomMean
+run_geometric,all cv,23.453290509475,,"one group; ConfLimits; Variable auc; CV,  times 100"
+run_geometric,equal ratio,0.96493868701615,,"ConfLimits; Variable auc, Class Ratio (1/2), Method Pooled, CVs Equal; GeomMean"
+run_geometric,equal low,0.77231492154849,,"ConfLimits; Variable auc, Class Ratio (1/2), Method Pooled, CVs Equal; LowerCLGeomMean"
+run_geometric,equal high,1.20560492063728,,"ConfLimits; Variable auc, Class Ratio (1/2), Method Pooled, CVs Equal; UpperCLGeomMean"
+run_geometric,equal t,-0.33674353670575,,"TTests; Variable auc, Method Pooled, CVs Equal; tValue"
+run_geometric,equal t p,0.74020457634768,,"TTests; Variable auc, Method Pooled, CVs Equal; Probt"
+run_geometric,welch ratio,0.96493868701615,,"ConfLimits; Variable auc, Class Ratio (1/2), Method Satterthwaite, CVs Unequal; GeomMean"
+run_geometric,welch low,0.77230559404502,,"ConfLimits; Variable auc, Class Ratio (1/2), Method Satterthwaite, CVs Unequal; LowerCLGeomMean"
+run_geometric,welch high,1.20561948130364,,"ConfLimits; Variable auc, Class Ratio (1/2), Method Satterthwaite, CVs Unequal; UpperCLGeomMean"
+run_geometric,welch t,-0.33674353670575,,"TTests; Variable auc, Method Satterthwaite, CVs Unequal; tValue"
+run_geometric,welch t p,0.74020749785634,,"TTests; Variable auc, Method Satterthwaite, CVs Unequal; Probt"
+run_geometric,paired ratio,1.0363352754487,,"paired; ConfLimits; Variable1 T, Variable2 R, Ratio T / R; GeomMean"
+run_geometric,paired low,0.97565268647042,,"paired; ConfLimits; Variable1 T, Variable2 R, Ratio T / R; LowerCLGeomMean"
+run_geometric,paired high,1.10079213436563,,"paired; ConfLimits; Variable1 T, Variable2 R, Ratio T / R; UpperCLGeomMean"
+run_geometric,paired t,1.33806614517167,,"paired; TTests; Variable1 T, Variable2 R, Ratio T / R; tValue"
+run_geometric,paired t p,0.2136972471039,,"paired; TTests; Variable1 T, Variable2 R, Ratio T / R; Probt"
+run_survey,mean,9.14129797979797,,Statistics; VarName spending; Mean
+run_survey,se,0.53179916526429,,Statistics; VarName spending; StdErr
+run_survey,low,8.06377051929429,,Statistics; VarName spending; LowerCLMean
+run_survey,high,10.2188254403016,,Statistics; VarName spending; UpperCLMean
+run_survey,total,36565.1919191919,,Statistics; VarName spending; Sum
+run_survey,total se,2127.19666105717,,Statistics; VarName spending; StdDev
+run_survey,q1,3.98245614035087,,"Quantiles; VarName spending, PercentileLabel Q1; Estimate"
+run_survey,q1 se,0.9312044420278,,"Quantiles; VarName spending, PercentileLabel Q1; StdErr"
+run_survey,q1 low,2.09565671837491,,"Quantiles; VarName spending, PercentileLabel Q1; LowerCL"
+run_survey,q1 high,5.86925556232684,,"Quantiles; VarName spending, PercentileLabel Q1; UpperCL"
+run_survey,median,8.08996379166279,,"Quantiles; VarName spending, PercentileLabel Median; Estimate"
+run_survey,median se,0.89140715079233,,"Quantiles; VarName spending, PercentileLabel Median; StdErr"
+run_survey,median low,6.28380134123712,,"Quantiles; VarName spending, PercentileLabel Median; LowerCL"
+run_survey,median high,9.89612624208847,,"Quantiles; VarName spending, PercentileLabel Median; UpperCL"
+run_survey,q3,12.9757871396895,,"Quantiles; VarName spending, PercentileLabel Q3; Estimate"
+run_survey,q3 se,1.15759248615591,,"Quantiles; VarName spending, PercentileLabel Q3; StdErr"
+run_survey,q3 low,10.6302819689813,,"Quantiles; VarName spending, PercentileLabel Q3; LowerCL"
+run_survey,q3 high,15.3212923103978,,"Quantiles; VarName spending, PercentileLabel Q3; UpperCL"
+run_survey,first order,0.706556805749,,ChiSq; nValue1
+run_survey,first order p,0.405988638993,,ChiSq; nValue1
+run_survey,second order,0.68815500416858,,second order; ChiSq; nValue1
+run_survey,second order p,0.41211285459693,,second order; ChiSq; nValue1
+run_survey,geometric mean,7.13616230635743,,GeometricMeans; VarName spending; GeoMean
+run_survey,geometric mean se,0.60577258223146,,GeometricMeans; VarName spending; GMStdErr
+run_survey,likelihood ratio f,0.7085408463874,,LRChiSq; nValue1
+run_survey,likelihood ratio p,0.40533649492081,,LRChiSq; nValue1
+run_survey,wald f,0.67772841319633,,WChiSq; nValue1
+run_survey,wald p,0.4156447940222,,WChiSq; nValue1
+run_emax,e0,0.44174637990664,0.44173475582693,ParameterEstimates; Parameter e0; Estimate
+run_emax,e0 se,0.48376449376064,0.48376526931093,ParameterEstimates; Parameter e0; StdErr
+run_emax,e0 low,-0.52079321710296,-0.52080638428447,ParameterEstimates; Parameter e0; LowerCL
+run_emax,e0 high,1.40428597691625,1.40427589593834,ParameterEstimates; Parameter e0; UpperCL
+run_emax,emax,13.1544160705342,13.154393969948,ParameterEstimates; Parameter emax; Estimate
+run_emax,emax se,0.95683049523182,0.95682466162452,ParameterEstimates; Parameter emax; StdErr
+run_emax,emax low,11.2506235203049,11.2506130267674,ParameterEstimates; Parameter emax; LowerCL
+run_emax,emax high,15.0582086207634,15.0581749131286,ParameterEstimates; Parameter emax; UpperCL
+run_emax,ed50,40.382797101064,40.3823925769601,ParameterEstimates; Parameter ed50; Estimate
+run_emax,ed50 se,10.6481489404983,10.6480245071038,ParameterEstimates; Parameter ed50; StdErr
+run_emax,ed50 low,19.1963207840224,19.1961638433417,ParameterEstimates; Parameter ed50; LowerCL
+run_emax,ed50 high,61.5692734181057,61.5686213105785,ParameterEstimates; Parameter ed50; UpperCL
+run_emax,hill: e0,1.31322820860236,,hill; ParameterEstimates; Parameter e0; Estimate
+run_emax,hill: e0 se,0.42189881928571,,hill; ParameterEstimates; Parameter e0; StdErr
+run_emax,hill: e0 low,0.47362280087142,,hill; ParameterEstimates; Parameter e0; LowerCL
+run_emax,hill: e0 high,2.1528336163333,,hill; ParameterEstimates; Parameter e0; UpperCL
+run_emax,hill: emax,9.61047403648633,,hill; ParameterEstimates; Parameter emax; Estimate
+run_emax,hill: emax se,0.80832351165808,,hill; ParameterEstimates; Parameter emax; StdErr
+run_emax,hill: emax low,8.00185898339563,,hill; ParameterEstimates; Parameter emax; LowerCL
+run_emax,hill: emax high,11.219089089577,,hill; ParameterEstimates; Parameter emax; UpperCL
+run_emax,hill: ed50,29.8526947741284,,hill; ParameterEstimates; Parameter ed50; Estimate
+run_emax,hill: ed50 se,3.55007099552988,,hill; ParameterEstimates; Parameter ed50; StdErr
+run_emax,hill: ed50 low,22.787828343068,,hill; ParameterEstimates; Parameter ed50; LowerCL
+run_emax,hill: ed50 high,36.9175612051888,,hill; ParameterEstimates; Parameter ed50; UpperCL
+run_emax,hill: h,2.2056831193951,,hill; ParameterEstimates; Parameter h; Estimate
+run_emax,hill: h se,0.56300779108694,,hill; ParameterEstimates; Parameter h; StdErr
+run_emax,hill: h low,1.08526190847171,,hill; ParameterEstimates; Parameter h; LowerCL
+run_emax,hill: h high,3.3261043303185,,hill; ParameterEstimates; Parameter h; UpperCL
+run_firth,intercept,1.15274907478086,1.15274907496836,"ParameterEstimates; Variable Intercept, PMLE; Estimate"
+run_firth,intercept se,0.40026463647951,0.40026463646202,"ParameterEstimates; Variable Intercept, PMLE; StdErr"
+run_firth,intercept p,0.00397716386218,0.00397716385469,"ParameterEstimates; Variable Intercept, PMLE; ProbChiSq"
+run_firth,intercept profile low,0.4251739946305,0.42517847661659,ClparmPL; Parameter Intercept; LowerCL
+run_firth,intercept profile high,1.98853444190429,1.98852847078022,ClparmPL; Parameter Intercept; UpperCL
+run_firth,intercept wald low,0.368244802996,0.36824480321777,CLparmWald; Parameter Intercept; LowerCL
+run_firth,intercept wald high,1.93725334656573,1.93725334671895,CLparmWald; Parameter Intercept; UpperCL
+run_firth,a,0.65197457442788,0.65197455280018,"ParameterEstimates; Variable a, PMLE; Estimate"
+run_firth,a se,1.77162466199054,1.7716246485566,"ParameterEstimates; Variable a, PMLE; StdErr"
+run_firth,a p,0.71286620595431,0.71286621297625,"ParameterEstimates; Variable a, PMLE; ProbChiSq"
+run_firth,a profile low,-1.80723047495575,-1.80722957681165,ClparmPL; Parameter a; LowerCL
+run_firth,a profile high,5.58563105700743,5.58562919712274,ClparmPL; Parameter a; UpperCL
+run_firth,a wald low,-2.82034595719653,-2.82034595249418,CLparmWald; Parameter a; LowerCL
+run_firth,a wald high,4.1242951060523,4.12429505809455,CLparmWald; Parameter a; UpperCL
+run_firth,b,-1.19109772134641,-1.19068119621802,"ParameterEstimates; Variable b, PMLE; Estimate"
+run_firth,b se,1.47182653127534,1.47182645779642,"ParameterEstimates; Variable b, PMLE; StdErr"
+run_firth,b p,0.41836272456875,0.41852546689012,"ParameterEstimates; Variable b, PMLE; ProbChiSq"
+run_firth,b profile low,-3.80701925371312,-3.80701789363833,ClparmPL; Parameter b; LowerCL
+run_firth,b profile high,1.41755541088147,1.41755501042106,ClparmPL; Parameter b; UpperCL
+run_firth,b wald low,-4.07582471413659,-4.07540804499218,CLparmWald; Parameter b; LowerCL
+run_firth,b wald high,1.69362927144377,1.69404565255613,CLparmWald; Parameter b; UpperCL
+run_firth,c,0.15184811429548,0.15184811340098,"ParameterEstimates; Variable c, PMLE; Estimate"
+run_firth,c se,0.76658023932572,0.76658023903892,"ParameterEstimates; Variable c, PMLE; StdErr"
+run_firth,c p,0.84297849158697,0.84297849244193,"ParameterEstimates; Variable c, PMLE; ProbChiSq"
+run_firth,c profile low,-1.2623839470325,-1.26237672312608,ClparmPL; Parameter c; LowerCL
+run_firth,c profile high,1.73244503353534,1.73241813253698,ClparmPL; Parameter c; UpperCL
+run_firth,c wald low,-1.35062154604302,-1.35062154637541,CLparmWald; Parameter c; LowerCL
+run_firth,c wald high,1.65431777463399,1.65431777317739,CLparmWald; Parameter c; UpperCL
+run_firth,x,-0.42600615816176,-0.42600615845576,"ParameterEstimates; Variable x, PMLE; Estimate"
+run_firth,x se,0.37632062144164,0.37632062139073,"ParameterEstimates; Variable x, PMLE; StdErr"
+run_firth,x p,0.25762190576503,0.2576219053722,"ParameterEstimates; Variable x, PMLE; ProbChiSq"
+run_firth,x profile low,-1.18638914716456,-1.18638564764158,ClparmPL; Parameter x; LowerCL
+run_firth,x profile high,0.28260167001421,0.28259547159292,ClparmPL; Parameter x; UpperCL
+run_firth,x wald low,-1.16358102282711,-1.16358102302134,CLparmWald; Parameter x; LowerCL
+run_firth,x wald high,0.31156870650358,0.3115687061098,CLparmWald; Parameter x; UpperCL
+run_rate_strata,ratio,1.92948902741144,,ratio; Effect; row 1; RateRatio
+run_rate_strata,ratio low,1.08350823105116,,ratio; Effect; row 1; LowerCL
+run_rate_strata,ratio high,3.43599411634313,,ratio; Effect; row 1; UpperCL
+run_rate_strata,ratio z,2.232378731926,,ratio; Effect; row 1; Z
+run_rate_strata,ratio z p,0.02558994225443,,ratio; Effect; row 1; ProbZ
+run_rate_strata,difference,4486.38738219359,,difference; Effect; row 1; RateDiff
+run_rate_strata,difference se,1978.18412038396,,difference; Effect; row 1; StdErr
+run_rate_strata,difference low,609.217751451978,,difference; Effect; row 1; LowerCL
+run_rate_strata,difference high,8363.5570129352,,difference; Effect; row 1; UpperCL
+run_changes,folded f,9.06159975482684,,"folded; Equality; Variable z, Method Folded F; FValue"
+run_changes,folded f p,0.00091318341418,,"folded; Equality; Variable z, Method Folded F; ProbF"
+run_changes,sign p,5.960464477539e-08,,"all one; TestsForLocation; VarName e, Test Sign, Testlab M, pType Pr >= |M|; pValue"
+run_van_elteren,chi-square,0.21601893844299,,CMH; AltHypothesis Row Mean Scores Differ; Value
+run_van_elteren,p,0.64209017500631,,CMH; AltHypothesis Row Mean Scores Differ; Prob
+run_curves,"log-log, arm 1, quantile 0.5 low",156.0,,loglog; Quartiles; Transform LOGLOG; LowerLimit
+run_curves,"log-log, arm 1, quantile 0.25 low",59.0,,loglog; Quartiles; Transform LOGLOG; LowerLimit
+run_curves,"log-log, arm 1, quantile 0.25 high",638.0,,loglog; Quartiles; Transform LOGLOG; UpperLimit
+run_curves,"log-log, arm 2, quantile 0.5 low",464.0,,loglog; Quartiles; Transform LOGLOG; LowerLimit
+run_curves,"log-log, arm 2, quantile 0.25 low",353.0,,loglog; Quartiles; Transform LOGLOG; LowerLimit
+run_curves,"log-log, arm 1, day 431 low",0.24765732776923,,loglog; outsurv; row 1; SDF_LCL
+run_curves,"log-log, arm 1, day 431 high",0.75990444026134,,loglog; outsurv; row 1; SDF_UCL
+run_curves,"log-log, arm 2, day 365 low",0.51220359068539,,loglog; outsurv; row 2; SDF_LCL
+run_curves,"log-log, arm 2, day 365 high",0.95914546052864,,loglog; outsurv; row 2; SDF_UCL
+run_curves,"log-log, arm 2, day 464 low",0.40717002093503,,loglog; outsurv; row 3; SDF_LCL
+run_curves,"log-log, arm 2, day 464 high",0.91366169576749,,loglog; outsurv; row 3; SDF_UCL
+run_curves,"log, arm 1, quantile 0.5 low",268.0,,log; Quartiles; Transform LOG; LowerLimit
+run_curves,"log, arm 1, quantile 0.25 low",115.0,,log; Quartiles; Transform LOG; LowerLimit
+run_curves,"log, arm 2, quantile 0.5 low",475.0,,log; Quartiles; Transform LOG; LowerLimit
+run_curves,"log, arm 2, quantile 0.25 low",365.0,,log; Quartiles; Transform LOG; LowerLimit
+run_curves,"log, arm 1, day 431 low",0.32552646997157,,log; outsurv; row 1; SDF_LCL
+run_curves,"log, arm 1, day 431 high",0.89068280200896,,log; outsurv; row 1; SDF_UCL
+run_curves,"log, arm 2, day 365 low",0.67109519306524,,log; outsurv; row 2; SDF_LCL
+run_curves,"log, arm 2, day 365 high",1.0,,log; outsurv; row 2; SDF_UCL
+run_curves,"log, arm 2, day 464 low",0.5422281792785,,log; outsurv; row 3; SDF_LCL
+run_curves,"log, arm 2, day 464 high",1.0,,log; outsurv; row 3; SDF_UCL
+run_curves,"plain, arm 1, quantile 0.5 low",268.0,,linear; Quartiles; Transform LINEAR; LowerLimit
+run_curves,"plain, arm 1, quantile 0.25 low",115.0,,linear; Quartiles; Transform LINEAR; LowerLimit
+run_curves,"plain, arm 1, quantile 0.25 high",638.0,,linear; Quartiles; Transform LINEAR; UpperLimit
+run_curves,"plain, arm 2, quantile 0.5 low",475.0,,linear; Quartiles; Transform LINEAR; LowerLimit
+run_curves,"plain, arm 2, quantile 0.25 low",365.0,,linear; Quartiles; Transform LINEAR; LowerLimit
+run_curves,"plain, arm 1, day 431 low",0.26746876623575,,linear; outsurv; row 1; SDF_LCL
+run_curves,"plain, arm 1, day 431 high",0.80945431068731,,linear; outsurv; row 1; SDF_UCL
+run_curves,"plain, arm 2, day 365 low",0.65002367696526,,linear; outsurv; row 2; SDF_LCL
+run_curves,"plain, arm 2, day 365 high",1.0,,linear; outsurv; row 2; SDF_UCL
+run_curves,"plain, arm 2, day 464 low",0.50601410193405,,linear; outsurv; row 3; SDF_LCL
+run_curves,"plain, arm 2, day 464 high",0.99825940233944,,linear; outsurv; row 3; SDF_UCL
+run_curves,"arcsine, arm 1, quantile 0.5 low",268.0,,asinsqrt; Quartiles; Transform ASINSQRT; LowerLimit
+run_curves,"arcsine, arm 1, quantile 0.25 low",59.0,,asinsqrt; Quartiles; Transform ASINSQRT; LowerLimit
+run_curves,"arcsine, arm 1, quantile 0.25 high",638.0,,asinsqrt; Quartiles; Transform ASINSQRT; UpperLimit
+run_curves,"arcsine, arm 2, quantile 0.5 low",464.0,,asinsqrt; Quartiles; Transform ASINSQRT; LowerLimit
+run_curves,"arcsine, arm 2, quantile 0.25 low",353.0,,asinsqrt; Quartiles; Transform ASINSQRT; LowerLimit
+run_curves,"arcsine, arm 1, day 431 low",0.27507514095346,,asinsqrt; outsurv; row 1; SDF_LCL
+run_curves,"arcsine, arm 1, day 431 high",0.79075979762449,,asinsqrt; outsurv; row 1; SDF_UCL
+run_curves,"arcsine, arm 2, day 365 low",0.60964464694403,,asinsqrt; outsurv; row 2; SDF_LCL
+run_curves,"arcsine, arm 2, day 365 high",0.98286980025763,,asinsqrt; outsurv; row 2; SDF_UCL
+run_curves,"arcsine, arm 2, day 464 low",0.47926157801589,,asinsqrt; outsurv; row 3; SDF_LCL
+run_curves,"arcsine, arm 2, day 464 high",0.94527882854909,,asinsqrt; outsurv; row 3; SDF_UCL
+run_curves,"logit, arm 1, quantile 0.5 low",156.0,,logit; Quartiles; Transform LOGIT; LowerLimit
+run_curves,"logit, arm 1, quantile 0.25 low",59.0,,logit; Quartiles; Transform LOGIT; LowerLimit
+run_curves,"logit, arm 1, quantile 0.25 high",638.0,,logit; Quartiles; Transform LOGIT; UpperLimit
+run_curves,"logit, arm 2, quantile 0.5 low",464.0,,logit; Quartiles; Transform LOGIT; LowerLimit
+run_curves,"logit, arm 2, quantile 0.25 low",353.0,,logit; Quartiles; Transform LOGIT; LowerLimit
+run_curves,"logit, arm 1, day 431 low",0.28165387090105,,logit; outsurv; row 1; SDF_LCL
+run_curves,"logit, arm 1, day 431 high",0.77635917764402,,logit; outsurv; row 1; SDF_UCL
+run_curves,"logit, arm 2, day 365 low",0.54936659083634,,logit; outsurv; row 2; SDF_LCL
+run_curves,"logit, arm 2, day 365 high",0.9612604515604,,logit; outsurv; row 2; SDF_UCL
+run_curves,"logit, arm 2, day 464 low",0.44765058628774,,logit; outsurv; row 3; SDF_LCL
+run_curves,"logit, arm 2, day 464 high",0.91910510937633,,logit; outsurv; row 3; SDF_UCL
+run_mmrm,unstructured: arm,3.81974948111844,,"un; SolutionF; Effect arm, arm TRT; Estimate"
+run_mmrm,unstructured: arm se,0.66130042379275,,"un; SolutionF; Effect arm, arm TRT; StdErr"
+run_mmrm,unstructured: arm df,160.690648756333,,"un; SolutionF; Effect arm, arm TRT; DF"
+run_mmrm,unstructured: -2 log likelihood,3667.96275705582,,un; FitStatistics; Descr -2 Res Log Likelihood; Value
+run_mmrm,compound symmetry: arm,4.19663611689331,,"cs; SolutionF; Effect arm, arm TRT; Estimate"
+run_mmrm,compound symmetry: arm se,0.7964696066607,,"cs; SolutionF; Effect arm, arm TRT; StdErr"
+run_mmrm,compound symmetry: arm df,177.038486000799,,"cs; SolutionF; Effect arm, arm TRT; DF"
+run_mmrm,compound symmetry: -2 log likelihood,3890.97896932748,,cs; FitStatistics; Descr -2 Res Log Likelihood; Value
+run_mmrm,"compound symmetry: between-within, all visits se",0.67348660163798,0.67348660163798,"bw cs; Diffs; Effect arm, arm TRT, _arm PBO; StdErr"
+run_mmrm,"compound symmetry: between-within, VIS1 se",1.14961307406258,,"bw cs; Diffs; Effect arm*visit, arm TRT, visit VIS1, _arm PBO, _visit VIS1; StdErr"
+run_mmrm,"compound symmetry: between-within, VIS2 se",1.12454232054092,,"bw cs; Diffs; Effect arm*visit, arm TRT, visit VIS2, _arm PBO, _visit VIS2; StdErr"
+run_mmrm,"compound symmetry: between-within, VIS3 se",1.17698149557736,,"bw cs; Diffs; Effect arm*visit, arm TRT, visit VIS3, _arm PBO, _visit VIS3; StdErr"
+run_mmrm,"compound symmetry: between-within, VIS4 se",1.14705390567268,,"bw cs; Diffs; Effect arm*visit, arm TRT, visit VIS4, _arm PBO, _visit VIS4; StdErr"
+run_mmrm,"compound symmetry: between-within, all visits df",193.0,193.0,"bw cs; Diffs; Effect arm, arm TRT, _arm PBO; DF"
+run_mmrm,"compound symmetry: between-within, VIS1 df",334.0,,"bw cs; Diffs; Effect arm*visit, arm TRT, visit VIS1, _arm PBO, _visit VIS1; DF"
+run_mmrm,"compound symmetry: between-within, VIS2 df",334.0,,"bw cs; Diffs; Effect arm*visit, arm TRT, visit VIS2, _arm PBO, _visit VIS2; DF"
+run_mmrm,"compound symmetry: between-within, VIS3 df",334.0,,"bw cs; Diffs; Effect arm*visit, arm TRT, visit VIS3, _arm PBO, _visit VIS3; DF"
+run_mmrm,"compound symmetry: between-within, VIS4 df",334.0,,"bw cs; Diffs; Effect arm*visit, arm TRT, visit VIS4, _arm PBO, _visit VIS4; DF"
+run_mmrm,ar(1): arm,4.22574293481725,,"ar1; SolutionF; Effect arm, arm TRT; Estimate"
+run_mmrm,ar(1): arm se,0.96058093860556,,"ar1 first order; SolutionF; Effect arm, arm TRT; StdErr"
+run_mmrm,ar(1): arm df,188.469459898512,,"ar1; SolutionF; Effect arm, arm TRT; DF"
+run_mmrm,ar(1): -2 log likelihood,3855.12434008681,,ar1; FitStatistics; Descr -2 Res Log Likelihood; Value
+run_mmrm,"ar(1): between-within, all visits se",0.66739946201032,,"bw ar1; Diffs; Effect arm, arm TRT, _arm PBO; StdErr"
+run_mmrm,"ar(1): between-within, VIS1 se",1.15830950800372,,"bw ar1; Diffs; Effect arm*visit, arm TRT, visit VIS1, _arm PBO, _visit VIS1; StdErr"
+run_mmrm,"ar(1): between-within, VIS2 se",1.12716454539029,,"bw ar1; Diffs; Effect arm*visit, arm TRT, visit VIS2, _arm PBO, _visit VIS2; StdErr"
+run_mmrm,"ar(1): between-within, VIS3 se",1.17681308572823,,"bw ar1; Diffs; Effect arm*visit, arm TRT, visit VIS3, _arm PBO, _visit VIS3; StdErr"
+run_mmrm,"ar(1): between-within, VIS4 se",1.15572089088145,,"bw ar1; Diffs; Effect arm*visit, arm TRT, visit VIS4, _arm PBO, _visit VIS4; StdErr"
+run_mmrm,"ar(1): between-within, all visits df",193.0,,"bw ar1; Diffs; Effect arm, arm TRT, _arm PBO; DF"
+run_mmrm,"ar(1): between-within, VIS1 df",334.0,,"bw ar1; Diffs; Effect arm*visit, arm TRT, visit VIS1, _arm PBO, _visit VIS1; DF"
+run_mmrm,"ar(1): between-within, VIS2 df",334.0,,"bw ar1; Diffs; Effect arm*visit, arm TRT, visit VIS2, _arm PBO, _visit VIS2; DF"
+run_mmrm,"ar(1): between-within, VIS3 df",334.0,,"bw ar1; Diffs; Effect arm*visit, arm TRT, visit VIS3, _arm PBO, _visit VIS3; DF"
+run_mmrm,"ar(1): between-within, VIS4 df",334.0,,"bw ar1; Diffs; Effect arm*visit, arm TRT, visit VIS4, _arm PBO, _visit VIS4; DF"
+run_mmrm,toeplitz: arm,4.47050239778719,,"toep; SolutionF; Effect arm, arm TRT; Estimate"
+run_mmrm,toeplitz: arm se,0.87842949800368,,"toep; SolutionF; Effect arm, arm TRT; StdErr"
+run_mmrm,toeplitz: arm df,160.01379283954,,"toep; SolutionF; Effect arm, arm TRT; DF"
+run_mmrm,toeplitz: -2 log likelihood,3830.79965746206,,toep; FitStatistics; Descr -2 Res Log Likelihood; Value
+run_mmrm,heterogeneous compound symmetry: arm,3.77101362622032,,"csh; SolutionF; Effect arm, arm TRT; Estimate"
+run_mmrm,heterogeneous compound symmetry: arm se,0.67411765474385,,"csh first order; SolutionF; Effect arm, arm TRT; StdErr"
+run_mmrm,heterogeneous compound symmetry: arm df,190.667778392316,,"csh; SolutionF; Effect arm, arm TRT; DF"
+run_mmrm,heterogeneous compound symmetry: -2 log likelihood,3754.18490590621,,csh; FitStatistics; Descr -2 Res Log Likelihood; Value
+run_mmrm,heterogeneous ar(1): arm,3.72672159836283,,"arh1; SolutionF; Effect arm, arm TRT; Estimate"
+run_mmrm,heterogeneous ar(1): arm se,0.75925458277484,,"arh1 first order; SolutionF; Effect arm, arm TRT; StdErr"
+run_mmrm,heterogeneous ar(1): arm df,188.211144243658,,"arh1; SolutionF; Effect arm, arm TRT; DF"
+run_mmrm,heterogeneous ar(1): -2 log likelihood,3715.28043788996,,arh1; FitStatistics; Descr -2 Res Log Likelihood; Value
+run_mmrm,heterogeneous toeplitz: arm,3.92287457796983,,"toeph; SolutionF; Effect arm, arm TRT; Estimate"
+run_mmrm,heterogeneous toeplitz: arm se,0.72537344526628,,"toeph first order; SolutionF; Effect arm, arm TRT; StdErr"
+run_mmrm,heterogeneous toeplitz: arm df,180.062008981291,,"toeph; SolutionF; Effect arm, arm TRT; DF"
+run_mmrm,heterogeneous toeplitz: -2 log likelihood,3693.28667203043,,toeph; FitStatistics; Descr -2 Res Log Likelihood; Value

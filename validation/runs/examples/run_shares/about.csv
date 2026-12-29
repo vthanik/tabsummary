@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+run_shares,FREQ,56 of 70 against 48 of 80: intervals and tests that no manual prints together,validation/sas/programs/run_shares.sas,"run in SAS 9.4 M9 (9.04.01M9P060525), SAS/STAT 15.4, 29 December 2026"

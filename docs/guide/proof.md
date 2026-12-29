@@ -35,6 +35,21 @@ The output is on [the CAMIS
 website](https://psiaims.github.io/CAMIS/SAS/ci_for_2indep_prop.html), which compares statistics in
 SAS, R and Python.
 
+## Our own run in SAS
+
+A manual prints few digits, and few difficult cases. So on 29 December 2026 we ran 2,701 of the
+numbers in SAS 9.4 M9 and compared all digits:
+
+| Result | Numbers |
+|---|---|
+| Equal to about six digits | 2,302 |
+| Different, because SAS ends its search earlier. With stricter limits it gives our number | 383 |
+| Different for another reason, each one explained in the report | 16 |
+
+The run also found two mistakes of this package. Both are corrected: the standard error of
+`cumulative_incidence` if two kinds of event share a time (wrong by up to 0.0017), and some standard
+errors of an MMRM (wrong by 0.000005).
+
 ## Where we differ from SAS or R
 
 We found places where two programs disagree, and some where a program is wrong. These are the ones
@@ -54,9 +69,9 @@ The full list, with the reason for each one, is the file `validation/FINDINGS.md
 
 ## What is not proven
 
-- There is no SAS on the computer where this package is made. "SAS" above means printed output. If
-  no output was found, the number is checked against R and the formula in the SAS manual, and the
-  source says so.
+- Our own SAS run covers 2,701 numbers, not every option of every statistic. For the others, "SAS"
+  above means printed output. If no output was found, the number is checked against R and the
+  formula in the SAS manual, and the source says so.
 - Tables and figures are checked by counting again with other code, and by eye. They cannot be
   compared with SAS digit by digit.
 - The package is new. Before it goes into a submission, repeat your main result with a second

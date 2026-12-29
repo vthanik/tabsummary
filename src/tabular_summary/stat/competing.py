@@ -176,8 +176,11 @@ def _incidence(
     ok = y > d  # In the last row, if everybody is gone, nothing is added.
     left = np.where(ok, y - d, 1)
     if error == "aalen":
+        # The two kinds count as independent, also at the same time. The formula in the
+        # SAS manual takes d / (less * left) here, the program SAS itself does not.
         less = np.where(y > 1, y - 1, 1)
-        whole = np.where(ok, d / (less * left), 0)
+        both = d1 * (y - d1) + d2 * (y - d2)
+        whole = np.where(ok, both / (less * left**2), 0)
         own = before**2 * d1 * (y - d1) / (y**2 * less)
         cross = np.where(ok, before * d1 * (y - d1) / (y * left * less), 0)
     else:

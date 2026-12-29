@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+run_changes,TTEST,"Folded F test, and a sign test with all changes equal",validation/sas/programs/run_equal_changes.sas,"run in SAS 9.4 M9 (9.04.01M9P060525), SAS/STAT 15.4, 29 December 2026"

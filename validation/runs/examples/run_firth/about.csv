@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+run_firth,LOGISTIC,60 made-up subjects with a rare covariate: Firth correction,validation/sas/programs/run_firth.sas,"run in SAS 9.4 M9 (9.04.01M9P060525), SAS/STAT 15.4, 29 December 2026"

@@ -15,7 +15,7 @@ from .._errors import InputError, one_of, warn
 from . import _points, _read
 from ._base import Draft, Entry, Figure, figure, point_look
 from ._colors import SOFT
-from ._legend_numbers import Column, beside_names, counts, estimates
+from ._legend_numbers import Column, beside_names, counts, estimates, prints
 
 if TYPE_CHECKING:
     from ..stat._answer import Answer
@@ -317,8 +317,12 @@ class _Chart:
 
     def _say(self) -> None:
         draft = self.draft
-        draft.note("Dashed line: chance. Interval of the area: DeLong.")
-        if any(not self.found[k].more for k in self.found):
+        one, said = len(self.panels) == 1, self.beside
+        limits = not one or prints(said, "area", limits=True)
+        about = " Interval of the area: DeLong." if limits else ""
+        draft.note(f"Dashed line: chance.{about}")
+        seen = not one or prints(said, "area")
+        if seen and any(not self.found[k].more for k in self.found):
             draft.note("NE: subjects with and without the event are both needed.")
         if self.low:
             draft.note("A low score speaks for the event.")

@@ -1,0 +1,5 @@
+example,element,source,reason
+run_shares,difference exact low,SAS run,"SAS searches this limit by steps and ends a little early. At its limit the chance of a table at least as far away is not 0.025 (we calculated it: 0.0250028), at ours it is 0.02500000. validation/runs/check.R gets our number from the definition"
+run_strata,gail-simon p,SAS run,"No stratum goes the other way, so the statistic is 0. The chance of 0 or more is 1. SAS leaves the chance of exactly 0 out of its formula, which is 0.5 with two strata. It matters only if the statistic is 0"
+run_survey,second order,SAS run,"SAS takes the shares under the null hypothesis, and compares with a simple sample with (1 - sampled share) / (n - 1) for 1 / n. validation/runs/check.R does both: it gets the number of SAS, and ours. The package survey of R does as we do"
+run_survey,second order p,SAS run,"SAS takes the shares under the null hypothesis, and compares with a simple sample with (1 - sampled share) / (n - 1) for 1 / n. validation/runs/check.R does both: it gets the number of SAS, and ours. The package survey of R does as we do"
