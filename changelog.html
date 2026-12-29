@@ -61,7 +61,7 @@
       
     
     
-      <link rel="stylesheet" href="./style.css?bfd6fdf8">
+      <link rel="stylesheet" href="./style.css?deaf0c5b">
     
     <script>__md_scope=new URL(".",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
@@ -10015,6 +10015,14 @@
 <p>The first version. Names can still change until version 1.0.</p>
 <p>New since the package became public on 29 December 2026:</p>
 <ul>
+<li>Tables in a notebook use the font of your computer, as <code>great_tables</code> does: San Francisco on a Mac, Segoe
+  UI on Windows. Before, they were always in Arial. Files and figures keep their fonts.</li>
+<li>Tables and figures have fewer footnotes. "Each subject is counted once per row.", "Events = all recorded
+  events" and the line of abbreviations no longer print. Only a sign in place of a value is explained, such
+  as <code>NE, not estimable</code>. <a href="reference/abbreviations.html"><code>.abbreviations()</code></a> explains the statistics for a
+  journal, and <code>.abbreviations({"AE": "adverse event"})</code> your own words.</li>
+<li>If the cells of <code>ts.counts</code> show something else than <code>n (%)</code>, the heading of each group
+  <a href="guide/events.html#count-subjects-and-events">names it</a>, for example <code>n (%) [events]</code> below <code>N = 86</code>.</li>
 <li>Values are centered below their heading in Times New Roman and Arial, for example with <code>tr.journal</code> and in a
   notebook. In Courier New the numbers still stand below each other.</li>
 <li><code>ts.summary(..., unit="events")</code> summarizes <a href="reference/summary.html#unit-summarize-events-and-not-subjects">all events of a subject</a>,
@@ -10026,8 +10034,6 @@
 <li><code>ties="exact"</code> in a Cox model is now the exact method of SAS: the true times of tied events differ, but
   their order is not known. The method that had this name until now, called <code>"exact"</code> in R, is
   <code>ties="discrete"</code>, as in SAS. If you used <code>ties="exact"</code>, check which of the two your analysis plan means.</li>
-<li>The last footnote of a figure explains its abbreviations, as that of a table does. A response named SD or
-  NE is not explained as a standard deviation. <code>texts={"Abbreviations: ...": ""}</code> removes the line.</li>
 <li>Examples: <a href="examples/figure-with-table.html">a figure and a table on one page</a>,
   <a href="examples/figure-hazard.html">the hazard over time</a>, <a href="examples/figure-states.html">subjects on and off treatment</a>,
   <a href="examples/figure-radar.html">a profile of adverse events</a> and <a href="examples/figure-pairs.html">a scatter plot for each
@@ -10213,9 +10219,8 @@
 <li><code>legend=</code> places the legend of a figure on any side (<code>"top right"</code>, <code>"left center"</code>) or inside the plot, by
   a word or by two numbers from 0 to 1, in as many <code>"columns"</code> or <code>"rows"</code> as you write, with a <code>"border"</code> if
   you want one. <a href="guide/figures.html#position-of-the-legend">Position of the legend</a> shows it.</li>
-<li>Abbreviations: the last footnote of a table now explains them, for example <code>Abbreviations: CI, confidence interval; SD, standard deviation.</code> Add your own with
-  <a href="reference/abbreviations.html"><code>.abbreviations({"AE": "adverse event"})</code></a>, or remove the footnote with
-  <code>.abbreviations(False)</code>.</li>
+<li><a href="reference/abbreviations.html"><code>.abbreviations({"AE": "adverse event"})</code></a> explains abbreviations in the last
+  footnote.</li>
 <li><code>ts.linear(log=True)</code> fits the logarithms of the values. <code>ts.model</code> then shows adjusted geometric means and
   their ratios, for example for a crossover study of drug concentrations.</li>
 <li><code>.p_values(statistic=True)</code>: the test statistic beside each p-value.</li>
@@ -10313,8 +10318,7 @@
 <li><code>table.tables</code> no longer lists the names in SAS and R. They are in
   <a href="guide/names.html#the-data-frames-in-tables">SAS and R equivalents</a>.</li>
 <li>The footnotes of tables and figures have a new wording, in the style of a study report:
-  <code>Each subject is counted once per row.</code>, <code>Percentages are based on subjects with a non-missing value.</code>,
-  <code>NE, not estimable</code>. The numbers are the same. If you replace a footnote with <code>.texts()</code> or <code>texts</code>,
+  <code>Percentages are based on subjects with a non-missing value.</code>, <code>NE, not estimable</code>. The numbers are the same. If you replace a footnote with <code>.texts()</code> or <code>texts</code>,
   use the new text as the key.</li>
 <li>The names of some methods in <code>.tables</code> and in the results of <code>ts.stat</code> have a new wording too, for
   example <code>Welch t test on the log scale</code>.</li>
