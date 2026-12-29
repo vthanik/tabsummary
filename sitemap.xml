@@ -157,6 +157,9 @@
         <loc>https://vthanik.github.io/tabular-summary/examples/figure-forest.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabular-summary/examples/figure-hazard.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabular-summary/examples/figure-heatmap.html</loc>
       </url>
       <url>
@@ -172,7 +175,13 @@
         <loc>https://vthanik.github.io/tabular-summary/examples/figure-odds.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabular-summary/examples/figure-pairs.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabular-summary/examples/figure-profile.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabular-summary/examples/figure-radar.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabular-summary/examples/figure-review.html</loc>
@@ -188,6 +197,9 @@
       </url>
       <url>
         <loc>https://vthanik.github.io/tabular-summary/examples/figure-spider.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabular-summary/examples/figure-states.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabular-summary/examples/figure-survival-article.html</loc>

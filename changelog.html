@@ -2624,6 +2624,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -2918,6 +2922,60 @@
   
   
     <li class="md-nav__item">
+      <a href="./examples/figure-hazard.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure: Hazard of death over time
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./examples/figure-states.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure: Subjects on and off treatment over time
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="./examples/figure-forest.html" class="md-nav__link">
         
   
@@ -3063,6 +3121,8 @@
   
     
     
+      
+        
       
         
       
@@ -3688,6 +3748,33 @@
     
   
   Figure: Adverse events, percentage and risk difference
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./examples/figure-radar.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure: Profile of common adverse events
 
     
   </span>
@@ -5154,6 +5241,8 @@
       
         
       
+        
+      
     
     
     
@@ -5456,6 +5545,33 @@
     
   
   Figure: Correlation of two measurements
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./examples/figure-pairs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure: Correlation of several measurements
 
     
   </span>
@@ -9877,7 +9993,13 @@
 <li><code>ties="exact"</code> in a Cox model is now the exact method of SAS: the true times of tied events differ, but
   their order is not known. The method that had this name until now, called <code>"exact"</code> in R, is
   <code>ties="discrete"</code>, as in SAS. If you used <code>ties="exact"</code>, check which of the two your analysis plan means.</li>
-<li>An example with <a href="examples/figure-with-table.html">a figure and a table on one page</a>.</li>
+<li>The last footnote of a figure explains its abbreviations, as that of a table does. A response named SD or
+  NE is not explained as a standard deviation. <code>texts={"Abbreviations: ...": ""}</code> removes the line.</li>
+<li>Examples: <a href="examples/figure-with-table.html">a figure and a table on one page</a>,
+  <a href="examples/figure-hazard.html">the hazard over time</a>, <a href="examples/figure-states.html">subjects on and off treatment</a>,
+  <a href="examples/figure-radar.html">a profile of adverse events</a> and <a href="examples/figure-pairs.html">a scatter plot for each
+  pair of measurements</a>.</li>
+<li><code>.precision(".3f")</code> on a table of correlations says that <code>.precision(r=".3f")</code> is the right call.</li>
 <li>The footnote of a box plot, and <code>.tables</code>, name the definition of the quartiles as "empirical distribution
   function with averaging" instead of "SAS percentile definition 5". The numbers are the same.</li>
 <li>The footnotes of a rate say "the time at risk" instead of a column name such as <code>days</code>, unless the column
@@ -9895,6 +10017,7 @@
 <li>MMRM with <code>df="satterthwaite"</code>: the tests of a predictor with several degrees of freedom, such as
   <code>ARM*VISIT</code>, used the first level as reference where SAS uses the last. In our example the p-value was
   0.2003 instead of 0.2021. Means, differences and their intervals were right.</li>
+<li>The footnote of <code>ts.plot.hazard</code> explained quartiles that the figure does not show.</li>
 <li><code>cumulative_incidence</code>: the standard error was wrong by up to 0.0017 if two types of event occurred at
   the same time. It now agrees with SAS 9.4 and R.</li>
 <li>MMRM: some standard errors were wrong by about 0.000005, because the estimation stopped one iteration
