@@ -87,8 +87,8 @@ def waterfall(
         >>> import pandas as pd, tabular_summary as ts
         >>> scans = pd.DataFrame({"id": ["a", "b", "c"], "change": [12, -40, None]})
         >>> plot = ts.plot.waterfall(scans, "change", id="id")
-        >>> plot.notes
-        ('1 of 3 subjects is not shown: 1 with no value.',)
+        >>> plot.notes[0]
+        '1 of 3 subjects is not shown: 1 with no value.'
     """
     data, value = _read.split_first(data, value)
     asked = _read.question("waterfall", data, words, color)

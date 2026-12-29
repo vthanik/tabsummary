@@ -26,6 +26,7 @@ from ._base import (
     columns_beside,
     even_pages,
     figure,
+    note_lines,
     point_look,
     put,
     wide,
@@ -549,7 +550,7 @@ class _Chart:
         """
         self.draft.grows = free
         width = self.draft.size[0]
-        notes = wrapped(" ".join(self.draft.notes), 72 * width - 2 * PAD, SMALL)
+        notes = note_lines(self.draft.notes, 72 * width - 2 * PAD)
         for page, rows in zip(self.draft.pages, self.high, strict=True):
             labels = [ax.get_xlabel().count("\n") + 1 for ax in page.axes]
             two = self.beside and self.ref is not None

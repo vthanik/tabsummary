@@ -60,7 +60,8 @@ EXAMPLES = {
         "Exposure": "exposure",
         "Efficacy": "response response-subgroups survival-trial survival-time-points "
         "survival-stage subgroups ancova ancova-visits figure-survival "
-        "figure-forest figure-waterfall figure-swimmer figure-spider figure-ecdf",
+        "figure-hazard figure-states figure-forest figure-waterfall figure-swimmer "
+        "figure-spider figure-ecdf",
         "Adverse events": "adverse-events-overview "
         "adverse-events-overview-severe adverse-events-class-term "
         "adverse-events-subjects-events adverse-events-columns "
@@ -70,8 +71,8 @@ EXAMPLES = {
         "adverse-events-difference adverse-events-men adverse-events-exposure "
         "adverse-events-event-rate application-site-events "
         "adverse-events-time adverse-events-age deaths "
-        "figure-dots figure-incidence figure-heatmap figure-venn figure-upset "
-        "figure-timeline figure-profile",
+        "figure-dots figure-radar figure-incidence figure-heatmap figure-venn "
+        "figure-upset figure-timeline figure-profile",
         "Laboratory": "lab-by-visit lab-shift lab-shift-grade lab-grade-visit "
         "lab-grade lab-worsening "
         "lab-marked lab-liver figure-shift figure-liver figure-with-table",
@@ -85,7 +86,8 @@ EXAMPLES = {
         "Participants": "table-one table-one-journal table-one-balance every-column "
         "figure-flow-article",
         "Comparing groups": "means-groups means-letters by-outcome before-after "
-        "correlations growth injuries injury-rates combined figure-scatter",
+        "correlations growth injuries injury-rates combined figure-scatter "
+        "figure-pairs",
         "Regression": "models-beside factors-yes-no figure-odds",
         "Survival": "survival-article factors-survival figure-survival-article",
         "Agreement and diagnosis": "diagnosis figure-roc figure-agreement",

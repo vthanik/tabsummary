@@ -23,6 +23,7 @@ from ._base import (
     columns_beside,
     even_pages,
     figure,
+    note_lines,
     put,
     wide,
     wrapped,
@@ -300,7 +301,7 @@ class _Chart:
             return
         draft.grows = True
         width = draft.size[0]
-        notes = wrapped(" ".join(draft.notes), 72 * width - 2 * PAD, SMALL)
+        notes = note_lines(draft.notes, 72 * width - 2 * PAD)
         pad = 7 + STEP * any(draft.lines["x"].values())
         for page, rows in zip(draft.pages, self.high, strict=True):
             heads = max(

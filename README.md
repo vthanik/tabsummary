@@ -1,3 +1,5 @@
+<img src="https://vthanik.github.io/tabular-summary/favicon.svg" alt="" width="96">
+
 # tabular-summary
 
 `tabular-summary` creates tables and figures for journal articles and clinical trials from a data frame:

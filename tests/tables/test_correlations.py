@@ -11,7 +11,7 @@ import pytest
 from reference import HOME
 
 import tabular_summary as ts
-from tabular_summary import InputError
+from tabular_summary import InputError, SummaryWarning
 from tabular_summary._stars import note, stars
 
 PENGUINS = pd.read_csv(HOME.parent / "docs/examples/data/penguins.csv")
@@ -258,6 +258,20 @@ def test_two_tables_below_each_other() -> None:
 def test_mistakes_stop_with_help(call: Any, said: str) -> None:
     with pytest.raises(InputError, match=f"(?s){said}"):
         call()
+
+
+@pytest.mark.parametrize("wrong", [
+    {"what": ".3f"},
+    {"what": {"bill_depth": ".3f"}},
+])  # fmt: skip
+def test_precision_that_changes_nothing_says_what_to_write(
+    wrong: dict[str, Any],
+) -> None:
+    table = ts.correlations(PENGUINS, NAMES)
+    with pytest.warns(SummaryWarning, match=r'\.precision\(r="\.3f"\)'):
+        table.precision(**wrong)
+    changed = table.precision(r=".3f")
+    assert changed.cell("2. Bill depth", "1") == "-0.235"
 
 
 def test_stars() -> None:

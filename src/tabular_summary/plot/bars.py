@@ -28,6 +28,7 @@ from ._base import (
     bar_look,
     columns_beside,
     figure,
+    note_lines,
     put,
     rows_below,
     wide,
@@ -767,7 +768,7 @@ class _Chart:
         draft.grows = True
         width = draft.size[0]
         down = -(-len(self.panels) // self.across)
-        notes = wrapped(" ".join(draft.notes), 72 * width - 2 * PAD, SMALL)
+        notes = note_lines(draft.notes, 72 * width - 2 * PAD)
         titles = max(t.count("\n") + 1 for t in self._titles())
         titles = titles if any(self._titles()) else 0
         for page, rows in zip(draft.pages, self.high, strict=True):

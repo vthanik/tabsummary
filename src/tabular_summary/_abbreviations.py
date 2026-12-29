@@ -71,6 +71,49 @@ def among(
     }
 
 
+_STATISTIC = r"(?i:mean|median|difference|geometric|±)[^.;]*(?<!\w)"
+_DRAWN = {
+    "CI": r"% CI(?!\w)",
+    "CV": _STATISTIC + "CV",
+    "IQR": _STATISTIC + "IQR",
+    "Q1": _STATISTIC + "Q1",
+    "Q3": _STATISTIC + "Q3",
+    "SD": _STATISTIC + "SD",
+    "SE": _STATISTIC + "SE",
+    "n": r"^n$|(?<!\w)n( = \d| \(|/N)|/ ?n(?!\w)",
+    "N": r"(?<!\w)N = \d|/ ?N(?!\w)",
+}
+"""How they stand in a figure. A response can have the name SD: stable disease."""
+
+
+def of_figure(texts: Iterable[str], notes: Iterable[str]) -> str:
+    """The line for the texts of a figure. ``notes``: also that of its table."""
+    notes, texts = list(notes), {" ".join(text.split()) for text in texts}
+    known = dict(KNOWN)
+    for note in (n for n in notes if n.startswith(HEAD)):
+        for one in note.removeprefix(HEAD).rstrip(".").split("; "):
+            short, _, long = one.partition(", ")
+            known.setdefault(short, long)
+    notes = [n for n in notes if not n.startswith(HEAD)]
+    many = len({t for t in texts if re.search(_DRAWN["N"], t)}) > 1
+    known["n"] = "number of subjects"
+    known["N"] = f"number of subjects{' in the group' if many else ''}"
+    # A note can explain it already: "n = subjects with both values."
+    said = re.compile(r"(?:^|\. )(\w+) = (?!\d)")
+    explained = {short for note in notes for short in said.findall(note)}
+    return line(
+        {
+            short: long
+            for short, long in known.items()
+            if short not in explained
+            and any(
+                re.search(_DRAWN.get(short, rf"(?<!\w){re.escape(short)}(?!\w)"), t)
+                for t in (*texts, *notes)
+            )
+        }
+    )
+
+
 def _texts(board: Board) -> list[str]:
     """All texts, without values of the data: a country can have the name SE."""
     out = [board.stub, *board.heads]

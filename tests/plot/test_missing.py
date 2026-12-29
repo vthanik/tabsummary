@@ -222,6 +222,6 @@ def test_the_note_about_one_subject() -> None:
         | {"pain": [1, None, None, 4, None, 6, 7, 8, 9]}
     )
     plot = ts.plot.missing(data, "pain", time="week", id="id")
-    assert plot.notes[-1] == (
+    assert plot.notes[-2] == (
         "Missing from one visit onward: 1 subject. Missing intermittently: 1 subject."
     )

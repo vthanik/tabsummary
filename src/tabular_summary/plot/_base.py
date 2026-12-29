@@ -27,6 +27,7 @@ import narwhals.stable.v2 as nw
 import numpy as np
 from narwhals.stable.v2.typing import IntoDataFrame
 
+from .. import _abbreviations
 from .._data import Data, Floats
 from .._errors import InputError, SummaryError, nearest, one_of
 from .._print import rounded
@@ -547,6 +548,22 @@ def even_pages(rows: int, most: int = ON_A_PAGE) -> int:
     return -(-rows // -(-rows // most))
 
 
+def _split(notes: Sequence[str]) -> tuple[list[str], list[str]]:
+    """The notes, and that on the abbreviations."""
+    last = [n for n in notes if n.startswith(_abbreviations.HEAD)]
+    return [n for n in notes if n not in last], last
+
+
+def note_lines(notes: Sequence[str], room: float) -> list[str]:
+    """One paragraph, as below a figure in a journal, and then the abbreviations."""
+    return [
+        text
+        for part in _split(notes)
+        if part
+        for text in wrapped(" ".join(part), room, SMALL)
+    ]
+
+
 @functools.cache
 def _page_class() -> Any:
     from matplotlib.figure import Figure as Plain
@@ -631,8 +648,7 @@ def _page_class() -> Any:
             top = bottom = right = begin = PAD
             legend: _Legend | None = None
             if self.notes:
-                # One paragraph, as below a figure in a journal.
-                lines = wrapped(" ".join(self.notes), width - 2 * PAD, SMALL)
+                lines = note_lines(self.notes, width - 2 * PAD)
                 for i, line in enumerate(reversed(lines)):
                     y = bottom + (i + 0.5) * 1.3 * SMALL
                     self.own_text(PAD, y, line, size=SMALL)
@@ -1343,6 +1359,7 @@ class Draft:
         self._hide_outside()
         if _own_texts.wanted():
             _own_texts.put_in(self)
+        self._explain()
         for page in self.pages:
             page.sections = self.sections if self.legend_place else ()
             page.place = self.legend_place or BOTTOM
@@ -1366,6 +1383,19 @@ class Draft:
             for row, date in zip(rows, dates, strict=True):
                 row[name] = date
         return Figure(self, rows, alt)
+
+    def _explain(self) -> None:
+        """The abbreviations that the figure prints, as the last note."""
+        from matplotlib.text import Text
+
+        texts = [t.get_text() for page in self.pages for t in page.findobj(Text)]
+        for one in self.sections:
+            texts += [one.title, *one.heads]
+            texts += [t for e in one.entries for t in (e.label, *e.cells)]
+        last = _own_texts.new(_abbreviations.of_figure(texts, self.notes))
+        self.notes = [n for n in self.notes if not n.startswith(_abbreviations.HEAD)]
+        if last:
+            self.notes.append(last)
 
     def _compare(self) -> None:
         drawn: dict[str, int] = {}
@@ -1726,7 +1756,7 @@ class Figure:
         """The page grows by its notes, so the plot keeps its size."""
         width, height = page.get_size_inches()
         room = 72 * width - 2 * PAD
-        many = len(wrapped(" ".join(self.notes), room, SMALL)) if notes else 0
+        many = len(note_lines(self.notes, room)) if notes else 0
         if notes and self.notes:
             page.notes = self.notes
             more = (many * 1.3 * SMALL + 7) / 72
@@ -1798,7 +1828,10 @@ class Figure:
         return "<br>".join(out)
 
     def __tabular_report__(self) -> tuple[Any, dict[str, Any]]:
-        return self.pages, {"footnotes": list(self.notes), "alt": self.alt}
+        notes, last = _split(self.notes)
+        return self.pages, {
+            "footnotes": notes, "last_footnotes": last, "alt": self.alt,
+        }  # fmt: skip
 
     def __repr__(self) -> str:
         width, height = self.pages[0].get_size_inches()

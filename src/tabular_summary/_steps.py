@@ -98,6 +98,8 @@ _GENERAL = {
 }
 """Steps for the whole table, and what they need."""
 
+_FOR_PAIRS = 'For the correlations write, for example, .precision(r=".3f").'
+
 
 Path = tuple[str, ...]
 
@@ -171,6 +173,7 @@ class Look:
 
     def did_nothing(self, first: int) -> Iterator[str]:
         """What the steps from ``first`` on did not change, in words."""
+        of_pairs = self.defaults.get("numbers") == "r"
         general = {
             i: step
             for i, step in enumerate(self.steps)
@@ -179,7 +182,9 @@ class Look:
         if general and not any((i, ()) in self.used for i in general):
             step = next(iter(general.values()))
             yield f"{step.word}: this table has no {_GENERAL[step.kind]}, so this " + (
-                "step changes nothing."
+                f"step changes nothing. {_FOR_PAIRS}"
+                if of_pairs
+                else "step changes nothing."
             )
         for i, word, path in self.paths():
             if i < first or (i, path) in self.used:
@@ -187,7 +192,9 @@ class Look:
             said = "...}"
             for name in reversed(path):
                 said = f"{{{name!r}: {said}" + "}" * (said != "...}")
-            if len(path) % 2:
+            if of_pairs and word == ".precision()":
+                why = f"a correlation belongs to two columns. {_FOR_PAIRS[:-1]}"
+            elif len(path) % 2:
                 why = f"the table does not show {path[-1]}"
             else:
                 why = f"no row stands for this value alone. Write within={path[-2]!r}"

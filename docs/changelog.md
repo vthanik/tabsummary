@@ -13,7 +13,13 @@ New since the package became public on 29 December 2026:
 - `ties="exact"` in a Cox model is now the exact method of SAS: the true times of tied events differ, but
   their order is not known. The method that had this name until now, called `"exact"` in R, is
   `ties="discrete"`, as in SAS. If you used `ties="exact"`, check which of the two your analysis plan means.
-- An example with [a figure and a table on one page](examples/figure-with-table.md).
+- The last footnote of a figure explains its abbreviations, as that of a table does. A response named SD or
+  NE is not explained as a standard deviation. `texts={"Abbreviations: ...": ""}` removes the line.
+- Examples: [a figure and a table on one page](examples/figure-with-table.md),
+  [the hazard over time](examples/figure-hazard.md), [subjects on and off treatment](examples/figure-states.md),
+  [a profile of adverse events](examples/figure-radar.md) and [a scatter plot for each
+  pair of measurements](examples/figure-pairs.md).
+- `.precision(".3f")` on a table of correlations says that `.precision(r=".3f")` is the right call.
 - The footnote of a box plot, and `.tables`, name the definition of the quartiles as "empirical distribution
   function with averaging" instead of "SAS percentile definition 5". The numbers are the same.
 - The footnotes of a rate say "the time at risk" instead of a column name such as `days`, unless the column
@@ -31,6 +37,7 @@ Fixed since the package became public on 29 December 2026:
 - MMRM with `df="satterthwaite"`: the tests of a predictor with several degrees of freedom, such as
   `ARM*VISIT`, used the first level as reference where SAS uses the last. In our example the p-value was
   0.2003 instead of 0.2021. Means, differences and their intervals were right.
+- The footnote of `ts.plot.hazard` explained quartiles that the figure does not show.
 - `cumulative_incidence`: the standard error was wrong by up to 0.0017 if two types of event occurred at
   the same time. It now agrees with SAS 9.4 and R.
 - MMRM: some standard errors were wrong by about 0.000005, because the estimation stopped one iteration

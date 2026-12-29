@@ -18,12 +18,15 @@ accepts.
 
 ## The `Figure` object
 
-Every function returns a `Figure`. In a notebook, it is displayed at the end of a cell. | | |
-|---|---| | `figure.save("figure.pdf")` | Save the figure as `.pdf`, `.png`, `.svg` or `.html` |
-| `figure.numbers` | The numbers behind the figure, as a data frame | | `figure.notes` | The
-notes: subjects left out, and the methods | | `figure.axes`, `figure.pages` | The matplotlib
-axes and figures, for your own changes | | `tr.figure(figure)` | Put the figure on a page with a
-title in PDF, Word or RTF, with the package `tabular-report` |
+Every function returns a `Figure`. In a notebook, it is displayed at the end of a cell.
+
+| | |
+|---|---|
+| `figure.save("figure.pdf")` | Save the figure as `.pdf`, `.png`, `.svg` or `.html` |
+| `figure.numbers` | The numbers behind the figure, as a data frame |
+| `figure.notes` | The footnotes: subjects left out, the methods and the abbreviations |
+| `figure.axes`, `figure.pages` | The matplotlib axes and figures, for your own changes |
+| `tr.figure(figure)` | Put the figure on a page with a title in PDF, Word or RTF, with the package `tabular-report` |
 
 ## Parameters
 

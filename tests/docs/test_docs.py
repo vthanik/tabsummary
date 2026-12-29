@@ -115,6 +115,19 @@ def test_every_page_is_in_the_menu(site: Any) -> None:
     assert set(listed) == {str(path) for path in PAGES} | made
 
 
+def test_no_table_ran_together_into_a_paragraph() -> None:
+    """The line below the header of a table holds only signs, and a gap is above it."""
+    wrong = []
+    for path in PAGES:
+        lines = (DOCS / path).read_text("utf-8").split("\n")
+        for i, line in enumerate(lines):
+            if "|---" in line or "|:--" in line:
+                good = re.fullmatch(r"\s*\|([-: ]+\|)+", line) and i > 1
+                if not good or lines[i - 2].strip() or lines[i - 1].strip()[:1] != "|":
+                    wrong.append(f"{path}:{i + 1}")
+    assert not wrong
+
+
 @pytest.mark.parametrize("path", PAGES, ids=str)
 def test_no_heading_starts_with_id_or_class_and_a_sign(path: Path) -> None:
     # The site builder takes the rest of the page as code after "### `id=`".

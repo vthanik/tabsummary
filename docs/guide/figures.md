@@ -177,8 +177,9 @@ figure.save("figure.pdf")
 figure.save("figure.svg")
 ```
 
-`figure.numbers` contains the values that are drawn, and `figure.notes` the footnotes. To add a title
-and page layout, see [Figures on a page](files.md#figures).
+`figure.numbers` contains the values that are drawn, and `figure.notes` the footnotes. The last one
+explains the abbreviations in the figure, such as CI. To add a title and page layout, see
+[Figures on a page](files.md#figures).
 
 ## Use it for an article
 

@@ -275,7 +275,7 @@ def test_twenty_groups_have_twenty_looks(name: str) -> None:
 def test_a_figure_says_if_groups_cannot_be_told_apart() -> None:
     more = pd.DataFrame({"arm": [f"{i:03d}" for i in range(70)], "x": range(70)})
     plot = ts.plot.ecdf(more, "x", by="arm")
-    assert plot.notes[-1].startswith("70 groups are too many to tell")
+    assert plot.notes[-2].startswith("70 groups are too many to tell")
     assert not any("same look" in n for n in ts.plot.ecdf(
         more, "x", by="arm", legend=False).notes)  # fmt: skip
 
