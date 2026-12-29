@@ -1,0 +1,673 @@
+"USUBJID","PARAMCD","PARAM","AVAL"
+"01-701-1028","AUCLST","AUC to the last value (h*ug/mL)",27.131273
+"01-701-1028","CMAX","Cmax (ug/mL)",2.657782
+"01-701-1028","LAMZHL","Half-life (h)",2.1700717
+"01-701-1028","TMAX","Tmax (h)",8
+"01-701-1033","AUCLST","AUC to the last value (h*ug/mL)",19.758515
+"01-701-1033","CMAX","Cmax (ug/mL)",1.9083724
+"01-701-1033","LAMZHL","Half-life (h)",2.3724448
+"01-701-1033","TMAX","Tmax (h)",8
+"01-701-1034","AUCLST","AUC to the last value (h*ug/mL)",29.235542
+"01-701-1034","CMAX","Cmax (ug/mL)",2.8475908
+"01-701-1034","LAMZHL","Half-life (h)",2.2525533
+"01-701-1034","TMAX","Tmax (h)",8
+"01-701-1097","AUCLST","AUC to the last value (h*ug/mL)",19.249666
+"01-701-1097","CMAX","Cmax (ug/mL)",1.8636246
+"01-701-1097","LAMZHL","Half-life (h)",2.3389699
+"01-701-1097","TMAX","Tmax (h)",8
+"01-701-1111","AUCLST","AUC to the last value (h*ug/mL)",18.346456
+"01-701-1111","CMAX","Cmax (ug/mL)",1.7650726
+"01-701-1111","LAMZHL","Half-life (h)",2.4275882
+"01-701-1111","TMAX","Tmax (h)",8
+"01-701-1115","AUCLST","AUC to the last value (h*ug/mL)",18.797838
+"01-701-1115","CMAX","Cmax (ug/mL)",1.8244864
+"01-701-1115","LAMZHL","Half-life (h)",2.3030359
+"01-701-1115","TMAX","Tmax (h)",8
+"01-701-1133","AUCLST","AUC to the last value (h*ug/mL)",28.792607
+"01-701-1133","CMAX","Cmax (ug/mL)",2.7788881
+"01-701-1133","LAMZHL","Half-life (h)",2.3828172
+"01-701-1133","TMAX","Tmax (h)",8
+"01-701-1146","AUCLST","AUC to the last value (h*ug/mL)",27.229613
+"01-701-1146","CMAX","Cmax (ug/mL)",2.6360065
+"01-701-1146","LAMZHL","Half-life (h)",2.3399573
+"01-701-1146","TMAX","Tmax (h)",8
+"01-701-1148","AUCLST","AUC to the last value (h*ug/mL)",29.908177
+"01-701-1148","CMAX","Cmax (ug/mL)",2.9016933
+"01-701-1148","LAMZHL","Half-life (h)",2.3086503
+"01-701-1148","TMAX","Tmax (h)",8
+"01-701-1180","AUCLST","AUC to the last value (h*ug/mL)",29.159001
+"01-701-1180","CMAX","Cmax (ug/mL)",2.8487586
+"01-701-1180","LAMZHL","Half-life (h)",2.2089405
+"01-701-1180","TMAX","Tmax (h)",8
+"01-701-1181","AUCLST","AUC to the last value (h*ug/mL)",18.267305
+"01-701-1181","CMAX","Cmax (ug/mL)",1.7845856
+"01-701-1181","LAMZHL","Half-life (h)",2.2096085
+"01-701-1181","TMAX","Tmax (h)",8
+"01-701-1188","AUCLST","AUC to the last value (h*ug/mL)",19.500354
+"01-701-1188","CMAX","Cmax (ug/mL)",1.9054997
+"01-701-1188","LAMZHL","Half-life (h)",2.2061693
+"01-701-1188","TMAX","Tmax (h)",8
+"01-701-1192","AUCLST","AUC to the last value (h*ug/mL)",18.43684
+"01-701-1192","CMAX","Cmax (ug/mL)",1.7744206
+"01-701-1192","LAMZHL","Half-life (h)",2.4224162
+"01-701-1192","TMAX","Tmax (h)",8
+"01-701-1211","AUCLST","AUC to the last value (h*ug/mL)",19.881844
+"01-701-1211","CMAX","Cmax (ug/mL)",1.9181717
+"01-701-1211","LAMZHL","Half-life (h)",2.3879952
+"01-701-1211","TMAX","Tmax (h)",8
+"01-701-1239","AUCLST","AUC to the last value (h*ug/mL)",28.811492
+"01-701-1239","CMAX","Cmax (ug/mL)",2.7792719
+"01-701-1239","LAMZHL","Half-life (h)",2.390125
+"01-701-1239","TMAX","Tmax (h)",8
+"01-701-1275","AUCLST","AUC to the last value (h*ug/mL)",27.890444
+"01-701-1275","CMAX","Cmax (ug/mL)",2.725581
+"01-701-1275","LAMZHL","Half-life (h)",2.2049302
+"01-701-1275","TMAX","Tmax (h)",8
+"01-701-1287","AUCLST","AUC to the last value (h*ug/mL)",29.198483
+"01-701-1287","CMAX","Cmax (ug/mL)",2.8603979
+"01-701-1287","LAMZHL","Half-life (h)",2.1695046
+"01-701-1287","TMAX","Tmax (h)",8
+"01-701-1294","AUCLST","AUC to the last value (h*ug/mL)",19.759702
+"01-701-1294","CMAX","Cmax (ug/mL)",1.901153
+"01-701-1294","LAMZHL","Half-life (h)",2.4267368
+"01-701-1294","TMAX","Tmax (h)",8
+"01-701-1302","AUCLST","AUC to the last value (h*ug/mL)",28.676686
+"01-701-1302","CMAX","Cmax (ug/mL)",2.7862995
+"01-701-1302","LAMZHL","Half-life (h)",2.2877281
+"01-701-1302","TMAX","Tmax (h)",8
+"01-701-1317","AUCLST","AUC to the last value (h*ug/mL)",19.129299
+"01-701-1317","CMAX","Cmax (ug/mL)",1.8681435
+"01-701-1317","LAMZHL","Half-life (h)",2.214649
+"01-701-1317","TMAX","Tmax (h)",8
+"01-701-1324","AUCLST","AUC to the last value (h*ug/mL)",19.45279
+"01-701-1324","CMAX","Cmax (ug/mL)",1.9080796
+"01-701-1324","LAMZHL","Half-life (h)",2.1511392
+"01-701-1324","TMAX","Tmax (h)",8
+"01-701-1341","AUCLST","AUC to the last value (h*ug/mL)",18.860478
+"01-701-1341","CMAX","Cmax (ug/mL)",1.8379963
+"01-701-1341","LAMZHL","Half-life (h)",2.2451024
+"01-701-1341","TMAX","Tmax (h)",8
+"01-701-1360","AUCLST","AUC to the last value (h*ug/mL)",18.522797
+"01-701-1360","CMAX","Cmax (ug/mL)",1.7933936
+"01-701-1360","LAMZHL","Half-life (h)",2.3378647
+"01-701-1360","TMAX","Tmax (h)",8
+"01-701-1383","AUCLST","AUC to the last value (h*ug/mL)",28.958927
+"01-701-1383","CMAX","Cmax (ug/mL)",2.7866862
+"01-701-1383","LAMZHL","Half-life (h)",2.4245052
+"01-701-1383","TMAX","Tmax (h)",8
+"01-701-1429","AUCLST","AUC to the last value (h*ug/mL)",19.433472
+"01-701-1429","CMAX","Cmax (ug/mL)",1.8970269
+"01-701-1429","LAMZHL","Half-life (h)",2.2208907
+"01-701-1429","TMAX","Tmax (h)",8
+"01-701-1442","AUCLST","AUC to the last value (h*ug/mL)",18.721223
+"01-701-1442","CMAX","Cmax (ug/mL)",1.8348808
+"01-701-1442","LAMZHL","Half-life (h)",2.162563
+"01-701-1442","TMAX","Tmax (h)",8
+"01-701-1444","AUCLST","AUC to the last value (h*ug/mL)",27.338025
+"01-701-1444","CMAX","Cmax (ug/mL)",2.6597699
+"01-701-1444","LAMZHL","Half-life (h)",2.2687015
+"01-701-1444","TMAX","Tmax (h)",8
+"01-702-1082","AUCLST","AUC to the last value (h*ug/mL)",19.563779
+"01-702-1082","CMAX","Cmax (ug/mL)",1.9012359
+"01-702-1082","LAMZHL","Half-life (h)",2.2849527
+"01-702-1082","TMAX","Tmax (h)",8
+"01-703-1076","AUCLST","AUC to the last value (h*ug/mL)",28.49446
+"01-703-1076","CMAX","Cmax (ug/mL)",2.758404
+"01-703-1076","LAMZHL","Half-life (h)",2.3402044
+"01-703-1076","TMAX","Tmax (h)",8
+"01-703-1086","AUCLST","AUC to the last value (h*ug/mL)",18.591605
+"01-703-1086","CMAX","Cmax (ug/mL)",1.820706
+"01-703-1086","LAMZHL","Half-life (h)",2.1742914
+"01-703-1086","TMAX","Tmax (h)",8
+"01-703-1119","AUCLST","AUC to the last value (h*ug/mL)",18.619545
+"01-703-1119","CMAX","Cmax (ug/mL)",1.7962032
+"01-703-1119","LAMZHL","Half-life (h)",2.3894384
+"01-703-1119","TMAX","Tmax (h)",8
+"01-703-1182","AUCLST","AUC to the last value (h*ug/mL)",18.095465
+"01-703-1182","CMAX","Cmax (ug/mL)",1.76353
+"01-703-1182","LAMZHL","Half-life (h)",2.2444027
+"01-703-1182","TMAX","Tmax (h)",8
+"01-703-1197","AUCLST","AUC to the last value (h*ug/mL)",19.419253
+"01-703-1197","CMAX","Cmax (ug/mL)",1.8894485
+"01-703-1197","LAMZHL","Half-life (h)",2.2678575
+"01-703-1197","TMAX","Tmax (h)",8
+"01-703-1258","AUCLST","AUC to the last value (h*ug/mL)",27.283668
+"01-703-1258","CMAX","Cmax (ug/mL)",2.6682356
+"01-703-1258","LAMZHL","Half-life (h)",2.1943561
+"01-703-1258","TMAX","Tmax (h)",8
+"01-703-1279","AUCLST","AUC to the last value (h*ug/mL)",19.605104
+"01-703-1279","CMAX","Cmax (ug/mL)",1.9147789
+"01-703-1279","LAMZHL","Half-life (h)",2.2133767
+"01-703-1279","TMAX","Tmax (h)",8
+"01-703-1295","AUCLST","AUC to the last value (h*ug/mL)",27.416983
+"01-703-1295","CMAX","Cmax (ug/mL)",2.683409
+"01-703-1295","LAMZHL","Half-life (h)",2.1828293
+"01-703-1295","TMAX","Tmax (h)",8
+"01-703-1335","AUCLST","AUC to the last value (h*ug/mL)",27.239342
+"01-703-1335","CMAX","Cmax (ug/mL)",2.6454472
+"01-703-1335","LAMZHL","Half-life (h)",2.2941805
+"01-703-1335","TMAX","Tmax (h)",8
+"01-703-1379","AUCLST","AUC to the last value (h*ug/mL)",19.664018
+"01-703-1379","CMAX","Cmax (ug/mL)",1.8889896
+"01-703-1379","LAMZHL","Half-life (h)",2.4487163
+"01-703-1379","TMAX","Tmax (h)",8
+"01-703-1403","AUCLST","AUC to the last value (h*ug/mL)",18.910141
+"01-703-1403","CMAX","Cmax (ug/mL)",1.8353299
+"01-703-1403","LAMZHL","Half-life (h)",2.3034747
+"01-703-1403","TMAX","Tmax (h)",8
+"01-703-1439","AUCLST","AUC to the last value (h*ug/mL)",29.653063
+"01-703-1439","CMAX","Cmax (ug/mL)",2.8562341
+"01-703-1439","LAMZHL","Half-life (h)",2.4109358
+"01-703-1439","TMAX","Tmax (h)",8
+"01-704-1008","AUCLST","AUC to the last value (h*ug/mL)",29.628205
+"01-704-1008","CMAX","Cmax (ug/mL)",2.906643
+"01-704-1008","LAMZHL","Half-life (h)",2.1487321
+"01-704-1008","TMAX","Tmax (h)",8
+"01-704-1009","AUCLST","AUC to the last value (h*ug/mL)",19.373298
+"01-704-1009","CMAX","Cmax (ug/mL)",1.8981093
+"01-704-1009","LAMZHL","Half-life (h)",2.1677825
+"01-704-1009","TMAX","Tmax (h)",8
+"01-704-1017","AUCLST","AUC to the last value (h*ug/mL)",30.008954
+"01-704-1017","CMAX","Cmax (ug/mL)",2.8854979
+"01-704-1017","LAMZHL","Half-life (h)",2.4353726
+"01-704-1017","TMAX","Tmax (h)",8
+"01-704-1025","AUCLST","AUC to the last value (h*ug/mL)",19.201466
+"01-704-1025","CMAX","Cmax (ug/mL)",1.8568158
+"01-704-1025","LAMZHL","Half-life (h)",2.3553178
+"01-704-1025","TMAX","Tmax (h)",8
+"01-704-1065","AUCLST","AUC to the last value (h*ug/mL)",28.645133
+"01-704-1065","CMAX","Cmax (ug/mL)",2.7631923
+"01-704-1065","LAMZHL","Half-life (h)",2.3902875
+"01-704-1065","TMAX","Tmax (h)",8
+"01-704-1074","AUCLST","AUC to the last value (h*ug/mL)",29.480803
+"01-704-1074","CMAX","Cmax (ug/mL)",2.8673627
+"01-704-1074","LAMZHL","Half-life (h)",2.2731031
+"01-704-1074","TMAX","Tmax (h)",8
+"01-704-1093","AUCLST","AUC to the last value (h*ug/mL)",29.292461
+"01-704-1093","CMAX","Cmax (ug/mL)",2.8727983
+"01-704-1093","LAMZHL","Half-life (h)",2.1533291
+"01-704-1093","TMAX","Tmax (h)",8
+"01-704-1114","AUCLST","AUC to the last value (h*ug/mL)",18.790579
+"01-704-1114","CMAX","Cmax (ug/mL)",1.8270892
+"01-704-1114","LAMZHL","Half-life (h)",2.2771767
+"01-704-1114","TMAX","Tmax (h)",8
+"01-704-1120","AUCLST","AUC to the last value (h*ug/mL)",18.773487
+"01-704-1120","CMAX","Cmax (ug/mL)",1.8120941
+"01-704-1120","LAMZHL","Half-life (h)",2.3813297
+"01-704-1120","TMAX","Tmax (h)",8
+"01-704-1135","AUCLST","AUC to the last value (h*ug/mL)",18.565974
+"01-704-1135","CMAX","Cmax (ug/mL)",1.8117303
+"01-704-1135","LAMZHL","Half-life (h)",2.2257738
+"01-704-1135","TMAX","Tmax (h)",8
+"01-704-1218","AUCLST","AUC to the last value (h*ug/mL)",18.892399
+"01-704-1218","CMAX","Cmax (ug/mL)",1.8366334
+"01-704-1218","LAMZHL","Half-life (h)",2.2799487
+"01-704-1218","TMAX","Tmax (h)",8
+"01-704-1241","AUCLST","AUC to the last value (h*ug/mL)",27.369198
+"01-704-1241","CMAX","Cmax (ug/mL)",2.6846021
+"01-704-1241","LAMZHL","Half-life (h)",2.1510299
+"01-704-1241","TMAX","Tmax (h)",8
+"01-704-1266","AUCLST","AUC to the last value (h*ug/mL)",28.641408
+"01-704-1266","CMAX","Cmax (ug/mL)",2.7569668
+"01-704-1266","LAMZHL","Half-life (h)",2.420242
+"01-704-1266","TMAX","Tmax (h)",8
+"01-704-1323","AUCLST","AUC to the last value (h*ug/mL)",18.039135
+"01-704-1323","CMAX","Cmax (ug/mL)",1.7694705
+"01-704-1323","LAMZHL","Half-life (h)",2.150702
+"01-704-1323","TMAX","Tmax (h)",8
+"01-704-1325","AUCLST","AUC to the last value (h*ug/mL)",18.683767
+"01-704-1325","CMAX","Cmax (ug/mL)",1.7952383
+"01-704-1325","LAMZHL","Half-life (h)",2.4454726
+"01-704-1325","TMAX","Tmax (h)",8
+"01-704-1332","AUCLST","AUC to the last value (h*ug/mL)",27.775369
+"01-704-1332","CMAX","Cmax (ug/mL)",2.7181274
+"01-704-1332","LAMZHL","Half-life (h)",2.1847393
+"01-704-1332","TMAX","Tmax (h)",8
+"01-705-1031","AUCLST","AUC to the last value (h*ug/mL)",18.370914
+"01-705-1031","CMAX","Cmax (ug/mL)",1.7759854
+"01-705-1031","LAMZHL","Half-life (h)",2.3594198
+"01-705-1031","TMAX","Tmax (h)",8
+"01-705-1199","AUCLST","AUC to the last value (h*ug/mL)",18.879929
+"01-705-1199","CMAX","Cmax (ug/mL)",1.8454601
+"01-705-1199","LAMZHL","Half-life (h)",2.2015831
+"01-705-1199","TMAX","Tmax (h)",8
+"01-705-1280","AUCLST","AUC to the last value (h*ug/mL)",28.731326
+"01-705-1280","CMAX","Cmax (ug/mL)",2.798345
+"01-705-1280","LAMZHL","Half-life (h)",2.2532412
+"01-705-1280","TMAX","Tmax (h)",8
+"01-705-1281","AUCLST","AUC to the last value (h*ug/mL)",27.489864
+"01-705-1281","CMAX","Cmax (ug/mL)",2.6921868
+"01-705-1281","LAMZHL","Half-life (h)",2.1739683
+"01-705-1281","TMAX","Tmax (h)",8
+"01-705-1292","AUCLST","AUC to the last value (h*ug/mL)",19.357358
+"01-705-1292","CMAX","Cmax (ug/mL)",1.88113
+"01-705-1292","LAMZHL","Half-life (h)",2.2852993
+"01-705-1292","TMAX","Tmax (h)",8
+"01-705-1303","AUCLST","AUC to the last value (h*ug/mL)",28.482464
+"01-705-1303","CMAX","Cmax (ug/mL)",2.7691336
+"01-705-1303","LAMZHL","Half-life (h)",2.2789293
+"01-705-1303","TMAX","Tmax (h)",8
+"01-705-1310","AUCLST","AUC to the last value (h*ug/mL)",27.331525
+"01-705-1310","CMAX","Cmax (ug/mL)",2.6774187
+"01-705-1310","LAMZHL","Half-life (h)",2.1699635
+"01-705-1310","TMAX","Tmax (h)",8
+"01-705-1377","AUCLST","AUC to the last value (h*ug/mL)",28.538373
+"01-705-1377","CMAX","Cmax (ug/mL)",2.7668769
+"01-705-1377","LAMZHL","Half-life (h)",2.3185115
+"01-705-1377","TMAX","Tmax (h)",8
+"01-705-1382","AUCLST","AUC to the last value (h*ug/mL)",19.117754
+"01-705-1382","CMAX","Cmax (ug/mL)",1.8398026
+"01-705-1382","LAMZHL","Half-life (h)",2.4235737
+"01-705-1382","TMAX","Tmax (h)",8
+"01-705-1393","AUCLST","AUC to the last value (h*ug/mL)",19.562459
+"01-705-1393","CMAX","Cmax (ug/mL)",1.9192491
+"01-705-1393","LAMZHL","Half-life (h)",2.1480089
+"01-705-1393","TMAX","Tmax (h)",8
+"01-705-1431","AUCLST","AUC to the last value (h*ug/mL)",18.831985
+"01-705-1431","CMAX","Cmax (ug/mL)",1.8372731
+"01-705-1431","LAMZHL","Half-life (h)",2.2290289
+"01-705-1431","TMAX","Tmax (h)",8
+"01-706-1049","AUCLST","AUC to the last value (h*ug/mL)",28.010492
+"01-706-1049","CMAX","Cmax (ug/mL)",2.6973307
+"01-706-1049","LAMZHL","Half-life (h)",2.4145283
+"01-706-1049","TMAX","Tmax (h)",8
+"01-706-1384","AUCLST","AUC to the last value (h*ug/mL)",19.643509
+"01-706-1384","CMAX","Cmax (ug/mL)",1.9251755
+"01-706-1384","LAMZHL","Half-life (h)",2.1633129
+"01-706-1384","TMAX","Tmax (h)",8
+"01-707-1037","AUCLST","AUC to the last value (h*ug/mL)",19.822687
+"01-707-1037","CMAX","Cmax (ug/mL)",1.9301963
+"01-707-1037","LAMZHL","Half-life (h)",2.2567617
+"01-707-1037","TMAX","Tmax (h)",8
+"01-708-1019","AUCLST","AUC to the last value (h*ug/mL)",19.35328
+"01-708-1019","CMAX","Cmax (ug/mL)",1.8697831
+"01-708-1019","LAMZHL","Half-life (h)",2.3682829
+"01-708-1019","TMAX","Tmax (h)",8
+"01-708-1032","AUCLST","AUC to the last value (h*ug/mL)",18.45345
+"01-708-1032","CMAX","Cmax (ug/mL)",1.776373
+"01-708-1032","LAMZHL","Half-life (h)",2.419613
+"01-708-1032","TMAX","Tmax (h)",8
+"01-708-1084","AUCLST","AUC to the last value (h*ug/mL)",18.863785
+"01-708-1084","CMAX","Cmax (ug/mL)",1.8410035
+"01-708-1084","LAMZHL","Half-life (h)",2.2241179
+"01-708-1084","TMAX","Tmax (h)",8
+"01-708-1178","AUCLST","AUC to the last value (h*ug/mL)",28.940886
+"01-708-1178","CMAX","Cmax (ug/mL)",2.828895
+"01-708-1178","LAMZHL","Half-life (h)",2.2015596
+"01-708-1178","TMAX","Tmax (h)",8
+"01-708-1213","AUCLST","AUC to the last value (h*ug/mL)",18.764205
+"01-708-1213","CMAX","Cmax (ug/mL)",1.8020969
+"01-708-1213","LAMZHL","Half-life (h)",2.4522494
+"01-708-1213","TMAX","Tmax (h)",8
+"01-708-1216","AUCLST","AUC to the last value (h*ug/mL)",27.435807
+"01-708-1216","CMAX","Cmax (ug/mL)",2.6553552
+"01-708-1216","LAMZHL","Half-life (h)",2.3432278
+"01-708-1216","TMAX","Tmax (h)",8
+"01-708-1236","AUCLST","AUC to the last value (h*ug/mL)",19.53506
+"01-708-1236","CMAX","Cmax (ug/mL)",1.9043309
+"01-708-1236","LAMZHL","Half-life (h)",2.2406136
+"01-708-1236","TMAX","Tmax (h)",8
+"01-708-1272","AUCLST","AUC to the last value (h*ug/mL)",18.110061
+"01-708-1272","CMAX","Cmax (ug/mL)",1.7544179
+"01-708-1272","LAMZHL","Half-life (h)",2.3298848
+"01-708-1272","TMAX","Tmax (h)",8
+"01-708-1297","AUCLST","AUC to the last value (h*ug/mL)",18.379457
+"01-708-1297","CMAX","Cmax (ug/mL)",1.7854289
+"01-708-1297","LAMZHL","Half-life (h)",2.2906518
+"01-708-1297","TMAX","Tmax (h)",8
+"01-708-1336","AUCLST","AUC to the last value (h*ug/mL)",29.447288
+"01-708-1336","CMAX","Cmax (ug/mL)",2.8734898
+"01-708-1336","LAMZHL","Half-life (h)",2.2261543
+"01-708-1336","TMAX","Tmax (h)",8
+"01-708-1347","AUCLST","AUC to the last value (h*ug/mL)",29.523017
+"01-708-1347","CMAX","Cmax (ug/mL)",2.863957
+"01-708-1347","LAMZHL","Half-life (h)",2.3104803
+"01-708-1347","TMAX","Tmax (h)",8
+"01-708-1348","AUCLST","AUC to the last value (h*ug/mL)",19.803702
+"01-708-1348","CMAX","Cmax (ug/mL)",1.9301951
+"01-708-1348","LAMZHL","Half-life (h)",2.2430231
+"01-708-1348","TMAX","Tmax (h)",8
+"01-708-1353","AUCLST","AUC to the last value (h*ug/mL)",19.74055
+"01-708-1353","CMAX","Cmax (ug/mL)",1.9113623
+"01-708-1353","LAMZHL","Half-life (h)",2.3373842
+"01-708-1353","TMAX","Tmax (h)",8
+"01-708-1372","AUCLST","AUC to the last value (h*ug/mL)",19.60141
+"01-708-1372","CMAX","Cmax (ug/mL)",1.899199
+"01-708-1372","LAMZHL","Half-life (h)",2.3275947
+"01-708-1372","TMAX","Tmax (h)",8
+"01-708-1406","AUCLST","AUC to the last value (h*ug/mL)",28.525782
+"01-708-1406","CMAX","Cmax (ug/mL)",2.7526314
+"01-708-1406","LAMZHL","Half-life (h)",2.3854046
+"01-708-1406","TMAX","Tmax (h)",8
+"01-708-1428","AUCLST","AUC to the last value (h*ug/mL)",18.296861
+"01-708-1428","CMAX","Cmax (ug/mL)",1.775548
+"01-708-1428","LAMZHL","Half-life (h)",2.3055583
+"01-708-1428","TMAX","Tmax (h)",8
+"01-709-1007","AUCLST","AUC to the last value (h*ug/mL)",18.205101
+"01-709-1007","CMAX","Cmax (ug/mL)",1.7670935
+"01-709-1007","LAMZHL","Half-life (h)",2.3019301
+"01-709-1007","TMAX","Tmax (h)",8
+"01-709-1020","AUCLST","AUC to the last value (h*ug/mL)",18.678441
+"01-709-1020","CMAX","Cmax (ug/mL)",1.8330659
+"01-709-1020","LAMZHL","Half-life (h)",2.1436595
+"01-709-1020","TMAX","Tmax (h)",8
+"01-709-1029","AUCLST","AUC to the last value (h*ug/mL)",28.343833
+"01-709-1029","CMAX","Cmax (ug/mL)",2.7337488
+"01-709-1029","LAMZHL","Half-life (h)",2.3922455
+"01-709-1029","TMAX","Tmax (h)",8
+"01-709-1081","AUCLST","AUC to the last value (h*ug/mL)",18.78656
+"01-709-1081","CMAX","Cmax (ug/mL)",1.8102703
+"01-709-1081","LAMZHL","Half-life (h)",2.4053592
+"01-709-1081","TMAX","Tmax (h)",8
+"01-709-1099","AUCLST","AUC to the last value (h*ug/mL)",27.324481
+"01-709-1099","CMAX","Cmax (ug/mL)",2.6409638
+"01-709-1099","LAMZHL","Half-life (h)",2.3626181
+"01-709-1099","TMAX","Tmax (h)",8
+"01-709-1102","AUCLST","AUC to the last value (h*ug/mL)",19.568945
+"01-709-1102","CMAX","Cmax (ug/mL)",1.908638
+"01-709-1102","LAMZHL","Half-life (h)",2.2330518
+"01-709-1102","TMAX","Tmax (h)",8
+"01-709-1168","AUCLST","AUC to the last value (h*ug/mL)",27.668557
+"01-709-1168","CMAX","Cmax (ug/mL)",2.7148556
+"01-709-1168","LAMZHL","Half-life (h)",2.1462533
+"01-709-1168","TMAX","Tmax (h)",8
+"01-709-1217","AUCLST","AUC to the last value (h*ug/mL)",19.034167
+"01-709-1217","CMAX","Cmax (ug/mL)",1.8350687
+"01-709-1217","LAMZHL","Half-life (h)",2.3981432
+"01-709-1217","TMAX","Tmax (h)",8
+"01-709-1238","AUCLST","AUC to the last value (h*ug/mL)",28.244211
+"01-709-1238","CMAX","Cmax (ug/mL)",2.7555622
+"01-709-1238","LAMZHL","Half-life (h)",2.2289245
+"01-709-1238","TMAX","Tmax (h)",8
+"01-709-1285","AUCLST","AUC to the last value (h*ug/mL)",19.960769
+"01-709-1285","CMAX","Cmax (ug/mL)",1.9357246
+"01-709-1285","LAMZHL","Half-life (h)",2.3150502
+"01-709-1285","TMAX","Tmax (h)",8
+"01-709-1309","AUCLST","AUC to the last value (h*ug/mL)",28.266484
+"01-709-1309","CMAX","Cmax (ug/mL)",2.7186545
+"01-709-1309","LAMZHL","Half-life (h)",2.4317376
+"01-709-1309","TMAX","Tmax (h)",8
+"01-709-1326","AUCLST","AUC to the last value (h*ug/mL)",19.455769
+"01-709-1326","CMAX","Cmax (ug/mL)",1.90889
+"01-709-1326","LAMZHL","Half-life (h)",2.1471831
+"01-709-1326","TMAX","Tmax (h)",8
+"01-709-1329","AUCLST","AUC to the last value (h*ug/mL)",18.395905
+"01-709-1329","CMAX","Cmax (ug/mL)",1.7722874
+"01-709-1329","LAMZHL","Half-life (h)",2.4080576
+"01-709-1329","TMAX","Tmax (h)",8
+"01-709-1424","AUCLST","AUC to the last value (h*ug/mL)",19.533883
+"01-709-1424","CMAX","Cmax (ug/mL)",1.8900646
+"01-709-1424","LAMZHL","Half-life (h)",2.3470422
+"01-709-1424","TMAX","Tmax (h)",8
+"01-710-1002","AUCLST","AUC to the last value (h*ug/mL)",19.301281
+"01-710-1002","CMAX","Cmax (ug/mL)",1.8837395
+"01-710-1002","LAMZHL","Half-life (h)",2.2238222
+"01-710-1002","TMAX","Tmax (h)",8
+"01-710-1006","AUCLST","AUC to the last value (h*ug/mL)",29.518907
+"01-710-1006","CMAX","Cmax (ug/mL)",2.8804976
+"01-710-1006","LAMZHL","Half-life (h)",2.2260586
+"01-710-1006","TMAX","Tmax (h)",8
+"01-710-1021","AUCLST","AUC to the last value (h*ug/mL)",26.936574
+"01-710-1021","CMAX","Cmax (ug/mL)",2.6367345
+"01-710-1021","LAMZHL","Half-life (h)",2.1809329
+"01-710-1021","TMAX","Tmax (h)",8
+"01-710-1045","AUCLST","AUC to the last value (h*ug/mL)",19.197888
+"01-710-1045","CMAX","Cmax (ug/mL)",1.8775233
+"01-710-1045","LAMZHL","Half-life (h)",2.1940073
+"01-710-1045","TMAX","Tmax (h)",8
+"01-710-1053","AUCLST","AUC to the last value (h*ug/mL)",18.450288
+"01-710-1053","CMAX","Cmax (ug/mL)",1.8102491
+"01-710-1053","LAMZHL","Half-life (h)",2.1470936
+"01-710-1053","TMAX","Tmax (h)",8
+"01-710-1070","AUCLST","AUC to the last value (h*ug/mL)",29.627474
+"01-710-1070","CMAX","Cmax (ug/mL)",2.8508567
+"01-710-1070","LAMZHL","Half-life (h)",2.4253092
+"01-710-1070","TMAX","Tmax (h)",8
+"01-710-1137","AUCLST","AUC to the last value (h*ug/mL)",28.052457
+"01-710-1137","CMAX","Cmax (ug/mL)",2.7443018
+"01-710-1137","LAMZHL","Half-life (h)",2.1897069
+"01-710-1137","TMAX","Tmax (h)",8
+"01-710-1142","AUCLST","AUC to the last value (h*ug/mL)",27.509451
+"01-710-1142","CMAX","Cmax (ug/mL)",2.6571308
+"01-710-1142","LAMZHL","Half-life (h)",2.3717233
+"01-710-1142","TMAX","Tmax (h)",8
+"01-710-1154","AUCLST","AUC to the last value (h*ug/mL)",18.861992
+"01-710-1154","CMAX","Cmax (ug/mL)",1.8331666
+"01-710-1154","LAMZHL","Half-life (h)",2.2839291
+"01-710-1154","TMAX","Tmax (h)",8
+"01-710-1166","AUCLST","AUC to the last value (h*ug/mL)",18.887146
+"01-710-1166","CMAX","Cmax (ug/mL)",1.8533149
+"01-710-1166","LAMZHL","Half-life (h)",2.1454927
+"01-710-1166","TMAX","Tmax (h)",8
+"01-710-1187","AUCLST","AUC to the last value (h*ug/mL)",27.420543
+"01-710-1187","CMAX","Cmax (ug/mL)",2.6600434
+"01-710-1187","LAMZHL","Half-life (h)",2.3102532
+"01-710-1187","TMAX","Tmax (h)",8
+"01-710-1235","AUCLST","AUC to the last value (h*ug/mL)",18.378027
+"01-710-1235","CMAX","Cmax (ug/mL)",1.7930372
+"01-710-1235","LAMZHL","Half-life (h)",2.2286048
+"01-710-1235","TMAX","Tmax (h)",8
+"01-710-1249","AUCLST","AUC to the last value (h*ug/mL)",27.990193
+"01-710-1249","CMAX","Cmax (ug/mL)",2.7277391
+"01-710-1249","LAMZHL","Half-life (h)",2.2449373
+"01-710-1249","TMAX","Tmax (h)",8
+"01-710-1270","AUCLST","AUC to the last value (h*ug/mL)",19.963415
+"01-710-1270","CMAX","Cmax (ug/mL)",1.9180701
+"01-710-1270","LAMZHL","Half-life (h)",2.4463782
+"01-710-1270","TMAX","Tmax (h)",8
+"01-710-1278","AUCLST","AUC to the last value (h*ug/mL)",28.47085
+"01-710-1278","CMAX","Cmax (ug/mL)",2.7351974
+"01-710-1278","LAMZHL","Half-life (h)",2.447716
+"01-710-1278","TMAX","Tmax (h)",8
+"01-710-1300","AUCLST","AUC to the last value (h*ug/mL)",18.055631
+"01-710-1300","CMAX","Cmax (ug/mL)",1.7637446
+"01-710-1300","LAMZHL","Half-life (h)",2.2109337
+"01-710-1300","TMAX","Tmax (h)",8
+"01-710-1354","AUCLST","AUC to the last value (h*ug/mL)",29.184057
+"01-710-1354","CMAX","Cmax (ug/mL)",2.8105488
+"01-710-1354","LAMZHL","Half-life (h)",2.4134909
+"01-710-1354","TMAX","Tmax (h)",8
+"01-710-1358","AUCLST","AUC to the last value (h*ug/mL)",18.213903
+"01-710-1358","CMAX","Cmax (ug/mL)",1.7588327
+"01-710-1358","LAMZHL","Half-life (h)",2.3752873
+"01-710-1358","TMAX","Tmax (h)",8
+"01-710-1385","AUCLST","AUC to the last value (h*ug/mL)",18.540742
+"01-710-1385","CMAX","Cmax (ug/mL)",1.8025448
+"01-710-1385","LAMZHL","Half-life (h)",2.2791727
+"01-710-1385","TMAX","Tmax (h)",8
+"01-710-1408","AUCLST","AUC to the last value (h*ug/mL)",28.655361
+"01-710-1408","CMAX","Cmax (ug/mL)",2.7681826
+"01-710-1408","LAMZHL","Half-life (h)",2.3698395
+"01-710-1408","TMAX","Tmax (h)",8
+"01-711-1012","AUCLST","AUC to the last value (h*ug/mL)",29.283196
+"01-711-1012","CMAX","Cmax (ug/mL)",2.8488825
+"01-711-1012","LAMZHL","Half-life (h)",2.2693893
+"01-711-1012","TMAX","Tmax (h)",8
+"01-711-1143","AUCLST","AUC to the last value (h*ug/mL)",18.152546
+"01-711-1143","CMAX","Cmax (ug/mL)",1.7627761
+"01-711-1143","LAMZHL","Half-life (h)",2.2955891
+"01-711-1143","TMAX","Tmax (h)",8
+"01-711-1433","AUCLST","AUC to the last value (h*ug/mL)",19.638216
+"01-711-1433","CMAX","Cmax (ug/mL)",1.9202555
+"01-711-1433","LAMZHL","Half-life (h)",2.1965018
+"01-711-1433","TMAX","Tmax (h)",8
+"01-713-1043","AUCLST","AUC to the last value (h*ug/mL)",18.928194
+"01-713-1043","CMAX","Cmax (ug/mL)",1.8358245
+"01-713-1043","LAMZHL","Half-life (h)",2.313226
+"01-713-1043","TMAX","Tmax (h)",8
+"01-713-1073","AUCLST","AUC to the last value (h*ug/mL)",18.41913
+"01-713-1073","CMAX","Cmax (ug/mL)",1.7743309
+"01-713-1073","LAMZHL","Half-life (h)",2.4095978
+"01-713-1073","TMAX","Tmax (h)",8
+"01-713-1106","AUCLST","AUC to the last value (h*ug/mL)",28.669931
+"01-713-1106","CMAX","Cmax (ug/mL)",2.7797846
+"01-713-1106","LAMZHL","Half-life (h)",2.3177301
+"01-713-1106","TMAX","Tmax (h)",8
+"01-713-1141","AUCLST","AUC to the last value (h*ug/mL)",29.660494
+"01-713-1141","CMAX","Cmax (ug/mL)",2.8620925
+"01-713-1141","LAMZHL","Half-life (h)",2.3855742
+"01-713-1141","TMAX","Tmax (h)",8
+"01-713-1209","AUCLST","AUC to the last value (h*ug/mL)",27.944698
+"01-713-1209","CMAX","Cmax (ug/mL)",2.705629
+"01-713-1209","LAMZHL","Half-life (h)",2.3378719
+"01-713-1209","TMAX","Tmax (h)",8
+"01-713-1448","AUCLST","AUC to the last value (h*ug/mL)",18.363107
+"01-713-1448","CMAX","Cmax (ug/mL)",1.7930069
+"01-713-1448","LAMZHL","Half-life (h)",2.2171509
+"01-713-1448","TMAX","Tmax (h)",8
+"01-714-1068","AUCLST","AUC to the last value (h*ug/mL)",19.701671
+"01-714-1068","CMAX","Cmax (ug/mL)",1.9179373
+"01-714-1068","LAMZHL","Half-life (h)",2.2603136
+"01-714-1068","TMAX","Tmax (h)",8
+"01-714-1195","AUCLST","AUC to the last value (h*ug/mL)",18.99014
+"01-714-1195","CMAX","Cmax (ug/mL)",1.8630846
+"01-714-1195","LAMZHL","Half-life (h)",2.1481267
+"01-714-1195","TMAX","Tmax (h)",8
+"01-714-1288","AUCLST","AUC to the last value (h*ug/mL)",27.024424
+"01-714-1288","CMAX","Cmax (ug/mL)",2.6397663
+"01-714-1288","LAMZHL","Half-life (h)",2.2113984
+"01-714-1288","TMAX","Tmax (h)",8
+"01-714-1425","AUCLST","AUC to the last value (h*ug/mL)",18.856406
+"01-714-1425","CMAX","Cmax (ug/mL)",1.8226794
+"01-714-1425","LAMZHL","Half-life (h)",2.3612869
+"01-714-1425","TMAX","Tmax (h)",8
+"01-715-1085","AUCLST","AUC to the last value (h*ug/mL)",19.46764
+"01-715-1085","CMAX","Cmax (ug/mL)",1.876707
+"01-715-1085","LAMZHL","Half-life (h)",2.399289
+"01-715-1085","TMAX","Tmax (h)",8
+"01-715-1107","AUCLST","AUC to the last value (h*ug/mL)",19.277504
+"01-715-1107","CMAX","Cmax (ug/mL)",1.8843286
+"01-715-1107","LAMZHL","Half-life (h)",2.2015325
+"01-715-1107","TMAX","Tmax (h)",8
+"01-715-1319","AUCLST","AUC to the last value (h*ug/mL)",27.596759
+"01-715-1319","CMAX","Cmax (ug/mL)",2.7000115
+"01-715-1319","LAMZHL","Half-life (h)",2.1881546
+"01-715-1319","TMAX","Tmax (h)",8
+"01-715-1321","AUCLST","AUC to the last value (h*ug/mL)",27.366579
+"01-715-1321","CMAX","Cmax (ug/mL)",2.6653195
+"01-715-1321","LAMZHL","Half-life (h)",2.2537971
+"01-715-1321","TMAX","Tmax (h)",8
+"01-715-1405","AUCLST","AUC to the last value (h*ug/mL)",19.719765
+"01-715-1405","CMAX","Cmax (ug/mL)",1.8979432
+"01-715-1405","LAMZHL","Half-life (h)",2.4220468
+"01-715-1405","TMAX","Tmax (h)",8
+"01-716-1030","AUCLST","AUC to the last value (h*ug/mL)",19.131921
+"01-716-1030","CMAX","Cmax (ug/mL)",1.8669662
+"01-716-1030","LAMZHL","Half-life (h)",2.2257056
+"01-716-1030","TMAX","Tmax (h)",8
+"01-716-1063","AUCLST","AUC to the last value (h*ug/mL)",19.953466
+"01-716-1063","CMAX","Cmax (ug/mL)",1.9189339
+"01-716-1063","LAMZHL","Half-life (h)",2.4330502
+"01-716-1063","TMAX","Tmax (h)",8
+"01-716-1071","AUCLST","AUC to the last value (h*ug/mL)",28.574411
+"01-716-1071","CMAX","Cmax (ug/mL)",2.7689293
+"01-716-1071","LAMZHL","Half-life (h)",2.325912
+"01-716-1071","TMAX","Tmax (h)",8
+"01-716-1094","AUCLST","AUC to the last value (h*ug/mL)",18.059754
+"01-716-1094","CMAX","Cmax (ug/mL)",1.7661372
+"01-716-1094","LAMZHL","Half-life (h)",2.19465
+"01-716-1094","TMAX","Tmax (h)",8
+"01-716-1103","AUCLST","AUC to the last value (h*ug/mL)",18.576803
+"01-716-1103","CMAX","Cmax (ug/mL)",1.8007013
+"01-716-1103","LAMZHL","Half-life (h)",2.3214569
+"01-716-1103","TMAX","Tmax (h)",8
+"01-716-1151","AUCLST","AUC to the last value (h*ug/mL)",18.361664
+"01-716-1151","CMAX","Cmax (ug/mL)",1.8007158
+"01-716-1151","LAMZHL","Half-life (h)",2.1538709
+"01-716-1151","TMAX","Tmax (h)",8
+"01-716-1157","AUCLST","AUC to the last value (h*ug/mL)",18.737279
+"01-716-1157","CMAX","Cmax (ug/mL)",1.8236884
+"01-716-1157","LAMZHL","Half-life (h)",2.2631901
+"01-716-1157","TMAX","Tmax (h)",8
+"01-716-1167","AUCLST","AUC to the last value (h*ug/mL)",18.322336
+"01-716-1167","CMAX","Cmax (ug/mL)",1.7618777
+"01-716-1167","LAMZHL","Half-life (h)",2.4345634
+"01-716-1167","TMAX","Tmax (h)",8
+"01-716-1189","AUCLST","AUC to the last value (h*ug/mL)",27.840953
+"01-716-1189","CMAX","Cmax (ug/mL)",2.6746115
+"01-716-1189","LAMZHL","Half-life (h)",2.4480923
+"01-716-1189","TMAX","Tmax (h)",8
+"01-716-1229","AUCLST","AUC to the last value (h*ug/mL)",28.875799
+"01-716-1229","CMAX","Cmax (ug/mL)",2.77612
+"01-716-1229","LAMZHL","Half-life (h)",2.4374981
+"01-716-1229","TMAX","Tmax (h)",8
+"01-716-1298","AUCLST","AUC to the last value (h*ug/mL)",18.498665
+"01-716-1298","CMAX","Cmax (ug/mL)",1.7886507
+"01-716-1298","LAMZHL","Half-life (h)",2.3569256
+"01-716-1298","TMAX","Tmax (h)",8
+"01-716-1311","AUCLST","AUC to the last value (h*ug/mL)",18.703947
+"01-716-1311","CMAX","Cmax (ug/mL)",1.8306604
+"01-716-1311","LAMZHL","Half-life (h)",2.1825851
+"01-716-1311","TMAX","Tmax (h)",8
+"01-716-1364","AUCLST","AUC to the last value (h*ug/mL)",29.830036
+"01-716-1364","CMAX","Cmax (ug/mL)",2.9005267
+"01-716-1364","LAMZHL","Half-life (h)",2.2770616
+"01-716-1364","TMAX","Tmax (h)",8
+"01-716-1373","AUCLST","AUC to the last value (h*ug/mL)",27.216582
+"01-716-1373","CMAX","Cmax (ug/mL)",2.6714871
+"01-716-1373","LAMZHL","Half-life (h)",2.1409044
+"01-716-1373","TMAX","Tmax (h)",8
+"01-716-1418","AUCLST","AUC to the last value (h*ug/mL)",28.83292
+"01-716-1418","CMAX","Cmax (ug/mL)",2.7752365
+"01-716-1418","LAMZHL","Half-life (h)",2.4210783
+"01-716-1418","TMAX","Tmax (h)",8
+"01-716-1447","AUCLST","AUC to the last value (h*ug/mL)",29.139208
+"01-716-1447","CMAX","Cmax (ug/mL)",2.8580239
+"01-716-1447","LAMZHL","Half-life (h)",2.1520275
+"01-716-1447","TMAX","Tmax (h)",8
+"01-717-1004","AUCLST","AUC to the last value (h*ug/mL)",19.568275
+"01-717-1004","CMAX","Cmax (ug/mL)",1.9148736
+"01-717-1004","LAMZHL","Half-life (h)",2.1854864
+"01-717-1004","TMAX","Tmax (h)",8
+"01-717-1109","AUCLST","AUC to the last value (h*ug/mL)",26.935946
+"01-717-1109","CMAX","Cmax (ug/mL)",2.6422411
+"01-717-1109","LAMZHL","Half-life (h)",2.1502799
+"01-717-1109","TMAX","Tmax (h)",8
+"01-717-1174","AUCLST","AUC to the last value (h*ug/mL)",27.531913
+"01-717-1174","CMAX","Cmax (ug/mL)",2.6537893
+"01-717-1174","LAMZHL","Half-life (h)",2.4010133
+"01-717-1174","TMAX","Tmax (h)",8
+"01-717-1357","AUCLST","AUC to the last value (h*ug/mL)",28.370773
+"01-717-1357","CMAX","Cmax (ug/mL)",2.7666277
+"01-717-1357","LAMZHL","Half-life (h)",2.235588
+"01-717-1357","TMAX","Tmax (h)",8
+"01-717-1446","AUCLST","AUC to the last value (h*ug/mL)",18.523335
+"01-717-1446","CMAX","Cmax (ug/mL)",1.8132394
+"01-717-1446","LAMZHL","Half-life (h)",2.1805351
+"01-717-1446","TMAX","Tmax (h)",8
+"01-718-1066","AUCLST","AUC to the last value (h*ug/mL)",18.358569
+"01-718-1066","CMAX","Cmax (ug/mL)",1.7999958
+"01-718-1066","LAMZHL","Half-life (h)",2.157238
+"01-718-1066","TMAX","Tmax (h)",8
+"01-718-1079","AUCLST","AUC to the last value (h*ug/mL)",19.18131
+"01-718-1079","CMAX","Cmax (ug/mL)",1.851578
+"01-718-1079","LAMZHL","Half-life (h)",2.3804206
+"01-718-1079","TMAX","Tmax (h)",8
+"01-718-1101","AUCLST","AUC to the last value (h*ug/mL)",29.737878
+"01-718-1101","CMAX","Cmax (ug/mL)",2.8989136
+"01-718-1101","LAMZHL","Half-life (h)",2.2406928
+"01-718-1101","TMAX","Tmax (h)",8
+"01-718-1170","AUCLST","AUC to the last value (h*ug/mL)",18.071313
+"01-718-1170","CMAX","Cmax (ug/mL)",1.7603593
+"01-718-1170","LAMZHL","Half-life (h)",2.2510618
+"01-718-1170","TMAX","Tmax (h)",8
+"01-718-1250","AUCLST","AUC to the last value (h*ug/mL)",19.658608
+"01-718-1250","CMAX","Cmax (ug/mL)",1.9177442
+"01-718-1250","LAMZHL","Half-life (h)",2.230344
+"01-718-1250","TMAX","Tmax (h)",8
+"01-718-1254","AUCLST","AUC to the last value (h*ug/mL)",18.5928
+"01-718-1254","CMAX","Cmax (ug/mL)",1.7906919
+"01-718-1254","LAMZHL","Half-life (h)",2.4124981
+"01-718-1254","TMAX","Tmax (h)",8
+"01-718-1328","AUCLST","AUC to the last value (h*ug/mL)",28.954207
+"01-718-1328","CMAX","Cmax (ug/mL)",2.7823993
+"01-718-1328","LAMZHL","Half-life (h)",2.4438516
+"01-718-1328","TMAX","Tmax (h)",8
+"01-718-1371","AUCLST","AUC to the last value (h*ug/mL)",29.049676
+"01-718-1371","CMAX","Cmax (ug/mL)",2.791721
+"01-718-1371","LAMZHL","Half-life (h)",2.4431101
+"01-718-1371","TMAX","Tmax (h)",8
+"01-718-1427","AUCLST","AUC to the last value (h*ug/mL)",29.328512
+"01-718-1427","CMAX","Cmax (ug/mL)",2.8435208
+"01-718-1427","LAMZHL","Half-life (h)",2.3183238
+"01-718-1427","TMAX","Tmax (h)",8

@@ -1,0 +1,2462 @@
+"USUBJID","PARAMCD","PARAM","BTOXGR","ATOXGR"
+"01-701-1015","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1023","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1028","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1033","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1034","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1047","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1097","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1111","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1115","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1118","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1130","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1133","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1146","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1148","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1153","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1180","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1181","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1188","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1192","WBC","Leukocytes (10^9/L)",0,1
+"01-701-1203","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1211","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1234","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1239","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1275","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1287","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1294","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1302","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1317","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1324","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1341","WBC","Leukocytes (10^9/L)",0,1
+"01-701-1345","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1360","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1363","WBC","Leukocytes (10^9/L)",0,1
+"01-701-1383","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1387","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1392","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1415","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1429","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1440","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1442","WBC","Leukocytes (10^9/L)",0,0
+"01-701-1444","WBC","Leukocytes (10^9/L)",0,0
+"01-702-1082","WBC","Leukocytes (10^9/L)",0,0
+"01-703-1042","WBC","Leukocytes (10^9/L)",0,0
+"01-703-1076","WBC","Leukocytes (10^9/L)",0,0
+"01-703-1086","WBC","Leukocytes (10^9/L)",0,0
+"01-703-1096","WBC","Leukocytes (10^9/L)",0,0
+"01-703-1100","WBC","Leukocytes (10^9/L)",0,0
+"01-703-1119","WBC","Leukocytes (10^9/L)",0,0
+"01-703-1175","WBC","Leukocytes (10^9/L)",0,0
+"01-703-1182","WBC","Leukocytes (10^9/L)",0,0
+"01-703-1210","WBC","Leukocytes (10^9/L)",0,0
+"01-703-1258","WBC","Leukocytes (10^9/L)",0,0
+"01-703-1295","WBC","Leukocytes (10^9/L)",0,0
+"01-703-1299","WBC","Leukocytes (10^9/L)",0,0
+"01-703-1335","WBC","Leukocytes (10^9/L)",0,0
+"01-703-1379","WBC","Leukocytes (10^9/L)",0,0
+"01-703-1403","WBC","Leukocytes (10^9/L)",0,0
+"01-703-1439","WBC","Leukocytes (10^9/L)",0,0
+"01-704-1008","WBC","Leukocytes (10^9/L)",0,0
+"01-704-1009","WBC","Leukocytes (10^9/L)",0,0
+"01-704-1010","WBC","Leukocytes (10^9/L)",0,0
+"01-704-1017","WBC","Leukocytes (10^9/L)",0,0
+"01-704-1025","WBC","Leukocytes (10^9/L)",0,0
+"01-704-1065","WBC","Leukocytes (10^9/L)",0,0
+"01-704-1074","WBC","Leukocytes (10^9/L)",0,0
+"01-704-1093","WBC","Leukocytes (10^9/L)",0,0
+"01-704-1114","WBC","Leukocytes (10^9/L)",0,0
+"01-704-1120","WBC","Leukocytes (10^9/L)",0,0
+"01-704-1127","WBC","Leukocytes (10^9/L)",0,1
+"01-704-1135","WBC","Leukocytes (10^9/L)",0,0
+"01-704-1164","WBC","Leukocytes (10^9/L)",0,0
+"01-704-1218","WBC","Leukocytes (10^9/L)",0,0
+"01-704-1233","WBC","Leukocytes (10^9/L)",0,1
+"01-704-1241","WBC","Leukocytes (10^9/L)",0,0
+"01-704-1260","WBC","Leukocytes (10^9/L)",0,1
+"01-704-1266","WBC","Leukocytes (10^9/L)",0,0
+"01-704-1323","WBC","Leukocytes (10^9/L)",0,0
+"01-704-1325","WBC","Leukocytes (10^9/L)",0,0
+"01-704-1332","WBC","Leukocytes (10^9/L)",0,0
+"01-704-1351","WBC","Leukocytes (10^9/L)",0,0
+"01-704-1388","WBC","Leukocytes (10^9/L)",0,0
+"01-704-1435","WBC","Leukocytes (10^9/L)",0,0
+"01-704-1445","WBC","Leukocytes (10^9/L)",0,0
+"01-705-1031","WBC","Leukocytes (10^9/L)",0,0
+"01-705-1059","WBC","Leukocytes (10^9/L)",0,0
+"01-705-1186","WBC","Leukocytes (10^9/L)",0,0
+"01-705-1199","WBC","Leukocytes (10^9/L)",0,0
+"01-705-1280","WBC","Leukocytes (10^9/L)",0,0
+"01-705-1281","WBC","Leukocytes (10^9/L)",0,0
+"01-705-1282","WBC","Leukocytes (10^9/L)",0,0
+"01-705-1292","WBC","Leukocytes (10^9/L)",0,0
+"01-705-1303","WBC","Leukocytes (10^9/L)",0,0
+"01-705-1310","WBC","Leukocytes (10^9/L)",0,0
+"01-705-1349","WBC","Leukocytes (10^9/L)",0,1
+"01-705-1377","WBC","Leukocytes (10^9/L)",0,0
+"01-705-1393","WBC","Leukocytes (10^9/L)",0,0
+"01-705-1431","WBC","Leukocytes (10^9/L)",0,0
+"01-706-1041","WBC","Leukocytes (10^9/L)",0,0
+"01-706-1049","WBC","Leukocytes (10^9/L)",0,0
+"01-706-1384","WBC","Leukocytes (10^9/L)",0,0
+"01-707-1037","WBC","Leukocytes (10^9/L)",0,0
+"01-707-1206","WBC","Leukocytes (10^9/L)",0,0
+"01-708-1019","WBC","Leukocytes (10^9/L)",0,0
+"01-708-1032","WBC","Leukocytes (10^9/L)",0,1
+"01-708-1084","WBC","Leukocytes (10^9/L)",0,0
+"01-708-1087","WBC","Leukocytes (10^9/L)",0,0
+"01-708-1158","WBC","Leukocytes (10^9/L)",0,0
+"01-708-1171","WBC","Leukocytes (10^9/L)",0,0
+"01-708-1178","WBC","Leukocytes (10^9/L)",1,1
+"01-708-1213","WBC","Leukocytes (10^9/L)",1,0
+"01-708-1216","WBC","Leukocytes (10^9/L)",0,0
+"01-708-1253","WBC","Leukocytes (10^9/L)",0,0
+"01-708-1272","WBC","Leukocytes (10^9/L)",0,0
+"01-708-1286","WBC","Leukocytes (10^9/L)",0,0
+"01-708-1296","WBC","Leukocytes (10^9/L)",0,0
+"01-708-1297","WBC","Leukocytes (10^9/L)",0,0
+"01-708-1316","WBC","Leukocytes (10^9/L)",0,0
+"01-708-1336","WBC","Leukocytes (10^9/L)",0,0
+"01-708-1342","WBC","Leukocytes (10^9/L)",0,0
+"01-708-1347","WBC","Leukocytes (10^9/L)",0,0
+"01-708-1348","WBC","Leukocytes (10^9/L)",0,0
+"01-708-1353","WBC","Leukocytes (10^9/L)",0,1
+"01-708-1378","WBC","Leukocytes (10^9/L)",0,0
+"01-708-1406","WBC","Leukocytes (10^9/L)",0,0
+"01-708-1428","WBC","Leukocytes (10^9/L)",0,0
+"01-709-1001","WBC","Leukocytes (10^9/L)",0,0
+"01-709-1007","WBC","Leukocytes (10^9/L)",0,0
+"01-709-1020","WBC","Leukocytes (10^9/L)",0,0
+"01-709-1029","WBC","Leukocytes (10^9/L)",0,0
+"01-709-1081","WBC","Leukocytes (10^9/L)",0,0
+"01-709-1088","WBC","Leukocytes (10^9/L)",0,0
+"01-709-1099","WBC","Leukocytes (10^9/L)",0,0
+"01-709-1102","WBC","Leukocytes (10^9/L)",0,0
+"01-709-1168","WBC","Leukocytes (10^9/L)",0,0
+"01-709-1217","WBC","Leukocytes (10^9/L)",0,0
+"01-709-1238","WBC","Leukocytes (10^9/L)",0,0
+"01-709-1259","WBC","Leukocytes (10^9/L)",0,0
+"01-709-1285","WBC","Leukocytes (10^9/L)",0,0
+"01-709-1301","WBC","Leukocytes (10^9/L)",0,0
+"01-709-1306","WBC","Leukocytes (10^9/L)",0,0
+"01-709-1309","WBC","Leukocytes (10^9/L)",0,0
+"01-709-1312","WBC","Leukocytes (10^9/L)",0,0
+"01-709-1326","WBC","Leukocytes (10^9/L)",0,0
+"01-709-1329","WBC","Leukocytes (10^9/L)",0,2
+"01-709-1339","WBC","Leukocytes (10^9/L)",0,0
+"01-709-1424","WBC","Leukocytes (10^9/L)",0,0
+"01-710-1002","WBC","Leukocytes (10^9/L)",0,0
+"01-710-1006","WBC","Leukocytes (10^9/L)",0,0
+"01-710-1021","WBC","Leukocytes (10^9/L)",0,0
+"01-710-1027","WBC","Leukocytes (10^9/L)",0,0
+"01-710-1045","WBC","Leukocytes (10^9/L)",0,0
+"01-710-1053","WBC","Leukocytes (10^9/L)",0,0
+"01-710-1060","WBC","Leukocytes (10^9/L)",0,0
+"01-710-1070","WBC","Leukocytes (10^9/L)",0,0
+"01-710-1077","WBC","Leukocytes (10^9/L)",0,0
+"01-710-1078","WBC","Leukocytes (10^9/L)",0,0
+"01-710-1137","WBC","Leukocytes (10^9/L)",0,0
+"01-710-1142","WBC","Leukocytes (10^9/L)",0,0
+"01-710-1154","WBC","Leukocytes (10^9/L)",0,0
+"01-710-1166","WBC","Leukocytes (10^9/L)",0,0
+"01-710-1183","WBC","Leukocytes (10^9/L)",0,1
+"01-710-1187","WBC","Leukocytes (10^9/L)",0,0
+"01-710-1235","WBC","Leukocytes (10^9/L)",0,0
+"01-710-1249","WBC","Leukocytes (10^9/L)",0,0
+"01-710-1264","WBC","Leukocytes (10^9/L)",0,0
+"01-710-1270","WBC","Leukocytes (10^9/L)",0,0
+"01-710-1271","WBC","Leukocytes (10^9/L)",0,0
+"01-710-1278","WBC","Leukocytes (10^9/L)",0,0
+"01-710-1300","WBC","Leukocytes (10^9/L)",0,0
+"01-710-1314","WBC","Leukocytes (10^9/L)",0,0
+"01-710-1315","WBC","Leukocytes (10^9/L)",0,0
+"01-710-1354","WBC","Leukocytes (10^9/L)",0,0
+"01-710-1358","WBC","Leukocytes (10^9/L)",0,0
+"01-710-1368","WBC","Leukocytes (10^9/L)",0,0
+"01-710-1385","WBC","Leukocytes (10^9/L)",0,0
+"01-710-1408","WBC","Leukocytes (10^9/L)",0,0
+"01-711-1012","WBC","Leukocytes (10^9/L)",0,0
+"01-711-1036","WBC","Leukocytes (10^9/L)",0,0
+"01-711-1143","WBC","Leukocytes (10^9/L)",0,0
+"01-711-1433","WBC","Leukocytes (10^9/L)",0,0
+"01-713-1043","WBC","Leukocytes (10^9/L)",0,0
+"01-713-1073","WBC","Leukocytes (10^9/L)",1,2
+"01-713-1106","WBC","Leukocytes (10^9/L)",0,0
+"01-713-1141","WBC","Leukocytes (10^9/L)",0,0
+"01-713-1179","WBC","Leukocytes (10^9/L)",0,0
+"01-713-1209","WBC","Leukocytes (10^9/L)",0,0
+"01-713-1256","WBC","Leukocytes (10^9/L)",0,0
+"01-713-1269","WBC","Leukocytes (10^9/L)",0,0
+"01-713-1448","WBC","Leukocytes (10^9/L)",0,0
+"01-714-1035","WBC","Leukocytes (10^9/L)",0,0
+"01-714-1068","WBC","Leukocytes (10^9/L)",0,0
+"01-714-1195","WBC","Leukocytes (10^9/L)",0,0
+"01-714-1288","WBC","Leukocytes (10^9/L)",0,0
+"01-714-1375","WBC","Leukocytes (10^9/L)",0,0
+"01-714-1425","WBC","Leukocytes (10^9/L)",0,0
+"01-715-1085","WBC","Leukocytes (10^9/L)",0,0
+"01-715-1107","WBC","Leukocytes (10^9/L)",0,0
+"01-715-1155","WBC","Leukocytes (10^9/L)",0,0
+"01-715-1207","WBC","Leukocytes (10^9/L)",0,0
+"01-715-1319","WBC","Leukocytes (10^9/L)",0,0
+"01-715-1321","WBC","Leukocytes (10^9/L)",0,0
+"01-715-1397","WBC","Leukocytes (10^9/L)",0,0
+"01-715-1405","WBC","Leukocytes (10^9/L)",0,0
+"01-716-1024","WBC","Leukocytes (10^9/L)",0,0
+"01-716-1026","WBC","Leukocytes (10^9/L)",0,0
+"01-716-1030","WBC","Leukocytes (10^9/L)",0,0
+"01-716-1044","WBC","Leukocytes (10^9/L)",0,0
+"01-716-1063","WBC","Leukocytes (10^9/L)",0,0
+"01-716-1071","WBC","Leukocytes (10^9/L)",0,0
+"01-716-1094","WBC","Leukocytes (10^9/L)",0,0
+"01-716-1103","WBC","Leukocytes (10^9/L)",0,1
+"01-716-1108","WBC","Leukocytes (10^9/L)",0,0
+"01-716-1151","WBC","Leukocytes (10^9/L)",0,0
+"01-716-1157","WBC","Leukocytes (10^9/L)",0,0
+"01-716-1160","WBC","Leukocytes (10^9/L)",0,0
+"01-716-1167","WBC","Leukocytes (10^9/L)",0,0
+"01-716-1177","WBC","Leukocytes (10^9/L)",0,0
+"01-716-1189","WBC","Leukocytes (10^9/L)",0,0
+"01-716-1229","WBC","Leukocytes (10^9/L)",0,0
+"01-716-1298","WBC","Leukocytes (10^9/L)",0,0
+"01-716-1308","WBC","Leukocytes (10^9/L)",0,0
+"01-716-1311","WBC","Leukocytes (10^9/L)",0,0
+"01-716-1364","WBC","Leukocytes (10^9/L)",0,0
+"01-716-1373","WBC","Leukocytes (10^9/L)",0,0
+"01-716-1418","WBC","Leukocytes (10^9/L)",0,0
+"01-716-1441","WBC","Leukocytes (10^9/L)",0,0
+"01-716-1447","WBC","Leukocytes (10^9/L)",0,0
+"01-717-1004","WBC","Leukocytes (10^9/L)",0,0
+"01-717-1109","WBC","Leukocytes (10^9/L)",0,0
+"01-717-1174","WBC","Leukocytes (10^9/L)",0,0
+"01-717-1201","WBC","Leukocytes (10^9/L)",0,0
+"01-717-1344","WBC","Leukocytes (10^9/L)",0,0
+"01-717-1357","WBC","Leukocytes (10^9/L)",0,0
+"01-717-1446","WBC","Leukocytes (10^9/L)",0,0
+"01-718-1066","WBC","Leukocytes (10^9/L)",0,0
+"01-718-1079","WBC","Leukocytes (10^9/L)",0,0
+"01-718-1101","WBC","Leukocytes (10^9/L)",0,1
+"01-718-1139","WBC","Leukocytes (10^9/L)",0,0
+"01-718-1150","WBC","Leukocytes (10^9/L)",0,1
+"01-718-1170","WBC","Leukocytes (10^9/L)",0,0
+"01-718-1172","WBC","Leukocytes (10^9/L)",0,0
+"01-718-1250","WBC","Leukocytes (10^9/L)",0,0
+"01-718-1254","WBC","Leukocytes (10^9/L)",0,0
+"01-718-1328","WBC","Leukocytes (10^9/L)",0,0
+"01-718-1355","WBC","Leukocytes (10^9/L)",0,0
+"01-718-1371","WBC","Leukocytes (10^9/L)",0,0
+"01-718-1427","WBC","Leukocytes (10^9/L)",1,2
+"01-701-1015","LYMPH","Lymphocytes Abs (10^9/L)",2,0
+"01-701-1097","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-701-1111","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-701-1115","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-701-1118","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-701-1130","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-701-1133","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-701-1146","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-701-1148","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-701-1153","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-701-1180","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-701-1181","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-701-1188","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-701-1192","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-701-1203","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-701-1211","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-701-1234","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-701-1239","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-701-1275","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-701-1287","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-701-1294","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-701-1302","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-701-1317","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-701-1324","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-701-1341","LYMPH","Lymphocytes Abs (10^9/L)",0,2
+"01-701-1345","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-701-1360","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-701-1363","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-701-1383","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-701-1387","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-701-1392","LYMPH","Lymphocytes Abs (10^9/L)",0,1
+"01-701-1415","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-701-1429","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-701-1440","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-701-1442","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-701-1444","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-702-1082","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-703-1042","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-703-1076","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-703-1086","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-703-1096","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-703-1100","LYMPH","Lymphocytes Abs (10^9/L)",1,2
+"01-703-1119","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-703-1175","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-703-1182","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-703-1210","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-703-1258","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-703-1295","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-703-1299","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-703-1335","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-703-1379","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-703-1403","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-703-1439","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-704-1008","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-704-1009","LYMPH","Lymphocytes Abs (10^9/L)",0,1
+"01-704-1010","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-704-1017","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-704-1025","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-704-1065","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-704-1074","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-704-1093","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-704-1114","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-704-1120","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-704-1127","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-704-1135","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-704-1164","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-704-1218","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-704-1233","LYMPH","Lymphocytes Abs (10^9/L)",0,1
+"01-704-1241","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-704-1260","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-704-1266","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-704-1323","LYMPH","Lymphocytes Abs (10^9/L)",0,1
+"01-704-1325","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-704-1332","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-704-1351","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-704-1388","LYMPH","Lymphocytes Abs (10^9/L)",0,1
+"01-704-1435","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-704-1445","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-705-1031","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-705-1059","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-705-1186","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-705-1199","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-705-1280","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-705-1281","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-705-1282","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-705-1292","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-705-1303","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-705-1310","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-705-1349","LYMPH","Lymphocytes Abs (10^9/L)",1,0
+"01-705-1377","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-705-1393","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-705-1431","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-706-1041","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-706-1049","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-706-1384","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-707-1037","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-707-1206","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-708-1019","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-708-1032","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-708-1084","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-708-1087","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-708-1158","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-708-1171","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-708-1178","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-708-1213","LYMPH","Lymphocytes Abs (10^9/L)",1,0
+"01-708-1216","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-708-1253","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-708-1272","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-708-1286","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-708-1296","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-708-1297","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-708-1316","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-708-1336","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-708-1342","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-708-1347","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-708-1348","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-708-1353","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-708-1378","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-708-1406","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-708-1428","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-709-1001","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-709-1007","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-709-1020","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-709-1029","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-709-1081","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-709-1088","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-709-1099","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-709-1102","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-709-1168","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-709-1217","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-709-1238","LYMPH","Lymphocytes Abs (10^9/L)",0,1
+"01-709-1259","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-709-1285","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-709-1301","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-709-1306","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-709-1309","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-709-1312","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-709-1326","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-709-1329","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-709-1339","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-709-1424","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-710-1002","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-710-1006","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-710-1021","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-710-1027","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-710-1045","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-710-1053","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-710-1060","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-710-1070","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-710-1077","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-710-1078","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-710-1137","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-710-1142","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-710-1154","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-710-1166","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-710-1183","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-710-1187","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-710-1235","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-710-1249","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-710-1264","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-710-1270","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-710-1271","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-710-1278","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-710-1300","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-710-1314","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-710-1315","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-710-1354","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-710-1358","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-710-1368","LYMPH","Lymphocytes Abs (10^9/L)",0,1
+"01-710-1385","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-710-1408","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-711-1012","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-711-1036","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-711-1143","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-711-1433","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-713-1043","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-713-1073","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-713-1106","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-713-1141","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-713-1179","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-713-1209","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-713-1256","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-713-1269","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-713-1448","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-714-1035","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-714-1068","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-714-1195","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-714-1288","LYMPH","Lymphocytes Abs (10^9/L)",0,1
+"01-714-1375","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-714-1425","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-715-1085","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-715-1107","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-715-1155","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-715-1207","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-715-1319","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-715-1321","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-715-1397","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-715-1405","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-716-1024","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-716-1026","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-716-1030","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-716-1044","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-716-1063","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-716-1071","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-716-1094","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-716-1103","LYMPH","Lymphocytes Abs (10^9/L)",0,1
+"01-716-1108","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-716-1151","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-716-1157","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-716-1160","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-716-1167","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-716-1177","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-716-1189","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-716-1229","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-716-1298","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-716-1308","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-716-1311","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-716-1364","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-716-1373","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-716-1418","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-716-1441","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-716-1447","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-717-1004","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-717-1109","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-717-1174","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-717-1201","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-717-1344","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-717-1357","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-717-1446","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-718-1066","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-718-1079","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-718-1101","LYMPH","Lymphocytes Abs (10^9/L)",0,1
+"01-718-1139","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-718-1150","LYMPH","Lymphocytes Abs (10^9/L)",0,1
+"01-718-1170","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-718-1172","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-718-1250","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-718-1254","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-718-1328","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-718-1355","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-718-1371","LYMPH","Lymphocytes Abs (10^9/L)",0,0
+"01-718-1427","LYMPH","Lymphocytes Abs (10^9/L)",0,1
+"01-701-1015","PLAT","Platelet (10^9/L)",0,0
+"01-701-1023","PLAT","Platelet (10^9/L)",0,0
+"01-701-1028","PLAT","Platelet (10^9/L)",0,0
+"01-701-1033","PLAT","Platelet (10^9/L)",0,0
+"01-701-1034","PLAT","Platelet (10^9/L)",0,0
+"01-701-1047","PLAT","Platelet (10^9/L)",0,0
+"01-701-1097","PLAT","Platelet (10^9/L)",0,0
+"01-701-1111","PLAT","Platelet (10^9/L)",0,0
+"01-701-1115","PLAT","Platelet (10^9/L)",0,0
+"01-701-1118","PLAT","Platelet (10^9/L)",0,0
+"01-701-1130","PLAT","Platelet (10^9/L)",0,0
+"01-701-1133","PLAT","Platelet (10^9/L)",0,0
+"01-701-1146","PLAT","Platelet (10^9/L)",0,0
+"01-701-1148","PLAT","Platelet (10^9/L)",0,0
+"01-701-1153","PLAT","Platelet (10^9/L)",0,0
+"01-701-1180","PLAT","Platelet (10^9/L)",0,0
+"01-701-1181","PLAT","Platelet (10^9/L)",0,0
+"01-701-1188","PLAT","Platelet (10^9/L)",0,0
+"01-701-1192","PLAT","Platelet (10^9/L)",0,0
+"01-701-1203","PLAT","Platelet (10^9/L)",0,0
+"01-701-1211","PLAT","Platelet (10^9/L)",0,0
+"01-701-1234","PLAT","Platelet (10^9/L)",0,0
+"01-701-1239","PLAT","Platelet (10^9/L)",0,0
+"01-701-1275","PLAT","Platelet (10^9/L)",0,0
+"01-701-1287","PLAT","Platelet (10^9/L)",0,0
+"01-701-1294","PLAT","Platelet (10^9/L)",0,0
+"01-701-1302","PLAT","Platelet (10^9/L)",0,0
+"01-701-1317","PLAT","Platelet (10^9/L)",0,0
+"01-701-1324","PLAT","Platelet (10^9/L)",0,0
+"01-701-1341","PLAT","Platelet (10^9/L)",0,0
+"01-701-1345","PLAT","Platelet (10^9/L)",0,0
+"01-701-1360","PLAT","Platelet (10^9/L)",0,0
+"01-701-1363","PLAT","Platelet (10^9/L)",0,0
+"01-701-1383","PLAT","Platelet (10^9/L)",0,0
+"01-701-1387","PLAT","Platelet (10^9/L)",0,0
+"01-701-1392","PLAT","Platelet (10^9/L)",0,0
+"01-701-1415","PLAT","Platelet (10^9/L)",0,0
+"01-701-1429","PLAT","Platelet (10^9/L)",0,0
+"01-701-1440","PLAT","Platelet (10^9/L)",0,0
+"01-701-1442","PLAT","Platelet (10^9/L)",0,0
+"01-701-1444","PLAT","Platelet (10^9/L)",0,0
+"01-702-1082","PLAT","Platelet (10^9/L)",0,0
+"01-703-1042","PLAT","Platelet (10^9/L)",0,0
+"01-703-1076","PLAT","Platelet (10^9/L)",0,0
+"01-703-1086","PLAT","Platelet (10^9/L)",0,0
+"01-703-1096","PLAT","Platelet (10^9/L)",0,0
+"01-703-1100","PLAT","Platelet (10^9/L)",0,0
+"01-703-1119","PLAT","Platelet (10^9/L)",0,0
+"01-703-1175","PLAT","Platelet (10^9/L)",0,0
+"01-703-1182","PLAT","Platelet (10^9/L)",0,0
+"01-703-1210","PLAT","Platelet (10^9/L)",0,0
+"01-703-1258","PLAT","Platelet (10^9/L)",0,0
+"01-703-1295","PLAT","Platelet (10^9/L)",0,0
+"01-703-1299","PLAT","Platelet (10^9/L)",0,0
+"01-703-1335","PLAT","Platelet (10^9/L)",0,0
+"01-703-1379","PLAT","Platelet (10^9/L)",0,0
+"01-703-1403","PLAT","Platelet (10^9/L)",0,0
+"01-703-1439","PLAT","Platelet (10^9/L)",0,0
+"01-704-1008","PLAT","Platelet (10^9/L)",0,0
+"01-704-1009","PLAT","Platelet (10^9/L)",0,0
+"01-704-1010","PLAT","Platelet (10^9/L)",0,0
+"01-704-1017","PLAT","Platelet (10^9/L)",0,0
+"01-704-1025","PLAT","Platelet (10^9/L)",0,0
+"01-704-1065","PLAT","Platelet (10^9/L)",0,0
+"01-704-1074","PLAT","Platelet (10^9/L)",0,0
+"01-704-1093","PLAT","Platelet (10^9/L)",0,0
+"01-704-1114","PLAT","Platelet (10^9/L)",0,0
+"01-704-1120","PLAT","Platelet (10^9/L)",0,0
+"01-704-1127","PLAT","Platelet (10^9/L)",0,0
+"01-704-1135","PLAT","Platelet (10^9/L)",0,0
+"01-704-1164","PLAT","Platelet (10^9/L)",0,0
+"01-704-1218","PLAT","Platelet (10^9/L)",0,0
+"01-704-1233","PLAT","Platelet (10^9/L)",0,0
+"01-704-1241","PLAT","Platelet (10^9/L)",0,0
+"01-704-1260","PLAT","Platelet (10^9/L)",0,0
+"01-704-1266","PLAT","Platelet (10^9/L)",0,0
+"01-704-1323","PLAT","Platelet (10^9/L)",0,0
+"01-704-1325","PLAT","Platelet (10^9/L)",0,0
+"01-704-1332","PLAT","Platelet (10^9/L)",0,0
+"01-704-1351","PLAT","Platelet (10^9/L)",0,0
+"01-704-1388","PLAT","Platelet (10^9/L)",0,0
+"01-704-1435","PLAT","Platelet (10^9/L)",0,0
+"01-704-1445","PLAT","Platelet (10^9/L)",0,0
+"01-705-1031","PLAT","Platelet (10^9/L)",0,0
+"01-705-1059","PLAT","Platelet (10^9/L)",0,0
+"01-705-1186","PLAT","Platelet (10^9/L)",0,0
+"01-705-1199","PLAT","Platelet (10^9/L)",0,0
+"01-705-1280","PLAT","Platelet (10^9/L)",0,0
+"01-705-1281","PLAT","Platelet (10^9/L)",0,0
+"01-705-1282","PLAT","Platelet (10^9/L)",0,0
+"01-705-1292","PLAT","Platelet (10^9/L)",0,0
+"01-705-1303","PLAT","Platelet (10^9/L)",0,0
+"01-705-1310","PLAT","Platelet (10^9/L)",0,0
+"01-705-1349","PLAT","Platelet (10^9/L)",0,0
+"01-705-1377","PLAT","Platelet (10^9/L)",0,0
+"01-705-1393","PLAT","Platelet (10^9/L)",0,0
+"01-705-1431","PLAT","Platelet (10^9/L)",0,0
+"01-706-1041","PLAT","Platelet (10^9/L)",0,0
+"01-706-1049","PLAT","Platelet (10^9/L)",0,0
+"01-706-1384","PLAT","Platelet (10^9/L)",0,0
+"01-707-1037","PLAT","Platelet (10^9/L)",0,0
+"01-707-1206","PLAT","Platelet (10^9/L)",0,0
+"01-708-1019","PLAT","Platelet (10^9/L)",0,0
+"01-708-1032","PLAT","Platelet (10^9/L)",1,1
+"01-708-1084","PLAT","Platelet (10^9/L)",0,0
+"01-708-1087","PLAT","Platelet (10^9/L)",0,0
+"01-708-1158","PLAT","Platelet (10^9/L)",0,0
+"01-708-1171","PLAT","Platelet (10^9/L)",0,0
+"01-708-1178","PLAT","Platelet (10^9/L)",0,0
+"01-708-1213","PLAT","Platelet (10^9/L)",0,0
+"01-708-1216","PLAT","Platelet (10^9/L)",0,0
+"01-708-1253","PLAT","Platelet (10^9/L)",0,0
+"01-708-1272","PLAT","Platelet (10^9/L)",0,0
+"01-708-1286","PLAT","Platelet (10^9/L)",0,0
+"01-708-1296","PLAT","Platelet (10^9/L)",0,0
+"01-708-1297","PLAT","Platelet (10^9/L)",0,0
+"01-708-1316","PLAT","Platelet (10^9/L)",0,0
+"01-708-1336","PLAT","Platelet (10^9/L)",0,0
+"01-708-1342","PLAT","Platelet (10^9/L)",0,0
+"01-708-1347","PLAT","Platelet (10^9/L)",0,0
+"01-708-1348","PLAT","Platelet (10^9/L)",0,0
+"01-708-1353","PLAT","Platelet (10^9/L)",0,0
+"01-708-1378","PLAT","Platelet (10^9/L)",0,0
+"01-708-1406","PLAT","Platelet (10^9/L)",0,0
+"01-708-1428","PLAT","Platelet (10^9/L)",0,0
+"01-709-1001","PLAT","Platelet (10^9/L)",0,0
+"01-709-1007","PLAT","Platelet (10^9/L)",0,0
+"01-709-1020","PLAT","Platelet (10^9/L)",0,0
+"01-709-1029","PLAT","Platelet (10^9/L)",0,0
+"01-709-1081","PLAT","Platelet (10^9/L)",0,0
+"01-709-1088","PLAT","Platelet (10^9/L)",0,0
+"01-709-1099","PLAT","Platelet (10^9/L)",0,0
+"01-709-1102","PLAT","Platelet (10^9/L)",0,0
+"01-709-1168","PLAT","Platelet (10^9/L)",0,0
+"01-709-1217","PLAT","Platelet (10^9/L)",0,0
+"01-709-1238","PLAT","Platelet (10^9/L)",0,0
+"01-709-1259","PLAT","Platelet (10^9/L)",0,0
+"01-709-1285","PLAT","Platelet (10^9/L)",0,0
+"01-709-1301","PLAT","Platelet (10^9/L)",0,0
+"01-709-1306","PLAT","Platelet (10^9/L)",0,0
+"01-709-1309","PLAT","Platelet (10^9/L)",0,0
+"01-709-1312","PLAT","Platelet (10^9/L)",0,0
+"01-709-1326","PLAT","Platelet (10^9/L)",0,0
+"01-709-1329","PLAT","Platelet (10^9/L)",0,0
+"01-709-1339","PLAT","Platelet (10^9/L)",0,0
+"01-709-1424","PLAT","Platelet (10^9/L)",0,0
+"01-710-1002","PLAT","Platelet (10^9/L)",0,0
+"01-710-1006","PLAT","Platelet (10^9/L)",0,0
+"01-710-1021","PLAT","Platelet (10^9/L)",0,0
+"01-710-1027","PLAT","Platelet (10^9/L)",0,0
+"01-710-1045","PLAT","Platelet (10^9/L)",0,0
+"01-710-1053","PLAT","Platelet (10^9/L)",0,0
+"01-710-1060","PLAT","Platelet (10^9/L)",0,0
+"01-710-1070","PLAT","Platelet (10^9/L)",0,0
+"01-710-1077","PLAT","Platelet (10^9/L)",0,0
+"01-710-1078","PLAT","Platelet (10^9/L)",0,0
+"01-710-1137","PLAT","Platelet (10^9/L)",0,0
+"01-710-1142","PLAT","Platelet (10^9/L)",0,0
+"01-710-1166","PLAT","Platelet (10^9/L)",0,0
+"01-710-1183","PLAT","Platelet (10^9/L)",0,0
+"01-710-1187","PLAT","Platelet (10^9/L)",0,0
+"01-710-1235","PLAT","Platelet (10^9/L)",0,0
+"01-710-1249","PLAT","Platelet (10^9/L)",0,0
+"01-710-1264","PLAT","Platelet (10^9/L)",0,0
+"01-710-1270","PLAT","Platelet (10^9/L)",0,0
+"01-710-1271","PLAT","Platelet (10^9/L)",0,0
+"01-710-1278","PLAT","Platelet (10^9/L)",0,0
+"01-710-1300","PLAT","Platelet (10^9/L)",0,0
+"01-710-1314","PLAT","Platelet (10^9/L)",0,0
+"01-710-1315","PLAT","Platelet (10^9/L)",0,0
+"01-710-1354","PLAT","Platelet (10^9/L)",0,0
+"01-710-1358","PLAT","Platelet (10^9/L)",0,0
+"01-710-1368","PLAT","Platelet (10^9/L)",0,0
+"01-710-1385","PLAT","Platelet (10^9/L)",0,0
+"01-710-1408","PLAT","Platelet (10^9/L)",0,0
+"01-711-1012","PLAT","Platelet (10^9/L)",0,0
+"01-711-1036","PLAT","Platelet (10^9/L)",0,0
+"01-711-1143","PLAT","Platelet (10^9/L)",0,0
+"01-711-1433","PLAT","Platelet (10^9/L)",0,0
+"01-713-1043","PLAT","Platelet (10^9/L)",0,0
+"01-713-1073","PLAT","Platelet (10^9/L)",0,0
+"01-713-1106","PLAT","Platelet (10^9/L)",0,0
+"01-713-1141","PLAT","Platelet (10^9/L)",0,0
+"01-713-1179","PLAT","Platelet (10^9/L)",0,0
+"01-713-1209","PLAT","Platelet (10^9/L)",0,0
+"01-713-1256","PLAT","Platelet (10^9/L)",0,0
+"01-713-1269","PLAT","Platelet (10^9/L)",0,0
+"01-713-1448","PLAT","Platelet (10^9/L)",0,0
+"01-714-1035","PLAT","Platelet (10^9/L)",0,0
+"01-714-1068","PLAT","Platelet (10^9/L)",0,0
+"01-714-1195","PLAT","Platelet (10^9/L)",0,0
+"01-714-1288","PLAT","Platelet (10^9/L)",1,1
+"01-714-1375","PLAT","Platelet (10^9/L)",0,0
+"01-714-1425","PLAT","Platelet (10^9/L)",0,0
+"01-715-1085","PLAT","Platelet (10^9/L)",0,0
+"01-715-1107","PLAT","Platelet (10^9/L)",0,0
+"01-715-1155","PLAT","Platelet (10^9/L)",0,0
+"01-715-1207","PLAT","Platelet (10^9/L)",0,0
+"01-715-1319","PLAT","Platelet (10^9/L)",0,0
+"01-715-1321","PLAT","Platelet (10^9/L)",0,0
+"01-715-1397","PLAT","Platelet (10^9/L)",0,0
+"01-715-1405","PLAT","Platelet (10^9/L)",0,0
+"01-716-1024","PLAT","Platelet (10^9/L)",0,0
+"01-716-1026","PLAT","Platelet (10^9/L)",0,0
+"01-716-1030","PLAT","Platelet (10^9/L)",0,0
+"01-716-1044","PLAT","Platelet (10^9/L)",0,0
+"01-716-1063","PLAT","Platelet (10^9/L)",0,0
+"01-716-1071","PLAT","Platelet (10^9/L)",0,0
+"01-716-1094","PLAT","Platelet (10^9/L)",0,0
+"01-716-1103","PLAT","Platelet (10^9/L)",0,0
+"01-716-1108","PLAT","Platelet (10^9/L)",0,0
+"01-716-1151","PLAT","Platelet (10^9/L)",0,0
+"01-716-1157","PLAT","Platelet (10^9/L)",0,0
+"01-716-1160","PLAT","Platelet (10^9/L)",0,0
+"01-716-1167","PLAT","Platelet (10^9/L)",0,0
+"01-716-1177","PLAT","Platelet (10^9/L)",0,0
+"01-716-1189","PLAT","Platelet (10^9/L)",0,0
+"01-716-1229","PLAT","Platelet (10^9/L)",0,0
+"01-716-1298","PLAT","Platelet (10^9/L)",0,0
+"01-716-1308","PLAT","Platelet (10^9/L)",0,0
+"01-716-1311","PLAT","Platelet (10^9/L)",1,1
+"01-716-1364","PLAT","Platelet (10^9/L)",0,0
+"01-716-1373","PLAT","Platelet (10^9/L)",0,0
+"01-716-1418","PLAT","Platelet (10^9/L)",0,0
+"01-716-1441","PLAT","Platelet (10^9/L)",0,0
+"01-716-1447","PLAT","Platelet (10^9/L)",0,0
+"01-717-1004","PLAT","Platelet (10^9/L)",0,0
+"01-717-1109","PLAT","Platelet (10^9/L)",0,0
+"01-717-1174","PLAT","Platelet (10^9/L)",0,0
+"01-717-1201","PLAT","Platelet (10^9/L)",0,0
+"01-717-1344","PLAT","Platelet (10^9/L)",0,0
+"01-717-1357","PLAT","Platelet (10^9/L)",0,0
+"01-717-1446","PLAT","Platelet (10^9/L)",0,0
+"01-718-1066","PLAT","Platelet (10^9/L)",0,0
+"01-718-1079","PLAT","Platelet (10^9/L)",0,0
+"01-718-1101","PLAT","Platelet (10^9/L)",0,1
+"01-718-1139","PLAT","Platelet (10^9/L)",0,0
+"01-718-1150","PLAT","Platelet (10^9/L)",0,0
+"01-718-1170","PLAT","Platelet (10^9/L)",0,0
+"01-718-1172","PLAT","Platelet (10^9/L)",0,0
+"01-718-1250","PLAT","Platelet (10^9/L)",0,0
+"01-718-1254","PLAT","Platelet (10^9/L)",0,0
+"01-718-1328","PLAT","Platelet (10^9/L)",0,0
+"01-718-1355","PLAT","Platelet (10^9/L)",0,0
+"01-718-1371","PLAT","Platelet (10^9/L)",0,0
+"01-718-1427","PLAT","Platelet (10^9/L)",0,0
+"01-701-1015","ALT","Alanine Aminotransferase (U/L)",0,1
+"01-701-1023","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1028","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1033","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1034","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1047","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1097","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1111","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1115","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1118","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1130","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1133","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1146","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1148","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1153","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1180","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1181","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1188","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1192","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1203","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1211","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1234","ALT","Alanine Aminotransferase (U/L)",0,1
+"01-701-1239","ALT","Alanine Aminotransferase (U/L)",1,1
+"01-701-1275","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1287","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1294","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1302","ALT","Alanine Aminotransferase (U/L)",1,1
+"01-701-1317","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1324","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1341","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1345","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1360","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1363","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1383","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1387","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1392","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1415","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1429","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1440","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1442","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1444","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-702-1082","ALT","Alanine Aminotransferase (U/L)",1,1
+"01-703-1042","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-703-1076","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-703-1086","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-703-1096","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-703-1100","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-703-1119","ALT","Alanine Aminotransferase (U/L)",0,1
+"01-703-1175","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-703-1182","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-703-1210","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-703-1258","ALT","Alanine Aminotransferase (U/L)",1,1
+"01-703-1295","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-703-1299","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-703-1335","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-703-1379","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-703-1403","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-703-1439","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-704-1008","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-704-1009","ALT","Alanine Aminotransferase (U/L)",0,1
+"01-704-1010","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-704-1017","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-704-1025","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-704-1065","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-704-1074","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-704-1093","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-704-1114","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-704-1120","ALT","Alanine Aminotransferase (U/L)",0,1
+"01-704-1127","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-704-1135","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-704-1164","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-704-1218","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-704-1233","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-704-1241","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-704-1260","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-704-1266","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-704-1323","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-704-1325","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-704-1332","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-704-1351","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-704-1388","ALT","Alanine Aminotransferase (U/L)",1,0
+"01-704-1435","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-704-1445","ALT","Alanine Aminotransferase (U/L)",0,1
+"01-705-1031","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-705-1059","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-705-1186","ALT","Alanine Aminotransferase (U/L)",1,2
+"01-705-1199","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-705-1280","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-705-1281","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-705-1282","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-705-1292","ALT","Alanine Aminotransferase (U/L)",0,1
+"01-705-1303","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-705-1310","ALT","Alanine Aminotransferase (U/L)",0,2
+"01-705-1349","ALT","Alanine Aminotransferase (U/L)",0,1
+"01-705-1377","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-705-1393","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-705-1431","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-706-1041","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-706-1049","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-706-1384","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-707-1037","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-707-1206","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-708-1019","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-708-1032","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-708-1084","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-708-1087","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-708-1158","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-708-1171","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-708-1178","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-708-1213","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-708-1216","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-708-1253","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-708-1272","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-708-1286","ALT","Alanine Aminotransferase (U/L)",0,2
+"01-708-1296","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-708-1297","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-708-1316","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-708-1336","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-708-1342","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-708-1347","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-708-1348","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-708-1353","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-708-1378","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-708-1406","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-708-1428","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-709-1001","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-709-1007","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-709-1020","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-709-1029","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-709-1081","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-709-1088","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-709-1099","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-709-1102","ALT","Alanine Aminotransferase (U/L)",1,1
+"01-709-1168","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-709-1217","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-709-1238","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-709-1259","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-709-1285","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-709-1301","ALT","Alanine Aminotransferase (U/L)",1,1
+"01-709-1306","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-709-1309","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-709-1312","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-709-1326","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-709-1329","ALT","Alanine Aminotransferase (U/L)",1,1
+"01-709-1339","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-709-1424","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-710-1002","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-710-1006","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-710-1021","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-710-1027","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-710-1045","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-710-1053","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-710-1060","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-710-1070","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-710-1077","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-710-1078","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-710-1137","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-710-1142","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-710-1154","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-710-1166","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-710-1183","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-710-1187","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-710-1235","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-710-1249","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-710-1264","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-710-1270","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-710-1271","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-710-1278","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-710-1300","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-710-1314","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-710-1315","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-710-1354","ALT","Alanine Aminotransferase (U/L)",0,1
+"01-710-1358","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-710-1368","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-710-1385","ALT","Alanine Aminotransferase (U/L)",0,1
+"01-710-1408","ALT","Alanine Aminotransferase (U/L)",0,1
+"01-711-1012","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-711-1036","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-711-1143","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-711-1433","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-713-1043","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-713-1073","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-713-1106","ALT","Alanine Aminotransferase (U/L)",0,1
+"01-713-1141","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-713-1179","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-713-1209","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-713-1256","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-713-1269","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-713-1448","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-714-1035","ALT","Alanine Aminotransferase (U/L)",1,1
+"01-714-1068","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-714-1195","ALT","Alanine Aminotransferase (U/L)",0,1
+"01-714-1288","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-714-1375","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-714-1425","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-715-1085","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-715-1107","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-715-1155","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-715-1207","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-715-1319","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-715-1321","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-715-1397","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-715-1405","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-716-1024","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-716-1026","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-716-1030","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-716-1044","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-716-1063","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-716-1071","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-716-1094","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-716-1103","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-716-1108","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-716-1151","ALT","Alanine Aminotransferase (U/L)",0,1
+"01-716-1157","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-716-1160","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-716-1167","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-716-1177","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-716-1189","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-716-1229","ALT","Alanine Aminotransferase (U/L)",0,1
+"01-716-1298","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-716-1308","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-716-1311","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-716-1364","ALT","Alanine Aminotransferase (U/L)",0,1
+"01-716-1373","ALT","Alanine Aminotransferase (U/L)",1,1
+"01-716-1418","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-716-1441","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-716-1447","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-717-1004","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-717-1109","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-717-1174","ALT","Alanine Aminotransferase (U/L)",0,1
+"01-717-1201","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-717-1344","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-717-1357","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-717-1446","ALT","Alanine Aminotransferase (U/L)",0,1
+"01-718-1066","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-718-1079","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-718-1101","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-718-1139","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-718-1150","ALT","Alanine Aminotransferase (U/L)",0,1
+"01-718-1170","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-718-1172","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-718-1250","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-718-1254","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-718-1328","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-718-1355","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-718-1371","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-718-1427","ALT","Alanine Aminotransferase (U/L)",0,0
+"01-701-1015","AST","Aspartate Aminotransferase (U/L)",1,0
+"01-701-1023","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1028","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1033","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1034","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1047","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1097","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1111","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1115","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1118","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1130","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1133","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1146","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1148","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1153","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1180","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1181","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1188","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1192","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1203","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1211","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1234","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1239","AST","Aspartate Aminotransferase (U/L)",0,1
+"01-701-1275","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1287","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1294","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1302","AST","Aspartate Aminotransferase (U/L)",1,1
+"01-701-1317","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1324","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1341","AST","Aspartate Aminotransferase (U/L)",1,0
+"01-701-1345","AST","Aspartate Aminotransferase (U/L)",0,1
+"01-701-1360","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1363","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1383","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1387","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1392","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1415","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1429","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1440","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1442","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1444","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-702-1082","AST","Aspartate Aminotransferase (U/L)",1,1
+"01-703-1042","AST","Aspartate Aminotransferase (U/L)",0,1
+"01-703-1076","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-703-1086","AST","Aspartate Aminotransferase (U/L)",0,1
+"01-703-1096","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-703-1100","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-703-1119","AST","Aspartate Aminotransferase (U/L)",0,1
+"01-703-1175","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-703-1182","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-703-1210","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-703-1258","AST","Aspartate Aminotransferase (U/L)",1,0
+"01-703-1295","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-703-1299","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-703-1335","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-703-1379","AST","Aspartate Aminotransferase (U/L)",0,1
+"01-703-1403","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-703-1439","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-704-1008","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-704-1009","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-704-1010","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-704-1017","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-704-1025","AST","Aspartate Aminotransferase (U/L)",0,1
+"01-704-1065","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-704-1074","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-704-1093","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-704-1114","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-704-1120","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-704-1127","AST","Aspartate Aminotransferase (U/L)",1,1
+"01-704-1135","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-704-1164","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-704-1218","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-704-1233","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-704-1241","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-704-1260","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-704-1266","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-704-1323","AST","Aspartate Aminotransferase (U/L)",1,0
+"01-704-1325","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-704-1332","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-704-1351","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-704-1388","AST","Aspartate Aminotransferase (U/L)",1,0
+"01-704-1435","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-704-1445","AST","Aspartate Aminotransferase (U/L)",0,1
+"01-705-1031","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-705-1059","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-705-1186","AST","Aspartate Aminotransferase (U/L)",1,2
+"01-705-1199","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-705-1280","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-705-1281","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-705-1282","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-705-1292","AST","Aspartate Aminotransferase (U/L)",1,2
+"01-705-1303","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-705-1310","AST","Aspartate Aminotransferase (U/L)",0,2
+"01-705-1349","AST","Aspartate Aminotransferase (U/L)",1,1
+"01-705-1377","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-705-1393","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-705-1431","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-706-1041","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-706-1049","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-706-1384","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-707-1037","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-707-1206","AST","Aspartate Aminotransferase (U/L)",0,1
+"01-708-1019","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-708-1032","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-708-1084","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-708-1087","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-708-1158","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-708-1171","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-708-1178","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-708-1213","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-708-1216","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-708-1253","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-708-1272","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-708-1286","AST","Aspartate Aminotransferase (U/L)",0,2
+"01-708-1296","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-708-1297","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-708-1316","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-708-1336","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-708-1342","AST","Aspartate Aminotransferase (U/L)",0,1
+"01-708-1347","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-708-1348","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-708-1353","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-708-1378","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-708-1406","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-708-1428","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-709-1001","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-709-1007","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-709-1020","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-709-1029","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-709-1081","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-709-1088","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-709-1099","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-709-1102","AST","Aspartate Aminotransferase (U/L)",1,1
+"01-709-1168","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-709-1217","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-709-1238","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-709-1259","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-709-1285","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-709-1301","AST","Aspartate Aminotransferase (U/L)",1,1
+"01-709-1306","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-709-1309","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-709-1312","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-709-1326","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-709-1329","AST","Aspartate Aminotransferase (U/L)",0,1
+"01-709-1339","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-709-1424","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-710-1002","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-710-1006","AST","Aspartate Aminotransferase (U/L)",0,1
+"01-710-1021","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-710-1027","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-710-1045","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-710-1053","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-710-1060","AST","Aspartate Aminotransferase (U/L)",0,1
+"01-710-1070","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-710-1077","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-710-1078","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-710-1137","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-710-1142","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-710-1154","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-710-1166","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-710-1183","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-710-1187","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-710-1235","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-710-1249","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-710-1264","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-710-1270","AST","Aspartate Aminotransferase (U/L)",1,1
+"01-710-1271","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-710-1278","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-710-1300","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-710-1314","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-710-1315","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-710-1354","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-710-1358","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-710-1368","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-710-1385","AST","Aspartate Aminotransferase (U/L)",0,1
+"01-710-1408","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-711-1012","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-711-1036","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-711-1143","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-711-1433","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-713-1043","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-713-1073","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-713-1106","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-713-1141","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-713-1179","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-713-1209","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-713-1256","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-713-1269","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-713-1448","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-714-1035","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-714-1068","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-714-1195","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-714-1288","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-714-1375","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-714-1425","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-715-1085","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-715-1107","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-715-1155","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-715-1207","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-715-1319","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-715-1321","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-715-1397","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-715-1405","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-716-1024","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-716-1026","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-716-1030","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-716-1044","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-716-1063","AST","Aspartate Aminotransferase (U/L)",1,0
+"01-716-1071","AST","Aspartate Aminotransferase (U/L)",0,1
+"01-716-1094","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-716-1103","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-716-1108","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-716-1151","AST","Aspartate Aminotransferase (U/L)",0,1
+"01-716-1157","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-716-1160","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-716-1167","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-716-1177","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-716-1189","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-716-1229","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-716-1298","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-716-1308","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-716-1311","AST","Aspartate Aminotransferase (U/L)",0,1
+"01-716-1364","AST","Aspartate Aminotransferase (U/L)",1,1
+"01-716-1373","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-716-1418","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-716-1441","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-716-1447","AST","Aspartate Aminotransferase (U/L)",0,1
+"01-717-1004","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-717-1109","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-717-1174","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-717-1201","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-717-1344","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-717-1357","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-717-1446","AST","Aspartate Aminotransferase (U/L)",0,1
+"01-718-1066","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-718-1079","AST","Aspartate Aminotransferase (U/L)",1,0
+"01-718-1101","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-718-1139","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-718-1150","AST","Aspartate Aminotransferase (U/L)",0,1
+"01-718-1170","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-718-1172","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-718-1250","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-718-1254","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-718-1328","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-718-1355","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-718-1371","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-718-1427","AST","Aspartate Aminotransferase (U/L)",0,0
+"01-701-1015","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1023","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1028","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1033","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1034","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1047","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1097","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1111","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1115","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1118","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1130","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1133","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1146","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1148","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1153","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1180","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1181","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1188","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1192","ALKPH","Alkaline Phosphatase (U/L)",1,1
+"01-701-1203","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1211","ALKPH","Alkaline Phosphatase (U/L)",0,1
+"01-701-1234","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1239","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1275","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1287","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1294","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1302","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1317","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1324","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1341","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1345","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1360","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1363","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1383","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1387","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1392","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1415","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1429","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1440","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1442","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1444","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-702-1082","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-703-1042","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-703-1076","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-703-1086","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-703-1096","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-703-1100","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-703-1119","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-703-1175","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-703-1182","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-703-1210","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-703-1258","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-703-1295","ALKPH","Alkaline Phosphatase (U/L)",2,2
+"01-703-1299","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-703-1335","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-703-1379","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-703-1403","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-703-1439","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-704-1008","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-704-1009","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-704-1010","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-704-1017","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-704-1025","ALKPH","Alkaline Phosphatase (U/L)",1,1
+"01-704-1065","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-704-1074","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-704-1093","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-704-1114","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-704-1120","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-704-1127","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-704-1135","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-704-1164","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-704-1218","ALKPH","Alkaline Phosphatase (U/L)",0,1
+"01-704-1233","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-704-1241","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-704-1260","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-704-1266","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-704-1325","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-704-1332","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-704-1351","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-704-1388","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-704-1435","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-704-1445","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-705-1031","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-705-1059","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-705-1186","ALKPH","Alkaline Phosphatase (U/L)",2,3
+"01-705-1199","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-705-1280","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-705-1281","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-705-1282","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-705-1292","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-705-1303","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-705-1310","ALKPH","Alkaline Phosphatase (U/L)",0,1
+"01-705-1349","ALKPH","Alkaline Phosphatase (U/L)",1,1
+"01-705-1377","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-705-1393","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-705-1431","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-706-1041","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-706-1049","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-706-1384","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-707-1037","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-707-1206","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-708-1019","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-708-1032","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-708-1084","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-708-1087","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-708-1158","ALKPH","Alkaline Phosphatase (U/L)",1,0
+"01-708-1171","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-708-1178","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-708-1213","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-708-1216","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-708-1253","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-708-1272","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-708-1286","ALKPH","Alkaline Phosphatase (U/L)",0,1
+"01-708-1296","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-708-1297","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-708-1316","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-708-1336","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-708-1342","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-708-1347","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-708-1348","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-708-1353","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-708-1378","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-708-1406","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-708-1428","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-709-1001","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-709-1007","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-709-1020","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-709-1029","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-709-1081","ALKPH","Alkaline Phosphatase (U/L)",0,1
+"01-709-1088","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-709-1099","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-709-1102","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-709-1168","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-709-1217","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-709-1238","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-709-1259","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-709-1285","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-709-1301","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-709-1306","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-709-1309","ALKPH","Alkaline Phosphatase (U/L)",0,1
+"01-709-1312","ALKPH","Alkaline Phosphatase (U/L)",0,1
+"01-709-1326","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-709-1329","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-709-1339","ALKPH","Alkaline Phosphatase (U/L)",0,3
+"01-709-1424","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-710-1002","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-710-1006","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-710-1021","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-710-1027","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-710-1045","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-710-1053","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-710-1060","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-710-1070","ALKPH","Alkaline Phosphatase (U/L)",0,1
+"01-710-1077","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-710-1078","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-710-1137","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-710-1142","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-710-1154","ALKPH","Alkaline Phosphatase (U/L)",1,1
+"01-710-1166","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-710-1183","ALKPH","Alkaline Phosphatase (U/L)",1,1
+"01-710-1187","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-710-1235","ALKPH","Alkaline Phosphatase (U/L)",0,1
+"01-710-1249","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-710-1264","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-710-1270","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-710-1271","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-710-1278","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-710-1300","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-710-1314","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-710-1315","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-710-1354","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-710-1358","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-710-1368","ALKPH","Alkaline Phosphatase (U/L)",0,1
+"01-710-1385","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-710-1408","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-711-1012","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-711-1036","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-711-1143","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-711-1433","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-713-1043","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-713-1073","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-713-1106","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-713-1141","ALKPH","Alkaline Phosphatase (U/L)",0,1
+"01-713-1179","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-713-1209","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-713-1256","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-713-1269","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-713-1448","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-714-1035","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-714-1068","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-714-1195","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-714-1288","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-714-1375","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-714-1425","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-715-1085","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-715-1107","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-715-1155","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-715-1207","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-715-1319","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-715-1321","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-715-1397","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-715-1405","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-716-1024","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-716-1026","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-716-1030","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-716-1044","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-716-1063","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-716-1071","ALKPH","Alkaline Phosphatase (U/L)",0,1
+"01-716-1094","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-716-1103","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-716-1108","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-716-1151","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-716-1157","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-716-1160","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-716-1167","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-716-1177","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-716-1189","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-716-1229","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-716-1298","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-716-1308","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-716-1311","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-716-1364","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-716-1373","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-716-1418","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-716-1441","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-716-1447","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-717-1004","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-717-1109","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-717-1174","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-717-1201","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-717-1344","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-717-1357","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-717-1446","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-718-1066","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-718-1079","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-718-1101","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-718-1139","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-718-1150","ALKPH","Alkaline Phosphatase (U/L)",1,1
+"01-718-1170","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-718-1172","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-718-1250","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-718-1254","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-718-1328","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-718-1355","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-718-1371","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-718-1427","ALKPH","Alkaline Phosphatase (U/L)",0,0
+"01-701-1015","BILI","Bilirubin (umol/L)",0,0
+"01-701-1023","BILI","Bilirubin (umol/L)",0,0
+"01-701-1028","BILI","Bilirubin (umol/L)",0,0
+"01-701-1033","BILI","Bilirubin (umol/L)",0,0
+"01-701-1034","BILI","Bilirubin (umol/L)",0,0
+"01-701-1047","BILI","Bilirubin (umol/L)",0,0
+"01-701-1097","BILI","Bilirubin (umol/L)",0,0
+"01-701-1111","BILI","Bilirubin (umol/L)",0,0
+"01-701-1115","BILI","Bilirubin (umol/L)",0,0
+"01-701-1118","BILI","Bilirubin (umol/L)",0,0
+"01-701-1130","BILI","Bilirubin (umol/L)",0,0
+"01-701-1133","BILI","Bilirubin (umol/L)",0,0
+"01-701-1146","BILI","Bilirubin (umol/L)",0,0
+"01-701-1148","BILI","Bilirubin (umol/L)",0,0
+"01-701-1153","BILI","Bilirubin (umol/L)",0,0
+"01-701-1180","BILI","Bilirubin (umol/L)",0,0
+"01-701-1181","BILI","Bilirubin (umol/L)",0,0
+"01-701-1188","BILI","Bilirubin (umol/L)",0,0
+"01-701-1192","BILI","Bilirubin (umol/L)",0,0
+"01-701-1203","BILI","Bilirubin (umol/L)",0,0
+"01-701-1211","BILI","Bilirubin (umol/L)",0,1
+"01-701-1234","BILI","Bilirubin (umol/L)",0,0
+"01-701-1239","BILI","Bilirubin (umol/L)",2,2
+"01-701-1275","BILI","Bilirubin (umol/L)",0,0
+"01-701-1287","BILI","Bilirubin (umol/L)",0,0
+"01-701-1294","BILI","Bilirubin (umol/L)",0,0
+"01-701-1302","BILI","Bilirubin (umol/L)",0,0
+"01-701-1317","BILI","Bilirubin (umol/L)",1,2
+"01-701-1324","BILI","Bilirubin (umol/L)",0,0
+"01-701-1341","BILI","Bilirubin (umol/L)",0,0
+"01-701-1345","BILI","Bilirubin (umol/L)",0,0
+"01-701-1360","BILI","Bilirubin (umol/L)",0,0
+"01-701-1363","BILI","Bilirubin (umol/L)",0,0
+"01-701-1383","BILI","Bilirubin (umol/L)",0,0
+"01-701-1387","BILI","Bilirubin (umol/L)",0,0
+"01-701-1392","BILI","Bilirubin (umol/L)",0,0
+"01-701-1415","BILI","Bilirubin (umol/L)",0,0
+"01-701-1429","BILI","Bilirubin (umol/L)",0,0
+"01-701-1440","BILI","Bilirubin (umol/L)",0,0
+"01-701-1442","BILI","Bilirubin (umol/L)",0,0
+"01-701-1444","BILI","Bilirubin (umol/L)",0,0
+"01-702-1082","BILI","Bilirubin (umol/L)",0,0
+"01-703-1042","BILI","Bilirubin (umol/L)",0,0
+"01-703-1076","BILI","Bilirubin (umol/L)",0,0
+"01-703-1086","BILI","Bilirubin (umol/L)",0,0
+"01-703-1096","BILI","Bilirubin (umol/L)",0,0
+"01-703-1100","BILI","Bilirubin (umol/L)",0,0
+"01-703-1119","BILI","Bilirubin (umol/L)",0,0
+"01-703-1175","BILI","Bilirubin (umol/L)",0,0
+"01-703-1182","BILI","Bilirubin (umol/L)",0,0
+"01-703-1210","BILI","Bilirubin (umol/L)",0,0
+"01-703-1258","BILI","Bilirubin (umol/L)",0,0
+"01-703-1295","BILI","Bilirubin (umol/L)",0,0
+"01-703-1299","BILI","Bilirubin (umol/L)",0,0
+"01-703-1335","BILI","Bilirubin (umol/L)",0,0
+"01-703-1379","BILI","Bilirubin (umol/L)",0,0
+"01-703-1403","BILI","Bilirubin (umol/L)",0,0
+"01-703-1439","BILI","Bilirubin (umol/L)",0,0
+"01-704-1008","BILI","Bilirubin (umol/L)",0,0
+"01-704-1009","BILI","Bilirubin (umol/L)",0,0
+"01-704-1010","BILI","Bilirubin (umol/L)",0,1
+"01-704-1017","BILI","Bilirubin (umol/L)",0,0
+"01-704-1025","BILI","Bilirubin (umol/L)",0,0
+"01-704-1065","BILI","Bilirubin (umol/L)",0,0
+"01-704-1074","BILI","Bilirubin (umol/L)",0,0
+"01-704-1093","BILI","Bilirubin (umol/L)",0,0
+"01-704-1114","BILI","Bilirubin (umol/L)",0,0
+"01-704-1120","BILI","Bilirubin (umol/L)",0,0
+"01-704-1127","BILI","Bilirubin (umol/L)",0,0
+"01-704-1135","BILI","Bilirubin (umol/L)",0,0
+"01-704-1164","BILI","Bilirubin (umol/L)",0,0
+"01-704-1218","BILI","Bilirubin (umol/L)",0,0
+"01-704-1233","BILI","Bilirubin (umol/L)",0,0
+"01-704-1241","BILI","Bilirubin (umol/L)",0,0
+"01-704-1260","BILI","Bilirubin (umol/L)",0,0
+"01-704-1266","BILI","Bilirubin (umol/L)",0,0
+"01-704-1325","BILI","Bilirubin (umol/L)",0,0
+"01-704-1332","BILI","Bilirubin (umol/L)",0,1
+"01-704-1351","BILI","Bilirubin (umol/L)",0,0
+"01-704-1388","BILI","Bilirubin (umol/L)",0,0
+"01-704-1435","BILI","Bilirubin (umol/L)",0,0
+"01-704-1445","BILI","Bilirubin (umol/L)",0,0
+"01-705-1031","BILI","Bilirubin (umol/L)",0,0
+"01-705-1059","BILI","Bilirubin (umol/L)",0,0
+"01-705-1186","BILI","Bilirubin (umol/L)",1,3
+"01-705-1199","BILI","Bilirubin (umol/L)",0,0
+"01-705-1280","BILI","Bilirubin (umol/L)",0,0
+"01-705-1281","BILI","Bilirubin (umol/L)",0,0
+"01-705-1282","BILI","Bilirubin (umol/L)",0,0
+"01-705-1292","BILI","Bilirubin (umol/L)",0,0
+"01-705-1303","BILI","Bilirubin (umol/L)",0,0
+"01-705-1310","BILI","Bilirubin (umol/L)",0,0
+"01-705-1349","BILI","Bilirubin (umol/L)",1,1
+"01-705-1377","BILI","Bilirubin (umol/L)",0,0
+"01-705-1393","BILI","Bilirubin (umol/L)",0,0
+"01-705-1431","BILI","Bilirubin (umol/L)",0,0
+"01-706-1041","BILI","Bilirubin (umol/L)",0,0
+"01-706-1049","BILI","Bilirubin (umol/L)",0,0
+"01-706-1384","BILI","Bilirubin (umol/L)",0,0
+"01-707-1037","BILI","Bilirubin (umol/L)",0,0
+"01-707-1206","BILI","Bilirubin (umol/L)",0,0
+"01-708-1019","BILI","Bilirubin (umol/L)",0,0
+"01-708-1032","BILI","Bilirubin (umol/L)",1,0
+"01-708-1084","BILI","Bilirubin (umol/L)",0,0
+"01-708-1087","BILI","Bilirubin (umol/L)",0,0
+"01-708-1158","BILI","Bilirubin (umol/L)",0,0
+"01-708-1171","BILI","Bilirubin (umol/L)",0,0
+"01-708-1178","BILI","Bilirubin (umol/L)",0,0
+"01-708-1213","BILI","Bilirubin (umol/L)",0,0
+"01-708-1216","BILI","Bilirubin (umol/L)",0,0
+"01-708-1253","BILI","Bilirubin (umol/L)",0,0
+"01-708-1272","BILI","Bilirubin (umol/L)",0,0
+"01-708-1286","BILI","Bilirubin (umol/L)",0,0
+"01-708-1296","BILI","Bilirubin (umol/L)",0,0
+"01-708-1297","BILI","Bilirubin (umol/L)",0,0
+"01-708-1316","BILI","Bilirubin (umol/L)",0,0
+"01-708-1336","BILI","Bilirubin (umol/L)",0,0
+"01-708-1342","BILI","Bilirubin (umol/L)",0,0
+"01-708-1347","BILI","Bilirubin (umol/L)",0,0
+"01-708-1348","BILI","Bilirubin (umol/L)",0,0
+"01-708-1353","BILI","Bilirubin (umol/L)",0,0
+"01-708-1378","BILI","Bilirubin (umol/L)",0,1
+"01-708-1406","BILI","Bilirubin (umol/L)",0,1
+"01-708-1428","BILI","Bilirubin (umol/L)",0,0
+"01-709-1001","BILI","Bilirubin (umol/L)",0,0
+"01-709-1007","BILI","Bilirubin (umol/L)",0,0
+"01-709-1020","BILI","Bilirubin (umol/L)",0,0
+"01-709-1029","BILI","Bilirubin (umol/L)",1,2
+"01-709-1081","BILI","Bilirubin (umol/L)",0,0
+"01-709-1088","BILI","Bilirubin (umol/L)",0,0
+"01-709-1099","BILI","Bilirubin (umol/L)",0,0
+"01-709-1102","BILI","Bilirubin (umol/L)",0,0
+"01-709-1168","BILI","Bilirubin (umol/L)",0,0
+"01-709-1217","BILI","Bilirubin (umol/L)",0,0
+"01-709-1238","BILI","Bilirubin (umol/L)",0,0
+"01-709-1259","BILI","Bilirubin (umol/L)",0,0
+"01-709-1285","BILI","Bilirubin (umol/L)",0,0
+"01-709-1301","BILI","Bilirubin (umol/L)",0,0
+"01-709-1306","BILI","Bilirubin (umol/L)",0,0
+"01-709-1309","BILI","Bilirubin (umol/L)",1,2
+"01-709-1312","BILI","Bilirubin (umol/L)",0,1
+"01-709-1326","BILI","Bilirubin (umol/L)",0,0
+"01-709-1329","BILI","Bilirubin (umol/L)",0,0
+"01-709-1339","BILI","Bilirubin (umol/L)",0,0
+"01-709-1424","BILI","Bilirubin (umol/L)",0,0
+"01-710-1002","BILI","Bilirubin (umol/L)",0,0
+"01-710-1006","BILI","Bilirubin (umol/L)",0,0
+"01-710-1021","BILI","Bilirubin (umol/L)",0,0
+"01-710-1027","BILI","Bilirubin (umol/L)",0,0
+"01-710-1045","BILI","Bilirubin (umol/L)",0,0
+"01-710-1053","BILI","Bilirubin (umol/L)",0,0
+"01-710-1060","BILI","Bilirubin (umol/L)",0,0
+"01-710-1070","BILI","Bilirubin (umol/L)",0,0
+"01-710-1077","BILI","Bilirubin (umol/L)",0,0
+"01-710-1078","BILI","Bilirubin (umol/L)",0,0
+"01-710-1137","BILI","Bilirubin (umol/L)",0,0
+"01-710-1142","BILI","Bilirubin (umol/L)",0,0
+"01-710-1154","BILI","Bilirubin (umol/L)",1,0
+"01-710-1166","BILI","Bilirubin (umol/L)",0,0
+"01-710-1183","BILI","Bilirubin (umol/L)",0,0
+"01-710-1187","BILI","Bilirubin (umol/L)",0,0
+"01-710-1235","BILI","Bilirubin (umol/L)",0,0
+"01-710-1249","BILI","Bilirubin (umol/L)",0,0
+"01-710-1264","BILI","Bilirubin (umol/L)",0,0
+"01-710-1270","BILI","Bilirubin (umol/L)",0,0
+"01-710-1271","BILI","Bilirubin (umol/L)",0,0
+"01-710-1278","BILI","Bilirubin (umol/L)",0,0
+"01-710-1300","BILI","Bilirubin (umol/L)",0,0
+"01-710-1314","BILI","Bilirubin (umol/L)",0,0
+"01-710-1315","BILI","Bilirubin (umol/L)",0,0
+"01-710-1354","BILI","Bilirubin (umol/L)",0,0
+"01-710-1358","BILI","Bilirubin (umol/L)",0,0
+"01-710-1368","BILI","Bilirubin (umol/L)",0,0
+"01-710-1385","BILI","Bilirubin (umol/L)",0,0
+"01-710-1408","BILI","Bilirubin (umol/L)",0,0
+"01-711-1012","BILI","Bilirubin (umol/L)",0,0
+"01-711-1036","BILI","Bilirubin (umol/L)",0,0
+"01-711-1143","BILI","Bilirubin (umol/L)",0,0
+"01-711-1433","BILI","Bilirubin (umol/L)",0,0
+"01-713-1043","BILI","Bilirubin (umol/L)",0,0
+"01-713-1073","BILI","Bilirubin (umol/L)",0,0
+"01-713-1106","BILI","Bilirubin (umol/L)",0,0
+"01-713-1141","BILI","Bilirubin (umol/L)",0,0
+"01-713-1179","BILI","Bilirubin (umol/L)",0,0
+"01-713-1209","BILI","Bilirubin (umol/L)",0,0
+"01-713-1256","BILI","Bilirubin (umol/L)",0,0
+"01-713-1269","BILI","Bilirubin (umol/L)",0,0
+"01-713-1448","BILI","Bilirubin (umol/L)",0,0
+"01-714-1035","BILI","Bilirubin (umol/L)",0,0
+"01-714-1068","BILI","Bilirubin (umol/L)",0,0
+"01-714-1195","BILI","Bilirubin (umol/L)",0,0
+"01-714-1288","BILI","Bilirubin (umol/L)",0,0
+"01-714-1375","BILI","Bilirubin (umol/L)",0,0
+"01-714-1425","BILI","Bilirubin (umol/L)",0,0
+"01-715-1085","BILI","Bilirubin (umol/L)",0,0
+"01-715-1107","BILI","Bilirubin (umol/L)",0,0
+"01-715-1155","BILI","Bilirubin (umol/L)",0,0
+"01-715-1207","BILI","Bilirubin (umol/L)",0,0
+"01-715-1319","BILI","Bilirubin (umol/L)",0,0
+"01-715-1321","BILI","Bilirubin (umol/L)",0,0
+"01-715-1397","BILI","Bilirubin (umol/L)",0,0
+"01-715-1405","BILI","Bilirubin (umol/L)",0,0
+"01-716-1024","BILI","Bilirubin (umol/L)",0,0
+"01-716-1026","BILI","Bilirubin (umol/L)",0,0
+"01-716-1030","BILI","Bilirubin (umol/L)",0,0
+"01-716-1044","BILI","Bilirubin (umol/L)",0,1
+"01-716-1063","BILI","Bilirubin (umol/L)",0,0
+"01-716-1071","BILI","Bilirubin (umol/L)",0,0
+"01-716-1094","BILI","Bilirubin (umol/L)",0,0
+"01-716-1103","BILI","Bilirubin (umol/L)",0,0
+"01-716-1108","BILI","Bilirubin (umol/L)",0,0
+"01-716-1151","BILI","Bilirubin (umol/L)",0,0
+"01-716-1157","BILI","Bilirubin (umol/L)",0,0
+"01-716-1160","BILI","Bilirubin (umol/L)",0,0
+"01-716-1167","BILI","Bilirubin (umol/L)",0,0
+"01-716-1177","BILI","Bilirubin (umol/L)",0,0
+"01-716-1189","BILI","Bilirubin (umol/L)",0,0
+"01-716-1229","BILI","Bilirubin (umol/L)",0,0
+"01-716-1298","BILI","Bilirubin (umol/L)",0,0
+"01-716-1308","BILI","Bilirubin (umol/L)",0,0
+"01-716-1311","BILI","Bilirubin (umol/L)",0,0
+"01-716-1364","BILI","Bilirubin (umol/L)",0,0
+"01-716-1373","BILI","Bilirubin (umol/L)",0,0
+"01-716-1418","BILI","Bilirubin (umol/L)",0,0
+"01-716-1441","BILI","Bilirubin (umol/L)",0,0
+"01-716-1447","BILI","Bilirubin (umol/L)",0,0
+"01-717-1004","BILI","Bilirubin (umol/L)",0,0
+"01-717-1109","BILI","Bilirubin (umol/L)",0,0
+"01-717-1174","BILI","Bilirubin (umol/L)",0,0
+"01-717-1201","BILI","Bilirubin (umol/L)",0,0
+"01-717-1344","BILI","Bilirubin (umol/L)",0,0
+"01-717-1357","BILI","Bilirubin (umol/L)",0,0
+"01-717-1446","BILI","Bilirubin (umol/L)",0,0
+"01-718-1066","BILI","Bilirubin (umol/L)",0,0
+"01-718-1079","BILI","Bilirubin (umol/L)",0,0
+"01-718-1101","BILI","Bilirubin (umol/L)",0,0
+"01-718-1139","BILI","Bilirubin (umol/L)",0,0
+"01-718-1150","BILI","Bilirubin (umol/L)",0,0
+"01-718-1170","BILI","Bilirubin (umol/L)",0,0
+"01-718-1172","BILI","Bilirubin (umol/L)",0,0
+"01-718-1250","BILI","Bilirubin (umol/L)",0,0
+"01-718-1254","BILI","Bilirubin (umol/L)",0,0
+"01-718-1328","BILI","Bilirubin (umol/L)",0,0
+"01-718-1355","BILI","Bilirubin (umol/L)",0,0
+"01-718-1371","BILI","Bilirubin (umol/L)",0,0
+"01-718-1427","BILI","Bilirubin (umol/L)",0,0
+"01-701-1015","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1023","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1028","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1033","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1034","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1047","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1097","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1111","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1115","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1118","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1130","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1133","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1146","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1148","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1153","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1180","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1181","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1188","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1192","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1203","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1211","GGT","Gamma Glutamyl Transferase (U/L)",0,1
+"01-701-1234","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1239","GGT","Gamma Glutamyl Transferase (U/L)",1,1
+"01-701-1275","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1287","GGT","Gamma Glutamyl Transferase (U/L)",0,1
+"01-701-1294","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1302","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1317","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1324","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1341","GGT","Gamma Glutamyl Transferase (U/L)",1,0
+"01-701-1345","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1360","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1363","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1383","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1387","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1392","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1415","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1429","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1440","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1442","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1444","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-702-1082","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-703-1042","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-703-1076","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-703-1086","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-703-1096","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-703-1100","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-703-1119","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-703-1175","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-703-1182","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-703-1210","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-703-1258","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-703-1295","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-703-1299","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-703-1335","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-703-1379","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-703-1403","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-703-1439","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-704-1008","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-704-1009","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-704-1010","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-704-1017","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-704-1025","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-704-1065","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-704-1074","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-704-1093","GGT","Gamma Glutamyl Transferase (U/L)",0,1
+"01-704-1114","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-704-1120","GGT","Gamma Glutamyl Transferase (U/L)",0,1
+"01-704-1127","GGT","Gamma Glutamyl Transferase (U/L)",1,1
+"01-704-1135","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-704-1164","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-704-1218","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-704-1233","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-704-1241","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-704-1260","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-704-1266","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-704-1323","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-704-1325","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-704-1332","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-704-1351","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-704-1388","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-704-1435","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-704-1445","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-705-1031","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-705-1059","GGT","Gamma Glutamyl Transferase (U/L)",0,1
+"01-705-1186","GGT","Gamma Glutamyl Transferase (U/L)",3,3
+"01-705-1199","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-705-1280","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-705-1281","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-705-1282","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-705-1292","GGT","Gamma Glutamyl Transferase (U/L)",1,1
+"01-705-1303","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-705-1310","GGT","Gamma Glutamyl Transferase (U/L)",0,2
+"01-705-1349","GGT","Gamma Glutamyl Transferase (U/L)",1,1
+"01-705-1377","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-705-1393","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-705-1431","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-706-1041","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-706-1049","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-706-1384","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-707-1037","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-707-1206","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-708-1019","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-708-1032","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-708-1084","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-708-1087","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-708-1158","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-708-1171","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-708-1178","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-708-1213","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-708-1216","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-708-1253","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-708-1272","GGT","Gamma Glutamyl Transferase (U/L)",0,1
+"01-708-1286","GGT","Gamma Glutamyl Transferase (U/L)",0,1
+"01-708-1296","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-708-1297","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-708-1316","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-708-1336","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-708-1342","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-708-1347","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-708-1348","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-708-1353","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-708-1378","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-708-1406","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-708-1428","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-709-1001","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-709-1007","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-709-1020","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-709-1029","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-709-1081","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-709-1088","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-709-1099","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-709-1102","GGT","Gamma Glutamyl Transferase (U/L)",1,1
+"01-709-1168","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-709-1217","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-709-1238","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-709-1259","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-709-1285","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-709-1301","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-709-1306","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-709-1309","GGT","Gamma Glutamyl Transferase (U/L)",1,2
+"01-709-1312","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-709-1326","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-709-1329","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-709-1339","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-709-1424","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-710-1002","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-710-1006","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-710-1021","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-710-1027","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-710-1045","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-710-1053","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-710-1060","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-710-1070","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-710-1077","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-710-1078","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-710-1137","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-710-1142","GGT","Gamma Glutamyl Transferase (U/L)",1,1
+"01-710-1154","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-710-1166","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-710-1183","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-710-1187","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-710-1235","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-710-1249","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-710-1264","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-710-1270","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-710-1271","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-710-1278","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-710-1300","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-710-1314","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-710-1315","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-710-1354","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-710-1358","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-710-1368","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-710-1385","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-710-1408","GGT","Gamma Glutamyl Transferase (U/L)",0,1
+"01-711-1012","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-711-1036","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-711-1143","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-711-1433","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-713-1043","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-713-1073","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-713-1106","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-713-1141","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-713-1179","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-713-1209","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-713-1256","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-713-1269","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-713-1448","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-714-1035","GGT","Gamma Glutamyl Transferase (U/L)",0,1
+"01-714-1068","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-714-1195","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-714-1288","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-714-1375","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-714-1425","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-715-1085","GGT","Gamma Glutamyl Transferase (U/L)",0,1
+"01-715-1107","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-715-1155","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-715-1207","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-715-1319","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-715-1321","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-715-1397","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-715-1405","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-716-1024","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-716-1026","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-716-1030","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-716-1044","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-716-1063","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-716-1071","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-716-1094","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-716-1103","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-716-1108","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-716-1151","GGT","Gamma Glutamyl Transferase (U/L)",0,1
+"01-716-1157","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-716-1160","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-716-1167","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-716-1177","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-716-1189","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-716-1229","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-716-1298","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-716-1308","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-716-1311","GGT","Gamma Glutamyl Transferase (U/L)",1,1
+"01-716-1364","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-716-1373","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-716-1418","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-716-1441","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-716-1447","GGT","Gamma Glutamyl Transferase (U/L)",0,1
+"01-717-1004","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-717-1109","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-717-1174","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-717-1201","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-717-1344","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-717-1357","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-717-1446","GGT","Gamma Glutamyl Transferase (U/L)",1,1
+"01-718-1066","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-718-1079","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-718-1101","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-718-1139","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-718-1150","GGT","Gamma Glutamyl Transferase (U/L)",1,1
+"01-718-1170","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-718-1172","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-718-1250","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-718-1254","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-718-1328","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-718-1355","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-718-1371","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-718-1427","GGT","Gamma Glutamyl Transferase (U/L)",0,0
+"01-701-1015","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1023","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1028","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1033","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1034","SODIUM","Sodium (mmol/L)",0,1
+"01-701-1047","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1097","SODIUM","Sodium (mmol/L)",1,0
+"01-701-1111","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1115","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1118","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1130","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1133","SODIUM","Sodium (mmol/L)",0,1
+"01-701-1146","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1148","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1153","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1180","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1181","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1188","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1192","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1203","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1211","SODIUM","Sodium (mmol/L)",1,1
+"01-701-1234","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1239","SODIUM","Sodium (mmol/L)",0,1
+"01-701-1275","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1287","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1294","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1302","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1317","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1324","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1341","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1345","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1360","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1363","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1383","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1387","SODIUM","Sodium (mmol/L)",0,1
+"01-701-1392","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1415","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1429","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1440","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1442","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1444","SODIUM","Sodium (mmol/L)",0,0
+"01-702-1082","SODIUM","Sodium (mmol/L)",0,0
+"01-703-1042","SODIUM","Sodium (mmol/L)",1,1
+"01-703-1076","SODIUM","Sodium (mmol/L)",0,0
+"01-703-1086","SODIUM","Sodium (mmol/L)",0,0
+"01-703-1096","SODIUM","Sodium (mmol/L)",0,0
+"01-703-1100","SODIUM","Sodium (mmol/L)",0,0
+"01-703-1119","SODIUM","Sodium (mmol/L)",0,0
+"01-703-1175","SODIUM","Sodium (mmol/L)",0,0
+"01-703-1182","SODIUM","Sodium (mmol/L)",0,0
+"01-703-1210","SODIUM","Sodium (mmol/L)",0,0
+"01-703-1258","SODIUM","Sodium (mmol/L)",0,1
+"01-703-1295","SODIUM","Sodium (mmol/L)",0,0
+"01-703-1299","SODIUM","Sodium (mmol/L)",0,1
+"01-703-1335","SODIUM","Sodium (mmol/L)",0,0
+"01-703-1379","SODIUM","Sodium (mmol/L)",0,0
+"01-703-1403","SODIUM","Sodium (mmol/L)",0,0
+"01-703-1439","SODIUM","Sodium (mmol/L)",1,1
+"01-704-1008","SODIUM","Sodium (mmol/L)",0,0
+"01-704-1009","SODIUM","Sodium (mmol/L)",0,1
+"01-704-1010","SODIUM","Sodium (mmol/L)",0,0
+"01-704-1017","SODIUM","Sodium (mmol/L)",0,0
+"01-704-1025","SODIUM","Sodium (mmol/L)",0,0
+"01-704-1065","SODIUM","Sodium (mmol/L)",0,0
+"01-704-1074","SODIUM","Sodium (mmol/L)",0,0
+"01-704-1093","SODIUM","Sodium (mmol/L)",0,0
+"01-704-1114","SODIUM","Sodium (mmol/L)",0,0
+"01-704-1120","SODIUM","Sodium (mmol/L)",0,1
+"01-704-1127","SODIUM","Sodium (mmol/L)",0,0
+"01-704-1135","SODIUM","Sodium (mmol/L)",0,0
+"01-704-1164","SODIUM","Sodium (mmol/L)",0,1
+"01-704-1218","SODIUM","Sodium (mmol/L)",0,0
+"01-704-1233","SODIUM","Sodium (mmol/L)",0,0
+"01-704-1241","SODIUM","Sodium (mmol/L)",0,1
+"01-704-1260","SODIUM","Sodium (mmol/L)",0,0
+"01-704-1266","SODIUM","Sodium (mmol/L)",0,0
+"01-704-1323","SODIUM","Sodium (mmol/L)",0,0
+"01-704-1325","SODIUM","Sodium (mmol/L)",0,0
+"01-704-1332","SODIUM","Sodium (mmol/L)",0,0
+"01-704-1351","SODIUM","Sodium (mmol/L)",0,0
+"01-704-1388","SODIUM","Sodium (mmol/L)",1,0
+"01-704-1435","SODIUM","Sodium (mmol/L)",0,0
+"01-704-1445","SODIUM","Sodium (mmol/L)",0,0
+"01-705-1031","SODIUM","Sodium (mmol/L)",0,0
+"01-705-1059","SODIUM","Sodium (mmol/L)",0,0
+"01-705-1186","SODIUM","Sodium (mmol/L)",0,0
+"01-705-1199","SODIUM","Sodium (mmol/L)",0,0
+"01-705-1280","SODIUM","Sodium (mmol/L)",0,0
+"01-705-1281","SODIUM","Sodium (mmol/L)",0,0
+"01-705-1282","SODIUM","Sodium (mmol/L)",0,0
+"01-705-1292","SODIUM","Sodium (mmol/L)",0,0
+"01-705-1303","SODIUM","Sodium (mmol/L)",0,0
+"01-705-1310","SODIUM","Sodium (mmol/L)",0,0
+"01-705-1349","SODIUM","Sodium (mmol/L)",0,0
+"01-705-1377","SODIUM","Sodium (mmol/L)",0,0
+"01-705-1393","SODIUM","Sodium (mmol/L)",0,0
+"01-705-1431","SODIUM","Sodium (mmol/L)",0,1
+"01-706-1041","SODIUM","Sodium (mmol/L)",0,0
+"01-706-1049","SODIUM","Sodium (mmol/L)",1,0
+"01-706-1384","SODIUM","Sodium (mmol/L)",0,0
+"01-707-1037","SODIUM","Sodium (mmol/L)",0,0
+"01-707-1206","SODIUM","Sodium (mmol/L)",0,0
+"01-708-1019","SODIUM","Sodium (mmol/L)",0,0
+"01-708-1032","SODIUM","Sodium (mmol/L)",0,0
+"01-708-1084","SODIUM","Sodium (mmol/L)",0,0
+"01-708-1087","SODIUM","Sodium (mmol/L)",0,0
+"01-708-1158","SODIUM","Sodium (mmol/L)",0,0
+"01-708-1171","SODIUM","Sodium (mmol/L)",0,1
+"01-708-1178","SODIUM","Sodium (mmol/L)",0,0
+"01-708-1213","SODIUM","Sodium (mmol/L)",0,0
+"01-708-1216","SODIUM","Sodium (mmol/L)",0,0
+"01-708-1253","SODIUM","Sodium (mmol/L)",0,0
+"01-708-1272","SODIUM","Sodium (mmol/L)",0,0
+"01-708-1286","SODIUM","Sodium (mmol/L)",0,0
+"01-708-1296","SODIUM","Sodium (mmol/L)",0,0
+"01-708-1297","SODIUM","Sodium (mmol/L)",0,0
+"01-708-1316","SODIUM","Sodium (mmol/L)",0,1
+"01-708-1336","SODIUM","Sodium (mmol/L)",0,2
+"01-708-1342","SODIUM","Sodium (mmol/L)",0,0
+"01-708-1347","SODIUM","Sodium (mmol/L)",0,0
+"01-708-1348","SODIUM","Sodium (mmol/L)",0,0
+"01-708-1353","SODIUM","Sodium (mmol/L)",0,1
+"01-708-1378","SODIUM","Sodium (mmol/L)",0,0
+"01-708-1406","SODIUM","Sodium (mmol/L)",0,0
+"01-708-1428","SODIUM","Sodium (mmol/L)",0,0
+"01-709-1001","SODIUM","Sodium (mmol/L)",0,1
+"01-709-1007","SODIUM","Sodium (mmol/L)",0,0
+"01-709-1020","SODIUM","Sodium (mmol/L)",0,0
+"01-709-1029","SODIUM","Sodium (mmol/L)",0,0
+"01-709-1081","SODIUM","Sodium (mmol/L)",0,1
+"01-709-1088","SODIUM","Sodium (mmol/L)",0,1
+"01-709-1099","SODIUM","Sodium (mmol/L)",1,1
+"01-709-1102","SODIUM","Sodium (mmol/L)",0,0
+"01-709-1168","SODIUM","Sodium (mmol/L)",0,0
+"01-709-1217","SODIUM","Sodium (mmol/L)",0,0
+"01-709-1238","SODIUM","Sodium (mmol/L)",0,0
+"01-709-1259","SODIUM","Sodium (mmol/L)",0,0
+"01-709-1285","SODIUM","Sodium (mmol/L)",0,1
+"01-709-1301","SODIUM","Sodium (mmol/L)",0,1
+"01-709-1306","SODIUM","Sodium (mmol/L)",1,1
+"01-709-1309","SODIUM","Sodium (mmol/L)",0,0
+"01-709-1312","SODIUM","Sodium (mmol/L)",0,1
+"01-709-1326","SODIUM","Sodium (mmol/L)",0,0
+"01-709-1329","SODIUM","Sodium (mmol/L)",0,0
+"01-709-1339","SODIUM","Sodium (mmol/L)",0,0
+"01-710-1002","SODIUM","Sodium (mmol/L)",0,0
+"01-710-1006","SODIUM","Sodium (mmol/L)",0,0
+"01-710-1021","SODIUM","Sodium (mmol/L)",0,1
+"01-710-1027","SODIUM","Sodium (mmol/L)",0,0
+"01-710-1045","SODIUM","Sodium (mmol/L)",0,0
+"01-710-1053","SODIUM","Sodium (mmol/L)",0,0
+"01-710-1060","SODIUM","Sodium (mmol/L)",0,0
+"01-710-1070","SODIUM","Sodium (mmol/L)",1,1
+"01-710-1077","SODIUM","Sodium (mmol/L)",0,0
+"01-710-1078","SODIUM","Sodium (mmol/L)",1,0
+"01-710-1137","SODIUM","Sodium (mmol/L)",0,0
+"01-710-1142","SODIUM","Sodium (mmol/L)",0,0
+"01-710-1154","SODIUM","Sodium (mmol/L)",0,0
+"01-710-1166","SODIUM","Sodium (mmol/L)",0,0
+"01-710-1183","SODIUM","Sodium (mmol/L)",0,0
+"01-710-1187","SODIUM","Sodium (mmol/L)",0,0
+"01-710-1235","SODIUM","Sodium (mmol/L)",0,0
+"01-710-1249","SODIUM","Sodium (mmol/L)",0,0
+"01-710-1264","SODIUM","Sodium (mmol/L)",0,0
+"01-710-1270","SODIUM","Sodium (mmol/L)",0,0
+"01-710-1271","SODIUM","Sodium (mmol/L)",0,0
+"01-710-1278","SODIUM","Sodium (mmol/L)",0,0
+"01-710-1300","SODIUM","Sodium (mmol/L)",0,0
+"01-710-1314","SODIUM","Sodium (mmol/L)",0,1
+"01-710-1315","SODIUM","Sodium (mmol/L)",1,3
+"01-710-1354","SODIUM","Sodium (mmol/L)",0,0
+"01-710-1358","SODIUM","Sodium (mmol/L)",0,1
+"01-710-1368","SODIUM","Sodium (mmol/L)",0,0
+"01-710-1385","SODIUM","Sodium (mmol/L)",0,0
+"01-710-1408","SODIUM","Sodium (mmol/L)",0,0
+"01-711-1012","SODIUM","Sodium (mmol/L)",1,1
+"01-711-1036","SODIUM","Sodium (mmol/L)",0,0
+"01-711-1143","SODIUM","Sodium (mmol/L)",0,0
+"01-711-1433","SODIUM","Sodium (mmol/L)",0,0
+"01-713-1043","SODIUM","Sodium (mmol/L)",0,0
+"01-713-1073","SODIUM","Sodium (mmol/L)",0,0
+"01-713-1106","SODIUM","Sodium (mmol/L)",0,0
+"01-713-1141","SODIUM","Sodium (mmol/L)",0,1
+"01-713-1179","SODIUM","Sodium (mmol/L)",0,0
+"01-713-1209","SODIUM","Sodium (mmol/L)",0,0
+"01-713-1256","SODIUM","Sodium (mmol/L)",0,0
+"01-713-1269","SODIUM","Sodium (mmol/L)",0,0
+"01-713-1448","SODIUM","Sodium (mmol/L)",0,1
+"01-714-1035","SODIUM","Sodium (mmol/L)",0,0
+"01-714-1068","SODIUM","Sodium (mmol/L)",0,0
+"01-714-1195","SODIUM","Sodium (mmol/L)",0,0
+"01-714-1288","SODIUM","Sodium (mmol/L)",0,0
+"01-714-1375","SODIUM","Sodium (mmol/L)",0,0
+"01-714-1425","SODIUM","Sodium (mmol/L)",0,0
+"01-715-1085","SODIUM","Sodium (mmol/L)",0,0
+"01-715-1107","SODIUM","Sodium (mmol/L)",0,1
+"01-715-1155","SODIUM","Sodium (mmol/L)",0,0
+"01-715-1207","SODIUM","Sodium (mmol/L)",0,0
+"01-715-1319","SODIUM","Sodium (mmol/L)",0,0
+"01-715-1321","SODIUM","Sodium (mmol/L)",0,0
+"01-715-1397","SODIUM","Sodium (mmol/L)",0,1
+"01-715-1405","SODIUM","Sodium (mmol/L)",0,0
+"01-716-1024","SODIUM","Sodium (mmol/L)",0,0
+"01-716-1026","SODIUM","Sodium (mmol/L)",0,0
+"01-716-1030","SODIUM","Sodium (mmol/L)",1,0
+"01-716-1044","SODIUM","Sodium (mmol/L)",0,1
+"01-716-1063","SODIUM","Sodium (mmol/L)",0,0
+"01-716-1071","SODIUM","Sodium (mmol/L)",0,2
+"01-716-1094","SODIUM","Sodium (mmol/L)",0,0
+"01-716-1103","SODIUM","Sodium (mmol/L)",0,0
+"01-716-1108","SODIUM","Sodium (mmol/L)",0,0
+"01-716-1151","SODIUM","Sodium (mmol/L)",0,1
+"01-716-1157","SODIUM","Sodium (mmol/L)",0,0
+"01-716-1160","SODIUM","Sodium (mmol/L)",0,0
+"01-716-1167","SODIUM","Sodium (mmol/L)",0,0
+"01-716-1177","SODIUM","Sodium (mmol/L)",0,0
+"01-716-1189","SODIUM","Sodium (mmol/L)",0,0
+"01-716-1229","SODIUM","Sodium (mmol/L)",0,1
+"01-716-1298","SODIUM","Sodium (mmol/L)",0,0
+"01-716-1308","SODIUM","Sodium (mmol/L)",0,0
+"01-716-1311","SODIUM","Sodium (mmol/L)",0,0
+"01-716-1364","SODIUM","Sodium (mmol/L)",0,1
+"01-716-1373","SODIUM","Sodium (mmol/L)",1,0
+"01-716-1418","SODIUM","Sodium (mmol/L)",0,0
+"01-716-1441","SODIUM","Sodium (mmol/L)",0,0
+"01-716-1447","SODIUM","Sodium (mmol/L)",0,1
+"01-717-1004","SODIUM","Sodium (mmol/L)",0,0
+"01-717-1109","SODIUM","Sodium (mmol/L)",0,0
+"01-717-1174","SODIUM","Sodium (mmol/L)",0,1
+"01-717-1201","SODIUM","Sodium (mmol/L)",0,0
+"01-717-1344","SODIUM","Sodium (mmol/L)",0,1
+"01-717-1357","SODIUM","Sodium (mmol/L)",0,1
+"01-717-1446","SODIUM","Sodium (mmol/L)",0,1
+"01-718-1066","SODIUM","Sodium (mmol/L)",0,0
+"01-718-1079","SODIUM","Sodium (mmol/L)",0,0
+"01-718-1101","SODIUM","Sodium (mmol/L)",0,1
+"01-718-1139","SODIUM","Sodium (mmol/L)",0,0
+"01-718-1150","SODIUM","Sodium (mmol/L)",0,0
+"01-718-1170","SODIUM","Sodium (mmol/L)",0,0
+"01-718-1172","SODIUM","Sodium (mmol/L)",0,0
+"01-718-1250","SODIUM","Sodium (mmol/L)",0,0
+"01-718-1254","SODIUM","Sodium (mmol/L)",0,0
+"01-718-1328","SODIUM","Sodium (mmol/L)",0,0
+"01-718-1355","SODIUM","Sodium (mmol/L)",0,0
+"01-718-1371","SODIUM","Sodium (mmol/L)",0,0
+"01-718-1427","SODIUM","Sodium (mmol/L)",0,0
+"01-701-1015","CA","Calcium (mmol/L)",0,0
+"01-701-1023","CA","Calcium (mmol/L)",0,0
+"01-701-1028","CA","Calcium (mmol/L)",0,2
+"01-701-1033","CA","Calcium (mmol/L)",1,0
+"01-701-1034","CA","Calcium (mmol/L)",0,0
+"01-701-1047","CA","Calcium (mmol/L)",0,0
+"01-701-1097","CA","Calcium (mmol/L)",0,0
+"01-701-1111","CA","Calcium (mmol/L)",0,0
+"01-701-1115","CA","Calcium (mmol/L)",0,0
+"01-701-1118","CA","Calcium (mmol/L)",0,1
+"01-701-1130","CA","Calcium (mmol/L)",0,0
+"01-701-1133","CA","Calcium (mmol/L)",0,0
+"01-701-1146","CA","Calcium (mmol/L)",0,0
+"01-701-1148","CA","Calcium (mmol/L)",0,1
+"01-701-1153","CA","Calcium (mmol/L)",0,0
+"01-701-1180","CA","Calcium (mmol/L)",0,0
+"01-701-1181","CA","Calcium (mmol/L)",0,0
+"01-701-1188","CA","Calcium (mmol/L)",0,0
+"01-701-1192","CA","Calcium (mmol/L)",0,0
+"01-701-1203","CA","Calcium (mmol/L)",0,0
+"01-701-1211","CA","Calcium (mmol/L)",0,0
+"01-701-1234","CA","Calcium (mmol/L)",0,0
+"01-701-1239","CA","Calcium (mmol/L)",0,0
+"01-701-1275","CA","Calcium (mmol/L)",0,0
+"01-701-1287","CA","Calcium (mmol/L)",0,1
+"01-701-1294","CA","Calcium (mmol/L)",0,0
+"01-701-1302","CA","Calcium (mmol/L)",0,0
+"01-701-1317","CA","Calcium (mmol/L)",0,0
+"01-701-1324","CA","Calcium (mmol/L)",0,1
+"01-701-1341","CA","Calcium (mmol/L)",0,0
+"01-701-1345","CA","Calcium (mmol/L)",0,0
+"01-701-1360","CA","Calcium (mmol/L)",0,0
+"01-701-1363","CA","Calcium (mmol/L)",0,0
+"01-701-1383","CA","Calcium (mmol/L)",0,0
+"01-701-1387","CA","Calcium (mmol/L)",0,0
+"01-701-1392","CA","Calcium (mmol/L)",0,0
+"01-701-1415","CA","Calcium (mmol/L)",0,0
+"01-701-1429","CA","Calcium (mmol/L)",0,0
+"01-701-1440","CA","Calcium (mmol/L)",0,0
+"01-701-1442","CA","Calcium (mmol/L)",0,0
+"01-701-1444","CA","Calcium (mmol/L)",0,0
+"01-702-1082","CA","Calcium (mmol/L)",0,0
+"01-703-1042","CA","Calcium (mmol/L)",0,0
+"01-703-1076","CA","Calcium (mmol/L)",0,1
+"01-703-1086","CA","Calcium (mmol/L)",0,0
+"01-703-1096","CA","Calcium (mmol/L)",0,0
+"01-703-1100","CA","Calcium (mmol/L)",0,0
+"01-703-1119","CA","Calcium (mmol/L)",0,0
+"01-703-1175","CA","Calcium (mmol/L)",0,0
+"01-703-1182","CA","Calcium (mmol/L)",0,0
+"01-703-1210","CA","Calcium (mmol/L)",0,0
+"01-703-1258","CA","Calcium (mmol/L)",0,0
+"01-703-1295","CA","Calcium (mmol/L)",0,0
+"01-703-1299","CA","Calcium (mmol/L)",0,0
+"01-703-1335","CA","Calcium (mmol/L)",0,0
+"01-703-1379","CA","Calcium (mmol/L)",0,1
+"01-703-1403","CA","Calcium (mmol/L)",0,0
+"01-703-1439","CA","Calcium (mmol/L)",0,0
+"01-704-1008","CA","Calcium (mmol/L)",0,0
+"01-704-1009","CA","Calcium (mmol/L)",0,0
+"01-704-1010","CA","Calcium (mmol/L)",0,1
+"01-704-1017","CA","Calcium (mmol/L)",0,0
+"01-704-1025","CA","Calcium (mmol/L)",0,0
+"01-704-1065","CA","Calcium (mmol/L)",0,0
+"01-704-1074","CA","Calcium (mmol/L)",0,0
+"01-704-1093","CA","Calcium (mmol/L)",0,0
+"01-704-1114","CA","Calcium (mmol/L)",0,1
+"01-704-1120","CA","Calcium (mmol/L)",0,0
+"01-704-1127","CA","Calcium (mmol/L)",0,1
+"01-704-1135","CA","Calcium (mmol/L)",0,2
+"01-704-1164","CA","Calcium (mmol/L)",0,0
+"01-704-1218","CA","Calcium (mmol/L)",0,0
+"01-704-1233","CA","Calcium (mmol/L)",0,0
+"01-704-1241","CA","Calcium (mmol/L)",0,0
+"01-704-1260","CA","Calcium (mmol/L)",0,0
+"01-704-1266","CA","Calcium (mmol/L)",0,0
+"01-704-1323","CA","Calcium (mmol/L)",0,0
+"01-704-1325","CA","Calcium (mmol/L)",0,1
+"01-704-1332","CA","Calcium (mmol/L)",0,0
+"01-704-1351","CA","Calcium (mmol/L)",0,0
+"01-704-1388","CA","Calcium (mmol/L)",0,0
+"01-704-1435","CA","Calcium (mmol/L)",0,1
+"01-704-1445","CA","Calcium (mmol/L)",0,0
+"01-705-1031","CA","Calcium (mmol/L)",0,0
+"01-705-1059","CA","Calcium (mmol/L)",0,1
+"01-705-1186","CA","Calcium (mmol/L)",0,0
+"01-705-1199","CA","Calcium (mmol/L)",1,1
+"01-705-1280","CA","Calcium (mmol/L)",0,2
+"01-705-1281","CA","Calcium (mmol/L)",0,0
+"01-705-1282","CA","Calcium (mmol/L)",0,0
+"01-705-1292","CA","Calcium (mmol/L)",0,0
+"01-705-1303","CA","Calcium (mmol/L)",0,0
+"01-705-1310","CA","Calcium (mmol/L)",0,0
+"01-705-1349","CA","Calcium (mmol/L)",0,0
+"01-705-1377","CA","Calcium (mmol/L)",0,0
+"01-705-1393","CA","Calcium (mmol/L)",0,0
+"01-705-1431","CA","Calcium (mmol/L)",0,0
+"01-706-1041","CA","Calcium (mmol/L)",0,1
+"01-706-1049","CA","Calcium (mmol/L)",0,0
+"01-706-1384","CA","Calcium (mmol/L)",0,0
+"01-707-1037","CA","Calcium (mmol/L)",0,0
+"01-707-1206","CA","Calcium (mmol/L)",0,0
+"01-708-1019","CA","Calcium (mmol/L)",0,0
+"01-708-1032","CA","Calcium (mmol/L)",1,0
+"01-708-1084","CA","Calcium (mmol/L)",0,0
+"01-708-1087","CA","Calcium (mmol/L)",0,1
+"01-708-1158","CA","Calcium (mmol/L)",0,0
+"01-708-1171","CA","Calcium (mmol/L)",0,0
+"01-708-1178","CA","Calcium (mmol/L)",0,0
+"01-708-1213","CA","Calcium (mmol/L)",0,0
+"01-708-1216","CA","Calcium (mmol/L)",0,0
+"01-708-1253","CA","Calcium (mmol/L)",0,0
+"01-708-1272","CA","Calcium (mmol/L)",0,0
+"01-708-1286","CA","Calcium (mmol/L)",0,0
+"01-708-1296","CA","Calcium (mmol/L)",0,0
+"01-708-1297","CA","Calcium (mmol/L)",0,0
+"01-708-1316","CA","Calcium (mmol/L)",0,1
+"01-708-1336","CA","Calcium (mmol/L)",0,0
+"01-708-1342","CA","Calcium (mmol/L)",0,0
+"01-708-1347","CA","Calcium (mmol/L)",0,0
+"01-708-1348","CA","Calcium (mmol/L)",0,0
+"01-708-1353","CA","Calcium (mmol/L)",0,0
+"01-708-1378","CA","Calcium (mmol/L)",0,1
+"01-708-1406","CA","Calcium (mmol/L)",0,0
+"01-708-1428","CA","Calcium (mmol/L)",0,0
+"01-709-1001","CA","Calcium (mmol/L)",0,0
+"01-709-1007","CA","Calcium (mmol/L)",0,0
+"01-709-1020","CA","Calcium (mmol/L)",0,0
+"01-709-1029","CA","Calcium (mmol/L)",0,1
+"01-709-1081","CA","Calcium (mmol/L)",0,0
+"01-709-1088","CA","Calcium (mmol/L)",0,0
+"01-709-1099","CA","Calcium (mmol/L)",0,0
+"01-709-1102","CA","Calcium (mmol/L)",0,0
+"01-709-1168","CA","Calcium (mmol/L)",0,0
+"01-709-1217","CA","Calcium (mmol/L)",1,1
+"01-709-1238","CA","Calcium (mmol/L)",0,0
+"01-709-1259","CA","Calcium (mmol/L)",0,0
+"01-709-1285","CA","Calcium (mmol/L)",0,0
+"01-709-1301","CA","Calcium (mmol/L)",0,0
+"01-709-1306","CA","Calcium (mmol/L)",0,0
+"01-709-1309","CA","Calcium (mmol/L)",0,0
+"01-709-1312","CA","Calcium (mmol/L)",0,0
+"01-709-1326","CA","Calcium (mmol/L)",0,0
+"01-709-1329","CA","Calcium (mmol/L)",0,0
+"01-709-1339","CA","Calcium (mmol/L)",0,0
+"01-709-1424","CA","Calcium (mmol/L)",0,0
+"01-710-1002","CA","Calcium (mmol/L)",0,0
+"01-710-1006","CA","Calcium (mmol/L)",0,0
+"01-710-1021","CA","Calcium (mmol/L)",0,0
+"01-710-1027","CA","Calcium (mmol/L)",0,0
+"01-710-1045","CA","Calcium (mmol/L)",0,0
+"01-710-1053","CA","Calcium (mmol/L)",0,0
+"01-710-1060","CA","Calcium (mmol/L)",0,0
+"01-710-1070","CA","Calcium (mmol/L)",0,1
+"01-710-1077","CA","Calcium (mmol/L)",0,0
+"01-710-1078","CA","Calcium (mmol/L)",0,0
+"01-710-1137","CA","Calcium (mmol/L)",1,1
+"01-710-1142","CA","Calcium (mmol/L)",0,1
+"01-710-1154","CA","Calcium (mmol/L)",0,0
+"01-710-1166","CA","Calcium (mmol/L)",0,0
+"01-710-1183","CA","Calcium (mmol/L)",0,0
+"01-710-1187","CA","Calcium (mmol/L)",0,0
+"01-710-1235","CA","Calcium (mmol/L)",0,1
+"01-710-1249","CA","Calcium (mmol/L)",0,0
+"01-710-1264","CA","Calcium (mmol/L)",0,0
+"01-710-1270","CA","Calcium (mmol/L)",1,0
+"01-710-1271","CA","Calcium (mmol/L)",0,0
+"01-710-1278","CA","Calcium (mmol/L)",0,0
+"01-710-1300","CA","Calcium (mmol/L)",0,0
+"01-710-1314","CA","Calcium (mmol/L)",0,0
+"01-710-1315","CA","Calcium (mmol/L)",0,0
+"01-710-1354","CA","Calcium (mmol/L)",0,0
+"01-710-1358","CA","Calcium (mmol/L)",0,0
+"01-710-1368","CA","Calcium (mmol/L)",0,0
+"01-710-1385","CA","Calcium (mmol/L)",0,0
+"01-710-1408","CA","Calcium (mmol/L)",0,0
+"01-711-1012","CA","Calcium (mmol/L)",0,0
+"01-711-1036","CA","Calcium (mmol/L)",0,0
+"01-711-1143","CA","Calcium (mmol/L)",0,0
+"01-711-1433","CA","Calcium (mmol/L)",0,0
+"01-713-1043","CA","Calcium (mmol/L)",0,1
+"01-713-1073","CA","Calcium (mmol/L)",0,0
+"01-713-1106","CA","Calcium (mmol/L)",0,0
+"01-713-1141","CA","Calcium (mmol/L)",0,0
+"01-713-1179","CA","Calcium (mmol/L)",0,0
+"01-713-1209","CA","Calcium (mmol/L)",0,0
+"01-713-1256","CA","Calcium (mmol/L)",0,0
+"01-713-1269","CA","Calcium (mmol/L)",1,0
+"01-713-1448","CA","Calcium (mmol/L)",0,0
+"01-714-1035","CA","Calcium (mmol/L)",0,0
+"01-714-1068","CA","Calcium (mmol/L)",0,0
+"01-714-1195","CA","Calcium (mmol/L)",0,0
+"01-714-1288","CA","Calcium (mmol/L)",0,0
+"01-714-1375","CA","Calcium (mmol/L)",0,0
+"01-714-1425","CA","Calcium (mmol/L)",0,0
+"01-715-1085","CA","Calcium (mmol/L)",0,0
+"01-715-1107","CA","Calcium (mmol/L)",0,0
+"01-715-1155","CA","Calcium (mmol/L)",0,0
+"01-715-1207","CA","Calcium (mmol/L)",0,0
+"01-715-1319","CA","Calcium (mmol/L)",0,0
+"01-715-1321","CA","Calcium (mmol/L)",0,0
+"01-715-1397","CA","Calcium (mmol/L)",0,0
+"01-715-1405","CA","Calcium (mmol/L)",0,0
+"01-716-1024","CA","Calcium (mmol/L)",0,1
+"01-716-1026","CA","Calcium (mmol/L)",0,0
+"01-716-1030","CA","Calcium (mmol/L)",0,0
+"01-716-1044","CA","Calcium (mmol/L)",0,0
+"01-716-1063","CA","Calcium (mmol/L)",0,0
+"01-716-1071","CA","Calcium (mmol/L)",0,1
+"01-716-1094","CA","Calcium (mmol/L)",0,0
+"01-716-1103","CA","Calcium (mmol/L)",0,0
+"01-716-1108","CA","Calcium (mmol/L)",0,0
+"01-716-1151","CA","Calcium (mmol/L)",0,0
+"01-716-1157","CA","Calcium (mmol/L)",1,0
+"01-716-1160","CA","Calcium (mmol/L)",0,0
+"01-716-1167","CA","Calcium (mmol/L)",0,0
+"01-716-1177","CA","Calcium (mmol/L)",0,1
+"01-716-1189","CA","Calcium (mmol/L)",0,0
+"01-716-1229","CA","Calcium (mmol/L)",0,0
+"01-716-1298","CA","Calcium (mmol/L)",0,1
+"01-716-1308","CA","Calcium (mmol/L)",0,0
+"01-716-1311","CA","Calcium (mmol/L)",0,1
+"01-716-1364","CA","Calcium (mmol/L)",0,0
+"01-716-1373","CA","Calcium (mmol/L)",0,0
+"01-716-1418","CA","Calcium (mmol/L)",0,0
+"01-716-1441","CA","Calcium (mmol/L)",0,0
+"01-716-1447","CA","Calcium (mmol/L)",0,0
+"01-717-1004","CA","Calcium (mmol/L)",0,1
+"01-717-1109","CA","Calcium (mmol/L)",0,0
+"01-717-1174","CA","Calcium (mmol/L)",0,1
+"01-717-1201","CA","Calcium (mmol/L)",0,0
+"01-717-1344","CA","Calcium (mmol/L)",0,0
+"01-717-1357","CA","Calcium (mmol/L)",0,1
+"01-717-1446","CA","Calcium (mmol/L)",0,0
+"01-718-1066","CA","Calcium (mmol/L)",0,0
+"01-718-1079","CA","Calcium (mmol/L)",0,0
+"01-718-1101","CA","Calcium (mmol/L)",0,0
+"01-718-1139","CA","Calcium (mmol/L)",0,1
+"01-718-1150","CA","Calcium (mmol/L)",0,0
+"01-718-1170","CA","Calcium (mmol/L)",0,0
+"01-718-1172","CA","Calcium (mmol/L)",0,0
+"01-718-1250","CA","Calcium (mmol/L)",0,0
+"01-718-1254","CA","Calcium (mmol/L)",0,0
+"01-718-1328","CA","Calcium (mmol/L)",0,0
+"01-718-1355","CA","Calcium (mmol/L)",0,0
+"01-718-1371","CA","Calcium (mmol/L)",0,0
+"01-718-1427","CA","Calcium (mmol/L)",0,0

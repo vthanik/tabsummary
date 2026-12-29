@@ -1,0 +1,53 @@
+Where the tables of the examples come from. tools/make_data.R makes all of them.
+
+adsl, adscreen, adae, adcm, admh, adlb, adlbhy, adlbgr, advs, adpc, adpp
+    The public CDISC pilot study (CDISC SDTM/ADaM Pilot Project), an extract of the R
+    packages pharmaverseadam 1.3.0 and pharmaversesdtm.
+    Licence: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
+    Changed: fewer columns, rows and visits, shorter names of the treatments, and text
+    in lower case. The column RANDFL of adsl says if a patient has a day of randomization.
+    admh has no line for the disease of the study itself. adlbhy has four liver tests, every
+    value after the first day of treatment, with its grade. adlbgr has the worst grade of ten
+    tests after that day, beside the grade at the start. adscreen also has the 52 people
+    who were never randomized. The study gives no reason for them.
+    Partly made up: the drug levels of the high dose in adpc, and its AUC and Cmax in adpp,
+    are 1.5 times those of the public file. The file has the same levels for both doses. The
+    high dose of the study is 81 mg, the low dose 54 mg. The times are as in the file.
+
+adqs, and the column EFFFL of adsl
+    The same study in the files of CDISC and PHUSE, MIT licence:
+    https://github.com/phuse-org/phuse-scripts, data/adam/cdiscpilot01.
+    Changed: only the total score, fewer columns.
+
+lung
+    228 patients with advanced lung cancer. Loprinzi CL et al. (1994), Journal of
+    Clinical Oncology 12(3): 601-607. It comes with R, as survival::lung.
+chicks
+    Weights of 50 chicks on four diets. Crowder M, Hand D (1990), Analysis of Repeated
+    Measures. It comes with R, as datasets::ChickWeight.
+births
+    189 births, Baystate Medical Center, 1986. Hosmer DW, Lemeshow S (1989), Applied
+    Logistic Regression. It comes with R, as MASS::birthwt.
+liver
+    312 patients of a trial in primary biliary cholangitis, 1974 to 1984. Therneau TM,
+    Grambsch PM (2000), Modeling Survival Data. It comes with R, as survival::pbc.
+teeth
+    Length of tooth cells of 60 guinea pigs that got vitamin C. Crampton EW (1947),
+    Journal of Nutrition 33(5): 491-504. It comes with R, as datasets::ToothGrowth.
+penguins
+    344 penguins of three species on islands of the Palmer Archipelago, 2007 to 2009. Gorman
+    KB, Williams TD, Fraser WR (2014), PLoS ONE 9(3): e90081. Licence: CC0. It comes with R
+    4.5, as datasets::penguins.
+anorexia
+    Weight in pounds of 72 young women before and after a therapy. Hand DJ and others (1993),
+    A Handbook of Small Data Sets, data set 285. It comes with R, as MASS::anorexia.
+vaccine
+    13 trials of a vaccine against tuberculosis. Colditz GA and others (1994), JAMA 271(9):
+    698-702. An extract of dat.bcg in the R package metadat, licence GPL-2 or later.
+
+addv, adeg
+    Made up, for the patients of the pilot study. Its files have no protocol deviations, and
+    the QTcF of nearly everybody in them is longer than 500 ms. No deviation and no
+    QTcF in these two files is real.
+cancer_adsl, cancer_adtte, cancer_adrs, cancer_adtr, players, injuries
+    Made up. No patient and no player in them exists.

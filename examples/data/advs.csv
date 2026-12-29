@@ -1,0 +1,2116 @@
+"USUBJID","PARAMCD","PARAM","AVISIT","AVISITN","AVAL","BASE","CHG"
+"01-701-1015","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,56,56,
+"01-701-1015","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,66.666667,56,10.666667
+"01-701-1015","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,66.666667,56,10.666667
+"01-701-1015","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,63.666667,56,7.6666667
+"01-701-1015","PULSE","Pulse Rate (beats/min)","Baseline",1,58,58,
+"01-701-1015","PULSE","Pulse Rate (beats/min)","Week 8",2,58,58,0
+"01-701-1015","PULSE","Pulse Rate (beats/min)","Week 16",3,58.666667,58,0.66666667
+"01-701-1015","PULSE","Pulse Rate (beats/min)","Week 24",4,56,58,-2
+"01-701-1015","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,127.33333,127.33333,
+"01-701-1015","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,141.33333,127.33333,14
+"01-701-1015","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,153.33333,127.33333,26
+"01-701-1015","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,132.33333,127.33333,5
+"01-701-1023","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,86,86,
+"01-701-1023","PULSE","Pulse Rate (beats/min)","Baseline",1,74.666667,74.666667,
+"01-701-1023","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,131.33333,131.33333,
+"01-701-1028","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,78.666667,78.666667,
+"01-701-1028","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,80.333333,78.666667,1.6666667
+"01-701-1028","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,76.333333,78.666667,-2.3333333
+"01-701-1028","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,74,78.666667,-4.6666667
+"01-701-1028","PULSE","Pulse Rate (beats/min)","Baseline",1,63.333333,63.333333,
+"01-701-1028","PULSE","Pulse Rate (beats/min)","Week 8",2,74.666667,63.333333,11.333333
+"01-701-1028","PULSE","Pulse Rate (beats/min)","Week 16",3,66.333333,63.333333,3
+"01-701-1028","PULSE","Pulse Rate (beats/min)","Week 24",4,69,63.333333,5.6666667
+"01-701-1028","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,140.66667,140.66667,
+"01-701-1028","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,137.66667,140.66667,-3
+"01-701-1028","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,128,140.66667,-12.666667
+"01-701-1028","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,131.33333,140.66667,-9.3333333
+"01-701-1033","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,73.333333,73.333333,
+"01-701-1033","PULSE","Pulse Rate (beats/min)","Baseline",1,60.333333,60.333333,
+"01-701-1033","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,124.33333,124.33333,
+"01-701-1034","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,72.333333,72.333333,
+"01-701-1034","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,76.333333,72.333333,4
+"01-701-1034","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,78.666667,72.333333,6.3333333
+"01-701-1034","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,92,72.333333,19.666667
+"01-701-1034","PULSE","Pulse Rate (beats/min)","Baseline",1,79.666667,79.666667,
+"01-701-1034","PULSE","Pulse Rate (beats/min)","Week 8",2,73.333333,79.666667,-6.3333333
+"01-701-1034","PULSE","Pulse Rate (beats/min)","Week 16",3,77,79.666667,-2.6666667
+"01-701-1034","PULSE","Pulse Rate (beats/min)","Week 24",4,94.666667,79.666667,15
+"01-701-1034","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,169.33333,169.33333,
+"01-701-1034","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,194.33333,169.33333,25
+"01-701-1034","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,174.33333,169.33333,5
+"01-701-1034","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,180,169.33333,10.666667
+"01-701-1047","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,69,69,
+"01-701-1047","PULSE","Pulse Rate (beats/min)","Baseline",1,64,64,
+"01-701-1047","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,154.33333,154.33333,
+"01-701-1097","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,76.666667,76.666667,
+"01-701-1097","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,71.333333,76.666667,-5.3333333
+"01-701-1097","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,73.333333,76.666667,-3.3333333
+"01-701-1097","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,83.666667,76.666667,7
+"01-701-1097","PULSE","Pulse Rate (beats/min)","Baseline",1,64,64,
+"01-701-1097","PULSE","Pulse Rate (beats/min)","Week 8",2,59,64,-5
+"01-701-1097","PULSE","Pulse Rate (beats/min)","Week 16",3,71,64,7
+"01-701-1097","PULSE","Pulse Rate (beats/min)","Week 24",4,70.333333,64,6.3333333
+"01-701-1097","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,130,130,
+"01-701-1097","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,132.33333,130,2.3333333
+"01-701-1097","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,136.33333,130,6.3333333
+"01-701-1097","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,132.66667,130,2.6666667
+"01-701-1111","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,71.666667,71.666667,
+"01-701-1111","PULSE","Pulse Rate (beats/min)","Baseline",1,82.666667,82.666667,
+"01-701-1111","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,133.33333,133.33333,
+"01-701-1115","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,73,73,
+"01-701-1115","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,62.666667,73,-10.333333
+"01-701-1115","PULSE","Pulse Rate (beats/min)","Baseline",1,57.333333,57.333333,
+"01-701-1115","PULSE","Pulse Rate (beats/min)","Week 8",2,52,57.333333,-5.3333333
+"01-701-1115","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,115.33333,115.33333,
+"01-701-1115","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,111.33333,115.33333,-4
+"01-701-1118","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,82.333333,82.333333,
+"01-701-1118","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,70.666667,82.333333,-11.666667
+"01-701-1118","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,69.333333,82.333333,-13
+"01-701-1118","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,73.666667,82.333333,-8.6666667
+"01-701-1118","PULSE","Pulse Rate (beats/min)","Baseline",1,67.333333,67.333333,
+"01-701-1118","PULSE","Pulse Rate (beats/min)","Week 8",2,76,67.333333,8.6666667
+"01-701-1118","PULSE","Pulse Rate (beats/min)","Week 16",3,75.333333,67.333333,8
+"01-701-1118","PULSE","Pulse Rate (beats/min)","Week 24",4,70,67.333333,2.6666667
+"01-701-1118","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,129.66667,129.66667,
+"01-701-1118","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,121,129.66667,-8.6666667
+"01-701-1118","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,119.33333,129.66667,-10.333333
+"01-701-1118","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,117.66667,129.66667,-12
+"01-701-1130","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,69.666667,69.666667,
+"01-701-1130","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,73,69.666667,3.3333333
+"01-701-1130","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,75,69.666667,5.3333333
+"01-701-1130","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,77.333333,69.666667,7.6666667
+"01-701-1130","PULSE","Pulse Rate (beats/min)","Baseline",1,74.333333,74.333333,
+"01-701-1130","PULSE","Pulse Rate (beats/min)","Week 8",2,73.666667,74.333333,-0.66666667
+"01-701-1130","PULSE","Pulse Rate (beats/min)","Week 16",3,69.666667,74.333333,-4.6666667
+"01-701-1130","PULSE","Pulse Rate (beats/min)","Week 24",4,70,74.333333,-4.3333333
+"01-701-1130","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,124.66667,124.66667,
+"01-701-1130","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,143,124.66667,18.333333
+"01-701-1130","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,139.66667,124.66667,15
+"01-701-1130","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,129,124.66667,4.3333333
+"01-701-1133","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,56.333333,56.333333,
+"01-701-1133","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,57,56.333333,0.66666667
+"01-701-1133","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,65,56.333333,8.6666667
+"01-701-1133","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,65.666667,56.333333,9.3333333
+"01-701-1133","PULSE","Pulse Rate (beats/min)","Baseline",1,69,69,
+"01-701-1133","PULSE","Pulse Rate (beats/min)","Week 8",2,60,69,-9
+"01-701-1133","PULSE","Pulse Rate (beats/min)","Week 16",3,72,69,3
+"01-701-1133","PULSE","Pulse Rate (beats/min)","Week 24",4,58.333333,69,-10.666667
+"01-701-1133","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,150.66667,150.66667,
+"01-701-1133","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,148.33333,150.66667,-2.3333333
+"01-701-1133","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,155.33333,150.66667,4.6666667
+"01-701-1133","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,140.66667,150.66667,-10
+"01-701-1146","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,53,53,
+"01-701-1146","PULSE","Pulse Rate (beats/min)","Baseline",1,69,69,
+"01-701-1146","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,122.33333,122.33333,
+"01-701-1148","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,68,68,
+"01-701-1148","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,75.666667,68,7.6666667
+"01-701-1148","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,72.333333,68,4.3333333
+"01-701-1148","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,70,68,2
+"01-701-1148","PULSE","Pulse Rate (beats/min)","Baseline",1,67,67,
+"01-701-1148","PULSE","Pulse Rate (beats/min)","Week 8",2,75.666667,67,8.6666667
+"01-701-1148","PULSE","Pulse Rate (beats/min)","Week 16",3,71.666667,67,4.6666667
+"01-701-1148","PULSE","Pulse Rate (beats/min)","Week 24",4,69.666667,67,2.6666667
+"01-701-1148","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,118,118,
+"01-701-1148","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,116,118,-2
+"01-701-1148","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,110,118,-8
+"01-701-1148","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,99,118,-19
+"01-701-1153","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,60.666667,60.666667,
+"01-701-1153","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,60.666667,60.666667,0
+"01-701-1153","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,58,60.666667,-2.6666667
+"01-701-1153","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,55,60.666667,-5.6666667
+"01-701-1153","PULSE","Pulse Rate (beats/min)","Baseline",1,86.333333,86.333333,
+"01-701-1153","PULSE","Pulse Rate (beats/min)","Week 8",2,77.333333,86.333333,-9
+"01-701-1153","PULSE","Pulse Rate (beats/min)","Week 16",3,74.666667,86.333333,-11.666667
+"01-701-1153","PULSE","Pulse Rate (beats/min)","Week 24",4,76.666667,86.333333,-9.6666667
+"01-701-1153","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,139,139,
+"01-701-1153","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,140.33333,139,1.3333333
+"01-701-1153","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,149.66667,139,10.666667
+"01-701-1153","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,146,139,7
+"01-701-1180","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,80,80,
+"01-701-1180","PULSE","Pulse Rate (beats/min)","Baseline",1,70,70,
+"01-701-1180","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,130.66667,130.66667,
+"01-701-1181","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,67,67,
+"01-701-1181","PULSE","Pulse Rate (beats/min)","Baseline",1,81.666667,81.666667,
+"01-701-1181","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,135,135,
+"01-701-1188","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,70.666667,70.666667,
+"01-701-1188","PULSE","Pulse Rate (beats/min)","Baseline",1,59.333333,59.333333,
+"01-701-1188","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,129.66667,129.66667,
+"01-701-1192","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,81.333333,81.333333,
+"01-701-1192","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,61.333333,81.333333,-20
+"01-701-1192","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,75.666667,81.333333,-5.6666667
+"01-701-1192","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,84.333333,81.333333,3
+"01-701-1192","PULSE","Pulse Rate (beats/min)","Baseline",1,80.666667,80.666667,
+"01-701-1192","PULSE","Pulse Rate (beats/min)","Week 8",2,91.333333,80.666667,10.666667
+"01-701-1192","PULSE","Pulse Rate (beats/min)","Week 16",3,80.666667,80.666667,0
+"01-701-1192","PULSE","Pulse Rate (beats/min)","Week 24",4,85.666667,80.666667,5
+"01-701-1192","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,157.33333,157.33333,
+"01-701-1192","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,137,157.33333,-20.333333
+"01-701-1192","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,149.66667,157.33333,-7.6666667
+"01-701-1192","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,168.33333,157.33333,11
+"01-701-1203","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,47.333333,47.333333,
+"01-701-1203","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,56.666667,47.333333,9.3333333
+"01-701-1203","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,54,47.333333,6.6666667
+"01-701-1203","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,48.333333,47.333333,1
+"01-701-1203","PULSE","Pulse Rate (beats/min)","Baseline",1,63.333333,63.333333,
+"01-701-1203","PULSE","Pulse Rate (beats/min)","Week 8",2,61.333333,63.333333,-2
+"01-701-1203","PULSE","Pulse Rate (beats/min)","Week 16",3,61.666667,63.333333,-1.6666667
+"01-701-1203","PULSE","Pulse Rate (beats/min)","Week 24",4,55,63.333333,-8.3333333
+"01-701-1203","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,137.33333,137.33333,
+"01-701-1203","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,140.66667,137.33333,3.3333333
+"01-701-1203","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,133.66667,137.33333,-3.6666667
+"01-701-1203","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,127.66667,137.33333,-9.6666667
+"01-701-1211","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,57.333333,57.333333,
+"01-701-1211","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,64,57.333333,6.6666667
+"01-701-1211","PULSE","Pulse Rate (beats/min)","Baseline",1,65.666667,65.666667,
+"01-701-1211","PULSE","Pulse Rate (beats/min)","Week 8",2,71.333333,65.666667,5.6666667
+"01-701-1211","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,119.66667,119.66667,
+"01-701-1211","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,132.33333,119.66667,12.666667
+"01-701-1234","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,79.333333,79.333333,
+"01-701-1234","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,80,79.333333,0.66666667
+"01-701-1234","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,87.666667,79.333333,8.3333333
+"01-701-1234","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,72,79.333333,-7.3333333
+"01-701-1234","PULSE","Pulse Rate (beats/min)","Baseline",1,57,57,
+"01-701-1234","PULSE","Pulse Rate (beats/min)","Week 8",2,54.333333,57,-2.6666667
+"01-701-1234","PULSE","Pulse Rate (beats/min)","Week 16",3,55.333333,57,-1.6666667
+"01-701-1234","PULSE","Pulse Rate (beats/min)","Week 24",4,64,57,7
+"01-701-1234","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,131.33333,131.33333,
+"01-701-1234","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,136.33333,131.33333,5
+"01-701-1234","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,133.66667,131.33333,2.3333333
+"01-701-1234","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,126.66667,131.33333,-4.6666667
+"01-701-1239","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,86,86,
+"01-701-1239","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,83.333333,86,-2.6666667
+"01-701-1239","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,82.666667,86,-3.3333333
+"01-701-1239","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,82,86,-4
+"01-701-1239","PULSE","Pulse Rate (beats/min)","Baseline",1,83.333333,83.333333,
+"01-701-1239","PULSE","Pulse Rate (beats/min)","Week 8",2,86,83.333333,2.6666667
+"01-701-1239","PULSE","Pulse Rate (beats/min)","Week 16",3,83.666667,83.333333,0.33333333
+"01-701-1239","PULSE","Pulse Rate (beats/min)","Week 24",4,71.333333,83.333333,-12
+"01-701-1239","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,151.66667,151.66667,
+"01-701-1239","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,131.66667,151.66667,-20
+"01-701-1239","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,131,151.66667,-20.666667
+"01-701-1239","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,135.66667,151.66667,-16
+"01-701-1275","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,86.666667,86.666667,
+"01-701-1275","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,83,86.666667,-3.6666667
+"01-701-1275","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,60,86.666667,-26.666667
+"01-701-1275","PULSE","Pulse Rate (beats/min)","Baseline",1,68,68,
+"01-701-1275","PULSE","Pulse Rate (beats/min)","Week 8",2,85.333333,68,17.333333
+"01-701-1275","PULSE","Pulse Rate (beats/min)","Week 16",3,75.333333,68,7.3333333
+"01-701-1275","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,126,126,
+"01-701-1275","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,125.66667,126,-0.33333333
+"01-701-1275","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,104.33333,126,-21.666667
+"01-701-1287","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,73,73,
+"01-701-1287","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,68,73,-5
+"01-701-1287","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,79,73,6
+"01-701-1287","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,77,73,4
+"01-701-1287","PULSE","Pulse Rate (beats/min)","Baseline",1,92.666667,92.666667,
+"01-701-1287","PULSE","Pulse Rate (beats/min)","Week 8",2,95,92.666667,2.3333333
+"01-701-1287","PULSE","Pulse Rate (beats/min)","Week 16",3,88.333333,92.666667,-4.3333333
+"01-701-1287","PULSE","Pulse Rate (beats/min)","Week 24",4,80,92.666667,-12.666667
+"01-701-1287","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,107,107,
+"01-701-1287","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,99,107,-8
+"01-701-1287","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,114,107,7
+"01-701-1287","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,120,107,13
+"01-701-1294","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,79.666667,79.666667,
+"01-701-1294","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,76.333333,79.666667,-3.3333333
+"01-701-1294","PULSE","Pulse Rate (beats/min)","Baseline",1,63.666667,63.666667,
+"01-701-1294","PULSE","Pulse Rate (beats/min)","Week 8",2,60.333333,63.666667,-3.3333333
+"01-701-1294","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,126.33333,126.33333,
+"01-701-1294","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,125.33333,126.33333,-1
+"01-701-1302","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,82,82,
+"01-701-1302","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,84,82,2
+"01-701-1302","PULSE","Pulse Rate (beats/min)","Baseline",1,59,59,
+"01-701-1302","PULSE","Pulse Rate (beats/min)","Week 8",2,71.666667,59,12.666667
+"01-701-1302","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,134.66667,134.66667,
+"01-701-1302","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,114.66667,134.66667,-20
+"01-701-1317","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,69,69,
+"01-701-1317","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,67.333333,69,-1.6666667
+"01-701-1317","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,75.666667,69,6.6666667
+"01-701-1317","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,75.666667,69,6.6666667
+"01-701-1317","PULSE","Pulse Rate (beats/min)","Baseline",1,68.333333,68.333333,
+"01-701-1317","PULSE","Pulse Rate (beats/min)","Week 8",2,62.666667,68.333333,-5.6666667
+"01-701-1317","PULSE","Pulse Rate (beats/min)","Week 16",3,59,68.333333,-9.3333333
+"01-701-1317","PULSE","Pulse Rate (beats/min)","Week 24",4,62,68.333333,-6.3333333
+"01-701-1317","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,114.66667,114.66667,
+"01-701-1317","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,114,114.66667,-0.66666667
+"01-701-1317","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,120.33333,114.66667,5.6666667
+"01-701-1317","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,117.66667,114.66667,3
+"01-701-1324","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,68,68,
+"01-701-1324","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,59.333333,68,-8.6666667
+"01-701-1324","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,62,68,-6
+"01-701-1324","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,59.666667,68,-8.3333333
+"01-701-1324","PULSE","Pulse Rate (beats/min)","Baseline",1,61.333333,61.333333,
+"01-701-1324","PULSE","Pulse Rate (beats/min)","Week 8",2,63,61.333333,1.6666667
+"01-701-1324","PULSE","Pulse Rate (beats/min)","Week 16",3,61.333333,61.333333,0
+"01-701-1324","PULSE","Pulse Rate (beats/min)","Week 24",4,56,61.333333,-5.3333333
+"01-701-1324","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,114,114,
+"01-701-1324","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,107,114,-7
+"01-701-1324","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,111.33333,114,-2.6666667
+"01-701-1324","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,103,114,-11
+"01-701-1341","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,93.666667,93.666667,
+"01-701-1341","PULSE","Pulse Rate (beats/min)","Baseline",1,86.666667,86.666667,
+"01-701-1341","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,143.66667,143.66667,
+"01-701-1345","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,54.666667,54.666667,
+"01-701-1345","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,52.666667,54.666667,-2
+"01-701-1345","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,52,54.666667,-2.6666667
+"01-701-1345","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,51.666667,54.666667,-3
+"01-701-1345","PULSE","Pulse Rate (beats/min)","Baseline",1,65.333333,65.333333,
+"01-701-1345","PULSE","Pulse Rate (beats/min)","Week 8",2,73.666667,65.333333,8.3333333
+"01-701-1345","PULSE","Pulse Rate (beats/min)","Week 16",3,76,65.333333,10.666667
+"01-701-1345","PULSE","Pulse Rate (beats/min)","Week 24",4,75.333333,65.333333,10
+"01-701-1345","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,116.66667,116.66667,
+"01-701-1345","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,109.33333,116.66667,-7.3333333
+"01-701-1345","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,119,116.66667,2.3333333
+"01-701-1345","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,118.33333,116.66667,1.6666667
+"01-701-1360","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,89.666667,89.666667,
+"01-701-1360","PULSE","Pulse Rate (beats/min)","Baseline",1,61.333333,61.333333,
+"01-701-1360","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,181.33333,181.33333,
+"01-701-1363","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,65.333333,65.333333,
+"01-701-1363","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,60.666667,65.333333,-4.6666667
+"01-701-1363","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,63.666667,65.333333,-1.6666667
+"01-701-1363","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,63,65.333333,-2.3333333
+"01-701-1363","PULSE","Pulse Rate (beats/min)","Baseline",1,72.666667,72.666667,
+"01-701-1363","PULSE","Pulse Rate (beats/min)","Week 8",2,73.333333,72.666667,0.66666667
+"01-701-1363","PULSE","Pulse Rate (beats/min)","Week 16",3,58.666667,72.666667,-14
+"01-701-1363","PULSE","Pulse Rate (beats/min)","Week 24",4,58.333333,72.666667,-14.333333
+"01-701-1363","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,118.33333,118.33333,
+"01-701-1363","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,129,118.33333,10.666667
+"01-701-1363","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,145.66667,118.33333,27.333333
+"01-701-1363","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,128.66667,118.33333,10.333333
+"01-701-1383","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,62.666667,62.666667,
+"01-701-1383","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,59.333333,62.666667,-3.3333333
+"01-701-1383","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,62,62.666667,-0.66666667
+"01-701-1383","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,63.333333,62.666667,0.66666667
+"01-701-1383","PULSE","Pulse Rate (beats/min)","Baseline",1,84.333333,84.333333,
+"01-701-1383","PULSE","Pulse Rate (beats/min)","Week 8",2,79,84.333333,-5.3333333
+"01-701-1383","PULSE","Pulse Rate (beats/min)","Week 16",3,76.666667,84.333333,-7.6666667
+"01-701-1383","PULSE","Pulse Rate (beats/min)","Week 24",4,95.333333,84.333333,11
+"01-701-1383","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,135.33333,135.33333,
+"01-701-1383","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,139.66667,135.33333,4.3333333
+"01-701-1383","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,136,135.33333,0.66666667
+"01-701-1383","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,134,135.33333,-1.3333333
+"01-701-1387","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,72.666667,72.666667,
+"01-701-1387","PULSE","Pulse Rate (beats/min)","Baseline",1,78,78,
+"01-701-1387","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,143,143,
+"01-701-1392","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,69.333333,69.333333,
+"01-701-1392","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,65.333333,69.333333,-4
+"01-701-1392","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,72.333333,69.333333,3
+"01-701-1392","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,71.333333,69.333333,2
+"01-701-1392","PULSE","Pulse Rate (beats/min)","Baseline",1,58.666667,58.666667,
+"01-701-1392","PULSE","Pulse Rate (beats/min)","Week 8",2,64,58.666667,5.3333333
+"01-701-1392","PULSE","Pulse Rate (beats/min)","Week 16",3,57.666667,58.666667,-1
+"01-701-1392","PULSE","Pulse Rate (beats/min)","Week 24",4,62.333333,58.666667,3.6666667
+"01-701-1392","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,145,145,
+"01-701-1392","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,137.66667,145,-7.3333333
+"01-701-1392","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,143.66667,145,-1.3333333
+"01-701-1392","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,144.66667,145,-0.33333333
+"01-701-1415","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,67.333333,67.333333,
+"01-701-1415","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,65.333333,67.333333,-2
+"01-701-1415","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,59.666667,67.333333,-7.6666667
+"01-701-1415","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,62,67.333333,-5.3333333
+"01-701-1415","PULSE","Pulse Rate (beats/min)","Baseline",1,67.333333,67.333333,
+"01-701-1415","PULSE","Pulse Rate (beats/min)","Week 8",2,65.333333,67.333333,-2
+"01-701-1415","PULSE","Pulse Rate (beats/min)","Week 16",3,66.666667,67.333333,-0.66666667
+"01-701-1415","PULSE","Pulse Rate (beats/min)","Week 24",4,68,67.333333,0.66666667
+"01-701-1415","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,136,136,
+"01-701-1415","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,136.33333,136,0.33333333
+"01-701-1415","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,132.33333,136,-3.6666667
+"01-701-1415","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,125.33333,136,-10.666667
+"01-701-1429","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,76,76,
+"01-701-1429","PULSE","Pulse Rate (beats/min)","Baseline",1,71.666667,71.666667,
+"01-701-1429","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,181.33333,181.33333,
+"01-701-1440","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,75.333333,75.333333,
+"01-701-1440","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,77.333333,75.333333,2
+"01-701-1440","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,83.666667,75.333333,8.3333333
+"01-701-1440","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,80.666667,75.333333,5.3333333
+"01-701-1440","PULSE","Pulse Rate (beats/min)","Baseline",1,54,54,
+"01-701-1440","PULSE","Pulse Rate (beats/min)","Week 8",2,54.666667,54,0.66666667
+"01-701-1440","PULSE","Pulse Rate (beats/min)","Week 16",3,53.666667,54,-0.33333333
+"01-701-1440","PULSE","Pulse Rate (beats/min)","Week 24",4,54.666667,54,0.66666667
+"01-701-1440","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,116.66667,116.66667,
+"01-701-1440","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,135,116.66667,18.333333
+"01-701-1440","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,146.66667,116.66667,30
+"01-701-1440","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,139,116.66667,22.333333
+"01-701-1442","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,72.333333,72.333333,
+"01-701-1442","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,72.666667,72.333333,0.33333333
+"01-701-1442","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,72.333333,72.333333,0
+"01-701-1442","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,69.666667,72.333333,-2.6666667
+"01-701-1442","PULSE","Pulse Rate (beats/min)","Baseline",1,79,79,
+"01-701-1442","PULSE","Pulse Rate (beats/min)","Week 8",2,69,79,-10
+"01-701-1442","PULSE","Pulse Rate (beats/min)","Week 16",3,71.333333,79,-7.6666667
+"01-701-1442","PULSE","Pulse Rate (beats/min)","Week 24",4,80,79,1
+"01-701-1442","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,144.66667,144.66667,
+"01-701-1442","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,145.66667,144.66667,1
+"01-701-1442","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,141.33333,144.66667,-3.3333333
+"01-701-1442","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,144,144.66667,-0.66666667
+"01-701-1444","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,83,83,
+"01-701-1444","PULSE","Pulse Rate (beats/min)","Baseline",1,68,68,
+"01-701-1444","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,145,145,
+"01-702-1082","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,59.666667,59.666667,
+"01-702-1082","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,67.333333,59.666667,7.6666667
+"01-702-1082","PULSE","Pulse Rate (beats/min)","Baseline",1,78,78,
+"01-702-1082","PULSE","Pulse Rate (beats/min)","Week 8",2,80.666667,78,2.6666667
+"01-702-1082","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,137.66667,137.66667,
+"01-702-1082","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,125.66667,137.66667,-12
+"01-703-1042","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,63.333333,63.333333,
+"01-703-1042","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,68,63.333333,4.6666667
+"01-703-1042","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,66,63.333333,2.6666667
+"01-703-1042","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,76,63.333333,12.666667
+"01-703-1042","PULSE","Pulse Rate (beats/min)","Baseline",1,74,74,
+"01-703-1042","PULSE","Pulse Rate (beats/min)","Week 8",2,92.666667,74,18.666667
+"01-703-1042","PULSE","Pulse Rate (beats/min)","Week 16",3,87.333333,74,13.333333
+"01-703-1042","PULSE","Pulse Rate (beats/min)","Week 24",4,83.333333,74,9.3333333
+"01-703-1042","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,116,116,
+"01-703-1042","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,110.66667,116,-5.3333333
+"01-703-1042","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,120,116,4
+"01-703-1042","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,120.66667,116,4.6666667
+"01-703-1076","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,84.666667,84.666667,
+"01-703-1076","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,91.333333,84.666667,6.6666667
+"01-703-1076","PULSE","Pulse Rate (beats/min)","Baseline",1,82.666667,82.666667,
+"01-703-1076","PULSE","Pulse Rate (beats/min)","Week 8",2,70,82.666667,-12.666667
+"01-703-1076","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,144.66667,144.66667,
+"01-703-1076","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,146.66667,144.66667,2
+"01-703-1086","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,78,78,
+"01-703-1086","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,82.666667,78,4.6666667
+"01-703-1086","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,73.333333,78,-4.6666667
+"01-703-1086","PULSE","Pulse Rate (beats/min)","Baseline",1,79.333333,79.333333,
+"01-703-1086","PULSE","Pulse Rate (beats/min)","Week 8",2,79,79.333333,-0.33333333
+"01-703-1086","PULSE","Pulse Rate (beats/min)","Week 16",3,65.666667,79.333333,-13.666667
+"01-703-1086","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,126.66667,126.66667,
+"01-703-1086","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,122.66667,126.66667,-4
+"01-703-1086","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,128,126.66667,1.3333333
+"01-703-1096","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,70.666667,70.666667,
+"01-703-1096","PULSE","Pulse Rate (beats/min)","Baseline",1,78.666667,78.666667,
+"01-703-1096","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,145.33333,145.33333,
+"01-703-1100","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,84,84,
+"01-703-1100","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,81.333333,84,-2.6666667
+"01-703-1100","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,74.666667,84,-9.3333333
+"01-703-1100","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,79.333333,84,-4.6666667
+"01-703-1100","PULSE","Pulse Rate (beats/min)","Baseline",1,76.666667,76.666667,
+"01-703-1100","PULSE","Pulse Rate (beats/min)","Week 8",2,79.333333,76.666667,2.6666667
+"01-703-1100","PULSE","Pulse Rate (beats/min)","Week 16",3,77.333333,76.666667,0.66666667
+"01-703-1100","PULSE","Pulse Rate (beats/min)","Week 24",4,79,76.666667,2.3333333
+"01-703-1100","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,149.33333,149.33333,
+"01-703-1100","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,128.66667,149.33333,-20.666667
+"01-703-1100","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,114.66667,149.33333,-34.666667
+"01-703-1100","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,119.33333,149.33333,-30
+"01-703-1119","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,69.333333,69.333333,
+"01-703-1119","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,70.666667,69.333333,1.3333333
+"01-703-1119","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,77.333333,69.333333,8
+"01-703-1119","PULSE","Pulse Rate (beats/min)","Baseline",1,62,62,
+"01-703-1119","PULSE","Pulse Rate (beats/min)","Week 8",2,79.333333,62,17.333333
+"01-703-1119","PULSE","Pulse Rate (beats/min)","Week 16",3,82.666667,62,20.666667
+"01-703-1119","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,141.33333,141.33333,
+"01-703-1119","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,150,141.33333,8.6666667
+"01-703-1119","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,130,141.33333,-11.333333
+"01-703-1175","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,91.333333,91.333333,
+"01-703-1175","PULSE","Pulse Rate (beats/min)","Baseline",1,64,64,
+"01-703-1175","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,140.66667,140.66667,
+"01-703-1182","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,76.666667,76.666667,
+"01-703-1182","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,78.666667,76.666667,2
+"01-703-1182","PULSE","Pulse Rate (beats/min)","Baseline",1,74.666667,74.666667,
+"01-703-1182","PULSE","Pulse Rate (beats/min)","Week 8",2,84.666667,74.666667,10
+"01-703-1182","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,138,138,
+"01-703-1182","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,111.33333,138,-26.666667
+"01-703-1197","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,82.666667,82.666667,
+"01-703-1197","PULSE","Pulse Rate (beats/min)","Baseline",1,72,72,
+"01-703-1197","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,128,128,
+"01-703-1210","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,73.333333,73.333333,
+"01-703-1210","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,73.333333,73.333333,0
+"01-703-1210","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,64.666667,73.333333,-8.6666667
+"01-703-1210","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,71.333333,73.333333,-2
+"01-703-1210","PULSE","Pulse Rate (beats/min)","Baseline",1,76,76,
+"01-703-1210","PULSE","Pulse Rate (beats/min)","Week 8",2,68,76,-8
+"01-703-1210","PULSE","Pulse Rate (beats/min)","Week 16",3,61.333333,76,-14.666667
+"01-703-1210","PULSE","Pulse Rate (beats/min)","Week 24",4,65.333333,76,-10.666667
+"01-703-1210","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,131.33333,131.33333,
+"01-703-1210","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,110.66667,131.33333,-20.666667
+"01-703-1210","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,116.66667,131.33333,-14.666667
+"01-703-1210","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,118.66667,131.33333,-12.666667
+"01-703-1258","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,92,92,
+"01-703-1258","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,77.333333,92,-14.666667
+"01-703-1258","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,90.666667,92,-1.3333333
+"01-703-1258","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,80,92,-12
+"01-703-1258","PULSE","Pulse Rate (beats/min)","Baseline",1,84,84,
+"01-703-1258","PULSE","Pulse Rate (beats/min)","Week 8",2,73.333333,84,-10.666667
+"01-703-1258","PULSE","Pulse Rate (beats/min)","Week 16",3,62,84,-22
+"01-703-1258","PULSE","Pulse Rate (beats/min)","Week 24",4,80,84,-4
+"01-703-1258","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,150.66667,150.66667,
+"01-703-1258","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,124,150.66667,-26.666667
+"01-703-1258","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,145.33333,150.66667,-5.3333333
+"01-703-1258","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,119.33333,150.66667,-31.333333
+"01-703-1279","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,70.666667,70.666667,
+"01-703-1279","PULSE","Pulse Rate (beats/min)","Baseline",1,69.333333,69.333333,
+"01-703-1279","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,123.33333,123.33333,
+"01-703-1295","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,78.666667,78.666667,
+"01-703-1295","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,78.666667,78.666667,0
+"01-703-1295","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,80,78.666667,1.3333333
+"01-703-1295","PULSE","Pulse Rate (beats/min)","Baseline",1,64.666667,64.666667,
+"01-703-1295","PULSE","Pulse Rate (beats/min)","Week 8",2,80.666667,64.666667,16
+"01-703-1295","PULSE","Pulse Rate (beats/min)","Week 16",3,89.333333,64.666667,24.666667
+"01-703-1295","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,138.66667,138.66667,
+"01-703-1295","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,128,138.66667,-10.666667
+"01-703-1295","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,144,138.66667,5.3333333
+"01-703-1299","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,68.666667,68.666667,
+"01-703-1299","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,67.333333,68.666667,-1.3333333
+"01-703-1299","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,69.333333,68.666667,0.66666667
+"01-703-1299","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,65.333333,68.666667,-3.3333333
+"01-703-1299","PULSE","Pulse Rate (beats/min)","Baseline",1,65.333333,65.333333,
+"01-703-1299","PULSE","Pulse Rate (beats/min)","Week 8",2,78,65.333333,12.666667
+"01-703-1299","PULSE","Pulse Rate (beats/min)","Week 16",3,84,65.333333,18.666667
+"01-703-1299","PULSE","Pulse Rate (beats/min)","Week 24",4,82.666667,65.333333,17.333333
+"01-703-1299","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,103.33333,103.33333,
+"01-703-1299","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,107.33333,103.33333,4
+"01-703-1299","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,128.66667,103.33333,25.333333
+"01-703-1299","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,105.33333,103.33333,2
+"01-703-1335","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,76.666667,76.666667,
+"01-703-1335","PULSE","Pulse Rate (beats/min)","Baseline",1,69.333333,69.333333,
+"01-703-1335","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,133.33333,133.33333,
+"01-703-1379","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,83.333333,83.333333,
+"01-703-1379","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,80.666667,83.333333,-2.6666667
+"01-703-1379","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,75.333333,83.333333,-8
+"01-703-1379","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,82.666667,83.333333,-0.66666667
+"01-703-1379","PULSE","Pulse Rate (beats/min)","Baseline",1,70.666667,70.666667,
+"01-703-1379","PULSE","Pulse Rate (beats/min)","Week 8",2,74,70.666667,3.3333333
+"01-703-1379","PULSE","Pulse Rate (beats/min)","Week 16",3,64,70.666667,-6.6666667
+"01-703-1379","PULSE","Pulse Rate (beats/min)","Week 24",4,57.333333,70.666667,-13.333333
+"01-703-1379","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,144,144,
+"01-703-1379","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,150.66667,144,6.6666667
+"01-703-1379","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,133.33333,144,-10.666667
+"01-703-1379","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,138.66667,144,-5.3333333
+"01-703-1403","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,78,78,
+"01-703-1403","PULSE","Pulse Rate (beats/min)","Baseline",1,79.333333,79.333333,
+"01-703-1403","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,125.33333,125.33333,
+"01-703-1439","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,87.333333,87.333333,
+"01-703-1439","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,80,87.333333,-7.3333333
+"01-703-1439","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,88.666667,87.333333,1.3333333
+"01-703-1439","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,82,87.333333,-5.3333333
+"01-703-1439","PULSE","Pulse Rate (beats/min)","Baseline",1,81.333333,81.333333,
+"01-703-1439","PULSE","Pulse Rate (beats/min)","Week 8",2,78.666667,81.333333,-2.6666667
+"01-703-1439","PULSE","Pulse Rate (beats/min)","Week 16",3,85.666667,81.333333,4.3333333
+"01-703-1439","PULSE","Pulse Rate (beats/min)","Week 24",4,78.666667,81.333333,-2.6666667
+"01-703-1439","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,156,156,
+"01-703-1439","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,119.33333,156,-36.666667
+"01-703-1439","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,132.66667,156,-23.333333
+"01-703-1439","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,120,156,-36
+"01-704-1008","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,80,80,
+"01-704-1008","PULSE","Pulse Rate (beats/min)","Baseline",1,61.333333,61.333333,
+"01-704-1008","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,147.33333,147.33333,
+"01-704-1009","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,76.666667,76.666667,
+"01-704-1009","PULSE","Pulse Rate (beats/min)","Baseline",1,70.666667,70.666667,
+"01-704-1009","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,142,142,
+"01-704-1010","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,91.333333,91.333333,
+"01-704-1010","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,89.333333,91.333333,-2
+"01-704-1010","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,78.666667,91.333333,-12.666667
+"01-704-1010","PULSE","Pulse Rate (beats/min)","Baseline",1,75.333333,75.333333,
+"01-704-1010","PULSE","Pulse Rate (beats/min)","Week 8",2,72,75.333333,-3.3333333
+"01-704-1010","PULSE","Pulse Rate (beats/min)","Week 16",3,71.333333,75.333333,-4
+"01-704-1010","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,166.66667,166.66667,
+"01-704-1010","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,157.33333,166.66667,-9.3333333
+"01-704-1010","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,137.33333,166.66667,-29.333333
+"01-704-1017","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,68,68,
+"01-704-1017","PULSE","Pulse Rate (beats/min)","Baseline",1,76,76,
+"01-704-1017","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,131.33333,131.33333,
+"01-704-1025","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,83.333333,83.333333,
+"01-704-1025","PULSE","Pulse Rate (beats/min)","Baseline",1,69.333333,69.333333,
+"01-704-1025","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,140,140,
+"01-704-1065","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,89.333333,89.333333,
+"01-704-1065","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,78,89.333333,-11.333333
+"01-704-1065","PULSE","Pulse Rate (beats/min)","Baseline",1,65.333333,65.333333,
+"01-704-1065","PULSE","Pulse Rate (beats/min)","Week 8",2,70,65.333333,4.6666667
+"01-704-1065","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,145.33333,145.33333,
+"01-704-1065","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,124.66667,145.33333,-20.666667
+"01-704-1074","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,81.333333,81.333333,
+"01-704-1074","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,84.666667,81.333333,3.3333333
+"01-704-1074","PULSE","Pulse Rate (beats/min)","Baseline",1,72,72,
+"01-704-1074","PULSE","Pulse Rate (beats/min)","Week 8",2,70.666667,72,-1.3333333
+"01-704-1074","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,166.66667,166.66667,
+"01-704-1074","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,153.33333,166.66667,-13.333333
+"01-704-1093","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,88.666667,88.666667,
+"01-704-1093","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,85.333333,88.666667,-3.3333333
+"01-704-1093","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,82,88.666667,-6.6666667
+"01-704-1093","PULSE","Pulse Rate (beats/min)","Baseline",1,68,68,
+"01-704-1093","PULSE","Pulse Rate (beats/min)","Week 8",2,78.666667,68,10.666667
+"01-704-1093","PULSE","Pulse Rate (beats/min)","Week 16",3,76.666667,68,8.6666667
+"01-704-1093","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,149.33333,149.33333,
+"01-704-1093","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,154,149.33333,4.6666667
+"01-704-1093","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,152,149.33333,2.6666667
+"01-704-1114","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,72.666667,72.666667,
+"01-704-1114","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,68.666667,72.666667,-4
+"01-704-1114","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,82,72.666667,9.3333333
+"01-704-1114","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,74,72.666667,1.3333333
+"01-704-1114","PULSE","Pulse Rate (beats/min)","Baseline",1,57.333333,57.333333,
+"01-704-1114","PULSE","Pulse Rate (beats/min)","Week 8",2,68.666667,57.333333,11.333333
+"01-704-1114","PULSE","Pulse Rate (beats/min)","Week 16",3,71.333333,57.333333,14
+"01-704-1114","PULSE","Pulse Rate (beats/min)","Week 24",4,70.666667,57.333333,13.333333
+"01-704-1114","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,135.33333,135.33333,
+"01-704-1114","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,139.33333,135.33333,4
+"01-704-1114","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,154.66667,135.33333,19.333333
+"01-704-1114","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,136,135.33333,0.66666667
+"01-704-1120","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,78,78,
+"01-704-1120","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,79.333333,78,1.3333333
+"01-704-1120","PULSE","Pulse Rate (beats/min)","Baseline",1,66,66,
+"01-704-1120","PULSE","Pulse Rate (beats/min)","Week 8",2,76.666667,66,10.666667
+"01-704-1120","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,128,128,
+"01-704-1120","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,129.33333,128,1.3333333
+"01-704-1127","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,68.666667,68.666667,
+"01-704-1127","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,65.333333,68.666667,-3.3333333
+"01-704-1127","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,62.666667,68.666667,-6
+"01-704-1127","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,68,68.666667,-0.66666667
+"01-704-1127","PULSE","Pulse Rate (beats/min)","Baseline",1,65.333333,65.333333,
+"01-704-1127","PULSE","Pulse Rate (beats/min)","Week 8",2,70.666667,65.333333,5.3333333
+"01-704-1127","PULSE","Pulse Rate (beats/min)","Week 16",3,68.666667,65.333333,3.3333333
+"01-704-1127","PULSE","Pulse Rate (beats/min)","Week 24",4,68.666667,65.333333,3.3333333
+"01-704-1127","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,125.33333,125.33333,
+"01-704-1127","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,115.33333,125.33333,-10
+"01-704-1127","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,114,125.33333,-11.333333
+"01-704-1127","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,120,125.33333,-5.3333333
+"01-704-1135","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,76.666667,76.666667,
+"01-704-1135","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,72,76.666667,-4.6666667
+"01-704-1135","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,70.666667,76.666667,-6
+"01-704-1135","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,75.333333,76.666667,-1.3333333
+"01-704-1135","PULSE","Pulse Rate (beats/min)","Baseline",1,68.666667,68.666667,
+"01-704-1135","PULSE","Pulse Rate (beats/min)","Week 8",2,74.666667,68.666667,6
+"01-704-1135","PULSE","Pulse Rate (beats/min)","Week 16",3,76,68.666667,7.3333333
+"01-704-1135","PULSE","Pulse Rate (beats/min)","Week 24",4,72.666667,68.666667,4
+"01-704-1135","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,129.33333,129.33333,
+"01-704-1135","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,136.66667,129.33333,7.3333333
+"01-704-1135","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,128,129.33333,-1.3333333
+"01-704-1135","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,132,129.33333,2.6666667
+"01-704-1164","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,69.333333,69.333333,
+"01-704-1164","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,66.666667,69.333333,-2.6666667
+"01-704-1164","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,68,69.333333,-1.3333333
+"01-704-1164","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,65.333333,69.333333,-4
+"01-704-1164","PULSE","Pulse Rate (beats/min)","Baseline",1,65.333333,65.333333,
+"01-704-1164","PULSE","Pulse Rate (beats/min)","Week 8",2,64.666667,65.333333,-0.66666667
+"01-704-1164","PULSE","Pulse Rate (beats/min)","Week 16",3,68,65.333333,2.6666667
+"01-704-1164","PULSE","Pulse Rate (beats/min)","Week 24",4,68.666667,65.333333,3.3333333
+"01-704-1164","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,124.66667,124.66667,
+"01-704-1164","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,122,124.66667,-2.6666667
+"01-704-1164","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,115.33333,124.66667,-9.3333333
+"01-704-1164","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,112,124.66667,-12.666667
+"01-704-1218","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,82.666667,82.666667,
+"01-704-1218","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,81.333333,82.666667,-1.3333333
+"01-704-1218","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,81.333333,82.666667,-1.3333333
+"01-704-1218","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,80,82.666667,-2.6666667
+"01-704-1218","PULSE","Pulse Rate (beats/min)","Baseline",1,66.666667,66.666667,
+"01-704-1218","PULSE","Pulse Rate (beats/min)","Week 8",2,73.333333,66.666667,6.6666667
+"01-704-1218","PULSE","Pulse Rate (beats/min)","Week 16",3,76.333333,66.666667,9.6666667
+"01-704-1218","PULSE","Pulse Rate (beats/min)","Week 24",4,72.666667,66.666667,6
+"01-704-1218","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,142,142,
+"01-704-1218","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,151.33333,142,9.3333333
+"01-704-1218","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,162,142,20
+"01-704-1218","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,163.33333,142,21.333333
+"01-704-1233","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,82.666667,82.666667,
+"01-704-1233","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,84,82.666667,1.3333333
+"01-704-1233","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,82.666667,82.666667,0
+"01-704-1233","PULSE","Pulse Rate (beats/min)","Baseline",1,72.666667,72.666667,
+"01-704-1233","PULSE","Pulse Rate (beats/min)","Week 8",2,70,72.666667,-2.6666667
+"01-704-1233","PULSE","Pulse Rate (beats/min)","Week 16",3,69,72.666667,-3.6666667
+"01-704-1233","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,144.66667,144.66667,
+"01-704-1233","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,154.66667,144.66667,10
+"01-704-1233","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,147.33333,144.66667,2.6666667
+"01-704-1241","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,67.333333,67.333333,
+"01-704-1241","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,74,67.333333,6.6666667
+"01-704-1241","PULSE","Pulse Rate (beats/min)","Baseline",1,84,84,
+"01-704-1241","PULSE","Pulse Rate (beats/min)","Week 8",2,78.666667,84,-5.3333333
+"01-704-1241","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,119.33333,119.33333,
+"01-704-1241","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,126.66667,119.33333,7.3333333
+"01-704-1260","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,74.666667,74.666667,
+"01-704-1260","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,76,74.666667,1.3333333
+"01-704-1260","PULSE","Pulse Rate (beats/min)","Baseline",1,66.666667,66.666667,
+"01-704-1260","PULSE","Pulse Rate (beats/min)","Week 8",2,67.333333,66.666667,0.66666667
+"01-704-1260","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,135.33333,135.33333,
+"01-704-1260","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,134,135.33333,-1.3333333
+"01-704-1266","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,69.333333,69.333333,
+"01-704-1266","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,80.666667,69.333333,11.333333
+"01-704-1266","PULSE","Pulse Rate (beats/min)","Baseline",1,67.666667,67.666667,
+"01-704-1266","PULSE","Pulse Rate (beats/min)","Week 8",2,69.333333,67.666667,1.6666667
+"01-704-1266","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,120.66667,120.66667,
+"01-704-1266","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,131.33333,120.66667,10.666667
+"01-704-1323","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,77.333333,77.333333,
+"01-704-1323","PULSE","Pulse Rate (beats/min)","Baseline",1,61.333333,61.333333,
+"01-704-1323","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,142,142,
+"01-704-1325","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,72.666667,72.666667,
+"01-704-1325","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,72,72.666667,-0.66666667
+"01-704-1325","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,70,72.666667,-2.6666667
+"01-704-1325","PULSE","Pulse Rate (beats/min)","Baseline",1,64,64,
+"01-704-1325","PULSE","Pulse Rate (beats/min)","Week 8",2,64,64,0
+"01-704-1325","PULSE","Pulse Rate (beats/min)","Week 16",3,72.666667,64,8.6666667
+"01-704-1325","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,123.33333,123.33333,
+"01-704-1325","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,125.33333,123.33333,2
+"01-704-1325","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,128,123.33333,4.6666667
+"01-704-1332","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,84.666667,84.666667,
+"01-704-1332","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,74,84.666667,-10.666667
+"01-704-1332","PULSE","Pulse Rate (beats/min)","Baseline",1,74.333333,74.333333,
+"01-704-1332","PULSE","Pulse Rate (beats/min)","Week 8",2,71.333333,74.333333,-3
+"01-704-1332","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,142,142,
+"01-704-1332","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,137.33333,142,-4.6666667
+"01-704-1351","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,80,80,
+"01-704-1351","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,79.333333,80,-0.66666667
+"01-704-1351","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,74.333333,80,-5.6666667
+"01-704-1351","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,71.333333,80,-8.6666667
+"01-704-1351","PULSE","Pulse Rate (beats/min)","Baseline",1,72.666667,72.666667,
+"01-704-1351","PULSE","Pulse Rate (beats/min)","Week 8",2,68.666667,72.666667,-4
+"01-704-1351","PULSE","Pulse Rate (beats/min)","Week 16",3,72,72.666667,-0.66666667
+"01-704-1351","PULSE","Pulse Rate (beats/min)","Week 24",4,74.666667,72.666667,2
+"01-704-1351","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,130.66667,130.66667,
+"01-704-1351","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,129.33333,130.66667,-1.3333333
+"01-704-1351","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,129.33333,130.66667,-1.3333333
+"01-704-1351","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,129.33333,130.66667,-1.3333333
+"01-704-1388","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,78,78,
+"01-704-1388","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,77.333333,78,-0.66666667
+"01-704-1388","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,76,78,-2
+"01-704-1388","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,67.333333,78,-10.666667
+"01-704-1388","PULSE","Pulse Rate (beats/min)","Baseline",1,62.666667,62.666667,
+"01-704-1388","PULSE","Pulse Rate (beats/min)","Week 8",2,70.666667,62.666667,8
+"01-704-1388","PULSE","Pulse Rate (beats/min)","Week 16",3,69.333333,62.666667,6.6666667
+"01-704-1388","PULSE","Pulse Rate (beats/min)","Week 24",4,70.666667,62.666667,8
+"01-704-1388","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,131.33333,131.33333,
+"01-704-1388","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,133.33333,131.33333,2
+"01-704-1388","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,133.33333,131.33333,2
+"01-704-1388","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,125.33333,131.33333,-6
+"01-704-1435","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,76.666667,76.666667,
+"01-704-1435","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,74,76.666667,-2.6666667
+"01-704-1435","PULSE","Pulse Rate (beats/min)","Baseline",1,76.666667,76.666667,
+"01-704-1435","PULSE","Pulse Rate (beats/min)","Week 8",2,68,76.666667,-8.6666667
+"01-704-1435","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,127.33333,127.33333,
+"01-704-1435","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,126,127.33333,-1.3333333
+"01-704-1445","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,75.333333,75.333333,
+"01-704-1445","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,74.666667,75.333333,-0.66666667
+"01-704-1445","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,84.666667,75.333333,9.3333333
+"01-704-1445","PULSE","Pulse Rate (beats/min)","Baseline",1,78,78,
+"01-704-1445","PULSE","Pulse Rate (beats/min)","Week 8",2,78,78,0
+"01-704-1445","PULSE","Pulse Rate (beats/min)","Week 16",3,78,78,0
+"01-704-1445","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,120.66667,120.66667,
+"01-704-1445","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,129.33333,120.66667,8.6666667
+"01-704-1445","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,147.33333,120.66667,26.666667
+"01-705-1018","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,73.333333,73.333333,
+"01-705-1018","PULSE","Pulse Rate (beats/min)","Baseline",1,66.666667,66.666667,
+"01-705-1018","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,113.33333,113.33333,
+"01-705-1031","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,84.666667,84.666667,
+"01-705-1031","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,81.666667,84.666667,-3
+"01-705-1031","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,92.666667,84.666667,8
+"01-705-1031","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,84,84.666667,-0.66666667
+"01-705-1031","PULSE","Pulse Rate (beats/min)","Baseline",1,69.666667,69.666667,
+"01-705-1031","PULSE","Pulse Rate (beats/min)","Week 8",2,64.666667,69.666667,-5
+"01-705-1031","PULSE","Pulse Rate (beats/min)","Week 16",3,65.333333,69.666667,-4.3333333
+"01-705-1031","PULSE","Pulse Rate (beats/min)","Week 24",4,72,69.666667,2.3333333
+"01-705-1031","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,135.33333,135.33333,
+"01-705-1031","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,141.66667,135.33333,6.3333333
+"01-705-1031","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,155,135.33333,19.666667
+"01-705-1031","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,128,135.33333,-7.3333333
+"01-705-1059","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,94.333333,94.333333,
+"01-705-1059","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,80,94.333333,-14.333333
+"01-705-1059","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,80,94.333333,-14.333333
+"01-705-1059","PULSE","Pulse Rate (beats/min)","Baseline",1,84.666667,84.666667,
+"01-705-1059","PULSE","Pulse Rate (beats/min)","Week 8",2,71.333333,84.666667,-13.333333
+"01-705-1059","PULSE","Pulse Rate (beats/min)","Week 16",3,69.333333,84.666667,-15.333333
+"01-705-1059","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,135,135,
+"01-705-1059","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,136.66667,135,1.6666667
+"01-705-1059","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,118.66667,135,-16.333333
+"01-705-1186","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,70,70,
+"01-705-1186","PULSE","Pulse Rate (beats/min)","Baseline",1,60.666667,60.666667,
+"01-705-1186","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,136.66667,136.66667,
+"01-705-1199","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,70,70,
+"01-705-1199","PULSE","Pulse Rate (beats/min)","Baseline",1,68.666667,68.666667,
+"01-705-1199","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,146.66667,146.66667,
+"01-705-1280","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,70,70,
+"01-705-1280","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,86.666667,70,16.666667
+"01-705-1280","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,87.333333,70,17.333333
+"01-705-1280","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,82.666667,70,12.666667
+"01-705-1280","PULSE","Pulse Rate (beats/min)","Baseline",1,78.666667,78.666667,
+"01-705-1280","PULSE","Pulse Rate (beats/min)","Week 8",2,80,78.666667,1.3333333
+"01-705-1280","PULSE","Pulse Rate (beats/min)","Week 16",3,68.666667,78.666667,-10
+"01-705-1280","PULSE","Pulse Rate (beats/min)","Week 24",4,71.333333,78.666667,-7.3333333
+"01-705-1280","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,100,100,
+"01-705-1280","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,148.33333,100,48.333333
+"01-705-1280","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,141.66667,100,41.666667
+"01-705-1280","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,118,100,18
+"01-705-1281","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,80,80,
+"01-705-1281","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,83.333333,80,3.3333333
+"01-705-1281","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,90,80,10
+"01-705-1281","PULSE","Pulse Rate (beats/min)","Baseline",1,62,62,
+"01-705-1281","PULSE","Pulse Rate (beats/min)","Week 8",2,65.333333,62,3.3333333
+"01-705-1281","PULSE","Pulse Rate (beats/min)","Week 16",3,61.333333,62,-0.66666667
+"01-705-1281","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,153.33333,153.33333,
+"01-705-1281","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,156.66667,153.33333,3.3333333
+"01-705-1281","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,169.33333,153.33333,16
+"01-705-1282","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,76.666667,76.666667,
+"01-705-1282","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,81.666667,76.666667,5
+"01-705-1282","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,71.666667,76.666667,-5
+"01-705-1282","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,78.666667,76.666667,2
+"01-705-1282","PULSE","Pulse Rate (beats/min)","Baseline",1,78,78,
+"01-705-1282","PULSE","Pulse Rate (beats/min)","Week 8",2,72,78,-6
+"01-705-1282","PULSE","Pulse Rate (beats/min)","Week 16",3,63.333333,78,-14.666667
+"01-705-1282","PULSE","Pulse Rate (beats/min)","Week 24",4,83.333333,78,5.3333333
+"01-705-1282","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,120,120,
+"01-705-1282","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,147.66667,120,27.666667
+"01-705-1282","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,110,120,-10
+"01-705-1282","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,140.66667,120,20.666667
+"01-705-1292","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,80,80,
+"01-705-1292","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,91.666667,80,11.666667
+"01-705-1292","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,90,80,10
+"01-705-1292","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,90,80,10
+"01-705-1292","PULSE","Pulse Rate (beats/min)","Baseline",1,78.666667,78.666667,
+"01-705-1292","PULSE","Pulse Rate (beats/min)","Week 8",2,66.666667,78.666667,-12
+"01-705-1292","PULSE","Pulse Rate (beats/min)","Week 16",3,72,78.666667,-6.6666667
+"01-705-1292","PULSE","Pulse Rate (beats/min)","Week 24",4,68,78.666667,-10.666667
+"01-705-1292","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,116.66667,116.66667,
+"01-705-1292","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,147.66667,116.66667,31
+"01-705-1292","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,127.33333,116.66667,10.666667
+"01-705-1292","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,140,116.66667,23.333333
+"01-705-1303","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,90,90,
+"01-705-1303","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,82.666667,90,-7.3333333
+"01-705-1303","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,80,90,-10
+"01-705-1303","PULSE","Pulse Rate (beats/min)","Baseline",1,66.666667,66.666667,
+"01-705-1303","PULSE","Pulse Rate (beats/min)","Week 8",2,75.333333,66.666667,8.6666667
+"01-705-1303","PULSE","Pulse Rate (beats/min)","Week 16",3,85.333333,66.666667,18.666667
+"01-705-1303","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,158.33333,158.33333,
+"01-705-1303","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,148,158.33333,-10.333333
+"01-705-1303","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,148.66667,158.33333,-9.6666667
+"01-705-1310","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,81.333333,81.333333,
+"01-705-1310","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,74,81.333333,-7.3333333
+"01-705-1310","PULSE","Pulse Rate (beats/min)","Baseline",1,63.333333,63.333333,
+"01-705-1310","PULSE","Pulse Rate (beats/min)","Week 8",2,66.666667,63.333333,3.3333333
+"01-705-1310","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,123.33333,123.33333,
+"01-705-1310","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,140,123.33333,16.666667
+"01-705-1349","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,80,80,
+"01-705-1349","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,73.333333,80,-6.6666667
+"01-705-1349","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,70,80,-10
+"01-705-1349","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,66.666667,80,-13.333333
+"01-705-1349","PULSE","Pulse Rate (beats/min)","Baseline",1,68,68,
+"01-705-1349","PULSE","Pulse Rate (beats/min)","Week 8",2,70.666667,68,2.6666667
+"01-705-1349","PULSE","Pulse Rate (beats/min)","Week 16",3,80,68,12
+"01-705-1349","PULSE","Pulse Rate (beats/min)","Week 24",4,74.666667,68,6.6666667
+"01-705-1349","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,141.66667,141.66667,
+"01-705-1349","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,161.66667,141.66667,20
+"01-705-1349","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,130,141.66667,-11.666667
+"01-705-1349","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,137.66667,141.66667,-4
+"01-705-1377","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,67.333333,67.333333,
+"01-705-1377","PULSE","Pulse Rate (beats/min)","Baseline",1,66.666667,66.666667,
+"01-705-1377","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,108.33333,108.33333,
+"01-705-1382","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,86,86,
+"01-705-1382","PULSE","Pulse Rate (beats/min)","Baseline",1,70,70,
+"01-705-1382","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,140,140,
+"01-705-1393","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,90,90,
+"01-705-1393","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,63.333333,90,-26.666667
+"01-705-1393","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,86,90,-4
+"01-705-1393","PULSE","Pulse Rate (beats/min)","Baseline",1,68,68,
+"01-705-1393","PULSE","Pulse Rate (beats/min)","Week 8",2,97,68,29
+"01-705-1393","PULSE","Pulse Rate (beats/min)","Week 16",3,68.333333,68,0.33333333
+"01-705-1393","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,156.66667,156.66667,
+"01-705-1393","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,140,156.66667,-16.666667
+"01-705-1393","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,161.66667,156.66667,5
+"01-705-1431","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,80,80,
+"01-705-1431","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,58.333333,80,-21.666667
+"01-705-1431","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,70,80,-10
+"01-705-1431","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,60,80,-20
+"01-705-1431","PULSE","Pulse Rate (beats/min)","Baseline",1,64,64,
+"01-705-1431","PULSE","Pulse Rate (beats/min)","Week 8",2,60.666667,64,-3.3333333
+"01-705-1431","PULSE","Pulse Rate (beats/min)","Week 16",3,66.666667,64,2.6666667
+"01-705-1431","PULSE","Pulse Rate (beats/min)","Week 24",4,64,64,0
+"01-705-1431","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,141.66667,141.66667,
+"01-705-1431","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,100,141.66667,-41.666667
+"01-705-1431","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,121.66667,141.66667,-20
+"01-705-1431","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,110,141.66667,-31.666667
+"01-706-1041","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,79.333333,79.333333,
+"01-706-1041","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,80,79.333333,0.66666667
+"01-706-1041","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,84.666667,79.333333,5.3333333
+"01-706-1041","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,85.333333,79.333333,6
+"01-706-1041","PULSE","Pulse Rate (beats/min)","Baseline",1,80,80,
+"01-706-1041","PULSE","Pulse Rate (beats/min)","Week 8",2,64.666667,80,-15.333333
+"01-706-1041","PULSE","Pulse Rate (beats/min)","Week 16",3,77.333333,80,-2.6666667
+"01-706-1041","PULSE","Pulse Rate (beats/min)","Week 24",4,66.666667,80,-13.333333
+"01-706-1041","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,138.66667,138.66667,
+"01-706-1041","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,144,138.66667,5.3333333
+"01-706-1041","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,151.33333,138.66667,12.666667
+"01-706-1041","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,158.66667,138.66667,20
+"01-706-1049","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,78.666667,78.666667,
+"01-706-1049","PULSE","Pulse Rate (beats/min)","Baseline",1,85.333333,85.333333,
+"01-706-1049","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,116.66667,116.66667,
+"01-706-1384","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,64.666667,64.666667,
+"01-706-1384","PULSE","Pulse Rate (beats/min)","Baseline",1,70,70,
+"01-706-1384","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,136.66667,136.66667,
+"01-707-1037","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,88,88,
+"01-707-1037","PULSE","Pulse Rate (beats/min)","Baseline",1,74.666667,74.666667,
+"01-707-1037","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,142,142,
+"01-707-1206","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,82.666667,82.666667,
+"01-707-1206","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,81.333333,82.666667,-1.3333333
+"01-707-1206","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,81.333333,82.666667,-1.3333333
+"01-707-1206","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,80,82.666667,-2.6666667
+"01-707-1206","PULSE","Pulse Rate (beats/min)","Baseline",1,64.666667,64.666667,
+"01-707-1206","PULSE","Pulse Rate (beats/min)","Week 8",2,57.333333,64.666667,-7.3333333
+"01-707-1206","PULSE","Pulse Rate (beats/min)","Week 16",3,61.333333,64.666667,-3.3333333
+"01-707-1206","PULSE","Pulse Rate (beats/min)","Week 24",4,58.666667,64.666667,-6
+"01-707-1206","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,128.66667,128.66667,
+"01-707-1206","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,135.33333,128.66667,6.6666667
+"01-707-1206","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,124,128.66667,-4.6666667
+"01-707-1206","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,124,128.66667,-4.6666667
+"01-708-1019","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,66.666667,66.666667,
+"01-708-1019","PULSE","Pulse Rate (beats/min)","Baseline",1,73.333333,73.333333,
+"01-708-1019","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,120,120,
+"01-708-1032","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,95.333333,95.333333,
+"01-708-1032","PULSE","Pulse Rate (beats/min)","Baseline",1,94.666667,94.666667,
+"01-708-1032","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,139.33333,139.33333,
+"01-708-1084","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,70,70,
+"01-708-1084","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,69.333333,70,-0.66666667
+"01-708-1084","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,60,70,-10
+"01-708-1084","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,60,70,-10
+"01-708-1084","PULSE","Pulse Rate (beats/min)","Baseline",1,85.333333,85.333333,
+"01-708-1084","PULSE","Pulse Rate (beats/min)","Week 8",2,68.666667,85.333333,-16.666667
+"01-708-1084","PULSE","Pulse Rate (beats/min)","Week 16",3,64,85.333333,-21.333333
+"01-708-1084","PULSE","Pulse Rate (beats/min)","Week 24",4,78,85.333333,-7.3333333
+"01-708-1084","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,103.33333,103.33333,
+"01-708-1084","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,100.66667,103.33333,-2.6666667
+"01-708-1084","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,105.33333,103.33333,2
+"01-708-1084","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,106.66667,103.33333,3.3333333
+"01-708-1087","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,71.333333,71.333333,
+"01-708-1087","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,80,71.333333,8.6666667
+"01-708-1087","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,82.666667,71.333333,11.333333
+"01-708-1087","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,80.666667,71.333333,9.3333333
+"01-708-1087","PULSE","Pulse Rate (beats/min)","Baseline",1,63.333333,63.333333,
+"01-708-1087","PULSE","Pulse Rate (beats/min)","Week 8",2,62.666667,63.333333,-0.66666667
+"01-708-1087","PULSE","Pulse Rate (beats/min)","Week 16",3,60,63.333333,-3.3333333
+"01-708-1087","PULSE","Pulse Rate (beats/min)","Week 24",4,68,63.333333,4.6666667
+"01-708-1087","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,163.33333,163.33333,
+"01-708-1087","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,133.33333,163.33333,-30
+"01-708-1087","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,158,163.33333,-5.3333333
+"01-708-1087","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,150,163.33333,-13.333333
+"01-708-1158","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,75.333333,75.333333,
+"01-708-1158","PULSE","Pulse Rate (beats/min)","Baseline",1,90.666667,90.666667,
+"01-708-1158","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,135.33333,135.33333,
+"01-708-1171","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,70,70,
+"01-708-1171","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,70,70,0
+"01-708-1171","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,68,70,-2
+"01-708-1171","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,61.333333,70,-8.6666667
+"01-708-1171","PULSE","Pulse Rate (beats/min)","Baseline",1,79.333333,79.333333,
+"01-708-1171","PULSE","Pulse Rate (beats/min)","Week 8",2,82,79.333333,2.6666667
+"01-708-1171","PULSE","Pulse Rate (beats/min)","Week 16",3,76,79.333333,-3.3333333
+"01-708-1171","PULSE","Pulse Rate (beats/min)","Week 24",4,68.666667,79.333333,-10.666667
+"01-708-1171","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,153.33333,153.33333,
+"01-708-1171","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,154,153.33333,0.66666667
+"01-708-1171","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,137.33333,153.33333,-16
+"01-708-1171","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,146.66667,153.33333,-6.6666667
+"01-708-1178","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,82.666667,82.666667,
+"01-708-1178","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,80.666667,82.666667,-2
+"01-708-1178","PULSE","Pulse Rate (beats/min)","Baseline",1,71.333333,71.333333,
+"01-708-1178","PULSE","Pulse Rate (beats/min)","Week 8",2,76,71.333333,4.6666667
+"01-708-1178","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,135.33333,135.33333,
+"01-708-1178","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,118,135.33333,-17.333333
+"01-708-1213","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,81.333333,81.333333,
+"01-708-1213","PULSE","Pulse Rate (beats/min)","Baseline",1,85.333333,85.333333,
+"01-708-1213","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,187.33333,187.33333,
+"01-708-1216","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,91.333333,91.333333,
+"01-708-1216","PULSE","Pulse Rate (beats/min)","Baseline",1,87.333333,87.333333,
+"01-708-1216","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,156,156,
+"01-708-1236","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,75.333333,75.333333,
+"01-708-1236","PULSE","Pulse Rate (beats/min)","Baseline",1,96.666667,96.666667,
+"01-708-1236","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,160,160,
+"01-708-1253","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,94,94,
+"01-708-1253","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,76,94,-18
+"01-708-1253","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,93.333333,94,-0.66666667
+"01-708-1253","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,78,94,-16
+"01-708-1253","PULSE","Pulse Rate (beats/min)","Baseline",1,117.66667,117.66667,
+"01-708-1253","PULSE","Pulse Rate (beats/min)","Week 8",2,64,117.66667,-53.666667
+"01-708-1253","PULSE","Pulse Rate (beats/min)","Week 16",3,82,117.66667,-35.666667
+"01-708-1253","PULSE","Pulse Rate (beats/min)","Week 24",4,84,117.66667,-33.666667
+"01-708-1253","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,133,133,
+"01-708-1253","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,139.33333,133,6.3333333
+"01-708-1253","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,174.66667,133,41.666667
+"01-708-1253","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,133.33333,133,0.33333333
+"01-708-1272","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,79.333333,79.333333,
+"01-708-1272","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,63.333333,79.333333,-16
+"01-708-1272","PULSE","Pulse Rate (beats/min)","Baseline",1,58,58,
+"01-708-1272","PULSE","Pulse Rate (beats/min)","Week 8",2,59.333333,58,1.3333333
+"01-708-1272","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,175.33333,175.33333,
+"01-708-1272","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,126.66667,175.33333,-48.666667
+"01-708-1286","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,77.333333,77.333333,
+"01-708-1286","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,76.666667,77.333333,-0.66666667
+"01-708-1286","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,82.666667,77.333333,5.3333333
+"01-708-1286","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,62.666667,77.333333,-14.666667
+"01-708-1286","PULSE","Pulse Rate (beats/min)","Baseline",1,61.333333,61.333333,
+"01-708-1286","PULSE","Pulse Rate (beats/min)","Week 8",2,70,61.333333,8.6666667
+"01-708-1286","PULSE","Pulse Rate (beats/min)","Week 16",3,62,61.333333,0.66666667
+"01-708-1286","PULSE","Pulse Rate (beats/min)","Week 24",4,68,61.333333,6.6666667
+"01-708-1286","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,137.33333,137.33333,
+"01-708-1286","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,126,137.33333,-11.333333
+"01-708-1286","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,155.33333,137.33333,18
+"01-708-1286","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,128.66667,137.33333,-8.6666667
+"01-708-1296","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,88,88,
+"01-708-1296","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,77.333333,88,-10.666667
+"01-708-1296","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,85.333333,88,-2.6666667
+"01-708-1296","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,88,88,0
+"01-708-1296","PULSE","Pulse Rate (beats/min)","Baseline",1,88,88,
+"01-708-1296","PULSE","Pulse Rate (beats/min)","Week 8",2,74.666667,88,-13.333333
+"01-708-1296","PULSE","Pulse Rate (beats/min)","Week 16",3,82.666667,88,-5.3333333
+"01-708-1296","PULSE","Pulse Rate (beats/min)","Week 24",4,80,88,-8
+"01-708-1296","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,139.33333,139.33333,
+"01-708-1296","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,133.33333,139.33333,-6
+"01-708-1296","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,125.33333,139.33333,-14
+"01-708-1296","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,122,139.33333,-17.333333
+"01-708-1297","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,80,80,
+"01-708-1297","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,82,80,2
+"01-708-1297","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,84,80,4
+"01-708-1297","PULSE","Pulse Rate (beats/min)","Baseline",1,66.666667,66.666667,
+"01-708-1297","PULSE","Pulse Rate (beats/min)","Week 8",2,69.333333,66.666667,2.6666667
+"01-708-1297","PULSE","Pulse Rate (beats/min)","Week 16",3,66.666667,66.666667,0
+"01-708-1297","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,126.66667,126.66667,
+"01-708-1297","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,135.33333,126.66667,8.6666667
+"01-708-1297","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,136,126.66667,9.3333333
+"01-708-1316","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,80,80,
+"01-708-1316","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,70,80,-10
+"01-708-1316","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,61.333333,80,-18.666667
+"01-708-1316","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,83.333333,80,3.3333333
+"01-708-1316","PULSE","Pulse Rate (beats/min)","Baseline",1,77.333333,77.333333,
+"01-708-1316","PULSE","Pulse Rate (beats/min)","Week 8",2,77.333333,77.333333,0
+"01-708-1316","PULSE","Pulse Rate (beats/min)","Week 16",3,72.666667,77.333333,-4.6666667
+"01-708-1316","PULSE","Pulse Rate (beats/min)","Week 24",4,74.666667,77.333333,-2.6666667
+"01-708-1316","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,160,160,
+"01-708-1316","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,136.66667,160,-23.333333
+"01-708-1316","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,130,160,-30
+"01-708-1316","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,132,160,-28
+"01-708-1336","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,69.333333,69.333333,
+"01-708-1336","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,79.333333,69.333333,10
+"01-708-1336","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,77.333333,69.333333,8
+"01-708-1336","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,80.666667,69.333333,11.333333
+"01-708-1336","PULSE","Pulse Rate (beats/min)","Baseline",1,71.333333,71.333333,
+"01-708-1336","PULSE","Pulse Rate (beats/min)","Week 8",2,64.666667,71.333333,-6.6666667
+"01-708-1336","PULSE","Pulse Rate (beats/min)","Week 16",3,65.333333,71.333333,-6
+"01-708-1336","PULSE","Pulse Rate (beats/min)","Week 24",4,82.666667,71.333333,11.333333
+"01-708-1336","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,130.66667,130.66667,
+"01-708-1336","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,141.33333,130.66667,10.666667
+"01-708-1336","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,133.33333,130.66667,2.6666667
+"01-708-1336","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,140,130.66667,9.3333333
+"01-708-1342","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,86.666667,86.666667,
+"01-708-1342","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,78.666667,86.666667,-8
+"01-708-1342","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,88,86.666667,1.3333333
+"01-708-1342","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,90.666667,86.666667,4
+"01-708-1342","PULSE","Pulse Rate (beats/min)","Baseline",1,72,72,
+"01-708-1342","PULSE","Pulse Rate (beats/min)","Week 8",2,65.333333,72,-6.6666667
+"01-708-1342","PULSE","Pulse Rate (beats/min)","Week 16",3,68,72,-4
+"01-708-1342","PULSE","Pulse Rate (beats/min)","Week 24",4,71.333333,72,-0.66666667
+"01-708-1342","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,156.66667,156.66667,
+"01-708-1342","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,138.66667,156.66667,-18
+"01-708-1342","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,145.33333,156.66667,-11.333333
+"01-708-1342","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,160,156.66667,3.3333333
+"01-708-1347","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,82,82,
+"01-708-1347","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,70.666667,82,-11.333333
+"01-708-1347","PULSE","Pulse Rate (beats/min)","Baseline",1,88,88,
+"01-708-1347","PULSE","Pulse Rate (beats/min)","Week 8",2,84,88,-4
+"01-708-1347","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,136.66667,136.66667,
+"01-708-1347","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,124.66667,136.66667,-12
+"01-708-1348","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,70,70,
+"01-708-1348","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,84.666667,70,14.666667
+"01-708-1348","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,78,70,8
+"01-708-1348","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,78,70,8
+"01-708-1348","PULSE","Pulse Rate (beats/min)","Baseline",1,75.333333,75.333333,
+"01-708-1348","PULSE","Pulse Rate (beats/min)","Week 8",2,74,75.333333,-1.3333333
+"01-708-1348","PULSE","Pulse Rate (beats/min)","Week 16",3,70.666667,75.333333,-4.6666667
+"01-708-1348","PULSE","Pulse Rate (beats/min)","Week 24",4,72.666667,75.333333,-2.6666667
+"01-708-1348","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,116.66667,116.66667,
+"01-708-1348","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,129.33333,116.66667,12.666667
+"01-708-1348","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,132.66667,116.66667,16
+"01-708-1348","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,138.66667,116.66667,22
+"01-708-1353","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,64.666667,64.666667,
+"01-708-1353","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,60,64.666667,-4.6666667
+"01-708-1353","PULSE","Pulse Rate (beats/min)","Baseline",1,87.666667,87.666667,
+"01-708-1353","PULSE","Pulse Rate (beats/min)","Week 8",2,68,87.666667,-19.666667
+"01-708-1353","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,106.66667,106.66667,
+"01-708-1353","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,110,106.66667,3.3333333
+"01-708-1372","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,81.333333,81.333333,
+"01-708-1372","PULSE","Pulse Rate (beats/min)","Baseline",1,94.666667,94.666667,
+"01-708-1372","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,158.66667,158.66667,
+"01-708-1378","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,76.666667,76.666667,
+"01-708-1378","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,61.333333,76.666667,-15.333333
+"01-708-1378","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,74,76.666667,-2.6666667
+"01-708-1378","PULSE","Pulse Rate (beats/min)","Baseline",1,70,70,
+"01-708-1378","PULSE","Pulse Rate (beats/min)","Week 8",2,64,70,-6
+"01-708-1378","PULSE","Pulse Rate (beats/min)","Week 16",3,65.333333,70,-4.6666667
+"01-708-1378","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,114.66667,114.66667,
+"01-708-1378","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,113.33333,114.66667,-1.3333333
+"01-708-1378","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,111.33333,114.66667,-3.3333333
+"01-708-1406","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,82.666667,82.666667,
+"01-708-1406","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,72,82.666667,-10.666667
+"01-708-1406","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,79.333333,82.666667,-3.3333333
+"01-708-1406","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,92.666667,82.666667,10
+"01-708-1406","PULSE","Pulse Rate (beats/min)","Baseline",1,78.666667,78.666667,
+"01-708-1406","PULSE","Pulse Rate (beats/min)","Week 8",2,86.666667,78.666667,8
+"01-708-1406","PULSE","Pulse Rate (beats/min)","Week 16",3,90.666667,78.666667,12
+"01-708-1406","PULSE","Pulse Rate (beats/min)","Week 24",4,88,78.666667,9.3333333
+"01-708-1406","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,170.66667,170.66667,
+"01-708-1406","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,150,170.66667,-20.666667
+"01-708-1406","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,138,170.66667,-32.666667
+"01-708-1406","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,168,170.66667,-2.6666667
+"01-708-1428","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,81.333333,81.333333,
+"01-708-1428","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,86,81.333333,4.6666667
+"01-708-1428","PULSE","Pulse Rate (beats/min)","Baseline",1,97.333333,97.333333,
+"01-708-1428","PULSE","Pulse Rate (beats/min)","Week 8",2,79.333333,97.333333,-18
+"01-708-1428","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,145.33333,145.33333,
+"01-708-1428","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,190,145.33333,44.666667
+"01-709-1001","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,92,92,
+"01-709-1001","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,81.333333,92,-10.666667
+"01-709-1001","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,84.666667,92,-7.3333333
+"01-709-1001","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,84,92,-8
+"01-709-1001","PULSE","Pulse Rate (beats/min)","Baseline",1,77,77,
+"01-709-1001","PULSE","Pulse Rate (beats/min)","Week 8",2,77,77,0
+"01-709-1001","PULSE","Pulse Rate (beats/min)","Week 16",3,75,77,-2
+"01-709-1001","PULSE","Pulse Rate (beats/min)","Week 24",4,71,77,-6
+"01-709-1001","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,165.33333,165.33333,
+"01-709-1001","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,147.33333,165.33333,-18
+"01-709-1001","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,150.66667,165.33333,-14.666667
+"01-709-1001","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,146.66667,165.33333,-18.666667
+"01-709-1007","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,82.666667,82.666667,
+"01-709-1007","PULSE","Pulse Rate (beats/min)","Baseline",1,71,71,
+"01-709-1007","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,119.33333,119.33333,
+"01-709-1020","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,90,90,
+"01-709-1020","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,80.666667,90,-9.3333333
+"01-709-1020","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,80,90,-10
+"01-709-1020","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,80,90,-10
+"01-709-1020","PULSE","Pulse Rate (beats/min)","Baseline",1,62,62,
+"01-709-1020","PULSE","Pulse Rate (beats/min)","Week 8",2,70,62,8
+"01-709-1020","PULSE","Pulse Rate (beats/min)","Week 16",3,57,62,-5
+"01-709-1020","PULSE","Pulse Rate (beats/min)","Week 24",4,64,62,2
+"01-709-1020","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,144,144,
+"01-709-1020","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,136.66667,144,-7.3333333
+"01-709-1020","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,129.33333,144,-14.666667
+"01-709-1020","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,136.66667,144,-7.3333333
+"01-709-1029","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,70,70,
+"01-709-1029","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,74.666667,70,4.6666667
+"01-709-1029","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,72.666667,70,2.6666667
+"01-709-1029","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,66.666667,70,-3.3333333
+"01-709-1029","PULSE","Pulse Rate (beats/min)","Baseline",1,57.333333,57.333333,
+"01-709-1029","PULSE","Pulse Rate (beats/min)","Week 8",2,80,57.333333,22.666667
+"01-709-1029","PULSE","Pulse Rate (beats/min)","Week 16",3,76,57.333333,18.666667
+"01-709-1029","PULSE","Pulse Rate (beats/min)","Week 24",4,54,57.333333,-3.3333333
+"01-709-1029","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,138.66667,138.66667,
+"01-709-1029","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,136,138.66667,-2.6666667
+"01-709-1029","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,137.33333,138.66667,-1.3333333
+"01-709-1029","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,127.33333,138.66667,-11.333333
+"01-709-1081","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,58.666667,58.666667,
+"01-709-1081","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,73.333333,58.666667,14.666667
+"01-709-1081","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,63.333333,58.666667,4.6666667
+"01-709-1081","PULSE","Pulse Rate (beats/min)","Baseline",1,66.666667,66.666667,
+"01-709-1081","PULSE","Pulse Rate (beats/min)","Week 8",2,89.333333,66.666667,22.666667
+"01-709-1081","PULSE","Pulse Rate (beats/min)","Week 16",3,67.333333,66.666667,0.66666667
+"01-709-1081","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,131.33333,131.33333,
+"01-709-1081","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,126,131.33333,-5.3333333
+"01-709-1081","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,120,131.33333,-11.333333
+"01-709-1088","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,76,76,
+"01-709-1088","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,82.666667,76,6.6666667
+"01-709-1088","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,78,76,2
+"01-709-1088","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,79.333333,76,3.3333333
+"01-709-1088","PULSE","Pulse Rate (beats/min)","Baseline",1,67,67,
+"01-709-1088","PULSE","Pulse Rate (beats/min)","Week 8",2,74,67,7
+"01-709-1088","PULSE","Pulse Rate (beats/min)","Week 16",3,67,67,0
+"01-709-1088","PULSE","Pulse Rate (beats/min)","Week 24",4,67,67,0
+"01-709-1088","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,123.33333,123.33333,
+"01-709-1088","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,132.66667,123.33333,9.3333333
+"01-709-1088","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,124.66667,123.33333,1.3333333
+"01-709-1088","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,122,123.33333,-1.3333333
+"01-709-1099","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,86,86,
+"01-709-1099","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,86.666667,86,0.66666667
+"01-709-1099","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,76,86,-10
+"01-709-1099","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,83.333333,86,-2.6666667
+"01-709-1099","PULSE","Pulse Rate (beats/min)","Baseline",1,71,71,
+"01-709-1099","PULSE","Pulse Rate (beats/min)","Week 8",2,76,71,5
+"01-709-1099","PULSE","Pulse Rate (beats/min)","Week 16",3,81,71,10
+"01-709-1099","PULSE","Pulse Rate (beats/min)","Week 24",4,66,71,-5
+"01-709-1099","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,136.66667,136.66667,
+"01-709-1099","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,140,136.66667,3.3333333
+"01-709-1099","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,130,136.66667,-6.6666667
+"01-709-1099","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,130,136.66667,-6.6666667
+"01-709-1102","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,66.666667,66.666667,
+"01-709-1102","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,80.666667,66.666667,14
+"01-709-1102","PULSE","Pulse Rate (beats/min)","Baseline",1,80,80,
+"01-709-1102","PULSE","Pulse Rate (beats/min)","Week 8",2,74.666667,80,-5.3333333
+"01-709-1102","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,118,118,
+"01-709-1102","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,134.66667,118,16.666667
+"01-709-1168","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,82,82,
+"01-709-1168","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,82.666667,82,0.66666667
+"01-709-1168","PULSE","Pulse Rate (beats/min)","Baseline",1,69.333333,69.333333,
+"01-709-1168","PULSE","Pulse Rate (beats/min)","Week 8",2,62.666667,69.333333,-6.6666667
+"01-709-1168","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,134,134,
+"01-709-1168","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,127.33333,134,-6.6666667
+"01-709-1217","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,70,70,
+"01-709-1217","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,61.333333,70,-8.6666667
+"01-709-1217","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,64.666667,70,-5.3333333
+"01-709-1217","PULSE","Pulse Rate (beats/min)","Baseline",1,58,58,
+"01-709-1217","PULSE","Pulse Rate (beats/min)","Week 8",2,54,58,-4
+"01-709-1217","PULSE","Pulse Rate (beats/min)","Week 16",3,58,58,0
+"01-709-1217","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,127.33333,127.33333,
+"01-709-1217","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,138.66667,127.33333,11.333333
+"01-709-1217","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,126,127.33333,-1.3333333
+"01-709-1238","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,86,86,
+"01-709-1238","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,74.666667,86,-11.333333
+"01-709-1238","PULSE","Pulse Rate (beats/min)","Baseline",1,86.666667,86.666667,
+"01-709-1238","PULSE","Pulse Rate (beats/min)","Week 8",2,89.666667,86.666667,3
+"01-709-1238","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,134.66667,134.66667,
+"01-709-1238","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,135.33333,134.66667,0.66666667
+"01-709-1259","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,64.666667,64.666667,
+"01-709-1259","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,67.333333,64.666667,2.6666667
+"01-709-1259","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,62,64.666667,-2.6666667
+"01-709-1259","PULSE","Pulse Rate (beats/min)","Baseline",1,63,63,
+"01-709-1259","PULSE","Pulse Rate (beats/min)","Week 8",2,63,63,0
+"01-709-1259","PULSE","Pulse Rate (beats/min)","Week 16",3,62,63,-1
+"01-709-1259","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,106,106,
+"01-709-1259","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,118,106,12
+"01-709-1259","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,100.66667,106,-5.3333333
+"01-709-1285","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,80.666667,80.666667,
+"01-709-1285","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,72.666667,80.666667,-8
+"01-709-1285","PULSE","Pulse Rate (beats/min)","Baseline",1,59,59,
+"01-709-1285","PULSE","Pulse Rate (beats/min)","Week 8",2,61.333333,59,2.3333333
+"01-709-1285","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,152.66667,152.66667,
+"01-709-1285","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,140,152.66667,-12.666667
+"01-709-1301","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,85.333333,85.333333,
+"01-709-1301","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,88,85.333333,2.6666667
+"01-709-1301","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,80.666667,85.333333,-4.6666667
+"01-709-1301","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,79.333333,85.333333,-6
+"01-709-1301","PULSE","Pulse Rate (beats/min)","Baseline",1,107.33333,107.33333,
+"01-709-1301","PULSE","Pulse Rate (beats/min)","Week 8",2,98,107.33333,-9.3333333
+"01-709-1301","PULSE","Pulse Rate (beats/min)","Week 16",3,88,107.33333,-19.333333
+"01-709-1301","PULSE","Pulse Rate (beats/min)","Week 24",4,79.333333,107.33333,-28
+"01-709-1301","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,129.33333,129.33333,
+"01-709-1301","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,137.33333,129.33333,8
+"01-709-1301","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,138,129.33333,8.6666667
+"01-709-1301","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,124.66667,129.33333,-4.6666667
+"01-709-1306","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,88,88,
+"01-709-1306","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,82,88,-6
+"01-709-1306","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,80.666667,88,-7.3333333
+"01-709-1306","PULSE","Pulse Rate (beats/min)","Baseline",1,94.666667,94.666667,
+"01-709-1306","PULSE","Pulse Rate (beats/min)","Week 8",2,79,94.666667,-15.666667
+"01-709-1306","PULSE","Pulse Rate (beats/min)","Week 16",3,86,94.666667,-8.6666667
+"01-709-1306","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,133.33333,133.33333,
+"01-709-1306","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,132.66667,133.33333,-0.66666667
+"01-709-1306","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,124,133.33333,-9.3333333
+"01-709-1309","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,81.333333,81.333333,
+"01-709-1309","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,88,81.333333,6.6666667
+"01-709-1309","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,79.333333,81.333333,-2
+"01-709-1309","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,66,81.333333,-15.333333
+"01-709-1309","PULSE","Pulse Rate (beats/min)","Baseline",1,76,76,
+"01-709-1309","PULSE","Pulse Rate (beats/min)","Week 8",2,67,76,-9
+"01-709-1309","PULSE","Pulse Rate (beats/min)","Week 16",3,60,76,-16
+"01-709-1309","PULSE","Pulse Rate (beats/min)","Week 24",4,74,76,-2
+"01-709-1309","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,116,116,
+"01-709-1309","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,117.33333,116,1.3333333
+"01-709-1309","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,120,116,4
+"01-709-1309","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,112.66667,116,-3.3333333
+"01-709-1312","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,85.333333,85.333333,
+"01-709-1312","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,74.666667,85.333333,-10.666667
+"01-709-1312","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,77.333333,85.333333,-8
+"01-709-1312","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,78,85.333333,-7.3333333
+"01-709-1312","PULSE","Pulse Rate (beats/min)","Baseline",1,67,67,
+"01-709-1312","PULSE","Pulse Rate (beats/min)","Week 8",2,69,67,2
+"01-709-1312","PULSE","Pulse Rate (beats/min)","Week 16",3,57,67,-10
+"01-709-1312","PULSE","Pulse Rate (beats/min)","Week 24",4,66,67,-1
+"01-709-1312","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,142.66667,142.66667,
+"01-709-1312","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,119.33333,142.66667,-23.333333
+"01-709-1312","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,136.66667,142.66667,-6
+"01-709-1312","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,140.66667,142.66667,-2
+"01-709-1326","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,93.333333,93.333333,
+"01-709-1326","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,88,93.333333,-5.3333333
+"01-709-1326","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,93.333333,93.333333,0
+"01-709-1326","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,95.333333,93.333333,2
+"01-709-1326","PULSE","Pulse Rate (beats/min)","Baseline",1,80,80,
+"01-709-1326","PULSE","Pulse Rate (beats/min)","Week 8",2,83,80,3
+"01-709-1326","PULSE","Pulse Rate (beats/min)","Week 16",3,79,80,-1
+"01-709-1326","PULSE","Pulse Rate (beats/min)","Week 24",4,81,80,1
+"01-709-1326","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,154.66667,154.66667,
+"01-709-1326","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,159.33333,154.66667,4.6666667
+"01-709-1326","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,160.66667,154.66667,6
+"01-709-1326","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,144,154.66667,-10.666667
+"01-709-1329","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,71.333333,71.333333,
+"01-709-1329","PULSE","Pulse Rate (beats/min)","Baseline",1,67,67,
+"01-709-1329","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,112,112,
+"01-709-1339","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,74.666667,74.666667,
+"01-709-1339","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,70,74.666667,-4.6666667
+"01-709-1339","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,76.666667,74.666667,2
+"01-709-1339","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,78.666667,74.666667,4
+"01-709-1339","PULSE","Pulse Rate (beats/min)","Baseline",1,62.666667,62.666667,
+"01-709-1339","PULSE","Pulse Rate (beats/min)","Week 8",2,67.333333,62.666667,4.6666667
+"01-709-1339","PULSE","Pulse Rate (beats/min)","Week 16",3,64.666667,62.666667,2
+"01-709-1339","PULSE","Pulse Rate (beats/min)","Week 24",4,71.333333,62.666667,8.6666667
+"01-709-1339","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,126.66667,126.66667,
+"01-709-1339","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,138.66667,126.66667,12
+"01-709-1339","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,120,126.66667,-6.6666667
+"01-709-1339","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,119.33333,126.66667,-7.3333333
+"01-709-1424","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,66.666667,66.666667,
+"01-709-1424","PULSE","Pulse Rate (beats/min)","Baseline",1,59,59,
+"01-709-1424","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,112.66667,112.66667,
+"01-710-1002","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,76,76,
+"01-710-1002","PULSE","Pulse Rate (beats/min)","Baseline",1,61.333333,61.333333,
+"01-710-1002","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,147.33333,147.33333,
+"01-710-1006","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,88.666667,88.666667,
+"01-710-1006","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,82,88.666667,-6.6666667
+"01-710-1006","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,88,88.666667,-0.66666667
+"01-710-1006","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,83.333333,88.666667,-5.3333333
+"01-710-1006","PULSE","Pulse Rate (beats/min)","Baseline",1,57.333333,57.333333,
+"01-710-1006","PULSE","Pulse Rate (beats/min)","Week 8",2,65.333333,57.333333,8
+"01-710-1006","PULSE","Pulse Rate (beats/min)","Week 16",3,69.333333,57.333333,12
+"01-710-1006","PULSE","Pulse Rate (beats/min)","Week 24",4,62.666667,57.333333,5.3333333
+"01-710-1006","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,143.33333,143.33333,
+"01-710-1006","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,124.66667,143.33333,-18.666667
+"01-710-1006","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,126.66667,143.33333,-16.666667
+"01-710-1006","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,128,143.33333,-15.333333
+"01-710-1021","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,84,84,
+"01-710-1021","PULSE","Pulse Rate (beats/min)","Baseline",1,73.333333,73.333333,
+"01-710-1021","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,137.33333,137.33333,
+"01-710-1027","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,82,82,
+"01-710-1027","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,70.666667,82,-11.333333
+"01-710-1027","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,64,82,-18
+"01-710-1027","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,82,82,0
+"01-710-1027","PULSE","Pulse Rate (beats/min)","Baseline",1,86.666667,86.666667,
+"01-710-1027","PULSE","Pulse Rate (beats/min)","Week 8",2,80,86.666667,-6.6666667
+"01-710-1027","PULSE","Pulse Rate (beats/min)","Week 16",3,81.333333,86.666667,-5.3333333
+"01-710-1027","PULSE","Pulse Rate (beats/min)","Week 24",4,88,86.666667,1.3333333
+"01-710-1027","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,140,140,
+"01-710-1027","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,119.33333,140,-20.666667
+"01-710-1027","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,112.66667,140,-27.333333
+"01-710-1027","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,138.66667,140,-1.3333333
+"01-710-1045","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,90.666667,90.666667,
+"01-710-1045","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,90.666667,90.666667,0
+"01-710-1045","PULSE","Pulse Rate (beats/min)","Baseline",1,61.333333,61.333333,
+"01-710-1045","PULSE","Pulse Rate (beats/min)","Week 8",2,81.333333,61.333333,20
+"01-710-1045","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,165.33333,165.33333,
+"01-710-1045","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,158.66667,165.33333,-6.6666667
+"01-710-1053","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,75.333333,75.333333,
+"01-710-1053","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,73.333333,75.333333,-2
+"01-710-1053","PULSE","Pulse Rate (beats/min)","Baseline",1,58.666667,58.666667,
+"01-710-1053","PULSE","Pulse Rate (beats/min)","Week 8",2,72,58.666667,13.333333
+"01-710-1053","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,156.66667,156.66667,
+"01-710-1053","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,132.66667,156.66667,-24
+"01-710-1060","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,75.333333,75.333333,
+"01-710-1060","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,85.333333,75.333333,10
+"01-710-1060","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,94.666667,75.333333,19.333333
+"01-710-1060","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,96.666667,75.333333,21.333333
+"01-710-1060","PULSE","Pulse Rate (beats/min)","Baseline",1,65.333333,65.333333,
+"01-710-1060","PULSE","Pulse Rate (beats/min)","Week 8",2,58.666667,65.333333,-6.6666667
+"01-710-1060","PULSE","Pulse Rate (beats/min)","Week 16",3,57.333333,65.333333,-8
+"01-710-1060","PULSE","Pulse Rate (beats/min)","Week 24",4,58.666667,65.333333,-6.6666667
+"01-710-1060","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,116,116,
+"01-710-1060","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,158,116,42
+"01-710-1060","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,153.33333,116,37.333333
+"01-710-1060","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,158,116,42
+"01-710-1070","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,77.333333,77.333333,
+"01-710-1070","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,81.333333,77.333333,4
+"01-710-1070","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,78.666667,77.333333,1.3333333
+"01-710-1070","PULSE","Pulse Rate (beats/min)","Baseline",1,74.666667,74.666667,
+"01-710-1070","PULSE","Pulse Rate (beats/min)","Week 8",2,78.666667,74.666667,4
+"01-710-1070","PULSE","Pulse Rate (beats/min)","Week 16",3,69.333333,74.666667,-5.3333333
+"01-710-1070","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,146.66667,146.66667,
+"01-710-1070","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,141.33333,146.66667,-5.3333333
+"01-710-1070","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,137.33333,146.66667,-9.3333333
+"01-710-1077","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,84,84,
+"01-710-1077","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,79.333333,84,-4.6666667
+"01-710-1077","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,80,84,-4
+"01-710-1077","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,74,84,-10
+"01-710-1077","PULSE","Pulse Rate (beats/min)","Baseline",1,77.333333,77.333333,
+"01-710-1077","PULSE","Pulse Rate (beats/min)","Week 8",2,73.333333,77.333333,-4
+"01-710-1077","PULSE","Pulse Rate (beats/min)","Week 16",3,78.666667,77.333333,1.3333333
+"01-710-1077","PULSE","Pulse Rate (beats/min)","Week 24",4,73.333333,77.333333,-4
+"01-710-1077","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,130.66667,130.66667,
+"01-710-1077","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,145.33333,130.66667,14.666667
+"01-710-1077","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,144.66667,130.66667,14
+"01-710-1077","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,124.66667,130.66667,-6
+"01-710-1078","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,90,90,
+"01-710-1078","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,82.666667,90,-7.3333333
+"01-710-1078","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,92.666667,90,2.6666667
+"01-710-1078","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,81.333333,90,-8.6666667
+"01-710-1078","PULSE","Pulse Rate (beats/min)","Baseline",1,74.666667,74.666667,
+"01-710-1078","PULSE","Pulse Rate (beats/min)","Week 8",2,70.666667,74.666667,-4
+"01-710-1078","PULSE","Pulse Rate (beats/min)","Week 16",3,70.666667,74.666667,-4
+"01-710-1078","PULSE","Pulse Rate (beats/min)","Week 24",4,82,74.666667,7.3333333
+"01-710-1078","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,170.66667,170.66667,
+"01-710-1078","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,154.66667,170.66667,-16
+"01-710-1078","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,161.33333,170.66667,-9.3333333
+"01-710-1078","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,142.33333,170.66667,-28.333333
+"01-710-1083","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,76,76,
+"01-710-1083","PULSE","Pulse Rate (beats/min)","Baseline",1,85.333333,85.333333,
+"01-710-1083","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,144,144,
+"01-710-1137","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,98,98,
+"01-710-1137","PULSE","Pulse Rate (beats/min)","Baseline",1,62.666667,62.666667,
+"01-710-1137","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,179.33333,179.33333,
+"01-710-1142","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,74,74,
+"01-710-1142","PULSE","Pulse Rate (beats/min)","Baseline",1,61.333333,61.333333,
+"01-710-1142","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,134,134,
+"01-710-1154","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,78.666667,78.666667,
+"01-710-1154","PULSE","Pulse Rate (beats/min)","Baseline",1,85.333333,85.333333,
+"01-710-1154","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,120.66667,120.66667,
+"01-710-1166","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,97.333333,97.333333,
+"01-710-1166","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,97.333333,97.333333,0
+"01-710-1166","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,75.333333,97.333333,-22
+"01-710-1166","PULSE","Pulse Rate (beats/min)","Baseline",1,65.333333,65.333333,
+"01-710-1166","PULSE","Pulse Rate (beats/min)","Week 8",2,58.666667,65.333333,-6.6666667
+"01-710-1166","PULSE","Pulse Rate (beats/min)","Week 16",3,61.333333,65.333333,-4
+"01-710-1166","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,164.66667,164.66667,
+"01-710-1166","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,164.66667,164.66667,0
+"01-710-1166","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,138,164.66667,-26.666667
+"01-710-1183","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,94.666667,94.666667,
+"01-710-1183","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,82,94.666667,-12.666667
+"01-710-1183","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,88,94.666667,-6.6666667
+"01-710-1183","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,83.333333,94.666667,-11.333333
+"01-710-1183","PULSE","Pulse Rate (beats/min)","Baseline",1,57.333333,57.333333,
+"01-710-1183","PULSE","Pulse Rate (beats/min)","Week 8",2,53.333333,57.333333,-4
+"01-710-1183","PULSE","Pulse Rate (beats/min)","Week 16",3,66.666667,57.333333,9.3333333
+"01-710-1183","PULSE","Pulse Rate (beats/min)","Week 24",4,65.333333,57.333333,8
+"01-710-1183","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,145.33333,145.33333,
+"01-710-1183","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,138.66667,145.33333,-6.6666667
+"01-710-1183","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,130,145.33333,-15.333333
+"01-710-1183","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,152.66667,145.33333,7.3333333
+"01-710-1187","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,73.333333,73.333333,
+"01-710-1187","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,66.666667,73.333333,-6.6666667
+"01-710-1187","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,76,73.333333,2.6666667
+"01-710-1187","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,68.666667,73.333333,-4.6666667
+"01-710-1187","PULSE","Pulse Rate (beats/min)","Baseline",1,89.333333,89.333333,
+"01-710-1187","PULSE","Pulse Rate (beats/min)","Week 8",2,70.666667,89.333333,-18.666667
+"01-710-1187","PULSE","Pulse Rate (beats/min)","Week 16",3,61.333333,89.333333,-28
+"01-710-1187","PULSE","Pulse Rate (beats/min)","Week 24",4,65.333333,89.333333,-24
+"01-710-1187","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,132.66667,132.66667,
+"01-710-1187","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,126,132.66667,-6.6666667
+"01-710-1187","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,132,132.66667,-0.66666667
+"01-710-1187","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,124,132.66667,-8.6666667
+"01-710-1235","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,90.666667,90.666667,
+"01-710-1235","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,85.333333,90.666667,-5.3333333
+"01-710-1235","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,85.333333,90.666667,-5.3333333
+"01-710-1235","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,88,90.666667,-2.6666667
+"01-710-1235","PULSE","Pulse Rate (beats/min)","Baseline",1,85.333333,85.333333,
+"01-710-1235","PULSE","Pulse Rate (beats/min)","Week 8",2,89.333333,85.333333,4
+"01-710-1235","PULSE","Pulse Rate (beats/min)","Week 16",3,77.333333,85.333333,-8
+"01-710-1235","PULSE","Pulse Rate (beats/min)","Week 24",4,65.333333,85.333333,-20
+"01-710-1235","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,138,138,
+"01-710-1235","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,129.33333,138,-8.6666667
+"01-710-1235","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,120.66667,138,-17.333333
+"01-710-1235","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,127.33333,138,-10.666667
+"01-710-1249","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,67.333333,67.333333,
+"01-710-1249","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,70,67.333333,2.6666667
+"01-710-1249","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,62,67.333333,-5.3333333
+"01-710-1249","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,73.333333,67.333333,6
+"01-710-1249","PULSE","Pulse Rate (beats/min)","Baseline",1,57.333333,57.333333,
+"01-710-1249","PULSE","Pulse Rate (beats/min)","Week 8",2,62.666667,57.333333,5.3333333
+"01-710-1249","PULSE","Pulse Rate (beats/min)","Week 16",3,62.666667,57.333333,5.3333333
+"01-710-1249","PULSE","Pulse Rate (beats/min)","Week 24",4,65.333333,57.333333,8
+"01-710-1249","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,144.66667,144.66667,
+"01-710-1249","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,136.66667,144.66667,-8
+"01-710-1249","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,120.66667,144.66667,-24
+"01-710-1249","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,138.66667,144.66667,-6
+"01-710-1264","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,86,86,
+"01-710-1264","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,70,86,-16
+"01-710-1264","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,81.333333,86,-4.6666667
+"01-710-1264","PULSE","Pulse Rate (beats/min)","Baseline",1,78.666667,78.666667,
+"01-710-1264","PULSE","Pulse Rate (beats/min)","Week 8",2,65.333333,78.666667,-13.333333
+"01-710-1264","PULSE","Pulse Rate (beats/min)","Week 16",3,69.333333,78.666667,-9.3333333
+"01-710-1264","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,145.33333,145.33333,
+"01-710-1264","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,128,145.33333,-17.333333
+"01-710-1264","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,132.66667,145.33333,-12.666667
+"01-710-1270","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,87.333333,87.333333,
+"01-710-1270","PULSE","Pulse Rate (beats/min)","Baseline",1,70.666667,70.666667,
+"01-710-1270","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,159.33333,159.33333,
+"01-710-1271","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,83.333333,83.333333,
+"01-710-1271","PULSE","Pulse Rate (beats/min)","Baseline",1,77.333333,77.333333,
+"01-710-1271","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,122.66667,122.66667,
+"01-710-1278","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,82,82,
+"01-710-1278","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,87.333333,82,5.3333333
+"01-710-1278","PULSE","Pulse Rate (beats/min)","Baseline",1,61.333333,61.333333,
+"01-710-1278","PULSE","Pulse Rate (beats/min)","Week 8",2,70.666667,61.333333,9.3333333
+"01-710-1278","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,148,148,
+"01-710-1278","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,136,148,-12
+"01-710-1300","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,77.333333,77.333333,
+"01-710-1300","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,94.666667,77.333333,17.333333
+"01-710-1300","PULSE","Pulse Rate (beats/min)","Baseline",1,65.333333,65.333333,
+"01-710-1300","PULSE","Pulse Rate (beats/min)","Week 8",2,78.666667,65.333333,13.333333
+"01-710-1300","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,153.33333,153.33333,
+"01-710-1300","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,157.33333,153.33333,4
+"01-710-1314","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,66,66,
+"01-710-1314","PULSE","Pulse Rate (beats/min)","Baseline",1,57.333333,57.333333,
+"01-710-1314","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,154,154,
+"01-710-1315","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,97.333333,97.333333,
+"01-710-1315","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,97.333333,97.333333,0
+"01-710-1315","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,97.333333,97.333333,0
+"01-710-1315","PULSE","Pulse Rate (beats/min)","Baseline",1,90.666667,90.666667,
+"01-710-1315","PULSE","Pulse Rate (beats/min)","Week 8",2,81.333333,90.666667,-9.3333333
+"01-710-1315","PULSE","Pulse Rate (beats/min)","Week 16",3,81.333333,90.666667,-9.3333333
+"01-710-1315","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,150,150,
+"01-710-1315","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,156,150,6
+"01-710-1315","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,161.33333,150,11.333333
+"01-710-1354","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,86,86,
+"01-710-1354","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,90,86,4
+"01-710-1354","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,89.333333,86,3.3333333
+"01-710-1354","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,79.333333,86,-6.6666667
+"01-710-1354","PULSE","Pulse Rate (beats/min)","Baseline",1,72,72,
+"01-710-1354","PULSE","Pulse Rate (beats/min)","Week 8",2,81.333333,72,9.3333333
+"01-710-1354","PULSE","Pulse Rate (beats/min)","Week 16",3,74.666667,72,2.6666667
+"01-710-1354","PULSE","Pulse Rate (beats/min)","Week 24",4,76,72,4
+"01-710-1354","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,138.66667,138.66667,
+"01-710-1354","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,139.33333,138.66667,0.66666667
+"01-710-1354","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,128,138.66667,-10.666667
+"01-710-1354","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,134,138.66667,-4.6666667
+"01-710-1358","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,78.666667,78.666667,
+"01-710-1358","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,86,78.666667,7.3333333
+"01-710-1358","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,83.333333,78.666667,4.6666667
+"01-710-1358","PULSE","Pulse Rate (beats/min)","Baseline",1,61.333333,61.333333,
+"01-710-1358","PULSE","Pulse Rate (beats/min)","Week 8",2,66.666667,61.333333,5.3333333
+"01-710-1358","PULSE","Pulse Rate (beats/min)","Week 16",3,61.333333,61.333333,0
+"01-710-1358","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,150.66667,150.66667,
+"01-710-1358","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,165.33333,150.66667,14.666667
+"01-710-1358","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,136,150.66667,-14.666667
+"01-710-1368","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,82.666667,82.666667,
+"01-710-1368","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,72,82.666667,-10.666667
+"01-710-1368","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,74,82.666667,-8.6666667
+"01-710-1368","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,74.666667,82.666667,-8
+"01-710-1368","PULSE","Pulse Rate (beats/min)","Baseline",1,81.333333,81.333333,
+"01-710-1368","PULSE","Pulse Rate (beats/min)","Week 8",2,77.333333,81.333333,-4
+"01-710-1368","PULSE","Pulse Rate (beats/min)","Week 16",3,77.333333,81.333333,-4
+"01-710-1368","PULSE","Pulse Rate (beats/min)","Week 24",4,82.666667,81.333333,1.3333333
+"01-710-1368","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,156.66667,156.66667,
+"01-710-1368","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,146.66667,156.66667,-10
+"01-710-1368","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,124,156.66667,-32.666667
+"01-710-1368","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,146.66667,156.66667,-10
+"01-710-1385","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,99.333333,99.333333,
+"01-710-1385","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,86,99.333333,-13.333333
+"01-710-1385","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,84.666667,99.333333,-14.666667
+"01-710-1385","PULSE","Pulse Rate (beats/min)","Baseline",1,74.666667,74.666667,
+"01-710-1385","PULSE","Pulse Rate (beats/min)","Week 8",2,80,74.666667,5.3333333
+"01-710-1385","PULSE","Pulse Rate (beats/min)","Week 16",3,57.333333,74.666667,-17.333333
+"01-710-1385","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,160,160,
+"01-710-1385","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,140,160,-20
+"01-710-1385","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,130,160,-30
+"01-710-1408","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,97.333333,97.333333,
+"01-710-1408","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,90.666667,97.333333,-6.6666667
+"01-710-1408","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,80.666667,97.333333,-16.666667
+"01-710-1408","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,86,97.333333,-11.333333
+"01-710-1408","PULSE","Pulse Rate (beats/min)","Baseline",1,77.333333,77.333333,
+"01-710-1408","PULSE","Pulse Rate (beats/min)","Week 8",2,81.333333,77.333333,4
+"01-710-1408","PULSE","Pulse Rate (beats/min)","Week 16",3,78.666667,77.333333,1.3333333
+"01-710-1408","PULSE","Pulse Rate (beats/min)","Week 24",4,81.333333,77.333333,4
+"01-710-1408","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,168,168,
+"01-710-1408","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,138.66667,168,-29.333333
+"01-710-1408","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,144,168,-24
+"01-710-1408","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,142,168,-26
+"01-711-1012","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,80,80,
+"01-711-1012","PULSE","Pulse Rate (beats/min)","Baseline",1,86.666667,86.666667,
+"01-711-1012","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,141.33333,141.33333,
+"01-711-1036","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,72,72,
+"01-711-1036","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,71.333333,72,-0.66666667
+"01-711-1036","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,68,72,-4
+"01-711-1036","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,76,72,4
+"01-711-1036","PULSE","Pulse Rate (beats/min)","Baseline",1,68,68,
+"01-711-1036","PULSE","Pulse Rate (beats/min)","Week 8",2,78.666667,68,10.666667
+"01-711-1036","PULSE","Pulse Rate (beats/min)","Week 16",3,76,68,8
+"01-711-1036","PULSE","Pulse Rate (beats/min)","Week 24",4,74.666667,68,6.6666667
+"01-711-1036","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,132,132,
+"01-711-1036","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,136.66667,132,4.6666667
+"01-711-1036","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,136,132,4
+"01-711-1036","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,144,132,12
+"01-711-1143","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,73.333333,73.333333,
+"01-711-1143","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,74,73.333333,0.66666667
+"01-711-1143","PULSE","Pulse Rate (beats/min)","Baseline",1,69.333333,69.333333,
+"01-711-1143","PULSE","Pulse Rate (beats/min)","Week 8",2,66.666667,69.333333,-2.6666667
+"01-711-1143","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,151.33333,151.33333,
+"01-711-1143","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,138.66667,151.33333,-12.666667
+"01-711-1433","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,82.666667,82.666667,
+"01-711-1433","PULSE","Pulse Rate (beats/min)","Baseline",1,88.333333,88.333333,
+"01-711-1433","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,132,132,
+"01-713-1043","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,63.333333,63.333333,
+"01-713-1043","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,63.333333,63.333333,0
+"01-713-1043","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,60,63.333333,-3.3333333
+"01-713-1043","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,66.666667,63.333333,3.3333333
+"01-713-1043","PULSE","Pulse Rate (beats/min)","Baseline",1,85.333333,85.333333,
+"01-713-1043","PULSE","Pulse Rate (beats/min)","Week 8",2,81.333333,85.333333,-4
+"01-713-1043","PULSE","Pulse Rate (beats/min)","Week 16",3,73.333333,85.333333,-12
+"01-713-1043","PULSE","Pulse Rate (beats/min)","Week 24",4,88,85.333333,2.6666667
+"01-713-1043","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,140,140,
+"01-713-1043","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,130,140,-10
+"01-713-1043","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,140,140,0
+"01-713-1043","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,123.33333,140,-16.666667
+"01-713-1073","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,93.333333,93.333333,
+"01-713-1073","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,90,93.333333,-3.3333333
+"01-713-1073","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,85,93.333333,-8.3333333
+"01-713-1073","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,90,93.333333,-3.3333333
+"01-713-1073","PULSE","Pulse Rate (beats/min)","Baseline",1,85.666667,85.666667,
+"01-713-1073","PULSE","Pulse Rate (beats/min)","Week 8",2,88.666667,85.666667,3
+"01-713-1073","PULSE","Pulse Rate (beats/min)","Week 16",3,73.666667,85.666667,-12
+"01-713-1073","PULSE","Pulse Rate (beats/min)","Week 24",4,80.333333,85.666667,-5.3333333
+"01-713-1073","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,146.66667,146.66667,
+"01-713-1073","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,143.33333,146.66667,-3.3333333
+"01-713-1073","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,140,146.66667,-6.6666667
+"01-713-1073","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,151.66667,146.66667,5
+"01-713-1106","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,60,60,
+"01-713-1106","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,60,60,0
+"01-713-1106","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,56.666667,60,-3.3333333
+"01-713-1106","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,53.333333,60,-6.6666667
+"01-713-1106","PULSE","Pulse Rate (beats/min)","Baseline",1,81.333333,81.333333,
+"01-713-1106","PULSE","Pulse Rate (beats/min)","Week 8",2,71.333333,81.333333,-10
+"01-713-1106","PULSE","Pulse Rate (beats/min)","Week 16",3,78,81.333333,-3.3333333
+"01-713-1106","PULSE","Pulse Rate (beats/min)","Week 24",4,70.666667,81.333333,-10.666667
+"01-713-1106","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,130,130,
+"01-713-1106","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,133.33333,130,3.3333333
+"01-713-1106","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,126.66667,130,-3.3333333
+"01-713-1106","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,116.66667,130,-13.333333
+"01-713-1141","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,70,70,
+"01-713-1141","PULSE","Pulse Rate (beats/min)","Baseline",1,76.666667,76.666667,
+"01-713-1141","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,120.66667,120.66667,
+"01-713-1179","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,70,70,
+"01-713-1179","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,70,70,0
+"01-713-1179","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,83.333333,70,13.333333
+"01-713-1179","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,73.333333,70,3.3333333
+"01-713-1179","PULSE","Pulse Rate (beats/min)","Baseline",1,60,60,
+"01-713-1179","PULSE","Pulse Rate (beats/min)","Week 8",2,72,60,12
+"01-713-1179","PULSE","Pulse Rate (beats/min)","Week 16",3,61.333333,60,1.3333333
+"01-713-1179","PULSE","Pulse Rate (beats/min)","Week 24",4,56,60,-4
+"01-713-1179","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,113.33333,113.33333,
+"01-713-1179","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,130,113.33333,16.666667
+"01-713-1179","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,160,113.33333,46.666667
+"01-713-1179","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,126.66667,113.33333,13.333333
+"01-713-1209","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,73.333333,73.333333,
+"01-713-1209","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,66.666667,73.333333,-6.6666667
+"01-713-1209","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,80,73.333333,6.6666667
+"01-713-1209","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,70,73.333333,-3.3333333
+"01-713-1209","PULSE","Pulse Rate (beats/min)","Baseline",1,75.333333,75.333333,
+"01-713-1209","PULSE","Pulse Rate (beats/min)","Week 8",2,73.333333,75.333333,-2
+"01-713-1209","PULSE","Pulse Rate (beats/min)","Week 16",3,76.666667,75.333333,1.3333333
+"01-713-1209","PULSE","Pulse Rate (beats/min)","Week 24",4,88.666667,75.333333,13.333333
+"01-713-1209","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,120,120,
+"01-713-1209","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,126.66667,120,6.6666667
+"01-713-1209","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,146.66667,120,26.666667
+"01-713-1209","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,133.33333,120,13.333333
+"01-713-1256","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,56.666667,56.666667,
+"01-713-1256","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,56.666667,56.666667,0
+"01-713-1256","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,50,56.666667,-6.6666667
+"01-713-1256","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,60,56.666667,3.3333333
+"01-713-1256","PULSE","Pulse Rate (beats/min)","Baseline",1,81.333333,81.333333,
+"01-713-1256","PULSE","Pulse Rate (beats/min)","Week 8",2,70.666667,81.333333,-10.666667
+"01-713-1256","PULSE","Pulse Rate (beats/min)","Week 16",3,79.333333,81.333333,-2
+"01-713-1256","PULSE","Pulse Rate (beats/min)","Week 24",4,76,81.333333,-5.3333333
+"01-713-1256","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,86.666667,86.666667,
+"01-713-1256","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,90,86.666667,3.3333333
+"01-713-1256","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,82,86.666667,-4.6666667
+"01-713-1256","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,96.666667,86.666667,10
+"01-713-1269","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,60,60,
+"01-713-1269","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,76.666667,60,16.666667
+"01-713-1269","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,73.333333,60,13.333333
+"01-713-1269","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,76.666667,60,16.666667
+"01-713-1269","PULSE","Pulse Rate (beats/min)","Baseline",1,75.666667,75.666667,
+"01-713-1269","PULSE","Pulse Rate (beats/min)","Week 8",2,68.333333,75.666667,-7.3333333
+"01-713-1269","PULSE","Pulse Rate (beats/min)","Week 16",3,70.333333,75.666667,-5.3333333
+"01-713-1269","PULSE","Pulse Rate (beats/min)","Week 24",4,71.333333,75.666667,-4.3333333
+"01-713-1269","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,106.66667,106.66667,
+"01-713-1269","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,116.66667,106.66667,10
+"01-713-1269","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,120,106.66667,13.333333
+"01-713-1269","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,120,106.66667,13.333333
+"01-713-1448","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,70,70,
+"01-713-1448","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,86.666667,70,16.666667
+"01-713-1448","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,70,70,0
+"01-713-1448","PULSE","Pulse Rate (beats/min)","Baseline",1,69.333333,69.333333,
+"01-713-1448","PULSE","Pulse Rate (beats/min)","Week 8",2,86.666667,69.333333,17.333333
+"01-713-1448","PULSE","Pulse Rate (beats/min)","Week 16",3,79.666667,69.333333,10.333333
+"01-713-1448","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,120,120,
+"01-713-1448","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,125,120,5
+"01-713-1448","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,128.33333,120,8.3333333
+"01-714-1035","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,72.666667,72.666667,
+"01-714-1035","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,71.333333,72.666667,-1.3333333
+"01-714-1035","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,81.333333,72.666667,8.6666667
+"01-714-1035","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,68.666667,72.666667,-4
+"01-714-1035","PULSE","Pulse Rate (beats/min)","Baseline",1,74,74,
+"01-714-1035","PULSE","Pulse Rate (beats/min)","Week 8",2,78,74,4
+"01-714-1035","PULSE","Pulse Rate (beats/min)","Week 16",3,71.333333,74,-2.6666667
+"01-714-1035","PULSE","Pulse Rate (beats/min)","Week 24",4,74.666667,74,0.66666667
+"01-714-1035","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,147.33333,147.33333,
+"01-714-1035","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,162,147.33333,14.666667
+"01-714-1035","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,138.66667,147.33333,-8.6666667
+"01-714-1035","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,152,147.33333,4.6666667
+"01-714-1068","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,79.333333,79.333333,
+"01-714-1068","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,79.333333,79.333333,0
+"01-714-1068","PULSE","Pulse Rate (beats/min)","Baseline",1,79.333333,79.333333,
+"01-714-1068","PULSE","Pulse Rate (beats/min)","Week 8",2,78,79.333333,-1.3333333
+"01-714-1068","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,133.33333,133.33333,
+"01-714-1068","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,129.33333,133.33333,-4
+"01-714-1195","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,77.333333,77.333333,
+"01-714-1195","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,67.333333,77.333333,-10
+"01-714-1195","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,89.333333,77.333333,12
+"01-714-1195","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,72,77.333333,-5.3333333
+"01-714-1195","PULSE","Pulse Rate (beats/min)","Baseline",1,84.666667,84.666667,
+"01-714-1195","PULSE","Pulse Rate (beats/min)","Week 8",2,93.333333,84.666667,8.6666667
+"01-714-1195","PULSE","Pulse Rate (beats/min)","Week 16",3,78.666667,84.666667,-6
+"01-714-1195","PULSE","Pulse Rate (beats/min)","Week 24",4,74,84.666667,-10.666667
+"01-714-1195","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,110,110,
+"01-714-1195","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,100,110,-10
+"01-714-1195","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,122,110,12
+"01-714-1195","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,104,110,-6
+"01-714-1288","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,90,90,
+"01-714-1288","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,70.666667,90,-19.333333
+"01-714-1288","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,74.666667,90,-15.333333
+"01-714-1288","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,76,90,-14
+"01-714-1288","PULSE","Pulse Rate (beats/min)","Baseline",1,92,92,
+"01-714-1288","PULSE","Pulse Rate (beats/min)","Week 8",2,90.666667,92,-1.3333333
+"01-714-1288","PULSE","Pulse Rate (beats/min)","Week 16",3,71.333333,92,-20.666667
+"01-714-1288","PULSE","Pulse Rate (beats/min)","Week 24",4,55.333333,92,-36.666667
+"01-714-1288","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,146.66667,146.66667,
+"01-714-1288","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,130.66667,146.66667,-16
+"01-714-1288","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,120,146.66667,-26.666667
+"01-714-1288","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,122.66667,146.66667,-24
+"01-714-1375","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,72,72,
+"01-714-1375","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,64,72,-8
+"01-714-1375","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,73.333333,72,1.3333333
+"01-714-1375","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,62.666667,72,-9.3333333
+"01-714-1375","PULSE","Pulse Rate (beats/min)","Baseline",1,78.666667,78.666667,
+"01-714-1375","PULSE","Pulse Rate (beats/min)","Week 8",2,77.333333,78.666667,-1.3333333
+"01-714-1375","PULSE","Pulse Rate (beats/min)","Week 16",3,74.666667,78.666667,-4
+"01-714-1375","PULSE","Pulse Rate (beats/min)","Week 24",4,74.666667,78.666667,-4
+"01-714-1375","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,127.33333,127.33333,
+"01-714-1375","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,127.33333,127.33333,0
+"01-714-1375","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,115.33333,127.33333,-12
+"01-714-1375","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,112.66667,127.33333,-14.666667
+"01-714-1425","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,79.333333,79.333333,
+"01-714-1425","PULSE","Pulse Rate (beats/min)","Baseline",1,68,68,
+"01-714-1425","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,136,136,
+"01-715-1085","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,61.666667,61.666667,
+"01-715-1085","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,60.333333,61.666667,-1.3333333
+"01-715-1085","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,58.666667,61.666667,-3
+"01-715-1085","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,68,61.666667,6.3333333
+"01-715-1085","PULSE","Pulse Rate (beats/min)","Baseline",1,83.333333,83.333333,
+"01-715-1085","PULSE","Pulse Rate (beats/min)","Week 8",2,77,83.333333,-6.3333333
+"01-715-1085","PULSE","Pulse Rate (beats/min)","Week 16",3,71.333333,83.333333,-12
+"01-715-1085","PULSE","Pulse Rate (beats/min)","Week 24",4,67.333333,83.333333,-16
+"01-715-1085","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,129,129,
+"01-715-1085","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,132,129,3
+"01-715-1085","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,133.66667,129,4.6666667
+"01-715-1085","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,138,129,9
+"01-715-1107","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,65.333333,65.333333,
+"01-715-1107","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,67.666667,65.333333,2.3333333
+"01-715-1107","PULSE","Pulse Rate (beats/min)","Baseline",1,70,70,
+"01-715-1107","PULSE","Pulse Rate (beats/min)","Week 8",2,81,70,11
+"01-715-1107","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,150,150,
+"01-715-1107","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,133.66667,150,-16.333333
+"01-715-1155","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,68.333333,68.333333,
+"01-715-1155","PULSE","Pulse Rate (beats/min)","Baseline",1,68.666667,68.666667,
+"01-715-1155","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,153,153,
+"01-715-1207","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,76.333333,76.333333,
+"01-715-1207","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,82.666667,76.333333,6.3333333
+"01-715-1207","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,76,76.333333,-0.33333333
+"01-715-1207","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,72,76.333333,-4.3333333
+"01-715-1207","PULSE","Pulse Rate (beats/min)","Baseline",1,83,83,
+"01-715-1207","PULSE","Pulse Rate (beats/min)","Week 8",2,79.666667,83,-3.3333333
+"01-715-1207","PULSE","Pulse Rate (beats/min)","Week 16",3,78.333333,83,-4.6666667
+"01-715-1207","PULSE","Pulse Rate (beats/min)","Week 24",4,83,83,0
+"01-715-1207","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,160,160,
+"01-715-1207","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,152,160,-8
+"01-715-1207","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,146.33333,160,-13.666667
+"01-715-1207","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,142.66667,160,-17.333333
+"01-715-1319","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,72.333333,72.333333,
+"01-715-1319","PULSE","Pulse Rate (beats/min)","Baseline",1,76.333333,76.333333,
+"01-715-1319","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,107,107,
+"01-715-1321","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,78,78,
+"01-715-1321","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,67.666667,78,-10.333333
+"01-715-1321","PULSE","Pulse Rate (beats/min)","Baseline",1,68.333333,68.333333,
+"01-715-1321","PULSE","Pulse Rate (beats/min)","Week 8",2,73.333333,68.333333,5
+"01-715-1321","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,156,156,
+"01-715-1321","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,147.66667,156,-8.3333333
+"01-715-1397","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,80,80,
+"01-715-1397","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,75.333333,80,-4.6666667
+"01-715-1397","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,71,80,-9
+"01-715-1397","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,67,80,-13
+"01-715-1397","PULSE","Pulse Rate (beats/min)","Baseline",1,81.333333,81.333333,
+"01-715-1397","PULSE","Pulse Rate (beats/min)","Week 8",2,74.333333,81.333333,-7
+"01-715-1397","PULSE","Pulse Rate (beats/min)","Week 16",3,65.666667,81.333333,-15.666667
+"01-715-1397","PULSE","Pulse Rate (beats/min)","Week 24",4,81,81.333333,-0.33333333
+"01-715-1397","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,151.33333,151.33333,
+"01-715-1397","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,152,151.33333,0.66666667
+"01-715-1397","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,150.66667,151.33333,-0.66666667
+"01-715-1397","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,138.33333,151.33333,-13
+"01-715-1405","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,72,72,
+"01-715-1405","PULSE","Pulse Rate (beats/min)","Baseline",1,84.333333,84.333333,
+"01-715-1405","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,150.33333,150.33333,
+"01-716-1024","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,81.333333,81.333333,
+"01-716-1024","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,82.666667,81.333333,1.3333333
+"01-716-1024","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,88.666667,81.333333,7.3333333
+"01-716-1024","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,63.333333,81.333333,-18
+"01-716-1024","PULSE","Pulse Rate (beats/min)","Baseline",1,66.666667,66.666667,
+"01-716-1024","PULSE","Pulse Rate (beats/min)","Week 8",2,81.333333,66.666667,14.666667
+"01-716-1024","PULSE","Pulse Rate (beats/min)","Week 16",3,74,66.666667,7.3333333
+"01-716-1024","PULSE","Pulse Rate (beats/min)","Week 24",4,72,66.666667,5.3333333
+"01-716-1024","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,169.33333,169.33333,
+"01-716-1024","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,160.66667,169.33333,-8.6666667
+"01-716-1024","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,163.33333,169.33333,-6
+"01-716-1024","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,146,169.33333,-23.333333
+"01-716-1026","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,103.33333,103.33333,
+"01-716-1026","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,84.666667,103.33333,-18.666667
+"01-716-1026","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,80.666667,103.33333,-22.666667
+"01-716-1026","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,106,103.33333,2.6666667
+"01-716-1026","PULSE","Pulse Rate (beats/min)","Baseline",1,74.666667,74.666667,
+"01-716-1026","PULSE","Pulse Rate (beats/min)","Week 8",2,70,74.666667,-4.6666667
+"01-716-1026","PULSE","Pulse Rate (beats/min)","Week 16",3,72,74.666667,-2.6666667
+"01-716-1026","PULSE","Pulse Rate (beats/min)","Week 24",4,80,74.666667,5.3333333
+"01-716-1026","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,181.33333,181.33333,
+"01-716-1026","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,181.33333,181.33333,0
+"01-716-1026","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,140.66667,181.33333,-40.666667
+"01-716-1026","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,186.66667,181.33333,5.3333333
+"01-716-1030","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,82.666667,82.666667,
+"01-716-1030","PULSE","Pulse Rate (beats/min)","Baseline",1,69.333333,69.333333,
+"01-716-1030","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,158,158,
+"01-716-1044","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,73.333333,73.333333,
+"01-716-1044","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,80.666667,73.333333,7.3333333
+"01-716-1044","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,83.333333,73.333333,10
+"01-716-1044","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,70.666667,73.333333,-2.6666667
+"01-716-1044","PULSE","Pulse Rate (beats/min)","Baseline",1,82.333333,82.333333,
+"01-716-1044","PULSE","Pulse Rate (beats/min)","Week 8",2,76.333333,82.333333,-6
+"01-716-1044","PULSE","Pulse Rate (beats/min)","Week 16",3,70,82.333333,-12.333333
+"01-716-1044","PULSE","Pulse Rate (beats/min)","Week 24",4,70,82.333333,-12.333333
+"01-716-1044","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,150.66667,150.66667,
+"01-716-1044","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,166,150.66667,15.333333
+"01-716-1044","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,134,150.66667,-16.666667
+"01-716-1044","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,170,150.66667,19.333333
+"01-716-1063","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,90.666667,90.666667,
+"01-716-1063","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,88.666667,90.666667,-2
+"01-716-1063","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,70.666667,90.666667,-20
+"01-716-1063","PULSE","Pulse Rate (beats/min)","Baseline",1,66.666667,66.666667,
+"01-716-1063","PULSE","Pulse Rate (beats/min)","Week 8",2,58.666667,66.666667,-8
+"01-716-1063","PULSE","Pulse Rate (beats/min)","Week 16",3,70,66.666667,3.3333333
+"01-716-1063","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,172,172,
+"01-716-1063","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,166.66667,172,-5.3333333
+"01-716-1063","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,129.33333,172,-42.666667
+"01-716-1071","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,93.333333,93.333333,
+"01-716-1071","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,94,93.333333,0.66666667
+"01-716-1071","PULSE","Pulse Rate (beats/min)","Baseline",1,75.333333,75.333333,
+"01-716-1071","PULSE","Pulse Rate (beats/min)","Week 8",2,71,75.333333,-4.3333333
+"01-716-1071","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,140.66667,140.66667,
+"01-716-1071","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,150,140.66667,9.3333333
+"01-716-1094","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,81.333333,81.333333,
+"01-716-1094","PULSE","Pulse Rate (beats/min)","Baseline",1,77.333333,77.333333,
+"01-716-1094","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,142.66667,142.66667,
+"01-716-1103","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,73.333333,73.333333,
+"01-716-1103","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,70.666667,73.333333,-2.6666667
+"01-716-1103","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,68.666667,73.333333,-4.6666667
+"01-716-1103","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,75.333333,73.333333,2
+"01-716-1103","PULSE","Pulse Rate (beats/min)","Baseline",1,68,68,
+"01-716-1103","PULSE","Pulse Rate (beats/min)","Week 8",2,72,68,4
+"01-716-1103","PULSE","Pulse Rate (beats/min)","Week 16",3,63.333333,68,-4.6666667
+"01-716-1103","PULSE","Pulse Rate (beats/min)","Week 24",4,70.666667,68,2.6666667
+"01-716-1103","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,136.66667,136.66667,
+"01-716-1103","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,131.33333,136.66667,-5.3333333
+"01-716-1103","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,135.33333,136.66667,-1.3333333
+"01-716-1103","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,127.33333,136.66667,-9.3333333
+"01-716-1108","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,80.666667,80.666667,
+"01-716-1108","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,72.666667,80.666667,-8
+"01-716-1108","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,81.333333,80.666667,0.66666667
+"01-716-1108","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,71.333333,80.666667,-9.3333333
+"01-716-1108","PULSE","Pulse Rate (beats/min)","Baseline",1,78.666667,78.666667,
+"01-716-1108","PULSE","Pulse Rate (beats/min)","Week 8",2,72,78.666667,-6.6666667
+"01-716-1108","PULSE","Pulse Rate (beats/min)","Week 16",3,69.333333,78.666667,-9.3333333
+"01-716-1108","PULSE","Pulse Rate (beats/min)","Week 24",4,80,78.666667,1.3333333
+"01-716-1108","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,147.33333,147.33333,
+"01-716-1108","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,144,147.33333,-3.3333333
+"01-716-1108","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,170,147.33333,22.666667
+"01-716-1108","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,132.66667,147.33333,-14.666667
+"01-716-1151","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,63.333333,63.333333,
+"01-716-1151","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,82,63.333333,18.666667
+"01-716-1151","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,76.666667,63.333333,13.333333
+"01-716-1151","PULSE","Pulse Rate (beats/min)","Baseline",1,74.333333,74.333333,
+"01-716-1151","PULSE","Pulse Rate (beats/min)","Week 8",2,72,74.333333,-2.3333333
+"01-716-1151","PULSE","Pulse Rate (beats/min)","Week 16",3,66.666667,74.333333,-7.6666667
+"01-716-1151","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,120.66667,120.66667,
+"01-716-1151","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,133.33333,120.66667,12.666667
+"01-716-1151","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,132.66667,120.66667,12
+"01-716-1157","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,70,70,
+"01-716-1157","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,71.333333,70,1.3333333
+"01-716-1157","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,80.666667,70,10.666667
+"01-716-1157","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,68,70,-2
+"01-716-1157","PULSE","Pulse Rate (beats/min)","Baseline",1,52.666667,52.666667,
+"01-716-1157","PULSE","Pulse Rate (beats/min)","Week 8",2,61,52.666667,8.3333333
+"01-716-1157","PULSE","Pulse Rate (beats/min)","Week 16",3,50.666667,52.666667,-2
+"01-716-1157","PULSE","Pulse Rate (beats/min)","Week 24",4,52,52.666667,-0.66666667
+"01-716-1157","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,132,132,
+"01-716-1157","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,136.66667,132,4.6666667
+"01-716-1157","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,130,132,-2
+"01-716-1157","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,117.33333,132,-14.666667
+"01-716-1160","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,77.333333,77.333333,
+"01-716-1160","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,72.666667,77.333333,-4.6666667
+"01-716-1160","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,64.666667,77.333333,-12.666667
+"01-716-1160","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,72.666667,77.333333,-4.6666667
+"01-716-1160","PULSE","Pulse Rate (beats/min)","Baseline",1,63.666667,63.666667,
+"01-716-1160","PULSE","Pulse Rate (beats/min)","Week 8",2,72,63.666667,8.3333333
+"01-716-1160","PULSE","Pulse Rate (beats/min)","Week 16",3,74,63.666667,10.333333
+"01-716-1160","PULSE","Pulse Rate (beats/min)","Week 24",4,66.666667,63.666667,3
+"01-716-1160","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,136,136,
+"01-716-1160","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,112.66667,136,-23.333333
+"01-716-1160","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,110.66667,136,-25.333333
+"01-716-1160","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,126.66667,136,-9.3333333
+"01-716-1167","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,77.333333,77.333333,
+"01-716-1167","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,75.333333,77.333333,-2
+"01-716-1167","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,68.666667,77.333333,-8.6666667
+"01-716-1167","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,78,77.333333,0.66666667
+"01-716-1167","PULSE","Pulse Rate (beats/min)","Baseline",1,78.666667,78.666667,
+"01-716-1167","PULSE","Pulse Rate (beats/min)","Week 8",2,69.333333,78.666667,-9.3333333
+"01-716-1167","PULSE","Pulse Rate (beats/min)","Week 16",3,82.666667,78.666667,4
+"01-716-1167","PULSE","Pulse Rate (beats/min)","Week 24",4,79.333333,78.666667,0.66666667
+"01-716-1167","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,114,114,
+"01-716-1167","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,110,114,-4
+"01-716-1167","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,104,114,-10
+"01-716-1167","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,126.66667,114,12.666667
+"01-716-1177","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,68,68,
+"01-716-1177","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,71.333333,68,3.3333333
+"01-716-1177","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,71.333333,68,3.3333333
+"01-716-1177","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,76.666667,68,8.6666667
+"01-716-1177","PULSE","Pulse Rate (beats/min)","Baseline",1,76,76,
+"01-716-1177","PULSE","Pulse Rate (beats/min)","Week 8",2,82,76,6
+"01-716-1177","PULSE","Pulse Rate (beats/min)","Week 16",3,74.666667,76,-1.3333333
+"01-716-1177","PULSE","Pulse Rate (beats/min)","Week 24",4,74.666667,76,-1.3333333
+"01-716-1177","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,118,118,
+"01-716-1177","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,129.33333,118,11.333333
+"01-716-1177","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,122.66667,118,4.6666667
+"01-716-1177","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,127.33333,118,9.3333333
+"01-716-1189","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,72,72,
+"01-716-1189","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,69.333333,72,-2.6666667
+"01-716-1189","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,66.666667,72,-5.3333333
+"01-716-1189","PULSE","Pulse Rate (beats/min)","Baseline",1,67.333333,67.333333,
+"01-716-1189","PULSE","Pulse Rate (beats/min)","Week 8",2,70.666667,67.333333,3.3333333
+"01-716-1189","PULSE","Pulse Rate (beats/min)","Week 16",3,59.333333,67.333333,-8
+"01-716-1189","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,126.66667,126.66667,
+"01-716-1189","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,130,126.66667,3.3333333
+"01-716-1189","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,122,126.66667,-4.6666667
+"01-716-1229","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,73.333333,73.333333,
+"01-716-1229","PULSE","Pulse Rate (beats/min)","Baseline",1,62.666667,62.666667,
+"01-716-1229","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,140.66667,140.66667,
+"01-716-1298","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,81.333333,81.333333,
+"01-716-1298","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,86,81.333333,4.6666667
+"01-716-1298","PULSE","Pulse Rate (beats/min)","Baseline",1,67.333333,67.333333,
+"01-716-1298","PULSE","Pulse Rate (beats/min)","Week 8",2,80,67.333333,12.666667
+"01-716-1298","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,159.33333,159.33333,
+"01-716-1298","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,144,159.33333,-15.333333
+"01-716-1308","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,86.666667,86.666667,
+"01-716-1308","PULSE","Pulse Rate (beats/min)","Baseline",1,82,82,
+"01-716-1308","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,162.66667,162.66667,
+"01-716-1311","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,74.666667,74.666667,
+"01-716-1311","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,80,74.666667,5.3333333
+"01-716-1311","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,76.666667,74.666667,2
+"01-716-1311","PULSE","Pulse Rate (beats/min)","Baseline",1,70,70,
+"01-716-1311","PULSE","Pulse Rate (beats/min)","Week 8",2,81.333333,70,11.333333
+"01-716-1311","PULSE","Pulse Rate (beats/min)","Week 16",3,94.666667,70,24.666667
+"01-716-1311","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,120,120,
+"01-716-1311","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,140,120,20
+"01-716-1311","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,120,120,0
+"01-716-1364","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,102,102,
+"01-716-1364","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,86,102,-16
+"01-716-1364","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,66.666667,102,-35.333333
+"01-716-1364","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,89.333333,102,-12.666667
+"01-716-1364","PULSE","Pulse Rate (beats/min)","Baseline",1,70.666667,70.666667,
+"01-716-1364","PULSE","Pulse Rate (beats/min)","Week 8",2,65.333333,70.666667,-5.3333333
+"01-716-1364","PULSE","Pulse Rate (beats/min)","Week 16",3,56,70.666667,-14.666667
+"01-716-1364","PULSE","Pulse Rate (beats/min)","Week 24",4,66.666667,70.666667,-4
+"01-716-1364","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,176,176,
+"01-716-1364","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,147.66667,176,-28.333333
+"01-716-1364","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,140,176,-36
+"01-716-1364","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,156.66667,176,-19.333333
+"01-716-1373","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,68.666667,68.666667,
+"01-716-1373","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,74.666667,68.666667,6
+"01-716-1373","PULSE","Pulse Rate (beats/min)","Baseline",1,64,64,
+"01-716-1373","PULSE","Pulse Rate (beats/min)","Week 8",2,63.333333,64,-0.66666667
+"01-716-1373","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,123.33333,123.33333,
+"01-716-1373","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,128.66667,123.33333,5.3333333
+"01-716-1418","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,78,78,
+"01-716-1418","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,82,78,4
+"01-716-1418","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,72,78,-6
+"01-716-1418","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,72.666667,78,-5.3333333
+"01-716-1418","PULSE","Pulse Rate (beats/min)","Baseline",1,73,73,
+"01-716-1418","PULSE","Pulse Rate (beats/min)","Week 8",2,78.666667,73,5.6666667
+"01-716-1418","PULSE","Pulse Rate (beats/min)","Week 16",3,77.333333,73,4.3333333
+"01-716-1418","PULSE","Pulse Rate (beats/min)","Week 24",4,62.666667,73,-10.333333
+"01-716-1418","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,124,124,
+"01-716-1418","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,136.66667,124,12.666667
+"01-716-1418","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,137.33333,124,13.333333
+"01-716-1418","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,156.66667,124,32.666667
+"01-716-1441","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,68,68,
+"01-716-1441","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,79.333333,68,11.333333
+"01-716-1441","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,62,68,-6
+"01-716-1441","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,60.666667,68,-7.3333333
+"01-716-1441","PULSE","Pulse Rate (beats/min)","Baseline",1,84,84,
+"01-716-1441","PULSE","Pulse Rate (beats/min)","Week 8",2,74,84,-10
+"01-716-1441","PULSE","Pulse Rate (beats/min)","Week 16",3,65.333333,84,-18.666667
+"01-716-1441","PULSE","Pulse Rate (beats/min)","Week 24",4,72.666667,84,-11.333333
+"01-716-1441","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,127.33333,127.33333,
+"01-716-1441","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,130.66667,127.33333,3.3333333
+"01-716-1441","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,114,127.33333,-13.333333
+"01-716-1441","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,129.33333,127.33333,2
+"01-716-1447","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,68,68,
+"01-716-1447","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,71.333333,68,3.3333333
+"01-716-1447","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,73.333333,68,5.3333333
+"01-716-1447","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,65.333333,68,-2.6666667
+"01-716-1447","PULSE","Pulse Rate (beats/min)","Baseline",1,70.666667,70.666667,
+"01-716-1447","PULSE","Pulse Rate (beats/min)","Week 8",2,68,70.666667,-2.6666667
+"01-716-1447","PULSE","Pulse Rate (beats/min)","Week 16",3,70.666667,70.666667,0
+"01-716-1447","PULSE","Pulse Rate (beats/min)","Week 24",4,65.333333,70.666667,-5.3333333
+"01-716-1447","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,141.33333,141.33333,
+"01-716-1447","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,140,141.33333,-1.3333333
+"01-716-1447","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,140.66667,141.33333,-0.66666667
+"01-716-1447","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,109.33333,141.33333,-32
+"01-717-1004","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,70,70,
+"01-717-1004","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,73.333333,70,3.3333333
+"01-717-1004","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,76,70,6
+"01-717-1004","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,74,70,4
+"01-717-1004","PULSE","Pulse Rate (beats/min)","Baseline",1,74,74,
+"01-717-1004","PULSE","Pulse Rate (beats/min)","Week 8",2,62,74,-12
+"01-717-1004","PULSE","Pulse Rate (beats/min)","Week 16",3,56.666667,74,-17.333333
+"01-717-1004","PULSE","Pulse Rate (beats/min)","Week 24",4,59.666667,74,-14.333333
+"01-717-1004","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,124.66667,124.66667,
+"01-717-1004","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,126.66667,124.66667,2
+"01-717-1004","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,129.33333,124.66667,4.6666667
+"01-717-1004","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,126,124.66667,1.3333333
+"01-717-1109","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,80,80,
+"01-717-1109","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,80,80,0
+"01-717-1109","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,77.333333,80,-2.6666667
+"01-717-1109","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,70.666667,80,-9.3333333
+"01-717-1109","PULSE","Pulse Rate (beats/min)","Baseline",1,64,64,
+"01-717-1109","PULSE","Pulse Rate (beats/min)","Week 8",2,63.333333,64,-0.66666667
+"01-717-1109","PULSE","Pulse Rate (beats/min)","Week 16",3,67.333333,64,3.3333333
+"01-717-1109","PULSE","Pulse Rate (beats/min)","Week 24",4,67.333333,64,3.3333333
+"01-717-1109","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,126,126,
+"01-717-1109","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,117.66667,126,-8.3333333
+"01-717-1109","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,124.66667,126,-1.3333333
+"01-717-1109","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,126.66667,126,0.66666667
+"01-717-1174","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,72.666667,72.666667,
+"01-717-1174","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,80,72.666667,7.3333333
+"01-717-1174","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,70,72.666667,-2.6666667
+"01-717-1174","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,65.333333,72.666667,-7.3333333
+"01-717-1174","PULSE","Pulse Rate (beats/min)","Baseline",1,74.666667,74.666667,
+"01-717-1174","PULSE","Pulse Rate (beats/min)","Week 8",2,86,74.666667,11.333333
+"01-717-1174","PULSE","Pulse Rate (beats/min)","Week 16",3,79.333333,74.666667,4.6666667
+"01-717-1174","PULSE","Pulse Rate (beats/min)","Week 24",4,65.333333,74.666667,-9.3333333
+"01-717-1174","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,116.66667,116.66667,
+"01-717-1174","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,118.66667,116.66667,2
+"01-717-1174","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,116.66667,116.66667,0
+"01-717-1174","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,108.66667,116.66667,-8
+"01-717-1201","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,78,78,
+"01-717-1201","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,82.666667,78,4.6666667
+"01-717-1201","PULSE","Pulse Rate (beats/min)","Baseline",1,62.666667,62.666667,
+"01-717-1201","PULSE","Pulse Rate (beats/min)","Week 8",2,74.666667,62.666667,12
+"01-717-1201","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,127.33333,127.33333,
+"01-717-1201","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,134.66667,127.33333,7.3333333
+"01-717-1344","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,86.666667,86.666667,
+"01-717-1344","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,82.666667,86.666667,-4
+"01-717-1344","PULSE","Pulse Rate (beats/min)","Baseline",1,90,90,
+"01-717-1344","PULSE","Pulse Rate (beats/min)","Week 8",2,94,90,4
+"01-717-1344","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,130,130,
+"01-717-1344","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,119.33333,130,-10.666667
+"01-717-1357","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,67.333333,67.333333,
+"01-717-1357","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,76,67.333333,8.6666667
+"01-717-1357","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,70.666667,67.333333,3.3333333
+"01-717-1357","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,76.666667,67.333333,9.3333333
+"01-717-1357","PULSE","Pulse Rate (beats/min)","Baseline",1,54.666667,54.666667,
+"01-717-1357","PULSE","Pulse Rate (beats/min)","Week 8",2,59.333333,54.666667,4.6666667
+"01-717-1357","PULSE","Pulse Rate (beats/min)","Week 16",3,72,54.666667,17.333333
+"01-717-1357","PULSE","Pulse Rate (beats/min)","Week 24",4,52.333333,54.666667,-2.3333333
+"01-717-1357","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,110.66667,110.66667,
+"01-717-1357","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,121.33333,110.66667,10.666667
+"01-717-1357","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,108,110.66667,-2.6666667
+"01-717-1357","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,120,110.66667,9.3333333
+"01-717-1446","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,72.666667,72.666667,
+"01-717-1446","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,86,72.666667,13.333333
+"01-717-1446","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,82,72.666667,9.3333333
+"01-717-1446","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,74.666667,72.666667,2
+"01-717-1446","PULSE","Pulse Rate (beats/min)","Baseline",1,62,62,
+"01-717-1446","PULSE","Pulse Rate (beats/min)","Week 8",2,76,62,14
+"01-717-1446","PULSE","Pulse Rate (beats/min)","Week 16",3,61.333333,62,-0.66666667
+"01-717-1446","PULSE","Pulse Rate (beats/min)","Week 24",4,71.333333,62,9.3333333
+"01-717-1446","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,118.66667,118.66667,
+"01-717-1446","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,156.66667,118.66667,38
+"01-717-1446","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,136.66667,118.66667,18
+"01-717-1446","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,148.66667,118.66667,30
+"01-718-1066","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,63.333333,63.333333,
+"01-718-1066","PULSE","Pulse Rate (beats/min)","Baseline",1,85.666667,85.666667,
+"01-718-1066","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,121,121,
+"01-718-1079","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,70,70,
+"01-718-1079","PULSE","Pulse Rate (beats/min)","Baseline",1,87.333333,87.333333,
+"01-718-1079","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,148,148,
+"01-718-1101","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,74.333333,74.333333,
+"01-718-1101","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,69,74.333333,-5.3333333
+"01-718-1101","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,71,74.333333,-3.3333333
+"01-718-1101","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,60,74.333333,-14.333333
+"01-718-1101","PULSE","Pulse Rate (beats/min)","Baseline",1,68,68,
+"01-718-1101","PULSE","Pulse Rate (beats/min)","Week 8",2,70,68,2
+"01-718-1101","PULSE","Pulse Rate (beats/min)","Week 16",3,71.333333,68,3.3333333
+"01-718-1101","PULSE","Pulse Rate (beats/min)","Week 24",4,72.666667,68,4.6666667
+"01-718-1101","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,137,137,
+"01-718-1101","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,123.66667,137,-13.333333
+"01-718-1101","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,128.66667,137,-8.3333333
+"01-718-1101","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,125.33333,137,-11.666667
+"01-718-1139","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,85.333333,85.333333,
+"01-718-1139","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,80.666667,85.333333,-4.6666667
+"01-718-1139","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,77.333333,85.333333,-8
+"01-718-1139","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,78.666667,85.333333,-6.6666667
+"01-718-1139","PULSE","Pulse Rate (beats/min)","Baseline",1,70.333333,70.333333,
+"01-718-1139","PULSE","Pulse Rate (beats/min)","Week 8",2,67.666667,70.333333,-2.6666667
+"01-718-1139","PULSE","Pulse Rate (beats/min)","Week 16",3,63.333333,70.333333,-7
+"01-718-1139","PULSE","Pulse Rate (beats/min)","Week 24",4,63.666667,70.333333,-6.6666667
+"01-718-1139","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,145.66667,145.66667,
+"01-718-1139","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,141.33333,145.66667,-4.3333333
+"01-718-1139","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,151.66667,145.66667,6
+"01-718-1139","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,139.66667,145.66667,-6
+"01-718-1150","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,73.333333,,
+"01-718-1150","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,61,,
+"01-718-1150","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,61,,
+"01-718-1150","PULSE","Pulse Rate (beats/min)","Week 8",2,73.333333,,
+"01-718-1150","PULSE","Pulse Rate (beats/min)","Week 16",3,61.333333,,
+"01-718-1150","PULSE","Pulse Rate (beats/min)","Week 24",4,60,,
+"01-718-1150","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,136,,
+"01-718-1150","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,137.33333,,
+"01-718-1150","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,131.66667,,
+"01-718-1170","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,77,77,
+"01-718-1170","PULSE","Pulse Rate (beats/min)","Baseline",1,85,85,
+"01-718-1170","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,153.66667,153.66667,
+"01-718-1172","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,95,95,
+"01-718-1172","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,86.666667,95,-8.3333333
+"01-718-1172","PULSE","Pulse Rate (beats/min)","Baseline",1,68,68,
+"01-718-1172","PULSE","Pulse Rate (beats/min)","Week 8",2,68.666667,68,0.66666667
+"01-718-1172","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,149,149,
+"01-718-1172","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,141.66667,149,-7.3333333
+"01-718-1250","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,61.333333,61.333333,
+"01-718-1250","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,62.666667,61.333333,1.3333333
+"01-718-1250","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,55.666667,61.333333,-5.6666667
+"01-718-1250","PULSE","Pulse Rate (beats/min)","Baseline",1,65,65,
+"01-718-1250","PULSE","Pulse Rate (beats/min)","Week 8",2,69.333333,65,4.3333333
+"01-718-1250","PULSE","Pulse Rate (beats/min)","Week 16",3,66,65,1
+"01-718-1250","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,122.33333,122.33333,
+"01-718-1250","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,126.66667,122.33333,4.3333333
+"01-718-1250","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,113.66667,122.33333,-8.6666667
+"01-718-1254","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,71,71,
+"01-718-1254","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,60.666667,71,-10.333333
+"01-718-1254","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,61.333333,71,-9.6666667
+"01-718-1254","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,70.666667,71,-0.33333333
+"01-718-1254","PULSE","Pulse Rate (beats/min)","Baseline",1,51.666667,51.666667,
+"01-718-1254","PULSE","Pulse Rate (beats/min)","Week 8",2,51.333333,51.666667,-0.33333333
+"01-718-1254","PULSE","Pulse Rate (beats/min)","Week 16",3,56,51.666667,4.3333333
+"01-718-1254","PULSE","Pulse Rate (beats/min)","Week 24",4,63.333333,51.666667,11.666667
+"01-718-1254","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,156.33333,156.33333,
+"01-718-1254","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,139.33333,156.33333,-17
+"01-718-1254","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,145,156.33333,-11.333333
+"01-718-1254","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,134.66667,156.33333,-21.666667
+"01-718-1328","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,67.666667,67.666667,
+"01-718-1328","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,67,67.666667,-0.66666667
+"01-718-1328","PULSE","Pulse Rate (beats/min)","Baseline",1,70,70,
+"01-718-1328","PULSE","Pulse Rate (beats/min)","Week 8",2,66.666667,70,-3.3333333
+"01-718-1328","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,146.33333,146.33333,
+"01-718-1328","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,131.33333,146.33333,-15
+"01-718-1355","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,79.333333,79.333333,
+"01-718-1355","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,97.666667,79.333333,18.333333
+"01-718-1355","DIABP","Diastolic Blood Pressure (mmHg)","Week 16",3,82.666667,79.333333,3.3333333
+"01-718-1355","DIABP","Diastolic Blood Pressure (mmHg)","Week 24",4,107.33333,79.333333,28
+"01-718-1355","PULSE","Pulse Rate (beats/min)","Baseline",1,75.666667,75.666667,
+"01-718-1355","PULSE","Pulse Rate (beats/min)","Week 8",2,75,75.666667,-0.66666667
+"01-718-1355","PULSE","Pulse Rate (beats/min)","Week 16",3,80,75.666667,4.3333333
+"01-718-1355","PULSE","Pulse Rate (beats/min)","Week 24",4,85.666667,75.666667,10
+"01-718-1355","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,154,154,
+"01-718-1355","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,182.33333,154,28.333333
+"01-718-1355","SYSBP","Systolic Blood Pressure (mmHg)","Week 16",3,153,154,-1
+"01-718-1355","SYSBP","Systolic Blood Pressure (mmHg)","Week 24",4,187,154,33
+"01-718-1371","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,77.666667,77.666667,
+"01-718-1371","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,61.333333,77.666667,-16.333333
+"01-718-1371","PULSE","Pulse Rate (beats/min)","Baseline",1,82.666667,82.666667,
+"01-718-1371","PULSE","Pulse Rate (beats/min)","Week 8",2,78.666667,82.666667,-4
+"01-718-1371","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,138,138,
+"01-718-1371","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,143.66667,138,5.6666667
+"01-718-1427","DIABP","Diastolic Blood Pressure (mmHg)","Baseline",1,76,76,
+"01-718-1427","DIABP","Diastolic Blood Pressure (mmHg)","Week 8",2,82,76,6
+"01-718-1427","PULSE","Pulse Rate (beats/min)","Baseline",1,67.333333,67.333333,
+"01-718-1427","PULSE","Pulse Rate (beats/min)","Week 8",2,70,67.333333,2.6666667
+"01-718-1427","SYSBP","Systolic Blood Pressure (mmHg)","Baseline",1,151,151,
+"01-718-1427","SYSBP","Systolic Blood Pressure (mmHg)","Week 8",2,157.66667,151,6.6666667

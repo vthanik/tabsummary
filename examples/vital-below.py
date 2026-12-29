@@ -1,0 +1,26 @@
+"""Vital signs, change below the value
+
+Four statistics for the value and the change, at each visit.
+"""
+
+import pandas as pd
+import tabular_report as tr
+
+import tabular_summary as ts
+
+adsl = pd.read_csv("data/adsl.csv")
+advs = pd.read_csv("data/advs.csv")
+safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
+
+table = safety.over_time(
+    advs,
+    {"AVAL": "Value", "CHG": "Change"},
+    time="AVISIT",
+    where={"PARAMCD": "SYSBP"},
+    levels={"AVISIT": ["Baseline", "Week 8", "Week 24"]},
+).stats(["n", "mean (sd)", "median", "min, max"])
+
+report = tr.Report(table).title(
+    "Table 14.3.5.1", "Systolic blood pressure (mmHg)", "Safety population"
+)
+report.save("vital-below.pdf", "vital-below.docx", "vital-below.rtf")

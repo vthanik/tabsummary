@@ -1,0 +1,10600 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Tables and figures for journal articles and clinical trials, calculated as SAS does.">
+      
+      
+      
+        <link rel="canonical" href="https://vthanik.github.io/tabular-summary/guide/names.html">
+      
+      
+      
+      
+        <link rel="prev" href="../reference/plot/upset.html">
+      
+      
+        <link rel="next" href="../changelog.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../favicon.svg">
+      <meta name="generator" content="zensical-0.1.8">
+    
+    
+      
+        <title>How SAS and R names map - tabular-summary</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../assets/stylesheets/modern/main.537d608f.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Figtree:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Figtree";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../style.css?737751c1">
+    
+    <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="./.." title="tabular-summary" class="md-header__button md-logo" aria-label="tabular-summary" data-md-component="logo">
+      
+  <img src="../favicon.svg" alt="tabular-summary">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            tabular-summary
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              How SAS and R names map
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/vthanik/tabular-summary" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    vthanik/tabular-summary
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../index.html" class="md-tabs__link">
+          
+  
+  User guide
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../examples/index.html" class="md-tabs__link">
+          
+  
+  Examples
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+  
+  
+  
+    
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../reference/index.html" class="md-tabs__link">
+          
+  
+  API reference
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="./.." title="tabular-summary" class="md-nav__button md-logo" aria-label="tabular-summary" data-md-component="logo">
+      
+  <img src="../favicon.svg" alt="tabular-summary">
+
+    </a>
+    tabular-summary
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/vthanik/tabular-summary" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    vthanik/tabular-summary
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_1" id="__nav_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  User guide
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_1">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  User guide
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_1" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  User guide
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_1_1" id="__nav_1_1_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_1_1_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_1_1">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  User guide
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../start.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Your first table in five minutes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./which-table.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Which table do I need?
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_1_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_1_1_4" id="__nav_1_1_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The basics
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_1_1_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_1_1_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  The basics
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./subjects.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Say once who the subjects are
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./stats.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Change what stands in a cell
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./precision.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Say how exact a number prints
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./order.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Order, names and joined groups
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_1_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_1_1_5" id="__nav_1_1_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The questions
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_1_1_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_1_1_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  The questions
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./describe.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Describe groups
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./events.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Adverse events and other events
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./over-time.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Values over time
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./survival.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Time to event
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./shift.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  From one category to another
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./compare.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Compare groups, and p-values
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./models.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Models
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./combine.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Several tables in one, and finished numbers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_1_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_1_1_6" id="__nav_1_1_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figures
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_1_1_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_1_1_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Figures
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./figures.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figures
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./figures/time-to-event.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How long until it happened?
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./figures/effects.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How large is the difference?
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./figures/cancer.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figures for cancer trials
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./figures/over-time.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Values over time
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./figures/counts.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Counts and shapes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./figures/two-numbers.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Two numbers against each other
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./figures/laboratory.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Laboratory values
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./figures/one-subject.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  One patient
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./figures/flow.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Flow, sets and gaps
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_1_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_1_1_7" id="__nav_1_1_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Files and notebooks
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_1_1_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_1_1_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Files and notebooks
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./files.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  PDF, Word and RTF
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./style.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  One look for all tables
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./numbers.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Take the numbers out
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_1_2" id="__nav_1_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Help
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_1_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_1_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Help
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./questions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Questions and mistakes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./proof.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How we know the numbers are right
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The data of the examples
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Examples
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Examples
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_1" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../examples/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Clinical trial
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2_1" id="__nav_2_1_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_1_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_1">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Clinical trial
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_1_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_1_2" id="__nav_2_1_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Disposition
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_2_1_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_1_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Disposition
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/screening.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Screening
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/enrolment.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Enrollment by country and site
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/enrolment-month.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Enrollment by month, cumulative
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/disposition.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Disposition
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/deviations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Protocol deviations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/populations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Analysis populations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/populations-site.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Analysis populations by site
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/figure-flow.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure: Patient flow (CONSORT)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_1_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_1_3" id="__nav_2_1_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Demographics and baseline
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_2_1_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_1_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Demographics and baseline
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/demographics.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Demographics and baseline characteristics
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/frequency.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Frequencies with a cumulative percent
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/medical-history.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Medical history
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/medications.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Concomitant medications
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_1_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_1_4" id="__nav_2_1_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Exposure
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_2_1_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_1_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Exposure
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/exposure.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Extent of exposure
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_1_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_1_5" id="__nav_2_1_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Efficacy
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_2_1_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_1_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Efficacy
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/response.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Best overall response
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/survival-trial.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Overall survival
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/subgroups.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Overall survival by subgroup
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/ancova.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Change from baseline at week 24 (ANCOVA)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/figure-survival.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure: Kaplan-Meier curves
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/figure-forest.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure: Forest plot of subgroups
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/figure-waterfall.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure: Waterfall, best change in tumor size
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/figure-swimmer.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure: Swimmer, time on treatment
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/figure-spider.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure: Spider, change in tumor size over time
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/figure-ecdf.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure: Cumulative distribution of the change from baseline
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_1_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_1_6" id="__nav_2_1_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Adverse events
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_2_1_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_1_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Adverse events
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/adverse-events-overview.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Overview of adverse events
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/adverse-events-overview-severe.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Overview of adverse events, all and severe
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/adverse-events-class-term.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Adverse events by system organ class and preferred term
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/adverse-events-subjects-events.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Adverse events: patients and events
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/adverse-events-how-often.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How often patients had an adverse event
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/adverse-events-severity.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Adverse events by maximum severity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/adverse-events-grade.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Adverse events by grade group
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/adverse-events-related.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Adverse events by relationship to the drug
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/adverse-events-difference.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Adverse events compared with placebo
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/adverse-events-men.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Adverse events of one sex
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/adverse-events-exposure.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Adverse events for 100 years of treatment
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/adverse-events-event-rate.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  All adverse events for 100 years of treatment
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/adverse-events-time.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Adverse events by time on treatment
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/adverse-events-age.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Adverse events by age group
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/deaths.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Deaths
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/figure-dots.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure: Adverse events, percent and risk difference
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/figure-incidence.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure: Time to stopping because of an adverse event
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/figure-heatmap.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure: Adverse events as a heat map
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/figure-venn.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure: Two adverse events in the same patient
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/figure-upset.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure: Combinations of adverse events
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/figure-timeline.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure: Adverse events of one patient
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/figure-profile.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure: Patient profile
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_1_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_1_7" id="__nav_2_1_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Laboratory
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_2_1_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_1_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Laboratory
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/lab-by-visit.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Laboratory values by visit
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/lab-shift.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Laboratory shift from baseline
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/lab-grade.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Laboratory values by worst grade
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/lab-worsening.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Laboratory grades worse than at baseline
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/lab-marked.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Marked laboratory abnormalities
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/lab-liver.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Liver tests far above normal
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/figure-shift.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure: Baseline against the highest value
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/figure-liver.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure: Possible liver injury (Hy's law)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_1_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_1_8" id="__nav_2_1_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vital signs and ECG
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_2_1_8_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_1_8">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Vital signs and ECG
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/vital-below.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vital signs, change below the value
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/vital-beside.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vital signs, change beside the value
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/vital-columns.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vital signs, one column for each statistic
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/vital-listing.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vital signs with the names in columns
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/ecg.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  ECG: QTc interval above the limits
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/ecg-by-visit.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  ECG by visit, the value and its class
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/figure-means.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure: Vital signs, mean change by visit
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_1_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_1_9" id="__nav_2_1_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Pharmacokinetics
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_2_1_9_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_1_9">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Pharmacokinetics
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/concentration-time.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Drug concentration by time after the dose
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/concentration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Pharmacokinetic parameters
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_1_10" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_1_10" id="__nav_2_1_10_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Listings
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_2_1_10_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_1_10">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Listings
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/listing.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Listing of adverse events
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Articles
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Articles
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_2_1" id="__nav_2_2_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Participants
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_2_2_1_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_2_1">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Participants
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/table-one.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Baseline characteristics
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/table-one-journal.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Table 1 with the look of a journal
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/table-one-balance.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Baseline characteristics of a randomized trial
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/every-column.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  A first look at new data
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/figure-flow-article.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure: Flow of the participants
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_2_2" id="__nav_2_2_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Comparing groups
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_2_2_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_2_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Comparing groups
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/means-groups.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Means of three groups (mean ± SD)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/by-outcome.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Those with and without the outcome
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/before-after.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Before and after a therapy
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/correlations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Correlation matrix
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/growth.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Body weight over time
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/injuries.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Injuries by sport
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/injury-rates.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Incidence rates of injuries
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/combined.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Baseline and response in one table
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/figure-scatter.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure: Correlation of two measurements
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_2_3" id="__nav_2_2_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Regression
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_2_2_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_2_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Regression
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/models-beside.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Three linear models side by side
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/factors-yes-no.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Predictors of a low birth weight (logistic model)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/figure-odds.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure: Odds ratios of a model
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_2_4" id="__nav_2_2_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Survival
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_2_2_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_2_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Survival
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/survival-article.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Survival by sex
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/factors-survival.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Predictors of death (Cox model)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/figure-survival-article.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure: Survival curves of two groups
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_2_5" id="__nav_2_2_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Agreement and diagnosis
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_2_2_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_2_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Agreement and diagnosis
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/diagnosis.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sensitivity and specificity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/figure-roc.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure: ROC curves of two blood values
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/figure-agreement.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure: Agreement of two devices (Bland-Altman)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_2_6" id="__nav_2_2_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Reviews and finished numbers
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_2_2_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_2_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Reviews and finished numbers
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/review-studies.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Studies of a review
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/finished-numbers.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Finished numbers from another program
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/figure-review.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure: Forest plot of a review
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  More
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  More
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_3_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_3_1" id="__nav_2_3_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Page and layout
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_2_3_1_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_3_1">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Page and layout
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/page-header.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Page header, footer and page numbers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/one-page-each.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  One page for each laboratory test
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/wide-table.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  A table that is too wide for one page
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/no-data.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  A table with nobody in it
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/several-outputs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Several tables and a figure in one file
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/footnotes.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Your own notes, marks and symbols
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/coloured-cells.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Cells colored by value
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/fonts-borders.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Fonts, colors and borders
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  API reference
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  API reference
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../reference/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Tables
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_1" id="__nav_3_1_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_1_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_1">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Tables
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../reference/making/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Make a table
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_1_2" id="__nav_3_1_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_1_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_1_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Make a table
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/subject_data.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  subject_data
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/describe.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  describe
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/summary.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  summary
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/counts.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  counts
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/over_time.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  over_time
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/survival.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  survival
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/crosstab.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  crosstab
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  model
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/combine.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  combine
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/from_numbers.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  from_numbers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../reference/cells/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Change what the table shows
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_1_3" id="__nav_3_1_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_1_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_1_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Change what the table shows
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/stats.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Result.stats
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/precision.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Result.precision
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/headings.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Result.headings
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/texts.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Result.texts
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/blank_lines.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Result.blank_lines
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/pipe.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Result.pipe
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../reference/comparing/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Compare the groups
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_1_4" id="__nav_3_1_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_1_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_1_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Compare the groups
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/compare.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Result.compare
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/p_values.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Result.p_values
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/subgroups.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Result.subgroups
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../reference/using/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Take it out
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_1_5" id="__nav_3_1_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_1_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_1_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Take it out
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/results.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Result.gt, .frame, .numbers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../reference/plot/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figures
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_2" id="__nav_3_2_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Figures
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../reference/plot/time-to-event/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Time to event
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_2_2" id="__nav_3_2_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_2_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_2_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Time to event
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/survival.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.survival
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/cumulative_incidence.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.cumulative_incidence
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../reference/plot/effects/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Effects
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_2_3" id="__nav_3_2_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_2_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_2_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Effects
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/forest.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.forest
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/dots.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.dots
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/volcano.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.volcano
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/butterfly.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.butterfly
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../reference/plot/tumor/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Cancer trials
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_2_4" id="__nav_3_2_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_2_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_2_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Cancer trials
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/waterfall.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.waterfall
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/swimmer.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.swimmer
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/spider.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.spider
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../reference/plot/over-time/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Over time
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_2_5" id="__nav_3_2_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_2_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_2_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Over time
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/means.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.means
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/lines.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.lines
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/concentration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.concentration
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../reference/plot/counts/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Counts and shapes
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_2_6" id="__nav_3_2_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_2_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_2_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Counts and shapes
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/bars.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.bars
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/histogram.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.histogram
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/boxplot.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.boxplot
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/ecdf.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.ecdf
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/heatmap.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.heatmap
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/missing.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.missing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../reference/plot/two-numbers/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Two numbers
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_2_7" id="__nav_3_2_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_2_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_2_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Two numbers
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/scatter.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.scatter
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/bland_altman.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.bland_altman
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/dose_response.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.dose_response
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/roc.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.roc
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/qq.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.qq
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2_8" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../reference/plot/laboratory/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Laboratory
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_2_8" id="__nav_3_2_8_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_2_8_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_2_8">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Laboratory
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/shift.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.shift
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/hys_law.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.hys_law
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2_9" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../reference/plot/one-patient/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  One patient
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_2_9" id="__nav_3_2_9_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_2_9_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_2_9">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  One patient
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/timeline.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.timeline
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/profile.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.profile
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2_10" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../reference/plot/flow-and-sets/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Flow and sets
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_2_10" id="__nav_3_2_10_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_2_10_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_2_10">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Flow and sets
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/flow.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.flow
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/sankey.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.sankey
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/sunburst.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.sunburst
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/venn.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.venn
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/upset.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.upset
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Single statistics
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Single statistics
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How SAS and R names map
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="names.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How SAS and R names map
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#numbers-means-spread-shape-relation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Numbers: means, spread, shape, relation
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#numbers-by-rank" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Numbers by rank
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#shares-and-percents" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Shares and percents
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#shares-inside-strata" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Shares inside strata
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rates" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Rates
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#time-to-event" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Time to event
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#competing-events" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Competing events
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#many-comparisons" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Many comparisons
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#models-of-a-number" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Models of a number
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#models-of-yes-or-no" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Models of yes or no
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#models-of-a-count" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Models of a count
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#models-of-time-to-event" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Models of time to event
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#models-over-all-visits" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Models over all visits
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#more-models" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        More models
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#agreement" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Agreement
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#relation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Relation
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#survey" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Survey
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Releases
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Releases
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../changelog.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Changes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#numbers-means-spread-shape-relation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Numbers: means, spread, shape, relation
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#numbers-by-rank" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Numbers by rank
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#shares-and-percents" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Shares and percents
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#shares-inside-strata" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Shares inside strata
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rates" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Rates
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#time-to-event" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Time to event
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#competing-events" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Competing events
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#many-comparisons" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Many comparisons
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#models-of-a-number" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Models of a number
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#models-of-yes-or-no" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Models of yes or no
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#models-of-a-count" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Models of a count
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#models-of-time-to-event" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Models of time to event
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#models-over-all-visits" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Models over all visits
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#more-models" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        More models
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#agreement" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Agreement
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#relation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Relation
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#survey" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Survey
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+      
+        
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../reference/index.html" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    API reference
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="names.html" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Single statistics
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="how-sas-and-r-names-map">How SAS and R names map<a class="headerlink" href="#how-sas-and-r-names-map" title="Permanent link">&para;</a></h1>
+<p>You know the name of a statistic in SAS or R, and you want it here. Search with any name that you
+know:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">tabular_summary</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ts</span>
+
+<span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="s2">"PROC FREQ RISKDIFF"</span><span class="p">)</span>
+</code></pre></div>
+<pre class="says">Risk difference: By how much do two shares differ?
+  in a table  .compare(&quot;Placebo&quot;, &quot;difference (ci)&quot;)
+  direct      ts.stat.risk_difference([28, 12], out_of=[75, 75])
+  SAS         PROC FREQ; TABLES / RISKDIFF(CL=(NEWCOMBE MN));
+  R           prop.test, DescTools::BinomDiffCI</pre>
+<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="s2">"wilcox.test"</span><span class="p">)</span>
+</code></pre></div>
+<pre class="says">Wilcoxon rank sum test: Is one group higher than the other?
+  in a table  .p_values(&quot;wilcoxon&quot;)
+  direct      ts.stat.wilcoxon(high, placebo)
+  SAS         PROC NPAR1WAY WILCOXON
+  R           wilcox.test(x, y)
+
+Wilcoxon signed rank test: Did the values change in the same subjects?
+  direct      ts.stat.signed_rank(after, before)
+  SAS         PROC UNIVARIATE
+  R           wilcox.test(x, y, paired = TRUE)
+
+Hodges-Lehmann shift: By how much is one group higher?
+  in a table  .compare(&quot;Placebo&quot;, &quot;median difference (ci)&quot;)
+  direct      ts.stat.hodges_lehmann(high, placebo)
+  SAS         PROC NPAR1WAY HL
+  R           wilcox.test(x, y, conf.int = TRUE)</pre>
+<p>Below is the whole list. <strong>Here</strong> shows first how you write it in a table, then the function that
+calculates it alone. SAS and R stand there to help you find it. Similar does not mean identical:
+the help of each function says which option gives the same number.</p>
+<h2 id="numbers-means-spread-shape-relation">Numbers: means, spread, shape, relation<a class="headerlink" href="#numbers-means-spread-shape-relation" title="Permanent link">&para;</a></h2>
+<div class="names">
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Here</th>
+<th>SAS</th>
+<th>R</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>n</strong><br>How many values are there?</td>
+<td><code>.stats("n")</code><br><code>ts.stat.n(x)</code></td>
+<td>PROC MEANS N</td>
+<td>sum(!is.na(x))</td>
+</tr>
+<tr>
+<td><strong>Missing</strong><br>How many values are missing?</td>
+<td><code>.stats("missing")</code><br><code>ts.stat.missing(x)</code></td>
+<td>PROC MEANS NMISS</td>
+<td>sum(is.na(x))</td>
+</tr>
+<tr>
+<td><strong>Mean</strong><br>What is the average?</td>
+<td><code>.stats("mean")</code><br><code>ts.stat.mean(x)</code></td>
+<td>PROC MEANS MEAN</td>
+<td>mean(x)</td>
+</tr>
+<tr>
+<td><strong>SD</strong><br>How far are single values from the average?</td>
+<td><code>.stats("sd")</code><br><code>ts.stat.sd(x)</code></td>
+<td>PROC MEANS STD</td>
+<td>sd(x)</td>
+</tr>
+<tr>
+<td><strong>SE</strong><br>How exactly is the average known?</td>
+<td><code>.stats("se")</code><br><code>ts.stat.se(x)</code></td>
+<td>PROC MEANS STDERR</td>
+<td>sd(x) / sqrt(length(x))</td>
+</tr>
+<tr>
+<td><strong>Variance</strong><br>What is the square of the SD?</td>
+<td><code>.stats("variance")</code><br><code>ts.stat.variance(x)</code></td>
+<td>PROC MEANS VAR</td>
+<td>var(x)</td>
+</tr>
+<tr>
+<td><strong>Sum</strong><br>What do all values make together?</td>
+<td><code>.stats("sum")</code><br><code>ts.stat.total(x)</code></td>
+<td>PROC MEANS SUM</td>
+<td>sum(x)</td>
+</tr>
+<tr>
+<td><strong>Median</strong><br>What is the value in the middle?</td>
+<td><code>.stats("median")</code><br><code>ts.stat.median(x)</code></td>
+<td>PROC MEANS MEDIAN</td>
+<td>quantile(x, 0.5, type = 2)</td>
+</tr>
+<tr>
+<td><strong>Q1</strong><br>Below which value lies the lowest quarter?</td>
+<td><code>.stats("q1")</code><br><code>ts.stat.q1(x)</code></td>
+<td>PROC MEANS Q1</td>
+<td>quantile(x, 0.25, type = 2)</td>
+</tr>
+<tr>
+<td><strong>Q3</strong><br>Above which value lies the highest quarter?</td>
+<td><code>.stats("q3")</code><br><code>ts.stat.q3(x)</code></td>
+<td>PROC MEANS Q3</td>
+<td>quantile(x, 0.75, type = 2)</td>
+</tr>
+<tr>
+<td><strong>IQR</strong><br>How wide is the middle half?</td>
+<td><code>.stats("iqr")</code><br><code>ts.stat.iqr(x)</code></td>
+<td>PROC MEANS QRANGE</td>
+<td>IQR(x, type = 2)</td>
+</tr>
+<tr>
+<td><strong>Min</strong><br>What is the smallest value?</td>
+<td><code>.stats("min")</code><br><code>ts.stat.smallest(x)</code></td>
+<td>PROC MEANS MIN</td>
+<td>min(x)</td>
+</tr>
+<tr>
+<td><strong>Max</strong><br>What is the largest value?</td>
+<td><code>.stats("max")</code><br><code>ts.stat.largest(x)</code></td>
+<td>PROC MEANS MAX</td>
+<td>max(x)</td>
+</tr>
+<tr>
+<td><strong>Range</strong><br>How far apart are the ends?</td>
+<td><code>.stats("range")</code><br><code>ts.stat.value_range(x)</code></td>
+<td>PROC MEANS RANGE</td>
+<td>diff(range(x))</td>
+</tr>
+<tr>
+<td><strong>Percentile</strong><br>Below which value lies a given share?</td>
+<td><code>.stats("p90")</code><br><code>ts.stat.quantile(x, 0.9)</code></td>
+<td>PROC UNIVARIATE PCTLPTS=</td>
+<td>quantile(x, 0.9, type = 2)</td>
+</tr>
+<tr>
+<td><strong>CV %</strong><br>How large is the SD compared with the mean?</td>
+<td><code>.stats("cv")</code><br><code>ts.stat.cv(x)</code></td>
+<td>PROC MEANS CV</td>
+<td>100 * sd(x) / mean(x)</td>
+</tr>
+<tr>
+<td><strong>MAD</strong><br>How far is a typical value from the median?</td>
+<td><code>.stats("mad")</code><br><code>ts.stat.mad(x)</code></td>
+<td>PROC UNIVARIATE ROBUSTSCALE</td>
+<td>mad(x, constant = 1)</td>
+</tr>
+<tr>
+<td><strong>Mode</strong><br>Which value comes most often?</td>
+<td><code>.stats("mode")</code><br><code>ts.stat.mode(x)</code></td>
+<td>PROC UNIVARIATE</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>Trimmed mean</strong><br>What is the mean without the extremes?</td>
+<td><code>.stats("trimmed mean")</code><br><code>ts.stat.trimmed_mean(x)</code></td>
+<td>PROC UNIVARIATE TRIMMED=0.1</td>
+<td>mean(x, trim = 0.1)</td>
+</tr>
+<tr>
+<td><strong>Geometric mean</strong><br>What is the average of values that spread by factors?</td>
+<td><code>.stats("geometric mean")</code><br><code>ts.stat.geometric_mean(x)</code></td>
+<td>PROC TTEST DIST=LOGNORMAL</td>
+<td>exp(mean(log(x)))</td>
+</tr>
+<tr>
+<td><strong>Geometric SD</strong><br>By which factor do values spread?</td>
+<td><code>.stats("geometric sd")</code><br><code>ts.stat.geometric_sd(x)</code></td>
+<td>PROC TTEST DIST=LOGNORMAL</td>
+<td>exp(sd(log(x)))</td>
+</tr>
+<tr>
+<td><strong>Geometric SE</strong><br>How exactly is the geometric mean known?</td>
+<td><code>.stats("geometric se")</code><br><code>ts.stat.geometric_se(x)</code></td>
+<td>PROC SURVEYMEANS GEOMEAN</td>
+<td>exp(mean(log(x))) * sd(log(x)) / sqrt(n)</td>
+</tr>
+<tr>
+<td><strong>Geometric CV %</strong><br>How large is the spread on the log scale?</td>
+<td><code>.stats("geometric cv")</code><br><code>ts.stat.geometric_cv(x)</code></td>
+<td>PROC TTEST DIST=LOGNORMAL</td>
+<td>100 * sqrt(exp(var(log(x))) - 1)</td>
+</tr>
+<tr>
+<td><strong>Skewness</strong><br>Does the shape lean to one side?</td>
+<td><code>.stats("skewness")</code><br><code>ts.stat.skewness(x)</code></td>
+<td>PROC UNIVARIATE</td>
+<td>e1071::skewness(x, type = 2)</td>
+</tr>
+<tr>
+<td><strong>Kurtosis</strong><br>Are the tails heavy?</td>
+<td><code>.stats("kurtosis")</code><br><code>ts.stat.kurtosis(x)</code></td>
+<td>PROC UNIVARIATE</td>
+<td>e1071::kurtosis(x, type = 2)</td>
+</tr>
+<tr>
+<td><strong>CI of the mean</strong><br>Between which limits lies the true mean?</td>
+<td><code>.stats("mean ci")</code><br><code>ts.stat.mean_ci(x)</code></td>
+<td>PROC MEANS CLM</td>
+<td>t.test(x)$conf.int</td>
+</tr>
+<tr>
+<td><strong>CI of the median</strong><br>Between which limits lies the true median?</td>
+<td><code>.stats("median ci")</code><br><code>ts.stat.median_ci(x)</code></td>
+<td>PROC UNIVARIATE CIPCTLDF</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>CI of the geometric mean</strong><br>Between which limits lies the true geometric mean?</td>
+<td><code>.stats("geometric mean ci")</code><br><code>ts.stat.geometric_mean_ci(x)</code></td>
+<td>PROC TTEST DIST=LOGNORMAL</td>
+<td>exp(t.test(log(x))$conf.int)</td>
+</tr>
+<tr>
+<td><strong>CI of the SD</strong><br>Between which limits lies the true SD?</td>
+<td><code>.stats("sd ci")</code><br><code>ts.stat.sd_ci(x)</code></td>
+<td>PROC TTEST CI=EQUAL</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>t test</strong><br>Do two means differ, and by how much?</td>
+<td><code>.compare("Placebo", "difference (ci)").p_values()</code><br><code>ts.stat.t_test(high, placebo)</code></td>
+<td>PROC TTEST</td>
+<td>t.test(x, y)</td>
+</tr>
+<tr>
+<td><strong>Paired t test</strong><br>Did the mean change in the same subjects?</td>
+<td><code>ts.stat.t_test(after, before, paired=True)</code></td>
+<td>PROC TTEST PAIRED</td>
+<td>t.test(x, y, paired = TRUE)</td>
+</tr>
+<tr>
+<td><strong>Ratio of geometric means</strong><br>By which factor do two groups differ?</td>
+<td><code>.compare("Placebo", "mean ratio (ci)")</code><br><code>ts.stat.geometric_mean_ratio(test, reference, confidence=0.90)</code></td>
+<td>PROC TTEST DIST=LOGNORMAL</td>
+<td>exp(t.test(log(x), log(y))$conf.int)</td>
+</tr>
+<tr>
+<td><strong>Analysis of variance</strong><br>Do the means of several groups differ?</td>
+<td><code>.p_values()</code><br><code>ts.stat.anova(groups)</code></td>
+<td>PROC GLM</td>
+<td>oneway.test(var.equal = TRUE)</td>
+</tr>
+<tr>
+<td><strong>Welch analysis of variance</strong><br>Do the means of several groups differ, if their variances do?</td>
+<td><code>ts.stat.welch_anova(groups)</code></td>
+<td>PROC GLM MEANS / WELCH</td>
+<td>oneway.test()</td>
+</tr>
+<tr>
+<td><strong>Test for equal variances</strong><br>Do the groups spread equally?</td>
+<td><code>ts.stat.equal_variances(groups, "levene")</code></td>
+<td>PROC GLM HOVTEST</td>
+<td>car::leveneTest</td>
+</tr>
+<tr>
+<td><strong>Test for a normal shape</strong><br>Are the values normal?</td>
+<td><code>ts.stat.normality(x)</code></td>
+<td>PROC UNIVARIATE NORMAL</td>
+<td>shapiro.test</td>
+</tr>
+<tr>
+<td><strong>Effect size</strong><br>How large is the difference in units of the SD?</td>
+<td><code>ts.stat.effect_size(high, placebo)</code></td>
+<td></td>
+<td>effectsize::cohens_d</td>
+</tr>
+<tr>
+<td><strong>Standardized difference</strong><br>Are the groups balanced at baseline?</td>
+<td><code>ts.stat.standardized_difference(high, placebo)</code></td>
+<td></td>
+<td>smd::smd</td>
+</tr>
+<tr>
+<td><strong>Standardized difference of categories</strong><br>Are the groups balanced at baseline, in a category?</td>
+<td><code>ts.stat.standardized_difference_shares([20, 55], [35, 35])</code></td>
+<td></td>
+<td>smd::smd</td>
+</tr>
+<tr>
+<td><strong>All numbers of one column</strong><br>What are all the numbers of a column at once?</td>
+<td><code>ts.stat.describe(x)</code></td>
+<td>PROC UNIVARIATE</td>
+<td>summary(x)</td>
+</tr>
+<tr>
+<td><strong>Correlation</strong><br>Do two measurements go together?</td>
+<td><code>ts.stat.correlation(x, y, "spearman")</code></td>
+<td>PROC CORR FISHER</td>
+<td>cor.test</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="numbers-by-rank">Numbers by rank<a class="headerlink" href="#numbers-by-rank" title="Permanent link">&para;</a></h2>
+<div class="names">
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Here</th>
+<th>SAS</th>
+<th>R</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Wilcoxon rank sum test</strong><br>Is one group higher than the other?</td>
+<td><code>.p_values("wilcoxon")</code><br><code>ts.stat.wilcoxon(high, placebo)</code></td>
+<td>PROC NPAR1WAY WILCOXON</td>
+<td>wilcox.test(x, y)</td>
+</tr>
+<tr>
+<td><strong>Hodges-Lehmann shift</strong><br>By how much is one group higher?</td>
+<td><code>.compare("Placebo", "median difference (ci)")</code><br><code>ts.stat.hodges_lehmann(high, placebo)</code></td>
+<td>PROC NPAR1WAY HL</td>
+<td>wilcox.test(x, y, conf.int = TRUE)</td>
+</tr>
+<tr>
+<td><strong>Wilcoxon signed rank test</strong><br>Did the values change in the same subjects?</td>
+<td><code>ts.stat.signed_rank(after, before)</code></td>
+<td>PROC UNIVARIATE</td>
+<td>wilcox.test(x, y, paired = TRUE)</td>
+</tr>
+<tr>
+<td><strong>Sign test</strong><br>Did more subjects go up than down?</td>
+<td><code>ts.stat.sign_test(after, before)</code></td>
+<td>PROC UNIVARIATE</td>
+<td>binom.test</td>
+</tr>
+<tr>
+<td><strong>Kruskal-Wallis test</strong><br>Is one of several groups higher?</td>
+<td><code>.p_values("kruskal-wallis")</code><br><code>ts.stat.kruskal_wallis(groups)</code></td>
+<td>PROC NPAR1WAY WILCOXON</td>
+<td>kruskal.test</td>
+</tr>
+<tr>
+<td><strong>Friedman test</strong><br>Do treatments differ within the same subjects?</td>
+<td><code>ts.stat.friedman(rows)</code></td>
+<td>PROC FREQ CMH2 SCORES=RANK</td>
+<td>friedman.test</td>
+</tr>
+<tr>
+<td><strong>Jonckheere-Terpstra test</strong><br>Do the values rise with the dose?</td>
+<td><code>ts.stat.jonckheere([placebo, low, high])</code></td>
+<td>PROC FREQ JT</td>
+<td>clinfun::jonckheere.test</td>
+</tr>
+<tr>
+<td><strong>Median test</strong><br>Do the groups have the same median?</td>
+<td><code>ts.stat.median_test(groups)</code></td>
+<td>PROC NPAR1WAY MEDIAN</td>
+<td>coin::median_test</td>
+</tr>
+<tr>
+<td><strong>Van der Waerden test</strong><br>Is one group higher, with normal scores?</td>
+<td><code>ts.stat.van_der_waerden(groups)</code></td>
+<td>PROC NPAR1WAY VW</td>
+<td>coin::normal_test</td>
+</tr>
+<tr>
+<td><strong>Kolmogorov-Smirnov test</strong><br>Do two groups have the same distribution?</td>
+<td><code>ts.stat.ks_test(high, placebo)</code></td>
+<td>PROC NPAR1WAY EDF</td>
+<td>ks.test</td>
+</tr>
+<tr>
+<td><strong>Ansari-Bradley test</strong><br>Do two groups spread equally?</td>
+<td><code>ts.stat.ansari_bradley(high, placebo)</code></td>
+<td>PROC NPAR1WAY AB</td>
+<td>ansari.test</td>
+</tr>
+<tr>
+<td><strong>Mood test</strong><br>Do two groups spread equally?</td>
+<td><code>ts.stat.mood_test(high, placebo)</code></td>
+<td>PROC NPAR1WAY MOOD</td>
+<td>mood.test</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="shares-and-percents">Shares and percents<a class="headerlink" href="#shares-and-percents" title="Permanent link">&para;</a></h2>
+<div class="names">
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Here</th>
+<th>SAS</th>
+<th>R</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>proportion</strong><br>How large is a share, and how sure is it?</td>
+<td><code>.stats(categories="% (ci)")</code><br><code>ts.stat.proportion(28, 75)</code></td>
+<td>PROC FREQ; TABLES / BINOMIAL(CL=WILSON);</td>
+<td>binom.test, prop.test</td>
+</tr>
+<tr>
+<td><strong>frequencies</strong><br>How often does each category occur, and how many up to here?</td>
+<td><code>.stats(categories="n (%); cumulative n (cumulative %)")</code><br><code>ts.stat.frequencies([1861, 1405, 1791])</code></td>
+<td>PROC FREQ; TABLES status;</td>
+<td>table, proportions, cumsum</td>
+</tr>
+<tr>
+<td><strong>binomial_test</strong><br>Is a share different from a fixed one?</td>
+<td><code>ts.stat.binomial_test(28, 75, share=0.25)</code></td>
+<td>PROC FREQ; TABLES / BINOMIAL(P=0.25); EXACT BINOMIAL;</td>
+<td>binom.test</td>
+</tr>
+<tr>
+<td><strong>goodness_of_fit</strong><br>Do counts fit shares that were fixed before?</td>
+<td><code>ts.stat.goodness_of_fit([20, 30, 50], [0.25, 0.25, 0.5])</code></td>
+<td>PROC FREQ; TABLES / CHISQ TESTP=(25 25 50);</td>
+<td>chisq.test(x, p = )</td>
+</tr>
+<tr>
+<td><strong>chi_square</strong><br>Are the shares equal in all groups?</td>
+<td><code>.p_values()</code><br><code>ts.stat.chi_square([[28, 47], [12, 63]])</code></td>
+<td>PROC FREQ; TABLES / CHISQ;</td>
+<td>chisq.test(correct = FALSE)</td>
+</tr>
+<tr>
+<td><strong>fisher</strong><br>Are the shares equal in all groups, when counts are small?</td>
+<td><code>.p_values("fisher")</code><br><code>ts.stat.fisher([[3, 9], [8, 2]])</code></td>
+<td>PROC FREQ; EXACT FISHER;</td>
+<td>fisher.test</td>
+</tr>
+<tr>
+<td><strong>risk_difference</strong><br>By how much do two shares differ?</td>
+<td><code>.compare("Placebo", "difference (ci)")</code><br><code>ts.stat.risk_difference([28, 12], out_of=[75, 75])</code></td>
+<td>PROC FREQ; TABLES / RISKDIFF(CL=(NEWCOMBE MN));</td>
+<td>prop.test, DescTools::BinomDiffCI</td>
+</tr>
+<tr>
+<td><strong>risk_ratio</strong><br>How many times as large is one share as another?</td>
+<td><code>.compare("Placebo", "risk ratio (ci)")</code><br><code>ts.stat.risk_ratio([28, 12], out_of=[75, 75])</code></td>
+<td>PROC FREQ; TABLES / RELRISK;</td>
+<td>DescTools::RelRisk</td>
+</tr>
+<tr>
+<td><strong>odds_ratio</strong><br>How many times as large are the odds?</td>
+<td><code>.compare("Placebo", "odds ratio (ci)")</code><br><code>ts.stat.odds_ratio([28, 12], out_of=[75, 75])</code></td>
+<td>PROC FREQ; TABLES / OR; EXACT OR;</td>
+<td>fisher.test, DescTools::OddsRatio</td>
+</tr>
+<tr>
+<td><strong>number_needed</strong><br>How many must be treated for one more good result?</td>
+<td><code>ts.stat.number_needed([28, 12], out_of=[75, 75])</code></td>
+<td>1 / the limits of RISKDIFF</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>barnard</strong><br>Are two shares equal, exactly and with more power than Fisher?</td>
+<td><code>ts.stat.barnard([7, 2], out_of=[10, 10])</code></td>
+<td>PROC FREQ; EXACT BARNARD;</td>
+<td>Exact::exact.test(method = "z-pooled")</td>
+</tr>
+<tr>
+<td><strong>boschloo</strong><br>Are two shares equal, exactly and with more power than Fisher?</td>
+<td><code>ts.stat.boschloo([7, 2], out_of=[10, 10])</code></td>
+<td></td>
+<td>exact2x2::boschloo</td>
+</tr>
+<tr>
+<td><strong>cochran_armitage</strong><br>Does the share rise or fall with the dose?</td>
+<td><code>.p_values("trend")</code><br><code>ts.stat.cochran_armitage([6, 7, 9], out_of=[32, 33, 32], scores=[0, 5, 10])</code></td>
+<td>PROC FREQ; TABLES / TREND;</td>
+<td>prop.trend.test</td>
+</tr>
+<tr>
+<td><strong>mcnemar</strong><br>Did a yes or no change within the same subjects?</td>
+<td><code>ts.stat.mcnemar([[30, 12], [5, 40]])</code></td>
+<td>PROC FREQ; TABLES / AGREE; EXACT MCNEM;</td>
+<td>mcnemar.test</td>
+</tr>
+<tr>
+<td><strong>bowker</strong><br>Did categories change more in one direction than back?</td>
+<td><code>ts.stat.bowker(table)</code></td>
+<td>PROC FREQ; TABLES / AGREE;</td>
+<td>mcnemar.test</td>
+</tr>
+<tr>
+<td><strong>cochran_q</strong><br>Is the share of yes equal at several visits, in the same subjects?</td>
+<td><code>ts.stat.cochran_q(week_4, week_8, week_12)</code></td>
+<td>PROC FREQ; TABLES a<em>b</em>c / AGREE;</td>
+<td>DescTools::CochranQTest</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="shares-inside-strata">Shares inside strata<a class="headerlink" href="#shares-inside-strata" title="Permanent link">&para;</a></h2>
+<div class="names">
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Here</th>
+<th>SAS</th>
+<th>R</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>cmh</strong><br>Do the groups differ, when compared inside strata?</td>
+<td><code>.p_values(strata=["center"])</code><br><code>ts.stat.cmh([[16, 5], [12, 7]], out_of=[[27, 25], [28, 26]])</code></td>
+<td>PROC FREQ; TABLES s<em>g</em>r / CMH;</td>
+<td>mantelhaen.test</td>
+</tr>
+<tr>
+<td><strong>common_odds_ratio</strong><br>What is the odds ratio over all strata?</td>
+<td><code>.compare("Placebo", "odds ratio (ci)", strata=["center"])</code><br><code>ts.stat.common_odds_ratio([[16, 5], [12, 7]], out_of=[[27, 25], [28, 26]])</code></td>
+<td>PROC FREQ; TABLES s<em>g</em>r / CMH; EXACT COMOR;</td>
+<td>mantelhaen.test</td>
+</tr>
+<tr>
+<td><strong>common_risk_ratio</strong><br>What is the risk ratio over all strata?</td>
+<td><code>.compare("Placebo", "risk ratio (ci)", strata=["center"])</code><br><code>ts.stat.common_risk_ratio([[16, 5], [12, 7]], out_of=[[27, 25], [28, 26]])</code></td>
+<td>PROC FREQ; TABLES s<em>g</em>r / CMH;</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>common_risk_difference</strong><br>By how much do two shares differ over all strata?</td>
+<td><code>.compare("Placebo", "difference (ci)", strata=["center"])</code><br><code>ts.stat.common_risk_difference([[16, 5], [12, 7]], out_of=[[27, 25], [28, 26]])</code></td>
+<td>PROC FREQ; TABLES s<em>g</em>r / COMMONRISKDIFF(CL=MH);</td>
+<td>ratesci::scoreci(stratified = TRUE)</td>
+</tr>
+<tr>
+<td><strong>stratified_proportion</strong><br>How large is a share over all strata?</td>
+<td><code>ts.stat.stratified_proportion([20, 35, 12], out_of=[50, 60, 20])</code></td>
+<td></td>
+<td>cardx::proportion_ci_strat_wilson</td>
+</tr>
+<tr>
+<td><strong>breslow_day</strong><br>Is the odds ratio equal in all strata?</td>
+<td><code>ts.stat.breslow_day([[16, 5], [12, 7]], out_of=[[27, 25], [28, 26]])</code></td>
+<td>PROC FREQ; TABLES s<em>g</em>r / CMH(BDT);</td>
+<td>DescTools::BreslowDayTest</td>
+</tr>
+<tr>
+<td><strong>zelen</strong><br>Is the odds ratio equal in all strata, when counts are small?</td>
+<td><code>ts.stat.zelen([[16, 5], [12, 7]], out_of=[[27, 25], [28, 26]])</code></td>
+<td>PROC FREQ; EXACT EQOR;</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>gail_simon</strong><br>Is a treatment better in some strata and worse in others?</td>
+<td><code>ts.stat.gail_simon([[16, 5], [12, 7]], out_of=[[27, 25], [28, 26]])</code></td>
+<td>PROC FREQ; TABLES s<em>g</em>r / GAILSIMON;</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>mantel_fleiss</strong><br>Are there enough subjects for the CMH test?</td>
+<td><code>ts.stat.mantel_fleiss([[16, 5], [12, 7]], out_of=[[27, 25], [28, 26]])</code></td>
+<td>PROC FREQ; TABLES s<em>g</em>r / CMH(MANTELFLEISS);</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>van_elteren</strong><br>Are the values of one group higher, when compared inside strata?</td>
+<td><code>.p_values("wilcoxon", strata=["center"])</code><br><code>ts.stat.van_elteren(high, placebo, high_site, placebo_site)</code></td>
+<td>PROC FREQ; TABLES s<em>g</em>y / CMH2 SCORES=MODRIDIT;</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="rates">Rates<a class="headerlink" href="#rates" title="Permanent link">&para;</a></h2>
+<div class="names">
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Here</th>
+<th>SAS</th>
+<th>R</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Rate</strong><br>How many events are there per 100 patient-years?</td>
+<td><code>ts.counts(df, "term", time_at_risk="years", time_unit="years").stats(categories="event rate (ci)")</code><br><code>ts.stat.rate(28, 310, per=100)</code></td>
+<td>PROC STDRATE, STAT=RATE, STRATA / STATS(CL=POISSON)</td>
+<td>poisson.test(28, 310)</td>
+</tr>
+<tr>
+<td><strong>Exact Poisson test</strong><br>Is a rate different from a fixed one?</td>
+<td><code>ts.stat.poisson_test(28, 310, rate=5)</code></td>
+<td></td>
+<td>poisson.test(28, 310, r = 0.05)</td>
+</tr>
+<tr>
+<td><strong>Rate difference</strong><br>How many more events are there per 100 patient-years?</td>
+<td><code>.compare("Placebo", "rate difference (ci)")</code><br><code>ts.stat.rate_difference([28, 12], [310, 295])</code></td>
+<td>PROC STDRATE, STAT=RATE EFFECT=DIFF</td>
+<td>ratesci::scoreci(distrib = 'poi', skew = FALSE)</td>
+</tr>
+<tr>
+<td><strong>Rate ratio</strong><br>How many times higher is one rate than the other?</td>
+<td><code>.compare("Placebo", "rate ratio (ci)")</code><br><code>ts.stat.rate_ratio([28, 12], [310, 295])</code></td>
+<td>PROC STDRATE, STAT=RATE EFFECT=RATIO</td>
+<td>poisson.test(c(28, 12), c(310, 295))</td>
+</tr>
+<tr>
+<td><strong>Rate ratio over strata</strong><br>What is the rate ratio when both groups are compared within strata?</td>
+<td><code>ts.stat.stratified_rate_ratio([[8, 3], [20, 9]], [[90, 85], [220, 210]])</code></td>
+<td>PROC STDRATE, METHOD=MH STAT=RATE</td>
+<td>metafor::rma.mh(measure = 'IRR')</td>
+</tr>
+<tr>
+<td><strong>Time at risk</strong><br>How long were the subjects watched until their first event?</td>
+<td><code>ts.stat.time_at_risk(first_event, follow_up)</code></td>
+<td>a DATA step</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="time-to-event">Time to event<a class="headerlink" href="#time-to-event" title="Permanent link">&para;</a></h2>
+<div class="names">
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Here</th>
+<th>SAS</th>
+<th>R</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Kaplan-Meier curve</strong><br>What share of the subjects is still without the event at each time?</td>
+<td><code>ts.survival(df, time="months", event={"died": 1}, at=[6, 12])</code><br><code>ts.stat.kaplan_meier(time, event).at([6, 12])</code></td>
+<td>PROC LIFETEST TIMELIST=</td>
+<td>survival::survfit(conf.type = 'log-log')</td>
+</tr>
+<tr>
+<td><strong>Median time to event</strong><br>When did half of the subjects have the event?</td>
+<td><code>ts.survival(df, time="months", event={"died": 1})</code><br><code>ts.stat.kaplan_meier(time, event).median()</code></td>
+<td>PROC LIFETEST, Quartile Estimates</td>
+<td>quantile(survival::survfit())</td>
+</tr>
+<tr>
+<td><strong>Log-rank test</strong><br>Do the curves of the groups differ?</td>
+<td><code>.p_values()</code><br><code>ts.stat.log_rank(time, event, group, strata=sex)</code></td>
+<td>PROC LIFETEST, STRATA / TEST=LOGRANK</td>
+<td>survival::survdiff()</td>
+</tr>
+<tr>
+<td><strong>Weighted log-rank tests</strong><br>Do the curves differ, with more weight on early or late times?</td>
+<td><code>.p_values("wilcoxon")</code><br><code>ts.stat.log_rank(time, event, group, method='wilcoxon')</code></td>
+<td>PROC LIFETEST, STRATA / TEST=(WILCOXON TARONE PETO MODPETO FLEMING(1,0))</td>
+<td>survival::survdiff(rho = 1)</td>
+</tr>
+<tr>
+<td><strong>Log-rank test for trend</strong><br>Does survival get better or worse with the dose?</td>
+<td><code>ts.stat.log_rank(time, event, dose, trend=True)</code></td>
+<td>PROC LIFETEST, STRATA / TREND</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>One group against a known curve</strong><br>Is survival better than a known median?</td>
+<td><code>ts.stat.log_rank_one_sample(time, event, median=12)</code></td>
+<td></td>
+<td>survival::survdiff(~ offset())</td>
+</tr>
+<tr>
+<td><strong>Hazard ratio</strong><br>By what factor does the treatment change the risk of the event?</td>
+<td><code>.compare("Placebo", "hazard ratio (ci)")</code><br><code>ts.stat.hazard_ratio(time, event, treated)</code></td>
+<td>PROC PHREG TIES=EFRON</td>
+<td>survival::coxph()</td>
+</tr>
+<tr>
+<td><strong>Restricted mean survival time</strong><br>How much time without the event does the treatment win until a day?</td>
+<td><code>.stats("mean time to 365 (ci)")</code><br><code>ts.stat.rmst(time, event, treated, until=365)</code></td>
+<td>PROC LIFETEST RMST(TAU=365)</td>
+<td>survRM2::rmst2()</td>
+</tr>
+<tr>
+<td><strong>Difference of survival at a time</strong><br>How many percent more are without the event at a day?</td>
+<td><code>.compare("Placebo", "difference at 365 (ci)")</code><br><code>ts.stat.survival_difference(time, event, treated, at=365)</code></td>
+<td></td>
+<td>summary(survival::survfit(), times = 365)</td>
+</tr>
+<tr>
+<td><strong>Follow-up time</strong><br>How long were the subjects followed?</td>
+<td><code>.stats("follow-up")</code><br><code>ts.stat.follow_up(time, event)</code></td>
+<td>PROC LIFETEST with events and censoring exchanged</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>Is the hazard ratio constant</strong><br>Does the effect of the treatment change over time?</td>
+<td><code>ts.stat.proportional_hazards(time, event, treated)</code></td>
+<td></td>
+<td>survival::cox.zph()</td>
+</tr>
+<tr>
+<td><strong>Life table</strong><br>What is the survival in intervals of a year?</td>
+<td><code>ts.stat.life_table(time, event, breaks=range(0, 16))</code></td>
+<td>PROC LIFETEST METHOD=LT INTERVALS=</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>Mean number of events</strong><br>How many events does a subject have on average until a time?</td>
+<td><code>ts.stat.mean_events(start, stop, event, subject).at(12)</code></td>
+<td>PROC PHREG COVS(AGGREGATE), BASELINE CMF=</td>
+<td>survival::survfit(id = )</td>
+</tr>
+<tr>
+<td><strong>Rate ratio of repeated events</strong><br>By what factor does the treatment change the rate of all events?</td>
+<td><code>ts.stat.recurrent_ratio(start, stop, event, treated, subject)</code></td>
+<td>PROC PHREG COVS(AGGREGATE), ID</td>
+<td>survival::coxph(cluster = )</td>
+</tr>
+<tr>
+<td><strong>Win ratio</strong><br>Who does better, looking at the most important outcome first?</td>
+<td><code>ts.stat.win_ratio(treated, [(time, death), score])</code></td>
+<td></td>
+<td>WINS::win.stat(), BuyseTest::BuyseTest()</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="competing-events">Competing events<a class="headerlink" href="#competing-events" title="Permanent link">&para;</a></h2>
+<div class="names">
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Here</th>
+<th>SAS</th>
+<th>R</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Cumulative incidence</strong><br>What share had this event by a time, when other events can prevent it?</td>
+<td><code>ts.stat.cumulative_incidence(time, kind).at([90, 180])</code></td>
+<td>PROC LIFETEST, TIME / EVENTCODE=1</td>
+<td>cmprsk::cuminc()</td>
+</tr>
+<tr>
+<td><strong>Gray's test</strong><br>Do the cumulative incidences of the groups differ?</td>
+<td><code>ts.stat.gray_test(time, kind, group)</code></td>
+<td>PROC LIFETEST, TIME / EVENTCODE=1, STRATA</td>
+<td>cmprsk::cuminc()$Tests</td>
+</tr>
+<tr>
+<td><strong>Fine-Gray model</strong><br>By what factor does the treatment change the incidence of this event?</td>
+<td><code>ts.stat.fine_gray(time, kind, treated)</code></td>
+<td>PROC PHREG, MODEL / EVENTCODE=1</td>
+<td>cmprsk::crr()</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="many-comparisons">Many comparisons<a class="headerlink" href="#many-comparisons" title="Permanent link">&para;</a></h2>
+<div class="names">
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Here</th>
+<th>SAS</th>
+<th>R</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Adjusted p-values</strong><br>What are the p-values worth, when there are many?</td>
+<td><code>.p_values(correct_for="holm", family="rows")</code><br><code>ts.stat.adjust_p([0.01, 0.03, 0.2], "holm")</code></td>
+<td>PROC MULTTEST INPVALUES=</td>
+<td>p.adjust</td>
+</tr>
+<tr>
+<td><strong>Dunnett test</strong><br>Which doses differ from placebo?</td>
+<td><code>.p_values(correct_for="dunnett")</code><br><code>ts.stat.dunnett(groups, "Placebo")</code></td>
+<td>PROC GLM MEANS / DUNNETT</td>
+<td>multcomp::glht</td>
+</tr>
+<tr>
+<td><strong>Tukey test</strong><br>Which groups differ from each other?</td>
+<td><code>.p_values(correct_for="tukey")</code><br><code>ts.stat.tukey(groups)</code></td>
+<td>PROC GLM MEANS / TUKEY</td>
+<td>TukeyHSD</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="models-of-a-number">Models of a number<a class="headerlink" href="#models-of-a-number" title="Permanent link">&para;</a></h2>
+<div class="names">
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Here</th>
+<th>SAS</th>
+<th>R</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Linear model (ANCOVA)</strong><br>Do the means differ between groups, after adjusting for others?</td>
+<td><code>ts.model(df, kind="linear", value="change", predictors=["group", "baseline"], means="group")</code><br><code>ts.stat.linear(change, {"group": arm, "baseline": base}, means="group")</code></td>
+<td>PROC GLM; MODEL / SS3 SOLUTION; LSMEANS / PDIFF CL</td>
+<td>lm(), emmeans(), car::Anova(type = 3)</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="models-of-yes-or-no">Models of yes or no<a class="headerlink" href="#models-of-yes-or-no" title="Permanent link">&para;</a></h2>
+<div class="names">
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Here</th>
+<th>SAS</th>
+<th>R</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Logistic regression (odds ratios)</strong><br>What makes an event more likely, with all predictors together?</td>
+<td><code>ts.model(df, kind="logistic", event={"died": 1}, predictors=["group", "age"])</code><br><code>ts.stat.logistic(responder, {"group": arm, "age": age})</code></td>
+<td>PROC LOGISTIC; MODEL y(EVENT='1') = ... / CLODDS=WALD, CLODDS=PL</td>
+<td>glm(family = binomial)</td>
+</tr>
+<tr>
+<td><strong>Logistic regression with rare events (Firth)</strong><br>What makes a rare event more likely?</td>
+<td><code>ts.model(df, kind=ts.logistic(method="firth"), event={"died": 1}, predictors=["group"])</code><br><code>ts.stat.logistic(event, {"group": arm}, method="firth")</code></td>
+<td>PROC LOGISTIC; MODEL / FIRTH</td>
+<td>logistf::logistf()</td>
+</tr>
+<tr>
+<td><strong>Proportional odds model</strong><br>What moves an ordered answer such as mild, moderate, severe?</td>
+<td><code>ts.model(df, kind="ordinal", value="severity", predictors=["group"])</code><br><code>ts.stat.ordinal(severity, {"group": arm}, order=["Mild", "Severe"])</code></td>
+<td>PROC LOGISTIC DESCENDING; MODEL with an ordered outcome</td>
+<td>MASS::polr()</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="models-of-a-count">Models of a count<a class="headerlink" href="#models-of-a-count" title="Permanent link">&para;</a></h2>
+<div class="names">
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Here</th>
+<th>SAS</th>
+<th>R</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Poisson model (rate ratios)</strong><br>What changes the rate of events, for each year at risk?</td>
+<td><code>ts.model(df, kind="poisson", value="falls", exposure="years", predictors=["group"])</code><br><code>ts.stat.poisson(events, {"group": arm}, exposure=years)</code></td>
+<td>PROC GENMOD; MODEL / DIST=POISSON OFFSET= TYPE3</td>
+<td>glm(family = poisson)</td>
+</tr>
+<tr>
+<td><strong>Negative binomial model (rate ratios)</strong><br>What changes the rate of events, if some have many and most none?</td>
+<td><code>ts.model(df, kind="negative binomial", value="falls", exposure="years", predictors=["group"])</code><br><code>ts.stat.negative_binomial(events, {"group": arm}, exposure=years)</code></td>
+<td>PROC GENMOD; MODEL / DIST=NEGBIN OFFSET= TYPE3</td>
+<td>MASS::glm.nb()</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="models-of-time-to-event">Models of time to event<a class="headerlink" href="#models-of-time-to-event" title="Permanent link">&para;</a></h2>
+<div class="names">
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Here</th>
+<th>SAS</th>
+<th>R</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Cox model with several predictors (hazard ratios)</strong><br>What makes the event come earlier, with all predictors together?</td>
+<td><code>ts.model(df, kind="cox", time="months", event={"died": 1}, predictors=["group", "age"])</code><br><code>ts.stat.cox(days, event, {"group": arm, "age": age}, strata=sex)</code></td>
+<td>PROC PHREG; MODEL t*c(1) = ... / TIES=EFRON RL; STRATA</td>
+<td>survival::coxph()</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="models-over-all-visits">Models over all visits<a class="headerlink" href="#models-over-all-visits" title="Permanent link">&para;</a></h2>
+<div class="names">
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Here</th>
+<th>SAS</th>
+<th>R</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Mixed model for repeated measures (MMRM)</strong><br>How far apart are the groups at each visit, with all visits used?</td>
+<td><code>ts.model(df, kind="mmrm", value="change", time="visit", id="subject", predictors=["group*visit", "baseline*visit"], means="group")</code><br><code>ts.stat.mmrm(change, data, ["group*visit", "baseline*visit"], id="subject", time="visit", means="group")</code></td>
+<td>PROC MIXED; REPEATED / TYPE=UN; MODEL / DDFM=KR; LSMEANS / DIFF CL</td>
+<td>mmrm::mmrm(), emmeans()</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="more-models">More models<a class="headerlink" href="#more-models" title="Permanent link">&para;</a></h2>
+<div class="names">
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Here</th>
+<th>SAS</th>
+<th>R</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Emax dose response</strong><br>How does the effect rise with the dose, and where does it level off?</td>
+<td><code>ts.stat.emax(change, dose)</code></td>
+<td>PROC NLIN; MODEL y = e0 + emax*dose/(ed50 + dose)</td>
+<td>stats::nls(), DoseFinding::fitMod()</td>
+</tr>
+<tr>
+<td><strong>Crossover and bioequivalence (2x2)</strong><br>Do two products give the same exposure in the same subjects?</td>
+<td><code>ts.stat.crossover(auc, product, id=id, period=period, reference="R")</code></td>
+<td>PROC GLM; MODEL logauc = seq subj(seq) per trt; ESTIMATE</td>
+<td>lm(log(auc) ~ seq + subj + per + trt)</td>
+</tr>
+<tr>
+<td><strong>Join results of imputed data sets</strong><br>What is the one result of many imputed data sets?</td>
+<td><code>ts.stat.pool_imputations(estimates, std_errors, complete_df=80)</code></td>
+<td>PROC MIANALYZE EDF=</td>
+<td>mice::pool()</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="agreement">Agreement<a class="headerlink" href="#agreement" title="Permanent link">&para;</a></h2>
+<div class="names">
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Here</th>
+<th>SAS</th>
+<th>R</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>kappa</strong><br>How well do two raters agree, beyond chance?</td>
+<td><code>ts.stat.kappa([[10, 4, 1], [5, 10, 12], [2, 4, 12]])</code></td>
+<td>PROC FREQ; TABLES a*b / AGREE; TEST KAPPA WTKAPPA;</td>
+<td>vcd::Kappa</td>
+</tr>
+<tr>
+<td><strong>icc</strong><br>How alike are several ratings of one subject?</td>
+<td><code>ts.stat.icc([[9, 2, 5], [6, 1, 3], [8, 4, 6]])</code></td>
+<td>PROC MIXED (variance components)</td>
+<td>irr::icc</td>
+</tr>
+<tr>
+<td><strong>bland_altman</strong><br>How far apart are two methods of measurement?</td>
+<td><code>ts.stat.bland_altman(new, old)</code></td>
+<td></td>
+<td>blandr::blandr.statistics</td>
+</tr>
+<tr>
+<td><strong>association</strong><br>How strongly do two ordered answers go together?</td>
+<td><code>ts.stat.association([[26, 26, 23, 18, 9], [6, 7, 9, 14, 23]])</code></td>
+<td>PROC FREQ; TABLES r*c / CHISQ MEASURES CL; TEST MEASURES;</td>
+<td>DescTools::KendallTauB, DescTools::SomersDelta</td>
+</tr>
+<tr>
+<td><strong>diagnostic</strong><br>How good is a test that says yes or no?</td>
+<td><code>ts.stat.diagnostic(tp=231, fp=32, fn=27, tn=54)</code></td>
+<td>PROC FREQ; TABLES test / BINOMIAL; BY truth;</td>
+<td>epiR::epi.tests</td>
+</tr>
+<tr>
+<td><strong>roc</strong><br>How well does a score tell subjects with an event from those without?</td>
+<td><code>ts.stat.roc(truth, score)</code></td>
+<td>PROC LOGISTIC; ROC;</td>
+<td>pROC::roc, pROC::ci.auc</td>
+</tr>
+<tr>
+<td><strong>compare_roc</strong><br>Does one score separate better than another?</td>
+<td><code>ts.stat.compare_roc(truth, new, old)</code></td>
+<td>PROC LOGISTIC; ROCCONTRAST;</td>
+<td>pROC::roc.test</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="relation">Relation<a class="headerlink" href="#relation" title="Permanent link">&para;</a></h2>
+<div class="names">
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Here</th>
+<th>SAS</th>
+<th>R</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Cumulative distribution</strong><br>How many values are at or below each value?</td>
+<td><code>ts.stat.cumulative(x)</code></td>
+<td>PROC UNIVARIATE CDFPLOT</td>
+<td>ecdf</td>
+</tr>
+<tr>
+<td><strong>Normal QQ plot</strong><br>Do the values have a normal shape?</td>
+<td><code>ts.stat.normal_plot(x)</code></td>
+<td>PROC UNIVARIATE QQPLOT</td>
+<td>qqnorm</td>
+</tr>
+<tr>
+<td><strong>Smooth line</strong><br>Which way do the points go, without a straight line?</td>
+<td><code>ts.stat.smooth(x, y)</code></td>
+<td>PROC LOESS</td>
+<td>loess</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="survey">Survey<a class="headerlink" href="#survey" title="Permanent link">&para;</a></h2>
+<div class="names">
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Here</th>
+<th>SAS</th>
+<th>R</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Survey design</strong><br>How do I use survey weights, strata and clusters?</td>
+<td><code>ts.summary(df, by="sex", weights="wt", strata="stratum", clusters="psu")</code><br><code>ts.stat.survey_design(weights, strata=stratum, clusters=psu)</code></td>
+<td>PROC SURVEYMEANS, WEIGHT, STRATA, CLUSTER</td>
+<td>survey::svydesign(ids = ~psu, strata = ~stratum, weights = ~wt, nest = TRUE)</td>
+</tr>
+<tr>
+<td><strong>Weighted mean</strong><br>What is the mean in the population of the survey?</td>
+<td><code>.stats("mean (ci)")</code><br><code>ts.stat.survey_mean(x, design)</code></td>
+<td>PROC SURVEYMEANS, MEAN CLM</td>
+<td>survey::svymean</td>
+</tr>
+<tr>
+<td><strong>Weighted total</strong><br>How many people are there in the population, or what is their sum?</td>
+<td><code>.stats("sum")</code><br><code>ts.stat.survey_total(x, design)</code></td>
+<td>PROC SURVEYMEANS, SUM; PROC SURVEYFREQ, weighted frequency</td>
+<td>survey::svytotal</td>
+</tr>
+<tr>
+<td><strong>Weighted standard deviation</strong><br>How far do the values spread in the population of the survey?</td>
+<td><code>.stats("mean (sd)")</code><br><code>ts.stat.survey_sd(x, design)</code></td>
+<td></td>
+<td>sqrt(survey::svyvar(x, design))</td>
+</tr>
+<tr>
+<td><strong>Weighted median and quantiles</strong><br>What is the median in the population of the survey?</td>
+<td><code>.stats("median (q1, q3)")</code><br><code>ts.stat.survey_quantile(x, design, 0.5)</code></td>
+<td>PROC SURVEYMEANS, MEDIAN QUARTILES</td>
+<td>survey::svyquantile</td>
+</tr>
+<tr>
+<td><strong>Weighted percent</strong><br>Which part of the population has it?</td>
+<td><code>.stats(categories="% (ci)")</code><br><code>ts.stat.survey_proportion(df["smoker"] == "Yes", design)</code></td>
+<td>PROC SURVEYFREQ, CL</td>
+<td>survey::svyciprop</td>
+</tr>
+<tr>
+<td><strong>Weighted t test</strong><br>Do two groups of a survey have the same mean?</td>
+<td><code>.compare("M") or .p_values()</code><br><code>ts.stat.survey_t_test(x, sex, design, reference="M")</code></td>
+<td>PROC SURVEYMEANS, DOMAIN / DIFFMEANS</td>
+<td>survey::svyttest</td>
+</tr>
+<tr>
+<td><strong>Weighted difference of percents</strong><br>How far are two percents of a survey apart?</td>
+<td><code>.compare("M")</code><br><code>ts.stat.survey_risk_difference(smoker, sex, design, reference="M")</code></td>
+<td>PROC SURVEYFREQ, RISK</td>
+<td>survey::svycontrast</td>
+</tr>
+<tr>
+<td><strong>Weighted analysis of variance</strong><br>Do several groups of a survey have the same mean?</td>
+<td><code>.p_values()</code><br><code>ts.stat.survey_anova(x, group, design)</code></td>
+<td>PROC SURVEYREG, CLASS</td>
+<td>survey::regTermTest</td>
+</tr>
+<tr>
+<td><strong>Rank test for surveys</strong><br>Do groups of a survey have the same distribution?</td>
+<td><code>.p_values("wilcoxon")</code><br><code>ts.stat.survey_rank_test(x, group, design)</code></td>
+<td></td>
+<td>survey::svyranktest</td>
+</tr>
+<tr>
+<td><strong>Rao-Scott chi-square test</strong><br>Do two categories of a survey have to do with each other?</td>
+<td><code>.p_values()</code><br><code>ts.stat.survey_chi_square(sex, smoker, design)</code></td>
+<td>PROC SURVEYFREQ, CHISQ</td>
+<td>survey::svychisq</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../reference/plot/upset.html" class="md-footer__link md-footer__link--prev" aria-label="Previous: plot.upset">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                plot.upset
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../changelog.html" class="md-footer__link md-footer__link--next" aria-label="Next: Changes">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Changes
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      MIT licence. Vignesh Thanikachalam.
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["navigation.tracking","navigation.sections","navigation.instant","navigation.tabs","navigation.tabs.sticky","navigation.footer","navigation.indexes","navigation.path","content.tabs.link","content.code.copy"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.3509a7a6.min.js"></script>
+      
+      
+    
+  </body>
+</html>

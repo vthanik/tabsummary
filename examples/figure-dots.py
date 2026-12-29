@@ -1,0 +1,29 @@
+"""Figure: Adverse events, percent and risk difference
+
+Left: the percent of patients in each group. Right: the difference to placebo with its 95% interval.
+The largest difference stands on top.
+"""
+
+import pandas as pd
+import tabular_report as tr
+
+import tabular_summary as ts
+
+adsl = pd.read_csv("data/adsl.csv")
+adae = pd.read_csv("data/adae.csv")
+safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
+
+figure = safety.plot.dots(
+    adae,
+    "AEDECOD",
+    where={"TRTEMFL": "Y"},
+    levels={"TRT01A": ["Placebo", "High Dose"]},
+    compare="Placebo",
+    at_least="8%",
+    labels={"AEDECOD": "Adverse event"},
+)
+
+report = tr.figure(figure).title(
+    "Figure 14.3.1.1", "Adverse events against placebo", "Safety population"
+)
+report.save("figure-dots.pdf", "figure-dots.docx", "figure-dots.rtf")

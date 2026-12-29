@@ -1,0 +1,31 @@
+"""Pharmacokinetic parameters
+
+The geometric mean and its CV are usual for drug concentrations, because these are compared as
+ratios. `.3g` prints three figures, for 0.0123 as well as for 1234. The levels of
+the high dose are partly made up: 1.5 times those of the public file.
+"""
+
+import pandas as pd
+import tabular_report as tr
+
+import tabular_summary as ts
+
+adsl = pd.read_csv("data/adsl.csv")
+adpp = pd.read_csv("data/adpp.csv")
+treated = ts.subject_data(
+    adsl, id="USUBJID", by="TRT01A", where={"TRT01A": ["Low Dose", "High Dose"]}
+)
+
+table = (
+    treated.summary(
+        adpp,
+        {"AVAL": "Value"},
+        within="PARAM",
+        where={"PARAMCD": ["AUCLST", "CMAX", "LAMZHL"]},
+    )
+    .stats(["n", "geometric mean (geometric cv)", "median (min, max)"])
+    .precision(".3g")
+)
+
+report = tr.Report(table).title("Table 14.4.1", "Pharmacokinetic parameters")
+report.save("concentration.pdf", "concentration.docx", "concentration.rtf")

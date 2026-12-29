@@ -1,0 +1,321 @@
+"USUBJID","PARAMCD","PARAM","AVAL","CNSR"
+"C-001","OS","Overall survival (months)",24.9,1
+"C-002","OS","Overall survival (months)",10.2,1
+"C-003","OS","Overall survival (months)",9.2,0
+"C-004","OS","Overall survival (months)",25.8,1
+"C-005","OS","Overall survival (months)",25.7,1
+"C-006","OS","Overall survival (months)",10.8,0
+"C-007","OS","Overall survival (months)",12.5,1
+"C-008","OS","Overall survival (months)",24,1
+"C-009","OS","Overall survival (months)",25,1
+"C-010","OS","Overall survival (months)",25.8,1
+"C-011","OS","Overall survival (months)",8.1,0
+"C-012","OS","Overall survival (months)",14.2,0
+"C-013","OS","Overall survival (months)",6.4,0
+"C-014","OS","Overall survival (months)",29,1
+"C-015","OS","Overall survival (months)",14.8,1
+"C-016","OS","Overall survival (months)",3.4,0
+"C-017","OS","Overall survival (months)",24.9,1
+"C-018","OS","Overall survival (months)",12.1,1
+"C-019","OS","Overall survival (months)",10,1
+"C-020","OS","Overall survival (months)",15.6,1
+"C-021","OS","Overall survival (months)",3.1,0
+"C-022","OS","Overall survival (months)",21.6,0
+"C-023","OS","Overall survival (months)",11.5,0
+"C-024","OS","Overall survival (months)",17.8,1
+"C-025","OS","Overall survival (months)",11.2,0
+"C-026","OS","Overall survival (months)",21.2,0
+"C-027","OS","Overall survival (months)",26.7,1
+"C-028","OS","Overall survival (months)",10.7,1
+"C-029","OS","Overall survival (months)",18.8,1
+"C-030","OS","Overall survival (months)",27.9,1
+"C-031","OS","Overall survival (months)",13.5,1
+"C-032","OS","Overall survival (months)",20.2,1
+"C-033","OS","Overall survival (months)",10.2,0
+"C-034","OS","Overall survival (months)",16.7,1
+"C-035","OS","Overall survival (months)",25.4,1
+"C-036","OS","Overall survival (months)",12.6,1
+"C-037","OS","Overall survival (months)",10,1
+"C-038","OS","Overall survival (months)",7,0
+"C-039","OS","Overall survival (months)",10.1,0
+"C-040","OS","Overall survival (months)",13.8,1
+"C-041","OS","Overall survival (months)",10.7,1
+"C-042","OS","Overall survival (months)",9.7,1
+"C-043","OS","Overall survival (months)",29.4,1
+"C-044","OS","Overall survival (months)",12.4,1
+"C-045","OS","Overall survival (months)",14.6,1
+"C-046","OS","Overall survival (months)",17.9,1
+"C-047","OS","Overall survival (months)",16.7,1
+"C-048","OS","Overall survival (months)",20.5,1
+"C-049","OS","Overall survival (months)",12.8,0
+"C-050","OS","Overall survival (months)",10,1
+"C-051","OS","Overall survival (months)",28.1,1
+"C-052","OS","Overall survival (months)",28.3,1
+"C-053","OS","Overall survival (months)",10.1,1
+"C-054","OS","Overall survival (months)",29.7,0
+"C-055","OS","Overall survival (months)",11.8,1
+"C-056","OS","Overall survival (months)",13.1,1
+"C-057","OS","Overall survival (months)",9.1,0
+"C-058","OS","Overall survival (months)",11.8,1
+"C-059","OS","Overall survival (months)",14.3,1
+"C-060","OS","Overall survival (months)",9.3,1
+"C-061","OS","Overall survival (months)",10.7,0
+"C-062","OS","Overall survival (months)",14.4,1
+"C-063","OS","Overall survival (months)",13.9,0
+"C-064","OS","Overall survival (months)",11.5,0
+"C-065","OS","Overall survival (months)",11.1,0
+"C-066","OS","Overall survival (months)",28.5,1
+"C-067","OS","Overall survival (months)",14.8,0
+"C-068","OS","Overall survival (months)",27.8,1
+"C-069","OS","Overall survival (months)",25.8,1
+"C-070","OS","Overall survival (months)",13.6,1
+"C-071","OS","Overall survival (months)",15.7,0
+"C-072","OS","Overall survival (months)",18.4,0
+"C-073","OS","Overall survival (months)",3.1,0
+"C-074","OS","Overall survival (months)",31.2,1
+"C-075","OS","Overall survival (months)",18.7,0
+"C-076","OS","Overall survival (months)",12.6,1
+"C-077","OS","Overall survival (months)",14.9,1
+"C-078","OS","Overall survival (months)",20.9,1
+"C-079","OS","Overall survival (months)",12.8,1
+"C-080","OS","Overall survival (months)",11.8,1
+"C-081","OS","Overall survival (months)",15.7,0
+"C-082","OS","Overall survival (months)",31.4,1
+"C-083","OS","Overall survival (months)",8,0
+"C-084","OS","Overall survival (months)",10.7,1
+"C-085","OS","Overall survival (months)",6.2,0
+"C-086","OS","Overall survival (months)",17.5,0
+"C-087","OS","Overall survival (months)",4.5,0
+"C-088","OS","Overall survival (months)",29.9,1
+"C-089","OS","Overall survival (months)",14.7,1
+"C-090","OS","Overall survival (months)",31.7,1
+"C-091","OS","Overall survival (months)",22.6,1
+"C-092","OS","Overall survival (months)",31.3,1
+"C-093","OS","Overall survival (months)",5.2,0
+"C-094","OS","Overall survival (months)",19.9,1
+"C-095","OS","Overall survival (months)",7.3,0
+"C-096","OS","Overall survival (months)",27.4,1
+"C-097","OS","Overall survival (months)",14.5,1
+"C-098","OS","Overall survival (months)",4.3,0
+"C-099","OS","Overall survival (months)",28,1
+"C-100","OS","Overall survival (months)",12,1
+"C-101","OS","Overall survival (months)",24,1
+"C-102","OS","Overall survival (months)",19.8,0
+"C-103","OS","Overall survival (months)",2.4,0
+"C-104","OS","Overall survival (months)",31.6,1
+"C-105","OS","Overall survival (months)",10.9,1
+"C-106","OS","Overall survival (months)",31.5,1
+"C-107","OS","Overall survival (months)",6.7,0
+"C-108","OS","Overall survival (months)",21.3,0
+"C-109","OS","Overall survival (months)",7.4,0
+"C-110","OS","Overall survival (months)",12.4,1
+"C-111","OS","Overall survival (months)",24,1
+"C-112","OS","Overall survival (months)",21.8,1
+"C-113","OS","Overall survival (months)",15.3,1
+"C-114","OS","Overall survival (months)",25.9,1
+"C-115","OS","Overall survival (months)",19,1
+"C-116","OS","Overall survival (months)",24,1
+"C-117","OS","Overall survival (months)",11,0
+"C-118","OS","Overall survival (months)",7.5,0
+"C-119","OS","Overall survival (months)",22.8,0
+"C-120","OS","Overall survival (months)",14.6,1
+"C-121","OS","Overall survival (months)",16,1
+"C-122","OS","Overall survival (months)",15.2,1
+"C-123","OS","Overall survival (months)",15.2,1
+"C-124","OS","Overall survival (months)",26.1,1
+"C-125","OS","Overall survival (months)",21,0
+"C-126","OS","Overall survival (months)",15.9,1
+"C-127","OS","Overall survival (months)",31.5,1
+"C-128","OS","Overall survival (months)",23.3,0
+"C-129","OS","Overall survival (months)",11.9,1
+"C-130","OS","Overall survival (months)",27,1
+"C-131","OS","Overall survival (months)",6.1,0
+"C-132","OS","Overall survival (months)",11.6,0
+"C-133","OS","Overall survival (months)",15.8,0
+"C-134","OS","Overall survival (months)",11.2,0
+"C-135","OS","Overall survival (months)",7.2,0
+"C-136","OS","Overall survival (months)",28.4,0
+"C-137","OS","Overall survival (months)",21.4,0
+"C-138","OS","Overall survival (months)",20.5,1
+"C-139","OS","Overall survival (months)",14,0
+"C-140","OS","Overall survival (months)",16.4,0
+"C-141","OS","Overall survival (months)",17.1,0
+"C-142","OS","Overall survival (months)",27.9,0
+"C-143","OS","Overall survival (months)",16.4,1
+"C-144","OS","Overall survival (months)",17.6,0
+"C-145","OS","Overall survival (months)",18.7,0
+"C-146","OS","Overall survival (months)",7.7,0
+"C-147","OS","Overall survival (months)",12.1,1
+"C-148","OS","Overall survival (months)",26.1,1
+"C-149","OS","Overall survival (months)",9.1,0
+"C-150","OS","Overall survival (months)",10.6,1
+"C-151","OS","Overall survival (months)",18.1,1
+"C-152","OS","Overall survival (months)",17.8,1
+"C-153","OS","Overall survival (months)",18.5,0
+"C-154","OS","Overall survival (months)",13.8,1
+"C-155","OS","Overall survival (months)",10.4,1
+"C-156","OS","Overall survival (months)",10.8,1
+"C-157","OS","Overall survival (months)",15.5,0
+"C-158","OS","Overall survival (months)",21.6,0
+"C-159","OS","Overall survival (months)",10.7,0
+"C-160","OS","Overall survival (months)",13.4,0
+"C-001","PFS","Survival without progression (months)",24.9,1
+"C-002","PFS","Survival without progression (months)",4.3,0
+"C-003","PFS","Survival without progression (months)",2.8,0
+"C-004","PFS","Survival without progression (months)",1.5,0
+"C-005","PFS","Survival without progression (months)",21.4,0
+"C-006","PFS","Survival without progression (months)",5.2,0
+"C-007","PFS","Survival without progression (months)",8.8,0
+"C-008","PFS","Survival without progression (months)",24,1
+"C-009","PFS","Survival without progression (months)",1.3,0
+"C-010","PFS","Survival without progression (months)",4.5,0
+"C-011","PFS","Survival without progression (months)",2.1,0
+"C-012","PFS","Survival without progression (months)",5.1,0
+"C-013","PFS","Survival without progression (months)",5.2,0
+"C-014","PFS","Survival without progression (months)",29,1
+"C-015","PFS","Survival without progression (months)",7.3,0
+"C-016","PFS","Survival without progression (months)",2.4,0
+"C-017","PFS","Survival without progression (months)",2.3,0
+"C-018","PFS","Survival without progression (months)",12.1,1
+"C-019","PFS","Survival without progression (months)",10,1
+"C-020","PFS","Survival without progression (months)",15.6,1
+"C-021","PFS","Survival without progression (months)",1.9,0
+"C-022","PFS","Survival without progression (months)",15.7,0
+"C-023","PFS","Survival without progression (months)",6,0
+"C-024","PFS","Survival without progression (months)",17.8,1
+"C-025","PFS","Survival without progression (months)",10.5,0
+"C-026","PFS","Survival without progression (months)",3.6,0
+"C-027","PFS","Survival without progression (months)",21.7,0
+"C-028","PFS","Survival without progression (months)",10.7,1
+"C-029","PFS","Survival without progression (months)",1.9,0
+"C-030","PFS","Survival without progression (months)",6,0
+"C-031","PFS","Survival without progression (months)",6.8,0
+"C-032","PFS","Survival without progression (months)",11.8,0
+"C-033","PFS","Survival without progression (months)",2.4,0
+"C-034","PFS","Survival without progression (months)",16.7,1
+"C-035","PFS","Survival without progression (months)",16.1,0
+"C-036","PFS","Survival without progression (months)",12.6,1
+"C-037","PFS","Survival without progression (months)",3.1,0
+"C-038","PFS","Survival without progression (months)",4.7,0
+"C-039","PFS","Survival without progression (months)",6.6,0
+"C-040","PFS","Survival without progression (months)",1.6,0
+"C-041","PFS","Survival without progression (months)",3,0
+"C-042","PFS","Survival without progression (months)",9.1,0
+"C-043","PFS","Survival without progression (months)",8.7,0
+"C-044","PFS","Survival without progression (months)",12.4,1
+"C-045","PFS","Survival without progression (months)",3.9,0
+"C-046","PFS","Survival without progression (months)",17.9,1
+"C-047","PFS","Survival without progression (months)",16.7,1
+"C-048","PFS","Survival without progression (months)",5.2,0
+"C-049","PFS","Survival without progression (months)",2.3,0
+"C-050","PFS","Survival without progression (months)",5.4,0
+"C-051","PFS","Survival without progression (months)",4.9,0
+"C-052","PFS","Survival without progression (months)",28.3,1
+"C-053","PFS","Survival without progression (months)",2.5,0
+"C-054","PFS","Survival without progression (months)",25.8,0
+"C-055","PFS","Survival without progression (months)",4.3,0
+"C-056","PFS","Survival without progression (months)",4.8,0
+"C-057","PFS","Survival without progression (months)",5.6,0
+"C-058","PFS","Survival without progression (months)",11.8,1
+"C-059","PFS","Survival without progression (months)",13.6,0
+"C-060","PFS","Survival without progression (months)",9.3,1
+"C-061","PFS","Survival without progression (months)",10.1,0
+"C-062","PFS","Survival without progression (months)",14.4,1
+"C-063","PFS","Survival without progression (months)",2,0
+"C-064","PFS","Survival without progression (months)",7,0
+"C-065","PFS","Survival without progression (months)",9.1,0
+"C-066","PFS","Survival without progression (months)",12.4,0
+"C-067","PFS","Survival without progression (months)",2,0
+"C-068","PFS","Survival without progression (months)",2.1,0
+"C-069","PFS","Survival without progression (months)",11.2,0
+"C-070","PFS","Survival without progression (months)",13.6,1
+"C-071","PFS","Survival without progression (months)",9.8,0
+"C-072","PFS","Survival without progression (months)",1.3,0
+"C-073","PFS","Survival without progression (months)",1.4,0
+"C-074","PFS","Survival without progression (months)",7.3,0
+"C-075","PFS","Survival without progression (months)",11.5,0
+"C-076","PFS","Survival without progression (months)",7.4,0
+"C-077","PFS","Survival without progression (months)",4.8,0
+"C-078","PFS","Survival without progression (months)",12.3,0
+"C-079","PFS","Survival without progression (months)",12.8,1
+"C-080","PFS","Survival without progression (months)",11.8,1
+"C-081","PFS","Survival without progression (months)",13,0
+"C-082","PFS","Survival without progression (months)",4.3,0
+"C-083","PFS","Survival without progression (months)",6.4,0
+"C-084","PFS","Survival without progression (months)",10.7,1
+"C-085","PFS","Survival without progression (months)",5.4,0
+"C-086","PFS","Survival without progression (months)",15.5,0
+"C-087","PFS","Survival without progression (months)",2.1,0
+"C-088","PFS","Survival without progression (months)",29.9,1
+"C-089","PFS","Survival without progression (months)",2.2,0
+"C-090","PFS","Survival without progression (months)",2.5,0
+"C-091","PFS","Survival without progression (months)",17.5,0
+"C-092","PFS","Survival without progression (months)",23.3,0
+"C-093","PFS","Survival without progression (months)",3.6,0
+"C-094","PFS","Survival without progression (months)",19.9,1
+"C-095","PFS","Survival without progression (months)",2.5,0
+"C-096","PFS","Survival without progression (months)",27.4,1
+"C-097","PFS","Survival without progression (months)",2,0
+"C-098","PFS","Survival without progression (months)",2.2,0
+"C-099","PFS","Survival without progression (months)",8.3,0
+"C-100","PFS","Survival without progression (months)",7.3,0
+"C-101","PFS","Survival without progression (months)",22,0
+"C-102","PFS","Survival without progression (months)",1.7,0
+"C-103","PFS","Survival without progression (months)",1.2,0
+"C-104","PFS","Survival without progression (months)",6.6,0
+"C-105","PFS","Survival without progression (months)",10.9,1
+"C-106","PFS","Survival without progression (months)",27.4,0
+"C-107","PFS","Survival without progression (months)",2.7,0
+"C-108","PFS","Survival without progression (months)",19.1,0
+"C-109","PFS","Survival without progression (months)",3,0
+"C-110","PFS","Survival without progression (months)",4.6,0
+"C-111","PFS","Survival without progression (months)",21,0
+"C-112","PFS","Survival without progression (months)",5.9,0
+"C-113","PFS","Survival without progression (months)",2.2,0
+"C-114","PFS","Survival without progression (months)",25.9,1
+"C-115","PFS","Survival without progression (months)",3.3,0
+"C-116","PFS","Survival without progression (months)",24,1
+"C-117","PFS","Survival without progression (months)",3.3,0
+"C-118","PFS","Survival without progression (months)",4.4,0
+"C-119","PFS","Survival without progression (months)",5.2,0
+"C-120","PFS","Survival without progression (months)",14.6,1
+"C-121","PFS","Survival without progression (months)",15.8,0
+"C-122","PFS","Survival without progression (months)",15.2,1
+"C-123","PFS","Survival without progression (months)",12.9,0
+"C-124","PFS","Survival without progression (months)",5.3,0
+"C-125","PFS","Survival without progression (months)",18,0
+"C-126","PFS","Survival without progression (months)",15.9,1
+"C-127","PFS","Survival without progression (months)",20.1,0
+"C-128","PFS","Survival without progression (months)",19.6,0
+"C-129","PFS","Survival without progression (months)",11.2,0
+"C-130","PFS","Survival without progression (months)",4.6,0
+"C-131","PFS","Survival without progression (months)",5,0
+"C-132","PFS","Survival without progression (months)",4.7,0
+"C-133","PFS","Survival without progression (months)",15,0
+"C-134","PFS","Survival without progression (months)",1.5,0
+"C-135","PFS","Survival without progression (months)",4.5,0
+"C-136","PFS","Survival without progression (months)",19,0
+"C-137","PFS","Survival without progression (months)",9.9,0
+"C-138","PFS","Survival without progression (months)",7.9,0
+"C-139","PFS","Survival without progression (months)",3.5,0
+"C-140","PFS","Survival without progression (months)",8.8,0
+"C-141","PFS","Survival without progression (months)",6.8,0
+"C-142","PFS","Survival without progression (months)",15.9,0
+"C-143","PFS","Survival without progression (months)",14.1,0
+"C-144","PFS","Survival without progression (months)",15.9,0
+"C-145","PFS","Survival without progression (months)",6.8,0
+"C-146","PFS","Survival without progression (months)",1.3,0
+"C-147","PFS","Survival without progression (months)",10.9,0
+"C-148","PFS","Survival without progression (months)",16.4,0
+"C-149","PFS","Survival without progression (months)",1.2,0
+"C-150","PFS","Survival without progression (months)",10.6,1
+"C-151","PFS","Survival without progression (months)",18.1,1
+"C-152","PFS","Survival without progression (months)",12.8,0
+"C-153","PFS","Survival without progression (months)",1.2,0
+"C-154","PFS","Survival without progression (months)",13.8,1
+"C-155","PFS","Survival without progression (months)",10.4,1
+"C-156","PFS","Survival without progression (months)",10.8,1
+"C-157","PFS","Survival without progression (months)",4.1,0
+"C-158","PFS","Survival without progression (months)",6.6,0
+"C-159","PFS","Survival without progression (months)",9.7,0
+"C-160","PFS","Survival without progression (months)",10.4,0
