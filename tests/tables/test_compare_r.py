@@ -238,7 +238,7 @@ def test_who_shares_a_correction(family: str, want: list[Any], said: str) -> Non
         for i in many:
             by_hand = min(1, fixed[np.searchsorted(own, plain[i])])
             assert p[order[i]]["p_corrected"] == pytest.approx(by_hand)
-    note = base.p_values(correct_for="fdr", family=family).notes[-2]
+    note = base.p_values(correct_for="fdr", family=family).notes[-1]
     assert note == (
         f"p-values are adjusted for multiple testing across {said} "
         "(Benjamini-Hochberg false discovery rate). Intervals are not adjusted."

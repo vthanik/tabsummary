@@ -125,15 +125,20 @@ class Combined(Result):
         board.stub = stubs.pop() if len(stubs) == 1 else ""
         texts = [own.count_text for own in boards]
         board.count_text = next((text for text in texts if text != COUNT), COUNT)
+        shown = {own.cell_text for own in boards}
+        if len(shown) == 1:
+            board.cell_text = shown.pop()
         (_beside if self._beside else _below)(self, board)
+        if len(shown) > 1:  # one heading for cells of several kinds
+            for (heading, _), own in zip(self._parts, boards, strict=True):
+                if own.cell_text:
+                    board.note(_under(heading, f"cells show {own.cell_text}."))
         for text in dict.fromkeys(text for own in boards for text in own.notes):
             first = text in boards[0].notes or "are ordered by the" not in text
             if first or not self._beside:
                 board.note(self._note(text))
         for own in boards:
-            for short, long in own.short.items():
-                same = board.short.get(short, long) == long
-                board.short[short] = long if same else "number of subjects"
+            board.short = own.short | board.short
         for heading, part in self._parts:
             own = part._board
             names = {k: _under(heading, k) for k in (*own.tables, *own.not_made)}
@@ -153,7 +158,6 @@ class Combined(Result):
                 said = {old: new for old, new in said.items() if old != "N"}
             if said:
                 _texts.change(board, said, ".texts()")
-                _abbreviations.add_new(board)
         return board
 
     def _note(self, text: str) -> str:

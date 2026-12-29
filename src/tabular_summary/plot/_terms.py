@@ -164,20 +164,13 @@ def read_terms(
     }  # fmt: skip
     board = _counts.make(asked, Look())
     # The notes are those of the table, with the words of a figure.
-    said = {
-        "once per row": f"once per {line}",
-        "Rows with": f"{line.capitalize()}s with",
-    }
+    notes = [n.replace("Rows with", f"{line.capitalize()}s with") for n in board.notes]
     if stack is not None:
         label = asked.data.label(stack)
-        said[f", at the highest {label}"] = (
-            f", at the highest {_read.in_text(label)}"
-            if _several(asked, column, stack)
-            else ""
-        )
-    notes = board.notes
-    for old, new in said.items():
-        notes = [text.replace(old, new) for text in notes]
+        most = f"Each subject is counted at the highest {label}."
+        own = f"Each subject is counted at the highest {_read.in_text(label)}."
+        several = _several(asked, column, stack)
+        notes = [own if n == most else n for n in notes if several or n != most]
     draft = Draft(name, words, asked.data, notes=notes)
     return _lines(asked, board, column, heading), draft
 

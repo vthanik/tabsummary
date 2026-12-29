@@ -120,30 +120,6 @@ def test_the_blocks_belong_to_the_percentages_of_a_crosstab() -> None:
     assert "Percentages are based on subjects with the same week and arm." in (
         table.notes
     )
-    assert "n, number of subjects in the row" in table.notes[-1]
-
-
-# ---- what n and N count
-
-
-def test_n_and_the_denominator_are_explained() -> None:
-    known = pd.DataFrame({"id": range(1, 8), "up": list("YNYNNYN")})
-    flags = {"Up": {"up": "Y"}}
-    table = SAFETY.summary(known, flags=flags, across="stats")
-    table = table.stats(categories=["N", "n", "%"])
-    assert "Percentages are based on subjects with a non-missing value." in table.notes
-    assert "n, number of subjects in the category" in table.notes[-1]
-    assert "N, number of subjects in the denominator" in table.notes[-1]
-    usual = SAFETY.summary(known, flags=flags)
-    assert "N, number of subjects in the group" in usual.notes[-1]
-
-
-@pytest.mark.parametrize("groups", ["columns", "rows"])
-def test_n_of_a_mean_is_no_category(groups: Any) -> None:
-    data = PEOPLE.assign(age=range(50, 58))
-    table = ts.summary(data, "age", by="arm", across="stats")
-    table = table.headings("column", groups=groups)
-    assert "n, number of subjects with a value;" in table.notes[-1]
 
 
 def test_an_empty_cell_with_a_name_is_no_known_value() -> None:
@@ -224,14 +200,6 @@ def test_a_part_with_the_name_of_its_only_block(below: bool) -> None:
     assert any(line.startswith(f"Baseline Baseline {arm}x") for line in printed)
     assert any(line.startswith(f"After Week 8 {arm}x") for line in printed)
     assert lines(both).count("Baseline") == 1  # in rows, one name is enough
-
-
-def test_a_new_text_of_a_combined_table_is_explained() -> None:
-    events = pd.DataFrame({"id": [1, 3], "term": ["Rash", "Rash"]})
-    both = ts.combine({"One": SAFETY.counts(events, "term")})
-    assert "n, number" not in both.notes[-1]
-    changed = both.texts({"N = {n}": "N = {n}\nn (%)"})
-    assert "n, number of subjects;" in changed.notes[-1]
 
 
 # ---- unit=: all events of a subject

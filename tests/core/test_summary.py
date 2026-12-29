@@ -38,7 +38,7 @@ def test_what_prints_if_nothing_is_written():
     assert row(found, "high") == ["1 (33.3)", "2 (50.0)"]
     assert row(found, "Missing") == ["1", "0"]
     assert row(found, "smoker, n (%)") == ["1 (33.3)", "2 (50.0)"]
-    assert found.notes[:-1] == (
+    assert found.notes == (
         "Percentages are based on subjects with a non-missing value.",
     )
 
@@ -137,7 +137,7 @@ def test_a_logarithm_of_zero_does_not_exist_and_the_note_says_why():
     assert found.cell("Geometric mean") == "NE"
     assert found.notes[0].startswith("x: 2 values are 0 and 1 is negative; ")
     good = ts.summary(x, "x", where={"x": ">0"}).stats("geometric mean")
-    assert good.notes[:-1] == ()
+    assert good.notes == ()
 
 
 def test_dates():
@@ -206,7 +206,7 @@ def test_flags_count_a_condition():
 def test_none_in_a_flag_counts_the_missing_ones_and_says_so():
     found = ts.summary(PEOPLE, by="arm", flags={"Low?": {"grade": ["low", None]}})
     assert row(found, "Low?, n (%)") == ["3 (75.0)", "2 (50.0)"]
-    assert found.notes[:-1] == ("Low?: includes 1 row with missing grade.",)
+    assert found.notes == ("Low?: includes 1 row with missing grade.",)
     only = ts.summary(PEOPLE, by="arm", flags={"No grade": {"grade": None}})
     assert row(only, "No grade, n (%)") == ["1 (25.0)", "0"]
 
@@ -281,7 +281,7 @@ def test_a_test_prints_the_levels_of_its_kind():
                                        "    neg"]  # fmt: skip
     # K never holds "pos". ALT and pH are of one kind: both hold "neg"
     # The heading counts the 4 subjects, and 100% does not
-    assert set(found.notes[:-1]) == {
+    assert set(found.notes) == {
         "4 subjects have no row in the data.",
         "Percentages are based on subjects with a non-missing value.",
     }
@@ -347,7 +347,7 @@ def test_statistics_as_columns():
     assert columns == ["n", "Mean", "n (%)"] * 2
     assert found.cell("age", "A | Mean") == "69.0"
     assert found.cell("F", "B | n (%)") == "2 (50.0)"
-    assert found.notes[:-1] == ()  # "n" already says it
+    assert found.notes == ()  # "n" already says it
     without = found.stats("mean")
     assert "age: missing in 1 row." in without.notes
     assert "Missing" not in "".join(labels(without))

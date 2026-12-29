@@ -13,7 +13,7 @@
   --hair: var(--md-default-fg-color--lightest);
 }
 :root {
-  --md-text-font: "Proxima Nova", "Figtree", sans-serif;
+  --md-text-font: "Figtree", sans-serif;
   --md-code-font: "JetBrains Mono";
 }
 .md-typeset :is(ol, ul) li { margin-bottom: 0; }

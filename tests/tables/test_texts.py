@@ -71,7 +71,7 @@ def test_other_words_change_inside_the_longer_texts() -> None:
     table = model().texts({"Odds ratio": "OR", "Wald": "WALD"})
     assert "OR (95% CI)" in str(table)
     assert "Odds ratio" not in str(table)
-    assert "WALD confidence limits, WALD tests" in table.notes[-2]
+    assert "WALD confidence limits, WALD tests" in table.notes[-1]
 
 
 def test_a_part_of_a_word_never_changes() -> None:

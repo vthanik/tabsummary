@@ -56,7 +56,8 @@ safety.summary(["BMIBL", "WEIGHTBL"]).stats({"WEIGHTBL": "median (q1, q3)"})
 safety.summary(["AGE", "SEX"]).texts({"Mean (SD)": "Average (SD)", "F": "Female", "M": "Male"})
 ```
 
-The last footnote explains the abbreviations. `.abbreviations()` adds those of your data:
+`.abbreviations()` explains abbreviations in the last footnote. Without a dictionary, it explains the
+statistics, such as CI and SD. With a dictionary, it explains those of your data:
 
 ```python
 safety.summary(["BMIBL"]).abbreviations({"BMI": "body mass index"})

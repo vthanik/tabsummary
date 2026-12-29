@@ -67,8 +67,8 @@ def test_own_limits_give_one_star_each_in_any_order() -> None:
     found = with_p(0.2, 0.09, 0.04, 0.0001, stars=[0.01, 0.1, 0.05])
     assert found == ["0.200", "0.090*", "0.040**", "<0.001***"]
     table = sizes().p_values(stars=[0.01, 0.1, 0.05])
-    assert table.notes[-2] == "* p < 0.1, ** p < 0.05, *** p < 0.01."
-    assert sizes().p_values(stars=(0.05,)).notes[-2] == "* p < 0.05."
+    assert table.notes[-1] == "* p < 0.1, ** p < 0.05, *** p < 0.01."
+    assert sizes().p_values(stars=(0.05,)).notes[-1] == "* p < 0.05."
 
 
 def test_there_are_no_stars_until_somebody_asks() -> None:
@@ -79,7 +79,7 @@ def test_there_are_no_stars_until_somebody_asks() -> None:
 def test_one_note_explains_the_stars() -> None:
     table = sizes().compare("Adelie").p_values(stars=True)
     assert table.notes.count(NOTE) == 1
-    assert table.notes[-2] == NOTE
+    assert table.notes[-1] == NOTE
 
 
 def test_numbers_keep_the_p_value_and_get_no_row_for_stars() -> None:
@@ -120,7 +120,7 @@ def test_stars_stand_in_subgroups_and_below_too() -> None:
     one = ts.summary(LUNG, flags={"Died": {"died": 1}}, by="sex")
     parts = one.compare("Men").p_values(stars=True).subgroups("ecog")
     assert parts.cell("All subjects", "p, Women and Men") == "<0.001***"
-    assert parts.notes[-2] == NOTE
+    assert NOTE in parts.notes
 
 
 @pytest.mark.parametrize(
@@ -143,7 +143,7 @@ def test_a_model_has_the_stars_of_r() -> None:
     assert table.cell("Black") == "-444.1 (156.19)**"
     assert "*" not in table.cell("Age")
     assert table.cell("White") == "reference"
-    assert table.notes[-2] == NOTE
+    assert table.notes[-1] == NOTE
     found = table.numbers[table.numbers["statistic"] == "p"]
     assert found["value"].iloc[0] == pytest.approx(1.487312e-04, rel=1e-6)
     assert "stars" not in {*table.numbers["statistic"]}
@@ -160,7 +160,7 @@ def test_p_values_of_a_model_puts_stars_behind_every_p() -> None:
     table = births().p_values(stars=[0.01, 0.001])
     assert table.cell("yes", "p") == "<0.001**"
     assert table.cell("Race", "Overall p").endswith("**")
-    assert table.notes[-2] == "* p < 0.01, ** p < 0.001."
+    assert table.notes[-1] == "* p < 0.01, ** p < 0.001."
     assert "*" not in str(births().p_values())
 
 

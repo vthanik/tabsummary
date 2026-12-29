@@ -13,7 +13,6 @@ from ._board import RAISED, Board, section
 from ._leading import gaps, leading
 
 NBSP = "\u00a0"
-FONTS = ["Arial", "Helvetica", "sans-serif"]
 
 
 _TAIL = re.compile(rf"(?:{RAISED}[A-Za-z]+|\*+)$")
@@ -129,7 +128,7 @@ def free(board: Board, name: str) -> str:
 
 
 def _width(text: str) -> int:
-    """In spaces of Arial: a digit is two wide, a point one."""
+    """In spaces: a digit is about two wide, a point one."""
     wide = sum(2 if c.isdigit() or c in "<>=+" else 1 for c in text)
     return wide + round(0.4 * text.count("*"))
 
@@ -199,7 +198,7 @@ def to_gt(board: Board, native: Callable[[dict[str, list[Any]], Any], Any]) -> A
         )
     for note in board.all_notes:
         table = table.tab_source_note(note)
-    return table.opt_table_font(font=FONTS).tab_options(
+    return table.tab_options(
         table_font_size="14px",
         data_row_padding="3px",
         table_body_hlines_style="none",
@@ -335,15 +334,16 @@ def to_report(board: Board, native: Callable[[dict[str, list[Any]], Any], Any]) 
         n: _unbroken(title, short) or " "
         for n, title in zip(names, titles, strict=True)
     } | {c.key: _whole(_unbroken(c.label) if few else c.label) for c in board.columns}
-    report = tr.Report(native(columns, None), columns=shown)
     counts = {c.key: c.count for c in board.columns if c.count is not None}
-    if counts and "{n}" not in board.count_text:  # another text, or none
-        for c in board.columns if board.count_text else ():
-            if c.count is not None:
-                shown[c.key] = f"{shown[c.key]}\n{board.count_text}"
-        report, counts = tr.Report(native(columns, None), columns=shown), {}
+    if "{n}" not in board.count_text:  # another text, or none
+        counts = {}
+    for c in board.columns:
+        if c.key not in counts and (below_it := board.count_of(c)):
+            shown[c.key] = f"{shown[c.key]}\n{_unbroken(below_it)}"
+    report = tr.Report(native(columns, None), columns=shown)
     if counts:
-        report = report.big_n(counts, _unbroken(board.count_text))
+        size = "\n".join(filter(None, (board.count_text, board.cell_text)))
+        report = report.big_n(counts, _unbroken(size))
     if headings := _tree(board):
         report = report.spanners(headings)
     if lead:

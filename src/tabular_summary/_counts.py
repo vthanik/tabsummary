@@ -402,6 +402,10 @@ def make(ask: Ask, look: Look) -> Board:
     board.heads = [columns[c] for c in rows]
     if _is_below(ask):
         _groups_below(ask, board, columns)
+    if not sides:
+        board.cell_text = _what_cells_show(ask, look, [*columns], bool(flags))
+        if board.cell_text in board.stub:
+            board.cell_text = ""  # "Preferred term, n (%)" says it already
     joined = False
     # The depth of the last column, where the levels of highest= stand
     bottom = len(ask.within) + bool(flags) + len(path)
@@ -438,6 +442,17 @@ def make(ask: Ask, look: Look) -> Board:
     if not any(r.cells for r in board.rows):
         board.rows.append(Row("No subjects with an event", {}, 0, "empty"))
     return board
+
+
+def _what_cells_show(ask: Ask, look: Look, columns: Sequence[str], flags: bool) -> str:
+    """The text of the cells for the headings, if it is not the usual "n (%)"."""
+    seen = set()
+    for column in [*columns, *([None] if flags or not columns else [])]:
+        found = look.patterns("categories", column, _all(ask), True)
+        if found is None or len(found) != 1:
+            return ""  # the usual text, or several rows that have names
+        seen.add(found[0].label(ask.confidence))
+    return seen.pop() if len(seen) == 1 and seen != {"n (%)"} else ""
 
 
 def _groups_below(ask: Ask, board: Board, columns: Mapping[str, str]) -> None:
@@ -2110,10 +2125,6 @@ def _only(group: Mask, rows: Codes) -> Mask:
 # ---- notes
 
 
-ROWS_COUNT = ("events", "event rate", "years")
-"""Words that count every row, so nobody is counted once."""
-
-
 def _notes(
     ask: Ask,
     board: Board,
@@ -2123,23 +2134,15 @@ def _notes(
     joined: bool,
 ) -> None:
     options, unit = ask.options, unit_of(ask)
-    words = {s.base for p in patterns for s in p.slots}
-    people = extreme is not None or not words or words - {*ROWS_COUNT}
     if unit is not None:
         board.note(f"n = number of {unit}.")
-    elif people and (not ask.same_table or ask.people.twice):
-        text = "Each subject is counted once per row"
-        if extreme is not None:
-            word = "highest" if options["highest"] else "lowest"
-            text += f", at the {word} {_name_of_extreme(ask, columns, extreme, word)}"
-        board.note(f"{text}.")
+    elif extreme is not None and (not ask.same_table or ask.people.twice):
+        word = "highest" if options["highest"] else "lowest"
+        level = _name_of_extreme(ask, columns, extreme, word)
+        board.note(f"Each subject is counted at the {word} {level}.")
     elif ask.people.id is None:
         board.note("Each row of the data is counted as one subject.")
     names = {s.name for p in patterns for s in p.slots}
-    if "events" in names and unit is None:
-        board.note(
-            "Events = all recorded events, including repeated events in a subject."
-        )
     if said := _base_text(ask, columns, unit):
         board.note(f"Percentages are based on {said}.")
         # The rows at the top have another 100%

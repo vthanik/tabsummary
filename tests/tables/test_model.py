@@ -792,12 +792,12 @@ def test_a_reference_without_an_event_is_named() -> None:
 
 def test_names_have_a_capital_and_words_have_none() -> None:
     last = [
-        birth(kind=ts.logistic(ci="profile")).notes[-2],
-        ts.model(LUNG, **LUNG_COX, kind=ts.cox(ties="exact", ci="profile")).notes[-2],
-        ts.model(LUNG, **LUNG_COX, kind=ts.cox(ties="breslow")).notes[-2],
+        birth(kind=ts.logistic(ci="profile")).notes[-1],
+        ts.model(LUNG, **LUNG_COX, kind=ts.cox(ties="exact", ci="profile")).notes[-1],
+        ts.model(LUNG, **LUNG_COX, kind=ts.cox(ties="breslow")).notes[-1],
         ts.model(
             INSURE, kind=ts.poisson(scale="pearson"), value="c", predictors=["car"]
-        ).notes[-2],
+        ).notes[-1],
         visits(kind=ts.mmrm(covariance="heterogeneous toeplitz")).notes[1],
         visits(kind=ts.mmrm(covariance="ar(1)")).notes[1],
     ]

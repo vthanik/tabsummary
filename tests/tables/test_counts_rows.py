@@ -291,7 +291,7 @@ def test_the_note_of_the_highest_value_says_highest_once(label: str) -> None:
     table = TRIAL.counts(
         EVENTS, {"grade": label}, highest="grade", levels={"grade": ["mild", "severe"]}
     )
-    (note,) = [x for x in table.notes if x.startswith("Each subject is counted once")]
+    (note,) = [x for x in table.notes if x.startswith("Each subject is counted at")]
     assert note.lower().count("highest") == 1
     assert "maximum" not in note.lower()
 

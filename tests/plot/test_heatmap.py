@@ -253,7 +253,7 @@ def test_notes_have_the_words_of_the_figure() -> None:
     assert "Cells = mean of change from start." in plot.notes
     events = pd.DataFrame({"id": [1, 1, 2], "term": ["Cough", "Cough", "Rash"]})
     plot = ts.plot.heatmap(events, "term", id="id", out_of=pd.DataFrame({"id": [1, 2]}))
-    assert "Each subject is counted once per row." in plot.notes
+    assert plot.notes == ("Cells = percentage of subjects.",)
 
 
 def test_numbers_on_dark_cells_are_white() -> None:

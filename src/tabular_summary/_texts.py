@@ -232,6 +232,8 @@ def _each(board: Board, text: Callable[[str], str], cell: Callable[[str], str]) 
     """Give every text of a table to a function, and take what it gives back."""
     if any(c.count is not None for c in board.columns):
         board.count_text = text(board.count_text)
+    if board.cell_text:
+        board.cell_text = text(board.cell_text)
     board.stub = text(board.stub)
     if board.look.headings[0] != "row":
         board.heads = [*map(text, board.heads)]

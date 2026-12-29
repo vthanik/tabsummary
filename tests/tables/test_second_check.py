@@ -47,7 +47,6 @@ def test_n_of_a_treatment_above_its_subgroups() -> None:
     assert "A (N = 4) N = 4" in printed[:4]
     page = tr.Report(table.texts(text))._repr_html_()
     assert "A (N = 4)" in page
-    assert "N, number of subjects in the group" in table.texts(text).notes[-1]
 
 
 def test_n_above_is_that_of_the_subjects_and_not_a_sum() -> None:
@@ -79,7 +78,7 @@ def test_n_of_a_text_that_is_no_group_stops() -> None:
 
 
 def test_an_empty_text_removes_the_line_of_abbreviations() -> None:
-    table = base().summary("age")
+    table = base().summary("age").abbreviations()
     assert table.notes[-1].startswith("Abbreviations: ")
     assert table.texts({note: "" for note in table.notes}).notes == ()
     both = ts.combine([table, base().counts(PEOPLE, "response")])
@@ -96,19 +95,13 @@ def test_an_empty_text_for_n_leaves_no_empty_line() -> None:
 
 def test_stable_disease_is_no_standard_deviation() -> None:
     flags = {"No response (SD, PD)": {"response": ["SD", "PD"]}}
-    assert "deviation" not in base().summary(flags=flags).notes[-1]
-    both = base().summary("age", flags=flags)
+    assert not base().summary(flags=flags).abbreviations().notes
+    both = base().summary("age", flags=flags).abbreviations()
     assert "SD, standard deviation" in both.notes[-1]
-    one = base().summary("age").stats("mean (sd)")
+    one = base().summary("age").stats("mean (sd)").abbreviations()
     assert "SD, standard deviation" in one.notes[-1]
-    typed = base().summary({"age": "Age, mean (SD)"}).stats("mean")
+    typed = base().summary({"age": "Age, mean (SD)"}).stats("mean").abbreviations()
     assert "SD, standard deviation" in typed.notes[-1]
-
-
-def test_n_behind_a_group_in_a_row_is_explained() -> None:
-    table = base().summary("age", across="stats").stats(["n", "mean"])
-    table = table.headings("column", names=["Arm"], groups="rows")
-    assert "N, number of subjects in the group" in table.notes[-1]
 
 
 def test_a_missing_term_is_counted_as_often_as_it_is_missing() -> None:
@@ -173,7 +166,7 @@ def test_classes_by_total_and_terms_in_the_alphabet() -> None:
 
     def order(**more: Any) -> str:
         table = base().counts(events, ["soc", "term"], **more)
-        return "".join(line.split()[0] for line in lines(table)[4:-3])
+        return "".join(line.split()[0] for line in lines(table)[4:-1])
 
     assert order() == order(sort="subjects") == "ZbacYd"
     assert order(sort={"soc": "subjects", "term": "alphabet"}) == "ZabcYd"

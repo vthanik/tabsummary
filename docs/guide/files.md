@@ -25,7 +25,7 @@ report.save("table-1.pdf", "table-1.docx", "table-1.rtf")
 
 ## Add a footnote or change the page
 
-Your footnotes follow those of the table. The explanation of the abbreviations stays the last one:
+Your footnotes follow those of the table. If the table explains abbreviations, that line stays the last one:
 
 ```python
 (

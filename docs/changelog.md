@@ -6,6 +6,14 @@ The first version. Names can still change until version 1.0.
 
 New since the package became public on 29 December 2026:
 
+- Tables in a notebook use the font of your computer, as `great_tables` does: San Francisco on a Mac, Segoe
+  UI on Windows. Before, they were always in Arial. Files and figures keep their fonts.
+- Tables and figures have fewer footnotes. "Each subject is counted once per row.", "Events = all recorded
+  events" and the line of abbreviations no longer print. Only a sign in place of a value is explained, such
+  as `NE, not estimable`. [`.abbreviations()`](reference/abbreviations.md) explains the statistics for a
+  journal, and `.abbreviations({"AE": "adverse event"})` your own words.
+- If the cells of `ts.counts` show something else than `n (%)`, the heading of each group
+  [names it](guide/events.md#count-subjects-and-events), for example `n (%) [events]` below `N = 86`.
 - Values are centered below their heading in Times New Roman and Arial, for example with `tr.journal` and in a
   notebook. In Courier New the numbers still stand below each other.
 - `ts.summary(..., unit="events")` summarizes [all events of a subject](reference/summary.md#unit-summarize-events-and-not-subjects),
@@ -17,8 +25,6 @@ New since the package became public on 29 December 2026:
 - `ties="exact"` in a Cox model is now the exact method of SAS: the true times of tied events differ, but
   their order is not known. The method that had this name until now, called `"exact"` in R, is
   `ties="discrete"`, as in SAS. If you used `ties="exact"`, check which of the two your analysis plan means.
-- The last footnote of a figure explains its abbreviations, as that of a table does. A response named SD or
-  NE is not explained as a standard deviation. `texts={"Abbreviations: ...": ""}` removes the line.
 - Examples: [a figure and a table on one page](examples/figure-with-table.md),
   [the hazard over time](examples/figure-hazard.md), [subjects on and off treatment](examples/figure-states.md),
   [a profile of adverse events](examples/figure-radar.md) and [a scatter plot for each
@@ -201,10 +207,8 @@ Added since the package became public:
 - `legend=` places the legend of a figure on any side (`"top right"`, `"left center"`) or inside the plot, by
   a word or by two numbers from 0 to 1, in as many `"columns"` or `"rows"` as you write, with a `"border"` if
   you want one. [Position of the legend](guide/figures.md#position-of-the-legend) shows it.
-- Abbreviations: the last footnote of a table now explains them, for example `Abbreviations: CI, confidence
-  interval; SD, standard deviation.` Add your own with
-  [`.abbreviations({"AE": "adverse event"})`](reference/abbreviations.md), or remove the footnote with
-  `.abbreviations(False)`.
+- [`.abbreviations({"AE": "adverse event"})`](reference/abbreviations.md) explains abbreviations in the last
+  footnote.
 - `ts.linear(log=True)` fits the logarithms of the values. `ts.model` then shows adjusted geometric means and
   their ratios, for example for a crossover study of drug concentrations.
 - `.p_values(statistic=True)`: the test statistic beside each p-value.
@@ -301,8 +305,7 @@ Changed since the package became public:
 - `table.tables` no longer lists the names in SAS and R. They are in
   [SAS and R equivalents](guide/names.md#the-data-frames-in-tables).
 - The footnotes of tables and figures have a new wording, in the style of a study report:
-  `Each subject is counted once per row.`, `Percentages are based on subjects with a non-missing value.`,
-  `NE, not estimable`. The numbers are the same. If you replace a footnote with `.texts()` or `texts`,
+  `Percentages are based on subjects with a non-missing value.`, `NE, not estimable`. The numbers are the same. If you replace a footnote with `.texts()` or `texts`,
   use the new text as the key.
 - The names of some methods in `.tables` and in the results of `ts.stat` have a new wording too, for
   example `Welch t test on the log scale`.

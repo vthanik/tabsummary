@@ -69,7 +69,7 @@ def test_a_rate_stops_the_time_at_the_first_event(make: Any) -> None:
     assert years["Rash", "A"] == pytest.approx(600 / YEAR)
     assert years["Rash", "B"] == 0
     assert values(result, "rate")["Ache", "A"] == pytest.approx(100 * YEAR / 510)
-    assert result.notes[1:-1] == (
+    assert result.notes[:-1] == (
         "Rate = subjects with the event per 100 subject-years at risk. Time at risk "
         "ends at the first event.",
         "1 year = 365.25 days.",

@@ -410,7 +410,7 @@ def test_notes_on_intervals_read_as_english() -> None:
 def test_a_plain_table_explains_ne() -> None:
     few = pd.DataFrame({"g": ["a", "b", "b"], "x": [1.0, 2.0, 4.0]})
     table = ts.summary(few, "x", by="g").stats("mean (sd)")
-    assert "; NE, not estimable; " in table.notes[-1]
+    assert table.notes[-1] == "Abbreviations: NE, not estimable."
     assert "NE" not in str(table.stats("mean (sd)", no_value="").notes)
     assert "NE" not in str(ts.summary(few, "x").stats("mean (sd)").notes)
     dash = ts.summary(few, "x").stats("min - max", no_value="-")

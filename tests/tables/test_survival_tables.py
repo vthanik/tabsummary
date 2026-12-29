@@ -47,9 +47,7 @@ def test_the_table_as_it_prints() -> None:
         ["Event-free, % (95% CI)", "", ""],
         ["  At 180 days", "64.9 (56.3, 72.3)", "84.2 (74.8, 90.4)"],
     ]
-    assert table.notes[:-1] == (
-        "Kaplan-Meier estimates with 95% CI (log-log method).",
-    )
+    assert table.notes == ("Kaplan-Meier estimates with 95% CI (log-log method).",)
 
 
 def test_the_curve_can_be_drawn_from_the_table() -> None:
@@ -243,7 +241,7 @@ def test_follow_up_is_the_reverse_curve_of_r() -> None:
                  want[name], name)  # fmt: skip
     assert table.cell("Median follow-up (95% CI)", "Women") == "529 (376, 740)"
     assert table.cell("Seen for", "Women") == "529"
-    assert table.notes[-2] == (
+    assert table.notes[-1] == (
         "Follow-up: reverse Kaplan-Meier method (events and censoring exchanged)."
     )
 
@@ -303,7 +301,7 @@ def test_subjects_without_a_time_are_not_in_100_percent() -> None:
     data.loc[[0, 1, 6], "time"] = None
     table = people.survival(data, time="time", event={"event": 1})
     assert table.cell("Events, n (%)", "Men") == "109 (80.7)"  # of 135, not of 137
-    assert table.notes[1:-1] == (
+    assert table.notes[1:] == (
         "Excluded: 3 rows with missing time or event status.",
         "Percentages are based on subjects with a time. No time: 2 in Men, 1 in Women.",
     )

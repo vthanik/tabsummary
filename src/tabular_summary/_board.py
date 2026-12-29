@@ -192,6 +192,8 @@ class Board:
         """Cells that hold a number which cannot be calculated."""
         self.stub = ""
         self.count_text = COUNT
+        self.cell_text = ""
+        """What stands in the cells, below the N: ``"n (%) [events]"``."""
         self.plain_stub: str | None = None
         """The same without the statistic of all rows, if ``stub`` names one."""
         self.heads: list[str] = []
@@ -215,9 +217,11 @@ class Board:
         """The N of blocks that are not printed yet."""
 
     def count_of(self, column: Column) -> str:
-        """The N below a heading, or an empty text."""
-        said = column.count is not None
-        return self.count_text.replace("{n}", str(column.count)) if said else ""
+        """The N below a heading and what stands in the cells, or an empty text."""
+        said = self.count_text if column.count is not None else ""
+        cells = self.cell_text if column.role == "group" else ""
+        size = said.replace("{n}", str(column.count))
+        return "\n".join(filter(None, (size, cells)))
 
     def note(self, text: str) -> None:
         if text not in self.notes:

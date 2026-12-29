@@ -421,9 +421,9 @@ def test_a_mean_without_a_logarithm_has_one_note_for_its_sign(sign):
         ts.summary(df, "x", by="arm").stats(**cells).compare("B"),
     ):
         assert sign in table.frame["A"].str.strip().tolist()
-        *notes, short = table.notes
-        assert (f"{sign} = not estimable." in notes) == (sign == "-")
-        assert ("not estimable" in short) == (sign == "NE")
+        assert (f"{sign} = not estimable." in table.notes) == (sign == "-")
+        short = "Abbreviations: NE, not estimable."
+        assert (table.notes[-1] == short) == (sign == "NE")
         assert "x: 1 value is 0; the logarithm is not defined." in table.notes
 
 

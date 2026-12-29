@@ -156,12 +156,12 @@ def test_groups_share_a_letter_exactly_if_they_do_not_differ() -> None:
 
 def test_a_note_explains_the_letters() -> None:
     notes = table(PLANTS).p_values("anova", letters="tukey").notes
-    assert notes[-2] == (
+    assert notes[-1] == (
         "Letters: groups in a row that share a letter do not differ significantly in "
         "their means (Tukey test, 5% level)."
     )
     assert (
-        "variance, Holm, 5% level)" in table(PLANTS).p_values(letters="holm").notes[-2]
+        "variance, Holm, 5% level)" in table(PLANTS).p_values(letters="holm").notes[-1]
     )
 
 

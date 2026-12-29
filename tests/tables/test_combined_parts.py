@@ -89,10 +89,10 @@ def test_the_rows_with_n_can_be_left_out():
 
 
 def test_a_note_of_some_parts_stands_once():
-    once = "Each subject is counted once per row."
+    once = "Percentages are based on subjects with at least one record in the data."
     parts = {
-        "Sex": people.counts(PEOPLE, "sex"),
-        "Smoking": people.counts(PEOPLE, "smokes"),
+        "Sex": people.counts(PEOPLE, "sex", percent_of="any event"),
+        "Smoking": people.counts(PEOPLE, "smokes", percent_of="any event"),
         "Age": people.summary("age"),
     }
     assert once in parts["Sex"].notes
@@ -113,11 +113,3 @@ def test_beside_asks_for_a_heading(heading):
         ts.combine({heading: one, "x": one}, beside=True)
     with pytest.raises(ts.InputError, match="Or a list of tables without headings"):
         ts.combine(one)
-
-
-def test_an_abbreviation_with_two_meanings_gets_the_common_one():
-    values, rows = people.summary("age").stats("n"), people.summary("sex")
-    said = [table.notes[-1] for table in (values, rows, ts.combine([values, rows]))]
-    assert "n, number of subjects with a value;" in said[0]
-    assert "n, number of subjects in the category;" in said[1]
-    assert "n, number of subjects;" in said[2]

@@ -32,12 +32,10 @@ def means(**words):
     return ts.plot.means(LAB, "value", **(data | words))
 
 
-def test_a_figure_of_means_explains_the_interval_and_the_size():
-    plot = means()
-    assert plot.notes[-1] == (
-        "Abbreviations: CI, confidence interval; N, number of subjects in the group."
-    )
-    assert not any("Abbreviations" in note for note in plot.notes[:-1])
+def test_a_figure_does_not_explain_what_every_reader_knows():
+    """CI, SD, n and N."""
+    for plot in (means(), means(stats="mean (sd)")):
+        assert plot.notes and not any("Abbreviations" in n for n in plot.notes)
 
 
 def test_only_what_the_figure_prints_is_explained():
@@ -57,33 +55,37 @@ def test_a_response_with_the_name_of_a_statistic_is_not_explained(short):
     assert not any("standard" in n or "estimable" in n for n in plot.notes)
 
 
-def test_the_statistic_sd_is_explained():
-    assert "SD, standard deviation" in means(stats="mean (sd)").notes[-1]
-
-
 def test_a_note_that_defines_it_is_enough():
-    line = of_figure(["n = 12", "N = 5"], ["r = Pearson. n = subjects with both."])
-    assert line == "Abbreviations: N, number of subjects."
-    assert "n, number of subjects" in of_figure([], ["n = 189."])
+    line = "Abbreviations: NE, not estimable; SD, standard deviation."
+    assert of_figure(["NE", "Mean (SD)"], [line]) == line
+    assert of_figure(["NE"], [line]) == "Abbreviations: NE, not estimable."
+    assert of_figure(["NE"], ["NE = not enough subjects.", line]) == ""
+
+
+def with_line():
+    """The median of one group is not reached, so its interval holds NE."""
+    return ts.plot.survival(TIMES, time="months", event={"died": 1}, by="arm")
 
 
 def test_the_line_stands_alone_below_the_other_notes():
-    lines = note_lines(means().notes, 1000)
+    lines = note_lines(with_line().notes, 1000)
     assert lines[-1].startswith("Abbreviations:") and len(lines) > 1
     assert not any("Abbreviations" in text for text in lines[:-1])
     assert note_lines([], 1000) == []
 
 
 def test_your_own_text_replaces_or_removes_the_line():
-    line = means().notes[-1]
-    assert means(texts={line: "CI, credible interval."}).notes[-1] == (
-        "CI, credible interval."
-    )
-    assert not any("Abbreviations" in n for n in means(texts={line: None}).notes)
+    line, said = with_line().notes[-1], {"time": "months", "event": {"died": 1}}
+
+    def again(text):
+        return ts.plot.survival(TIMES, by="arm", texts={line: text}, **said).notes
+
+    assert again("NE = not reached.")[-1] == "NE = not reached."
+    assert not any("Abbreviations" in note for note in again(None))
 
 
 def test_a_report_prints_it_below_the_footnotes_of_the_user(tmp_path):
-    plot = means()
+    plot = with_line()
     _, said = plot.__tabular_report__()
     assert said["last_footnotes"] == [plot.notes[-1]]
     assert plot.notes[-1] not in said["footnotes"]

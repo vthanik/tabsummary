@@ -57,8 +57,6 @@ Percentages are based on subjects with a non-missing value.
 p-value: Welch t test for Age (years).
 p-value: Wilcoxon rank sum test for Weight loss (pounds).
 p-value: chi-square test for ECOG 2 or more.
-Abbreviations: n, number of subjects in the category; N, number of subjects in
-the group; Q1, first quartile; Q3, third quartile; SD, standard deviation.
 ```
 
 ## A table for a clinical trial
@@ -99,9 +97,7 @@ Skin and subcutaneous tissue disorders                20 (23.3)  39 (40.6)  39 (
 Nervous system disorders                               8 ( 9.3)  22 (22.9)  23 (31.9)
   Dizziness                                            2 ( 2.3)   9 ( 9.4)  10 (13.9)
 ─────────────────────────────────────────────────────────────────────────────────────
-Each subject is counted once per row.
 Rows with at least 12% in any group are shown.
-Abbreviations: N, number of subjects in the group.
 ```
 
 ## Save the results

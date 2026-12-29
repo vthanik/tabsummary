@@ -40,7 +40,7 @@ def test_a_subject_counts_once_in_every_line():
         ("  Rash", {"A": "1 (25.0)", "B": "1 (25.0)"}),
     ]  # fmt: skip
     assert found._board.stub == "Class\n  Term"
-    assert "Each subject is counted once per row." in found.notes
+    assert found.notes == ()
 
 
 def test_against_pandas_with_many_terms():
@@ -69,10 +69,7 @@ def test_against_pandas_with_many_terms():
 def test_events_count_rows():
     found = count(TREE).stats(categories="n (%) [events]")
     assert row(found, "Rash") == ["1 (25.0) [2]", "1 (25.0) [1]"]
-    assert (
-        "Events = all recorded events, including repeated events in a "
-        "subject." in found.notes
-    )
+    assert found.notes == ()
     alone = count("term", across="stats").stats(categories=["n (%)", "events"])
     assert [c.label for c in alone._board.columns] == ["n (%)", "Events"] * 2
     assert row(alone, "Rash") == ["1 (25.0)", "2", "1 (25.0)", "1"]
@@ -159,7 +156,7 @@ def test_a_subject_counts_at_the_highest_level_only():
     assert row(found, "Any > 1") == ["1 (25.0)", "0"]
     assert row(found, "Any > Missing") == ["1 (25.0)", "0"]
     assert row(found, "Skin > 3") == ["1 (25.0)", "0"]
-    assert "Each subject is counted once per row, at the highest Grade." in found.notes
+    assert "Each subject is counted at the highest Grade." in found.notes
 
 
 @pytest.mark.parametrize("word", ["highest", "lowest"])
@@ -177,7 +174,7 @@ def test_the_lowest_level():
     found = count(WORST, lowest="grade")
     assert row(found, "Rash > 1") == ["1 (25.0)", "0"]
     assert row(found, "Rash > 3") == ["0", "0"]
-    assert "Each subject is counted once per row, at the lowest Grade." in found.notes
+    assert "Each subject is counted at the lowest Grade." in found.notes
 
 
 def test_levels_that_overlap():
@@ -243,7 +240,7 @@ def test_the_heading_names_the_column_of_the_highest_level():
 
 
 def test_the_note_never_shows_a_name_that_the_table_does_not_show():
-    once = "Each subject is counted once per row, at the highest"
+    once = "Each subject is counted at the highest"
     found = count({"grade": "Subjects with"}, highest="grade")
     assert f"{once} level." in found.notes
     assert f"{once} grade." in count("grade", highest="grade").notes

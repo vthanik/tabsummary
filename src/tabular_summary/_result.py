@@ -59,7 +59,7 @@ class Result(Steps):
         name_first(board)
         _texts.apply(board, self._look, self._own_from)
         board.sizes_behind()
-        _abbreviations.add(board, look, self._own_from, ask.name)
+        _abbreviations.add(board, look, self._own_from)
 
     @property
     def _board(self) -> Board:

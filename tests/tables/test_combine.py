@@ -308,7 +308,7 @@ def test_an_empty_heading_gives_no_line() -> None:
     assert text(turned)[-1] == text(age().stats("median"))[-1]
     # its notes and numbers stand without a sign in front
     dropped = age(PATIENTS.assign(sex=PATIENTS["sex"].mask(PATIENTS["age"] > 80)))
-    for note in dropped.notes[:-1]:
+    for note in dropped.notes:
         assert note in ts.combine({"": dropped, "Well": good()}).notes
     tables = {n["table"] for n in table._board.numbers}
     assert tables == {"summary", "Well: summary"}

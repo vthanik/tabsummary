@@ -45,7 +45,6 @@ def test_every_cell_moves_to_the_row_of_its_group() -> None:
         assert "p" not in long._board.rows[1].cells, "A is not compared with itself"
     assert long.cell("Any > A", "N") == "4"
     assert "N = 4" not in str(long), "N has its own column"
-    assert long._board.short["N"] == "number of subjects in the group"
     assert long.cell("Any > B", "n (%)") == "3 (60.0)"
     pd.testing.assert_frame_equal(long.numbers, wide.numbers)
 

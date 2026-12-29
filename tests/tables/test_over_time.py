@@ -241,11 +241,11 @@ def test_the_notes_say_who_is_counted() -> None:
         "Not shown: 1 row at other visits.",
         "Not shown: 2 rows with another value of c (PR).",
     )
-    assert over(percent_of="group", columns="c").notes[:-1] == (
+    assert over(percent_of="group", columns="c").notes == (
         "Percentages are based on all subjects in the group.",
     )
-    assert over(columns="c").stats(categories="n").notes[:-1] == ()
-    assert over(columns="c").stats(categories="n (ci)").notes[:-1] == (
+    assert over(columns="c").stats(categories="n").notes == ()
+    assert over(columns="c").stats(categories="n (ci)").notes == (
         "Percentages are based on subjects with a non-missing value at that visit.",
         "95% CI for percentages: Wilson.",
     )

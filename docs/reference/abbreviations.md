@@ -9,12 +9,14 @@
 
 ## Parameters
 
+A table explains without this method only what stands in place of a value, such as `NE`, not estimable.
+
 `meanings`
 :   Dictionary with each abbreviation and its meaning: `{"AE": "adverse event"}`.
 
-    - The abbreviations that the package prints itself are explained without this method, for example
-      `CI`, `SD`, `n`, `N` and `NE`. Your own meaning replaces that of the package.
-    - `None` as the meaning leaves an abbreviation out: `{"n": None}`.
+    - Without a dictionary, `.abbreviations()`, the package explains its own statistics, such as `CI` and
+      `SD`. Many journals ask for this.
+    - `None` as the meaning leaves an abbreviation out: `{"SD": None}`.
     - `False` instead of a dictionary removes the footnote.
 
     An abbreviation that is not in the table raises an error. With `ts.subject_data(...).abbreviations()`
@@ -42,16 +44,22 @@ table = safety.summary(["AGE", "BMIBL"]).stats(["n", "mean (sd)"])
 
 ### Explain an abbreviation of your data
 
-The last footnote lists all abbreviations in alphabetical order:
+The last footnote lists the abbreviations in alphabetical order:
 
 ```python
 table.abbreviations({"BMI": "body mass index"})
 ```
 
-### Use your own words, or leave one out
+### Explain the statistics, for a journal
 
 ```python
-table.abbreviations({"SD": "std. deviation", "n": None, "N": None})
+table.abbreviations()
+```
+
+### Use your own words
+
+```python
+table.abbreviations({"n": "number of patients with a value", "SD": "std. deviation"})
 ```
 
 ### Remove the footnote

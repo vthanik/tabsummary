@@ -355,9 +355,7 @@ def test_each_small_figure_says_how_many_people_it_has():
 
 def test_notes_have_the_words_of_the_figure():
     plot = effects(stack="severity", labels={"severity": "Severity"})
-    assert (
-        "Each subject is counted once per bar, at the highest severity." in plot.notes
-    )
+    assert "Each subject is counted at the highest severity." in plot.notes
     assert "Bars with at least 8% in any group are shown." in plot.notes
 
 
@@ -495,7 +493,7 @@ def test_no_highest_level_if_every_subject_has_one():
     said = {"stack": "state", "id": "id", "levels": {"state": ["seen", "missed"]}}
     said |= {"percent_of": "visit"}
     plot = ts.plot.bars(rows, "visit", **said)
-    assert "Each subject is counted once per bar." in plot.notes
+    assert not any(n.startswith("Each subject is counted") for n in plot.notes)
     twice = pd.concat([rows, rows.head(1).assign(state="missed")])
     plot = ts.plot.bars(twice, "visit", **said)
     assert any("at the highest state" in n for n in plot.notes)

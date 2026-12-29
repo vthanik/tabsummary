@@ -603,16 +603,16 @@ class Steps:
     def abbreviations(self, meanings: Mapping[str, str | None] | bool = True) -> Self:
         """Explain abbreviations in the last footnote.
 
-        The abbreviations that the package prints itself, such as SD and CI, are
-        explained without this method: ``Abbreviations: CI, confidence interval; SD,
-        standard deviation.`` Use it for those in your data and labels.
+        Without this method, a table explains only what stands in place of a value:
+        ``Abbreviations: NE, not estimable.`` ``.abbreviations()`` also explains the
+        statistics, such as CI and SD, as many journals ask.
 
         Args:
             meanings: Dictionary with each abbreviation and its meaning:
-                ``{"AE": "adverse event"}``. It also replaces a meaning that the
-                package writes. ``None`` as the meaning leaves one out, ``False``
-                removes the footnote. After `ts.subject_data`, a table explains only
-                those that it contains.
+                ``{"AE": "adverse event"}``. Without a dictionary, the package
+                explains its own statistics. ``None`` as the meaning leaves one out,
+                ``False`` removes the footnote. After `ts.subject_data`, a table
+                explains only those that it contains.
 
         Raises:
             InputError: The table does not contain the abbreviation.

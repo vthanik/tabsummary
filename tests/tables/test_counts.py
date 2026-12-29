@@ -11,6 +11,7 @@ from typing import Any
 import pandas as pd
 import polars as pl
 import pytest
+import tabular_report as tr
 from pilot import ARMS, pilot
 
 import tabular_summary as ts
@@ -223,9 +224,7 @@ def test_the_notes_say_how_it_was_counted() -> None:
         percent_of="any event", at_risk={"Itch": {"sex": ["M", None]}}, at_least=1,
         missing=False,
     ).stats(categories="n [events]")  # fmt: skip
-    assert result.notes[:-1] == (
-        "Each subject is counted once per row.",
-        "Events = all recorded events, including repeated events in a subject.",
+    assert result.notes == (
         "Percentages are based on subjects with at least one record in the data.",
         "Itch: percentages are based only on subjects with sex = M or no value.",
         "Rows with at least 1 subject in any group are shown.",
@@ -236,7 +235,7 @@ def test_the_notes_say_how_it_was_counted() -> None:
         levels=GRADES | {"term": ["Itch"]},
     ).stats(categories="n (ci)")  # fmt: skip
     assert worst.notes[:-1] == (
-        "Each subject is counted once per row, at the highest grade.",
+        "Each subject is counted at the highest grade.",
         "Percentages are based on all subjects in the row.",
         "Not shown: 3 rows with another value of term (Beat, Rash).",
         "95% CI for percentages: Wilson.",
@@ -302,16 +301,68 @@ def test_percent_of_men_in_the_pilot_study() -> None:
     assert [x.split()[0] for x in found] == ["1/33", "0/34", "1/44"]
 
 
-def test_a_table_of_events_alone_does_not_say_that_subjects_count_once():
-    people = pd.DataFrame({"id": [1, 2], "arm": ["A", "B"], "days": [100, 200]})
+def test_a_note_says_only_what_a_reader_cannot_know():
+    """How often a subject counts is no news, and so is what n and SD mean."""
+    people = pd.DataFrame({"id": [1, 2], "arm": ["A", "B"]})
     events = pd.DataFrame({"id": [1, 1, 2], "term": ["Rash", "Rash", "Itch"]})
     study = ts.subject_data(people, id="id", by="arm")
-    once = "Each subject is counted once per row."
-    rates = study.counts(
-        events, {"term": "Term"}, time_at_risk="days", time_unit="days"
-    )
-    assert once not in rates.stats(categories=["events", "event rate"]).notes
-    assert once in rates.stats(categories=["n", "events"]).notes
+    table = study.counts(events, {"term": "Term"})
+    assert table.notes == ()
+    assert table.stats(categories="n (%) [events]").notes == ()
+
+
+def test_the_highest_level_is_named_only_if_a_subject_can_have_several():
+    once = pd.DataFrame({"arm": ["A", "B"], "grade": [1, 2]})
+    told = {"by": "arm", "highest": "grade", "levels": {"grade": [1, 2]}}
+    assert not any("highest" in n for n in ts.counts(once, "grade", **told).notes)
+    twice = once.assign(id=[1, 2])
+    more = pd.concat([twice, twice.head(1).assign(grade=2)])
+    note = "Each subject is counted at the highest grade."
+    assert note in ts.counts(more, "grade", id="id", out_of=twice, **told).notes
+
+
+# ---- what the cells show
+
+
+def _head(table: ts.Result) -> list[str]:
+    return [" ".join(x.split()) for x in str(table).splitlines()[1:4]]
+
+
+@pytest.mark.parametrize(
+    ("cell", "shown"),
+    [("n (%) [events]", "n (%) [events]"), ("{n} [{events}]", "n [events]"),
+     ("n/N (%)", "n/N (%)"), ("n", "n")],
+)  # fmt: skip
+def test_the_heading_names_what_is_not_n_and_percent(cell: str, shown: str) -> None:
+    table = count({"term": "Term"}).stats(categories=cell)
+    assert _head(table)[2].split(" ", 1) == ["Term", f"{shown} {shown}"]
+    html = table.gt().as_raw_html().replace("\u00a0", " ").replace("&nbsp;", " ")
+    assert shown in html
+    assert shown not in str(table.texts({shown: ""})).split("Term")[0]
+    for one in (
+        table,
+        table.texts({"N = {n}": "all {n}"}),
+        table.texts({"N = {n}": ""}),
+    ):
+        page = str(tr.Report(one)._repr_html_()).replace("\u00a0", " ")
+        assert page.count(shown) >= 2
+
+
+def test_the_heading_stays_short_if_the_table_says_it_already() -> None:
+    cell = "n (%) [events]"
+    usual = count({"term": "Term"})
+    named = count({"term": f"Term, {cell}"}).stats(categories=cell)
+    rows = usual.stats(categories=["n (%)", "events"])
+    for table in (usual, named, rows, usual.stats(categories="{n} ({percent:.0%})")):
+        assert table._board.cell_text == ""
+
+
+def test_tables_with_other_cells_below_each_other_name_them_in_a_note() -> None:
+    events = count({"term": "Term"}).stats(categories="n (%) [events]")
+    mixed = ts.combine({"All": count({"term": "Term"}), "Events": events})
+    assert "Events: cells show n (%) [events]." in mixed.notes
+    alike = ts.combine({"One": events, "Two": events})
+    assert alike._board.cell_text == "n (%) [events]" and not alike.notes
 
 
 # ---- percent_of= with several columns

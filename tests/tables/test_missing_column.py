@@ -50,7 +50,7 @@ def test_the_first_row_of_each_variable_has_the_number(engine: Any) -> None:
     # Everything else is as before, and the note says what 100% is
     for label, cells in rows(on).items():
         assert {k: v for k, v in cells.items() if k != "Missing"} == rows(off)[label]
-    assert on.notes[:-1] == off.notes[:-1] == (BASED,)
+    assert on.notes == off.notes == (BASED,)
 
 
 def test_own_heading_and_the_heading_row_of_several_statistics() -> None:
@@ -115,7 +115,7 @@ def test_what_the_percent_is_based_on_is_said() -> None:
     female = PENGUINS.query("species == 'Adelie' and sex == 'Female'")
     n, every = len(female), (PENGUINS["species"] == "Adelie").sum()
     assert whole.cell("Female", "Adelie") == f"{n} ({100 * n / every:.1f})"
-    assert whole.notes[:-1] == (
+    assert whole.notes == (
         "Percentages are based on all subjects of the group, also those with a missing "
         "value.",
     )

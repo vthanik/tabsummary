@@ -1,4 +1,4 @@
-"""The last note, which explains CI, SD and other short forms."""
+"""The last note, which explains ``NE`` and the short forms the user asks for."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ KNOWN = {
     "SD": "standard deviation",
     "SE": "standard error",
 }
-"""Those that the package itself prints."""
+"""Those that ``.abbreviations()`` explains. Every reader knows ``n`` and ``N``."""
 
 
 def check(said: Any) -> dict[str, str] | bool:
@@ -80,8 +80,6 @@ _DRAWN = {
     "Q3": _STATISTIC + "Q3",
     "SD": _STATISTIC + "SD",
     "SE": _STATISTIC + "SE",
-    "n": r"^n$|(?<!\w)n( = \d| \(|/N)|/ ?n(?!\w)",
-    "N": r"(?<!\w)N = \d|/ ?N(?!\w)",
 }
 """How they stand in a figure. A response can have the name SD: stable disease."""
 
@@ -89,15 +87,12 @@ _DRAWN = {
 def of_figure(texts: Iterable[str], notes: Iterable[str]) -> str:
     """The line for the texts of a figure. ``notes``: also that of its table."""
     notes, texts = list(notes), {" ".join(text.split()) for text in texts}
-    known = dict(KNOWN)
+    known: dict[str, str] = {}
     for note in (n for n in notes if n.startswith(HEAD)):
         for one in note.removeprefix(HEAD).rstrip(".").split("; "):
             short, _, long = one.partition(", ")
-            known.setdefault(short, long)
+            known[short] = long
     notes = [n for n in notes if not n.startswith(HEAD)]
-    many = len({t for t in texts if re.search(_DRAWN["N"], t)}) > 1
-    known["n"] = "number of subjects"
-    known["N"] = f"number of subjects{' in the group' if many else ''}"
     # A note can explain it already: "n = subjects with both values."
     said = re.compile(r"(?:^|\. )(\w+) = (?!\d)")
     explained = {short for note in notes for short in said.findall(note)}
@@ -120,7 +115,6 @@ def _texts(board: Board) -> list[str]:
     for row in board.rows:
         if row.kind not in ("level", "outer", "block", "missing"):
             out.append(_without_own(row))
-        out += _SIZE_BEHIND.findall(row.label)
         out += row.cells.values()
     for column in board.columns:
         named = column.group is not None and column.label in column.group.names
@@ -130,7 +124,6 @@ def _texts(board: Board) -> list[str]:
     return out
 
 
-_SIZE_BEHIND = re.compile(r"\(N = \d+\)$")
 _OF_NUMBERS = re.compile(r"(?i)mean|median|difference|geometric|±")
 
 
@@ -141,99 +134,29 @@ def _without_own(row: Row) -> str:
     return row.label.removeprefix(row.said)
 
 
-def _n_alone(board: Board) -> set[str]:
-    """What an ``n`` without a percent counts in ``ts.summary``."""
-    heads = [board.stub, *board.heads]
-    heads += [
-        c.label for c in board.columns if not (c.group and c.label in c.group.names)
-    ]
-    beside = any(re.fullmatch(r"n|(.*, )n", text) for text in heads)
-    turned = board.look.groups_in_rows is not None and "%" not in heads
-    out = set()
-    for row in board.rows:
-        kind = row.source.kind if row.source else ""
-        if row.kind == "known" or ((beside or _N.search(row.label)) and row.cells):
-            of_value = row.kind == "known" or kind == "numbers" or turned
-            out.add("value" if of_value else "share")
-    return out
-
-
-_N = re.compile(r"(?<!\w)n(?! ?[(/%])(?!\w)")
-
-
-def _size(board: Board, name: str) -> str:
-    """What ``n`` counts in this kind of table."""
-    if name == "crosstab" and any(c.label == "n" for c in board.columns):
-        return "number of subjects in the row"  # total={"first column": "n"}
-    if name in ("counts", "crosstab"):
-        return "number of subjects in the category"
-    if name == "model":
-        return "number of subjects in the model"
-    if name not in ("summary", "over_time", "describe"):
-        return "number of subjects"
-    texts = [board.stub, *board.heads, *(row.label for row in board.rows)]
-    share = any(re.search(r"(?<!\w)n (\(%|/)", t) for t in texts)
-    value = any(_N.search(t) for t in texts)
-    if name == "summary":
-        alone = _n_alone(board)
-        value, share = "value" in alone, share or "share" in alone
-    if share and value:
-        return "number of subjects with a value, or in the category"
-    return f"number of subjects {'in the category' if share else 'with a value'}"
-
-
-def _denominator(board: Board, where: str) -> str:
-    """What ``N`` is. As a statistic it is what 100% is, which can be another number."""
-    whole = f"number of subjects{where}"
-    names = [board.stub, *board.heads, *(row.label for row in board.rows)]
-    names += [c.label for c in board.columns if c.group is None or c.label == "N"]
-    other = any(
-        note.startswith("Percentages are based on subjects") for note in board.notes
-    )
-    if "N" not in names or not other:
-        return whole
-    if any(c.count is not None for c in board.columns) and board.count_text:
-        return f"{whole}, or in the denominator"
-    return "number of subjects in the denominator"
-
-
-def add(board: Board, look: Look, own_from: int, name: str) -> None:
-    """Explain the abbreviations of this table."""
-    meanings = {**KNOWN, **board.short}
-    rows = any(note.startswith("N = number of") for note in board.notes)
-    if not rows:
-        if name != "from_numbers":  # only the user knows what those numbers are
-            meanings["n"] = _size(board, name)
-        alone = len({c.group.key for c in board.columns if c.group}) < 2
-        alone = alone and board.look.groups_in_rows is None
-        meanings["N"] = _denominator(board, "" if alone else " in the group")
-    texts, wanted = _texts(board), True
+def add(board: Board, look: Look, own_from: int) -> None:
+    """Explain what stands in place of a value, and what the user asks for."""
+    meanings, texts, wanted = dict(board.short), _texts(board), True
     own: dict[str, str] = {}
     for i, step in enumerate(look.steps):
         if step.kind != "abbreviations":
             continue
         wanted = step.what is not False
         if isinstance(step.what, bool):
+            meanings |= KNOWN if step.what else {}
             continue
         said = dict(step.what)
         for short in said:
             if i >= own_from and not in_table(board, short):
                 raise InputError(
                     f".abbreviations(): {short!r} is not in this table. "
-                    + nearest(short, among(texts, meanings, board.notes), "It has")
+                    + nearest(short, among(texts, KNOWN, board.notes), "It has")
                 )
         own |= said
         meanings |= said
     # What the user explains can also be a value of the data.
     found = among(texts, meanings, board.notes) | among(_all(board), own, board.notes)
     board.short = found if wanted and board.explains else {}
-
-
-def add_new(board: Board) -> None:
-    """Explain what a new text of the user brings into a finished table."""
-    if board.explains:
-        meanings = {**KNOWN, "n": "number of subjects", **board.short}
-        board.short = among(_texts(board), meanings, board.notes) | board.short
 
 
 def in_table(board: Board, short: str) -> bool:

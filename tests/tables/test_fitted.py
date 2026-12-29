@@ -138,18 +138,18 @@ def test_counts_of_a_model_of_grouped_data(how: str) -> None:
 def test_the_note_names_the_test_that_was_asked_for() -> None:
     data = pd.DataFrame({"x": [1, 2, 3, 4, 5, 6, 7, 8], "e": [0, 0, 1, 0, 1, 1, 0, 1]})
     table = ts.model(data, kind="logistic", event={"e": 1}, predictors=["x"])
-    assert "Wald tests, type 3" in table.p_values().notes[-2]
+    assert "Wald tests, type 3" in table.p_values().notes[-1]
     said = (
         "p-value in each row: Wald test. Overall p-value: likelihood ratio test, type "
         "3."
     )
-    assert table.p_values("likelihood ratio").notes[-2].endswith(said)
+    assert table.p_values("likelihood ratio").notes[-1].endswith(said)
     how = ts.logistic(test="likelihood ratio")
     alike = ts.model(data, kind=how, event={"e": 1}, predictors=["x"])
     each = "Wald confidence limits. p-value in each row: Wald test."
-    assert alike.notes[-2].endswith(each)
-    assert alike.p_values().notes[-2].endswith(said)
-    assert "Wald confidence limits" in table.p_values("likelihood ratio").notes[-2]
+    assert alike.notes[-1].endswith(each)
+    assert alike.p_values().notes[-1].endswith(said)
+    assert "Wald confidence limits" in table.p_values("likelihood ratio").notes[-1]
 
 
 def test_categories_of_grouped_data_count_subjects() -> None:
