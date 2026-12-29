@@ -58,6 +58,11 @@
     groups the bands overlap. When a curve reaches 0%, the band continues with the limits of the
     step before, as in R.
 
+`bars_at`
+:   Times at which a vertical bar shows the confidence interval of each curve: `bars_at=[6, 12, 24]`, in
+    the unit of the axis. The bars of the groups stand beside each other. A note names the times and the
+    groups without an interval, for example because nobody had the event yet.
+
 `medians`
 :   If `True`, a dotted line marks the median survival time. A curve that stays above 50% has no
     median.
@@ -266,6 +271,14 @@ overall.plot(symbols="plus", x_axis=months)
 
 ```python
 overall.plot(bands=True, x_axis=months)
+```
+
+### `bars_at=`: intervals at chosen times
+
+With several groups, vertical bars at a few times are easier to read than bands:
+
+```python
+overall.plot(bars_at=[6, 12, 18, 24], censored=False, x_axis=months)
 ```
 
 ### `confidence=`: the confidence level

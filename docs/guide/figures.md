@@ -34,12 +34,12 @@ Survival tables, comparisons and models also have a `.plot()` method.
 
 | Purpose | Figures |
 |---|---|
-| [Time to an event](figures/time-to-event.md) | [`survival`](../reference/plot/survival.md), [`cumulative_incidence`](../reference/plot/cumulative_incidence.md) |
+| [Time to an event](figures/time-to-event.md) | [`survival`](../reference/plot/survival.md), [`cumulative_incidence`](../reference/plot/cumulative_incidence.md), [`hazard`](../reference/plot/hazard.md) |
 | [Size of an effect](figures/effects.md) | [`forest`](../reference/plot/forest.md), [`dots`](../reference/plot/dots.md), [`volcano`](../reference/plot/volcano.md), [`butterfly`](../reference/plot/butterfly.md) |
 | [Tumor response in oncology trials](figures/cancer.md) | [`waterfall`](../reference/plot/waterfall.md), [`swimmer`](../reference/plot/swimmer.md), [`spider`](../reference/plot/spider.md) |
-| [Values over time](figures/over-time.md) | [`means`](../reference/plot/means.md), [`lines`](../reference/plot/lines.md), [`concentration`](../reference/plot/concentration.md) |
-| [Counts and distributions](figures/counts.md) | [`bars`](../reference/plot/bars.md), [`histogram`](../reference/plot/histogram.md), [`boxplot`](../reference/plot/boxplot.md), [`ecdf`](../reference/plot/ecdf.md), [`heatmap`](../reference/plot/heatmap.md) |
-| [Relationship between two variables](figures/two-numbers.md) | [`scatter`](../reference/plot/scatter.md), [`bland_altman`](../reference/plot/bland_altman.md), [`dose_response`](../reference/plot/dose_response.md), [`roc`](../reference/plot/roc.md), [`qq`](../reference/plot/qq.md) |
+| [Values over time](figures/over-time.md) | [`means`](../reference/plot/means.md), [`lines`](../reference/plot/lines.md), [`concentration`](../reference/plot/concentration.md), [`states`](../reference/plot/states.md) |
+| [Counts and distributions](figures/counts.md) | [`bars`](../reference/plot/bars.md), [`radar`](../reference/plot/radar.md), [`histogram`](../reference/plot/histogram.md), [`boxplot`](../reference/plot/boxplot.md), [`ecdf`](../reference/plot/ecdf.md), [`heatmap`](../reference/plot/heatmap.md) |
+| [Relationship between two variables](figures/two-numbers.md) | [`scatter`](../reference/plot/scatter.md), [`pairs`](../reference/plot/pairs.md), [`bland_altman`](../reference/plot/bland_altman.md), [`dose_response`](../reference/plot/dose_response.md), [`roc`](../reference/plot/roc.md), [`qq`](../reference/plot/qq.md) |
 | [Laboratory values](figures/laboratory.md) | [`shift`](../reference/plot/shift.md), [`hys_law`](../reference/plot/hys_law.md) |
 | [Individual patients](figures/one-subject.md) | [`timeline`](../reference/plot/timeline.md), [`profile`](../reference/plot/profile.md) |
 | [Patient flow, overlap and missing data](figures/flow.md) | [`flow`](../reference/plot/flow.md), [`sankey`](../reference/plot/sankey.md), [`sunburst`](../reference/plot/sunburst.md), [`venn`](../reference/plot/venn.md), [`upset`](../reference/plot/upset.md), [`missing`](../reference/plot/missing.md) |
@@ -61,11 +61,53 @@ Most figures share these parameters:
 | Reference lines with a label | `x_lines={12: "End of dosing"}`, `y_lines={0: ""}` |
 | One panel per category | `panels="SEX"` |
 | Numbers below the axis | `numbers_below=["at risk", "events"]` |
-| Position of the legend | `legend="top"` or `"right"`, or `False` for no legend |
+| [Legend](#position-of-the-legend) | `legend="top right"`, `legend={"position": "right", "columns": 1}`, or `False` for no legend |
 | Size in inches | `size=(7.2, 3.9)` |
 | Decimal comma | `decimal_mark=","` |
 
 For any other change, `figure.axes` gives access to the Matplotlib axes.
+
+## Position of the legend
+
+By default, the legend is below the figure. One or two words place it on another side. The first word is
+the side, the second aligns the legend on that side:
+
+| `legend=` | Position |
+|---|---|
+| `"bottom"`, `"top"` | Below or above the plot, centered |
+| `"bottom left"`, `"bottom right"`, `"top left"`, `"top right"` | Below or above the plot, at its left or right end |
+| `"left"`, `"right"` | Beside the plot, from the top |
+| `"left center"`, `"left bottom"`, `"right center"`, `"right bottom"` | Beside the plot, at the middle or the lower end |
+
+A dictionary sets the arrangement too. `"rows": 1` prints the entries side by side, `"columns": 1` one
+below the other:
+
+```python
+chicks = pd.read_csv("data/chicks.csv")
+ts.plot.means(
+    chicks,
+    "weight",
+    time="day",
+    by="diet",
+    id="chick",
+    x_axis={"label": "Day"},
+    y_axis={"label": "Weight (g)"},
+    legend={"position": "top left", "inside": True, "columns": 2, "border": True},
+)
+```
+
+`"inside": True` places the legend in the plot. It can then cover data, so choose a corner without lines.
+For any other place, write two numbers instead of a word:
+
+| `"position"` | Place in the plot |
+|---|---|
+| `(0, 1)`, `(0.5, 1)`, `(1, 1)` | Top left, top center, top right |
+| `(0, 0.5)`, `(0.5, 0.5)`, `(1, 0.5)` | Middle left, center, middle right |
+| `(0, 0)`, `(0.5, 0)`, `(1, 0)` | Bottom left, bottom center, bottom right |
+
+The first number goes from left to right, the second from bottom to top, as in Matplotlib. The numbers
+position the whole legend, so it never leaves the plot: `0.5` centers it, `1` puts its right edge at the
+right edge of the plot. Any value between works, for example `(0.98, 0.6)`.
 
 ## Dates on an axis
 

@@ -12,7 +12,7 @@ from scipy import stats
 
 from .._errors import InputError, nearest, one_of
 from ._catalogue import Entry
-from ._cox import TIES, fit_cox, sandwich
+from ._cox import TIES, fit_cox, named_ties, sandwich
 from ._design import Design, Floats, Ints, as_list, by_column, is_missing, make_design
 from ._fit import (
     NAN,
@@ -82,7 +82,8 @@ def cox(
         Each stratum has a hazard of its own (``STRATA``). A column, the name of a
         column of ``data``, or a list of names.
     ties
-        ``"efron"``, ``"breslow"`` or ``"exact"`` (``ties=discrete``).
+        ``"efron"``, ``"breslow"``, ``"exact"`` or ``"discrete"``, as in PHREG.
+        "exact" of R is ``"discrete"``.
     ci
         ``"wald"``, or ``"profile"`` for limits from the likelihood (``rl=pl``).
     test
@@ -202,7 +203,7 @@ def cox(
     fit = Fit(
         kind="cox",
         method=(
-            f"Cox model, {'exact' if ties == 'exact' else ties.capitalize()} "
+            f"Cox model, {named_ties(ties)} "
             "method for ties"
             f"{', stratified' if blocks is not None else ''}"
             f"{', robust errors' if robust else ''}, {limits_name(ci)}, "

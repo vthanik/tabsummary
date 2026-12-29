@@ -34,6 +34,10 @@
     - `"AESEV"`, a column: divides each bar by severity, with a panel for each group. A subject is
       counted once, at the worst event. Set the order in `levels`, from mild to severe.
 
+`beside`
+:   If `True`, bars divided by a column in `stack` stand side by side, one for each group, in a
+    single panel. Each group keeps its color, from full to white for its parts.
+
 `stats`
 :   What the bars and their numbers show.
 
@@ -74,10 +78,17 @@
 
     - `"group"`: all subjects of the group, also those without an event.
     - `"any event"`: the subjects of the group with at least one row in the data.
+    - `"STAGE"`, a column of the subjects: the subjects of the group with the same value in it, so
+      that each bar has its own 100%.
+
+`percent_ci`
+:   Method for the confidence interval of `stats="percent (ci)"`, with the same choices as in the
+    tables: `"wilson"` (default), `"wilson corrected"`, `"exact"`, `"jeffreys"`, `"agresti-coull"`,
+    `"wald"`, `"wald corrected"`, `"mid-p"` or `"blaker"`.
 
 `confidence`
 :   Confidence level, between 0 and 1: `confidence=0.90` gives 90% intervals. It applies to
-    `stats="percent (ci)"`, which uses the Wilson method.
+    `stats="percent (ci)"`.
 
 ## Examples
 
@@ -189,6 +200,36 @@ safety.plot.bars(
 )
 ```
 
+### `beside=True`: side by side and stacked
+
+Each group has its own bar, and each bar is divided by the column in `stack`:
+
+```python
+safety.plot.bars(
+    adae,
+    "AEDECOD",
+    stack="AESEV",
+    beside=True,
+    levels={"AESEV": {"Mild": "MILD", "Moderate": "MODERATE", "Severe": "SEVERE"}},
+    at_least="15%",
+)
+```
+
+### `numbers_below=`: rows of numbers below the bars
+
+One row for each group, below upright bars. The texts are patterns as in a table, made of `n`,
+`N` and `percent`:
+
+```python
+trial.plot.bars("BOR", numbers_below="n/N", numbers=False)
+```
+
+### `percent_ci=`: the method of the interval
+
+```python
+trial.plot.bars("BOR", stats="percent (ci)", percent_ci="exact")
+```
+
 ### `at_least=`: frequent categories only
 
 A percent that at least one group must reach:
@@ -267,6 +308,22 @@ safety.plot.bars(
     percent_of="any event",
     at_least="10%",
     labels={"CMCLAS": "Type of medication"},
+)
+```
+
+With a column, each bar has its own denominator. The next figure shows the response rate in each
+stage of the disease. The data are the subjects with a response, and `percent_of="STAGE"` divides
+them by all subjects of the group in this stage:
+
+```python
+response = cancer[cancer["BOR"].isin(["CR", "PR"])]
+trial.plot.bars(
+    response,
+    "STAGE",
+    percent_of="STAGE",
+    levels={"STAGE": ["III", "IV"]},
+    labels={"STAGE": "Stage"},
+    y_axis={"label": "Response rate (%)"},
 )
 ```
 

@@ -79,7 +79,33 @@ safety.plot.concentration(
 is required: `"zero"`, `"half"`, `"limit"` or `"leave out"`. `below_where` identifies these values in your
 data.
 
+## States over time
+
+A patient is in one state at a time, for example in treatment or already discontinued. The data have one row
+for each patient and period. Here, each patient of the safety population is followed for 26 weeks:
+
+```python
+days = adsl[["USUBJID"]].assign(treated=adsl["TRTDURD"].clip(upper=182))
+stopped = days[days["treated"] < 182]
+periods = pd.concat(
+    [
+        days.assign(state="In treatment", start=0, end=days["treated"]),
+        stopped.assign(state="Discontinued", start=stopped["treated"], end=182),
+    ]
+)
+safety.plot.states(
+    periods.dropna(subset=["start", "end"]),
+    "state",
+    start="start",
+    end="end",
+    levels={"state": ["Discontinued", "In treatment"]},
+    x_axis={"ticks": "every 28", "label": "Days"},
+)
+```
+
+The numbers below the axis are the patients who are followed at this time. They are the 100%.
+
 ## Parameters
 
-All parameters: [`ts.plot.means`](../../reference/plot/means.md), [`ts.plot.lines`](../../reference/plot/lines.md), [`ts.plot.concentration`](../../reference/plot/concentration.md). For colors, axes
+All parameters: [`ts.plot.means`](../../reference/plot/means.md), [`ts.plot.lines`](../../reference/plot/lines.md), [`ts.plot.concentration`](../../reference/plot/concentration.md), [`ts.plot.states`](../../reference/plot/states.md). For colors, axes
 and reference lines, see [Change the appearance](../figures.md#change-the-appearance).

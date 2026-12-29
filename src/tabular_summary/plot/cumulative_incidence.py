@@ -15,9 +15,18 @@ from .._data import Floats, Mask
 from .._errors import InputError, one_of
 from .._groups import many
 from . import _read
-from ._base import Draft, Entry, Figure, figure, legend_words, risk_rows, risk_words
+from ._base import (
+    Draft,
+    Entry,
+    Figure,
+    figure,
+    legend_words,
+    lines_of,
+    risk_rows,
+    risk_words,
+)
 from ._colors import INK, Style, styled
-from .survival import _size, held
+from .survival import Bars, _size, held, read_times
 
 if TYPE_CHECKING:
     from ..stat.competing import IncidenceCurve
@@ -57,6 +66,7 @@ def cumulative_incidence(
     at: float | None = None,
     test: bool = True,
     bands: bool = False,
+    bars_at: float | Sequence[float] | None = None,
     competing_curves: bool = False,
     legend_numbers: bool | str | Sequence[str] | Mapping[str, str] = True,
     time_unit: Literal["days", "weeks", "months", "years"] | None = None,
@@ -93,6 +103,8 @@ def cumulative_incidence(
             groups. Requires ``by``.
         bands: If ``True``, draws the confidence interval of each curve as a band,
             except for the curves of ``competing_curves``.
+        bars_at: Times at which a vertical bar shows the confidence interval of each
+            curve: ``bars_at=[6, 12, 24]``, in the unit of the axis.
         competing_curves: If ``True``, also draws the cumulative incidence of the
             competing events, as thin lines in the color of the group.
         legend_numbers: Results in the legend, beside the name of each group. One of
@@ -176,8 +188,10 @@ def cumulative_incidence(
     look = styled(groups, words, places=asked.people.places)
     kinds = risk_words(words.get("numbers_below"))
     if words.get("size") is None:
-        draft.size, draft.grows = _size(len(names), len(groups), kinds), True
-    chart = _Chart(draft, look, bands)
+        down = draft.grid(len(names))[1]
+        draft.size, draft.grows = _size(down, lines_of(groups), kinds), True
+    bars = Bars(draft, read_times(bars_at), scale.unit, level)
+    chart = _Chart(draft, look, bands, bars.at)
     share = f"{main.name} (%)" if main.name else "With the event (%)"
     share = "With the event (%)" if competing_curves else share
     last = max([0.0, *(float(v.curve.time[-1]) for v in lines)])
@@ -191,6 +205,15 @@ def cumulative_incidence(
         )
         for line in shown:
             chart.draw(ax, line)
+        main_curves = [(v.group, look[v.group], v.curve) for v in shown if v.kind == 1]
+        bars.draw(
+            ax,
+            [
+                (group, style, c.time, 100 * c.conf_low, 100 * c.conf_high)
+                for group, style, c in main_curves
+            ],
+            name,
+        )
         risk_rows(
             ax, {v.group: v.curve for v in shown if v.kind == 1}, ticks,
             words.get("numbers_below"),
@@ -201,6 +224,7 @@ def cumulative_incidence(
         "Aalen-Johansen estimates"
         + (f", with {others[0]} as competing event." if others else ".")
     )
+    bars.say()
     _tests(draft, tests, len(names))
     _legend(draft, lines, look, names, at, scale, level, bool(split), legend_numbers)
     if competing_curves:
@@ -300,6 +324,7 @@ class _Chart:
     draft: Draft
     look: Mapping[str, Style]
     bands: bool
+    bars_at: Sequence[float] = ()
     rows: list[dict[str, Any]] = field(default_factory=list)
 
     def top(self, lines: Sequence[Line]) -> float:
@@ -308,6 +333,9 @@ class _Chart:
         if self.bands:
             highs = [v.curve.conf_high for v in lines if v.kind == 1]
             most += [float(np.nanmax(h)) for h in highs if not np.isnan(h).all()]
+        for v in lines if self.bars_at else ():
+            here = np.searchsorted(v.curve.time, self.bars_at, side="right") - 1
+            most += [h for h in v.curve.conf_high[here].tolist() if h == h]
         return 100 * max(most)
 
     def draw(self, ax: Any, line: Line) -> None:

@@ -245,7 +245,7 @@ class _Chart:
 
     def draw(self) -> None:
         draft, panels = self.draft, self.terms.panels
-        across = min(len(panels), 3)
+        across = draft.grid(len(panels))[0]
         self.width = (72 * draft.size[0] - 60) / across - 14
         titles = ["\n".join(wrapped(p, self.width, SIZE)) for p in panels]
         few = int(min(max(self.width / 40, 3), 8))

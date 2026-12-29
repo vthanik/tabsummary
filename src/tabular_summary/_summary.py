@@ -1337,9 +1337,9 @@ METHODS = {
     "sd ci": "chi-square",
     "median ci": "order statistics",
     "geometric mean ci": "t interval on the log scale",
-    "q1": "SAS percentile definition 5",
-    "q3": "SAS percentile definition 5",
-    "median": "SAS percentile definition 5",
+    "q1": "empirical distribution function with averaging",
+    "q3": "empirical distribution function with averaging",
+    "median": "empirical distribution function with averaging",
 }
 
 

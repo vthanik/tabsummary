@@ -77,7 +77,7 @@ nav:
               - guide/models.md
               - guide/combine.md
           - Figures:
-              - guide/figures.md
+              - Introduction: guide/figures.md
               - guide/figures/time-to-event.md
               - guide/figures/effects.md
               - guide/figures/cancer.md

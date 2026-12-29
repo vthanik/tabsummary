@@ -308,6 +308,12 @@ class Look:
         return found[:2] if found else ("row", ())
 
     @property
+    def heading_levels(self) -> int | None:
+        """How many levels have a column of their own. ``None``: all."""
+        found: Any = self._last("headings")
+        return found[3] if found else None
+
+    @property
     def groups_in_rows(self) -> int | None:
         """The place of the last ``.headings()``, if it said ``groups="rows"``."""
         for i in reversed(range(len(self.steps))):
@@ -491,6 +497,7 @@ class Steps:
         *,
         names: Sequence[str | None] | None = None,
         groups: Literal["columns", "rows"] = "columns",
+        levels: int | None = None,
     ) -> Self:
         """Set where the labels of parameters, visits and classes are placed.
 
@@ -505,10 +512,14 @@ class Steps:
                 - ``"columns"``: beside each other.
                 - ``"rows"``: below each other, with the statistics, the comparison and
                   the p-value of a group in one row. Needs ``across="stats"``.
+            levels: Number of outer levels that get a column of their own. The levels
+                below them stay in one column, with their indentation. Default: every
+                level has its own column.
 
         Raises:
-            InputError: ``display`` is not one of these, or the number of ``names`` does
-                not match the number of columns.
+            InputError: ``display`` is not one of these, ``levels`` is not a whole
+                number above 0, or the number of ``names`` does not match the number of
+                columns.
         """
         one_of(display, HEADINGS, ".headings(): display")
         one_of(groups, ("columns", "rows"), ".headings(): groups")
@@ -524,7 +535,20 @@ class Steps:
                 f'heading, [{names[0]!r}]. For {len(names)} columns write "column" or '
                 '"repeat".'
             )
-        return self._add(Step("headings", (display, tuple(names or ()), groups)))
+        if levels is not None and (
+            not isinstance(levels, int) or isinstance(levels, bool) or levels < 1
+        ):
+            raise InputError(
+                f".headings(): {levels!r} is not a number of levels. Write levels=1 "
+                "for a column with the outer labels only."
+            )
+        if levels and display == "row":
+            raise InputError(
+                '.headings(): levels= counts columns, and "row" has only one. Write '
+                f'.headings("column", levels={levels}).'
+            )
+        what = (display, tuple(names or ()), groups, levels)
+        return self._add(Step("headings", what))
 
     def blank_lines(self, levels: int | Literal["rows"] = 1) -> Self:
         """Add empty rows between blocks of the table.
@@ -568,9 +592,7 @@ class Steps:
             return self._add()
         return self._add(Step("texts", tuple(check(texts, ".texts()").items())))
 
-    def abbreviations(
-        self, meanings: Mapping[str, str | None] | bool = True
-    ) -> Self:
+    def abbreviations(self, meanings: Mapping[str, str | None] | bool = True) -> Self:
         """Explain abbreviations in the last footnote.
 
         The abbreviations that the package prints itself, such as SD and CI, are

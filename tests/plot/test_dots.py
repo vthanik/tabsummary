@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import warnings
 
 import numpy as np
 import pandas as pd
@@ -13,7 +14,7 @@ from matplotlib.colors import to_hex
 from reading import check_readable, drawn, words
 
 import tabular_summary as ts
-from tabular_summary import InputError
+from tabular_summary import InputError, SummaryWarning
 from tabular_summary.plot._colors import INK, styles
 
 TWO = ["Placebo", "High dose"]
@@ -275,3 +276,84 @@ def test_a_list_of_orders():
     assert percents(by_list) == percents(draw(compare=None, sort="Placebo"))
     first = [*draw(sort=["effect"]).numbers["event"]]
     assert first == [*draw(sort="effect").numbers["event"]]
+
+
+def test_the_name_of_a_column_is_no_heading():
+    """``AEDECOD`` tells a reader nothing. A label does."""
+    events, said = _small()
+    assert "term" not in words(ts.plot.dots(events, "term", **said).pages[0])
+    named = ts.plot.dots(events, "term", **said, labels={"term": "Preferred term"})
+    assert "Preferred term" in words(named.pages[0])
+    pair = ts.plot.butterfly(events, "term", **said)
+    assert "term" not in words(pair.pages[0])
+
+
+def _small():
+    people = pd.DataFrame({"id": range(8), "arm": ["A", "B"] * 4})
+    events = pd.DataFrame(
+        {"id": [0, 1, 2, 3, 5], "term": ["Rash", "Rash", "Ache", "Rash", "Ache"]}
+    )
+    return events, {"id": "id", "by": "arm", "out_of": people}
+
+
+# ---- percents in words, the line of no effect, rows without room
+
+
+def _near(plot, name, sign="%"):
+    """The text beside the dot of each row, by group color."""
+    ax = plot.pages[0].axes[0]
+    entries = plot.pages[0].sections[0].entries
+    mine = next(e.look["color"] for e in entries if e.label.startswith(name))
+    return [
+        t for t in ax.texts if t.get_text().endswith(sign) and t.get_color() == mine
+    ]
+
+
+@pytest.mark.parametrize("groups", [TWO, ARMS])
+def test_the_percent_beside_each_dot(groups):
+    plot = draw(groups=groups, percents="beside", at_least="8%", per_page=60)
+    rows = plot.numbers
+    for group in groups:
+        want = [f"{p:.1f}%" for p in rows[rows["group"] == group]["percent"]]
+        found = _near(plot, group)
+        assert [t.get_text() for t in found] == want
+        assert [t.xy[0] for t in found] == rows[rows["group"] == group][
+            "percent"
+        ].tolist()
+    check_readable(plot)
+
+
+def test_columns_with_n_and_percent():
+    plot = draw(percents="columns", at_least="8%")
+    shown = words(plot.pages[0])
+    for row in plot.numbers.itertuples():
+        assert f"{row.n} ({row.percent:.1f})" in shown
+    assert "Placebo\nn (%)" in shown and "High dose\nn (%)" in shown
+    check_readable(plot)
+    check_readable(draw(percents="columns", heading="class", at_least="8%"))
+    with pytest.raises(InputError, match="percents"):
+        draw(percents="left")
+
+
+def test_the_line_of_no_effect():
+    def line(**more):
+        ax = draw(**more).pages[0].axes[1]
+        return next(v for v in ax.lines if list(v.get_xdata()) == [0, 0])
+
+    assert line().get_color() == INK
+    mine = line(effect_line={"color": "red", "line_type": "dashed"})
+    assert mine.get_color() == "red" and mine.get_linestyle() == "--"
+    with pytest.raises(InputError, match="effect_line=: 'colour' is not known"):
+        draw(effect_line={"colour": "red"})
+    with pytest.raises(InputError, match="effect_line= needs compare="):
+        draw(compare=None, effect_line={"color": "red"})
+
+
+def test_rows_without_room_are_told():
+    with pytest.warns(SummaryWarning, match=r"size=: .* rows need a height of") as told:
+        draw(at_least=None, per_page=60, size=(8, 4))
+    height = float(re.search(r"size=\(8, ([\d.]+)\)", str(told[0].message))[1])
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        check_readable(draw(at_least=None, per_page=60, size=(8, height)))
+        draw(size=(8, 6))

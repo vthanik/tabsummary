@@ -447,15 +447,16 @@ def test_comparisons_that_cannot_be_estimated() -> None:
 
 
 @pytest.mark.parametrize("level", [0.95, 0.9])
-@pytest.mark.parametrize("ties", ["efron", "breslow", "exact"])
-def test_hazard_ratio_as_r(ties: str, level: float) -> None:
+@pytest.mark.parametrize("name", ["efron", "breslow", "exact"])
+def test_hazard_ratio_as_r(name: str, level: float) -> None:
+    ties = {"exact": "discrete"}.get(name, name)  # R has another name for it.
     ours: dict[str, float | None] = {}
     for test in ("wald", "score", "likelihood ratio"):
         a = sv.hazard_ratio(
             LUNG["time"], LUNG["event"], ARM, ties=ties, test=test, confidence=level
         )
         ours |= three(a) | {test: a.p_value}
-    every(f"hr {ties} {level}", ours)
+    every(f"hr {name} {level}", ours)
 
 
 def test_hazard_ratio_as_printed_by_sas() -> None:

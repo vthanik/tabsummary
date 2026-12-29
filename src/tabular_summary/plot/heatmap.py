@@ -60,7 +60,7 @@ class Grid:
     """Other numbers of the cells, only for ``.numbers``."""
 
 
-@figure("marks", "numbers_below", "x_lines", "y_lines", "colors")
+@figure("marks", "numbers_below", "x_lines", "y_lines", "colors", "panel_columns")
 def heatmap(
     data: IntoDataFrame | None = None,
     value: str | Sequence[str] | None = None,
@@ -493,7 +493,8 @@ class _Chart:
         for spine in ax.spines.values():
             spine.set_visible(False)
         said = draft.only_label("x")
-        ax.set_xlabel(grid.top if said is None else said, parse_math=False, labelpad=5)
+        said = draft.heading(grid.top) if said is None else said
+        ax.set_xlabel(said, parse_math=False, labelpad=5)
         if p == 0:
             ax.set_ylabel(draft.only_label("y") or "", parse_math=False)
 

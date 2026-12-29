@@ -630,3 +630,25 @@ def test_dunnett_with_two_headings_names_the_reason():
     table = ts.summary(data, ["x"], by=["sex", "arm"]).compare("A")
     with pytest.raises(ts.InputError, match="one column in by="):
         table.p_values(correct_for="dunnett").numbers  # noqa: B018
+
+
+def test_all_pairs_list_each_test_of_the_model_once() -> None:
+    # Each pair fits the model with its own reference, so the last digits differ.
+    r = np.random.default_rng(1)
+    data = pd.DataFrame(
+        {
+            "id": range(240),
+            "arm": np.tile(["A", "B", "C"], 80),
+            "base": r.normal(20, 4, 240),
+            "site": r.choice(list("abcdefghij"), 240),
+            "visit": np.repeat([1, 2, 3, 4], 60),
+            "change": r.normal(0, 5, 240),
+        }
+    )
+    table = ts.over_time(data, "change", time="visit", by="arm", id="id").compare(
+        "all pairs", adjust=["base", "site"]
+    )
+    tests = table.tables["model tests"]
+    assert not tests.duplicated(["within", "term_column"]).any()
+    assert len(tests) == 4 * 3
+    assert len(table.tables["model fit"]) == 4

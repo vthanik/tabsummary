@@ -48,6 +48,8 @@ def concentration(
     below: Literal["zero", "half", "limit", "leave out"] | None = None,
     below_where: Mapping[str, Any] | None = None,
     scale: Literal["both", "linear", "log"] = "both",
+    offset: bool = True,
+    bars: Literal["both", "up"] = "both",
     confidence: float = 0.95,
     **words: Any,
 ) -> Figure:
@@ -77,6 +79,11 @@ def concentration(
             can be combined with ``limit``.
         scale: Scale of the concentration axis. One of ``"both"``, ``"linear"`` or
             ``"log"``.
+        offset: If ``True``, the groups stand slightly beside each other, so that their
+            error bars can be seen. A note says so. ``False`` draws all groups exactly
+            at the time. Without error bars, they always stand there.
+        bars: Direction of the error bars. One of ``"both"`` or ``"up"``: only the upper
+            half.
         confidence: Confidence level, between 0 and 1: ``confidence=0.90`` gives 90%
             intervals. It applies to ``(ci)`` in ``stats``.
         **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
@@ -105,7 +112,7 @@ def concentration(
     if time is None:
         raise InputError("concentration(): name the column with the time, time=.")
     one_of(scale, tuple(SCALES), "scale")
-    show = read_show(stats)
+    show = replace(read_show(stats), up=one_of(bars, ("both", "up"), "bars") == "up")
     rule = _Rule(limit, below, below_where)
     seen, draft = read_visits(
         "concentration", data, value, time, words, confidence=confidence, change=rule
@@ -123,13 +130,13 @@ def concentration(
         names = list(SCALES["both"])
     said = words.get("numbers_below")
     said = False if said is None else said
-    set_size(draft, words, len(names), lines_below(said, len(seen.groups)))
+    set_size(draft, words, len(names), lines_below(said, seen.names))
     under = Below(said, seen, draft)
     width = width_of(
-        draft, len(names), under, legend_texts(seen), "Limit" if limit else ""
+        draft, len(names), under, legend_texts(seen, draft), "Limit" if limit else ""
     )
     axis = under.axis = TimeAxis(draft, seen, width)
-    chart = _Chart(seen, draft, show, axis, seen.groups, None, words, True)
+    chart = _Chart(seen, draft, show, axis, seen.groups, None, words, True, offset)
     normal, lines = draft.y, draft.lines["y"]
     for i, ax in enumerate(draft.page(headings(names, width))):
         log = scale == "log" or (scale == "both" and i == 1)

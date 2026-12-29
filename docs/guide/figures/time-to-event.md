@@ -27,7 +27,7 @@ overall.compare("Chemotherapy").plot(  # New drug against Chemotherapy
 ```
 
 The numbers below the curves are the patients at risk. `bands=True` adds the confidence interval of each
-curve.
+curve as a band, and `bars_at=[6, 12, 24]` as vertical bars at these times.
 
 ### Change the appearance
 
@@ -80,7 +80,25 @@ ts.plot.cumulative_incidence(
 `event` is the event of interest, and `competing` the events that prevent it. All other patients are
 censored at their last observation. `at=84` adds the incidence at day 84 to the legend.
 
+## The hazard over time
+
+A survival curve shows how many patients are still without the event. The hazard shows when the events
+occur: it is the number of events per patient and month, in each interval of time. `width` sets the length
+of the intervals:
+
+```python
+patients.plot.hazard(
+    adtte,
+    time="AVAL",
+    event={"CNSR": 0},
+    where={"PARAMCD": "OS"},
+    time_unit="months",
+    width=6,
+    stats="hazard (ci)",
+)
+```
+
 ## Parameters
 
-All parameters: [`ts.plot.survival`](../../reference/plot/survival.md), [`ts.plot.cumulative_incidence`](../../reference/plot/cumulative_incidence.md). For colors, axes
+All parameters: [`ts.plot.survival`](../../reference/plot/survival.md), [`ts.plot.cumulative_incidence`](../../reference/plot/cumulative_incidence.md), [`ts.plot.hazard`](../../reference/plot/hazard.md). For colors, axes
 and reference lines, see [Change the appearance](../figures.md#change-the-appearance).

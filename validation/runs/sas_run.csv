@@ -441,3 +441,1235 @@ run_heart_cholesterol,lowest 5,121.0,,ExtremeObs; lowest 5; Low
 run_heart_cholesterol,highest 1,568.0,,ExtremeObs; highest 1; High
 run_heart_cholesterol,missing,152.0,,MissingValues; missing; Count
 run_heart_cholesterol,missing percent,2.91802649260894,,MissingValues; missing percent; CountNobs
+run_models,ancova: 8 Placebo,0.48863125593064,,ancova 8; LSMeans; trt 1; Estimate
+run_models,ancova: 8 Placebo low,-0.45806657704578,,ancova 8; LSMeans; trt 1; Lower
+run_models,ancova: 8 Placebo high,1.43532908890707,,ancova 8; LSMeans; trt 1; Upper
+run_models,ancova: 8 Placebo se,0.48036084159412,,ancova 8; LSMeans; trt 1; StdErr
+run_models,ancova: 8 Low,1.56514926389716,,ancova 8; LSMeans; trt 2; Estimate
+run_models,ancova: 8 Low low,0.63597213466613,,ancova 8; LSMeans; trt 2; Lower
+run_models,ancova: 8 Low high,2.49432639312819,,ancova 8; LSMeans; trt 2; Upper
+run_models,ancova: 8 Low se,0.47147071878693,,ancova 8; LSMeans; trt 2; StdErr
+run_models,ancova: 8 High,0.70083475253108,,ancova 8; LSMeans; trt 3; Estimate
+run_models,ancova: 8 High low,-0.27665492286591,,ancova 8; LSMeans; trt 3; Lower
+run_models,ancova: 8 High high,1.67832442792809,,ancova 8; LSMeans; trt 3; Upper
+run_models,ancova: 8 High se,0.49598482933779,,ancova 8; LSMeans; trt 3; StdErr
+run_models,ancova observed: 8 Placebo,0.7614014876764,,ancova 8 observed; LSMeans; trt 1; Estimate
+run_models,ancova observed: 8 Low,1.83791949564292,,ancova 8 observed; LSMeans; trt 2; Estimate
+run_models,ancova observed: 8 High,0.97360498427684,,ancova 8 observed; LSMeans; trt 3; Estimate
+run_models,ancova: 8 Low - Placebo,1.07651800796652,,"ancova 8; Diffs; trt 1 and 2; Estimate, the other way round"
+run_models,ancova: 8 Low - Placebo low,-0.20414785246911,,"ancova 8; Diffs; trt 1 and 2; Upper, the other way round"
+run_models,ancova: 8 Low - Placebo high,2.35718386840215,,"ancova 8; Diffs; trt 1 and 2; Lower, the other way round"
+run_models,ancova: 8 Low - Placebo se,0.64981846275658,,ancova 8; Diffs; trt 1 and 2; StdErr
+run_models,ancova: 8 Low - Placebo p,0.09901688641628,,ancova 8; Diffs; trt 1 and 2; Probt
+run_models,ancova: 8 High - Placebo,0.21220349660044,,"ancova 8; Diffs; trt 1 and 3; Estimate, the other way round"
+run_models,ancova: 8 High - Placebo low,-1.1036665435683,,"ancova 8; Diffs; trt 1 and 3; Upper, the other way round"
+run_models,ancova: 8 High - Placebo high,1.52807353676919,,"ancova 8; Diffs; trt 1 and 3; Lower, the other way round"
+run_models,ancova: 8 High - Placebo se,0.66768130010043,,ancova 8; Diffs; trt 1 and 3; StdErr
+run_models,ancova: 8 High - Placebo p,0.7509217734225,,ancova 8; Diffs; trt 1 and 3; Probt
+run_models,ancova dunnett: 8 Low - Placebo p,0.1741352528492,,ancova 8 dunnett; Diffs; trt 2 and 1; Adjp
+run_models,ancova dunnett: 8 High - Placebo p,0.92932801128931,,ancova 8 dunnett; Diffs; trt 3 and 1; Adjp
+run_models,ancova tukey: 8 Low - Placebo p,0.22436628016365,,ancova 8 tukey; Diffs; trt 1 and 2; Adjp
+run_models,ancova tukey: 8 High - Placebo p,0.94585692608225,,ancova 8 tukey; Diffs; trt 1 and 3; Adjp
+run_models,ancova tukey: 8 High - Low p,0.39594065955511,,ancova 8 tukey; Diffs; trt 2 and 3; Adjp
+run_models,ancova: 16 Placebo,1.75127280446709,,ancova 16; LSMeans; trt 1; Estimate
+run_models,ancova: 16 Placebo low,0.6342484332132,,ancova 16; LSMeans; trt 1; Lower
+run_models,ancova: 16 Placebo high,2.86829717572099,,ancova 16; LSMeans; trt 1; Upper
+run_models,ancova: 16 Placebo se,0.56678567159035,,ancova 16; LSMeans; trt 1; StdErr
+run_models,ancova: 16 Low,1.47971307533926,,ancova 16; LSMeans; trt 2; Estimate
+run_models,ancova: 16 Low low,0.3833616711118,,ancova 16; LSMeans; trt 2; Lower
+run_models,ancova: 16 Low high,2.57606447956671,,ancova 16; LSMeans; trt 2; Upper
+run_models,ancova: 16 Low se,0.55629606921337,,ancova 16; LSMeans; trt 2; StdErr
+run_models,ancova: 16 High,1.07508994456507,,ancova 16; LSMeans; trt 3; Estimate
+run_models,ancova: 16 High low,-0.07826622889803,,ancova 16; LSMeans; trt 3; Lower
+run_models,ancova: 16 High high,2.22844611802818,,ancova 16; LSMeans; trt 3; Upper
+run_models,ancova: 16 High se,0.5852206721554,,ancova 16; LSMeans; trt 3; StdErr
+run_models,ancova observed: 16 Placebo,1.90484117650472,,ancova 16 observed; LSMeans; trt 1; Estimate
+run_models,ancova observed: 16 Low,1.63328144737688,,ancova 16 observed; LSMeans; trt 2; Estimate
+run_models,ancova observed: 16 High,1.22865831660269,,ancova 16 observed; LSMeans; trt 3; Estimate
+run_models,ancova: 16 Low - Placebo,-0.27155972912783,,"ancova 16; Diffs; trt 1 and 2; Estimate, the other way round"
+run_models,ancova: 16 Low - Placebo low,-1.78263847855501,,"ancova 16; Diffs; trt 1 and 2; Upper, the other way round"
+run_models,ancova: 16 Low - Placebo high,1.23951902029934,,"ancova 16; Diffs; trt 1 and 2; Lower, the other way round"
+run_models,ancova: 16 Low - Placebo se,0.76673151084303,,ancova 16; Diffs; trt 1 and 2; StdErr
+run_models,ancova: 16 Low - Placebo p,0.72354442648319,,ancova 16; Diffs; trt 1 and 2; Probt
+run_models,ancova: 16 High - Placebo,-0.67618285990202,,"ancova 16; Diffs; trt 1 and 3; Estimate, the other way round"
+run_models,ancova: 16 High - Placebo low,-2.2287996010327,,"ancova 16; Diffs; trt 1 and 3; Upper, the other way round"
+run_models,ancova: 16 High - Placebo high,0.87643388122865,,"ancova 16; Diffs; trt 1 and 3; Lower, the other way round"
+run_models,ancova: 16 High - Placebo se,0.7878081669394,,ancova 16; Diffs; trt 1 and 3; StdErr
+run_models,ancova: 16 High - Placebo p,0.39165598894203,,ancova 16; Diffs; trt 1 and 3; Probt
+run_models,ancova dunnett: 16 Low - Placebo p,0.91315058812874,,ancova 16 dunnett; Diffs; trt 2 and 1; Adjp
+run_models,ancova dunnett: 16 High - Placebo p,0.59922730510894,,ancova 16 dunnett; Diffs; trt 3 and 1; Adjp
+run_models,ancova tukey: 16 Low - Placebo p,0.93321487419149,,ancova 16 tukey; Diffs; trt 1 and 2; Adjp
+run_models,ancova tukey: 16 High - Placebo p,0.66711997738535,,ancova 16 tukey; Diffs; trt 1 and 3; Adjp
+run_models,ancova tukey: 16 High - Low p,0.8634696881474,,ancova 16 tukey; Diffs; trt 2 and 3; Adjp
+run_models,ancova: 24 Placebo,2.47367559496668,,ancova 24; LSMeans; trt 1; Estimate
+run_models,ancova: 24 Placebo low,1.2818984400494,,ancova 24; LSMeans; trt 1; Lower
+run_models,ancova: 24 Placebo high,3.66545274988395,,ancova 24; LSMeans; trt 1; Upper
+run_models,ancova: 24 Placebo se,0.60471573630714,,ancova 24; LSMeans; trt 1; StdErr
+run_models,ancova: 24 Low,2.00689324065944,,ancova 24; LSMeans; trt 2; Estimate
+run_models,ancova: 24 Low low,0.83717251571854,,ancova 24; LSMeans; trt 2; Lower
+run_models,ancova: 24 Low high,3.17661396560033,,ancova 24; LSMeans; trt 2; Upper
+run_models,ancova: 24 Low se,0.59352415553347,,ancova 24; LSMeans; trt 2; StdErr
+run_models,ancova: 24 High,1.46766199864028,,ancova 24; LSMeans; trt 3; Estimate
+run_models,ancova: 24 High low,0.23712166810731,,ancova 24; LSMeans; trt 3; Lower
+run_models,ancova: 24 High high,2.69820232917325,,ancova 24; LSMeans; trt 3; Upper
+run_models,ancova: 24 High se,0.62438443207575,,ancova 24; LSMeans; trt 3; StdErr
+run_models,ancova observed: 24 Placebo,2.49455402109845,,ancova 24 observed; LSMeans; trt 1; Estimate
+run_models,ancova observed: 24 Low,2.02777166679122,,ancova 24 observed; LSMeans; trt 2; Estimate
+run_models,ancova observed: 24 High,1.48854042477206,,ancova 24 observed; LSMeans; trt 3; Estimate
+run_models,ancova: 24 Low - Placebo,-0.46678235430723,,"ancova 24; Diffs; trt 1 and 2; Estimate, the other way round"
+run_models,ancova: 24 Low - Placebo low,-2.07898454003641,,"ancova 24; Diffs; trt 1 and 2; Upper, the other way round"
+run_models,ancova: 24 Low - Placebo high,1.14541983142193,,"ancova 24; Diffs; trt 1 and 2; Lower, the other way round"
+run_models,ancova: 24 Low - Placebo se,0.81804222190085,,ancova 24; Diffs; trt 1 and 2; StdErr
+run_models,ancova: 24 Low - Placebo p,0.56884697380324,,ancova 24; Diffs; trt 1 and 2; Probt
+run_models,ancova: 24 High - Placebo,-1.00601359632639,,"ancova 24; Diffs; trt 1 and 3; Estimate, the other way round"
+run_models,ancova: 24 High - Placebo low,-2.66253355241701,,"ancova 24; Diffs; trt 1 and 3; Upper, the other way round"
+run_models,ancova: 24 High - Placebo high,0.65050635976422,,"ancova 24; Diffs; trt 1 and 3; Lower, the other way round"
+run_models,ancova: 24 High - Placebo se,0.84052935636641,,ancova 24; Diffs; trt 1 and 3; StdErr
+run_models,ancova: 24 High - Placebo p,0.23264109632334,,ancova 24; Diffs; trt 1 and 3; Probt
+run_models,ancova dunnett: 24 Low - Placebo p,0.79259848120685,,ancova 24 dunnett; Diffs; trt 2 and 1; Adjp
+run_models,ancova dunnett: 24 High - Placebo p,0.38305089468892,,ancova 24 dunnett; Diffs; trt 3 and 1; Adjp
+run_models,ancova tukey: 24 Low - Placebo p,0.83590545298584,,ancova 24 tukey; Diffs; trt 1 and 2; Adjp
+run_models,ancova tukey: 24 High - Placebo p,0.45628637458526,,ancova 24 tukey; Diffs; trt 1 and 3; Adjp
+run_models,ancova tukey: 24 High - Low p,0.79542697797682,,ancova 24 tukey; Diffs; trt 2 and 3; Adjp
+run_models,ancova 24: test arm,0.71648227471639,,ancova 24; Tests3; trt; FValue
+run_models,ancova 24: test arm p,0.48960371350373,,ancova 24; Tests3; trt; ProbF
+run_models,ancova 24: test base,0.12812915224487,,ancova 24; Tests3; base; FValue
+run_models,ancova 24: test base p,0.72072293526978,,ancova 24; Tests3; base; ProbF
+run_models,ancova 24: test site,2.09139338442701,,ancova 24; Tests3; site; FValue
+run_models,ancova 24: test site p,0.0262168108719,,ancova 24; Tests3; site; ProbF
+run_models,ancova pairs: Low - Placebo,-0.44876911548215,,"ancova 24 pairs; Diffs; trt 1 and 2; Estimate, the other way round"
+run_models,ancova pairs: Low - Placebo low,-2.17599257026679,,"ancova 24 pairs; Diffs; trt 1 and 2; Upper, the other way round"
+run_models,ancova pairs: Low - Placebo high,1.27845433930247,,"ancova 24 pairs; Diffs; trt 1 and 2; Lower, the other way round"
+run_models,ancova pairs: Low - Placebo se,0.8739977446034,,ancova 24 pairs; Diffs; trt 1 and 2; StdErr
+run_models,ancova pairs: Low - Placebo p,0.60839547443053,,ancova 24 pairs; Diffs; trt 1 and 2; Probt
+run_models,linear: R-square,0.09475656395117,,ancova 24 fit; FitStatistics; RSquare
+run_models,linear: root MSE,5.15750454274739,,ancova 24 fit; FitStatistics; RootMSE
+run_models,linear: F,1.77142695197155,,ancova 24 fit; OverallANOVA; FValue
+run_models,linear: F p,0.04889070548294,,ancova 24 fit; OverallANOVA; ProbF
+run_models,linear: sum of squares arm,38.1166465245428,,ancova 24 fit; ModelANOVA; trt; SS
+run_models,linear: sum of squares base,3.40821662862532,,ancova 24 fit; ModelANOVA; base; SS
+run_models,linear: sum of squares site,556.307568177636,,ancova 24 fit; ModelANOVA; site; SS
+run_models,linear: vif base,1.0157057221826,,vif; ParameterEstimates; VarianceInflation
+run_models,linear: vif age,1.0157057221826,,vif; ParameterEstimates; VarianceInflation
+run_models,linear: adjusted R-square,0.02199497584404,,vif; FitStatistics; Adj R-Sq
+run_models,interaction: test arm,0.66321693795389,,interaction; Tests3; trt; FValue
+run_models,interaction: test arm p,0.51619109066812,,interaction; Tests3; trt; ProbF
+run_models,interaction: test sex,0.14434016052149,,interaction; Tests3; sex; FValue
+run_models,interaction: test sex p,0.70436065310124,,interaction; Tests3; sex; ProbF
+run_models,interaction: test arm*sex,0.68280942228868,,interaction; Tests3; trt*sex; FValue
+run_models,interaction: test arm*sex p,0.50623477438785,,interaction; Tests3; trt*sex; ProbF
+run_models,interaction: test base,0.88471064509022,,interaction; Tests3; base; FValue
+run_models,interaction: test base p,0.34791896425801,,interaction; Tests3; base; ProbF
+run_models,interaction: test age,6.39993593873655,,interaction; Tests3; age; FValue
+run_models,interaction: test age p,0.01209370834706,,interaction; Tests3; age; ProbF
+run_models,interaction mean: Placebo,2.49911103993243,,interaction; LSMeans; trt 1; Estimate
+run_models,interaction mean: Placebo low,1.3225255662434,,interaction; LSMeans; trt 1; Lower
+run_models,interaction mean: Placebo high,3.67569651362146,,interaction; LSMeans; trt 1; Upper
+run_models,interaction mean: Placebo se,0.59709503946383,,interaction; LSMeans; trt 1; StdErr
+run_models,interaction mean: Low,1.97667448924063,,interaction; LSMeans; trt 2; Estimate
+run_models,interaction mean: Low low,0.81245949300003,,interaction; LSMeans; trt 2; Lower
+run_models,interaction mean: Low high,3.14088948548123,,interaction; LSMeans; trt 2; Upper
+run_models,interaction mean: Low se,0.59081725439387,,interaction; LSMeans; trt 2; StdErr
+run_models,interaction mean: High,1.51460098377374,,interaction; LSMeans; trt 3; Estimate
+run_models,interaction mean: High low,0.30679006322502,,interaction; LSMeans; trt 3; Lower
+run_models,interaction mean: High high,2.72241190432247,,interaction; LSMeans; trt 3; Upper
+run_models,interaction mean: High se,0.61294136753935,,interaction; LSMeans; trt 3; StdErr
+run_models,interaction difference: Low - Placebo,-0.5224365506918,,"interaction; Diffs; trt 1 and 2; Estimate, the other way round"
+run_models,interaction difference: Low - Placebo low,-2.17792071865629,,"interaction; Diffs; trt 1 and 2; Upper, the other way round"
+run_models,interaction difference: Low - Placebo high,1.13304761727269,,"interaction; Diffs; trt 1 and 2; Lower, the other way round"
+run_models,interaction difference: Low - Placebo se,0.84012713628297,,interaction; Diffs; trt 1 and 2; StdErr
+run_models,interaction difference: Low - Placebo p,0.53466458238817,,interaction; Diffs; trt 1 and 2; Probt
+run_models,interaction difference: High - Placebo,-0.98451005615868,,"interaction; Diffs; trt 1 and 3; Estimate, the other way round"
+run_models,interaction difference: High - Placebo low,-2.67159064934537,,"interaction; Diffs; trt 1 and 3; Upper, the other way round"
+run_models,interaction difference: High - Placebo high,0.702570537028,,"interaction; Diffs; trt 1 and 3; Lower, the other way round"
+run_models,interaction difference: High - Placebo se,0.85616172891296,,interaction; Diffs; trt 1 and 3; StdErr
+run_models,interaction difference: High - Placebo p,0.25139576426886,,interaction; Diffs; trt 1 and 3; Probt
+run_models,interaction difference: Low - High,0.46207350546688,,interaction; Diffs; trt 2 and 3; Estimate
+run_models,interaction difference: Low - High low,-1.22260455193163,,interaction; Diffs; trt 2 and 3; Lower
+run_models,interaction difference: Low - High high,2.1467515628654,,interaction; Diffs; trt 2 and 3; Upper
+run_models,interaction difference: Low - High se,0.85494248710407,,interaction; Diffs; trt 2 and 3; StdErr
+run_models,interaction difference: Low - High p,0.58940297190082,,interaction; Diffs; trt 2 and 3; Probt
+run_models,groups: F,0.79408280780095,,groups; Tests3; FValue
+run_models,groups: F p,0.45322548146515,,groups; Tests3; ProbF
+run_models,groups tukey: Low - Placebo p,0.78740568343751,,groups; Diffs; trt 1 and 2; Adjp
+run_models,groups tukey: High - Placebo p,0.41957413388104,,groups; Diffs; trt 1 and 3; Adjp
+run_models,groups tukey: High - Low p,0.8098324485991,,groups; Diffs; trt 2 and 3; Adjp
+run_models,groups dunnett: Low - Placebo p,0.73471632432469,,groups dunnett; Diffs; trt 2 and 1; Adjp
+run_models,groups dunnett: High - Placebo p,0.34772453217002,,groups dunnett; Diffs; trt 3 and 1; Adjp
+run_models,severity: Low - Placebo wilcoxon p,2.405044370985e-06,,severity 12; WilcoxonTest; Prob2
+run_models,severity: High - Placebo wilcoxon p,0.0002296950804,,severity 13; WilcoxonTest; Prob2
+run_models,logistic: Low - Placebo,1.59150964528122,,logistic; ParameterEstimates; Low - Placebo; Estimate
+run_models,logistic: Low - Placebo se,0.33361428288824,,logistic; ParameterEstimates; Low - Placebo; StdErr
+run_models,logistic: Low - Placebo low,0.9376376660921124,,logistic; ParameterEstimates; Low - Placebo; Estimate and StdErr
+run_models,logistic: Low - Placebo high,2.245381624470328,,logistic; ParameterEstimates; Low - Placebo; Estimate and StdErr
+run_models,logistic: Low - Placebo p,1.837617779494e-06,,logistic; ParameterEstimates; Low - Placebo; ProbChiSq
+run_models,logistic: High - Placebo,1.50355313801244,,logistic; ParameterEstimates; High - Placebo; Estimate
+run_models,logistic: High - Placebo se,0.33311713853526,,logistic; ParameterEstimates; High - Placebo; StdErr
+run_models,logistic: High - Placebo low,0.8506555438502907,,logistic; ParameterEstimates; High - Placebo; Estimate and StdErr
+run_models,logistic: High - Placebo high,2.1564507321745894,,logistic; ParameterEstimates; High - Placebo; Estimate and StdErr
+run_models,logistic: High - Placebo p,6.3740327997561e-06,,logistic; ParameterEstimates; High - Placebo; ProbChiSq
+run_models,logistic: age,0.02648545708724,,logistic; ParameterEstimates; age; Estimate
+run_models,logistic: age se,0.01651121637506,,logistic; ParameterEstimates; age; StdErr
+run_models,logistic: age low,-0.005875932348825583,,logistic; ParameterEstimates; age; Estimate and StdErr
+run_models,logistic: age high,0.05884684652330559,,logistic; ParameterEstimates; age; Estimate and StdErr
+run_models,logistic: age p,0.10869448261421,,logistic; ParameterEstimates; age; ProbChiSq
+run_models,logistic: M - F,0.07279746801854,,logistic; ParameterEstimates; M - F; Estimate
+run_models,logistic: M - F se,0.27708800219935,,logistic; ParameterEstimates; M - F; StdErr
+run_models,logistic: M - F low,-0.4702850368403412,,logistic; ParameterEstimates; M - F; Estimate and StdErr
+run_models,logistic: M - F high,0.6158799728774212,,logistic; ParameterEstimates; M - F; Estimate and StdErr
+run_models,logistic: M - F p,0.79276387422573,,logistic; ParameterEstimates; M - F; ProbChiSq
+run_models,logistic ratio: Low - Placebo,4.91115744046224,,logistic; CLoddsWald; trt 2 vs 1; OddsRatioEst
+run_models,logistic ratio: Low - Placebo low,2.55394102494332,,logistic; CLoddsWald; trt 2 vs 1; LowerCL
+run_models,logistic ratio: Low - Placebo high,9.44401893757231,,logistic; CLoddsWald; trt 2 vs 1; UpperCL
+run_models,logistic ratio: High - Placebo,4.49764145386103,,logistic; CLoddsWald; trt 3 vs 1; OddsRatioEst
+run_models,logistic ratio: High - Placebo low,2.34118109585874,,logistic; CLoddsWald; trt 3 vs 1; LowerCL
+run_models,logistic ratio: High - Placebo high,8.64041602047417,,logistic; CLoddsWald; trt 3 vs 1; UpperCL
+run_models,logistic ratio: age,1.02683931391854,,logistic; CLoddsWald; age; OddsRatioEst
+run_models,logistic ratio: age low,0.99414129717862,,logistic; CLoddsWald; age; LowerCL
+run_models,logistic ratio: age high,1.06061279176419,,logistic; CLoddsWald; age; UpperCL
+run_models,logistic ratio: M - F,1.07551268913886,,logistic; CLoddsWald; sex M vs F; OddsRatioEst
+run_models,logistic ratio: M - F low,0.62482414499799,,logistic; CLoddsWald; sex M vs F; LowerCL
+run_models,logistic ratio: M - F high,1.85128496355152,,logistic; CLoddsWald; sex M vs F; UpperCL
+run_models,logistic: test arm,29.0520491321033,,logistic; ModelANOVA; trt; WaldChiSq
+run_models,logistic: test arm p,4.9139155330348e-07,,logistic; ModelANOVA; trt; ProbChiSq
+run_models,logistic: test age,2.57310084440503,,logistic; ModelANOVA; age; WaldChiSq
+run_models,logistic: test age p,0.10869448261421,,logistic; ModelANOVA; age; ProbChiSq
+run_models,logistic: test sex,0.06902352039774,,logistic; ModelANOVA; sex; WaldChiSq
+run_models,logistic: test sex p,0.79276387422573,,logistic; ModelANOVA; sex; ProbChiSq
+run_models,ordinal: Low - Placebo,1.47339493211353,,ordinal; ParameterEstimates; Low - Placebo; Estimate
+run_models,ordinal: Low - Placebo se,0.29884529581388,,ordinal; ParameterEstimates; Low - Placebo; StdErr
+run_models,ordinal: Low - Placebo low,0.8876689153691066,,ordinal; ParameterEstimates; Low - Placebo; Estimate and StdErr
+run_models,ordinal: Low - Placebo high,2.059120948857953,,ordinal; ParameterEstimates; Low - Placebo; Estimate and StdErr
+run_models,ordinal: Low - Placebo p,8.2106289349355e-07,,ordinal; ParameterEstimates; Low - Placebo; ProbChiSq
+run_models,ordinal: High - Placebo,1.10114780704647,,ordinal; ParameterEstimates; High - Placebo; Estimate
+run_models,ordinal: High - Placebo se,0.29324904287695,,ordinal; ParameterEstimates; High - Placebo; StdErr
+run_models,ordinal: High - Placebo low,0.5263902445068059,,ordinal; ParameterEstimates; High - Placebo; Estimate and StdErr
+run_models,ordinal: High - Placebo high,1.675905369586134,,ordinal; ParameterEstimates; High - Placebo; Estimate and StdErr
+run_models,ordinal: High - Placebo p,0.00017334702202,,ordinal; ParameterEstimates; High - Placebo; ProbChiSq
+run_models,ordinal: age,0.01057346700287,,ordinal; ParameterEstimates; age; Estimate
+run_models,ordinal: age se,0.01427611964764,,ordinal; ParameterEstimates; age; StdErr
+run_models,ordinal: age low,-0.017407213345489045,,ordinal; ParameterEstimates; age; Estimate and StdErr
+run_models,ordinal: age high,0.03855414735122904,,ordinal; ParameterEstimates; age; Estimate and StdErr
+run_models,ordinal: age p,0.45891167379728,,ordinal; ParameterEstimates; age; ProbChiSq
+run_models,ordinal: M - F,-0.23041494019745,,ordinal; ParameterEstimates; M - F; Estimate
+run_models,ordinal: M - F se,0.23884372456594,,ordinal; ParameterEstimates; M - F; StdErr
+run_models,ordinal: M - F low,-0.698540038280097,,ordinal; ParameterEstimates; M - F; Estimate and StdErr
+run_models,ordinal: M - F high,0.23771015788519695,,ordinal; ParameterEstimates; M - F; Estimate and StdErr
+run_models,ordinal: M - F p,0.33469006272516,,ordinal; ParameterEstimates; M - F; ProbChiSq
+run_models,ordinal ratio: Low - Placebo,4.36402559119381,,ordinal; CLoddsWald; trt 2 vs 1; OddsRatioEst
+run_models,ordinal ratio: Low - Placebo low,2.42945976904069,,ordinal; CLoddsWald; trt 2 vs 1; LowerCL
+run_models,ordinal ratio: Low - Placebo high,7.83907583211991,,ordinal; CLoddsWald; trt 2 vs 1; UpperCL
+run_models,ordinal ratio: High - Placebo,3.00761620657066,,ordinal; CLoddsWald; trt 3 vs 1; OddsRatioEst
+run_models,ordinal ratio: High - Placebo low,1.69281063390668,,ordinal; CLoddsWald; trt 3 vs 1; LowerCL
+run_models,ordinal ratio: High - Placebo high,5.3436309205777,,ordinal; CLoddsWald; trt 3 vs 1; UpperCL
+run_models,ordinal ratio: age,1.01062956364276,,ordinal; CLoddsWald; age; OddsRatioEst
+run_models,ordinal ratio: age low,0.9827434169087,,ordinal; CLoddsWald; age; LowerCL
+run_models,ordinal ratio: age high,1.03930700255573,,ordinal; CLoddsWald; age; UpperCL
+run_models,ordinal ratio: M - F,0.79420398696352,,ordinal; CLoddsWald; sex M vs F; OddsRatioEst
+run_models,ordinal ratio: M - F low,0.49731082881611,,ordinal; CLoddsWald; sex M vs F; LowerCL
+run_models,ordinal ratio: M - F high,1.2683415207554,,ordinal; CLoddsWald; sex M vs F; UpperCL
+run_models,ordinal: test arm,26.4079953621883,,ordinal; ModelANOVA; trt; WaldChiSq
+run_models,ordinal: test arm p,1.8432178521248e-06,,ordinal; ModelANOVA; trt; ProbChiSq
+run_models,ordinal: test age,0.54854779087221,,ordinal; ModelANOVA; age; WaldChiSq
+run_models,ordinal: test age p,0.45891167379728,,ordinal; ModelANOVA; age; ProbChiSq
+run_models,ordinal: test sex,0.93066547030568,,ordinal; ModelANOVA; sex; WaldChiSq
+run_models,ordinal: test sex p,0.33469006272516,,ordinal; ModelANOVA; sex; ProbChiSq
+run_models,logistic profile: Low - Placebo,4.91115744046224,,logistic; CLoddsPL; trt 2 vs 1; OddsRatioEst
+run_models,logistic profile: Low - Placebo low,2.58497056328521,,logistic; CLoddsPL; trt 2 vs 1; LowerCL
+run_models,logistic profile: Low - Placebo high,9.588524382336,,logistic; CLoddsPL; trt 2 vs 1; UpperCL
+run_models,logistic profile: High - Placebo,4.49764145386103,,logistic; CLoddsPL; trt 3 vs 1; OddsRatioEst
+run_models,logistic profile: High - Placebo low,2.36819246267092,,logistic; CLoddsPL; trt 3 vs 1; LowerCL
+run_models,logistic profile: High - Placebo high,8.76712635455698,,logistic; CLoddsPL; trt 3 vs 1; UpperCL
+run_models,logistic profile: age,1.02683931391854,,logistic; CLoddsPL; age; OddsRatioEst
+run_models,logistic profile: age low,0.99422920254092,,logistic; CLoddsPL; age; LowerCL
+run_models,logistic profile: age high,1.06097412728564,,logistic; CLoddsPL; age; UpperCL
+run_models,logistic profile: M - F,1.07551268913886,,logistic; CLoddsPL; sex M vs F; OddsRatioEst
+run_models,logistic profile: M - F low,0.62439096428025,,logistic; CLoddsPL; sex M vs F; LowerCL
+run_models,logistic profile: M - F high,1.85455535998843,,logistic; CLoddsPL; sex M vs F; UpperCL
+run_models,logistic alone: Low - Placebo,4.88857142857142,,logistic trt alone; OddsRatios; trt 2 vs 1; OddsRatioEst
+run_models,logistic alone: Low - Placebo low,2.55265733133446,,logistic trt alone; OddsRatios; trt 2 vs 1; LowerCL
+run_models,logistic alone: Low - Placebo high,9.36205981072734,,logistic trt alone; OddsRatios; trt 2 vs 1; UpperCL
+run_models,logistic alone: High - Placebo,4.37301587301587,,logistic trt alone; OddsRatios; trt 3 vs 1; OddsRatioEst
+run_models,logistic alone: High - Placebo low,2.29957992430437,,logistic trt alone; OddsRatios; trt 3 vs 1; LowerCL
+run_models,logistic alone: High - Placebo high,8.31598311653969,,logistic trt alone; OddsRatios; trt 3 vs 1; UpperCL
+run_models,logistic alone: Low - Placebo p,1.6949927544284e-06,,logistic trt alone; ParameterEstimates; ProbChiSq
+run_models,logistic alone: High - Placebo p,6.8169860111101e-06,,logistic trt alone; ParameterEstimates; ProbChiSq
+run_models,logistic alone: age,1.02261920654689,,logistic age alone; OddsRatios; age; OddsRatioEst
+run_models,logistic alone: age low,0.99213448707936,,logistic age alone; OddsRatios; age; LowerCL
+run_models,logistic alone: age high,1.05404061164839,,logistic age alone; OddsRatios; age; UpperCL
+run_models,logistic alone: age p,0.14746090909843,,logistic age alone; ParameterEstimates; ProbChiSq
+run_models,logistic alone: M - F,1.14474408365437,,logistic sex alone; OddsRatios; sex M vs F; OddsRatioEst
+run_models,logistic alone: M - F low,0.69345043502556,,logistic sex alone; OddsRatios; sex M vs F; LowerCL
+run_models,logistic alone: M - F high,1.88973710430132,,logistic sex alone; OddsRatios; sex M vs F; UpperCL
+run_models,logistic alone: M - F p,0.59710254971482,,logistic sex alone; ParameterEstimates; ProbChiSq
+run_models,logistic interaction: test arm,29.6955767037004,,logistic interaction; ModelANOVA; trt; WaldChiSq
+run_models,logistic interaction: test arm p,3.5619469773197e-07,,logistic interaction; ModelANOVA; trt; ProbChiSq
+run_models,logistic interaction: test sex,0.08263345252547,,logistic interaction; ModelANOVA; sex; WaldChiSq
+run_models,logistic interaction: test sex p,0.77375985781578,,logistic interaction; ModelANOVA; sex; ProbChiSq
+run_models,logistic interaction: test arm*sex,1.46220481205714,,logistic interaction; ModelANOVA; trt*sex; WaldChiSq
+run_models,logistic interaction: test arm*sex p,0.48137802343849,,logistic interaction; ModelANOVA; trt*sex; ProbChiSq
+run_models,logistic interaction: test age,2.31403319934666,,logistic interaction; ModelANOVA; age; WaldChiSq
+run_models,logistic interaction: test age p,0.12821099465366,,logistic interaction; ModelANOVA; age; ProbChiSq
+run_models,logistic mean: Placebo,0.32477035977641,,logistic means; LSMeans; trt 1; Mu
+run_models,logistic mean: Placebo low,0.23323169940088,,logistic means; LSMeans; trt 1; LowerMu
+run_models,logistic mean: Placebo high,0.43199488060439,,logistic means; LSMeans; trt 1; UpperMu
+run_models,logistic mean: Placebo se,0.0512686343014,,logistic means; LSMeans; trt 1; StdErrMu
+run_models,logistic mean: Low,0.70257188373916,,logistic means; LSMeans; trt 2; Mu
+run_models,logistic mean: Low low,0.59531907993686,,logistic means; LSMeans; trt 2; LowerMu
+run_models,logistic mean: Low high,0.79136148140693,,logistic means; LSMeans; trt 2; UpperMu
+run_models,logistic mean: Low se,0.05049110353065,,logistic means; LSMeans; trt 2; StdErrMu
+run_models,logistic mean: High,0.68387093499643,,logistic means; LSMeans; trt 3; Mu
+run_models,logistic mean: High low,0.57680275095743,,logistic means; LSMeans; trt 3; LowerMu
+run_models,logistic mean: High high,0.77444372514557,,logistic means; LSMeans; trt 3; UpperMu
+run_models,logistic mean: High se,0.05095557698894,,logistic means; LSMeans; trt 3; StdErrMu
+run_models,logistic observed mean: Placebo,0.32376555699303,,logistic means observed; LSMeans; trt 1; Mu
+run_models,logistic observed mean: Placebo low,0.23300271150571,,logistic means observed; LSMeans; trt 1; LowerMu
+run_models,logistic observed mean: Placebo high,0.43005980687339,,logistic means observed; LSMeans; trt 1; UpperMu
+run_models,logistic observed mean: Placebo se,0.0508169041188,,logistic means observed; LSMeans; trt 1; StdErrMu
+run_models,logistic observed mean: Low,0.70161275218187,,logistic means observed; LSMeans; trt 2; Mu
+run_models,logistic observed mean: Low low,0.59488889398105,,logistic means observed; LSMeans; trt 2; LowerMu
+run_models,logistic observed mean: Low high,0.79013936588582,,logistic means observed; LSMeans; trt 2; UpperMu
+run_models,logistic observed mean: Low se,0.05028565781095,,logistic means observed; LSMeans; trt 2; StdErrMu
+run_models,logistic observed mean: High,0.6828787179346,,logistic means observed; LSMeans; trt 3; Mu
+run_models,logistic observed mean: High low,0.57525012819597,,logistic means observed; LSMeans; trt 3; LowerMu
+run_models,logistic observed mean: High high,0.77395182005065,,logistic means observed; LSMeans; trt 3; UpperMu
+run_models,logistic observed mean: High se,0.0512371127086,,logistic means observed; LSMeans; trt 3; StdErrMu
+run_models,logistic difference: Low - Placebo,4.911157440462234,,"logistic means; Diffs; trt 1 and 2; Estimate, exp, the other way round"
+run_models,logistic difference: Low - Placebo low,2.55394102494331,,"logistic means; Diffs; trt 1 and 2; Upper, exp, the other way round"
+run_models,logistic difference: Low - Placebo high,9.444018937572256,,"logistic means; Diffs; trt 1 and 2; Lower, exp, the other way round"
+run_models,logistic difference: Low - Placebo p,1.837617779494e-06,,logistic means; Diffs; trt 1 and 2; Probz
+run_models,logistic difference: High - Placebo,4.497641453861009,,"logistic means; Diffs; trt 1 and 3; Estimate, exp, the other way round"
+run_models,logistic difference: High - Placebo low,2.341181095858742,,"logistic means; Diffs; trt 1 and 3; Upper, exp, the other way round"
+run_models,logistic difference: High - Placebo high,8.640416020474092,,"logistic means; Diffs; trt 1 and 3; Lower, exp, the other way round"
+run_models,logistic difference: High - Placebo p,6.374032799756e-06,,logistic means; Diffs; trt 1 and 3; Probz
+run_models,logistic difference: Low - High,1.0919406295150968,,"logistic means; Diffs; trt 2 and 3; Estimate, exp"
+run_models,logistic difference: Low - High low,0.5632471778055362,,"logistic means; Diffs; trt 2 and 3; Lower, exp"
+run_models,logistic difference: Low - High high,2.116893586633286,,"logistic means; Diffs; trt 2 and 3; Upper, exp"
+run_models,logistic difference: Low - High p,0.79454527834266,,logistic means; Diffs; trt 2 and 3; Probz
+run_models,logistic: AIC,323.703274575251,,logistic; FitStatistics; AIC
+run_models,logistic: SC,341.389945910344,,logistic; FitStatistics; SC
+run_models,logistic: likelihood ratio,33.8506223179446,,logistic; GlobalTests; Likelihood Ratio
+run_models,logistic: R-square,0.12477139737668,,logistic; RSquare; nValue1
+run_models,logistic: hosmer-lemeshow,9.75983636183934,,logistic; LackFitChiSq; ChiSq
+run_models,logistic: hosmer-lemeshow p,0.28228855662396,,logistic; LackFitChiSq; ProbChiSq
+run_models,logistic: c,0.70296717171717,,logistic; Association; c
+run_models,ordinal difference: Low - Placebo,4.36402559119381,,ordinal; CLoddsWald; trt 2 vs 1; OddsRatioEst
+run_models,ordinal difference: Low - Placebo low,2.42945976904069,,ordinal; CLoddsWald; trt 2 vs 1; LowerCL
+run_models,ordinal difference: Low - Placebo high,7.83907583211991,,ordinal; CLoddsWald; trt 2 vs 1; UpperCL
+run_models,ordinal difference: High - Placebo,3.00761620657066,,ordinal; CLoddsWald; trt 3 vs 1; OddsRatioEst
+run_models,ordinal difference: High - Placebo low,1.69281063390668,,ordinal; CLoddsWald; trt 3 vs 1; LowerCL
+run_models,ordinal difference: High - Placebo high,5.3436309205777,,ordinal; CLoddsWald; trt 3 vs 1; UpperCL
+run_models,ordinal difference: Low - Placebo p,8.2106289349355e-07,,ordinal; ParameterEstimates; ProbChiSq
+run_models,ordinal difference: High - Placebo p,0.00017334702202,,ordinal; ParameterEstimates; ProbChiSq
+run_models,ordinal difference: Low - High,1.45099151336525,,ordinal; OddsRatiosWald; trt 2 vs 3; OddsRatioEst
+run_models,ordinal difference: Low - High low,0.81618938408755,,ordinal; OddsRatiosWald; trt 2 vs 3; LowerCL
+run_models,ordinal difference: Low - High high,2.57951942637878,,ordinal; OddsRatiosWald; trt 2 vs 3; UpperCL
+run_models,ordinal difference: Low - High p,0.20477339367578,,ordinal; ContrastTest; ProbChiSq
+run_models,cox efron ratio: Low - Placebo,3.1033354958461,,cox efron; ParameterEstimates; Low - Placebo; HazardRatio
+run_models,cox efron ratio: Low - Placebo low,1.963506353591613,,cox efron; ParameterEstimates; Low - Placebo; exp of Estimate and StdErr
+run_models,cox efron ratio: Low - Placebo high,4.904843410443789,,cox efron; ParameterEstimates; Low - Placebo; exp of Estimate and StdErr
+run_models,cox efron ratio: High - Placebo,3.02689649749939,,cox efron; ParameterEstimates; High - Placebo; HazardRatio
+run_models,cox efron ratio: High - Placebo low,1.9066238239614284,,cox efron; ParameterEstimates; High - Placebo; exp of Estimate and StdErr
+run_models,cox efron ratio: High - Placebo high,4.805406442230342,,cox efron; ParameterEstimates; High - Placebo; exp of Estimate and StdErr
+run_models,cox efron ratio: age,1.01458385213439,,cox efron; ParameterEstimates; age; HazardRatio
+run_models,cox efron ratio: age low,0.9926407842905425,,cox efron; ParameterEstimates; age; exp of Estimate and StdErr
+run_models,cox efron ratio: age high,1.0370119879242865,,cox efron; ParameterEstimates; age; exp of Estimate and StdErr
+run_models,cox efron ratio: M - F,1.03395710046126,,cox efron; ParameterEstimates; M - F; HazardRatio
+run_models,cox efron ratio: M - F low,0.7408382131716351,,cox efron; ParameterEstimates; M - F; exp of Estimate and StdErr
+run_models,cox efron ratio: M - F high,1.443050947679152,,cox efron; ParameterEstimates; M - F; exp of Estimate and StdErr
+run_models,cox efron: Low - Placebo,1.1324774994561,,cox efron; ParameterEstimates; Low - Placebo; Estimate
+run_models,cox efron: Low - Placebo se,0.23354799995611,,cox efron; ParameterEstimates; Low - Placebo; StdErr
+run_models,cox efron: Low - Placebo low,0.6747318308807623,,cox efron; ParameterEstimates; Low - Placebo; Estimate and StdErr
+run_models,cox efron: Low - Placebo high,1.5902231680314376,,cox efron; ParameterEstimates; Low - Placebo; Estimate and StdErr
+run_models,cox efron: Low - Placebo p,1.2407672402795e-06,,cox efron; ParameterEstimates; Low - Placebo; ProbChiSq
+run_models,cox efron: High - Placebo,1.10753783635931,,cox efron; ParameterEstimates; High - Placebo; Estimate
+run_models,cox efron: High - Placebo se,0.23582259341716,,cox efron; ParameterEstimates; High - Placebo; StdErr
+run_models,cox efron: High - Placebo low,0.6453340465208439,,cox efron; ParameterEstimates; High - Placebo; Estimate and StdErr
+run_models,cox efron: High - Placebo high,1.5697416261977761,,cox efron; ParameterEstimates; High - Placebo; Estimate and StdErr
+run_models,cox efron: High - Placebo p,2.6467356637917e-06,,cox efron; ParameterEstimates; High - Placebo; ProbChiSq
+run_models,cox efron: age,0.01447853052448,,cox efron; ParameterEstimates; age; Estimate
+run_models,cox efron: age se,0.01115579624195,,cox efron; ParameterEstimates; age; StdErr
+run_models,cox efron: age low,-0.007386428328609284,,cox efron; ParameterEstimates; age; Estimate and StdErr
+run_models,cox efron: age high,0.03634348937756928,,cox efron; ParameterEstimates; age; Estimate and StdErr
+run_models,cox efron: age p,0.19433948902303,,cox efron; ParameterEstimates; age; ProbChiSq
+run_models,cox efron: M - F,0.03339328630994,,cox efron; ParameterEstimates; M - F; Estimate
+run_models,cox efron: M - F se,0.1700879721592,,cox efron; ParameterEstimates; M - F; StdErr
+run_models,cox efron: M - F low,-0.29997301332554344,,cox efron; ParameterEstimates; M - F; Estimate and StdErr
+run_models,cox efron: M - F high,0.3667595859454234,,cox efron; ParameterEstimates; M - F; Estimate and StdErr
+run_models,cox efron: M - F p,0.84435227402953,,cox efron; ParameterEstimates; M - F; ProbChiSq
+run_models,cox efron: test arm,27.1859542638087,,cox efron; ModelANOVA; trt; WaldChiSq
+run_models,cox efron: test arm p,1.2492375760428e-06,,cox efron; ModelANOVA; trt; ProbChiSq
+run_models,cox efron: test age,1.68441005548326,,cox efron; ModelANOVA; age; WaldChiSq
+run_models,cox efron: test age p,0.19433948902303,,cox efron; ModelANOVA; age; ProbChiSq
+run_models,cox efron: test sex,0.03854527206216,,cox efron; ModelANOVA; sex; WaldChiSq
+run_models,cox efron: test sex p,0.84435227402953,,cox efron; ModelANOVA; sex; ProbChiSq
+run_models,cox efron difference: Low - High p,0.89465120182851,,cox efron; ContrastTest; ProbChiSq
+run_models,cox efron difference: Low - Placebo,3.1033354958461654,,cox efron; HazardRatios; trt 1 vs 2; 1 / HazardRatio
+run_models,cox efron difference: Low - Placebo low,1.9635063535916284,,cox efron; HazardRatios; trt 1 vs 2; 1 / WaldUpper
+run_models,cox efron difference: Low - Placebo high,4.904843410443977,,cox efron; HazardRatios; trt 1 vs 2; 1 / WaldLower
+run_models,cox profile: Low - Placebo,3.1033354958461654,,cox efron; HazardRatios; trt 1 vs 2; 1 / HazardRatio
+run_models,cox profile: Low - Placebo low,1.9847825677637856,,cox efron; HazardRatios; trt 1 vs 2; 1 / PLUpper
+run_models,cox profile: Low - Placebo high,4.978213056223607,,cox efron; HazardRatios; trt 1 vs 2; 1 / PLLower
+run_models,cox efron difference: High - Placebo,3.026896497499443,,cox efron; HazardRatios; trt 1 vs 3; 1 / HazardRatio
+run_models,cox efron difference: High - Placebo low,1.9066238239614133,,cox efron; HazardRatios; trt 1 vs 3; 1 / WaldUpper
+run_models,cox efron difference: High - Placebo high,4.805406442230501,,cox efron; HazardRatios; trt 1 vs 3; 1 / WaldLower
+run_models,cox profile: High - Placebo,3.026896497499443,,cox efron; HazardRatios; trt 1 vs 3; 1 / HazardRatio
+run_models,cox profile: High - Placebo low,1.926015194666886,,cox efron; HazardRatios; trt 1 vs 3; 1 / PLUpper
+run_models,cox profile: High - Placebo high,4.8744162833861155,,cox efron; HazardRatios; trt 1 vs 3; 1 / PLLower
+run_models,cox efron difference: Low - High,1.02525325805155,,cox efron; HazardRatios; trt 2 vs 3; HazardRatio
+run_models,cox efron difference: Low - High low,0.70879277759353,,cox efron; HazardRatios; trt 2 vs 3; WaldLower
+run_models,cox efron difference: Low - High high,1.48300642497252,,cox efron; HazardRatios; trt 2 vs 3; WaldUpper
+run_models,cox profile: age,1.01458385213439,,cox efron; HazardRatios; age Unit=1; HazardRatio
+run_models,cox profile: age low,0.99316977515994,,cox efron; HazardRatios; age Unit=1; PLLower
+run_models,cox profile: age high,1.03761358522477,,cox efron; HazardRatios; age Unit=1; PLUpper
+run_models,cox profile: M - F,1.0339571004612678,,cox efron; HazardRatios; sex F vs M; 1 / HazardRatio
+run_models,cox profile: M - F low,0.7389753779811912,,cox efron; HazardRatios; sex F vs M; 1 / PLUpper
+run_models,cox profile: M - F high,1.4415439416388378,,cox efron; HazardRatios; sex F vs M; 1 / PLLower
+run_models,cox efron difference: Low - Placebo p,1.2407672402795e-06,,cox efron; ParameterEstimates; Low - Placebo; ProbChiSq
+run_models,cox efron difference: High - Placebo p,2.6467356637917e-06,,cox efron; ParameterEstimates; High - Placebo; ProbChiSq
+run_models,cox breslow ratio: Low - Placebo,3.09276641193632,,cox breslow; ParameterEstimates; Low - Placebo; HazardRatio
+run_models,cox breslow ratio: Low - Placebo low,1.956792523700682,,cox breslow; ParameterEstimates; Low - Placebo; exp of Estimate and StdErr
+run_models,cox breslow ratio: Low - Placebo high,4.888205552171565,,cox breslow; ParameterEstimates; Low - Placebo; exp of Estimate and StdErr
+run_models,cox breslow ratio: High - Placebo,3.02078757677317,,cox breslow; ParameterEstimates; High - Placebo; HazardRatio
+run_models,cox breslow ratio: High - Placebo low,1.9027590865316388,,cox breslow; ParameterEstimates; High - Placebo; exp of Estimate and StdErr
+run_models,cox breslow ratio: High - Placebo high,4.795750365129257,,cox breslow; ParameterEstimates; High - Placebo; exp of Estimate and StdErr
+run_models,cox breslow ratio: age,1.01452271235659,,cox breslow; ParameterEstimates; age; HazardRatio
+run_models,cox breslow ratio: age low,0.9925919854717392,,cox breslow; ParameterEstimates; age; exp of Estimate and StdErr
+run_models,cox breslow ratio: age high,1.0369379855492233,,cox breslow; ParameterEstimates; age; exp of Estimate and StdErr
+run_models,cox breslow ratio: M - F,1.03461887944823,,cox breslow; ParameterEstimates; M - F; HazardRatio
+run_models,cox breslow ratio: M - F low,0.7413212989541851,,cox breslow; ParameterEstimates; M - F; exp of Estimate and StdErr
+run_models,cox breslow ratio: M - F high,1.4439571980743382,,cox breslow; ParameterEstimates; M - F; exp of Estimate and StdErr
+run_models,cox breslow: Low - Placebo,1.12906596933029,,cox breslow; ParameterEstimates; Low - Placebo; Estimate
+run_models,cox breslow: Low - Placebo se,0.23355495696545,,cox breslow; ParameterEstimates; Low - Placebo; StdErr
+run_models,cox breslow: Low - Placebo low,0.6713066652672057,,cox breslow; ParameterEstimates; Low - Placebo; Estimate and StdErr
+run_models,cox breslow: Low - Placebo high,1.5868252733933743,,cox breslow; ParameterEstimates; Low - Placebo; Estimate and StdErr
+run_models,cox breslow: Low - Placebo p,1.3364014937173e-06,,cox breslow; ParameterEstimates; Low - Placebo; ProbChiSq
+run_models,cox breslow: High - Placebo,1.10551758439874,,cox breslow; ParameterEstimates; High - Placebo; Estimate
+run_models,cox breslow: High - Placebo se,0.2358270888738,,cox breslow; ParameterEstimates; High - Placebo; StdErr
+run_models,cox breslow: High - Placebo low,0.6433049836271654,,cox breslow; ParameterEstimates; High - Placebo; Estimate and StdErr
+run_models,cox breslow: High - Placebo high,1.5677301851703145,,cox breslow; ParameterEstimates; High - Placebo; Estimate and StdErr
+run_models,cox breslow: High - Placebo p,2.7611561831118e-06,,cox breslow; ParameterEstimates; High - Placebo; ProbChiSq
+run_models,cox breslow: age,0.01441826776757,,cox breslow; ParameterEstimates; age; Estimate
+run_models,cox breslow: age se,0.01115013238981,,cox breslow; ParameterEstimates; age; StdErr
+run_models,cox breslow: age low,-0.007435590139311122,,cox breslow; ParameterEstimates; age; Estimate and StdErr
+run_models,cox breslow: age high,0.03627212567445112,,cox breslow; ParameterEstimates; age; Estimate and StdErr
+run_models,cox breslow: age p,0.19597549588723,,cox breslow; ParameterEstimates; age; ProbChiSq
+run_models,cox breslow: M - F,0.03403312648596,,cox breslow; ParameterEstimates; M - F; Estimate
+run_models,cox breslow: M - F se,0.17008183566232,,cox breslow; ParameterEstimates; M - F; StdErr
+run_models,cox breslow: M - F low,-0.2993211458366473,,cox breslow; ParameterEstimates; M - F; Estimate and StdErr
+run_models,cox breslow: M - F high,0.36738739880856736,,cox breslow; ParameterEstimates; M - F; Estimate and StdErr
+run_models,cox breslow: M - F p,0.84140351753498,,cox breslow; ParameterEstimates; M - F; ProbChiSq
+run_models,cox breslow: test arm,27.0498100573112,,cox breslow; ModelANOVA; trt; WaldChiSq
+run_models,cox breslow: test arm p,1.3372369790989e-06,,cox breslow; ModelANOVA; trt; ProbChiSq
+run_models,cox breslow: test age,1.67211493346062,,cox breslow; ModelANOVA; age; WaldChiSq
+run_models,cox breslow: test age p,0.19597549588723,,cox breslow; ModelANOVA; age; ProbChiSq
+run_models,cox breslow: test sex,0.04003942450873,,cox breslow; ModelANOVA; sex; WaldChiSq
+run_models,cox breslow: test sex p,0.84140351753498,,cox breslow; ModelANOVA; sex; ProbChiSq
+run_models,cox breslow difference: Low - High p,0.90049599417473,,cox breslow; ContrastTest; ProbChiSq
+run_models,cox breslow difference: Low - Placebo,3.092766411936346,,cox breslow; HazardRatios; trt 1 vs 2; 1 / HazardRatio
+run_models,cox breslow difference: Low - Placebo low,1.956792523700658,,cox breslow; HazardRatios; trt 1 vs 2; 1 / WaldUpper
+run_models,cox breslow difference: Low - Placebo high,4.8882055521716365,,cox breslow; HazardRatios; trt 1 vs 2; 1 / WaldLower
+run_models,cox breslow difference: High - Placebo,3.0207875767732237,,cox breslow; HazardRatios; trt 1 vs 3; 1 / HazardRatio
+run_models,cox breslow difference: High - Placebo low,1.9027590865316446,,cox breslow; HazardRatios; trt 1 vs 3; 1 / WaldUpper
+run_models,cox breslow difference: High - Placebo high,4.795750365129294,,cox breslow; HazardRatios; trt 1 vs 3; 1 / WaldLower
+run_models,cox breslow difference: Low - High,1.02382783738803,,cox breslow; HazardRatios; trt 2 vs 3; HazardRatio
+run_models,cox breslow difference: Low - High low,0.70780919633166,,cox breslow; HazardRatios; trt 2 vs 3; WaldLower
+run_models,cox breslow difference: Low - High high,1.48094069142256,,cox breslow; HazardRatios; trt 2 vs 3; WaldUpper
+run_models,cox breslow difference: Low - Placebo p,1.3364014937173e-06,,cox breslow; ParameterEstimates; Low - Placebo; ProbChiSq
+run_models,cox breslow difference: High - Placebo p,2.7611561831118e-06,,cox breslow; ParameterEstimates; High - Placebo; ProbChiSq
+run_models,cox exact ratio: Low - Placebo,3.10336799765486,,cox exact; ParameterEstimates; Low - Placebo; HazardRatio
+run_models,cox exact ratio: Low - Placebo low,1.963522227395252,,cox exact; ParameterEstimates; Low - Placebo; exp of Estimate and StdErr
+run_models,cox exact ratio: Low - Placebo high,4.904906496344769,,cox exact; ParameterEstimates; Low - Placebo; exp of Estimate and StdErr
+run_models,cox exact ratio: High - Placebo,3.02691615404294,,cox exact; ParameterEstimates; High - Placebo; HazardRatio
+run_models,cox exact ratio: High - Placebo low,1.906632129562764,,cox exact; ParameterEstimates; High - Placebo; exp of Estimate and StdErr
+run_models,cox exact ratio: High - Placebo high,4.805447921255313,,cox exact; ParameterEstimates; High - Placebo; exp of Estimate and StdErr
+run_models,cox exact ratio: age,1.01458432666825,,cox exact; ParameterEstimates; age; HazardRatio
+run_models,cox exact ratio: age low,0.9926409928816914,,cox exact; ParameterEstimates; age; exp of Estimate and StdErr
+run_models,cox exact ratio: age high,1.037012740056708,,cox exact; ParameterEstimates; age; exp of Estimate and StdErr
+run_models,cox exact ratio: M - F,1.03395745756721,,cox exact; ParameterEstimates; M - F; HazardRatio
+run_models,cox exact ratio: M - F low,0.7408349839547606,,cox exact; ParameterEstimates; M - F; exp of Estimate and StdErr
+run_models,cox exact ratio: M - F high,1.443058234577266,,cox exact; ParameterEstimates; M - F; exp of Estimate and StdErr
+run_models,cox exact: Low - Placebo,1.1324879725869,,cox exact; ParameterEstimates; Low - Placebo; Estimate
+run_models,cox exact: Low - Placebo se,0.23354921872684,,cox exact; ParameterEstimates; Low - Placebo; StdErr
+run_models,cox exact: Low - Placebo low,0.6747399152648259,,cox exact; ParameterEstimates; Low - Placebo; Estimate and StdErr
+run_models,cox exact: Low - Placebo high,1.590236029908974,,cox exact; ParameterEstimates; Low - Placebo; Estimate and StdErr
+run_models,cox exact: Low - Placebo p,1.2406450461271e-06,,cox exact; ParameterEstimates; Low - Placebo; ProbChiSq
+run_models,cox exact: High - Placebo,1.10754433029781,,cox exact; ParameterEstimates; High - Placebo; Estimate
+run_models,cox exact: High - Placebo se,0.23582368413388,,cox exact; ParameterEstimates; High - Placebo; StdErr
+run_models,cox exact: High - Placebo low,0.6453384026938556,,cox exact; ParameterEstimates; High - Placebo; Estimate and StdErr
+run_models,cox exact: High - Placebo high,1.5697502579017646,,cox exact; ParameterEstimates; High - Placebo; Estimate and StdErr
+run_models,cox exact: High - Placebo p,2.6466603462924e-06,,cox exact; ParameterEstimates; High - Placebo; ProbChiSq
+run_models,cox exact: age,0.01447899823717,,cox exact; ParameterEstimates; age; Estimate
+run_models,cox exact: age se,0.01115592766024,,cox exact; ParameterEstimates; age; StdErr
+run_models,cox exact: age low,-0.007386218191034593,,cox exact; ParameterEstimates; age; Estimate and StdErr
+run_models,cox exact: age high,0.036344214665374595,,cox exact; ParameterEstimates; age; Estimate and StdErr
+run_models,cox exact: age p,0.19433033440803,,cox exact; ParameterEstimates; age; ProbChiSq
+run_models,cox exact: M - F,0.03339363168779,,cox exact; ParameterEstimates; M - F; Estimate
+run_models,cox exact: M - F se,0.1700903723342,,cox exact; ParameterEstimates; M - F; StdErr
+run_models,cox exact: M - F low,-0.29997737220425,,cox exact; ParameterEstimates; M - F; Estimate and StdErr
+run_models,cox exact: M - F high,0.36676463557982997,,cox exact; ParameterEstimates; M - F; Estimate and StdErr
+run_models,cox exact: M - F p,0.84435285310381,,cox exact; ParameterEstimates; M - F; ProbChiSq
+run_models,cox exact: test arm,27.1862219671245,,cox exact; ModelANOVA; trt; WaldChiSq
+run_models,cox exact: test arm p,1.2490703747125e-06,,cox exact; ModelANOVA; trt; ProbChiSq
+run_models,cox exact: test age,1.68447919572462,,cox exact; ModelANOVA; age; WaldChiSq
+run_models,cox exact: test age p,0.19433033440803,,cox exact; ModelANOVA; age; ProbChiSq
+run_models,cox exact: test sex,0.03854498154024,,cox exact; ModelANOVA; sex; WaldChiSq
+run_models,cox exact: test sex p,0.84435285310381,,cox exact; ModelANOVA; sex; ProbChiSq
+run_models,cox exact difference: Low - High p,0.89463618989314,,cox exact; ContrastTest; ProbChiSq
+run_models,cox exact difference: Low - Placebo,3.10336799765494,,cox exact; HazardRatios; trt 1 vs 2; 1 / HazardRatio
+run_models,cox exact difference: Low - Placebo low,1.9635222273952295,,cox exact; HazardRatios; trt 1 vs 2; 1 / WaldUpper
+run_models,cox exact difference: Low - Placebo high,4.904906496345044,,cox exact; HazardRatios; trt 1 vs 2; 1 / WaldLower
+run_models,cox exact difference: High - Placebo,3.0269161540430063,,cox exact; HazardRatios; trt 1 vs 3; 1 / HazardRatio
+run_models,cox exact difference: High - Placebo low,1.9066321295627962,,cox exact; HazardRatios; trt 1 vs 3; 1 / WaldUpper
+run_models,cox exact difference: High - Placebo high,4.805447921255435,,cox exact; HazardRatios; trt 1 vs 3; 1 / WaldLower
+run_models,cox exact difference: Low - High,1.02525733773953,,cox exact; HazardRatios; trt 2 vs 3; HazardRatio
+run_models,cox exact difference: Low - High low,0.70879135504408,,cox exact; HazardRatios; trt 2 vs 3; WaldLower
+run_models,cox exact difference: Low - High high,1.48302120378342,,cox exact; HazardRatios; trt 2 vs 3; WaldUpper
+run_models,cox exact difference: Low - Placebo p,1.2406450461271e-06,,cox exact; ParameterEstimates; Low - Placebo; ProbChiSq
+run_models,cox exact difference: High - Placebo p,2.6466603462924e-06,,cox exact; ParameterEstimates; High - Placebo; ProbChiSq
+run_models,cox discrete ratio: Low - Placebo,3.10678665569686,,cox discrete; ParameterEstimates; Low - Placebo; HazardRatio
+run_models,cox discrete ratio: Low - Placebo low,1.9641001369359314,,cox discrete; ParameterEstimates; Low - Placebo; exp of Estimate and StdErr
+run_models,cox discrete ratio: Low - Placebo high,4.914272517221866,,cox discrete; ParameterEstimates; Low - Placebo; exp of Estimate and StdErr
+run_models,cox discrete ratio: High - Placebo,3.03374913581307,,cox discrete; ParameterEstimates; High - Placebo; HazardRatio
+run_models,cox discrete ratio: High - Placebo low,1.9093809995811324,,cox discrete; ParameterEstimates; High - Placebo; exp of Estimate and StdErr
+run_models,cox discrete ratio: High - Placebo high,4.820218605435763,,cox discrete; ParameterEstimates; High - Placebo; exp of Estimate and StdErr
+run_models,cox discrete ratio: age,1.01460686318382,,cox discrete; ParameterEstimates; age; HazardRatio
+run_models,cox discrete ratio: age low,0.9926147439911046,,cox discrete; ParameterEstimates; age; exp of Estimate and StdErr
+run_models,cox discrete ratio: age high,1.037086234162291,,cox discrete; ParameterEstimates; age; exp of Estimate and StdErr
+run_models,cox discrete ratio: M - F,1.03488036452737,,cox discrete; ParameterEstimates; M - F; HazardRatio
+run_models,cox discrete ratio: M - F low,0.7407518961431857,,cox discrete; ParameterEstimates; M - F; exp of Estimate and StdErr
+run_models,cox discrete ratio: M - F high,1.445797674579659,,cox discrete; ParameterEstimates; M - F; exp of Estimate and StdErr
+run_models,cox discrete: Low - Placebo,1.13358896236192,,cox discrete; ParameterEstimates; Low - Placebo; Estimate
+run_models,cox discrete: Low - Placebo se,0.23396081312029,,cox discrete; ParameterEstimates; Low - Placebo; StdErr
+run_models,cox discrete: Low - Placebo low,0.6750341948524454,,cox discrete; ParameterEstimates; Low - Placebo; Estimate and StdErr
+run_models,cox discrete: Low - Placebo high,1.5921437298713945,,cox discrete; ParameterEstimates; Low - Placebo; Estimate and StdErr
+run_models,cox discrete: Low - Placebo p,1.2647867001892e-06,,cox discrete; ParameterEstimates; Low - Placebo; ProbChiSq
+run_models,cox discrete: High - Placebo,1.10979919320097,,cox discrete; ParameterEstimates; High - Placebo; Estimate
+run_models,cox discrete: High - Placebo se,0.23623907954951,,cox discrete; ParameterEstimates; High - Placebo; StdErr
+run_models,cox discrete: High - Placebo low,0.6467791055430376,,cox discrete; ParameterEstimates; High - Placebo; Estimate and StdErr
+run_models,cox discrete: High - Placebo high,1.5728192808589025,,cox discrete; ParameterEstimates; High - Placebo; Estimate and StdErr
+run_models,cox discrete: High - Placebo p,2.6300466007396e-06,,cox discrete; ParameterEstimates; High - Placebo; ProbChiSq
+run_models,cox discrete: age,0.01450121055081,,cox discrete; ParameterEstimates; age; Estimate
+run_models,cox discrete: age se,0.01118075268359,,cox discrete; ParameterEstimates; age; StdErr
+run_models,cox discrete: age low,-0.007412662029075956,,cox discrete; ParameterEstimates; age; Estimate and StdErr
+run_models,cox discrete: age high,0.036415083130695955,,cox discrete; ParameterEstimates; age; Estimate and StdErr
+run_models,cox discrete: age p,0.19463813192796,,cox discrete; ParameterEstimates; age; ProbChiSq
+run_models,cox discrete: M - F,0.03428583020768,,cox discrete; ParameterEstimates; M - F; Estimate
+run_models,cox discrete: M - F se,0.1706028098555,,cox discrete; ParameterEstimates; M - F; StdErr
+run_models,cox discrete: M - F low,-0.300089532770435,,cox discrete; ParameterEstimates; M - F; Estimate and StdErr
+run_models,cox discrete: M - F high,0.368661193185795,,cox discrete; ParameterEstimates; M - F; Estimate and StdErr
+run_models,cox discrete: M - F p,0.8407230242421,,cox discrete; ParameterEstimates; M - F; ProbChiSq
+run_models,cox discrete: test arm,27.18709096874,,cox discrete; ModelANOVA; trt; WaldChiSq
+run_models,cox discrete: test arm p,1.2485277705152e-06,,cox discrete; ModelANOVA; trt; ProbChiSq
+run_models,cox discrete: test age,1.68215664137291,,cox discrete; ModelANOVA; age; WaldChiSq
+run_models,cox discrete: test age p,0.19463813192796,,cox discrete; ModelANOVA; age; ProbChiSq
+run_models,cox discrete: test sex,0.04038843085387,,cox discrete; ModelANOVA; sex; WaldChiSq
+run_models,cox discrete: test sex p,0.8407230242421,,cox discrete; ModelANOVA; sex; ProbChiSq
+run_models,cox discrete difference: Low - High p,0.89982964216924,,cox discrete; ContrastTest; ProbChiSq
+run_models,cox discrete difference: Low - Placebo,3.106786655696896,,cox discrete; HazardRatios; trt 1 vs 2; 1 / HazardRatio
+run_models,cox discrete difference: Low - Placebo low,1.9641001369359574,,cox discrete; HazardRatios; trt 1 vs 2; 1 / WaldUpper
+run_models,cox discrete difference: Low - Placebo high,4.914272517222204,,cox discrete; HazardRatios; trt 1 vs 2; 1 / WaldLower
+run_models,cox discrete difference: High - Placebo,3.0337491358130912,,cox discrete; HazardRatios; trt 1 vs 3; 1 / HazardRatio
+run_models,cox discrete difference: High - Placebo low,1.9093809995811106,,cox discrete; HazardRatios; trt 1 vs 3; 1 / WaldUpper
+run_models,cox discrete difference: High - Placebo high,4.820218605435946,,cox discrete; HazardRatios; trt 1 vs 3; 1 / WaldLower
+run_models,cox discrete difference: Low - High,1.02407500311136,,cox discrete; HazardRatios; trt 2 vs 3; HazardRatio
+run_models,cox discrete difference: Low - High low,0.70706730661963,,cox discrete; HazardRatios; trt 2 vs 3; WaldLower
+run_models,cox discrete difference: Low - High high,1.48321044146606,,cox discrete; HazardRatios; trt 2 vs 3; WaldUpper
+run_models,cox discrete difference: Low - Placebo p,1.2647867001892e-06,,cox discrete; ParameterEstimates; Low - Placebo; ProbChiSq
+run_models,cox discrete difference: High - Placebo p,2.6300466007396e-06,,cox discrete; ParameterEstimates; High - Placebo; ProbChiSq
+run_models,cox months exact ratio: Low - Placebo,3.1385027339153,,cox months exact; ParameterEstimates; Low - Placebo; HazardRatio
+run_models,cox months exact ratio: Low - Placebo low,1.9850100027536504,,cox months exact; ParameterEstimates; Low - Placebo; exp of Estimate and StdErr
+run_models,cox months exact ratio: Low - Placebo high,4.9622920776868815,,cox months exact; ParameterEstimates; Low - Placebo; exp of Estimate and StdErr
+run_models,cox months exact ratio: High - Placebo,2.98785685797687,,cox months exact; ParameterEstimates; High - Placebo; HazardRatio
+run_models,cox months exact ratio: High - Placebo low,1.8805346326842804,,cox months exact; ParameterEstimates; High - Placebo; exp of Estimate and StdErr
+run_models,cox months exact ratio: High - Placebo high,4.747207761346262,,cox months exact; ParameterEstimates; High - Placebo; exp of Estimate and StdErr
+run_models,cox months exact ratio: age,1.01415904126027,,cox months exact; ParameterEstimates; age; HazardRatio
+run_models,cox months exact ratio: age low,0.9921191278444261,,cox months exact; ParameterEstimates; age; exp of Estimate and StdErr
+run_models,cox months exact ratio: age high,1.0366885710636613,,cox months exact; ParameterEstimates; age; exp of Estimate and StdErr
+run_models,cox months exact ratio: M - F,1.02005341610531,,cox months exact; ParameterEstimates; M - F; HazardRatio
+run_models,cox months exact ratio: M - F low,0.7302035646594416,,cox months exact; ParameterEstimates; M - F; exp of Estimate and StdErr
+run_models,cox months exact ratio: M - F high,1.4249573982748092,,cox months exact; ParameterEstimates; M - F; exp of Estimate and StdErr
+run_models,cox months exact: Low - Placebo,1.14374584986485,,cox months exact; ParameterEstimates; Low - Placebo; Estimate
+run_models,cox months exact: Low - Placebo se,0.23373995654073,,cox months exact; ParameterEstimates; Low - Placebo; StdErr
+run_models,cox months exact: Low - Placebo low,0.6856239532970618,,cox months exact; ParameterEstimates; Low - Placebo; Estimate and StdErr
+run_models,cox months exact: Low - Placebo high,1.6018677464326383,,cox months exact; ParameterEstimates; Low - Placebo; Estimate and StdErr
+run_models,cox months exact: Low - Placebo p,9.9189012689534e-07,,cox months exact; ParameterEstimates; Low - Placebo; ProbChiSq
+run_models,cox months exact: High - Placebo,1.09455636049282,,cox months exact; ParameterEstimates; High - Placebo; Estimate
+run_models,cox months exact: High - Placebo se,0.23622895555415,,cox months exact; ParameterEstimates; High - Placebo; StdErr
+run_models,cox months exact: High - Placebo low,0.6315561155011727,,cox months exact; ParameterEstimates; High - Placebo; Estimate and StdErr
+run_models,cox months exact: High - Placebo high,1.557556605484467,,cox months exact; ParameterEstimates; High - Placebo; Estimate and StdErr
+run_models,cox months exact: High - Placebo p,3.5961203587485e-06,,cox months exact; ParameterEstimates; High - Placebo; ProbChiSq
+run_models,cox months exact: age,0.01405973829437,,cox months exact; ParameterEstimates; age; Estimate
+run_models,cox months exact: age se,0.01121032264988,,cox months exact; ParameterEstimates; age; StdErr
+run_models,cox months exact: age low,-0.007912090354468423,,cox months exact; ParameterEstimates; age; Estimate and StdErr
+run_models,cox months exact: age high,0.03603156694320842,,cox months exact; ParameterEstimates; age; Estimate and StdErr
+run_models,cox months exact: age p,0.2097773709999,,cox months exact; ParameterEstimates; age; ProbChiSq
+run_models,cox months exact: M - F,0.01985499465568,,cox months exact; ParameterEstimates; M - F; Estimate
+run_models,cox months exact: M - F se,0.17055768642044,,cox months exact; ParameterEstimates; M - F; StdErr
+run_models,cox months exact: M - F low,-0.31443192801485864,,cox months exact; ParameterEstimates; M - F; Estimate and StdErr
+run_models,cox months exact: M - F high,0.3541419173262187,,cox months exact; ParameterEstimates; M - F; Estimate and StdErr
+run_models,cox months exact: M - F p,0.90732587086858,,cox months exact; ParameterEstimates; M - F; ProbChiSq
+run_models,cox months exact: test arm,27.1609316304849,,cox months exact; ModelANOVA; trt; WaldChiSq
+run_models,cox months exact: test arm p,1.2649653654601e-06,,cox months exact; ModelANOVA; trt; ProbChiSq
+run_models,cox months exact: test age,1.57296206500487,,cox months exact; ModelANOVA; age; WaldChiSq
+run_models,cox months exact: test age p,0.2097773709999,,cox months exact; ModelANOVA; age; ProbChiSq
+run_models,cox months exact: test sex,0.01355179915203,,cox months exact; ModelANOVA; sex; WaldChiSq
+run_models,cox months exact: test sex p,0.90732587086858,,cox months exact; ModelANOVA; sex; ProbChiSq
+run_models,cox months exact difference: Low - High p,0.79447274582686,,cox months exact; ContrastTest; ProbChiSq
+run_models,cox months exact difference: Low - Placebo,3.138502733915344,,cox months exact; HazardRatios; trt 1 vs 2; 1 / HazardRatio
+run_models,cox months exact difference: Low - Placebo low,1.9850100027536457,,cox months exact; HazardRatios; trt 1 vs 2; 1 / WaldUpper
+run_models,cox months exact difference: Low - Placebo high,4.962292077687089,,cox months exact; HazardRatios; trt 1 vs 2; 1 / WaldLower
+run_models,cox months exact difference: High - Placebo,2.9878568579769436,,cox months exact; HazardRatios; trt 1 vs 3; 1 / HazardRatio
+run_models,cox months exact difference: High - Placebo low,1.8805346326843027,,cox months exact; HazardRatios; trt 1 vs 3; 1 / WaldUpper
+run_models,cox months exact difference: High - Placebo high,4.747207761346307,,cox months exact; HazardRatios; trt 1 vs 3; 1 / WaldLower
+run_models,cox months exact difference: Low - High,1.05041937519069,,cox months exact; HazardRatios; trt 2 vs 3; HazardRatio
+run_models,cox months exact difference: Low - High low,0.72549930855005,,cox months exact; HazardRatios; trt 2 vs 3; WaldLower
+run_models,cox months exact difference: Low - High high,1.52085722311876,,cox months exact; HazardRatios; trt 2 vs 3; WaldUpper
+run_models,cox months exact difference: Low - Placebo p,9.9189012689534e-07,,cox months exact; ParameterEstimates; Low - Placebo; ProbChiSq
+run_models,cox months exact difference: High - Placebo p,3.5961203587485e-06,,cox months exact; ParameterEstimates; High - Placebo; ProbChiSq
+run_models,cox months discrete ratio: Low - Placebo,3.39650835076771,,cox months discrete; ParameterEstimates; Low - Placebo; HazardRatio
+run_models,cox months discrete ratio: Low - Placebo low,2.0886104742239335,,cox months discrete; ParameterEstimates; Low - Placebo; exp of Estimate and StdErr
+run_models,cox months discrete ratio: Low - Placebo high,5.523418138138635,,cox months discrete; ParameterEstimates; Low - Placebo; exp of Estimate and StdErr
+run_models,cox months discrete ratio: High - Placebo,3.20538013383777,,cox months discrete; ParameterEstimates; High - Placebo; HazardRatio
+run_models,cox months discrete ratio: High - Placebo low,1.961340177717333,,cox months discrete; ParameterEstimates; High - Placebo; exp of Estimate and StdErr
+run_models,cox months discrete ratio: High - Placebo high,5.238490456234633,,cox months discrete; ParameterEstimates; High - Placebo; exp of Estimate and StdErr
+run_models,cox months discrete ratio: age,1.01566858136323,,cox months discrete; ParameterEstimates; age; HazardRatio
+run_models,cox months discrete ratio: age low,0.9918861295006342,,cox months discrete; ParameterEstimates; age; exp of Estimate and StdErr
+run_models,cox months discrete ratio: age high,1.0400212650294347,,cox months discrete; ParameterEstimates; age; exp of Estimate and StdErr
+run_models,cox months discrete ratio: M - F,1.02359429830458,,cox months discrete; ParameterEstimates; M - F; HazardRatio
+run_models,cox months discrete ratio: M - F low,0.7086488470983381,,cox months discrete; ParameterEstimates; M - F; exp of Estimate and StdErr
+run_models,cox months discrete ratio: M - F high,1.4785112426440463,,cox months discrete; ParameterEstimates; M - F; exp of Estimate and StdErr
+run_models,cox months discrete: Low - Placebo,1.2227479482853,,cox months discrete; ParameterEstimates; Low - Placebo; Estimate
+run_models,cox months discrete: Low - Placebo se,0.2480907568304,,cox months discrete; ParameterEstimates; Low - Placebo; StdErr
+run_models,cox months discrete: Low - Placebo low,0.7364990000004317,,cox months discrete; ParameterEstimates; Low - Placebo; Estimate and StdErr
+run_models,cox months discrete: Low - Placebo high,1.7089968965701685,,cox months discrete; ParameterEstimates; Low - Placebo; Estimate and StdErr
+run_models,cox months discrete: Low - Placebo p,8.2807541100392e-07,,cox months discrete; ParameterEstimates; Low - Placebo; ProbChiSq
+run_models,cox months discrete: High - Placebo,1.16483068984108,,cox months discrete; ParameterEstimates; High - Placebo; Estimate
+run_models,cox months discrete: High - Placebo se,0.25061822053461,,cox months discrete; ParameterEstimates; High - Placebo; StdErr
+run_models,cox months discrete: High - Placebo low,0.6736280037237279,,cox months discrete; ParameterEstimates; High - Placebo; Estimate and StdErr
+run_models,cox months discrete: High - Placebo high,1.6560333759584323,,cox months discrete; ParameterEstimates; High - Placebo; Estimate and StdErr
+run_models,cox months discrete: High - Placebo p,3.3544644230106e-06,,cox months discrete; ParameterEstimates; High - Placebo; ProbChiSq
+run_models,cox months discrete: age,0.01554709649604,,cox months discrete; ParameterEstimates; age; Estimate
+run_models,cox months discrete: age se,0.01208903009381,,cox months discrete; ParameterEstimates; age; StdErr
+run_models,cox months discrete: age low,-0.00814696709584847,,cox months discrete; ParameterEstimates; age; Estimate and StdErr
+run_models,cox months discrete: age high,0.03924116008792847,,cox months discrete; ParameterEstimates; age; Estimate and StdErr
+run_models,cox months discrete: age p,0.19842563128478,,cox months discrete; ParameterEstimates; age; ProbChiSq
+run_models,cox months discrete: M - F,0.02332025505017,,cox months discrete; ParameterEstimates; M - F; Estimate
+run_models,cox months discrete: M - F se,0.18761335015325,,cox months discrete; ParameterEstimates; M - F; StdErr
+run_models,cox months discrete: M - F low,-0.3443951542691023,,cox months discrete; ParameterEstimates; M - F; Estimate and StdErr
+run_models,cox months discrete: M - F high,0.39103566436944226,,cox months discrete; ParameterEstimates; M - F; Estimate and StdErr
+run_models,cox months discrete: M - F p,0.901078103367,,cox months discrete; ParameterEstimates; M - F; ProbChiSq
+run_models,cox months discrete: test arm,28.0228359048753,,cox months discrete; ModelANOVA; trt; WaldChiSq
+run_models,cox months discrete: test arm p,8.2208836107884e-07,,cox months discrete; ModelANOVA; trt; ProbChiSq
+run_models,cox months discrete: test age,1.65392446290372,,cox months discrete; ModelANOVA; age; WaldChiSq
+run_models,cox months discrete: test age p,0.19842563128478,,cox months discrete; ModelANOVA; age; ProbChiSq
+run_models,cox months discrete: test sex,0.01545037819928,,cox months discrete; ModelANOVA; sex; WaldChiSq
+run_models,cox months discrete: test sex p,0.901078103367,,cox months discrete; ModelANOVA; sex; ProbChiSq
+run_models,cox months discrete difference: Low - High p,0.78348390702302,,cox months discrete; ContrastTest; ProbChiSq
+run_models,cox months discrete difference: Low - Placebo,3.396508350767751,,cox months discrete; HazardRatios; trt 1 vs 2; 1 / HazardRatio
+run_models,cox months discrete difference: Low - Placebo low,2.0886104742239557,,cox months discrete; HazardRatios; trt 1 vs 2; 1 / WaldUpper
+run_models,cox months discrete difference: Low - Placebo high,5.523418138138652,,cox months discrete; HazardRatios; trt 1 vs 2; 1 / WaldLower
+run_models,cox months discrete difference: High - Placebo,3.2053801338378145,,cox months discrete; HazardRatios; trt 1 vs 3; 1 / HazardRatio
+run_models,cox months discrete difference: High - Placebo low,1.9613401777173147,,cox months discrete; HazardRatios; trt 1 vs 3; 1 / WaldUpper
+run_models,cox months discrete difference: High - Placebo high,5.2384904562348344,,cox months discrete; HazardRatios; trt 1 vs 3; 1 / WaldLower
+run_models,cox months discrete difference: Low - High,1.05962731687024,,cox months discrete; HazardRatios; trt 2 vs 3; HazardRatio
+run_models,cox months discrete difference: Low - High low,0.70103666559818,,cox months discrete; HazardRatios; trt 2 vs 3; WaldLower
+run_models,cox months discrete difference: Low - High high,1.60164240439487,,cox months discrete; HazardRatios; trt 2 vs 3; WaldUpper
+run_models,cox months discrete difference: Low - Placebo p,8.2807541100392e-07,,cox months discrete; ParameterEstimates; Low - Placebo; ProbChiSq
+run_models,cox months discrete difference: High - Placebo p,3.3544644230106e-06,,cox months discrete; ParameterEstimates; High - Placebo; ProbChiSq
+run_models,cox strata ratio: Low - Placebo,3.09894594147402,,cox strata; ParameterEstimates; Low - Placebo; HazardRatio
+run_models,cox strata ratio: Low - Placebo low,1.9603138571493823,,cox strata; ParameterEstimates; Low - Placebo; exp of Estimate and StdErr
+run_models,cox strata ratio: Low - Placebo high,4.898943050957767,,cox strata; ParameterEstimates; Low - Placebo; exp of Estimate and StdErr
+run_models,cox strata ratio: High - Placebo,3.02633076813167,,cox strata; ParameterEstimates; High - Placebo; HazardRatio
+run_models,cox strata ratio: High - Placebo low,1.9065581704507095,,cox strata; ParameterEstimates; High - Placebo; exp of Estimate and StdErr
+run_models,cox strata ratio: High - Placebo high,4.803775756800172,,cox strata; ParameterEstimates; High - Placebo; exp of Estimate and StdErr
+run_models,cox strata ratio: age,1.01474202353768,,cox strata; ParameterEstimates; age; HazardRatio
+run_models,cox strata ratio: age low,0.9927771244284445,,cox strata; ParameterEstimates; age; exp of Estimate and StdErr
+run_models,cox strata ratio: age high,1.0371928895180345,,cox strata; ParameterEstimates; age; exp of Estimate and StdErr
+run_models,cox strata: Low - Placebo,1.13106203479222,,cox strata; ParameterEstimates; Low - Placebo; Estimate
+run_models,cox strata: Low - Placebo se,0.23365605020453,,cox strata; ParameterEstimates; Low - Placebo; StdErr
+run_models,cox strata: Low - Placebo low,0.6731045916214584,,cox strata; ParameterEstimates; Low - Placebo; Estimate and StdErr
+run_models,cox strata: Low - Placebo high,1.5890194779629816,,cox strata; ParameterEstimates; Low - Placebo; Estimate and StdErr
+run_models,cox strata: Low - Placebo p,1.2937367187523e-06,,cox strata; ParameterEstimates; Low - Placebo; ProbChiSq
+run_models,cox strata: High - Placebo,1.10735091809421,,cox strata; ParameterEstimates; High - Placebo; Estimate
+run_models,cox strata: High - Placebo se,0.23574479441666,,cox strata; ParameterEstimates; High - Placebo; StdErr
+run_models,cox strata: High - Placebo low,0.6452996114947572,,cox strata; ParameterEstimates; High - Placebo; Estimate and StdErr
+run_models,cox strata: High - Placebo high,1.569402224693663,,cox strata; ParameterEstimates; High - Placebo; Estimate and StdErr
+run_models,cox strata: High - Placebo p,2.6369484112653e-06,,cox strata; ParameterEstimates; High - Placebo; ProbChiSq
+run_models,cox strata: age,0.01463441618632,,cox strata; ParameterEstimates; age; Estimate
+run_models,cox strata: age se,0.01116525772222,,cox strata; ParameterEstimates; age; StdErr
+run_models,cox strata: age low,-0.00724908682733892,,cox strata; ParameterEstimates; age; Estimate and StdErr
+run_models,cox strata: age high,0.03651791919997892,,cox strata; ParameterEstimates; age; Estimate and StdErr
+run_models,cox strata: age p,0.18995572142368,,cox strata; ParameterEstimates; age; ProbChiSq
+run_models,poisson: Low - Placebo,0.83287030684781,,poisson; ParameterEstimates; Low - Placebo; Estimate
+run_models,poisson: Low - Placebo se,0.0774448109304,,poisson; ParameterEstimates; Low - Placebo; StdErr
+run_models,poisson: Low - Placebo low,0.6810812666347,,poisson; ParameterEstimates; Low - Placebo; LowerWaldCL
+run_models,poisson: Low - Placebo high,0.98465934706092,,poisson; ParameterEstimates; Low - Placebo; UpperWaldCL
+run_models,poisson: Low - Placebo p,5.6517669574014e-27,,poisson; ParameterEstimates; Low - Placebo; ProbChiSq
+run_models,poisson: High - Placebo,0.84214149655924,,poisson; ParameterEstimates; High - Placebo; Estimate
+run_models,poisson: High - Placebo se,0.07698325510729,,poisson; ParameterEstimates; High - Placebo; StdErr
+run_models,poisson: High - Placebo low,0.69125708913629,,poisson; ParameterEstimates; High - Placebo; LowerWaldCL
+run_models,poisson: High - Placebo high,0.99302590398219,,poisson; ParameterEstimates; High - Placebo; UpperWaldCL
+run_models,poisson: High - Placebo p,7.479028073941e-28,,poisson; ParameterEstimates; High - Placebo; ProbChiSq
+run_models,poisson: age,0.00163187852746,,poisson; ParameterEstimates; age; Estimate
+run_models,poisson: age se,0.00377472156746,,poisson; ParameterEstimates; age; StdErr
+run_models,poisson: age low,-0.00576643979643,,poisson; ParameterEstimates; age; LowerWaldCL
+run_models,poisson: age high,0.00903019685136,,poisson; ParameterEstimates; age; UpperWaldCL
+run_models,poisson: age p,0.66551060513124,,poisson; ParameterEstimates; age; ProbChiSq
+run_models,poisson: M - F,0.25998589780424,,poisson; ParameterEstimates; M - F; Estimate
+run_models,poisson: M - F se,0.060201075874,,poisson; ParameterEstimates; M - F; StdErr
+run_models,poisson: M - F low,0.14199395726062,,poisson; ParameterEstimates; M - F; LowerWaldCL
+run_models,poisson: M - F high,0.37797783834786,,poisson; ParameterEstimates; M - F; UpperWaldCL
+run_models,poisson: M - F p,1.57003977e-05,,poisson; ParameterEstimates; M - F; ProbChiSq
+run_models,poisson mean: Low,18.832023575974066,,"poisson; LSMeans; trt 2; Estimate, exp"
+run_models,poisson mean: Low low,17.094216138604377,,"poisson; LSMeans; trt 2; Lower, exp"
+run_models,poisson mean: Low high,20.74649747554891,,"poisson; LSMeans; trt 2; Upper, exp"
+run_models,poisson mean: Low se,0.930267497633112,,poisson; LSMeans; trt 2; exp(Estimate) * StdErr
+run_models,poisson mean: High,19.007430699130605,,"poisson; LSMeans; trt 3; Estimate, exp"
+run_models,poisson mean: High low,17.280918222956565,,"poisson; LSMeans; trt 3; Lower, exp"
+run_models,poisson mean: High high,20.906436632650262,,"poisson; LSMeans; trt 3; Upper, exp"
+run_models,poisson mean: High se,0.9234977638971121,,poisson; LSMeans; trt 3; exp(Estimate) * StdErr
+run_models,poisson mean: Placebo,8.188154163318389,,"poisson; LSMeans; trt 1; Estimate, exp"
+run_models,poisson mean: Placebo low,7.284197581702967,,"poisson; LSMeans; trt 1; Lower, exp"
+run_models,poisson mean: Placebo high,9.204290225553391,,"poisson; LSMeans; trt 1; Upper, exp"
+run_models,poisson mean: Placebo se,0.48871314887954737,,poisson; LSMeans; trt 1; exp(Estimate) * StdErr
+run_models,poisson difference: Low - High,0.9907716552577219,,"poisson; Diffs; trt 2 and 3; Estimate, exp"
+run_models,poisson difference: Low - High low,0.8644892910261485,,"poisson; Diffs; trt 2 and 3; Lower, exp"
+run_models,poisson difference: Low - High high,1.1355010212988683,,"poisson; Diffs; trt 2 and 3; Upper, exp"
+run_models,poisson difference: Low - High p,0.89397708637078,,poisson; Diffs; trt 2 and 3; Probz
+run_models,poisson difference: Low - Placebo,2.2999107247318933,,"poisson; Diffs; trt 2 and 1; Estimate, exp"
+run_models,poisson difference: Low - Placebo low,1.976013174646551,,"poisson; Diffs; trt 2 and 1; Lower, exp"
+run_models,poisson difference: Low - Placebo high,2.676899835287247,,"poisson; Diffs; trt 2 and 1; Upper, exp"
+run_models,poisson difference: Low - Placebo p,5.6517669574014e-27,,poisson; Diffs; trt 2 and 1; Probz
+run_models,poisson difference: High - Placebo,2.3213327839234914,,"poisson; Diffs; trt 3 and 1; Estimate, exp"
+run_models,poisson difference: High - Placebo low,1.9962233873485928,,"poisson; Diffs; trt 3 and 1; Lower, exp"
+run_models,poisson difference: High - Placebo high,2.699390222491667,,"poisson; Diffs; trt 3 and 1; Upper, exp"
+run_models,poisson difference: High - Placebo p,7.479028073941e-28,,poisson; Diffs; trt 3 and 1; Probz
+run_models,poisson: test arm,147.647152280245,,poisson; Type3; trt; ChiSq
+run_models,poisson: test arm p,8.6861684628528e-33,,poisson; Type3; trt; ProbChiSq
+run_models,poisson: test age,0.18689849782027,,poisson; Type3; age; ChiSq
+run_models,poisson: test age p,0.66551060513124,,poisson; Type3; age; ProbChiSq
+run_models,poisson: test sex,18.650525693797,,poisson; Type3; sex; ChiSq
+run_models,poisson: test sex p,1.57003977e-05,,poisson; Type3; sex; ProbChiSq
+run_models,poisson pearson: Low - Placebo,0.83287030684781,,poisson pearson; ParameterEstimates; Low - Placebo; Estimate
+run_models,poisson pearson: Low - Placebo se,0.21875493625433,,poisson pearson; ParameterEstimates; Low - Placebo; StdErr
+run_models,poisson pearson: Low - Placebo low,0.40411851034895,,poisson pearson; ParameterEstimates; Low - Placebo; LowerWaldCL
+run_models,poisson pearson: Low - Placebo high,1.26162210334667,,poisson pearson; ParameterEstimates; Low - Placebo; UpperWaldCL
+run_models,poisson pearson: Low - Placebo p,0.00014048023652,,poisson pearson; ParameterEstimates; Low - Placebo; ProbChiSq
+run_models,poisson pearson: High - Placebo,0.84214149655924,,poisson pearson; ParameterEstimates; High - Placebo; Estimate
+run_models,poisson pearson: High - Placebo se,0.21745119991035,,poisson pearson; ParameterEstimates; High - Placebo; StdErr
+run_models,poisson pearson: High - Placebo low,0.41594497633993,,poisson pearson; ParameterEstimates; High - Placebo; LowerWaldCL
+run_models,poisson pearson: High - Placebo high,1.26833801677855,,poisson pearson; ParameterEstimates; High - Placebo; UpperWaldCL
+run_models,poisson pearson: High - Placebo p,0.00010759924511,,poisson pearson; ParameterEstimates; High - Placebo; ProbChiSq
+run_models,poisson pearson: age,0.00163187852746,,poisson pearson; ParameterEstimates; age; Estimate
+run_models,poisson pearson: age se,0.01066228926055,,poisson pearson; ParameterEstimates; age; StdErr
+run_models,poisson pearson: age low,-0.01926582441597,,poisson pearson; ParameterEstimates; age; LowerWaldCL
+run_models,poisson pearson: age high,0.02252958147089,,poisson pearson; ParameterEstimates; age; UpperWaldCL
+run_models,poisson pearson: age p,0.87835772446967,,poisson pearson; ParameterEstimates; age; ProbChiSq
+run_models,poisson pearson: M - F,0.25998589780424,,poisson pearson; ParameterEstimates; M - F; Estimate
+run_models,poisson pearson: M - F se,0.17004731959504,,poisson pearson; ParameterEstimates; M - F; StdErr
+run_models,poisson pearson: M - F low,-0.07330072426961,,poisson pearson; ParameterEstimates; M - F; LowerWaldCL
+run_models,poisson pearson: M - F high,0.59327251987811,,poisson pearson; ParameterEstimates; M - F; UpperWaldCL
+run_models,poisson pearson: M - F p,0.12628843304293,,poisson pearson; ParameterEstimates; M - F; ProbChiSq
+run_models,poisson pearson mean: Low,18.832023575974066,,"poisson pearson; LSMeans; trt 2; Estimate, exp"
+run_models,poisson pearson mean: Low low,14.326048949427186,,"poisson pearson; LSMeans; trt 2; Lower, exp"
+run_models,poisson pearson mean: Low high,24.755263172559758,,"poisson pearson; LSMeans; trt 2; Upper, exp"
+run_models,poisson pearson mean: Low se,2.627685505321936,,poisson pearson; LSMeans; trt 2; exp(Estimate) * StdErr
+run_models,poisson pearson mean: High,19.007430699130605,,"poisson pearson; LSMeans; trt 3; Estimate, exp"
+run_models,poisson pearson mean: High low,14.524635842273813,,"poisson pearson; LSMeans; trt 3; Lower, exp"
+run_models,poisson pearson mean: High high,24.873767969503724,,"poisson pearson; LSMeans; trt 3; Upper, exp"
+run_models,poisson pearson mean: High se,2.6085633374958923,,poisson pearson; LSMeans; trt 3; exp(Estimate) * StdErr
+run_models,poisson pearson mean: Placebo,8.188154163318389,,"poisson pearson; LSMeans; trt 1; Estimate, exp"
+run_models,poisson pearson mean: Placebo low,5.884117919590134,,"poisson pearson; LSMeans; trt 1; Lower, exp"
+run_models,poisson pearson mean: Placebo high,11.394378820833996,,"poisson pearson; LSMeans; trt 1; Upper, exp"
+run_models,poisson pearson mean: Placebo se,1.3804464423817913,,poisson pearson; LSMeans; trt 1; exp(Estimate) * StdErr
+run_models,poisson pearson difference: Low - High,0.9907716552577219,,"poisson pearson; Diffs; trt 2 and 3; Estimate, exp"
+run_models,poisson pearson difference: Low - High low,0.6740847911639706,,"poisson pearson; Diffs; trt 2 and 3; Lower, exp"
+run_models,poisson pearson difference: Low - High high,1.456238867468152,,"poisson pearson; Diffs; trt 2 and 3; Upper, exp"
+run_models,poisson pearson difference: Low - High p,0.96236800794719,,poisson pearson; Diffs; trt 2 and 3; Probz
+run_models,poisson pearson difference: Low - Placebo,2.2999107247318933,,"poisson pearson; Diffs; trt 2 and 1; Estimate, exp"
+run_models,poisson pearson difference: Low - Placebo low,1.4979814627450727,,"poisson pearson; Diffs; trt 2 and 1; Lower, exp"
+run_models,poisson pearson difference: Low - Placebo high,3.5311447259457625,,"poisson pearson; Diffs; trt 2 and 1; Upper, exp"
+run_models,poisson pearson difference: Low - Placebo p,0.00014048023652,,poisson pearson; Diffs; trt 2 and 1; Probz
+run_models,poisson pearson difference: High - Placebo,2.3213327839234914,,"poisson pearson; Diffs; trt 3 and 1; Estimate, exp"
+run_models,poisson pearson difference: High - Placebo low,1.5158024615765235,,"poisson pearson; Diffs; trt 3 and 1; Lower, exp"
+run_models,poisson pearson difference: High - Placebo high,3.554939400292002,,"poisson pearson; Diffs; trt 3 and 1; Upper, exp"
+run_models,poisson pearson difference: High - Placebo p,0.00010759924511,,poisson pearson; Diffs; trt 3 and 1; Probz
+run_models,poisson pearson: test arm,18.5052092017554,,poisson pearson; Type3; trt; ChiSq
+run_models,poisson pearson: test arm p,9.586164529e-05,,poisson pearson; Type3; trt; ProbChiSq
+run_models,poisson pearson: test age,0.02342473761426,,poisson pearson; Type3; age; ChiSq
+run_models,poisson pearson: test age p,0.87835772446967,,poisson pearson; Type3; age; ProbChiSq
+run_models,poisson pearson: test sex,2.33754511588102,,poisson pearson; Type3; sex; ChiSq
+run_models,poisson pearson: test sex p,0.12628843304293,,poisson pearson; Type3; sex; ProbChiSq
+run_models,poisson deviance: Low - Placebo,0.83287030684781,,poisson deviance; ParameterEstimates; Low - Placebo; Estimate
+run_models,poisson deviance: Low - Placebo se,0.16424430237057,,poisson deviance; ParameterEstimates; Low - Placebo; StdErr
+run_models,poisson deviance: Low - Placebo low,0.51095738953558,,poisson deviance; ParameterEstimates; Low - Placebo; LowerWaldCL
+run_models,poisson deviance: Low - Placebo high,1.15478322416004,,poisson deviance; ParameterEstimates; Low - Placebo; UpperWaldCL
+run_models,poisson deviance: Low - Placebo p,3.9588971644013e-07,,poisson deviance; ParameterEstimates; Low - Placebo; ProbChiSq
+run_models,poisson deviance: High - Placebo,0.84214149655924,,poisson deviance; ParameterEstimates; High - Placebo; Estimate
+run_models,poisson deviance: High - Placebo se,0.16326543867058,,poisson deviance; ParameterEstimates; High - Placebo; StdErr
+run_models,poisson deviance: High - Placebo low,0.52214711684477,,poisson deviance; ParameterEstimates; High - Placebo; LowerWaldCL
+run_models,poisson deviance: High - Placebo high,1.16213587627371,,poisson deviance; ParameterEstimates; High - Placebo; UpperWaldCL
+run_models,poisson deviance: High - Placebo p,2.4945175841457e-07,,poisson deviance; ParameterEstimates; High - Placebo; ProbChiSq
+run_models,poisson deviance: age,0.00163187852746,,poisson deviance; ParameterEstimates; age; Estimate
+run_models,poisson deviance: age se,0.00800539768957,,poisson deviance; ParameterEstimates; age; StdErr
+run_models,poisson deviance: age low,-0.01405841262602,,poisson deviance; ParameterEstimates; age; LowerWaldCL
+run_models,poisson deviance: age high,0.01732216968094,,poisson deviance; ParameterEstimates; age; UpperWaldCL
+run_models,poisson deviance: age p,0.83847284602807,,poisson deviance; ParameterEstimates; age; ProbChiSq
+run_models,poisson deviance: M - F,0.25998589780424,,poisson deviance; ParameterEstimates; M - F; Estimate
+run_models,poisson deviance: M - F se,0.12767393438108,,poisson deviance; ParameterEstimates; M - F; StdErr
+run_models,poisson deviance: M - F low,0.00974958465279,,poisson deviance; ParameterEstimates; M - F; LowerWaldCL
+run_models,poisson deviance: M - F high,0.5102222109557,,poisson deviance; ParameterEstimates; M - F; UpperWaldCL
+run_models,poisson deviance: M - F p,0.04171751618251,,poisson deviance; ParameterEstimates; M - F; ProbChiSq
+run_models,poisson deviance mean: Low,18.832023575974066,,"poisson deviance; LSMeans; trt 2; Estimate, exp"
+run_models,poisson deviance mean: Low low,15.336362767780393,,"poisson deviance; LSMeans; trt 2; Lower, exp"
+run_models,poisson deviance mean: Low high,23.124460299746175,,"poisson deviance; LSMeans; trt 2; Upper, exp"
+run_models,poisson deviance mean: Low se,1.9729034693373697,,poisson deviance; LSMeans; trt 2; exp(Estimate) * StdErr
+run_models,poisson deviance mean: High,19.007430699130605,,"poisson deviance; LSMeans; trt 3; Estimate, exp"
+run_models,poisson deviance mean: High low,15.53154593616527,,"poisson deviance; LSMeans; trt 3; Lower, exp"
+run_models,poisson deviance mean: High high,23.26120163872474,,"poisson deviance; LSMeans; trt 3; Upper, exp"
+run_models,poisson deviance mean: High se,1.9585462750807536,,poisson deviance; LSMeans; trt 3; exp(Estimate) * StdErr
+run_models,poisson deviance mean: Placebo,8.188154163318389,,"poisson deviance; LSMeans; trt 1; Estimate, exp"
+run_models,poisson deviance mean: Placebo low,6.389114827374703,,"poisson deviance; LSMeans; trt 1; Lower, exp"
+run_models,poisson deviance mean: Placebo high,10.493764850649512,,"poisson deviance; LSMeans; trt 1; Upper, exp"
+run_models,poisson deviance mean: Placebo se,1.0364587276116481,,poisson deviance; LSMeans; trt 1; exp(Estimate) * StdErr
+run_models,poisson deviance difference: Low - High,0.9907716552577219,,"poisson deviance; Diffs; trt 2 and 3; Estimate, exp"
+run_models,poisson deviance difference: Low - High low,0.7419815652251366,,"poisson deviance; Diffs; trt 2 and 3; Lower, exp"
+run_models,poisson deviance difference: Low - High high,1.3229822934539683,,"poisson deviance; Diffs; trt 2 and 3; Upper, exp"
+run_models,poisson deviance difference: Low - High p,0.94989280375814,,poisson deviance; Diffs; trt 2 and 3; Probz
+run_models,poisson deviance difference: Low - Placebo,2.2999107247318933,,"poisson deviance; Diffs; trt 2 and 1; Estimate, exp"
+run_models,poisson deviance difference: Low - Placebo low,1.6668862907517994,,"poisson deviance; Diffs; trt 2 and 1; Lower, exp"
+run_models,poisson deviance difference: Low - Placebo high,3.1733354405063054,,"poisson deviance; Diffs; trt 2 and 1; Upper, exp"
+run_models,poisson deviance difference: Low - Placebo p,3.9588971644013e-07,,poisson deviance; Diffs; trt 2 and 1; Probz
+run_models,poisson deviance difference: High - Placebo,2.3213327839234914,,"poisson deviance; Diffs; trt 3 and 1; Estimate, exp"
+run_models,poisson deviance difference: High - Placebo low,1.6856430395421946,,"poisson deviance; Diffs; trt 3 and 1; Lower, exp"
+run_models,poisson deviance difference: High - Placebo high,3.196753860284368,,"poisson deviance; Diffs; trt 3 and 1; Upper, exp"
+run_models,poisson deviance difference: High - Placebo p,2.4945175841457e-07,,poisson deviance; Diffs; trt 3 and 1; Probz
+run_models,poisson deviance: test arm,32.8268414083799,,poisson deviance; Type3; trt; ChiSq
+run_models,poisson deviance: test arm p,7.4428961439654e-08,,poisson deviance; Type3; trt; ProbChiSq
+run_models,poisson deviance: test age,0.04155371270395,,poisson deviance; Type3; age; ChiSq
+run_models,poisson deviance: test age p,0.83847284602807,,poisson deviance; Type3; age; ProbChiSq
+run_models,poisson deviance: test sex,4.14662822599596,,poisson deviance; Type3; sex; ChiSq
+run_models,poisson deviance: test sex p,0.04171751618251,,poisson deviance; Type3; sex; ProbChiSq
+run_models,negative binomial: Low - Placebo,1.23331151311607,,negative binomial; ParameterEstimates; Low - Placebo; Estimate
+run_models,negative binomial: Low - Placebo se,0.17516516786811,,negative binomial; ParameterEstimates; Low - Placebo; StdErr
+run_models,negative binomial: Low - Placebo low,0.88999409274865,,negative binomial; ParameterEstimates; Low - Placebo; LowerWaldCL
+run_models,negative binomial: Low - Placebo high,1.5766289334835,,negative binomial; ParameterEstimates; Low - Placebo; UpperWaldCL
+run_models,negative binomial: Low - Placebo p,1.910718597094e-12,,negative binomial; ParameterEstimates; Low - Placebo; ProbChiSq
+run_models,negative binomial: High - Placebo,1.11737127532502,,negative binomial; ParameterEstimates; High - Placebo; Estimate
+run_models,negative binomial: High - Placebo se,0.17738747920358,,negative binomial; ParameterEstimates; High - Placebo; StdErr
+run_models,negative binomial: High - Placebo low,0.76969820477764,,negative binomial; ParameterEstimates; High - Placebo; LowerWaldCL
+run_models,negative binomial: High - Placebo high,1.46504434587241,,negative binomial; ParameterEstimates; High - Placebo; UpperWaldCL
+run_models,negative binomial: High - Placebo p,2.994898225389e-10,,negative binomial; ParameterEstimates; High - Placebo; ProbChiSq
+run_models,negative binomial: age,-0.00254538783783,,negative binomial; ParameterEstimates; age; Estimate
+run_models,negative binomial: age se,0.00873411205568,,negative binomial; ParameterEstimates; age; StdErr
+run_models,negative binomial: age low,-0.01966393290391,,negative binomial; ParameterEstimates; age; LowerWaldCL
+run_models,negative binomial: age high,0.01457315722825,,negative binomial; ParameterEstimates; age; UpperWaldCL
+run_models,negative binomial: age p,0.77072198618117,,negative binomial; ParameterEstimates; age; ProbChiSq
+run_models,negative binomial: M - F,0.23282648116024,,negative binomial; ParameterEstimates; M - F; Estimate
+run_models,negative binomial: M - F se,0.14549283586305,,negative binomial; ParameterEstimates; M - F; StdErr
+run_models,negative binomial: M - F low,-0.05233423713995,,negative binomial; ParameterEstimates; M - F; LowerWaldCL
+run_models,negative binomial: M - F high,0.51798719946043,,negative binomial; ParameterEstimates; M - F; UpperWaldCL
+run_models,negative binomial: M - F p,0.10954074030838,,negative binomial; ParameterEstimates; M - F; ProbChiSq
+run_models,negative binomial mean: Low,31.57822365466725,,"negative binomial; LSMeans; trt 2; Estimate, exp"
+run_models,negative binomial mean: Low low,24.634130795872572,,"negative binomial; LSMeans; trt 2; Lower, exp"
+run_models,negative binomial mean: Low high,40.47978057140356,,"negative binomial; LSMeans; trt 2; Upper, exp"
+run_models,negative binomial mean: Low se,4.001080312521636,,negative binomial; LSMeans; trt 2; exp(Estimate) * StdErr
+run_models,negative binomial mean: High,28.121306301393552,,"negative binomial; LSMeans; trt 3; Estimate, exp"
+run_models,negative binomial mean: High low,21.982187784427218,,"negative binomial; LSMeans; trt 3; Lower, exp"
+run_models,negative binomial mean: High high,35.97493915764959,,"negative binomial; LSMeans; trt 3; Upper, exp"
+run_models,negative binomial mean: High se,3.533808961286843,,negative binomial; LSMeans; trt 3; exp(Estimate) * StdErr
+run_models,negative binomial mean: Placebo,9.19956541159194,,"negative binomial; LSMeans; trt 1; Estimate, exp"
+run_models,negative binomial mean: Placebo low,7.206590908632053,,"negative binomial; LSMeans; trt 1; Lower, exp"
+run_models,negative binomial mean: Placebo high,11.743694742098853,,"negative binomial; LSMeans; trt 1; Upper, exp"
+run_models,negative binomial mean: Placebo se,1.1460251614014152,,negative binomial; LSMeans; trt 1; exp(Estimate) * StdErr
+run_models,negative binomial difference: Low - High,1.1229287614246453,,"negative binomial; Diffs; trt 2 and 3; Estimate, exp"
+run_models,negative binomial difference: Low - High low,0.7913735204281463,,"negative binomial; Diffs; trt 2 and 3; Lower, exp"
+run_models,negative binomial difference: Low - High high,1.593392968913728,,"negative binomial; Diffs; trt 2 and 3; Upper, exp"
+run_models,negative binomial difference: Low - High p,0.51608521049301,,negative binomial; Diffs; trt 2 and 3; Probz
+run_models,negative binomial difference: Low - Placebo,3.4325777623013254,,"negative binomial; Diffs; trt 2 and 1; Estimate, exp"
+run_models,negative binomial difference: Low - Placebo low,2.435115266409442,,"negative binomial; Diffs; trt 2 and 1; Lower, exp"
+run_models,negative binomial difference: Low - Placebo high,4.838616987367103,,"negative binomial; Diffs; trt 2 and 1; Upper, exp"
+run_models,negative binomial difference: Low - Placebo p,1.910718597094e-12,,negative binomial; Diffs; trt 2 and 1; Probz
+run_models,negative binomial difference: High - Placebo,3.05680812551851,,"negative binomial; Diffs; trt 3 and 1; Estimate, exp"
+run_models,negative binomial difference: High - Placebo low,2.1591145449943543,,"negative binomial; Diffs; trt 3 and 1; Lower, exp"
+run_models,negative binomial difference: High - Placebo high,4.327735153236398,,"negative binomial; Diffs; trt 3 and 1; Upper, exp"
+run_models,negative binomial difference: High - Placebo p,2.994898225389e-10,,negative binomial; Diffs; trt 3 and 1; Probz
+run_models,negative binomial: test arm,60.3664418589596,,negative binomial; Type3; trt; ChiSq
+run_models,negative binomial: test arm p,7.7910089681326e-14,,negative binomial; Type3; trt; ProbChiSq
+run_models,negative binomial: test age,0.08493181603631,,negative binomial; Type3; age; ChiSq
+run_models,negative binomial: test age p,0.77072198618117,,negative binomial; Type3; age; ProbChiSq
+run_models,negative binomial: test sex,2.56083461146883,,negative binomial; Type3; sex; ChiSq
+run_models,negative binomial: test sex p,0.10954074030838,,negative binomial; Type3; sex; ProbChiSq
+run_models,poisson observed mean: Low,18.523714226500243,,"poisson observed; LSMeans; trt 2; Estimate, exp"
+run_models,poisson observed mean: Low low,16.818125876100734,,"poisson observed; LSMeans; trt 2; Lower, exp"
+run_models,poisson observed mean: Low high,20.40227259998393,,"poisson observed; LSMeans; trt 2; Upper, exp"
+run_models,poisson observed mean: Low se,0.9129196158749998,,poisson observed; LSMeans; trt 2; exp(Estimate) * StdErr
+run_models,poisson observed mean: High,18.696249663785355,,"poisson observed; LSMeans; trt 3; Estimate, exp"
+run_models,poisson observed mean: High low,16.980865110043847,,"poisson observed; LSMeans; trt 3; Lower, exp"
+run_models,poisson observed mean: High high,20.584920098319703,,"poisson observed; LSMeans; trt 3; Upper, exp"
+run_models,poisson observed mean: High se,0.9180010353205998,,poisson observed; LSMeans; trt 3; exp(Estimate) * StdErr
+run_models,poisson observed mean: Placebo,8.054101416766773,,"poisson observed; LSMeans; trt 1; Estimate, exp"
+run_models,poisson observed mean: Placebo low,7.164339883124187,,"poisson observed; LSMeans; trt 1; Lower, exp"
+run_models,poisson observed mean: Placebo high,9.054365187833193,,"poisson observed; LSMeans; trt 1; Upper, exp"
+run_models,poisson observed mean: Placebo se,0.48105865400095454,,poisson observed; LSMeans; trt 1; exp(Estimate) * StdErr
+run_models,negative binomial observed mean: Low,31.11484773722978,,"negative binomial observed; LSMeans; trt 2; Estimate, exp"
+run_models,negative binomial observed mean: Low low,24.306551289015704,,"negative binomial observed; LSMeans; trt 2; Lower, exp"
+run_models,negative binomial observed mean: Low high,39.830156824777504,,"negative binomial observed; LSMeans; trt 2; Upper, exp"
+run_models,negative binomial observed mean: Low se,3.92021281133334,,negative binomial observed; LSMeans; trt 2; exp(Estimate) * StdErr
+run_models,negative binomial observed mean: High,27.708656867737954,,"negative binomial observed; LSMeans; trt 3; Estimate, exp"
+run_models,negative binomial observed mean: High low,21.6266461871247,,"negative binomial observed; LSMeans; trt 3; Lower, exp"
+run_models,negative binomial observed mean: High high,35.50109706197206,,"negative binomial observed; LSMeans; trt 3; Upper, exp"
+run_models,negative binomial observed mean: High se,3.5034948212905186,,negative binomial observed; LSMeans; trt 3; exp(Estimate) * StdErr
+run_models,negative binomial observed mean: Placebo,9.064571844213352,,"negative binomial observed; LSMeans; trt 1; Estimate, exp"
+run_models,negative binomial observed mean: Placebo low,7.113285649678378,,"negative binomial observed; LSMeans; trt 1; Lower, exp"
+run_models,negative binomial observed mean: Placebo high,11.55112654904004,,"negative binomial observed; LSMeans; trt 1; Upper, exp"
+run_models,negative binomial observed mean: Placebo se,1.1211109259303524,,negative binomial observed; LSMeans; trt 1; exp(Estimate) * StdErr
+run_models,mmrm kenward-roger mean: 8 Placebo,0.38249902156466,,"mmrm kr; LSMeans; trt 1, visit 8; Estimate"
+run_models,mmrm kenward-roger mean: 8 Placebo low,-0.60434780296817,,"mmrm kr; LSMeans; trt 1, visit 8; Lower"
+run_models,mmrm kenward-roger mean: 8 Placebo high,1.36934584609751,,"mmrm kr; LSMeans; trt 1, visit 8; Upper"
+run_models,mmrm kenward-roger mean: 8 Placebo se,0.50033461881911,,"mmrm kr; LSMeans; trt 1, visit 8; StdErr"
+run_models,mmrm kenward-roger mean: 16 Placebo,1.55283589038568,,"mmrm kr; LSMeans; trt 1, visit 16; Estimate"
+run_models,mmrm kenward-roger mean: 16 Placebo low,0.25920279348535,,"mmrm kr; LSMeans; trt 1, visit 16; Lower"
+run_models,mmrm kenward-roger mean: 16 Placebo high,2.84646898728601,,"mmrm kr; LSMeans; trt 1, visit 16; Upper"
+run_models,mmrm kenward-roger mean: 16 Placebo se,0.65469012605306,,"mmrm kr; LSMeans; trt 1, visit 16; StdErr"
+run_models,mmrm kenward-roger mean: 24 Placebo,1.88758511991114,,"mmrm kr; LSMeans; trt 1, visit 24; Estimate"
+run_models,mmrm kenward-roger mean: 24 Placebo low,0.52369675384195,,"mmrm kr; LSMeans; trt 1, visit 24; Lower"
+run_models,mmrm kenward-roger mean: 24 Placebo high,3.25147348598033,,"mmrm kr; LSMeans; trt 1, visit 24; Upper"
+run_models,mmrm kenward-roger mean: 24 Placebo se,0.68950394689078,,"mmrm kr; LSMeans; trt 1, visit 24; StdErr"
+run_models,mmrm kenward-roger mean: 8 Low,1.42102388594757,,"mmrm kr; LSMeans; trt 2, visit 8; Estimate"
+run_models,mmrm kenward-roger mean: 8 Low low,0.36763482624805,,"mmrm kr; LSMeans; trt 2, visit 8; Lower"
+run_models,mmrm kenward-roger mean: 8 Low high,2.47441294564708,,"mmrm kr; LSMeans; trt 2, visit 8; Upper"
+run_models,mmrm kenward-roger mean: 8 Low se,0.5340657701138,,"mmrm kr; LSMeans; trt 2, visit 8; StdErr"
+run_models,mmrm kenward-roger mean: 16 Low,0.77894246214674,,"mmrm kr; LSMeans; trt 2, visit 16; Estimate"
+run_models,mmrm kenward-roger mean: 16 Low low,-0.82244434634627,,"mmrm kr; LSMeans; trt 2, visit 16; Lower"
+run_models,mmrm kenward-roger mean: 16 Low high,2.38032927063976,,"mmrm kr; LSMeans; trt 2, visit 16; Upper"
+run_models,mmrm kenward-roger mean: 16 Low se,0.81079889080584,,"mmrm kr; LSMeans; trt 2, visit 16; StdErr"
+run_models,mmrm kenward-roger mean: 24 Low,0.75539502847917,,"mmrm kr; LSMeans; trt 2, visit 24; Estimate"
+run_models,mmrm kenward-roger mean: 24 Low low,-1.10955931548995,,"mmrm kr; LSMeans; trt 2, visit 24; Lower"
+run_models,mmrm kenward-roger mean: 24 Low high,2.62034937244829,,"mmrm kr; LSMeans; trt 2, visit 24; Upper"
+run_models,mmrm kenward-roger mean: 24 Low se,0.94349702124528,,"mmrm kr; LSMeans; trt 2, visit 24; StdErr"
+run_models,mmrm kenward-roger mean: 8 High,0.85850685627345,,"mmrm kr; LSMeans; trt 3, visit 8; Estimate"
+run_models,mmrm kenward-roger mean: 8 High low,-0.20577460499105,,"mmrm kr; LSMeans; trt 3, visit 8; Lower"
+run_models,mmrm kenward-roger mean: 8 High high,1.92278831753795,,"mmrm kr; LSMeans; trt 3, visit 8; Upper"
+run_models,mmrm kenward-roger mean: 8 High se,0.53958484080335,,"mmrm kr; LSMeans; trt 3, visit 8; StdErr"
+run_models,mmrm kenward-roger mean: 16 High,1.07102364140871,,"mmrm kr; LSMeans; trt 3, visit 16; Estimate"
+run_models,mmrm kenward-roger mean: 16 High low,-0.54933675201286,,"mmrm kr; LSMeans; trt 3, visit 16; Lower"
+run_models,mmrm kenward-roger mean: 16 High high,2.6913840348303,,"mmrm kr; LSMeans; trt 3, visit 16; Upper"
+run_models,mmrm kenward-roger mean: 16 High se,0.82048698752306,,"mmrm kr; LSMeans; trt 3, visit 16; StdErr"
+run_models,mmrm kenward-roger mean: 24 High,1.39994671717924,,"mmrm kr; LSMeans; trt 3, visit 24; Estimate"
+run_models,mmrm kenward-roger mean: 24 High low,-0.38288013815557,,"mmrm kr; LSMeans; trt 3, visit 24; Lower"
+run_models,mmrm kenward-roger mean: 24 High high,3.18277357251406,,"mmrm kr; LSMeans; trt 3, visit 24; Upper"
+run_models,mmrm kenward-roger mean: 24 High se,0.9018885923177,,"mmrm kr; LSMeans; trt 3, visit 24; StdErr"
+run_models,mmrm kenward-roger difference: 8 Low - Placebo,1.0385248643829,,"mmrm kr; Diffs; trt 1 and 2, visit 8; Estimate, the other way round"
+run_models,mmrm kenward-roger difference: 8 Low - Placebo low,-0.35450255429539,,"mmrm kr; Diffs; trt 1 and 2, visit 8; Upper, the other way round"
+run_models,mmrm kenward-roger difference: 8 Low - Placebo high,2.4315522830612,,"mmrm kr; Diffs; trt 1 and 2, visit 8; Lower, the other way round"
+run_models,mmrm kenward-roger difference: 8 Low - Placebo se,0.7062110852227,,"mmrm kr; Diffs; trt 1 and 2, visit 8; StdErr"
+run_models,mmrm kenward-roger difference: 8 Low - Placebo p,0.14306574647002,,"mmrm kr; Diffs; trt 1 and 2, visit 8; Probt"
+run_models,mmrm kenward-roger difference: 8 High - Placebo,0.47600783470878,,"mmrm kr; Diffs; trt 1 and 3, visit 8; Estimate, the other way round"
+run_models,mmrm kenward-roger difference: 8 High - Placebo low,-0.93506433919095,,"mmrm kr; Diffs; trt 1 and 3, visit 8; Upper, the other way round"
+run_models,mmrm kenward-roger difference: 8 High - Placebo high,1.88708000860852,,"mmrm kr; Diffs; trt 1 and 3, visit 8; Lower, the other way round"
+run_models,mmrm kenward-roger difference: 8 High - Placebo se,0.71536268158454,,"mmrm kr; Diffs; trt 1 and 3, visit 8; StdErr"
+run_models,mmrm kenward-roger difference: 8 High - Placebo p,0.50659663354089,,"mmrm kr; Diffs; trt 1 and 3, visit 8; Probt"
+run_models,mmrm kenward-roger difference: 16 Low - Placebo,-0.77389342823894,,"mmrm kr; Diffs; trt 1 and 2, visit 16; Estimate, the other way round"
+run_models,mmrm kenward-roger difference: 16 Low - Placebo low,-2.80377014236967,,"mmrm kr; Diffs; trt 1 and 2, visit 16; Upper, the other way round"
+run_models,mmrm kenward-roger difference: 16 Low - Placebo high,1.25598328589178,,"mmrm kr; Diffs; trt 1 and 2, visit 16; Lower, the other way round"
+run_models,mmrm kenward-roger difference: 16 Low - Placebo se,1.02748987779501,,"mmrm kr; Diffs; trt 1 and 2, visit 16; StdErr"
+run_models,mmrm kenward-roger difference: 16 Low - Placebo p,0.45249253481031,,"mmrm kr; Diffs; trt 1 and 2, visit 16; Probt"
+run_models,mmrm kenward-roger difference: 16 High - Placebo,-0.48181224897696,,"mmrm kr; Diffs; trt 1 and 3, visit 16; Estimate, the other way round"
+run_models,mmrm kenward-roger difference: 16 High - Placebo low,-2.52846917697379,,"mmrm kr; Diffs; trt 1 and 3, visit 16; Upper, the other way round"
+run_models,mmrm kenward-roger difference: 16 High - Placebo high,1.56484467901985,,"mmrm kr; Diffs; trt 1 and 3, visit 16; Lower, the other way round"
+run_models,mmrm kenward-roger difference: 16 High - Placebo se,1.03594419746507,,"mmrm kr; Diffs; trt 1 and 3, visit 16; StdErr"
+run_models,mmrm kenward-roger difference: 16 High - Placebo p,0.64252709296244,,"mmrm kr; Diffs; trt 1 and 3, visit 16; Probt"
+run_models,mmrm kenward-roger difference: 24 Low - Placebo,-1.13219009143197,,"mmrm kr; Diffs; trt 1 and 2, visit 24; Estimate, the other way round"
+run_models,mmrm kenward-roger difference: 24 Low - Placebo low,-3.41667654505361,,"mmrm kr; Diffs; trt 1 and 2, visit 24; Upper, the other way round"
+run_models,mmrm kenward-roger difference: 24 Low - Placebo high,1.15229636218966,,"mmrm kr; Diffs; trt 1 and 2, visit 24; Lower, the other way round"
+run_models,mmrm kenward-roger difference: 24 Low - Placebo se,1.15538652451711,,"mmrm kr; Diffs; trt 1 and 2, visit 24; StdErr"
+run_models,mmrm kenward-roger difference: 24 Low - Placebo p,0.32883343599277,,"mmrm kr; Diffs; trt 1 and 2, visit 24; Probt"
+run_models,mmrm kenward-roger difference: 24 High - Placebo,-0.4876384027319,,"mmrm kr; Diffs; trt 1 and 3, visit 24; Estimate, the other way round"
+run_models,mmrm kenward-roger difference: 24 High - Placebo low,-2.70555503385717,,"mmrm kr; Diffs; trt 1 and 3, visit 24; Upper, the other way round"
+run_models,mmrm kenward-roger difference: 24 High - Placebo high,1.73027822839336,,"mmrm kr; Diffs; trt 1 and 3, visit 24; Lower, the other way round"
+run_models,mmrm kenward-roger difference: 24 High - Placebo se,1.12148719285303,,"mmrm kr; Diffs; trt 1 and 3, visit 24; StdErr"
+run_models,mmrm kenward-roger difference: 24 High - Placebo p,0.66439028234452,,"mmrm kr; Diffs; trt 1 and 3, visit 24; Probt"
+run_models,mmrm kenward-roger difference: 8 Low - High,0.56251702967411,,"mmrm kr; Diffs; trt 2 and 3, visit 8; Estimate"
+run_models,mmrm kenward-roger difference: 8 Low - High low,-0.90237783140421,,"mmrm kr; Diffs; trt 2 and 3, visit 8; Lower"
+run_models,mmrm kenward-roger difference: 8 Low - High high,2.02741189075244,,"mmrm kr; Diffs; trt 2 and 3, visit 8; Upper"
+run_models,mmrm kenward-roger difference: 8 Low - High se,0.74264874458879,,"mmrm kr; Diffs; trt 2 and 3, visit 8; StdErr"
+run_models,mmrm kenward-roger difference: 8 Low - High p,0.44972040932923,,"mmrm kr; Diffs; trt 2 and 3, visit 8; Probt"
+run_models,mmrm kenward-roger difference: 16 Low - High,-0.29208117926197,,"mmrm kr; Diffs; trt 2 and 3, visit 16; Estimate"
+run_models,mmrm kenward-roger difference: 16 Low - High low,-2.55836068209251,,"mmrm kr; Diffs; trt 2 and 3, visit 16; Lower"
+run_models,mmrm kenward-roger difference: 16 Low - High high,1.97419832356857,,"mmrm kr; Diffs; trt 2 and 3, visit 16; Upper"
+run_models,mmrm kenward-roger difference: 16 Low - High se,1.14736006313006,,"mmrm kr; Diffs; trt 2 and 3, visit 16; StdErr"
+run_models,mmrm kenward-roger difference: 16 Low - High p,0.7993903921974,,"mmrm kr; Diffs; trt 2 and 3, visit 16; Probt"
+run_models,mmrm kenward-roger difference: 24 Low - High,-0.64455168870007,,"mmrm kr; Diffs; trt 2 and 3, visit 24; Estimate"
+run_models,mmrm kenward-roger difference: 24 Low - High low,-3.21513118956512,,"mmrm kr; Diffs; trt 2 and 3, visit 24; Lower"
+run_models,mmrm kenward-roger difference: 24 Low - High high,1.92602781216498,,"mmrm kr; Diffs; trt 2 and 3, visit 24; Upper"
+run_models,mmrm kenward-roger difference: 24 Low - High se,1.30023952822247,,"mmrm kr; Diffs; trt 2 and 3, visit 24; StdErr"
+run_models,mmrm kenward-roger difference: 24 Low - High p,0.62086868346499,,"mmrm kr; Diffs; trt 2 and 3, visit 24; Probt"
+run_models,mmrm kenward-roger: test arm,0.07393637656552,,mmrm kr; Tests3; trt; FValue
+run_models,mmrm kenward-roger: test arm p,0.92875928400232,,mmrm kr; Tests3; trt; ProbF
+run_models,mmrm kenward-roger: test visit,1.56574350698729,,mmrm kr; Tests3; visit; FValue
+run_models,mmrm kenward-roger: test visit p,0.21276148126208,,mmrm kr; Tests3; visit; ProbF
+run_models,mmrm kenward-roger: test arm*visit,1.48900315377231,,mmrm kr; Tests3; trt*visit; FValue
+run_models,mmrm kenward-roger: test arm*visit p,0.207936022143,,mmrm kr; Tests3; trt*visit; ProbF
+run_models,mmrm kenward-roger: test base,0.3812908106766,,mmrm kr; Tests3; base; FValue
+run_models,mmrm kenward-roger: test base p,0.5376810775502,,mmrm kr; Tests3; base; ProbF
+run_models,mmrm kenward-roger: test base*visit,1.37422246517923,,mmrm kr; Tests3; base*visit; FValue
+run_models,mmrm kenward-roger: test base*visit p,0.2565863672265,,mmrm kr; Tests3; base*visit; ProbF
+run_models,mmrm kenward-roger: test site,2.1590887651902,,mmrm kr; Tests3; site; FValue
+run_models,mmrm kenward-roger: test site p,0.02200163243398,,mmrm kr; Tests3; site; ProbF
+run_models,mmrm satterthwaite mean: 8 Low,1.42102388594756,,"mmrm satterthwaite; LSMeans; trt 2, visit 8; Estimate"
+run_models,mmrm satterthwaite mean: 8 Low low,0.36847438110128,,"mmrm satterthwaite; LSMeans; trt 2, visit 8; Lower"
+run_models,mmrm satterthwaite mean: 8 Low high,2.47357339079385,,"mmrm satterthwaite; LSMeans; trt 2, visit 8; Upper"
+run_models,mmrm satterthwaite mean: 8 Low se,0.53364011778229,,"mmrm satterthwaite; LSMeans; trt 2, visit 8; StdErr"
+run_models,mmrm satterthwaite mean: 16 Low,0.77894246214675,,"mmrm satterthwaite; LSMeans; trt 2, visit 16; Estimate"
+run_models,mmrm satterthwaite mean: 16 Low low,-0.81854655130375,,"mmrm satterthwaite; LSMeans; trt 2, visit 16; Lower"
+run_models,mmrm satterthwaite mean: 16 Low high,2.37643147559726,,"mmrm satterthwaite; LSMeans; trt 2, visit 16; Upper"
+run_models,mmrm satterthwaite mean: 16 Low se,0.80882539640693,,"mmrm satterthwaite; LSMeans; trt 2, visit 16; StdErr"
+run_models,mmrm satterthwaite mean: 24 Low,0.75539502847917,,"mmrm satterthwaite; LSMeans; trt 2, visit 24; Estimate"
+run_models,mmrm satterthwaite mean: 24 Low low,-1.09818832949424,,"mmrm satterthwaite; LSMeans; trt 2, visit 24; Lower"
+run_models,mmrm satterthwaite mean: 24 Low high,2.6089783864526,,"mmrm satterthwaite; LSMeans; trt 2, visit 24; Upper"
+run_models,mmrm satterthwaite mean: 24 Low se,0.93774433810306,,"mmrm satterthwaite; LSMeans; trt 2, visit 24; StdErr"
+run_models,mmrm satterthwaite mean: 8 High,0.85850685627343,,"mmrm satterthwaite; LSMeans; trt 3, visit 8; Estimate"
+run_models,mmrm satterthwaite mean: 8 High low,-0.20500655538954,,"mmrm satterthwaite; LSMeans; trt 3, visit 8; Lower"
+run_models,mmrm satterthwaite mean: 8 High high,1.92202026793641,,"mmrm satterthwaite; LSMeans; trt 3, visit 8; Upper"
+run_models,mmrm satterthwaite mean: 8 High se,0.53919544388435,,"mmrm satterthwaite; LSMeans; trt 3, visit 8; StdErr"
+run_models,mmrm satterthwaite mean: 16 High,1.07102364140867,,"mmrm satterthwaite; LSMeans; trt 3, visit 16; Estimate"
+run_models,mmrm satterthwaite mean: 16 High low,-0.54538300396606,,"mmrm satterthwaite; LSMeans; trt 3, visit 16; Lower"
+run_models,mmrm satterthwaite mean: 16 High high,2.68743028678341,,"mmrm satterthwaite; LSMeans; trt 3, visit 16; Upper"
+run_models,mmrm satterthwaite mean: 16 High se,0.81848496449315,,"mmrm satterthwaite; LSMeans; trt 3, visit 16; StdErr"
+run_models,mmrm satterthwaite mean: 24 High,1.39994671717917,,"mmrm satterthwaite; LSMeans; trt 3, visit 24; Estimate"
+run_models,mmrm satterthwaite mean: 24 High low,-0.37442409265125,,"mmrm satterthwaite; LSMeans; trt 3, visit 24; Lower"
+run_models,mmrm satterthwaite mean: 24 High high,3.1743175270096,,"mmrm satterthwaite; LSMeans; trt 3, visit 24; Upper"
+run_models,mmrm satterthwaite mean: 24 High se,0.89761088528535,,"mmrm satterthwaite; LSMeans; trt 3, visit 24; StdErr"
+run_models,mmrm satterthwaite mean: 8 Placebo,0.38249902156466,,"mmrm satterthwaite; LSMeans; trt 1, visit 8; Estimate"
+run_models,mmrm satterthwaite mean: 8 Placebo low,-0.60343527715348,,"mmrm satterthwaite; LSMeans; trt 1, visit 8; Lower"
+run_models,mmrm satterthwaite mean: 8 Placebo high,1.36843332028281,,"mmrm satterthwaite; LSMeans; trt 1, visit 8; Upper"
+run_models,mmrm satterthwaite mean: 8 Placebo se,0.49987196519921,,"mmrm satterthwaite; LSMeans; trt 1, visit 8; StdErr"
+run_models,mmrm satterthwaite mean: 16 Placebo,1.55283589038573,,"mmrm satterthwaite; LSMeans; trt 1, visit 16; Estimate"
+run_models,mmrm satterthwaite mean: 16 Placebo low,0.26056602701002,,"mmrm satterthwaite; LSMeans; trt 1, visit 16; Lower"
+run_models,mmrm satterthwaite mean: 16 Placebo high,2.84510575376144,,"mmrm satterthwaite; LSMeans; trt 1, visit 16; Upper"
+run_models,mmrm satterthwaite mean: 16 Placebo se,0.65400021209662,,"mmrm satterthwaite; LSMeans; trt 1, visit 16; StdErr"
+run_models,mmrm satterthwaite mean: 24 Placebo,1.88758511991123,,"mmrm satterthwaite; LSMeans; trt 1, visit 24; Estimate"
+run_models,mmrm satterthwaite mean: 24 Placebo low,0.52654812504696,,"mmrm satterthwaite; LSMeans; trt 1, visit 24; Lower"
+run_models,mmrm satterthwaite mean: 24 Placebo high,3.2486221147755,,"mmrm satterthwaite; LSMeans; trt 1, visit 24; Upper"
+run_models,mmrm satterthwaite mean: 24 Placebo se,0.68806245670085,,"mmrm satterthwaite; LSMeans; trt 1, visit 24; StdErr"
+run_models,mmrm satterthwaite difference: 8 Low - High,0.56251702967413,,"mmrm satterthwaite; Diffs; trt 2 and 3, visit 8; Estimate"
+run_models,mmrm satterthwaite difference: 8 Low - High low,-0.90225134438226,,"mmrm satterthwaite; Diffs; trt 2 and 3, visit 8; Lower"
+run_models,mmrm satterthwaite difference: 8 Low - High high,2.02728540373052,,"mmrm satterthwaite; Diffs; trt 2 and 3, visit 8; Upper"
+run_models,mmrm satterthwaite difference: 8 Low - High se,0.74258462024066,,"mmrm satterthwaite; Diffs; trt 2 and 3, visit 8; StdErr"
+run_models,mmrm satterthwaite difference: 8 Low - High p,0.44968133089358,,"mmrm satterthwaite; Diffs; trt 2 and 3, visit 8; Probt"
+run_models,mmrm satterthwaite difference: 8 Low - Placebo,1.03852486438289,,"mmrm satterthwaite; Diffs; trt 2 and 1, visit 8; Estimate"
+run_models,mmrm satterthwaite difference: 8 Low - Placebo low,-0.35445082672027,,"mmrm satterthwaite; Diffs; trt 2 and 1, visit 8; Lower"
+run_models,mmrm satterthwaite difference: 8 Low - Placebo high,2.43150055548607,,"mmrm satterthwaite; Diffs; trt 2 and 1, visit 8; Upper"
+run_models,mmrm satterthwaite difference: 8 Low - Placebo se,0.70618486134047,,"mmrm satterthwaite; Diffs; trt 2 and 1, visit 8; StdErr"
+run_models,mmrm satterthwaite difference: 8 Low - Placebo p,0.14305098204745,,"mmrm satterthwaite; Diffs; trt 2 and 1, visit 8; Probt"
+run_models,mmrm satterthwaite difference: 16 Low - High,-0.29208117926192,,"mmrm satterthwaite; Diffs; trt 2 and 3, visit 16; Estimate"
+run_models,mmrm satterthwaite difference: 16 Low - High low,-2.55313804245478,,"mmrm satterthwaite; Diffs; trt 2 and 3, visit 16; Lower"
+run_models,mmrm satterthwaite difference: 16 Low - High high,1.96897568393094,,"mmrm satterthwaite; Diffs; trt 2 and 3, visit 16; Upper"
+run_models,mmrm satterthwaite difference: 16 Low - High se,1.14471597261213,,"mmrm satterthwaite; Diffs; trt 2 and 3, visit 16; StdErr"
+run_models,mmrm satterthwaite difference: 16 Low - High p,0.79893703748197,,"mmrm satterthwaite; Diffs; trt 2 and 3, visit 16; Probt"
+run_models,mmrm satterthwaite difference: 16 Low - Placebo,-0.77389342823898,,"mmrm satterthwaite; Diffs; trt 2 and 1, visit 16; Estimate"
+run_models,mmrm satterthwaite difference: 16 Low - Placebo low,-2.80032882975494,,"mmrm satterthwaite; Diffs; trt 2 and 1, visit 16; Lower"
+run_models,mmrm satterthwaite difference: 16 Low - Placebo high,1.25254197327696,,"mmrm satterthwaite; Diffs; trt 2 and 1, visit 16; Upper"
+run_models,mmrm satterthwaite difference: 16 Low - Placebo se,1.02574794250732,,"mmrm satterthwaite; Diffs; trt 2 and 1, visit 16; StdErr"
+run_models,mmrm satterthwaite difference: 16 Low - Placebo p,0.45172666419833,,"mmrm satterthwaite; Diffs; trt 2 and 1, visit 16; Probt"
+run_models,mmrm satterthwaite difference: 24 Low - High,-0.64455168869999,,"mmrm satterthwaite; Diffs; trt 2 and 3, visit 24; Estimate"
+run_models,mmrm satterthwaite difference: 24 Low - High low,-3.2014041475492,,"mmrm satterthwaite; Diffs; trt 2 and 3, visit 24; Lower"
+run_models,mmrm satterthwaite difference: 24 Low - High high,1.9123007701492,,"mmrm satterthwaite; Diffs; trt 2 and 3, visit 24; Upper"
+run_models,mmrm satterthwaite difference: 24 Low - High se,1.29329617454343,,"mmrm satterthwaite; Diffs; trt 2 and 3, visit 24; StdErr"
+run_models,mmrm satterthwaite difference: 24 Low - High p,0.6189967519498,,"mmrm satterthwaite; Diffs; trt 2 and 3, visit 24; Probt"
+run_models,mmrm satterthwaite difference: 24 Low - Placebo,-1.13219009143205,,"mmrm satterthwaite; Diffs; trt 2 and 1, visit 24; Estimate"
+run_models,mmrm satterthwaite difference: 24 Low - Placebo low,-3.40620388931776,,"mmrm satterthwaite; Diffs; trt 2 and 1, visit 24; Lower"
+run_models,mmrm satterthwaite difference: 24 Low - Placebo high,1.14182370645364,,"mmrm satterthwaite; Diffs; trt 2 and 1, visit 24; Upper"
+run_models,mmrm satterthwaite difference: 24 Low - Placebo se,1.15008994449405,,"mmrm satterthwaite; Diffs; trt 2 and 1, visit 24; StdErr"
+run_models,mmrm satterthwaite difference: 24 Low - Placebo p,0.32661854083516,,"mmrm satterthwaite; Diffs; trt 2 and 1, visit 24; Probt"
+run_models,mmrm satterthwaite difference: 8 High - Placebo,0.47600783470876,,"mmrm satterthwaite; Diffs; trt 3 and 1, visit 8; Estimate"
+run_models,mmrm satterthwaite difference: 8 High - Placebo low,-0.9349397332498,,"mmrm satterthwaite; Diffs; trt 3 and 1, visit 8; Lower"
+run_models,mmrm satterthwaite difference: 8 High - Placebo high,1.88695540266733,,"mmrm satterthwaite; Diffs; trt 3 and 1, visit 8; Upper"
+run_models,mmrm satterthwaite difference: 8 High - Placebo se,0.71529951086807,,"mmrm satterthwaite; Diffs; trt 3 and 1, visit 8; StdErr"
+run_models,mmrm satterthwaite difference: 8 High - Placebo p,0.50655914171534,,"mmrm satterthwaite; Diffs; trt 3 and 1, visit 8; Probt"
+run_models,mmrm satterthwaite difference: 16 High - Placebo,-0.48181224897706,,"mmrm satterthwaite; Diffs; trt 3 and 1, visit 16; Estimate"
+run_models,mmrm satterthwaite difference: 16 High - Placebo low,-2.52512295647375,,"mmrm satterthwaite; Diffs; trt 3 and 1, visit 16; Lower"
+run_models,mmrm satterthwaite difference: 16 High - Placebo high,1.56149845851962,,"mmrm satterthwaite; Diffs; trt 3 and 1, visit 16; Upper"
+run_models,mmrm satterthwaite difference: 16 High - Placebo se,1.03425046088268,,"mmrm satterthwaite; Diffs; trt 3 and 1, visit 16; StdErr"
+run_models,mmrm satterthwaite difference: 16 High - Placebo p,0.64198300900043,,"mmrm satterthwaite; Diffs; trt 3 and 1, visit 16; Probt"
+run_models,mmrm satterthwaite difference: 24 High - Placebo,-0.48763840273205,,"mmrm satterthwaite; Diffs; trt 3 and 1, visit 24; Estimate"
+run_models,mmrm satterthwaite difference: 24 High - Placebo low,-2.69762491078805,,"mmrm satterthwaite; Diffs; trt 3 and 1, visit 24; Lower"
+run_models,mmrm satterthwaite difference: 24 High - Placebo high,1.72234810532393,,"mmrm satterthwaite; Diffs; trt 3 and 1, visit 24; Upper"
+run_models,mmrm satterthwaite difference: 24 High - Placebo se,1.11747733453142,,"mmrm satterthwaite; Diffs; trt 3 and 1, visit 24; StdErr"
+run_models,mmrm satterthwaite difference: 24 High - Placebo p,0.66326086683696,,"mmrm satterthwaite; Diffs; trt 3 and 1, visit 24; Probt"
+run_models,mmrm satterthwaite: test arm,0.07417550946693,,mmrm satterthwaite; Tests3; trt; FValue
+run_models,mmrm satterthwaite: test arm p,0.92853744660166,,mmrm satterthwaite; Tests3; trt; ProbF
+run_models,mmrm satterthwaite: test visit,1.59074105845865,,mmrm satterthwaite; Tests3; visit; FValue
+run_models,mmrm satterthwaite: test visit p,0.20764927634739,,mmrm satterthwaite; Tests3; visit; ProbF
+run_models,mmrm satterthwaite: test arm*visit,1.51260897703216,,mmrm satterthwaite; Tests3; trt*visit; FValue
+run_models,mmrm satterthwaite: test arm*visit p,0.20209316823012,,mmrm satterthwaite; Tests3; trt*visit; ProbF
+run_models,mmrm satterthwaite: test base,0.38309883645482,,mmrm satterthwaite; Tests3; base; FValue
+run_models,mmrm satterthwaite: test base p,0.53671942094986,,mmrm satterthwaite; Tests3; base; ProbF
+run_models,mmrm satterthwaite: test base*visit,1.39537601653467,,mmrm satterthwaite; Tests3; base*visit; FValue
+run_models,mmrm satterthwaite: test base*visit p,0.25135989297579,,mmrm satterthwaite; Tests3; base*visit; ProbF
+run_models,mmrm satterthwaite: test site,2.21064776780549,,mmrm satterthwaite; Tests3; site; FValue
+run_models,mmrm satterthwaite: test site p,0.01882547819861,,mmrm satterthwaite; Tests3; site; ProbF
+run_models,mmrm between-within mean: 8 Placebo,0.38249902156466,,"mmrm bw; LSMeans; trt 1, visit 8; Estimate"
+run_models,mmrm between-within mean: 8 Placebo low,-0.60347942954101,,"mmrm bw; LSMeans; trt 1, visit 8; Lower"
+run_models,mmrm between-within mean: 8 Placebo high,1.36847747267035,,"mmrm bw; LSMeans; trt 1, visit 8; Upper"
+run_models,mmrm between-within mean: 8 Placebo se,0.49987196519921,,"mmrm bw; LSMeans; trt 1, visit 8; StdErr"
+run_models,mmrm between-within mean: 16 Placebo,1.55283589038568,,"mmrm bw; LSMeans; trt 1, visit 16; Estimate"
+run_models,mmrm between-within mean: 16 Placebo low,0.2628453307254,,"mmrm bw; LSMeans; trt 1, visit 16; Lower"
+run_models,mmrm between-within mean: 16 Placebo high,2.84282645004596,,"mmrm bw; LSMeans; trt 1, visit 16; Upper"
+run_models,mmrm between-within mean: 16 Placebo se,0.65400021209662,,"mmrm bw; LSMeans; trt 1, visit 16; StdErr"
+run_models,mmrm between-within mean: 24 Placebo,1.88758511991114,,"mmrm bw; LSMeans; trt 1, visit 24; Estimate"
+run_models,mmrm between-within mean: 24 Placebo low,0.53040807748287,,"mmrm bw; LSMeans; trt 1, visit 24; Lower"
+run_models,mmrm between-within mean: 24 Placebo high,3.24476216233941,,"mmrm bw; LSMeans; trt 1, visit 24; Upper"
+run_models,mmrm between-within mean: 24 Placebo se,0.68806245670084,,"mmrm bw; LSMeans; trt 1, visit 24; StdErr"
+run_models,mmrm between-within mean: 8 Low,1.42102388594757,,"mmrm bw; LSMeans; trt 2, visit 8; Estimate"
+run_models,mmrm between-within mean: 8 Low low,0.36843903740709,,"mmrm bw; LSMeans; trt 2, visit 8; Lower"
+run_models,mmrm between-within mean: 8 Low high,2.47360873448805,,"mmrm bw; LSMeans; trt 2, visit 8; Upper"
+run_models,mmrm between-within mean: 8 Low se,0.53364011778229,,"mmrm bw; LSMeans; trt 2, visit 8; StdErr"
+run_models,mmrm between-within mean: 16 Low,0.77894246214674,,"mmrm bw; LSMeans; trt 2, visit 16; Estimate"
+run_models,mmrm between-within mean: 16 Low low,-0.81643488862432,,"mmrm bw; LSMeans; trt 2, visit 16; Lower"
+run_models,mmrm between-within mean: 16 Low high,2.37431981291781,,"mmrm bw; LSMeans; trt 2, visit 16; Upper"
+run_models,mmrm between-within mean: 16 Low se,0.80882539640693,,"mmrm bw; LSMeans; trt 2, visit 16; StdErr"
+run_models,mmrm between-within mean: 24 Low,0.75539502847917,,"mmrm bw; LSMeans; trt 2, visit 24; Estimate"
+run_models,mmrm between-within mean: 24 Low low,-1.09427003454853,,"mmrm bw; LSMeans; trt 2, visit 24; Lower"
+run_models,mmrm between-within mean: 24 Low high,2.60506009150687,,"mmrm bw; LSMeans; trt 2, visit 24; Upper"
+run_models,mmrm between-within mean: 24 Low se,0.93774433810306,,"mmrm bw; LSMeans; trt 2, visit 24; StdErr"
+run_models,mmrm between-within mean: 8 High,0.85850685627345,,"mmrm bw; LSMeans; trt 3, visit 8; Estimate"
+run_models,mmrm between-within mean: 8 High low,-0.20503566184409,,"mmrm bw; LSMeans; trt 3, visit 8; Lower"
+run_models,mmrm between-within mean: 8 High high,1.92204937439099,,"mmrm bw; LSMeans; trt 3, visit 8; Upper"
+run_models,mmrm between-within mean: 8 High se,0.53919544388435,,"mmrm bw; LSMeans; trt 3, visit 8; StdErr"
+run_models,mmrm between-within mean: 16 High,1.07102364140871,,"mmrm bw; LSMeans; trt 3, visit 16; Estimate"
+run_models,mmrm between-within mean: 16 High low,-0.54340684024999,,"mmrm bw; LSMeans; trt 3, visit 16; Lower"
+run_models,mmrm between-within mean: 16 High high,2.68545412306743,,"mmrm bw; LSMeans; trt 3, visit 16; Upper"
+run_models,mmrm between-within mean: 16 High se,0.81848496449315,,"mmrm bw; LSMeans; trt 3, visit 16; StdErr"
+run_models,mmrm between-within mean: 24 High,1.39994671717924,,"mmrm bw; LSMeans; trt 3, visit 24; Estimate"
+run_models,mmrm between-within mean: 24 High low,-0.37055663564742,,"mmrm bw; LSMeans; trt 3, visit 24; Lower"
+run_models,mmrm between-within mean: 24 High high,3.17045007000591,,"mmrm bw; LSMeans; trt 3, visit 24; Upper"
+run_models,mmrm between-within mean: 24 High se,0.89761088528535,,"mmrm bw; LSMeans; trt 3, visit 24; StdErr"
+run_models,mmrm between-within difference: 8 Low - Placebo,1.0385248643829,,"mmrm bw; Diffs; trt 1 and 2, visit 8; Estimate, the other way round"
+run_models,mmrm between-within difference: 8 Low - Placebo low,-0.3543979323602,,"mmrm bw; Diffs; trt 1 and 2, visit 8; Upper, the other way round"
+run_models,mmrm between-within difference: 8 Low - Placebo high,2.431447661126,,"mmrm bw; Diffs; trt 1 and 2, visit 8; Lower, the other way round"
+run_models,mmrm between-within difference: 8 Low - Placebo se,0.70618486134047,,"mmrm bw; Diffs; trt 1 and 2, visit 8; StdErr"
+run_models,mmrm between-within difference: 8 Low - Placebo p,0.14304119330944,,"mmrm bw; Diffs; trt 1 and 2, visit 8; Probt"
+run_models,mmrm between-within difference: 8 High - Placebo,0.47600783470878,,"mmrm bw; Diffs; trt 1 and 3, visit 8; Estimate, the other way round"
+run_models,mmrm between-within difference: 8 High - Placebo low,-0.93489326177757,,"mmrm bw; Diffs; trt 1 and 3, visit 8; Upper, the other way round"
+run_models,mmrm between-within difference: 8 High - Placebo high,1.88690893119513,,"mmrm bw; Diffs; trt 1 and 3, visit 8; Lower, the other way round"
+run_models,mmrm between-within difference: 8 High - Placebo se,0.71529951086807,,"mmrm bw; Diffs; trt 1 and 3, visit 8; StdErr"
+run_models,mmrm between-within difference: 8 High - Placebo p,0.50655499856517,,"mmrm bw; Diffs; trt 1 and 3, visit 8; Probt"
+run_models,mmrm between-within difference: 16 Low - Placebo,-0.77389342823894,,"mmrm bw; Diffs; trt 1 and 2, visit 16; Estimate, the other way round"
+run_models,mmrm between-within difference: 16 Low - Placebo low,-2.79714225591655,,"mmrm bw; Diffs; trt 1 and 2, visit 16; Upper, the other way round"
+run_models,mmrm between-within difference: 16 Low - Placebo high,1.24935539943866,,"mmrm bw; Diffs; trt 1 and 2, visit 16; Lower, the other way round"
+run_models,mmrm between-within difference: 16 Low - Placebo se,1.02574794250732,,"mmrm bw; Diffs; trt 1 and 2, visit 16; StdErr"
+run_models,mmrm between-within difference: 16 Low - Placebo p,0.45149778618895,,"mmrm bw; Diffs; trt 1 and 2, visit 16; Probt"
+run_models,mmrm between-within difference: 16 High - Placebo,-0.48181224897696,,"mmrm bw; Diffs; trt 1 and 3, visit 16; Estimate, the other way round"
+run_models,mmrm between-within difference: 16 High - Placebo low,-2.52183197096728,,"mmrm bw; Diffs; trt 1 and 3, visit 16; Upper, the other way round"
+run_models,mmrm between-within difference: 16 High - Placebo high,1.55820747301334,,"mmrm bw; Diffs; trt 1 and 3, visit 16; Lower, the other way round"
+run_models,mmrm between-within difference: 16 High - Placebo se,1.03425046088268,,"mmrm bw; Diffs; trt 1 and 3, visit 16; StdErr"
+run_models,mmrm between-within difference: 16 High - Placebo p,0.64184905209437,,"mmrm bw; Diffs; trt 1 and 3, visit 16; Probt"
+run_models,mmrm between-within difference: 24 Low - Placebo,-1.13219009143197,,"mmrm bw; Diffs; trt 1 and 2, visit 24; Estimate, the other way round"
+run_models,mmrm between-within difference: 24 Low - Placebo low,-3.40069879175996,,"mmrm bw; Diffs; trt 1 and 2, visit 24; Upper, the other way round"
+run_models,mmrm between-within difference: 24 Low - Placebo high,1.13631860889601,,"mmrm bw; Diffs; trt 1 and 2, visit 24; Lower, the other way round"
+run_models,mmrm between-within difference: 24 Low - Placebo se,1.15008994449404,,"mmrm bw; Diffs; trt 1 and 2, visit 24; StdErr"
+run_models,mmrm between-within difference: 24 Low - Placebo p,0.32614650049413,,"mmrm bw; Diffs; trt 1 and 2, visit 24; Probt"
+run_models,mmrm between-within difference: 24 High - Placebo,-0.4876384027319,,"mmrm bw; Diffs; trt 1 and 3, visit 24; Estimate, the other way round"
+run_models,mmrm between-within difference: 24 High - Placebo low,-2.69181996952152,,"mmrm bw; Diffs; trt 1 and 3, visit 24; Upper, the other way round"
+run_models,mmrm between-within difference: 24 High - Placebo high,1.71654316405771,,"mmrm bw; Diffs; trt 1 and 3, visit 24; Lower, the other way round"
+run_models,mmrm between-within difference: 24 High - Placebo se,1.11747733453142,,"mmrm bw; Diffs; trt 1 and 3, visit 24; StdErr"
+run_models,mmrm between-within difference: 24 High - Placebo p,0.66305803244757,,"mmrm bw; Diffs; trt 1 and 3, visit 24; Probt"
+run_models,mmrm between-within difference: 8 Low - High,0.56251702967411,,"mmrm bw; Diffs; trt 2 and 3, visit 8; Estimate"
+run_models,mmrm between-within difference: 8 Low - High low,-0.90220290793631,,"mmrm bw; Diffs; trt 2 and 3, visit 8; Lower"
+run_models,mmrm between-within difference: 8 Low - High high,2.02723696728454,,"mmrm bw; Diffs; trt 2 and 3, visit 8; Upper"
+run_models,mmrm between-within difference: 8 Low - High se,0.74258462024066,,"mmrm bw; Diffs; trt 2 and 3, visit 8; StdErr"
+run_models,mmrm between-within difference: 8 Low - High p,0.44967649438608,,"mmrm bw; Diffs; trt 2 and 3, visit 8; Probt"
+run_models,mmrm between-within difference: 16 Low - High,-0.29208117926197,,"mmrm bw; Diffs; trt 2 and 3, visit 16; Estimate"
+run_models,mmrm between-within difference: 16 Low - High low,-2.54998992431881,,"mmrm bw; Diffs; trt 2 and 3, visit 16; Lower"
+run_models,mmrm between-within difference: 16 Low - High high,1.96582756579486,,"mmrm bw; Diffs; trt 2 and 3, visit 16; Upper"
+run_models,mmrm between-within difference: 16 Low - High se,1.14471597261213,,"mmrm bw; Diffs; trt 2 and 3, visit 16; StdErr"
+run_models,mmrm between-within difference: 16 Low - High p,0.79887713381109,,"mmrm bw; Diffs; trt 2 and 3, visit 16; Probt"
+run_models,mmrm between-within difference: 24 Low - High,-0.64455168870007,,"mmrm bw; Diffs; trt 2 and 3, visit 24; Estimate"
+run_models,mmrm between-within difference: 24 Low - High low,-3.19552923449835,,"mmrm bw; Diffs; trt 2 and 3, visit 24; Lower"
+run_models,mmrm between-within difference: 24 Low - High high,1.9064258570982,,"mmrm bw; Diffs; trt 2 and 3, visit 24; Upper"
+run_models,mmrm between-within difference: 24 Low - High se,1.29329617454344,,"mmrm bw; Diffs; trt 2 and 3, visit 24; StdErr"
+run_models,mmrm between-within difference: 24 Low - High p,0.61879032703194,,"mmrm bw; Diffs; trt 2 and 3, visit 24; Probt"
+run_models,mmrm between-within: test arm,0.0741755094669,,mmrm bw; Tests3; trt; FValue
+run_models,mmrm between-within: test arm p,0.92853545092776,,mmrm bw; Tests3; trt; ProbF
+run_models,mmrm between-within: test visit,1.59074105845847,,mmrm bw; Tests3; visit; FValue
+run_models,mmrm between-within: test visit p,0.20646220753311,,mmrm bw; Tests3; visit; ProbF
+run_models,mmrm between-within: test arm*visit,1.51260897703206,,mmrm bw; Tests3; trt*visit; FValue
+run_models,mmrm between-within: test arm*visit p,0.20007585460672,,mmrm bw; Tests3; trt*visit; ProbF
+run_models,mmrm between-within: test base,0.38309883645473,,mmrm bw; Tests3; base; FValue
+run_models,mmrm between-within: test base p,0.53668695239541,,mmrm bw; Tests3; base; ProbF
+run_models,mmrm between-within: test base*visit,1.39537601653453,,mmrm bw; Tests3; base*visit; FValue
+run_models,mmrm between-within: test base*visit p,0.25025368534649,,mmrm bw; Tests3; base*visit; ProbF
+run_models,mmrm between-within: test site,2.21064776780549,,mmrm bw; Tests3; site; FValue
+run_models,mmrm between-within: test site p,0.01878180140735,,mmrm bw; Tests3; site; ProbF
+run_models,pearson: base and age,0.12434977560961,,"correlations; PearsonCorr; base, age"
+run_models,pearson: base and age p,0.05751479781939,,"correlations; PearsonCorr; base, age; P"
+run_models,pearson: base and age low,-0.00422625925099,,"correlations; FisherPearsonCorr; base, age; Lcl"
+run_models,pearson: base and age high,0.24838045450226,,"correlations; FisherPearsonCorr; base, age; Ucl"
+run_models,pearson: base and chg24,-0.03551541034635,,"correlations; PearsonCorr; base, chg24"
+run_models,pearson: base and chg24 p,0.58882290375336,,"correlations; PearsonCorr; base, chg24; P"
+run_models,pearson: base and chg24 low,-0.16294476922639,,"correlations; FisherPearsonCorr; base, chg24; Lcl"
+run_models,pearson: base and chg24 high,0.0932304869151,,"correlations; FisherPearsonCorr; base, chg24; Ucl"
+run_models,pearson: age and chg24,0.16492980303381,,"correlations; PearsonCorr; age, chg24"
+run_models,pearson: age and chg24 p,0.01151207856707,,"correlations; PearsonCorr; age, chg24; P"
+run_models,pearson: age and chg24 low,0.03712300328397,,"correlations; FisherPearsonCorr; age, chg24; Lcl"
+run_models,pearson: age and chg24 high,0.28677837880424,,"correlations; FisherPearsonCorr; age, chg24; Ucl"
+run_models,spearman: base and age,0.12607399023389,,"correlations; SpearmanCorr; base, age"
+run_models,spearman: base and age p,0.05411371866235,,"correlations; SpearmanCorr; base, age; P"
+run_models,spearman: base and age low,-0.00247830145116,,"correlations; FisherSpearmanCorr; base, age; Lcl"
+run_models,spearman: base and age high,0.25001988120357,,"correlations; FisherSpearmanCorr; base, age; Ucl"
+run_models,spearman: base and chg24,-0.01138011871055,,"correlations; SpearmanCorr; base, chg24"
+run_models,spearman: base and chg24 p,0.86252902159397,,"correlations; SpearmanCorr; base, chg24; P"
+run_models,spearman: base and chg24 low,-0.13939874331388,,"correlations; FisherSpearmanCorr; base, chg24; Lcl"
+run_models,spearman: base and chg24 high,0.11706082947755,,"correlations; FisherSpearmanCorr; base, chg24; Ucl"
+run_models,spearman: age and chg24,0.18779859636232,,"correlations; SpearmanCorr; age, chg24"
+run_models,spearman: age and chg24 p,0.00393809439143,,"correlations; SpearmanCorr; age, chg24; P"
+run_models,spearman: age and chg24 low,0.06062071941357,,"correlations; FisherSpearmanCorr; age, chg24; Lcl"
+run_models,spearman: age and chg24 high,0.308247242707,,"correlations; FisherSpearmanCorr; age, chg24; Ucl"
+run_models,rate Placebo,0.80457871135237,,exact; data step; trt 1; rate
+run_models,rate Placebo low,0.53463671060907,,exact; data step; trt 1; low
+run_models,rate Placebo high,1.16284025397519,,exact; data step; trt 1; high
+run_models,posterior Placebo,0.32954545454545,,exact; data step; trt 1; posterior
+run_models,posterior Placebo low,0.23584931528086,,exact; data step; trt 1; plow
+run_models,posterior Placebo high,0.43058087434713,,exact; data step; trt 1; phigh
+run_models,posterior Placebo above,0.00058431874871,,exact; data step; trt 1; above
+run_models,rate Low,2.63637753853682,,exact; data step; trt 2; rate
+run_models,rate Low low,2.0069327327967,,exact; data step; trt 2; low
+run_models,rate Low high,3.40073494282857,,exact; data step; trt 2; high
+run_models,posterior Low,0.69767441860465,,exact; data step; trt 2; posterior
+run_models,posterior Low low,0.59712847075495,,exact; data step; trt 2; plow
+run_models,posterior Low high,0.78951278185771,,exact; data step; trt 2; phigh
+run_models,posterior Low above,0.99990660030736,,exact; data step; trt 2; above
+run_models,rate High,2.55356923831718,,exact; data step; trt 3; rate
+run_models,rate High low,1.93404840406086,,exact; data step; trt 3; low
+run_models,rate High high,3.30844513552461,,exact; data step; trt 3; high
+run_models,posterior High,0.67441860465116,,exact; data step; trt 3; posterior
+run_models,posterior High low,0.57241262498514,,exact; data step; trt 3; plow
+run_models,posterior High high,0.76874016591363,,exact; data step; trt 3; phigh
+run_models,posterior High above,0.99949188952432,,exact; data step; trt 3; above
+run_crossover,AUC mean: Reference,818.7161379538901,,"auc; LSMeans; Reference; Estimate, exp"
+run_crossover,AUC mean: Reference low,784.6413052636785,,"auc; LSMeans; Reference; Lower, exp"
+run_crossover,AUC mean: Reference high,854.2707477283263,,"auc; LSMeans; Reference; Upper, exp"
+run_crossover,AUC mean: Reference se,20.268672790352177,,auc; LSMeans; Reference; exp(Estimate) * StdErr
+run_crossover,AUC mean: Test,879.6576250618565,,"auc; LSMeans; Test; Estimate, exp"
+run_crossover,AUC mean: Test low,843.0464175759975,,"auc; LSMeans; Test; Lower, exp"
+run_crossover,AUC mean: Test high,917.8587574742919,,"auc; LSMeans; Test; Upper, exp"
+run_crossover,AUC mean: Test se,21.777380148479768,,auc; LSMeans; Test; exp(Estimate) * StdErr
+run_crossover,AUC difference: Test - Reference,1.0744354291833809,,"auc; Diffs; Estimate, exp, the other way round"
+run_crossover,AUC difference: Test - Reference low,1.0117444928701687,,"auc; Diffs; Upper, exp, the other way round"
+run_crossover,AUC difference: Test - Reference high,1.1410108971382509,,"auc; Diffs; Lower, exp, the other way round"
+run_crossover,AUC difference: Test - Reference p,0.05240143883662,,auc; Diffs; Probt
+run_crossover,CMAX mean: Reference,94.58771972069741,,"cmax; LSMeans; Reference; Estimate, exp"
+run_crossover,CMAX mean: Reference low,88.34793402159754,,"cmax; LSMeans; Reference; Lower, exp"
+run_crossover,CMAX mean: Reference high,101.26820531846343,,"cmax; LSMeans; Reference; Upper, exp"
+run_crossover,CMAX mean: Reference se,3.759220214917267,,cmax; LSMeans; Reference; exp(Estimate) * StdErr
+run_crossover,CMAX mean: Test,98.10534513867427,,"cmax; LSMeans; Test; Estimate, exp"
+run_crossover,CMAX mean: Test low,91.63350787048395,,"cmax; LSMeans; Test; Lower, exp"
+run_crossover,CMAX mean: Test high,105.03427150668531,,"cmax; LSMeans; Test; Upper, exp"
+run_crossover,CMAX mean: Test se,3.899021963165479,,cmax; LSMeans; Test; exp(Estimate) * StdErr
+run_crossover,CMAX difference: Test - Reference,1.037189028643083,,"cmax; Diffs; Estimate, exp, the other way round"
+run_crossover,CMAX difference: Test - Reference low,0.941765868810654,,"cmax; Diffs; Upper, exp, the other way round"
+run_crossover,CMAX difference: Test - Reference high,1.1422808117862127,,"cmax; Diffs; Lower, exp, the other way round"
+run_crossover,CMAX difference: Test - Reference p,0.52264012788456,,cmax; Diffs; Probt

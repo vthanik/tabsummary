@@ -106,7 +106,8 @@ def bland_altman(
     )  # fmt: skip
     if words.get("size") is None:
         one = len(panels) == 1
-        draft.size = (6.4, 3.9) if one else (7.2, 0.4 - (-len(panels) // 2) * 2.6)
+        down = draft.grid(len(panels), 2)[1]
+        draft.size = (6.4, 3.9) if one else (7.2, 0.4 + down * 2.6)
         draft.grows = True
     chart.draw(labels)
     alt = f"Difference of {labels[0]} and {labels[1]} against their mean, "
@@ -145,9 +146,9 @@ class _Chart:
         return bland_altman(self.apart[rows], np.zeros(len(rows)), self.confidence)
 
     def draw(self, labels: tuple[str, str]) -> None:
-        draft, across = self.draft, min(len(self.panels), 2)
+        draft = self.draft
+        across, down = draft.grid(len(self.panels), 2)
         room = 72 * draft.size[0] / across - 120
-        down = -(-len(self.panels) // 2)
         height = 0.74 * 72 * draft.size[1] / down
         own = [self.shown[self.panel[self.shown] == i] for i in range(len(self.panels))]
         heads = [_points.broken(p, room) for p in self.panels]
@@ -180,8 +181,10 @@ class _Chart:
         draft.note(_points.covered_text(covered))
         self._say(found)
         marks = self._marks(axes)
-        if len(self.names) > 1 and self.names != self.panels:
-            counts = np.bincount(self.group[self.shown], minlength=len(self.names))
+        if draft.tells(self.names) and self.names != self.panels:
+            counts = _points.how_many(
+                self.asked, self.group, self.shown, len(self.names), len(self.panels)
+            )
             entries = _points.group_entries(self.names, self.looks, counts)
             draft.legend(entries, _points.by_label(self.asked))
         draft.legend([m.entry for m in marks], "Marks")

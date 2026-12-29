@@ -137,14 +137,17 @@ columns: `ts.summary(patients, ["age", "sex"], by="group")`.
 |---|---|---|---|
 | Patients and efficacy | Patients screened, randomized and analyzed | [Patient flow](../examples/figure-flow.md) | `ts.plot.flow` |
 | | Survival over time | [Kaplan-Meier curves](../examples/figure-survival.md) | `table.plot` |
+| | Hazard in intervals of time | [Hazard](../reference/plot/hazard.md) | `ts.plot.hazard` |
 | | Treatment effect in each subgroup | [Forest plot](../examples/figure-forest.md) | `table.plot` |
 | | Best change in tumor size of each patient | [Waterfall](../examples/figure-waterfall.md) | `ts.plot.waterfall` |
 | | Time on treatment of each patient | [Swimmer](../examples/figure-swimmer.md) | `ts.plot.swimmer` |
 | | Change over time in each patient | [Spider](../examples/figure-spider.md) | `ts.plot.spider` |
+| | Percent of patients in each state over time | [States over time](../reference/plot/states.md) | `ts.plot.states` |
 | | Distribution of the change from baseline | [Cumulative distribution](../examples/figure-ecdf.md) | `ts.plot.ecdf` |
 | Adverse events | Percentages and difference from placebo | [Dot plot](../examples/figure-dots.md) | `ts.plot.dots` |
 | | Time to discontinuation due to an adverse event | [Cumulative incidence](../examples/figure-incidence.md) | `ts.plot.cumulative_incidence` |
 | | Many events in several groups | [Heat map](../examples/figure-heatmap.md) | `ts.plot.heatmap` |
+| | Profile of adverse events of each group | [Radar plot](../reference/plot/radar.md) | `ts.plot.radar` |
 | | Overlap of two events | [Venn diagram](../examples/figure-venn.md) | `ts.plot.venn` |
 | | Events that occur together | [UpSet plot](../examples/figure-upset.md) | `ts.plot.upset` |
 | | Adverse events of one patient | [Timeline](../examples/figure-timeline.md) | `ts.plot.timeline` |
@@ -152,6 +155,7 @@ columns: `ts.summary(patients, ["age", "sex"], by="group")`.
 | Laboratory and vital signs | Baseline against the highest value | [Shift plot](../examples/figure-shift.md) | `ts.plot.shift` |
 | | Potential drug-induced liver injury | [Hy's law](../examples/figure-liver.md) | `ts.plot.hys_law` |
 | | Mean change at each visit | [Mean change](../examples/figure-means.md) | `ts.plot.means` |
+| | A figure and a table on one page | [Figure with a table](../examples/figure-with-table.md) | `tr.one_page` |
 
 ### Figures of an article
 
@@ -159,6 +163,7 @@ columns: `ts.summary(patients, ["age", "sex"], by="group")`.
 |---|---|---|
 | Participants screened, enrolled and followed up | [Participant flow](../examples/figure-flow-article.md) | `ts.plot.flow` |
 | Correlation of two measurements | [Scatter plot](../examples/figure-scatter.md) | `ts.plot.scatter` |
+| Correlation of several measurements | [Scatter plots of all pairs](../reference/plot/pairs.md) | `ts.plot.pairs` |
 | Predictors of the outcome | [Odds ratios of a model](../examples/figure-odds.md) | `table.plot` |
 | Time to an event | [Survival curves](../examples/figure-survival-article.md) | `table.plot` |
 | Accuracy of a diagnostic test | [ROC curves](../examples/figure-roc.md) | `ts.plot.roc` |

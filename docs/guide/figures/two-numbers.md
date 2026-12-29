@@ -115,5 +115,5 @@ ts.plot.qq(
 
 ## Parameters
 
-All parameters: [`ts.plot.scatter`](../../reference/plot/scatter.md), [`ts.plot.bland_altman`](../../reference/plot/bland_altman.md), [`ts.plot.dose_response`](../../reference/plot/dose_response.md), [`ts.plot.roc`](../../reference/plot/roc.md), [`ts.plot.qq`](../../reference/plot/qq.md). For colors, axes
+All parameters: [`ts.plot.scatter`](../../reference/plot/scatter.md), [`ts.plot.pairs`](../../reference/plot/pairs.md), [`ts.plot.bland_altman`](../../reference/plot/bland_altman.md), [`ts.plot.dose_response`](../../reference/plot/dose_response.md), [`ts.plot.roc`](../../reference/plot/roc.md), [`ts.plot.qq`](../../reference/plot/qq.md). For colors, axes
 and reference lines, see [Change the appearance](../figures.md#change-the-appearance).

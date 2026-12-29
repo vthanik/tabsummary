@@ -17,7 +17,7 @@ import io
 import os
 import re
 import warnings
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -30,8 +30,9 @@ from narwhals.stable.v2.typing import IntoDataFrame
 from .._data import Data, Floats
 from .._errors import InputError, SummaryError, nearest, one_of
 from .._print import rounded
-from . import _axes, _dates, _own_texts
-from ._colors import EDGE, GRID, INK, SCALE, SOFT, Style, hatch_color
+from . import _axes, _dates, _legend_place, _own_texts
+from ._colors import EDGE, GRID, INK, LINES, OPEN, SCALE, SOFT, Style, hatch_color
+from ._legend_place import Place
 
 if TYPE_CHECKING:
     from .._subject_data import SubjectData
@@ -65,9 +66,10 @@ class Words(TypedDict, total=False):
     x_lines: Mapping[float | str, str] | Sequence[float | str] | float | str
     y_lines: Mapping[float | str, str] | Sequence[float | str] | float | str
     panels: str
+    panel_columns: int
     marks: Mapping[str, Mapping[str, Any]]
-    numbers_below: Sequence[str] | str | bool
-    legend: Literal["bottom", "right", "top"] | bool
+    numbers_below: Mapping[str, str] | Sequence[str] | str | bool
+    legend: str | Mapping[str, Any] | bool
     texts: Mapping[str, str | None]
     size: tuple[float, float]
     decimal_mark: Literal[".", ","]
@@ -96,7 +98,8 @@ SAYS = {
     'string is your own label: ``total="All patients"``.',
     "labels": "Labels for your columns on axes, in the legend and in headings: "
     '``labels={"AVAL": "Systolic blood pressure (mmHg)"}``. One dictionary can '
-    "serve all figures. Not needed if the data frame has its labels, as a SAS "
+    "serve all figures. An empty text leaves the name out. Not needed if "
+    "the data frame has its labels, as a SAS "
     'data set does. To label a single axis, use ``"label"`` in ``x_axis`` or '
     "``y_axis``.",
     "colors": "Color of each group, or of each part of a bar: "
@@ -118,15 +121,24 @@ SAYS = {
     "panels": "Column that splits the figure into panels, one for each value: "
     '``panels="SEX"``. All panels share the same axes, with up to three in a row.'
     " Their order and names come from ``levels``.",
+    "panel_columns": "Number of panels in a row: ``panel_columns=2``. Default: up to "
+    "three, or two in figures with wide panels.",
     "marks": "Symbols for events, in figures with a lane, a bar or a line for "
     "each subject. The key is the name in the legend, the value a dictionary: "
     '``{"Death": {"day": "DTHMONTH", "symbol": "square"}}``. The legend also '
     'shows the number of subjects. Keys: ``"day"``, ``"data"``, ``"where"``, '
-    '``"keep"``, ``"split"``, ``"symbol"``, ``"color"``, ``"fill"``, ``"id"``.',
+    '``"keep"``, ``"split"``, ``"symbol"``, ``"color"``, ``"fill"``, ``"text"``, '
+    '``"id"``.',
     "numbers_below": "Rows of numbers below the time axis, one row for each "
-    "group. ``False`` removes them.",
-    "legend": 'Position of the legend: ``"bottom"`` (default), ``"right"`` or '
-    '``"top"``. ``False`` removes it. The legend never covers the data.',
+    "group: ``numbers_below=[\"at risk\", \"events\"]``. A dictionary sets the "
+    'headings: ``{"at risk": "Still in the trial"}``. ``False`` removes the rows.',
+    "legend": 'Position of the legend: ``"bottom"`` (default), ``"top"``, '
+    '``"left"`` or ``"right"``. A second word aligns it: ``"top right"`` is above '
+    'the plot, at its right end. A dictionary sets more: ``{"position": "right", '
+    '"columns": 1}``. Keys: ``"position"``, ``"columns"`` or ``"rows"``, '
+    '``"border"``, and ``"inside"`` for a legend in the plot. There, a position can '
+    "also be two numbers from 0 to 1, from the lower left corner: "
+    '``{"position": (1, 0.5), "inside": True}``. ``False`` removes the legend.',
     "texts": 'Replaces any text of the figure: ``texts={"Placebo": "Control"}``.'
     " The key is the text as printed, the value the new text. An empty string "
     "removes a note.",
@@ -146,6 +158,7 @@ SOME = {
     "symbols": 'Marker of each group: ``"circle"``, ``"square"``, '
     '``"triangle"``, ``"down"`` (a triangle that points down), ``"diamond"``, '
     '``"star"``, ``"plus"``, ``"cross"`` or ``"line"`` (a short vertical line). '
+    '``"open circle"`` draws only the edge, and so for the first six. '
     "Default: a different one for each group. On survival curves, the symbols "
     "mark censored subjects.",
 }
@@ -166,6 +179,8 @@ def figure(*without: str, also: Sequence[str] = ()) -> Callable[[F], F]:
     that it understands.
     """
     without = (*without, *(w for w in SOME if w not in also))
+    if "panels" in without and "panel_columns" not in also:
+        without = (*without, "panel_columns")
     says = SAYS | SOME
 
     def wrap(function: F) -> F:
@@ -226,6 +241,19 @@ def settings() -> Iterator[None]:
     from matplotlib import rc_context
 
     with rc_context(_look()):
+        yield
+
+
+@contextmanager
+def _fonts_in_files() -> Iterator[None]:
+    """TrueType letters in a PDF file. Many readers of files refuse Type 3 letters.
+
+    matplotlib writes them when the file is closed, so `settings` during the drawing
+    is not enough.
+    """
+    from matplotlib import rc_context
+
+    with rc_context({"pdf.fonttype": 42}):
         yield
 
 
@@ -387,10 +415,19 @@ def _entry_width(entry: Entry) -> float:
     return _key(entry) + GAP + wide(entry.label)
 
 
+BOTTOM = Place()
+
+
 class _Legend:
     """Places the entries, for the width that there is now. All in points."""
 
-    def __init__(self, sections: Sequence[Section], room: float) -> None:
+    def __init__(
+        self, sections: Sequence[Section], room: float, place: Place = BOTTOM
+    ) -> None:
+        self.place = place
+        # Free space around it, if it has a border or lies on the plot.
+        self.edge = 6.0 if place.border or place.side == "inside" else 0.0
+        room -= 2 * self.edge
         self.texts: list[tuple[float, float, str, bool, str]] = []
         self.keys: list[tuple[float, float, Entry]] = []
         self.width = self.y = 0.0
@@ -404,12 +441,21 @@ class _Legend:
                 self._table(section, left)
             else:
                 self._flow(section.entries, left, max(room - left, 1))
-        self.height = self.y
+        self.width += 2 * self.edge
+        self.height = self.y + 2 * self.edge
 
     def _text(self, x: float, text: str, bold: bool = False, ha: str = "left") -> None:
         self.texts.append((x, self.y, text, bold, ha))
         if ha == "left":
             self.width = max(self.width, x + wide(text, bold))
+
+    @contextmanager
+    def _row(self, entries: Sequence[Entry]) -> Iterator[None]:
+        """A row is as high as its name with the most lines."""
+        more = 0.6 * SIZE * (max(lines_of([e.label]) for e in entries) - 1)
+        self.y += more
+        yield
+        self.y += STEP + more
 
     def _one(self, x: float, entry: Entry) -> None:
         self.keys.append((x, self.y, entry))
@@ -418,20 +464,38 @@ class _Legend:
     def _flow(self, entries: Sequence[Entry], left: float, room: float) -> None:
         between = 14.0
         widths = [_entry_width(e) for e in entries]
+        if self.place.columns or self.place.rows:
+            self._grid(entries, left, widths, between)
+            return
         if sum(widths) + between * (len(widths) - 1) <= room:
             x = left
-            for entry, width in zip(entries, widths, strict=True):
-                self._one(x, entry)
-                x += width + between
-            self.y += STEP
+            with self._row(entries):
+                for entry, width in zip(entries, widths, strict=True):
+                    self._one(x, entry)
+                    x += width + between
             return
         cell = max(widths) + between
         many = max(1, int((room + between) // cell))
         many = -(-len(entries) // -(-len(entries) // many))  # no nearly empty last line
         for i in range(0, len(entries), many):
-            for j, entry in enumerate(entries[i : i + many]):
-                self._one(left + j * cell, entry)
-            self.y += STEP
+            with self._row(row := entries[i : i + many]):
+                for j, entry in enumerate(row):
+                    self._one(left + j * cell, entry)
+
+    def _grid(
+        self, entries: Sequence[Entry], left: float, widths: Sequence[float],
+        between: float,
+    ) -> None:  # fmt: skip
+        """As many columns or rows as the user wrote. Read from left to right."""
+        many = self.place.columns or -(-len(entries) // (self.place.rows or 1))
+        columns = [max(widths[j::many]) for j in range(min(many, len(entries)))]
+        for i in range(0, len(entries), many):
+            x = left
+            row = entries[i : i + many]
+            with self._row(row):
+                for entry, width in zip(row, columns, strict=False):
+                    self._one(x, entry)
+                    x += width + between
 
     def _table(self, section: Section, left: float) -> None:
         rows = section.entries
@@ -448,13 +512,16 @@ class _Legend:
         self.width = max(self.width, at)
         self.y += STEP
         for entry in rows:
-            self._one(left, entry)
-            for x, cell in zip(places, entry.cells, strict=True):
-                self._text(x, cell, ha="center")
-            self.y += STEP
+            with self._row([entry]):
+                self._one(left, entry)
+                for x, cell in zip(places, entry.cells, strict=True):
+                    self._text(x, cell, ha="center")
 
     def paint(self, page: Any, x: float, top: float) -> None:
         """``x``, ``top``: the upper left corner, in points from the lower left."""
+        if self.edge:
+            page.own_box(x, top - self.height, self.width, self.height, self.place)
+        x, top = x + self.edge, top - self.edge
         for dx, dy, text, bold, ha in self.texts:
             page.own_text(x + dx, top - dy - STEP / 2, text, bold, ha)
         for dx, dy, entry in self.keys:
@@ -491,7 +558,7 @@ def _page_class() -> Any:
         """A figure that keeps our look, whoever draws it, and at any size."""
 
         sections: Sequence[Section] = ()
-        legend_place: str = "bottom"
+        place: Place = BOTTOM
         notes: Sequence[str] = ()
         hooks: Sequence[Callable[[], None]] = ()
         """Called when the places are known, before each drawing."""
@@ -505,6 +572,10 @@ def _page_class() -> Any:
 
             Then the texts get smaller too, else the rows would run into each other.
             """
+            with _fonts_in_files():
+                self._save(fname, dpi, more)
+
+        def _save(self, fname: Any, dpi: Any, more: dict[str, Any]) -> None:
             now = self.get_size_inches().tolist()
             texts = [
                 float(t.get_fontsize())
@@ -557,7 +628,8 @@ def _page_class() -> Any:
             self._own: list[Any] = []
             width, height = (72 * v for v in self.get_size_inches())
             engine = self.get_layout_engine()
-            top = bottom = right = PAD
+            top = bottom = right = begin = PAD
+            legend: _Legend | None = None
             if self.notes:
                 # One paragraph, as below a figure in a journal.
                 lines = wrapped(" ".join(self.notes), width - 2 * PAD, SMALL)
@@ -566,34 +638,91 @@ def _page_class() -> Any:
                     self.own_text(PAD, y, line, size=SMALL)
                 bottom += len(lines) * 1.3 * SMALL + 7
             if self.sections:
-                beside = self.legend_place == "right"
-                legend = _Legend(self.sections, 1 if beside else width - 2 * PAD)
+                place, room = self.place, width - 2 * PAD
+                narrow = place.beside or place.side == "inside"
+                legend = _Legend(self.sections, 1 if narrow else room, place)
                 x = PAD
-                if beside:
+                if legend.width > room and (place.columns or place.rows):
+                    raise InputError(
+                        f"legend=: this legend needs {legend.width / 72:.1f} inches, "
+                        f"the figure has {room / 72:.1f}. Write fewer columns, more "
+                        "rows, or a larger size=."
+                    )
+                if place.side == "right":
                     right += legend.width + 10
                     x = width - legend.width - PAD
-                else:
-                    self._fit(engine, (0, 0, 0, 0))
+                elif place.side == "left":
+                    begin += legend.width + 10
+                elif place.side != "inside":
+                    self._fit(engine, (PAD, PAD, PAD, PAD))
                     left = min(a.get_position().x0 for a in self.axes) * width
                     left = max(PAD, left)  # 0 for a plot without texts beside it
                     end = max(a.get_position().x1 for a in self.axes) * width
                     end = min(width - PAD, end)
-                    closer = _Legend(self.sections, width - left - PAD)
+                    closer = _Legend(self.sections, width - left - PAD, place)
                     if closer.width <= width - left - PAD:
                         if closer.height <= legend.height:
                             legend = closer
-                    # In the middle of the plot, as far as the page has room.
-                    x = (left + end - legend.width) / 2
+                    # Along the plot, as far as the page has room.
+                    x = left + place.along * (end - left - legend.width)
                     x = max(PAD, min(x, width - PAD - legend.width))
-                if self.legend_place == "bottom":
+                if place.side == "bottom":
                     legend.paint(self, x, bottom + legend.height)
                     bottom += legend.height + APART["bottom"]
-                else:
+                elif place.side == "top":
                     legend.paint(self, x, height - PAD)
-                    top += 0 if beside else legend.height + APART["top"]
-            self._fit(engine, (PAD, bottom, right, top))
+                    top += legend.height + APART["top"]
+                elif place.beside and place.along == 1:
+                    legend.paint(self, x, height - PAD)
+            self._fit(engine, (begin, bottom, right, top))
+            if legend and self.place.side == "inside":
+                self._inside(legend)
+            elif legend and self.place.beside and self.place.along < 1:
+                _, low, _, high = self._plot()
+                free = high - low - legend.height
+                y = low + self.place.along * free + legend.height
+                legend.paint(self, x, min(max(y, PAD + legend.height), height - PAD))
             for hook in self.hooks:
                 hook()
+
+        def _plot(self) -> tuple[float, float, float, float]:
+            """Left, lower, right and upper end of all plots, in points."""
+            width, height = (72 * v for v in self.get_size_inches())
+            all_ = [a.get_position() for a in self.axes]
+            return (
+                min(p.x0 for p in all_) * width, min(p.y0 for p in all_) * height,
+                max(p.x1 for p in all_) * width, max(p.y1 for p in all_) * height,
+            )  # fmt: skip
+
+        def _inside(self, legend: _Legend) -> None:
+            """As a position in CSS: 0.5 puts the middle of the legend in the middle."""
+            apart = 6.0 if self.place.border else 0.0
+            left, low, right, high = self._plot()
+            left, low, right, high = (
+                left + apart, low + apart, right - apart, high - apart,
+            )  # fmt: skip
+            x, y = self.place.point
+            across, up = right - left - legend.width, high - low - legend.height
+            if across < 0 or up < 0:
+                raise InputError(
+                    "legend=: the legend is larger than the plot. Set it outside, for "
+                    'example legend="bottom", or write a larger size=.'
+                )
+            legend.paint(self, left + x * across, low + y * up + legend.height)
+
+        def own_box(
+            self, x: float, y: float, width: float, height: float, place: Place
+        ) -> None:
+            """Behind a legend with a border, or one that lies on the plot."""
+            on_plot = place.side == "inside"
+            box = Rectangle(
+                (x / 72, y / 72), width / 72, height / 72,
+                transform=self.dpi_scale_trans, linewidth=0.7,
+                facecolor=(1, 1, 1, 0.85) if on_plot else "none",
+                edgecolor=SOFT if place.border else "none",
+            )  # fmt: skip
+            self.add_artist(box)
+            self._own.append(box)
 
         def _fit(self, engine: Any, edge: tuple[float, float, float, float]) -> None:
             width, height = (72 * v for v in self.get_size_inches())
@@ -608,7 +737,16 @@ def _page_class() -> Any:
                 1 - (left + right) / width, 1 - (bottom + top) / height,
             )  # fmt: skip
             engine.set(rect=rect, w_pad=0, h_pad=0, wspace=0.04, hspace=0.04)
-            engine.execute(self)
+            with warnings.catch_warnings():
+                warnings.filterwarnings("error", message=".*collapsed to zero")
+                try:
+                    engine.execute(self)
+                except UserWarning:  # the texts would lie over each other
+                    raise InputError(
+                        f"size=: {width / 72:.1f} x {height / 72:.1f} inches is too "
+                        "small. The texts around the plot leave no room for it. "
+                        "Write a larger size=, or leave it out."
+                    ) from None
 
         def own_text(
             self, x: float, y: float, text: str, bold: bool = False, ha: str = "left",
@@ -678,6 +816,12 @@ def drawn_marker(look: Mapping[str, Any]) -> dict[str, Any]:
     """Words of matplotlib for a symbol, with our arrow and sizes that look equal."""
     out = dict(look)
     marker = out.get("marker")
+    if str(marker).startswith(OPEN):
+        marker = str(marker).removeprefix(OPEN)
+        out |= {
+            "marker": marker, "markerfacecolor": "white",
+            "markeredgecolor": out["color"], "markeredgewidth": 1.1,
+        }  # fmt: skip
     if marker == "arrow":
         out |= {"marker": _arrow(), "markersize": ARROW, "markeredgewidth": 0.7}
         if out.get("markerfacecolor") != "white":
@@ -751,11 +895,11 @@ class Draft:
         }
         self.mark = words.get("decimal_mark") or "."
         one_of(self.mark, (".", ","), "decimal_mark")
-        place = words.get("legend")
-        place = "bottom" if place is None or place is True else place
-        if place is not False:
-            one_of(place, ("top", "right", "bottom"), "legend")
-        self.legend_place: str | bool = place
+        known = {} if data is None else data.labels
+        self.nameless = [name for name, label in known.items() if not label]
+        """Columns that the user gave an empty name in ``labels=``."""
+        self.legend_place = _legend_place.read(words.get("legend"))
+        self.legend_said = words.get("legend") not in (None, False)
         self.sections: list[Section] = []
         said = getattr(words.get("out_of"), "_options", {}).get("labels")
         labels = [*(said or {}).values(), *(words.get("labels") or {}).values()]
@@ -766,6 +910,20 @@ class Draft:
         """Is it drawn in points? Then its parts cannot get closer or further apart."""
         self.under = 0.0
         """Height of the rows of numbers below each plot, in points."""
+        self.texts_above = 0
+        """So many rows of texts stand between a plot and its heading."""
+        self.later: list[Callable[[], None]] = []
+        """What needs all places, so it comes last: names beside points."""
+        self.across: int | None = words.get("panel_columns")
+        """So many panels in a row, if the user said it."""
+        if self.across is not None and (
+            isinstance(self.across, bool)
+            or not isinstance(self.across, int)
+            or self.across < 1
+        ):
+            raise InputError(
+                f"panel_columns=: write a whole number, 1 or more, not {self.across!r}."
+            )
         self.closer = CLOSER
         self.date_columns: set[str] = set()
         """Columns of the numbers that hold dates."""
@@ -780,10 +938,19 @@ class Draft:
 
     # ---- pages and panels
 
+    @property
+    def legend_beside(self) -> bool:
+        """Does the legend take width from the plot?"""
+        return bool(self.legend_place and self.legend_place.beside)
+
+    def grid(self, panels: int, most: int = 3) -> tuple[int, int]:
+        """How many panels stand beside each other, and how many rows they take."""
+        across = max(min(panels, self.across or most), 1)
+        return across, max(-(-panels // across), 1)
+
     def page(self, panels: Sequence[str] = ("",), columns: int = 3) -> list[Any]:
         """A new page with one axes for each panel. ``panels``: their headings."""
-        across = min(len(panels), columns)
-        down = -(-len(panels) // across)
+        across, down = self.grid(len(panels), columns)
         figure = _page_class()(figsize=self.size, layout="constrained")
         grid = figure.subplots(down, across, squeeze=False)
         out = []
@@ -795,7 +962,8 @@ class Draft:
             last = i + across >= len(panels)
             self._place[ax] = (row, column, int(last), across)
             if panels[i]:
-                pad = 7 + (STEP if any(self.lines["x"].values()) else 0)
+                above = max(self.texts_above, any(self.lines["x"].values()))
+                pad = 7 + STEP * above
                 ax.set_title(panels[i], pad=pad, parse_math=False)
             out.append(ax)
         self.pages.append(figure)
@@ -866,6 +1034,16 @@ class Draft:
 
     # ---- axes
 
+    def heading(self, label: str) -> str:
+        """The name of an axis or a legend, without a column that has no name."""
+        for name in self.nameless:
+            if label == name:
+                return ""
+            if label.startswith(f"{name}, "):
+                rest = label.removeprefix(f"{name}, ")
+                return rest[:1].upper() + rest[1:]
+        return label
+
     def only_label(self, which: str) -> str | None:
         """The label of an axis that has no numbers. Its other words are an error."""
         says: _axes.Axis = getattr(self, which)
@@ -907,6 +1085,7 @@ class Draft:
                 'lines and boxplot. Write "linear" or "log".'
             )
         lines = [v for v in self.lines[which] if np.isfinite(v)]
+        nothing = low
         low, high = min([low, *lines]), max([high, *lines])
         if dates and ends == "ticks":
             # To the next start of a month, an axis would be half empty.
@@ -955,6 +1134,10 @@ class Draft:
                 if says.max is None:
                     high = float(np.ceil(round(high / step, 9)) * step)
                 ticks = _axes.good_ticks(low, high, round((high - low) / step), unit)
+        # A line on the edge would lie on the axis itself, where nobody can see it.
+        # An axis that begins at 0 ends there: the line at 0 is the axis.
+        if says.min is None and low in lines and not low == 0 == nothing:
+            low = low / (high / low) ** 0.04 if says.log else low - 0.04 * (high - low)
         own = texts is not None
         if texts is None and dates:
             texts = self._calendar_texts(which, ticks)
@@ -1033,7 +1216,7 @@ class Draft:
         getattr(ax, f"{which}axis").set_minor_locator(NullLocator())
         _, column, last_row, _ = self._place[ax]
         shown = last_row if which == "x" else column == 0
-        label = label if says.label is None else says.label
+        label = self.heading(label) if says.label is None else says.label
         if shown:
             getattr(ax, f"set_{which}label")(label, parse_math=False)
         else:
@@ -1041,18 +1224,22 @@ class Draft:
 
     def _draw_lines(self, ax: Any, which: str, low: float, high: float) -> None:
         dashed: Any = (0, (4, 3))
-        row, column, _, across = self._place[ax]
         for at, text in sorted(self.lines[which].items()):
             if not low <= at <= high:
                 place = self.plain_place(which, at)
                 raise InputError(f"{which}_lines=: {place} lies beyond the axis.")
             draw = ax.axvline if which == "x" else ax.axhline
             draw(at, color=SOFT, lw=0.8, ls=dashed, zorder=2.6)
-            if not text:
-                continue
-            text = text.replace("-", "\N{MINUS SIGN}", 1) if text[0] == "-" else text
-            if (which == "y" and column == across - 1) or (which == "x" and row == 0):
-                self.at_line(ax, which, at, text)
+            self.line_text(ax, which, at, text)
+
+    def line_text(self, ax: Any, which: str, at: float, text: str) -> None:
+        """The text of a line, only at the outer panels."""
+        row, column, _, across = self._place[ax]
+        if not text:
+            return
+        text = text.replace("-", "\N{MINUS SIGN}", 1) if text[0] == "-" else text
+        if (which == "y" and column == across - 1) or (which == "x" and row == 0):
+            self.at_line(ax, which, at, text)
 
     def at_line(self, ax: Any, which: str, at: float, text: str) -> None:
         """The text of a line, at its end. Texts of near lines move apart."""
@@ -1093,13 +1280,33 @@ class Draft:
         if text and text not in self.notes:
             self.notes.append(text)
 
+    def tells(self, names: Sequence[str]) -> bool:
+        """Does the legend name the groups? One group only if the user asks for it."""
+        return len(names) > 1 or (
+            self.legend_said and [*names] not in (["All"], ["All subjects"])
+        )
+
     def legend(
         self, entries: Sequence[Entry], title: str = "", heads: Sequence[str] = (),
         named: bool = False,
     ) -> None:  # fmt: skip
         """One block of the legend. Several blocks stand below each other."""
         if entries:
-            named = named or title in self._labels
+            place = self.legend_place
+            if heads and place and (place.rows or (place.columns or 1) > 1):
+                raise InputError(
+                    "legend=: a legend with numbers has one row for each group. For "
+                    '"columns" or "rows", also write legend_numbers=False.'
+                )
+            named, title = named or title in self._labels, self.heading(title)
+            if self.legend_place and len(entries) > len(LINES):
+                looks = [repr(sorted((k, str(v)) for k, v in e.look.items()))
+                         for e in entries]  # fmt: skip
+                if len({*looks}) < len(looks):
+                    self.note(
+                        f"{len(entries)} groups are too many to tell all of them "
+                        "apart: some have the same look."
+                    )
             self.sections.append(Section(tuple(entries), title, tuple(heads), named))
 
     def number(self, value: float, decimals: int) -> str:
@@ -1130,17 +1337,20 @@ class Draft:
         """
         from matplotlib.patches import Patch
 
+        for function in self.later:
+            function()
         self._compare()
         self._hide_outside()
         if _own_texts.wanted():
             _own_texts.put_in(self)
         for page in self.pages:
             page.sections = self.sections if self.legend_place else ()
-            page.legend_place = self.legend_place or "bottom"
-            if self.grows and page.sections and page.legend_place != "right":
+            page.place = self.legend_place or BOTTOM
+            if self.grows and page.sections and page.place.side in APART:
                 width, height = page.get_size_inches()
-                more = _Legend(page.sections, 72 * width - 2 * PAD).height / 72
-                more += APART[page.legend_place] / 72
+                room = 72 * width - 2 * PAD
+                more = _Legend(page.sections, room, page.place).height / 72
+                more += APART[page.place.side] / 72
                 page.set_size_inches(width, height + more, forward=False)
             for one in page.findobj(Patch):
                 see_hatch(one)
@@ -1237,12 +1447,14 @@ def _checked_size(size: Any) -> tuple[float, float] | None:
 
 
 def rows_below(
-    ax: Any, blocks: Mapping[str, Mapping[str, Sequence[str]]], at: Sequence[float]
-) -> None:
+    ax: Any, blocks: Mapping[str, Mapping[str, Sequence[str]]], at: Sequence[float],
+    under: float = 0.0,
+) -> None:  # fmt: skip
     """Small tables below the axis. Each number stands exactly under its mark.
 
     ``blocks``: the heading, then the name of each row with its texts. Set the axis
-    before, because its label decides where the first row stands.
+    before, because its label decides where the first row stands. ``under``: how much
+    longer the names of the ticks are than their lines, if they stand upright.
     """
     from matplotlib import rcParams
 
@@ -1250,7 +1462,7 @@ def rows_below(
     first = min(at) if not ax.xaxis_inverted() else max(at)
     heads = [t.get_text().count("\n") + 1 for t in ax.get_xticklabels()] or [1]
     y = -(rcParams["xtick.major.size"] + rcParams["xtick.major.pad"])
-    y -= max(heads) * SIZE * 1.2
+    y -= max(heads) * SIZE * 1.2 + under
     if label:
         y -= rcParams["axes.labelpad"] + (label.count("\n") + 1) * SIZE * 1.2
     y += 0.4 * STEP - 4
@@ -1260,11 +1472,18 @@ def rows_below(
         y -= STEP
         put(ax, title, first, 0, left, y, up="axes", ha="right", weight="bold")
         for name, values in rows.items():
-            y -= 1.4 * SIZE
+            more = 0.6 * SIZE * (lines_of([name]) - 1)  # half of its other lines
+            y -= 1.4 * SIZE + more
             put(ax, name, first, 0, left, y, up="axes", ha="right")
             for place, value in zip(at, values, strict=True):
                 put(ax, value, place, 0, 0, y, up="axes")
+            y -= more
         y -= 2
+
+
+def lines_of(names: Iterable[str]) -> int:
+    """How many lines the names need below each other."""
+    return sum(_own_texts.printed(n).count("\n") + 1 for n in names)
 
 
 AT_RISK = {
@@ -1295,20 +1514,24 @@ def legend_words(said: Any, known: Mapping[str, str | None]) -> list[str]:
     return many
 
 
-def risk_words(said: Any) -> list[str]:
-    """Read ``numbers_below=`` of a curve: ``["at risk", "events", "censored"]``."""
-    if said is None or said is True:
-        return ["at risk"]
+def risk_words(said: Any, known: Iterable[str] = AT_RISK) -> dict[str, str]:
+    """Read ``numbers_below=`` of a curve: ``["at risk", "events", "censored"]``.
+
+    Gives the heading of each. In a dictionary the user writes them.
+    """
     if said is False:
-        return []
+        return {}
+    said = "at risk" if said is None or said is True else said
     many = [said] if isinstance(said, str) else [*said]
     for one in many:
-        if one not in AT_RISK:
+        if one not in known:
             raise InputError(
                 f"numbers_below=: {one!r} is not known here. "
-                + nearest(one, AT_RISK, "Write")
+                + nearest(one, known, "Write")
             )
-    return many
+    return {one: AT_RISK[one] for one in many} | (
+        {k: str(v) for k, v in said.items()} if isinstance(said, Mapping) else {}
+    )
 
 
 def risk_rows(
@@ -1322,8 +1545,8 @@ def risk_rows(
     """
     blocks: dict[str, dict[str, list[str]]] = {}
     at = np.asarray(ticks, np.float64)
-    for kind in risk_words(said) if curves else ():
-        rows = blocks.setdefault(AT_RISK[kind], {})
+    for kind, head in risk_words(said).items() if curves else ():
+        rows = blocks.setdefault(head, {})
         for name, c in curves.items():
             if kind == "at risk":
                 here = np.searchsorted(c.time, at - 1e-9, side="left")
@@ -1526,7 +1749,8 @@ class Figure:
     def _pdf(self, path: Path, notes: bool) -> None:
         from matplotlib.backends.backend_pdf import PdfPages
 
-        with PdfPages(path, metadata={"CreationDate": None, "Title": self.alt}) as pdf:
+        about = {"CreationDate": None, "Title": self.alt}
+        with _fonts_in_files(), PdfPages(path, metadata=about) as pdf:
             for page in self.pages:
                 with self._with_notes(page, notes):
                     pdf.savefig(page)

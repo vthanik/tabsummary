@@ -49,11 +49,24 @@
 
     - `low=2.1`: a number, the same for all subjects.
     - `low="ANRLO"`: a column. Each subject is compared with their own limit.
+    - `low={"ANRLO": "LLN"}`: a dictionary writes a text at the line.
 
 `high`
 :   Upper limit of normal, written as in `low`: `high=21` or `high="ANRHI"`. The legend then shows
     how many became high. If the limit differs between subjects, a band covers the range of the
     limits.
+
+    High is counted on the highest value after baseline and low on the lowest, whichever value
+    `take` draws, so no change is overlooked. With `take="last"`, only the last value counts.
+
+`diagonal`
+:   Lines at the same change for all subjects.
+
+    - `True`: one line at no change.
+    - `False`: no line.
+    - `[0, 20]`: a line at no change, and a dotted one at an increase by 20. A negative number is a
+      decrease.
+    - `{0: "", 20: "+20"}`: a dictionary writes a text at each line.
 
 `multiples`
 :   If `True`, divides the values of each subject by their upper limit of normal, so that 2 means
@@ -193,6 +206,25 @@ safety.plot.shift(
 )
 ```
 
+### `diagonal=`: lines for a change
+
+A dotted line shows a decrease by 0.2 mmol/L. The dictionaries in `low` and `high` name the
+limits at their lines:
+
+```python
+safety.plot.shift(
+    adlb,
+    "AVAL",
+    where={"PARAMCD": "CA"},
+    start={"AVISIT": "Baseline"},
+    take="lowest",
+    low={2.1: "LLN"},
+    high={"ANRHI": "ULN"},
+    diagonal={0: "", -0.2: "-0.2"},
+    labels=calcium,
+)
+```
+
 ### `take=`, `time=`: choose the value after baseline
 
 The default is `"highest"`. `"last"` uses the last visit of each subject and requires `time`,
@@ -227,7 +259,8 @@ safety.plot.shift(
 
 ### `panels=`: one panel for each test
 
-With `multiples=True`, tests with different units share the same axes:
+The title of each panel gives the number of subjects who became high, and with `low` also those
+who became low. With `multiples=True`, tests with different units share the same axes:
 
 ```python
 safety.plot.shift(

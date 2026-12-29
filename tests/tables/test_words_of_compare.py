@@ -94,6 +94,83 @@ def test_a_margin_by_hand() -> None:
     assert p(table) == pytest.approx(want, rel=1e-10)
 
 
+def by_hand(x: float, error: float, df: float, high: float) -> float:
+    """The one-sided t test of "less than ``high`` worse", for a value that is bad."""
+    return float(stats.t.cdf((x - high) / error, df))
+
+
+def test_a_margin_for_means_by_hand() -> None:
+    words = {"not_worse_by": 2, "higher_is_better": False}
+    a, b = WOMEN["age"], MEN["age"]
+    va, vb = a.var() / len(a), b.var() / len(b)
+    df = (va + vb) ** 2 / (va**2 / (len(a) - 1) + vb**2 / (len(b) - 1))
+    want = by_hand(a.mean() - b.mean(), np.sqrt(va + vb), df, 2)
+    for table in (
+        age().compare("Men", **words).p_values(),
+        age().compare("Men").p_values(**words),
+    ):
+        assert p(table) == pytest.approx(want, rel=1e-10)
+        said = "p-value: one-sided non-inferiority test, margin 2 (Welch t test)."
+        assert said in table.notes
+        assert "Difference in means: t interval." in table.notes
+
+
+@pytest.mark.parametrize("own", [{"adjust": ["half"]}, {"strata": "half"}])
+def test_a_margin_for_means_from_a_model(own: Any) -> None:
+    """The p-value of the model at the margin, not at 0."""
+    plain = age().compare("Men", **own).p_values()
+    one = plain.tables["comparisons"].iloc[0]
+    df = plain.tables["tests"]["df"].iloc[0]
+    for limit, words in (
+        (2, {"not_worse_by": 2, "higher_is_better": False}),
+        (-2, {"not_worse_by": 2, "higher_is_better": True}),
+    ):
+        table = age().compare("Men", **own, **words).p_values()
+        below = by_hand(one["estimate"], one["std_error"], df, limit)
+        want = below if limit > 0 else 1 - below
+        assert p(table) == pytest.approx(want, rel=1e-9)
+        # The interval is that of the model, with or without a margin.
+        assert table.notes[0] == plain.notes[0]
+        assert table.tables["comparisons"].iloc[0]["conf_low"] == one["conf_low"]
+
+
+def test_equal_means_need_both_tests() -> None:
+    table = age().compare("Men", equal_within=(-3, 1), confidence=0.9).p_values()
+    want = ts.stat.t_test(WOMEN["age"], MEN["age"], equal_within=(-3, 1))
+    low = ts.stat.t_test(WOMEN["age"], MEN["age"], mean=0)
+    t = [(low.estimate - d) / low.std_error for d in (-3, 1)]
+    sides = stats.t.sf(t[0], low.df), stats.t.cdf(t[1], low.df)
+    assert p(table) == pytest.approx(max(sides), rel=1e-10)
+    assert p(table) == pytest.approx(want.p_value, rel=1e-12)
+    assert want.confidence == 0.9
+    assert want.more["met"] == (want.conf_low > -3 and want.conf_high < 1)
+    assert want.more["met"] == (want.p_value < 0.05)
+
+
+def test_one_margin_is_not_for_means_and_percentages() -> None:
+    both = ts.summary(DATA, ["age", "half"], by="sex", levels=SEX)
+    words = {"not_worse_by": 2, "higher_is_better": False}
+    with pytest.raises(ts.InputError, match=r"means and percentages.*of='age'"):
+        both.compare("Men", **words).frame  # noqa: B018
+    with pytest.raises(ts.InputError, match=r"means and percentages.*of='age'"):
+        both.compare("Men").p_values(**words).frame  # noqa: B018
+    assert p(both.compare("Men", of="age", **words).p_values()) < 1
+
+
+def test_what_a_margin_for_means_refuses() -> None:
+    with pytest.raises(ts.InputError, match="higher_is_better=False for pain"):
+        age().compare("Men").p_values(not_worse_by=2).frame  # noqa: B018
+    with pytest.raises(ts.InputError, match="in the unit of the values, not 0"):
+        ts.stat.t_test([1, 2], [2, 4], not_worse_by=0, higher_is_better=True)
+    with pytest.raises(ts.InputError, match="the lower one first"):
+        ts.stat.t_test([1, 2], [2, 4], equal_within=(3, -3))
+    with pytest.raises(ts.InputError, match="compare two columns"):
+        ts.stat.t_test([1, 2, 4], equal_within=3)
+    margin = age().compare("Men", not_worse_by=2, higher_is_better=True)
+    with pytest.raises(ts.InputError, match="not against a margin"):
+        margin.p_values(correct_for="dunnett").frame  # noqa: B018
+
+
 def test_a_margin_inside_strata_and_when_everybody_has_it() -> None:
     words = {"not_worse_by": 0.1, "higher_is_better": True}
     table = good().compare("Men", strata="half", **words).p_values()

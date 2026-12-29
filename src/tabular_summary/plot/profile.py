@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from itertools import pairwise
 from typing import Any, Literal
 
 import numpy as np
 from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._ask import Ask
+from .._data import text_of
 from .._errors import InputError, nearest
 from .._groups import many
 from . import _axes, _read
@@ -29,15 +31,16 @@ from ._base import (
 from ._base import put as put_text
 from ._canvas import shorter
 from ._colors import EDGE, HAIR, INK, LINES, Style
-from ._marks import Drawn, stack
+from ._labels import Label, place_labels
+from ._marks import Drawn, stack, write
 
 COMMON = ("data", "where", "id", "color")
 AXIS = ("y_axis", "y_lines")
 WORDS = {
-    "value": (*COMMON, "value", "day", "low", "high", *AXIS),
+    "value": (*COMMON, "value", "day", "low", "high", "text", *AXIS),
     "amount": (*COMMON, "value", "start", "end", *AXIS),
     "bar": (*COMMON, "start", "end", "text"),
-    "symbol": (*COMMON, "day"),
+    "symbol": (*COMMON, "day", "text"),
 }
 """The kinds of panels, and the words that each of them knows."""
 RANGE = "#E6EFE9"
@@ -46,6 +49,8 @@ LANE = 0.26
 UP, DOWN = 0.21, 0.27
 """Where the name and the bar stand in it."""
 INCHES = {"value": 0.72, "amount": 0.45}
+WITH_TEXT = 1.5
+"""A curve with its values beside the points."""
 MOST = 6
 """More levels than this get a line for each, not a symbol for each."""
 SIGNS = {"above": "^", "below": "v", "": "o"}
@@ -156,6 +161,7 @@ class _Point:
     level: str | None = None
     low: float = -np.inf
     high: float = np.inf
+    text: str = ""
 
     @property
     def side(self) -> str:
@@ -242,6 +248,10 @@ def _read_points(
     split = None
     if said.get("color") is not None:
         level, split = one.levels_in(asked, table, said["color"], f"{word}: color")
+    text = [""] * table.count
+    if said.get("text") is not None:
+        own = table.values(table.need(said["text"], f"{word}: text"))
+        text = ["" if v is None else text_of(v) for v in own]
     ends = []
     for key, none in (("low", -np.inf), ("high", np.inf)):
         at = said.get(key)
@@ -255,13 +265,26 @@ def _read_points(
     for i in np.flatnonzero(~lost):
         numbers = (float(v[i]) for v in (day, value, *ends))
         when, height, low, high = numbers
-        points[int(subject[i])].append(_Point(when, height, level[i], low, high))
+        points[int(subject[i])].append(
+            _Point(when, height, level[i], low, high, text[i])
+        )
     return split, {
-        s: sorted(dict.fromkeys(own), key=lambda p: p.day) for s, own in points.items()
+        s: sorted(dict.fromkeys(p), key=lambda p: p.day) for s, p in points.items()
     }
 
 
 # ---- drawing
+
+
+def _along(ax: Any, corners: Any) -> list[tuple[float, float]]:
+    """Places on a line, so close that no text can lie on it."""
+    at = ax.transData.transform(corners) * 72 / ax.figure.dpi
+    out = []
+    for a, b in pairwise(at):
+        steps = int(np.hypot(*(b - a)) // 4) + 1
+        out.append(a + np.linspace(0, 1, steps, endpoint=False)[:, None] * (b - a))
+    back = np.concatenate(out) * ax.figure.dpi / 72
+    return [(float(x), float(y)) for x, y in ax.transData.inverted().transform(back)]
 
 
 @dataclass
@@ -283,8 +306,12 @@ class _Chart:
         high = max([one.last_known(sections, subject), *days, self.low + 1])
         high += one.room_for_open(sections, subject, high - self.low)
         lanes = {p.name: self._lanes(p, subject) for p in self.panels}
-        inches = [INCHES.get(p.kind, self._lane(p) * len(lanes[p.name]))
-                  for p in self.panels]  # fmt: skip
+        inches = [
+            WITH_TEXT
+            if p.kind == "value" and p.said.get("text") is not None
+            else INCHES.get(p.kind, self._lane(p) * len(lanes[p.name]))
+            for p in self.panels
+        ]
         if size is None:
             draft.size = (WIDE, max(1.6, sum(inches) + 0.27 * len(inches) + 0.75))
         axes = draft.page([""] * len(self.panels), columns=1)
@@ -383,7 +410,29 @@ class _Chart:
                 )  # fmt: skip
                 self.sides |= {side} - {""}
         self.draft.count("values", len(points))
+        self._texts(ax, panel, points)
         self._rows(title, panel, points)
+
+    def _texts(self, ax: Any, panel: _Panel, points: Sequence[_Point]) -> None:
+        """The texts of ``"text"``, beside their points."""
+        (x0, x1), (y0, y1) = ax.get_xlim(), ax.get_ylim()
+        inside = [p for p in points if x0 <= p.day <= x1 and y0 <= p.value <= y1]
+        labels = [Label(p.text, p.day, p.value) for p in inside if p.text]
+        if not labels:
+            return
+
+        def place() -> None:
+            taken = [(p.day, p.value) for p in inside]
+            for line in ax.lines:
+                if line.get_gid() is None and len(line.get_xdata()) > 1:
+                    taken += _along(ax, line.get_xydata())
+            lost = place_labels(self.draft, ax, labels, taken)
+            if lost:
+                self.draft.note(
+                    f"{panel.name}: {lost} points not labeled because of limited space."
+                )
+
+        self.draft.later.append(place)
 
     def _band(self, ax: Any, panel: _Panel, points: Sequence[_Point]) -> None:
         """The normal range. It can change from day to day, but not between tests."""
@@ -429,7 +478,8 @@ class _Chart:
             look = self._symbol(panel, p.level)
             tip = f"{p.level or panel.name}, {self.draft.number(p.day, 1)}"
             line = self.draft.points(ax, "symbols", [p.day], [y], look, tip)
-            drawn.append(Drawn(line, y, p.day, look["marker"]))
+            text = write(ax, p.text, p.day, y)
+            drawn.append(Drawn(line, y, p.day, look["marker"], text))
         self.draft.count("symbols", len(points))
         stack(self.draft, ax, drawn)
         self._rows(title, panel, points)
@@ -475,7 +525,8 @@ class _Chart:
             self.bars.rows.append(
                 {
                     "part": "value" if number else "symbol", "subject": title,
-                    "section": panel.name, "text": panel.name, "color": p.level,
+                    "section": panel.name, "text": p.text or panel.name,
+                    "color": p.level,
                     "start": p.day, "end": p.day, "value": p.value if number else None,
                     "low": p.low if np.isfinite(p.low) else None,
                     "high": p.high if np.isfinite(p.high) else None,

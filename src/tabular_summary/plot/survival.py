@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+import re
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, Literal
 
+import numpy as np
 from narwhals.stable.v2.typing import IntoDataFrame
 
 from .. import _survival as tables
@@ -24,6 +26,7 @@ from ._base import (
     Figure,
     figure,
     legend_words,
+    lines_of,
     point_look,
     risk_rows,
     risk_words,
@@ -61,6 +64,7 @@ def survival(
     compare: str | bool | None = None,
     groups: Sequence[str] | None = None,
     bands: bool = False,
+    bars_at: float | Sequence[float] | None = None,
     medians: bool = True,
     censored: bool = True,
     legend_numbers: bool | str | Sequence[str] | Mapping[str, str] = True,
@@ -99,6 +103,9 @@ def survival(
         bands: If ``True``, draws the confidence interval of each curve as a band. With
             more than two or three groups the bands overlap. When a curve reaches 0%,
             the band continues with the limits of the step before, as in R.
+        bars_at: Times at which a vertical bar shows the confidence interval of each
+            curve: ``bars_at=[6, 12, 24]``, in the unit of the axis. Easier to read than
+            ``bands`` with several groups.
         medians: If ``True``, a dotted line marks the median survival time. A curve that
             stays above 50% has no median.
         censored: If ``True``, marks each censored subject on the curve. Choose the mark
@@ -171,8 +178,9 @@ def survival(
         to = None if compare is True else compare
         result = result.compare(to, groups=groups).p_values()
     return _draw(
-        result, groups, bands, medians, censored, legend_numbers, one_minus, words
-    )
+        result, groups, bands, read_times(bars_at), medians, censored, legend_numbers,
+        one_minus, words,
+    )  # fmt: skip
 
 
 def _ask(data: Any, words: Mapping[str, Any], **said: Any) -> Result:
@@ -191,8 +199,9 @@ def _ask(data: Any, words: Mapping[str, Any], **said: Any) -> Result:
 
 
 def _draw(
-    result: Result, groups: Sequence[str] | None, bands: bool, medians: bool,
-    censored: bool, legend_numbers: Any, one_minus: bool, words: Mapping[str, Any],
+    result: Result, groups: Sequence[str] | None, bands: bool, bars_at: Sequence[float],
+    medians: bool, censored: bool, legend_numbers: Any, one_minus: bool,
+    words: Mapping[str, Any],
 ) -> Figure:  # fmt: skip
     asked = result._ask
     if asked.name != "survival":
@@ -212,12 +221,14 @@ def _draw(
     panels = list(dict.fromkeys(v.panel for v in lines)) or [""]
     kinds = risk_words(words.get("numbers_below"))
     if words.get("size") is None:
-        draft.size, draft.grows = _size(len(panels), len(names), kinds), True
+        down = draft.grid(len(panels))[1]
+        draft.size, draft.grows = _size(down, lines_of(names), kinds), True
     if one_minus:
         draft.note("Percentage with the event = 100% minus the Kaplan-Meier estimate.")
     last = max([0.0, *(float(v.curve.time[-1]) for v in lines)])
-    _only_notes_of(draft, lines, shown)
+    _only_notes_of(draft, lines, shown, bands or bool(bars_at))
     chart = _Chart(draft, look, signs, bands, medians, censored)
+    bars = Bars(draft, bars_at, times.unit, asked.confidence)
     share = "With the event (%)" if one_minus else "Without the event (%)"
     for panel, ax in zip(panels, draft.page(panels), strict=True):
         here = [v for v in lines if v.panel == panel]
@@ -228,19 +239,25 @@ def _draw(
         )  # fmt: skip
         for line in here:
             chart.draw(ax, line)
+        bars.draw(
+            ax,
+            [(v.group, look[v.group], v.curve.time, v.low, v.high) for v in here],
+            panel,
+        )
         curves = {v.group: v.curve for v in here}
         risk_rows(ax, curves, ticks, words.get("numbers_below"))
     _cut(draft, lines)
+    bars.say()
     _legend(draft, lines, look, panels, chart, shown)
     alt = f"Kaplan-Meier curves of {times.label}, " if lines else "No data, "
     many = "1 group" if len(names) == 1 else f"{len(names)} groups"
     return draft.finish(chart.rows, alt + many)
 
 
-def _size(panels: int, groups: int, kinds: Sequence[str]) -> tuple[float, float]:
+def _size(down: int, groups: int, kinds: Mapping[str, str]) -> tuple[float, float]:
     """Higher for each row of numbers below, so that the curve keeps its place."""
     rows = len(kinds) * (groups + 1) * 1.4 * SIZE / 72
-    return WIDE, -(-panels // 3) * (HIGH - 1.0 + rows)
+    return WIDE, down * (HIGH - 1.0 + rows)
 
 
 def _time_label(times: tables.Times) -> str:
@@ -365,6 +382,75 @@ class _Chart:
         ax.plot([at, at], [50, 0], **dots | {"color": style.line, "lw": 1.1})
 
 
+def read_times(said: Any) -> list[float]:
+    """``bars_at=``: one time, or a list of them."""
+    if said is None:
+        return []
+    many = [said] if isinstance(said, int | float | np.number) else said
+    good = isinstance(many, Iterable) and not isinstance(many, str | Mapping | bool)
+    many = [*many] if good else []
+    if not many or not all(
+        isinstance(v, int | float | np.number) and not isinstance(v, bool) and v >= 0
+        for v in many
+    ):
+        raise InputError(f"bars_at=: write times, bars_at=[30, 60], not {said!r}.")
+    return sorted({float(v) for v in many})
+
+
+@dataclass
+class Bars:
+    """``bars_at=``: the interval of each curve at these times, as a vertical bar."""
+
+    draft: Draft
+    at: Sequence[float]
+    unit: str
+    confidence: float
+    gone: dict[float, list[str]] = field(default_factory=dict)
+
+    def draw(
+        self, ax: Any, curves: Sequence[tuple[str, Style, Floats, Floats, Floats]],
+        panel: str = "",
+    ) -> None:  # fmt: skip
+        """``curves``: name, look, times, and both limits in percent."""
+        from matplotlib.transforms import offset_copy
+
+        for i, (name, style, time, low, high) in enumerate(curves):
+            # The bars of one time stand beside each other, not on each other.
+            aside = 5.0 * (i - (len(curves) - 1) / 2)
+            place = offset_copy(ax.transData, ax.figure, x=aside, units="points")
+            for t in self.at:
+                k = int(np.searchsorted(time, t, side="right")) - 1
+                if t > time[-1] or not low[k] < high[k]:  # nan, or 100% to 100%
+                    who = f"{name} in {panel}" if panel else name
+                    self.gone.setdefault(t, []).append(who)
+                    continue
+                (bar,) = ax.plot(
+                    [t, t], [low[k], high[k]], color=style.line, lw=1.1, marker="_",
+                    markersize=4.5, markeredgewidth=1.1, solid_capstyle="butt",
+                    transform=place, zorder=3.4,
+                )  # fmt: skip
+                self.draft.tag(bar, "intervals", name)
+                self.draft.count("intervals", 2)
+
+    def say(self) -> None:
+        """Write the notes."""
+        if not self.at:
+            return
+        level = f"{100 * self.confidence:.10g}% CI"
+        unit = f" {self.unit}" if self.unit else ""
+        self.draft.note(f"Vertical bars = {level} at {in_words(self.at)}{unit}.")
+        for t, names in self.gone.items():
+            self.draft.note(
+                f"Not estimable: {level} at {t:g}{unit} for {', '.join(names)}."
+            )
+
+
+def in_words(times: Sequence[float]) -> str:
+    """``"56, 112 and 224"``."""
+    texts = [f"{t:g}" for t in times]
+    return " and ".join([", ".join(texts[:-1]), texts[-1]] if texts[1:] else texts)
+
+
 def held(limit: Floats) -> Floats:
     """A curve has no limits where it ends at 0% or 100%.
 
@@ -402,8 +488,10 @@ def _shown(lines: Sequence[Line], said: Any, references: int) -> list[str]:
     return legend_words(said, known)
 
 
-def _only_notes_of(draft: Draft, lines: Sequence[Line], shown: Sequence[str]) -> None:
-    """No note about a number that nobody sees."""
+def _only_notes_of(
+    draft: Draft, lines: Sequence[Line], shown: Sequence[str], limits: bool
+) -> None:
+    """No note about a number that nobody sees. ``limits``: does the curve have any?"""
     seen = [
         v.texts.get(k, "")
         for v in lines
@@ -418,6 +506,11 @@ def _only_notes_of(draft: Draft, lines: Sequence[Line], shown: Sequence[str]) ->
     }
     gone = tuple(start for start, needed in said.items() if not needed)
     draft.notes = [n for n in draft.notes if not n.startswith(gone)]
+    if not limits and "median" not in shown:
+        draft.notes = [
+            re.sub(r"^(Kaplan-Meier estimates) with .* CI \(.*\)\.$", r"\1.", n)
+            for n in draft.notes
+        ]
 
 
 def _cut(draft: Draft, lines: Sequence[Line]) -> None:

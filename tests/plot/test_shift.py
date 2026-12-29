@@ -63,11 +63,12 @@ def test_legend_counts_who_became_high_and_low() -> None:
     for name in ARMS:
         one = pairs[pairs["group"] == name]
         up, down = one[one["first"] <= 40], one[one["first"] >= 12]
+        least = TAKES["lowest"][down.index]
         start = seen.index(name)
         assert seen[start + 1 : start + 4] == [
             str(len(one)),
             f"{(up['value'] > 40).sum()} of {len(up)}",
-            f"{(down['value'] < 12).sum()} of {len(down)}",
+            f"{(least < 12).sum()} of {len(down)}",
         ]
     lines = [line.get_xdata() for line in plot.axes.lines]
     at = {float(x[0]) for x in lines if len(x) == 2 and x[0] == x[1]}
@@ -224,3 +225,74 @@ def test_a_log_axis_ends_near_the_data() -> None:
     assert ax.get_ylim() == pytest.approx((1, 200))
     ax = ts.plot.shift(data, "later", y_axis={**log, "base": 2}, **ask).axes
     assert ax.get_ylim() == pytest.approx((4, 256))
+
+
+PHUSE = pd.DataFrame(
+    {"id": [1, 1, 2, 2, 3, 3], "arm": "A", "value": [1.9, 9.5, 5, 6, 1, 5], "base": 5.0}
+)
+
+
+@pytest.mark.parametrize(
+    ("take", "low", "high"),
+    [("lowest", "2 of 3", "1 of 3"), ("highest", "2 of 3", "1 of 3"),
+     ("last", "0 of 3", "1 of 3")],
+)  # fmt: skip
+def test_each_side_is_counted_on_its_own_value(take: str, low: str, high: str) -> None:
+    """The highest value counts for high, also if the lowest is drawn."""
+    data = PHUSE.assign(day=[1, 2] * 3)
+    said = {"id": "id", "by": "arm", "start": "base", "take": take, "time": "day",
+            "low": 2, "high": 9}  # fmt: skip
+    one = ts.plot.shift(data, "value", **said)
+    text = " ".join(words(one.pages[0]))
+    assert low in text and high in text
+    row = one.numbers.set_index("subject").loc["1"]
+    assert (row["lowest"], row["highest"]) == (1.9, 9.5)
+    two = pd.concat([data, data.assign(arm="B", id=data["id"] + 3)])
+    many = ts.plot.shift(two, "value", **said, panels="arm")
+    for ax in many.axes:
+        head = ax.get_title(loc="left")
+        assert f"Became low: {low}" in head and f"Became high: {high}" in head
+
+
+def _slanted(ax) -> list[float]:
+    """The change of each line that runs parallel to the diagonal."""
+    out = []
+    for line in ax.lines:
+        x, y = (np.asarray(v, float) for v in line.get_data())
+        if len(x) > 1 and np.ptp(x) > 0 and np.ptp(y) > 0:
+            np.testing.assert_allclose(y - x, (y - x)[0])
+            out.append(round(float((y - x)[0]), 6))
+    return sorted(out)
+
+
+@pytest.mark.parametrize("scale", ["linear", "log"])
+def test_lines_parallel_to_the_diagonal(scale: str) -> None:
+    said = {"start": "first", "y_axis": scale}
+    lines = {0: "", 20: "+20", -10: "-10"}
+    plot = SUBJECTS.plot.shift(LATER, "value", **said, diagonal=lines)
+    assert _slanted(plot.axes) == [-10, 0, 20]
+    seen = words(plot.pages[0])
+    assert "+20" in seen and "\N{MINUS SIGN}10" in seen
+    text = " ".join(plot.notes)
+    assert "Solid line = no change. Dotted lines = change by" in text
+    check_readable(plot)
+    assert _slanted(SUBJECTS.plot.shift(LATER, "value", **said).axes) == [0]
+    bare = SUBJECTS.plot.shift(LATER, "value", **said, diagonal=False)
+    assert _slanted(bare.axes) == []
+    assert "no change" not in " ".join(bare.notes)
+    with pytest.raises(InputError, match="diagonal=: a change of 900"):
+        SUBJECTS.plot.shift(LATER, "value", **said, diagonal=900)
+
+
+def test_words_at_the_limits() -> None:
+    data = LATER.assign(top=np.where(LATER["id"] < "705", 34.0, 43.0))
+    plain = SUBJECTS.plot.shift(data, "value", start="first", low=12, high="top")
+    said = {"start": "first", "low": {12: "LLN"}, "high": {"top": "ULN"}}
+    plot = SUBJECTS.plot.shift(data, "value", **said)
+    assert words(plot.pages[0]).count("LLN") == words(plot.pages[0]).count("ULN") == 2
+    pd.testing.assert_frame_equal(plot.numbers, plain.numbers)
+    assert plot.notes == plain.notes
+    check_readable(plot)
+    check_readable(SUBJECTS.plot.shift(data, "value", **said, panels="group"))
+    with pytest.raises(InputError, match="high=: write one limit"):
+        SUBJECTS.plot.shift(data, "value", start="first", high={40: "a", 50: "b"})

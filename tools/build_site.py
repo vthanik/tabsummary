@@ -74,7 +74,7 @@ EXAMPLES = {
         "figure-timeline figure-profile",
         "Laboratory": "lab-by-visit lab-shift lab-shift-grade lab-grade-visit "
         "lab-grade lab-worsening "
-        "lab-marked lab-liver figure-shift figure-liver",
+        "lab-marked lab-liver figure-shift figure-liver figure-with-table",
         "Vital signs and ECG": "vital-below vital-beside vital-columns "
         "vital-statistics vital-listing "
         "ecg ecg-by-visit ecg-categories ecg-findings figure-means",
@@ -136,7 +136,7 @@ REFERENCE = {
         "plot/time-to-event": (
             "Time to event",
             "Curves of the time to an event, such as death or progression.",
-            "survival cumulative_incidence",
+            "survival cumulative_incidence hazard",
         ),
         "plot/effects": (
             "Effects",
@@ -151,17 +151,17 @@ REFERENCE = {
         "plot/over-time": (
             "Over time",
             "Values at each visit, for groups or for single subjects.",
-            "means lines concentration",
+            "means lines concentration states",
         ),
         "plot/counts": (
             "Counts and distributions",
             "Frequencies of categories, distributions of numbers, and missing values.",
-            "bars histogram boxplot ecdf heatmap missing",
+            "bars radar histogram boxplot ecdf heatmap missing",
         ),
         "plot/two-numbers": (
             "Two numeric columns",
             "Relations between two columns, and diagnostic plots.",
-            "scatter bland_altman dose_response roc qq",
+            "scatter pairs bland_altman dose_response roc qq",
         ),
         "plot/laboratory": (
             "Laboratory",
@@ -181,7 +181,13 @@ REFERENCE = {
     },
 }
 """The groups of the API reference: first the tables, then the figures."""
-AS_PAGES = ("page-header", "one-page-each", "wide-table", "several-outputs")
+AS_PAGES = (
+    "page-header",
+    "one-page-each",
+    "wide-table",
+    "several-outputs",
+    "figure-with-table",
+)
 """Examples about the paper: a page header and a new page are only in the files."""
 KINDS = {"pdf": "PDF", "docx": "Word", "rtf": "RTF", "py": "Python"}
 

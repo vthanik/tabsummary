@@ -77,7 +77,7 @@ def qq(
     chart = _Chart(asked, draft, shown, y, names, group, panels, panel, words)
     chart.confidence = confidence if band else None
     if words.get("size") is None:
-        down = -(-len(panels) // 3)
+        down = draft.grid(len(panels))[1]
         need = max(wide(f"{name} (n = {len(shown)})") for name in names) / 72 + 0.7
         one = max(4.9, need), 4.0
         draft.size = one if len(panels) == 1 else (WIDE, 0.4 + 2.5 * down)
@@ -126,9 +126,10 @@ class _Chart:
         return out
 
     def draw(self, label: str) -> None:
-        draft, across = self.draft, min(len(self.panels), 3)
+        draft = self.draft
+        across, down = draft.grid(len(self.panels))
         room = 0.75 * 72 * draft.size[0] / across
-        high = 0.72 * 72 * draft.size[1] / -(-len(self.panels) // 3)
+        high = 0.72 * 72 * draft.size[1] / down
         plots = self._plots()
         heads = [_points.broken(p, room) for p in self.panels]
         if len(heads) > 1:
@@ -146,8 +147,10 @@ class _Chart:
                 beyond += self._group(ax, p, g, *plots[p, g])
         draft.note(_points.beyond_text(beyond))
         self._say()
-        if len(self.names) > 1 and self.names != self.panels:
-            counts = np.bincount(self.group[self.shown], minlength=len(self.names))
+        if draft.tells(self.names) and self.names != self.panels:
+            counts = _points.how_many(
+                self.asked, self.group, self.shown, len(self.names), len(self.panels)
+            )
             entries = _points.group_entries(self.names, self.looks, counts)
             entries = [
                 Entry(e.label, "line", {**e.look, "linestyle": self.styles[n].dash})

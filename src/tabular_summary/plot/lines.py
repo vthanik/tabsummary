@@ -106,9 +106,9 @@ def lines(
         check_visits(seen, f"a {show.centre} at each")
     said = words.get("numbers_below")
     said = False if said is None else said
-    set_size(draft, words, len(seen.panels), lines_below(said, len(seen.groups)))
+    set_size(draft, words, len(seen.panels), lines_below(said, seen.names))
     under = Below(said, seen, draft)
-    width = width_of(draft, len(seen.panels), under, legend_texts(seen))
+    width = width_of(draft, len(seen.panels), under, legend_texts(seen, draft))
     axis = under.axis = TimeAxis(draft, seen, width)
     chart = _Chart(seen, draft, axis, show, highlight, words)
     up = ValueAxis(draft, seen, chart.ends())
@@ -295,7 +295,7 @@ class _Chart:
             what = "1 value" if self.beyond == 1 else f"{self.beyond} values"
             note(f"Not shown: {what} outside the axis range.")
         entries = []
-        if len(seen.groups) > 1:
+        if self.draft.tells(seen.names):
             bare = self.show is None and self.strong is None and self.crowd > FEW
             for g in seen.groups:
                 look = self.look[group_name(g)]

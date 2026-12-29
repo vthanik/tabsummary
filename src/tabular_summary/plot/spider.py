@@ -26,7 +26,7 @@ from ._base import (
     rows_below,
 )
 from ._colors import EDGE, INK, LINES, Style, styled
-from ._marks import read_marks
+from ._marks import read_marks, write
 
 QUIET = "#C3C8CF"
 """Lines of the subjects that are not named in ``highlight=``."""
@@ -126,7 +126,7 @@ def spider(
         end[s] = x[-1] / scale.factor
     marks = read_marks(asked, words.get("marks"), draft, shown, end)
     strong = _strong(asked, highlight, shown)
-    down = -(-len(names) // 3)
+    down = draft.grid(len(names))[1]
     if words.get("size") is None and down > 1:
         draft.size = (WIDE, HIGH + (down - 1) * 2.5)
     web = _Web(asked, draft, lines, split, look, marks, scale.factor, strong)
@@ -278,7 +278,7 @@ class _Web:
 
     def _marks(self, ax: Any, panel: str, subjects: Any) -> None:
         for mark in self.marks:
-            for s, day in zip(mark.subject, mark.day, strict=True):
+            for s, day, said in zip(mark.subject, mark.day, mark.texts, strict=True):
                 if s not in subjects:
                     continue
                 x, y = self.lines[int(s)]
@@ -288,6 +288,7 @@ class _Web:
                 look = {**mark.look, "zorder": 4}
                 self.draft.points(ax, mark.name, [at], [height], look, tip)
                 self.draft.count(mark.name, 1)
+                write(ax, said, at, height, mark.marker)
                 self.rows.append(
                     {
                         "part": "mark", "panel": panel, "subject": self.names[s],

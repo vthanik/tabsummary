@@ -25,6 +25,8 @@
 
     - `rows="BNRIND"`: the heading is the label of the column, or its name.
     - `rows={"BNRIND": "Baseline"}`: a dictionary with your own heading.
+    - `rows="TRT01A"`, a column of the subjects: each row prints its N, also counting subjects without
+      a row in `data`. `by` must then not be set.
 
 `columns`
 :   Column whose values are the columns. In a laboratory shift table this is the value after
@@ -138,6 +140,7 @@
 :   Label of the row and the column for missing values. They appear only if values are missing.
 
     - A string: your own label, `missing="Not known"`.
+    - A list: only these columns have it, `missing=["BNRIND"]`.
     - `False`: neither row nor column. A footnote gives the number of rows of `data` in which
       at least one of the two values is missing: `Excluded: 36 rows with missing values.` With `"group"` or
       a column in `within`, these rows are still part of the denominator, and the footnote says

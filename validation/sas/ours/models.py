@@ -285,9 +285,9 @@ def logistic_cheese(d: Any) -> dict[str, float]:
 def logistic_pairs(d: Any) -> dict[str, float]:
     """The conditional model of pairs is a Cox model with each pair as a stratum."""
     s, x = ts.stat, {"gall": d.gall}
-    m = s.cox([1] * len(d), d.outcome, x, strata=d.pair, ties="exact")
+    m = s.cox([1] * len(d), d.outcome, x, strata=d.pair, ties="discrete")
     score, likelihood = (
-        s.hazard_ratio([1] * len(d), d.outcome, d.gall, strata=d.pair, ties="exact",
+        s.hazard_ratio([1] * len(d), d.outcome, d.gall, strata=d.pair, ties="discrete",
                        test=t)
         for t in ("score", "likelihood ratio")
     )  # fmt: skip

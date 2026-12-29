@@ -42,6 +42,7 @@ def scatter(
     y: str | None = None,
     *,
     line: bool | str = False,
+    bands: bool = True,
     correlation: Literal["pearson", "spearman", "kendall"] | bool = "pearson",
     confidence: float = 0.95,
     legend_numbers: bool | str | Sequence[str] | Mapping[str, str] = True,
@@ -59,8 +60,11 @@ def scatter(
             variable. Dates give a calendar axis.
         y: Column of numbers or dates on the vertical axis, usually the outcome. Rows
             without ``x`` or ``y`` are excluded, and a note counts them.
-        line: Line through the points of each group. Requires at least 3 points. One of
-            ``"smooth"`` or ``False``.
+        line: Line through the points of each group. Requires at least 3 points.
+            ``True`` or ``"straight"``: least squares regression line. ``"smooth"``:
+            LOESS curve. ``False``: no line.
+        bands: If ``True``, draws the confidence band of a straight line. ``False``
+            removes it.
         correlation: Correlation coefficient, shown in a note, in the legend or above
             each panel. One of ``"pearson"``, ``True``, ``"spearman"``, ``"kendall"`` or
             ``False``.
@@ -124,21 +128,21 @@ def scatter(
         asked, draft, shown, at, up, names, group, panels, panel, words, confidence
     )
     chart.line, chart.method = line or None, correlation or None
-    chart.beside = legend_numbers
+    chart.beside, chart.bands = legend_numbers, bands
     chart.equal = _points.one_scale(draft, label_x, label_y, at[shown], up[shown])
     chart.legend()
     if words.get("size") is None and chart.equal:
-        width, height = _points.square_size(len(panels))
+        width, height = _points.square_size(draft, len(panels))
         draft.size = max(width, min(chart.need, 7.2)), height
         draft.grows = True
     elif words.get("size") is None:
-        one = len(panels) == 1
+        one, down = len(panels) == 1, draft.grid(len(panels))[1]
         width = min(max(5.6, chart.need), 7.2) if one else 7.2
-        draft.size = width, 4.0 if one else 0.4 - (-len(panels) // 3) * 2.4
+        draft.size = width, 4.0 if one else 0.4 + down * 2.4
         draft.grows = True
     chart.draw(label_x, label_y)
     alt = f"{label_y} against {label_x}, {len(shown)} points"
-    along_y = ("y", "line", "low", "high") if line else ("y",)
+    along_y = ("y", *chart.along) if line else ("y",)
     return draft.finish(chart.rows, alt, x=("x",), y=along_y)
 
 
@@ -158,6 +162,7 @@ class _Chart:
     confidence: float
     line: str | None = None
     method: str | None = None
+    bands: bool = True
     beside: Any = True
     """``legend_numbers=``."""
     need: float = 0.0
@@ -225,9 +230,8 @@ class _Chart:
     # ---- the drawing
 
     def draw(self, label_x: str, label_y: str) -> None:
-        across = min(len(self.panels), 3)
+        across, down = self.draft.grid(len(self.panels))
         room = 0.72 * 72 * self.draft.size[0] / across
-        down = -(-len(self.panels) // 3)
         high = 0.75 * 72 * self.draft.size[1] / down
         heads = [self._heading(i, 1.1 * room) for i in range(len(self.panels))]
         axes = self.draft.page(heads)
@@ -275,7 +279,7 @@ class _Chart:
             self.draft, ax, "points", self.x[rows], self.y[rows], self.group[rows],
             self.looks, tips, len(self.shown),
         )  # fmt: skip
-        height = {int(r): dict.fromkeys(("line", "low", "high")) for r in rows}
+        height = {int(r): dict.fromkeys(self.along) for r in rows}
         if self.line is not None:
             for g, name in enumerate(self.names):
                 own = rows[self.group[rows] == g]
@@ -289,6 +293,11 @@ class _Chart:
             for r in rows
         ]  # fmt: skip
         return beyond
+
+    @property
+    def along(self) -> tuple[str, ...]:
+        """The columns of the numbers for a line."""
+        return ("line", "low", "high") if self.bands else ("line",)
 
     def _draw_line(
         self, ax: Any, panel: int, name: str, rows: Codes, height: dict[int, Any]
@@ -305,7 +314,7 @@ class _Chart:
         def back(v: Any) -> Any:
             return 10**v if log else v
 
-        if fit.low is not None and fit.high is not None:
+        if self.bands and fit.low is not None and fit.high is not None:
             ax.fill_between(
                 places, back(fit.low), back(fit.high), color=style.line, alpha=0.14,
                 lw=0, zorder=1.8,
@@ -314,11 +323,12 @@ class _Chart:
         here = self._fit(rows, self._seen(rows)[0])
         assert here is not None
         for i, r in enumerate(rows):
-            height[int(r)] = {
+            three = {
                 "line": back(here.y[i]),
                 "low": None if here.low is None else back(here.low[i]),
                 "high": None if here.high is None else back(here.high[i]),
             }
+            height[int(r)] = {k: three[k] for k in self.along}
 
     # ---- notes, marks and legend
 
@@ -338,7 +348,8 @@ class _Chart:
                 sign = "tau-b" if self.method == "kendall" else "correlation"
                 draft.note(f"r = {METHODS[self.method]} {sign}.")
         if self.line == "straight":
-            text = f"Line = least-squares regression with {self.level} for the mean"
+            text = "Line = least-squares regression"
+            text += f" with {self.level} for the mean" if self.bands else ""
             fit = self._fit(self.shown) if alone else None
             if fit is not None:
                 slope = self._slope(fit, _points.digits(fit.slope[0]))
@@ -390,14 +401,17 @@ class _Chart:
         return _points.draw_marks(self.asked, self.draft, said, points)
 
     def legend(self) -> None:
-        if len(self.names) == 1 or self.names == self.panels:
+        if not self.draft.tells(self.names) or self.names == self.panels:
             _points.no_table(self.beside)
             return
         one = len(self.panels) == 1
         own = [self.shown[self.group[self.shown] == i] for i in range(len(self.names))]
         fits = [self._fit(rows) if self.line == "straight" else None for rows in own]
         places = _points.digits(*(abs(f.slope[0]) for f in fits if f is not None))
-        known = {"n": [counts("n", map(len, own))]}
+        many = _points.how_many(
+            self.asked, self.group, self.shown, len(self.names), len(self.panels)
+        )
+        known = {"n": [counts("n", many)]}
         needs = {} if one else dict.fromkeys(("r", "slope"), "one plot, not panels=")
         if one and self.method:
             texts, answers = zip(*map(self._related, own), strict=True)

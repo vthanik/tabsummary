@@ -132,3 +132,20 @@ def test_keep_reads_rates() -> None:
         assert [x for x in kept if x in ("Rash", "Pain")] == want
     with pytest.raises(ts.InputError, match=r"row\.rate needs the time"):
         TRIAL.counts(events, "term", keep=lambda row: row.rate["A"] > 1)
+
+
+def test_the_percent_of_a_row_has_no_note_about_missing_values() -> None:
+    """Its 100% are the subjects of the row, and they all have the value."""
+    data = pd.DataFrame({"id": range(4), "arm": list("AABB"), "value": [1, None, 3, 4]})
+    options: Any = {
+        "id": "id",
+        "by": "arm",
+        "out_of": data,
+        "flags": {"Any": {"value": ">0"}},
+    }
+    whole = ts.counts(data, **options)
+    row = ts.counts(data, percent_of="row", **options)
+    note = "Percentages include 1 subject with missing value."
+    assert note in whole.notes
+    assert note not in row.notes
+    assert row.cell("Any", "B") == "2 (66.7)"

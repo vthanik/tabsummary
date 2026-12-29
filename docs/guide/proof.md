@@ -37,18 +37,38 @@ SAS, R and Python.
 
 ## Our own run in SAS
 
-A manual prints few digits, and few difficult cases. So on 29 December 2026 we ran 2,818 of the
+A manual prints few digits, and few difficult cases. So on 29 December 2026 we ran 4,050 of the
 numbers in SAS 9.4 M9 and compared all digits:
 
 | Result | Numbers |
 |---|---|
-| Equal to about six digits | 2,419 |
+| Equal to about six digits | 3,651 |
 | Different, because SAS ends its search earlier. With stricter limits it gives our number | 383 |
 | Different for another reason, each one explained in the report | 16 |
 
-The run also found two mistakes of this package. Both are corrected: the standard error of
-`cumulative_incidence` if two kinds of event share a time (wrong by up to 0.0017), and some standard
-errors of an MMRM (wrong by 0.000005).
+The run also found three mistakes of this package. All are corrected: the standard error of
+`cumulative_incidence` if two kinds of event share a time (wrong by up to 0.0017), some standard
+errors of an MMRM (wrong by 0.000005), and the p-value of a whole predictor in an MMRM with
+`df="satterthwaite"` (0.2003 instead of 0.2021 in our example).
+
+### Models and adjusted means
+
+One data set, the public CDISC pilot study with three groups, went through every kind of model:
+analysis of covariance, MMRM, logistic, ordinal, Cox, Poisson and negative binomial, with adjusted
+means, all differences, Dunnett and Tukey, and a crossover study. SAS and this package agree on all
+1,232 numbers. R agrees on 1,110 of the 1,117 that it calculates. The seven others are p-values of
+an MMRM where R and SAS count the degrees of freedom in another way.
+
+Change of the ADAS-Cog score at week 24, analysis of covariance:
+
+| | SAS | R | `tabular_summary` |
+|---|---|---|---|
+| Adjusted mean, placebo | 2.473676 | 2.473676 | 2.473676 |
+| Adjusted mean, low dose | 2.006893 | 2.006893 | 2.006893 |
+| Adjusted mean, high dose | 1.467662 | 1.467662 | 1.467662 |
+| High dose - placebo | -1.006014 | -1.006014 | -1.006014 |
+| 95% interval | -2.662534 to 0.650506 | -2.662534 to 0.650506 | -2.662534 to 0.650506 |
+| p-value | 0.232641 | 0.232641 | 0.232641 |
 
 ## Where we differ from SAS or R
 
@@ -59,7 +79,7 @@ that you may meet:
 |---|---|---|---|
 | Chi-square test, 2 by 2 | Without correction | `chisq.test` corrects | As SAS |
 | Quartiles | Rule 5 | Rule 7 | As SAS |
-| Cox model, equal times | Breslow | Efron | Efron. `ties="breslow"` gives SAS |
+| Cox model, equal times | Breslow | Efron | Efron. `ties="breslow"` gives the default of SAS. `"exact"` and `"discrete"` are named as in SAS; R calls the second one `"exact"` |
 | Interval of a correlation | Moves the estimate first | Does not | As SAS |
 | Signed rank test, up to 20 changes with equal values | Exact | Normal approximation | As SAS |
 | Upper limit of a quartile when the curve ends at 0 | A number | `NA` | As SAS |

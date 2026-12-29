@@ -1,0 +1,138 @@
+{{signature}}
+
+## See also
+
+| | |
+|---|---|
+| [`plot.bars`](bars.md) | The same percents as bars, easier to compare one by one |
+| [`plot.dots`](dots.md) | Percents of two groups, with their difference |
+| [`counts`](../counts.md) | The same percents as a table |
+| [Shared parameters](index.md#shared-parameters) | Colors, axes, legend and size, for all figures |
+| [Counts and distributions](../../guide/figures/counts.md) | User guide |
+
+## Parameters
+
+`data`
+:   Data frame with one row for each event, or with one row for each subject. A subject with the same
+    event several times is counted once.
+
+`column`
+:   Column to count: `column="AEDECOD"`. Each value has a spoke, clockwise from the top. At least 3 are
+    needed. `levels` sets the order and the names.
+
+`at_least`
+:   Shows only events that reach this frequency in at least one group.
+
+    - `at_least="10%"`: a percent of the subjects.
+    - `at_least=10`: a number of subjects.
+
+`sort`
+:   Order of the spokes, as in [`plot.bars`](bars.md).
+
+    - `"subjects"`: from the most to the least frequent. The default for events.
+    - `"events"`: by the number of events.
+    - `"alphabet"`: by name.
+    - The name of a group: by the percent in this group.
+
+    If you list the values of the column in `levels`, that order is used.
+
+`at_risk`
+:   Restricts the denominator of single events to the subjects who can have them:
+    `at_risk={"Prostate cancer": {"SEX": "M"}}`.
+
+`percent_of`
+:   Denominator of the percentages.
+
+    - `"group"`: the subjects of the group. The default.
+    - `"any event"`: the subjects of the group with at least one event.
+    - `"SEX"`: a column of the subjects. The percent is then calculated within each of its values.
+
+`fill`
+:   If `True`, the area inside the line has a light color. `fill=False` draws the lines only.
+
+## Examples
+
+The data come from a public CDISC study of a patch against Alzheimer's disease. `adae` has one row for
+each adverse event.
+
+```python
+import pandas as pd
+import tabular_summary as ts
+
+adsl = pd.read_csv("data/adsl.csv")
+adae = pd.read_csv("data/adae.csv")
+safety = ts.subject_data(
+    adsl,
+    id="USUBJID",
+    by="TRT01A",
+    where={"SAFFL": "Y"},
+    levels={"TRT01A": ["Placebo", "Low Dose", "High Dose"]},
+)
+```
+
+### `column=` and `at_least=`: one spoke for each event
+
+The further out the line, the higher the percent of subjects with the event:
+
+```python
+safety.plot.radar(adae, column="AEDECOD", at_least="10%")
+```
+
+### `fill=`: lines only
+
+`levels` selects two of the three groups:
+
+```python
+safety.plot.radar(
+    adae,
+    "AEDECOD",
+    at_least="10%",
+    levels={"TRT01A": ["Placebo", "High Dose"]},
+    fill=False,
+)
+```
+
+### `sort=`: order of the spokes
+
+By the percent in one group:
+
+```python
+safety.plot.radar(adae, "AEDECOD", at_least="10%", sort="High Dose")
+```
+
+### `y_axis=`: the rings
+
+`"max"` is the percent at the outer ring, and `"ticks"` sets the rings:
+
+```python
+safety.plot.radar(
+    adae, "AEDECOD", at_least="10%", y_axis={"max": 40, "ticks": "every 20"}
+)
+```
+
+### `percent_of=`: another denominator
+
+The percent of the subjects who had any adverse event:
+
+```python
+safety.plot.radar(adae, "AEDECOD", at_least="10%", percent_of="any event")
+```
+
+### `at_risk=`: events that only some subjects can have
+
+This has no effect on the events shown here, because all subjects can have them. As an example, the
+percent of rash is calculated for women only:
+
+```python
+safety.plot.radar(
+    adae, "AEDECOD", at_least="10%", at_risk={"Rash": {"SEX": "F"}}
+)
+```
+
+### Errors
+
+A radar plot needs at least 3 spokes:
+
+```{.python .error}
+safety.plot.radar(adae, "AEDECOD", at_least="30%")
+```

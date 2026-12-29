@@ -23,12 +23,13 @@ def lung(*predictors: str, **words):
 
 
 @pytest.mark.parametrize("confidence", [0.95, 0.90])
-@pytest.mark.parametrize("ties", ["efron", "breslow", "exact"])
-def test_ties_and_an_interaction_as_r(ties: str, confidence: float) -> None:
+@pytest.mark.parametrize("name", ["efron", "breslow", "exact"])
+def test_ties_and_an_interaction_as_r(name: str, confidence: float) -> None:
+    ties = {"exact": "discrete"}.get(name, name)  # R has another name for it.
     fit = lung("sex*age", "ecog", ties=ties, confidence=confidence)
     ours = by_name(fit.estimates)
-    same(f"cox {ties} {confidence:g}", ours)
-    same(f"cox {ties}", {"loglik": fit.fit.log_likelihood})
+    same(f"cox {name} {confidence:g}", ours)
+    same(f"cox {name}", {"loglik": fit.fit.log_likelihood})
 
 
 def test_strata_and_profile_limits_as_r() -> None:
@@ -201,7 +202,7 @@ def test_order_scale_and_numpy_do_not_matter() -> None:
     ("arguments", "words"),
     [
         ({"event": [2, 1, 1]}, "1 for the event"),
-        ({"ties": "discrete"}, "exact"),
+        ({"ties": "average"}, "'exact', 'discrete'"),
         ({"robust": True}, "id="),
         ({"strata": "centre"}, "centre"),
         ({"robust": True, "id": [1, 2, 3], "ci": "profile"}, "no likelihood"),

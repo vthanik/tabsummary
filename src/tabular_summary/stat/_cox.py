@@ -1,8 +1,9 @@
 """Fit a Cox model. The engine behind hazard ratios, not for direct use.
 
 Written from the formulas: Cox (1972) for the partial likelihood, Breslow (1974)
-and Efron (1977) for ties, Gail, Lubin and Rubinstein (1981) for the exact
-(discrete) likelihood, Lin and Wei (1989) for the robust variance.
+and Efron (1977) for ties, DeLong, Guirguis and So (1994) for the exact likelihood,
+Gail, Lubin and Rubinstein (1981) for the discrete one, Lin and Wei (1989) for the
+robust variance.
 """
 
 from __future__ import annotations
@@ -22,7 +23,13 @@ from ._input import Floats
 
 Ints = NDArray[np.int64]
 Bools = NDArray[np.bool_]
-TIES = ("efron", "breslow", "exact")
+TIES = ("efron", "breslow", "exact", "discrete")
+
+
+def named_ties(ties: str) -> str:
+    """The method in a sentence. Two of them are the names of people."""
+    return ties.capitalize() if ties in ("efron", "breslow") else ties
+
 
 _NO_MAXIMUM = (
     "The hazard ratio has no finite estimate: one group has no events, "
@@ -124,7 +131,7 @@ def fit_cox(
     """Fit a Cox model with ``x`` (n rows, one column for each covariate).
 
     ``start=`` gives data in intervals: at risk after ``start`` up to ``time``.
-    ``ties="exact"`` is what SAS calls ``TIES=DISCRETE``.
+    The names of the four ``ties`` are those of SAS. In R ``"discrete"`` is "exact".
     """
     one_of(ties, TIES, "ties")
     t = np.asarray(time, dtype=np.float64)
@@ -141,8 +148,8 @@ def fit_cox(
         t = snap(t)
     else:
         t, begin = np.split(snap(np.concatenate([t, begin])), 2)
-    if ties == "exact" and (weights is not None or cluster is not None):
-        raise InputError('ties="exact" does not go with weights= or cluster=.')
+    if ties in ("exact", "discrete") and not (weights is None and cluster is None):
+        raise InputError(f'ties="{ties}" does not go with weights= or cluster=.')
     block = np.zeros(n, dtype=np.int64) if strata is None else _codes(strata, n)
     problem = _Problem(t, d > 0, z, begin, block, w, shift, ties)
     return _fit(problem, None if cluster is None else _codes(cluster, n))
@@ -303,12 +310,12 @@ class _Problem:
             self.a = self.w_group.copy()
         self.tied: Ints = np.zeros(0, dtype=np.int64)
         self.tied_events = np.zeros(int(self.event.sum()), dtype=bool)
-        if ties == "exact":
-            self._prepare_exact(g)
+        if ties in ("exact", "discrete"):
+            self._prepare_tied(g)
         self.span = np.ptp(self.x, axis=0) if self.n else np.zeros(self.p)
         self.usable: list[int] = []
 
-    def _prepare_exact(self, g: int) -> None:
+    def _prepare_tied(self, g: int) -> None:
         inside = np.zeros(g + 1)
         np.add.at(inside, self.low, 1)
         np.add.at(inside, self.high, -1)
@@ -317,7 +324,9 @@ class _Problem:
         # If everybody at risk has the event, the group says nothing.
         self.a[many] = 0
         self.tied = np.flatnonzero(many & (self.deaths < at_risk))
-        skip = many & (self.deaths >= at_risk)
+        # The exact method counts tied events in its own sum, not one by one.
+        own = self.ties == "exact"
+        skip = many if own else many & (self.deaths >= at_risk)
         self.tied_events = skip[self.group]
         keep = ~self.tied_events
         self.x_event = self.x[self.event][keep].sum(0)
@@ -395,13 +404,48 @@ class _Problem:
         info = (self.x * (r * lived)[:, None]).T @ self.x
         info -= (mean * self.a[:, None]).T @ mean
         if len(self.tied):
-            more = self._exact(r)
+            more = self._exact(r) if self.ties == "exact" else self._discrete(r)
             loglik -= more[0]
             slope = slope - more[1]
             info = info + more[2]
         return loglik, slope, (info + info.T) / 2
 
     def _exact(self, r: Floats) -> tuple[float, Floats, Floats]:
+        """The chance that the tied events come before the end of all others.
+
+        Time is continuous and the true order of the tied events is not known. With
+        a = the hazard of those who live on, each group of ties is worth the integral of
+        exp(-t) prod(1 - exp(-t r / a)) over t > 0. In log(t) a plain sum is precise.
+        """
+        total, slope, info = 0.0, np.zeros(self.p), np.zeros((self.p, self.p))
+        for g in self.tied:
+            mine = self.event & (self.low <= g) & (self.high == g + 1)
+            rest = (self.low <= g) & (g < self.high) & ~mine
+            share = r[rest] / r[rest].sum()
+            middle = share @ self.x[rest]
+            away = self.x[rest] - middle
+            spread = (away * share[:, None]).T @ away
+            z = self.x[mine] - middle
+            size = len(z) + 1.0
+            end = np.log(size + 12 * np.sqrt(size) + 60)
+            s = np.arange(-40.0, end, min(0.2, 0.5 / np.sqrt(size)))
+            y = np.outer(np.exp(s), r[mine] / r[rest].sum())
+            height = np.log(-np.expm1(-y)).sum(1) - np.exp(s) + s
+            top = height.max()
+            w = np.exp(height - top)
+            total -= float(top + np.log(w.sum() * (s[1] - s[0])))
+            w /= w.sum()
+            y = np.minimum(y, 700)
+            part = y / np.expm1(y)
+            each = part @ z
+            mean = w @ each
+            slope -= mean
+            info += (w @ part).sum() * spread + np.outer(mean, mean)
+            info -= (z * (w @ (part * (1 - y - part)))[:, None]).T @ z
+            info -= (each * w[:, None]).T @ each
+        return total, slope, info
+
+    def _discrete(self, r: Floats) -> tuple[float, Floats, Floats]:
         """The sum over all ways to choose the tied events from those at risk.
 
         The recursion of Gail, Lubin and Rubinstein, for all groups at once. The

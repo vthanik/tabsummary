@@ -289,14 +289,26 @@ def _call(function: Effect, plan: Plan, name: str, *args: Any, **own: Any) -> An
 
 
 def _means(pair: Pair) -> Answer:
-    from .stat.numbers import t_test
+    from .stat.numbers import margin_of_mean, t_test
 
     if pair.plan.modelled or pair.way.strata:
-        return pair.modelled()
+        limits = _margins_of_means(pair.plan)
+        out = pair.modelled()
+        return out if limits is None else margin_of_mean(out, limits)
     a, b = pair.source.of(pair.g), pair.source.of(pair.ref)
     if len(a) < 2 or len(b) < 2:
         return Answer("difference", NAN)
     return pair.call(t_test, a, b, name="difference", confidence=pair.way.confidence)
+
+
+def _margins_of_means(plan: Plan) -> tuple[float, float] | None:
+    """The margins for a difference that a model gives."""
+    from .stat.shares import _margins
+
+    said = {**plan.heard, **plan.more}
+    words = {w: said.get(w) for w in (*MARGINS, "higher_is_better")}
+    plan.used |= {w for w, value in words.items() if value is not None}
+    return _margins(**words, shares=False)
 
 
 def _medians(pair: Pair) -> Answer:
@@ -661,6 +673,22 @@ def _for_model(said: Mapping[str, Any]) -> tuple[str, ...]:
     return tuple(k for k in ("use", "weights") if said.get(k) is not None)
 
 
+def _check_margin(board: Board, plan: Plan, word: str) -> None:
+    """0.1 is 10 percentage points in one row, and 0.1 years in the next."""
+    if not (said := [name for name in MARGINS if name in plan.more]):
+        return
+    found = {
+        r.source.kind: r.source.column
+        for r in board.rows
+        if r.source is not None and _wanted(plan, r.source)
+    }
+    if "numbers" in found and {"share", "table"} & {*found}:
+        raise InputError(
+            f"{word}: {said[0]}= is one margin, and this table has means and "
+            f"percentages. Name the column that it is for: of={found['numbers']!r}."
+        )
+
+
 def _check_model_words(board: Board, plan: Plan, word: str) -> None:
     """``use=`` and ``weights=`` say how a model is made, and do nothing without one."""
     if not plan.for_model:
@@ -816,6 +844,7 @@ def _overlap(a: Group, b: Group) -> bool:
 
 
 def _compare(ask: Any, board: Board, plan: Plan) -> None:
+    _check_margin(board, plan, ".compare()")
     if names := [*dict.fromkeys(n for row in board.rows for n in row.others)]:
         _each_value(ask, board, plan, names)
     else:
@@ -1381,7 +1410,9 @@ def _record(
 
 
 def _ties(ties: str) -> str:
-    return f"{'exact' if ties == 'exact' else ties.capitalize()} method for ties"
+    from .stat._cox import named_ties
+
+    return f"{named_ties(ties)} method for ties"
 
 
 def _interval(method: str) -> str:
@@ -1412,11 +1443,11 @@ def _note_effect(
         if pair.source.visits is not None:
             names = [n for n in names if n != pair.source.visits.time]
         inside = listed(_label_of(ask, n) for n in names)
-        text = f"{what}: {answer.method or 'no model'}"
+        text = f"{what}: {answer.conf_method or answer.method}"
         text += f" with {inside}" if inside else ""
         if pair.source.kind == "survival" and way.strata:
             inside = listed(_label_of(ask, n) for n in names if n not in way.strata)
-            text = f"{what}: {answer.method} with {inside}, stratified by "
+            text = f"{what}: {answer.conf_method} with {inside}, stratified by "
             text += listed(_label_of(ask, n) for n in way.strata)
         if pair.source.kind == "survival" and way.ties != "efron":
             text += f", {_ties(way.ties)}"
@@ -1491,6 +1522,19 @@ def _note_visits(board: Board, pair: Pair, found: Fit) -> None:
         board.note(f"Excluded from the model (all values are equal): {listed(gone)}.")
 
 
+def _same_row(one: dict[str, Any], other: dict[str, Any]) -> bool:
+    """Equal, apart from the last digits of a model with another reference."""
+
+    def same(a: Any, b: Any) -> bool:
+        if isinstance(a, float) and isinstance(b, float):
+            return math.isclose(a, b, rel_tol=1e-7, abs_tol=1e-12) or (
+                a != a and b != b
+            )
+        return bool(a == b)
+
+    return one.keys() == other.keys() and all(same(one[k], other[k]) for k in one)
+
+
 def _model_tables(board: Board, pair: Pair, found: Fit) -> None:
     """What the model holds, for ``.tables``."""
     source = pair.source
@@ -1537,7 +1581,7 @@ def _model_tables(board: Board, pair: Pair, found: Fit) -> None:
         for one in rows_:
             whole = {**where, **{f"term_{k}" if k in where else k: v
                                  for k, v in one.items()}}  # fmt: skip
-            if whole not in table["rows"]:
+            if not any(_same_row(whole, other) for other in table["rows"]):
                 table["rows"].append(whole)
 
 
@@ -1687,6 +1731,7 @@ class Trial:
 
 
 MARGINS = {"not_worse_by", "equal_within"}
+MARGIN_WORDS = "not_worse_by= and equal_within="
 
 
 def _of_interval(t: Trial) -> Answer | None:
@@ -2129,6 +2174,7 @@ def _p_values(
             _need_apart(single)
             done = [*_tests_of(ask, board, single, None, tests, plan)]
         else:
+            _check_margin(board, plan, ".p_values()")
             done = _tests_of_pairs(ask, board, tests, plan, correct in OF_GROUPS)
         plan = plan if place is None else replace(plan, place=place)
         if letters is not None and (plan.modelled or plan.way.strata):
@@ -2389,6 +2435,9 @@ def _test(
             return None  # a margin is for yes or no: each line has its own test
         if (own := _of_interval(trial)) is not None:
             return own
+    if margin and asked is None and source.kind == "numbers":
+        if (own := _of_interval(trial)) is not None:
+            return own
     if kind == "table":
         if source.kind == "share":
             values = [[n, out_of - n] for n, out_of in values]
@@ -2540,6 +2589,11 @@ def _correct_means(
                     f"{instead}"
                 )
         refs = [*{t.ref.key: None for t in many if t.ref is not None}]
+        if MARGINS & {*plan.heard, *plan.more}:
+            raise InputError(
+                f'correct_for="{correct}" tests for a difference, not against a '
+                f"margin. For {MARGIN_WORDS}, {instead}"
+            )
         if correct == "dunnett" and len(refs) != 1:
             if len(ask.people.by) > 1:
                 raise InputError(

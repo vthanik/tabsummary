@@ -74,10 +74,11 @@ def test_a_rate_stops_the_time_at_the_first_event(make: Any) -> None:
         "ends at the first event.",
         "1 year = 365.25 days.",
         "95% CI for rates: exact Poisson.",
-        "Excluded from the rates: 1 subject with missing days.",
-        "1 event after the end of days: included, with the full time at risk.",
-        "1 event with missing day: included, with the full time at risk.",
-        "1 event with day = 0: included, with no time at risk.",
+        "Excluded from the rates: 1 subject with missing time at risk.",
+        "1 event after the end of the time at risk: included, with the full time at "
+        "risk.",
+        "1 event with missing day of the event: included, with the full time at risk.",
+        "1 event with day of the event = 0: included, with no time at risk.",
     )
     assert "NE, not estimable" in result.notes[-1]
 

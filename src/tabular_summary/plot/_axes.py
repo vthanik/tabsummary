@@ -6,6 +6,7 @@ import math
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from itertools import pairwise
 from typing import Any
 
 from .._errors import InputError, nearest, one_of
@@ -364,9 +365,33 @@ def tick_texts(
         ]
     if show == "percent":
         values = [100 * v for v in values]
-    need = max((_decimals(v) for v in values), default=0)
+    need = enough_decimals(values)
     sign = "%" if show == "percent" else ""
     return [signed(f"{v:.{need}f}", mark) + sign for v in values]
+
+
+def enough_decimals(values: Sequence[float]) -> int:
+    """So many decimals that each number is right, but not 0.6931471806.
+
+    A calculated number, such as a logarithm, is rounded. The error is then below 1% of
+    the smallest distance of two marks, so that nobody sees it.
+    """
+    need = max((_decimals(v) for v in values), default=0)
+    if need <= 4:
+        return need
+    apart = sorted({*values})
+    near = min((b - a for a, b in pairwise(apart)), default=abs(apart[0]))
+    for decimals in range(2, need):
+        if all(abs(round(v, decimals) - v) < near / 100 for v in apart):
+            return decimals
+    return need
+
+
+def rounded(text: str, decimals: int) -> str:
+    """A number as text with at most so many decimals."""
+    if len(text.partition(".")[2]) <= max(decimals, 4):
+        return text
+    return f"{float(text):.{decimals}f}"
 
 
 def plain_text(value: float, mark: str = ".") -> str:

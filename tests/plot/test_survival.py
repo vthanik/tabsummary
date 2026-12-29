@@ -396,3 +396,11 @@ def test_words_that_the_table_has_already():
         (word,) = more
         with pytest.raises(InputError, match=f"Write {word}= in"):
             table.plot(**more)
+
+
+def test_no_note_about_an_interval_that_is_not_drawn():
+    said = "Kaplan-Meier estimates with 95% CI (log-log method)."
+    assert said in draw().notes  # the median in the legend has one
+    assert said in draw(legend_numbers=False, bands=True).notes
+    plain = draw(legend_numbers="events").notes
+    assert said not in plain and "Kaplan-Meier estimates." in plain

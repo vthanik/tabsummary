@@ -123,7 +123,7 @@ def test_what_is_empty_is_empty_in_the_numbers():
     assert numbers["level"].isna().sum() == (numbers["column"] != "sex").sum()
     named = numbers[numbers["method"].notna()]
     assert set(named["statistic"]) == {"median"}
-    assert set(named["method"]) == {"SAS percentile definition 5"}
+    assert set(named["method"]) == {"empirical distribution function with averaging"}
     assert numbers["value"].dtype == float
 
 

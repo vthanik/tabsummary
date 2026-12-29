@@ -290,7 +290,10 @@ def test_weeks_and_a_line_on_all_panels() -> None:
     [
         ({"value": "value"}, 'say when: "day" for a value'),
         ({"day": "day", "start": "day"}, "not both"),
-        ({"day": "day", "text": "test"}, "'text' has no meaning in this panel"),
+        (
+            {"value": "value", **SPAN, "text": "test"},
+            "'text' has no meaning in this panel",
+        ),
         ({"day": "day", "valeu": "value"}, "Did you mean 'value'"),
         ({"day": "dya", "value": "value"}, "Did you mean 'day'"),
         ({"day": "day", "value": "value", "y_axis": {"mn": 1}}, r"'P'.*'mn'"),
@@ -328,3 +331,42 @@ def test_many_panels_and_long_names_can_be_read(tmp_path: Path) -> None:
     assert len(places(one.axes)) == 184
     plot.save(tmp_path / "profile.svg")
     assert not [p for ax in plot.axes for p in ax.patches if isinstance(p, Rectangle)]
+
+
+def test_text_at_the_points() -> None:
+    plot = alone(text="value")
+    drawn(plot.pages[0])
+    shown = [t.get_text() for t in texts(plot.pages[0]) if t.get_visible()]
+    values = [r["text"] for r in plot.numbers.to_dict("records")]
+    assert values == ["22", "30", "150", "5", "45"]
+    assert all(shown.count(v) for v in values)
+    check_readable(plot)
+
+
+def test_text_at_the_points_does_not_lie_on_the_line() -> None:
+    plot = alone(text="value")
+    page = plot.pages[0]
+    renderer = drawn(page)
+    ax = page.axes[0]
+    (line,) = [m for m in ax.lines if len(m.get_xdata()) == 5]
+    dense = line.get_path().interpolated(200).vertices
+    at = ax.transData.transform(dense)
+    beside = [t for t in texts(page) if t.get_text() in {"22", "30", "150", "5", "45"}]
+    assert beside
+    for text in beside:
+        assert not text.get_window_extent(renderer).padded(-1).count_contains(at)
+
+
+def test_text_at_the_symbols() -> None:
+    plot = draw(panels={"Response": {**PANELS["Response"], "text": "day"}})
+    shown = words(plot.pages[0])
+    assert {"29", "57"} <= {*shown}
+    assert [*plot.numbers["text"]] == ["29", "57", "57"]
+    check_readable(plot)
+
+
+def test_text_without_room_is_counted() -> None:
+    many = pd.DataFrame({"id": "S1", "day": range(80), "value": range(80)})
+    plot = draw(panels={"P": {"data": many, "value": "value", "day": "day",
+                              "text": "value"}})  # fmt: skip
+    assert any("P: " in n and "not labeled" in n for n in plot.notes)

@@ -46,6 +46,9 @@ SYMBOLS = {
     "circle": "o", "triangle": "^", "down": "v", "diamond": "D", "square": "s",
     "cross": "X", "star": "*", "plus": "P", "line": "|", "arrow": "arrow",
 }  # fmt: skip
+OPEN = "open "
+"""``"open circle"``: only its edge."""
+OPENED = ("circle", "triangle", "down", "diamond", "square", "star")
 CHOICE = ("triangle", "diamond", "cross", "square", "star", "circle", "plus", "down")
 """The order in which symbols are taken when the user names none."""
 POINTS = ("circle", "square", "triangle", "diamond", "down", "star", "plus", "cross")
@@ -69,6 +72,8 @@ class Style:
     hatch: str = ""
     place: int = 0
     """Which of the looks this is."""
+    own: bool = False
+    """Did the user write the symbol? Then it is full, unless it is an open one."""
 
     @property
     def marker(self) -> str:
@@ -108,9 +113,12 @@ def styles(
         if name in said:
             line = fill = said[name]
             hatch = ""
+        # The ninth group has the first color again, with another line and symbol.
+        other = i + i // len(LINES)
         out[name] = Style(
-            line, fill, DASHES[i % len(DASHES)], POINTS[i % len(POINTS)], hatch, i
-        )
+            line, fill, DASHES[other % len(DASHES)], POINTS[other % len(POINTS)],
+            hatch, i,
+        )  # fmt: skip
     return out
 
 
@@ -124,7 +132,8 @@ def styled(
     points = said_for(words.get("symbols"), look, "symbols=", group_symbol)
     return {
         name: replace(
-            one, dash=dashes.get(name, one.dash), point=points.get(name, one.point)
+            one, dash=dashes.get(name, one.dash), point=points.get(name, one.point),
+            own=name in points,
         )
         for name, one in look.items()
     }
@@ -224,11 +233,14 @@ def symbol(name: Any, word: str) -> str:
 
     if isinstance(name, str) and name in SYMBOLS:
         return SYMBOLS[name]
+    if isinstance(name, str) and name.removeprefix(OPEN) in OPENED:
+        return OPEN + SYMBOLS[name.removeprefix(OPEN)]
+    known = [*SYMBOLS, *(OPEN + one for one in OPENED)]
     signs = [m for m in Line2D.markers if isinstance(m, str) and m.strip(" ")]
     if isinstance(name, str) and name in signs and name != "None":
         return name
     raise InputError(
-        f"{word}: {name!r} is not a symbol. {nearest(name, SYMBOLS, 'Symbols are')}"
+        f"{word}: {name!r} is not a symbol. {nearest(name, known, 'Symbols are')}"
     )
 
 

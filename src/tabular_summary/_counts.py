@@ -407,6 +407,13 @@ def make(ask: Ask, look: Look) -> Board:
     if ask.within:
         for counter, line in _overall(ask):
             _write(ask, board, look, counter, line, extreme, time, bottom)
+    if extreme is not None and extreme.shown and isinstance(options["sort"], Mapping):
+        if extreme.column in options["sort"]:
+            raise InputError(
+                f"sort=: the rows of {extreme.column} stand from the lowest to the "
+                f"highest value, because highest= or lowest= names it. Leave "
+                f"{extreme.column} out of sort=."
+            )
     check_sort(options["sort"], [*ask.within, *path])
     for block in _blocks_in_order(ask):
         counter = ask.once(("counter", block.text), partial(Counter, ask, block))
@@ -1020,7 +1027,10 @@ def _tree(
         added = [i for i in others if _is_added_level(ask, path[0], levels[i])]
         empty = [i for i in added if not (rows & levels[i].mask).any()]
         # Values that belong below another row. The note counts them
-        lost = np.any([rows & levels[i].mask for i in others if i not in added], 0)
+        lost = np.zeros(ask.data.count, bool)
+        for i in others:
+            if i not in added:
+                lost |= rows & levels[i].mask
         some = ask.once(("elsewhere", path[0]), lambda: {})
         some[counter.block.text, above] = lost
         if order or np.any(lost):
@@ -1440,6 +1450,8 @@ def by_effect(ask: Ask, board: Board) -> str | None:
                 out += some
         return [row for own in out for row in own]
 
+    if not any(row.by_effect for row in board.rows):
+        return None  # ``levels=`` gives the order of all rows
     board.rows = arrange(board.rows)
     what = first["measure"]
     several = len({(one["group"], one["reference"]) for one in found}) > 1
@@ -1691,6 +1703,7 @@ def _write(
         plain = tuple(p for p in patterns if not rate_words([p]))
         patterns = plain or read_all("n")
     sides = _sides(ask)
+    beside = "levels" in sides
     inside = patterns  # of the levels inside the line
     if patterns and any(p.has(CUMULATIVE) for p in patterns):
         _check_cumulative(ask, counter, patterns, extreme)
@@ -1703,18 +1716,26 @@ def _write(
 
     parts: dict[str, tuple[Line, dict[str, int]]] = {}
 
-    def of_level(part: str, level: str | None) -> tuple[Line, dict[str, int]]:
+    def of_level(
+        part: str, level: str | None, rows: Callable[[], Mask]
+    ) -> tuple[Line, dict[str, int]]:
         """What says who 100% is for a level inside the line, and the numbers.
 
         It is the line itself, but not if ``percent_of=`` names the column of the
-        levels.
+        levels, or the row. A line at the top has the whole group, and the levels below
+        it do not: they have the same 100% as without this line.
         """
-        if level is None or line.top or line.risk is not None:
-            return line, whole
-        if part not in _base_columns(ask.options["percent_of"]):
+        base = ask.options["percent_of"]
+        own = part in _base_columns(base) or (base == "row" and not beside)
+        if line.top:
+            columns = (*counter.block.names, part, "any event", "row")
+            own = not beside and all(name in columns for name in _base_columns(base))
+        if not part or level is None or line.risk is not None or not own:
             return line, whole
         if level not in parts:
-            one = _part_of(ask, line, part, level)
+            one = _part_of(ask, replace(line, top=False), part, level)
+            if base == "row":
+                one.n = counter.of(rows())[0]
             out_of = {key: _out_of(ask, counter, one, key) for key in counter.groups}
             parts[level] = one, out_of
         return parts[level]
@@ -1733,7 +1754,8 @@ def _write(
         ``part``: the column whose levels stand inside the line. ``so_far``: the
         subjects of this line and of those above it.
         """
-        one, everybody = of_level(part, level)
+        own = line.rows if rows is None else rows
+        one, everybody = of_level(part, level, lambda: own)
         have = share_of(n, everybody[g.key], ask.confidence)
         have.values["events"] = have.values["distinct"] = events
         if so_far is not None:
@@ -1741,7 +1763,7 @@ def _write(
         words = rate_words([p])
         found: dict[str, Any] = {}
         if time is not None and words and line.kind != "none":
-            found = rates(g.key, line.rows if rows is None else rows, one)
+            found = rates(g.key, own, one)
             years = years_of(p, patterns or (), time) if "years" in words else None
             time.add(have, found, ask.confidence, years, look.rate_ci)
         text = board.write(
@@ -1757,7 +1779,6 @@ def _write(
         return text
 
     cells: dict[str, str] = {}
-    beside = "levels" in sides
     first, more = _split(patterns or (), sides)
     if not beside:
         for g in ask.groups:
@@ -1774,7 +1795,7 @@ def _write(
 
         ``rows`` makes the mask of its rows: many of them would fill the memory.
         """
-        one, everybody = of_level(part, level)
+        one, everybody = of_level(part, level, rows)
         source = Source(
             "share", lambda g: (n[g.key], everybody[g.key]), column=part or line.column,
             level=level, within=_where(block, line, bool(part)), behind=behind,

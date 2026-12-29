@@ -974,9 +974,16 @@ def risk_difference(
 
 
 def _margins(
-    not_worse_by: float | None, higher_is_better: bool | None, equal_within: Any
+    not_worse_by: float | None,
+    higher_is_better: bool | None,
+    equal_within: Any,
+    shares: bool = True,
 ) -> Limits | None:
-    """The limits that the difference must stay between, or None."""
+    """The limits that the difference must stay between, or None.
+
+    ``shares=False``: a difference of means, so a margin can be larger than 1.
+    """
+    most = 1.0 if shares else inf
     if not_worse_by is not None and equal_within is not None:
         raise InputError("Give not_worse_by= or equal_within=, not both.")
     if not_worse_by is None and equal_within is None:
@@ -985,35 +992,42 @@ def _margins(
         return None
     if not_worse_by is not None:
         if not isinstance(higher_is_better, bool):
-            raise InputError(
-                "Say what is good: not_worse_by=0.1, higher_is_better=True for "
-                "responders, higher_is_better=False for adverse events."
+            good, bad = (
+                ("responders", "adverse events") if shares else ("walking", "pain")
             )
-        margin = _margin(not_worse_by, "not_worse_by")
+            raise InputError(
+                f"Say what is good: not_worse_by={not_worse_by!r}, "
+                f"higher_is_better=True for {good}, higher_is_better=False for {bad}."
+            )
+        margin = _margin(not_worse_by, "not_worse_by", most)
         return (-margin, inf) if higher_is_better else (-inf, margin)
     if isinstance(equal_within, int | float):
-        margin = _margin(equal_within, "equal_within")
+        margin = _margin(equal_within, "equal_within", most)
         return -margin, margin
     try:
         low, high = (float(v) for v in equal_within)
     except (TypeError, ValueError):
         raise InputError("equal_within= is a pair such as (-0.1, 0.1).") from None
-    if not -1 < low < high < 1:
+    if not -most < low < high < most:
+        what = "a pair of shares such as (-0.1, 0.1)" if shares else "a pair"
         raise InputError(
-            "equal_within= is a pair of shares such as (-0.1, 0.1), the lower "
-            f"one first. Got {equal_within!r}."
+            f"equal_within= is {what}, the lower one first. Got {equal_within!r}."
         )
     return low, high
 
 
-def _margin(value: Any, name: str) -> float:
+def _margin(value: Any, name: str, most: float) -> float:
     ok = isinstance(value, int | float) and not isinstance(value, bool)
-    if not ok or not 0 < value < 1:
+    if ok and 0 < value < most:
+        return float(value)
+    if most == inf:
         raise InputError(
-            f"{name}= is a share above 0 and below 1: 0.1 for 10 percentage "
-            f"points, not {value!r}."
+            f"{name}= is a number above 0, in the unit of the values, not {value!r}."
         )
-    return float(value)
+    raise InputError(
+        f"{name}= is a share above 0 and below 1: 0.1 for 10 percentage "
+        f"points, not {value!r}."
+    )
 
 
 def _margin_test(

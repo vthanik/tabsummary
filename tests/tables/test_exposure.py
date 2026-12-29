@@ -61,7 +61,7 @@ def test_the_time_of_each_period_belongs_to_its_group() -> None:
         events = IN_PARTS if arm == "All" else IN_PARTS[IN_PARTS["arm"] == arm]
         years, n = own["days"].sum() / 365.25, (events["term"] == "x").sum()
         assert table.cell("x", arm) == f"{100 * n / years:.2f} {years:.4f}"
-    said = "days: the rows of a subject in the same group are added up."
+    said = "Time at risk: the rows of a subject in the same group are added up."
     assert said in table.notes
     assert said not in rates(IN_PARTS, PARTS).stats("{event rate:.2f}").notes
 
@@ -85,8 +85,8 @@ def test_the_first_event_ends_the_time_of_its_own_group() -> None:
     years = (4 + 5 + 63) / 365.25
     assert table.cell("x", "B") == f"{200 / years:.2f} {years:.4f}"
     # y of subject 3 comes at day 60, after the 50 days of the period
-    late = "1 event after the end of days: included, with the full time at risk."
-    assert late in table.notes
+    late = "1 event after the end of the time at risk: included, with the full time"
+    assert f"{late} at risk." in table.notes
 
 
 def test_one_time_that_is_repeated_is_not_added_up() -> None:

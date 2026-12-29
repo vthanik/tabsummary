@@ -9,7 +9,7 @@ from typing import Any, Literal
 import numpy as np
 from narwhals.stable.v2.typing import IntoDataFrame
 
-from .._errors import InputError, one_of
+from .._errors import InputError, nearest, one_of, warn
 from .._groups import Group, many
 from . import _axes
 from ._base import (
@@ -31,7 +31,7 @@ from ._base import (
     wide,
     wrapped,
 )  # fmt: skip
-from ._colors import HAIR, INK, styled
+from ._colors import HAIR, INK, check_color, line_type, styled
 from ._read import people_text
 from ._terms import (
     MEASURES,
@@ -52,6 +52,10 @@ LINE = 10.6
 ROW = 16.5
 LABEL = 150.0
 """A longer name takes a second line."""
+BESIDE = 7.0
+"""Size of the percents beside the dots."""
+TIGHT = 0.7
+"""The rows can stand so much closer before their texts touch."""
 
 
 @figure(
@@ -68,8 +72,10 @@ def dots(
     at_least: int | str | None = None,
     sort: str | Sequence[str] | Mapping[str, str | Sequence[str]] | None = None,
     at_risk: Mapping[str, Mapping[str, Any]] | None = None,
+    percents: Literal["beside", "columns", False] = False,
     numbers_beside: bool = True,
     effect_axis: Mapping[str, Any] | None = None,
+    effect_line: Mapping[str, str] | None = None,
     method: str | None = None,
     confidence: float = 0.95,
     per_page: int | None = None,
@@ -88,8 +94,8 @@ def dots(
             row of the figure.
         compare: Reference group: ``compare="Placebo"``. The figure then has a second
             part at the right with the comparison of each other group and its interval.
-            ``measure``, ``numbers_beside``, ``effect_axis``, ``method`` and
-            ``confidence`` apply only to this part.
+            ``measure``, ``numbers_beside``, ``effect_axis``, ``effect_line``,
+            ``method`` and ``confidence`` apply only to this part.
         measure: How two groups are compared. One of ``"difference"``, ``"risk ratio"``
             or ``"odds ratio"``.
         heading: Column with the class of the event: ``heading="AEBODSYS"``. Each class
@@ -104,11 +110,17 @@ def dots(
             them: ``at_risk={"Prostate cancer": {"SEX": "M"}}``. The key is the name of
             the event, the value a condition on columns of the subjects, written as in
             ``where``. Other events keep all subjects as the denominator.
+        percents: Also prints the percentages. ``"beside"``: each one beside its dot, in
+            the color of the group. ``"columns"``: columns with n (%) between the names
+            and the dots.
         numbers_beside: If ``True``, prints the effects and their intervals at the
             right. ``False`` makes the figure narrower.
         effect_axis: Settings of the axis of the comparisons, with the same keys as
             ``x_axis``: ``{"ticks": "every 20", "min": -20, "max": 40, "label": "High
             dose minus placebo"}``. ``x_axis`` is the axis of the percentages.
+        effect_line: Look of the line at 0, or at 1 for a ratio, where there is no
+            effect: ``{"color": "red", "line_type": "dashed"}``. Default: a thin black
+            line.
         method: Method for the confidence interval of the comparison. The first one of
             each line is the default.
         confidence: Confidence level, between 0 and 1: ``confidence=0.90`` gives 90%
@@ -138,6 +150,8 @@ def dots(
         [25.0, 75.0]
     """
     one_of(measure, tuple(MEASURES), "measure")
+    if percents is not False:
+        one_of(percents, ("beside", "columns"), "percents")
     if per_page is not None and (not isinstance(per_page, int) or per_page < 1):
         raise InputError("per_page=: write how many events stand on a page, 20.")
     if isinstance(sort, list | tuple) and "effect" in sort:
@@ -149,6 +163,7 @@ def dots(
     )
     needs = {
         'sort="effect"': sort == "effect", "effect_axis=": effect_axis is not None,
+        "effect_line=": effect_line is not None,
         "method=": method is not None, "measure=": measure != "difference",
         "confidence=": confidence != 0.95,
     }  # fmt: skip
@@ -163,7 +178,8 @@ def dots(
     others: list[Group] = []
     if compare is not None:
         ref, others = reference_group(terms, compare)
-    chart = _Chart(terms, draft, measure, ref, others, words)
+    chart = _Chart(terms, draft, measure, ref, others, words, percents or "")
+    chart.line = _line_look(effect_line)
     chart.calculate(confidence, method)
     if by_effect:
         chart.sort()
@@ -173,14 +189,35 @@ def dots(
         draft.size = (WIDE + min(chart.legend_room / 72, 2.8), HIGH)
     chart.draw(right, per_page, numbers_beside)
     chart.finish()
-    if words.get("size") is None:
-        chart.fit()
+    chart.fit(words.get("size") is None)
     count = len({t.name for t in terms.lines if not t.is_heading})
     alt = f"Percent of subjects with each of {many(count, 'event')}, {terms.label}"
     alt += ", by group: " + ", ".join(map(group_name, terms.groups))
     if ref is not None:
         alt += f", with the {measure} to {group_name(ref)}"
     return draft.finish(chart.rows, f"{alt}, {people_text(terms.people)}")
+
+
+def _line_look(said: Any) -> dict[str, Any]:
+    """``effect_line=``."""
+    out: dict[str, Any] = {"color": INK, "lw": 0.8}
+    if said is None:
+        return out
+    keys = ("color", "line_type")
+    if not isinstance(said, Mapping):
+        raise InputError(
+            'effect_line=: write a dictionary, {"color": "red", "line_type": "dashed"}.'
+        )
+    for key in said:
+        if key not in keys:
+            raise InputError(
+                f"effect_line=: {key!r} is not known. {nearest(key, keys, 'Words are')}"
+            )
+    if "color" in said:
+        out["color"] = check_color(said["color"], "effect_line=")
+    if "line_type" in said:
+        out["ls"] = line_type(said["line_type"], "effect_line=")
+    return out
 
 
 @dataclass
@@ -196,10 +233,12 @@ class _Row:
 class _Chart:
     def __init__(
         self, terms: Terms, draft: Draft, measure: str, ref: Group | None,
-        others: list[Group], words: Mapping[str, Any],
+        others: list[Group], words: Mapping[str, Any], percents: str,
     ) -> None:  # fmt: skip
         self.terms, self.draft, self.measure = terms, draft, measure
         self.ref, self.others = ref, others
+        self.percents = percents
+        self.line = _line_look(None)
         self.names = {g.key: group_name(g) for g in terms.groups}
         self.look = styled(
             [*self.names.values()], words, places=terms.asked.people.places
@@ -211,7 +250,11 @@ class _Chart:
         """Of the rows of each page, in points."""
         self.apart = len(terms.groups) > 2
         """Groups stand above each other in a row, if there are more than two."""
+        self.step = 9.6 if self.apart and percents == "beside" else 5.4
+        """Between two groups in a row."""
         least = max(ROW, len(others) * LINE + 5, 5.0 * len(terms.groups) + 6)
+        if self.apart and percents == "beside":
+            least = max(least, self.step * len(terms.groups) + 5)
         self.lines = []
         for t in terms.lines:
             room = LABEL if t.is_heading or not t.heading else LABEL - 9
@@ -263,15 +306,41 @@ class _Chart:
     def width(self) -> float:
         """About how wide one of the two plots is, in points."""
         names = [wide(r.text, r.term.is_heading) for r in self.lines]
-        room = 72 * self.draft.size[0] - max(names, default=0) - 30
+        room = 72 * self.draft.size[0] - max(names, default=0) - 30 - self.gap
+        room -= sum(c.width + 13 for c in self._columns(self.lines))
         room -= self.legend_room
         if self.ref is None:
             return max(room, 60)
         return max((room - 20 - 100 * self.beside) / 2 - 6, 60)
 
     @property
+    def gap(self) -> float:
+        """More room between the names and the axis, for a percent left of its dot."""
+        return wide("99.9%", size=BESIDE) if self.percents == "beside" else 0.0
+
+    def _columns(self, page: Sequence[_Row]) -> list[TextColumn]:
+        """The numbers and percents of each group."""
+        if self.percents != "columns":
+            return []
+        return [
+            TextColumn(
+                f"{self.names[g.key]}\nn (%)",
+                ["" if r.term.is_heading else self._cell(r.term.counts[g.key])
+                 for r in page],
+                "center",
+            )
+            for g in self.terms.groups
+        ]  # fmt: skip
+
+    def _cell(self, count: Any) -> str:
+        if not count.out_of:
+            return "NE"
+        return f"{count.n} ({self.draft.number(count.percent, 1)})"
+
+    @property
     def legend_room(self) -> float:
-        if self.draft.legend_place != "right" or len(self.terms.groups) < 2:
+        names = [*self.names.values()]
+        if not self.draft.legend_beside or not self.draft.tells(names):
             return 0.0
         return max(wide(legend_text(g)) for g in self.terms.groups) + 25
 
@@ -344,7 +413,7 @@ class _Chart:
         ends = "ticks" if self.ratio else "data"
         self.draft.axis(ax, "x", *self.limits, label, most=self.ticks, ends=ends)
         ax.spines["left"].set_visible(False)
-        ax.axvline(1.0 if self.ratio else 0.0, color=INK, lw=0.8, zorder=1.6)
+        ax.axvline(1.0 if self.ratio else 0.0, **self.line, zorder=1.6)
 
     def _rows(
         self, axes: Sequence[Any], page: Sequence[_Row], whole: float, beside: bool
@@ -365,11 +434,12 @@ class _Chart:
                 texts.append(self._effect(axes[1], row, g, at))
                 text_ys.append(at)
         names = TextColumn(
-            self.terms.label, [r.text for r in page], "left",
+            self.draft.heading(self.terms.title), [r.text for r in page], "left",
             [r.term.is_heading for r in page],
             [int(bool(r.term.heading) and not r.term.is_heading) for r in page],
         )  # fmt: skip
-        columns_beside(axes[0], "left", [names], ys, gap=8)
+        columns = [names, *self._columns(page)]
+        columns_beside(axes[0], "left", columns, ys, gap=8 + self.gap)
         if not page:
             put(axes[0], "No events", 0.5, 0.5, across="axes", up="axes")
         if self.ref is not None and beside and texts:
@@ -379,16 +449,16 @@ class _Chart:
 
     def _symbol(self, name: str) -> dict[str, Any]:
         look = self.look[name]
-        first = name == next(iter(self.look))
-        out = point_look(look.marker, look.line, first or self.apart)
-        if not first and not self.apart:
+        full = name == next(iter(self.look)) or self.apart or look.own
+        out = point_look(look.marker, look.line, full)
+        if not full:
             # Both groups at the same percent: an open square around a full circle.
             out |= {"markerfacecolor": "none", "markersize": 6.6}
         return out | {"markersize": 5.4} if self.apart else out
 
     def _percents(self, ax: Any, row: _Row, y: float) -> None:
         crowd = len(self.names)
-        step = min(5.4, (row.high - 6) / crowd) if self.apart else 0.0
+        step = min(self.step, (row.high - 5) / crowd) if self.apart else 0.0
         for i, g in enumerate(self.terms.groups):
             count = row.term.counts[g.key]
             name = self.names[g.key]
@@ -408,6 +478,20 @@ class _Chart:
             tip = f"{row.term.name}, {name}: {count.n} of {count.out_of} ({text}%)"
             self.draft.points(ax, name, [count.percent], [at], self._symbol(name), tip)
             self.draft.count(name, 1)
+            if self.percents == "beside":
+                # The lower percent has its text at the left, the higher at the right.
+                others = [
+                    (c.percent, k)
+                    for k, one in enumerate(self.terms.groups)
+                    if (c := row.term.counts[one.key]).out_of
+                ]
+                left = crowd == 2 and len(others) == 2 and min(others)[1] == i
+                put(
+                    ax, f"{text}%", count.percent, at, -5.5 if left else 5.5, 0,
+                    ha="right" if left else "left", color=self.look[name].line,
+                    fontsize=BESIDE, zorder=2.8,
+                    bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.4},
+                )  # fmt: skip
 
     def _effect(self, ax: Any, row: _Row, g: Group, y: float) -> str:
         """Draw one comparison, and give its text."""
@@ -458,17 +542,31 @@ class _Chart:
 
     # ---- legend, notes and size
 
-    def fit(self) -> None:
-        """Each page as high as its rows, its headings, its axis and its notes need."""
-        self.draft.grows = True
+    def fit(self, free: bool) -> None:
+        """Each page as high as its rows, its headings, its axis and its notes need.
+
+        ``free``: the user wrote no size. Else tell if the rows have no room.
+        """
+        self.draft.grows = free
         width = self.draft.size[0]
         notes = wrapped(" ".join(self.draft.notes), 72 * width - 2 * PAD, SMALL)
         for page, rows in zip(self.draft.pages, self.high, strict=True):
             labels = [ax.get_xlabel().count("\n") + 1 for ax in page.axes]
-            heads = 2 if self.beside and self.ref is not None else 1
+            two = self.beside and self.ref is not None
+            heads = 2 if two or self.percents == "columns" else 1
             more = 1.25 * SIZE * (max(labels) + heads + 1) + 18
             more += 1.3 * SMALL * len(notes) + 7 + 2 * PAD
-            page.set_size_inches(width, (max(rows, 30) + more) / 72, forward=False)
+            need = (max(rows, 30) + more) / 72
+            if free:
+                page.set_size_inches(width, need, forward=False)
+            elif self.draft.size[1] < TIGHT * need:
+                high = np.ceil(10 * need) / 10
+                warn(
+                    f"size=: {len(self.lines)} rows need a height of {high:g} inches. "
+                    f"Write size=({width:g}, {high:g}), or fewer events on a page with "
+                    "per_page=."
+                )
+                return
 
     def finish(self) -> None:
         for method in self.methods:
@@ -481,7 +579,7 @@ class _Chart:
                 "Open triangle = event in only one of the two groups; ratio not "
                 "estimable."
             )
-        if len(self.terms.groups) > 1:
+        if self.draft.tells([*self.names.values()]):
             self.draft.legend(
                 [Entry(legend_text(g), "point", self._symbol(self.names[g.key]))
                  for g in self.terms.groups]

@@ -104,3 +104,11 @@ def test_text_that_looks_like_dates_says_what_to_do():
     data = pd.DataFrame({"start": pd.date_range("2024-01-01", periods=90)})
     with pytest.raises(ts.InputError, match=r"pd\.to_datetime"):
         str(ts.summary(data.astype(str), ["start"]))
+
+
+def test_the_middle_of_different_times_of_day():
+    """10:00 and 16:00 on one day: 13:00 is in the middle."""
+    start = pd.to_datetime(["2024-01-01 10:00", "2024-01-01 16:00"])
+    data = pd.DataFrame({"start": start, "arm": ["A", "A"]})
+    table = ts.summary(data, ["start"], by="arm").stats("median")
+    assert texts(table) == {"start, median": "2024-01-01 13:00:00"}

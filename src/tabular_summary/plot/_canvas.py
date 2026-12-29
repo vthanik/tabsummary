@@ -26,9 +26,9 @@ def fit_height(draft: Draft, need: float, said: Any) -> float:
         draft.size = (draft.size[0], (need + 2 * PAD) / 72)
         return need
     have = 72 * draft.size[1] - 2 * PAD
-    if draft.sections and draft.legend_place in APART:
-        gap = APART[str(draft.legend_place)]
-        have -= _Legend(draft.sections, room(draft)).height + gap
+    place = draft.legend_place
+    if draft.sections and place and place.side in APART:
+        have -= _Legend(draft.sections, room(draft), place).height + APART[place.side]
     if have < need - 0.5:
         raise InputError(
             f"size=: this figure needs a height of {(need + 2 * PAD) / 72 + 0.05:.1f} "

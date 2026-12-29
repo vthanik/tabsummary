@@ -2,10 +2,10 @@
 
 This folder shows that the package calculates right. It takes examples whose results other people have
 already published, calculates each one again, and puts the numbers side by side: SAS, R, Python
-packages, and this package. We also ran 2818 of the numbers in SAS ourselves, to see all their digits.
+packages, and this package. We also ran 4050 of the numbers in SAS ourselves, to see all their digits.
 You need no SAS and no R to run the check.
 
-On 29 December 2026 it compared 4879 numbers from 136 examples. We know the reason of every
+On 29 December 2026 it compared 6111 numbers from 138 examples. We know the reason of every
 difference (see "Why some numbers differ").
 
 ## Words you will meet
@@ -92,8 +92,8 @@ that stands twice.
 | Published SAS output | 88 | 2107 equal, 108 different | 1855 equal, 281 different | 2214 equal | 1472 equal, 31 different |
 | Help pages of R | 26 | SAS did not publish these | 181 equal, 34 different | 229 equal | 212 equal |
 | Report of the CDISC pilot study | 9 | 1826 equal, 19 different | 12 equal, 59 different | 1845 equal | 1709 equal |
-| Our own examples, for what no manual prints | 13 | none | 371 equal, 25 different | 4 equal | none |
-| Together | 136 | 3933 equal, 127 different | 2419 equal, 399 different | 4292 equal | 3393 equal, 31 different |
+| Our own examples, for what no manual prints | 15 | none | 1603 equal, 25 different | 1114 equal, 7 different | none |
+| Together | 138 | 3933 equal, 127 different | 3651 equal, 399 different | 5402 equal, 7 different | 3393 equal, 31 different |
 
 Of the 399 numbers that differ from our SAS run, 383 are equal as soon as SAS gets stricter limits for
 the end of its steps.
@@ -120,6 +120,25 @@ are the ones to know:
   error of a Cox model with several rows per person. SAS and R agree with us on both.
 - Six standard errors in table 14-3.11 of the study differ from ours by up to 0.014%. The report is of
   2006. SAS of today, with the same program and data and stricter limits, gives our numbers.
+
+- In an MMRM, R differs from SAS in seven p-values of tests with several degrees of freedom. Ours are
+  those of SAS.
+
+## Models and adjusted means, side by side
+
+`run_models` puts one data set, the public pilot study with three groups, through every kind of model:
+analysis of covariance, MMRM, logistic, ordinal, Cox, Poisson and negative binomial, with adjusted means,
+all differences, Dunnett and Tukey. `run_crossover` is a crossover study. SAS and this package agree on
+all 1232 numbers. Change of the score at week 24, analysis of covariance:
+
+| | SAS | R | `ts.over_time(...).compare(..., adjust=...)` |
+|---|---|---|---|
+| Adjusted mean, placebo | 2.473676 | 2.473676 | 2.473676 |
+| Adjusted mean, low dose | 2.006893 | 2.006893 | 2.006893 |
+| Adjusted mean, high dose | 1.467662 | 1.467662 | 1.467662 |
+| High dose - placebo | -1.006014 | -1.006014 | -1.006014 |
+| 95% interval | -2.662534 to 0.650506 | -2.662534 to 0.650506 | -2.662534 to 0.650506 |
+| p-value | 0.232641 | 0.232641 | 0.232641 |
 
 ## What is not proven
 

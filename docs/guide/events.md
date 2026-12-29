@@ -79,6 +79,7 @@ By default, the rows are sorted by frequency over all groups, the most frequent 
 | `"High Dose"` | Number of subjects in this group, largest first |
 | `"events"` | Number of events, largest first |
 | `"alphabet"` | Alphabetical |
+| `"effect"` | Difference between two groups, largest first. Requires `.compare()` |
 | `["High Dose", "events"]` | Number of subjects in this group. Ties are sorted by the number of events |
 | `{"AEBODSYS": "alphabet", "AEDECOD": "High Dose"}` | A separate order for each column |
 

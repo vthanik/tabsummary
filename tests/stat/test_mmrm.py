@@ -109,6 +109,39 @@ def test_the_joint_test_of_satterthwaite_as_r() -> None:
     )
 
 
+def test_satterthwaite_writes_the_joint_test_as_sas() -> None:
+    """PROC MIXED DDFM=SATTERTHWAITE with ``class arm(ref='1') visit site``, run by us.
+
+    The degrees of freedom depend on the reference: the named one, else the last level.
+    """
+    at = Path(__file__).parents[2] / "validation/runs/examples/run_models/data.csv"
+    d = pd.read_csv(at)
+    long = d.melt(["id", "trt", "site", "base", "days"], ["chg8", "chg16", "chg24"])
+    long["visit"] = long["variable"].str[3:].astype(int)
+    long = long[long["visit"] * 7 <= long["days"] + 28].dropna()
+    for name in ("site", "trt"):
+        long[name] = long[name].astype(int).astype(str)
+    asked = {
+        "predictors": ["trt*visit", "base*visit", "site"], "id": "id", "time": "visit",
+        "df": "satterthwaite",
+    }  # fmt: skip
+    want = {
+        "trt*visit": (132.721233738465, 0.20209316823012),
+        "base*visit": (132.363671485503, 0.251359893),
+        "site": (189.118515531269, 0.018825478),
+    }
+    fit = mmrm(long["value"], long, reference={"trt": "1"}, **asked)
+    for t in fit.tests:
+        if t.column in want:
+            df, p = want[t.column]
+            assert t.df2 == pytest.approx(df, rel=1e-7), t.column
+            assert t.p_value == pytest.approx(p, rel=1e-7), t.column
+    # Without a named reference the arm takes its last level too.
+    fit = mmrm(long["value"], long, **asked)
+    both = [t.df2 for t in fit.tests if t.column == "trt*visit"]
+    assert both == [pytest.approx(133.022695032906, rel=1e-7)]
+
+
 def test_nine_visits_and_250_subjects_as_r_and_fast() -> None:
     d = data("nine_visits")
     begin = clock.perf_counter()

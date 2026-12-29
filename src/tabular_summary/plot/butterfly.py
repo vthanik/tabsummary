@@ -207,7 +207,7 @@ class _Chart:
         names = max([wide(x) for r in self.lines for x in r.lines] or [0])
         names = max(names, wide(self.terms.label, True))
         room = 72 * self.draft.size[0] - names - 60
-        if self.stack and self.draft.legend_place == "right":
+        if self.stack and self.draft.legend_beside:
             head = self.terms.asked.data.label(self.stack)
             room -= max([wide(head, True), *(wide(k) + 25 for k in self.terms.levels)])
         self.width = max(room / 2, 40)
@@ -244,7 +244,8 @@ class _Chart:
             for ax, g in zip(axes, self.terms.groups, strict=True):
                 self._bar(ax, row.term, g, at[-1], numbers)
         texts = ["\n".join(r.lines) for r in page]
-        middle = TextColumn(self.terms.label, texts, "center")
+        head = self.draft.heading(self.terms.title)
+        middle = TextColumn(head, texts, "center")
         columns_beside(axes[1], "left", [middle], at, gap=9)
         if not page:
             put(axes[1], "No values", 0.5, 0.5, across="axes", up="axes")

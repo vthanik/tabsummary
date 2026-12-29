@@ -113,8 +113,9 @@ class Data:
         self.labels: dict[str, str] = {
             str(k): str(v).strip()
             for k, v in {**found, **(labels or {})}.items()
-            if v is not None and str(v).strip()
+            if v is not None and (str(v).strip() or k in (labels or {}))
         }
+        """An empty one is from the user: a figure leaves out this name."""
         self.before: tuple[Data, Mapping[str, Any]] | None = None
         """The data before ``where=``, and what it said."""
         self.other: Data | None = None

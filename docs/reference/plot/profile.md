@@ -52,6 +52,7 @@
       line.
     - `"low"` and `"high"`: limits of the normal range, each a column or a number. Requires `"day"`.
       Values above or below are drawn as triangles.
+    - `"text"`: column printed beside each point or symbol, for example the values themselves.
     - `"y_axis"` and `"y_lines"`: the vertical axis and the reference lines of the panel, written as
       [in all figures](index.md#shared-parameters).
 
@@ -115,6 +116,18 @@ safety.plot.profile(
         "Bilirubin (umol/L)": alt | {"where": {"PARAMCD": "BILI"}, "high": "ANRHI"},
         "Potassium (mmol/L)": alt | {"where": {"PARAMCD": "K"}, "low": 3.5, "high": 5},
     },
+)
+```
+
+### `"text"`: the values beside the points
+
+It names a column, here the one that is drawn. A note counts the points without room for their
+text:
+
+```python
+safety.plot.profile(
+    subject="01-701-1239",
+    panels={"ALT (U/L)": alt | {"high": "ANRHI", "text": "AVAL"}},
 )
 ```
 

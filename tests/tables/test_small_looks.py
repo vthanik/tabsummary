@@ -134,3 +134,9 @@ def test_one_test_has_the_same_decimals_in_all_groups():
     }  # fmt: skip
     assert len(cells) == 2
     assert len(decimals) == 1
+
+
+def test_a_text_that_is_one_line_of_a_heading():
+    table = people.summary("sex").compare("A").texts({"(95% CI)": "[95% interval]"})
+    assert "[95% interval]" in str(table)
+    assert "(95% CI)" not in str(table)

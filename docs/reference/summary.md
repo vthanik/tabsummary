@@ -105,6 +105,7 @@
 
     - `True`: the row is labelled `n`.
     - A string: your own label, `known="Assessed"`.
+    - A list: only these columns have the row, `known=["RACE"]`.
 
     Default: no such row. It is not available with `across`.
 
@@ -114,6 +115,7 @@
 
     - A string: your own label, `missing="Not known"`.
     - `False`: no such row. A note then counts the missing values.
+    - A list: only these columns have the row, `missing=["RACE"]`.
 
     The row has a percent only if missing values are part of the denominator, that is, with
     `percent_of="group"` or `"row"`. A numeric column has this row only if the table does not show

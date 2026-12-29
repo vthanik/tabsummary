@@ -3,18 +3,19 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import Any
+from dataclasses import replace
+from typing import Any, Literal
 
 import numpy as np
 from narwhals.stable.v2.typing import IntoDataFrame
 
-from .._errors import InputError
+from .._errors import InputError, one_of
 from .._groups import Group
 from .._words import interval
 from ..stat._answer import Answer
 from ._base import Draft, Entry, Figure, figure, point_look, put
 from ._colors import SOFT, Style, styled
-from ._read import people_text
+from ._read import people_text, subject_names
 from ._visits import (
     Below,
     Show,
@@ -49,6 +50,9 @@ def means(
     stats: str = "mean (ci)",
     compare: str | None = None,
     line: bool = True,
+    offset: bool = True,
+    bars: Literal["both", "up"] = "both",
+    subjects: bool = False,
     apart: str | Sequence[str] | Mapping[str, str] | None = None,
     confidence: float = 0.95,
     **words: Any,
@@ -82,6 +86,13 @@ def means(
             - Geometric mean: ratio of the geometric means.
         line: If ``True``, connects the points of a group. ``False`` draws only points
             and error bars, for example if the categories are not times.
+        offset: If ``True``, the groups stand slightly beside each other, so that their
+            error bars can be seen. A note says so. ``False`` draws all groups exactly
+            at the visit. Without error bars, they always stand there.
+        bars: Direction of the error bars. One of ``"both"`` or ``"up"``: only the upper
+            half.
+        subjects: If ``True``, also draws the value of each subject as an open symbol,
+            with the mean and its error bar beside them. Not available with ``compare``.
         apart: Visits that are not a point in time, such as the last value of each
             subject. They are placed at the right, separated by a line, and not
             connected to the other visits. At least one visit must remain on the axis.
@@ -110,7 +121,12 @@ def means(
     """
     if time is None:
         raise InputError('means(): name the column with the visit, time="visit".')
-    show = read_show(stats)
+    show = replace(read_show(stats), up=one_of(bars, ("both", "up"), "bars") == "up")
+    if subjects and compare is not None:
+        raise InputError(
+            "subjects=: with compare= the figure shows differences between groups, and "
+            "a subject has none. Leave out one of them."
+        )
     seen, draft = read_visits(
         "means", data, value, time, words, confidence=confidence, apart=apart
     )
@@ -121,14 +137,17 @@ def means(
         groups = [g for g in groups if not (g.members & ref.members).any()]
         if not groups:
             raise InputError(f"compare=: no group can be compared with {compare!r}.")
-    below = lines_below(words.get("numbers_below"), len(seen.groups))
+    below = lines_below(words.get("numbers_below"), seen.names)
     set_size(draft, words, len(seen.panels), below)
     under = Below(words.get("numbers_below"), seen, draft)
-    width = width_of(draft, len(seen.panels), under, legend_texts(seen))
-    axis = under.axis = TimeAxis(draft, seen, width)
+    width = width_of(draft, len(seen.panels), under, legend_texts(seen, draft))
+    step, pad = (18.0, 10.0) if subjects else (7.0, 6.0)  # values need more room
+    axis = under.axis = TimeAxis(draft, seen, width, step=step, pad=pad)
     if words.get("line_types") is not None and not line:
         raise InputError("line_types=: with line=False there are no lines.")
-    chart = _Chart(seen, draft, show, axis, groups, ref, words, line)
+    chart = _Chart(
+        seen, draft, show, axis, groups, ref, words, line, offset or subjects, subjects
+    )
     up = ValueAxis(draft, seen, chart.ends())
     plots = draft.page(headings(seen.panels, width))
     for name, ax in zip(seen.panels, plots, strict=True):
@@ -148,14 +167,16 @@ class _Chart:
     def __init__(
         self, seen: Visits, draft: Draft, show: Show, axis: TimeAxis,
         groups: list[Group], ref: Group | None, words: Mapping[str, Any],
-        line: bool,
+        line: bool, beside: bool, single: bool = False,
     ) -> None:  # fmt: skip
         self.seen, self.draft, self.show, self.axis = seen, draft, show, axis
         self.groups, self.ref, self.line = groups, ref, line
+        self.single = single
+        """Are the values of the subjects drawn too?"""
         self.look = styled(seen.names, words, places=seen.asked.people.places)
         self.rows: list[dict[str, Any]] = []
         self.methods: dict[str, None] = {}
-        self.no_bar = self.cut = self.no_log = 0
+        self.no_bar = self.cut = self.no_log = self.beyond = 0
         self.points = {
             (panel, g.key, v.label): self._point(panel, g, v)
             for panel in seen.panels
@@ -172,7 +193,21 @@ class _Chart:
                 d - float(np.mean([offsets[self._at(k)] for k in axis_groups]))
                 for d in offsets
             ]
+        hides = show.spread or ref or single  # else nothing can cover another group
+        if not beside or not hides:
+            offsets = [0.0] * len(offsets)
         self.offset = {g.key: offsets[self._at(g.key)] for g in groups}
+        self.aside = self._aside(offsets) if single else 0.0
+
+    def _aside(self, offsets: Sequence[float]) -> float:
+        """Half of the way from the values of a group to their mean, on the axis."""
+        axis = self.axis
+        if axis.log:
+            return 0.0
+        room = 0.3 * axis.closest
+        if len(offsets) > 1:
+            room = offsets[1] - offsets[0]
+        return min(4.5 * (axis.high - axis.low) / axis.width, room / 4)
 
     def _at(self, key: str) -> int:
         return [g.key for g in self.seen.groups].index(key)
@@ -213,9 +248,15 @@ class _Chart:
             ok = [v for v in three if np.isfinite(v)]
             if self.draft.y.log:
                 ok = [v for v in ok if v > 0]
+            if self.show.up and len(ok) == 3:
+                ok = [ok[0], ok[2]]
             out[panel] += ok
             if self.ref is not None and three[0] == three[0]:
                 out[panel].append(self._null)
+        if self.single:
+            for cell in self.seen.cells.values():
+                values = [float(v) for v in cell.values]
+                out[cell.panel] += [v for v in values if v > 0 or not self.draft.y.log]
         return out
 
     @property
@@ -237,6 +278,8 @@ class _Chart:
         for g in self.groups:
             name = group_name(g)
             look = self.look[name]
+            if self.single:
+                self._subjects(ax, panel, g, look)
             at, middles = [], []
             for apart in (False, True):
                 line = [v for v in self.axis.seen if v.apart is apart]
@@ -254,6 +297,34 @@ class _Chart:
                 self.draft.points(ax, name, [x], [y], symbol, self._tip(name, panel, x))
             self.draft.count(name, len(at))
 
+    def _subjects(self, ax: Any, panel: str, g: Group, look: Style) -> None:
+        """The values of the subjects, left of their mean."""
+        name, people = group_name(g), subject_names(self.seen.asked)
+        low, high = sorted(ax.get_ylim())
+        for visit in self.axis.seen:
+            cell = self.seen.cell(panel, g, visit)
+            x = visit.x + self.offset[g.key] - self.aside
+            good = cell.values > 0 if self.draft.y.log else np.isfinite(cell.values)
+            if not good.all():
+                self.draft.note("Not shown: values of 0 or below (log axis).")
+            seen = good & (cell.values >= low) & (cell.values <= high)
+            self.beyond += int((good & ~seen).sum())
+            shown = [float(v) for v in cell.values[seen]]
+            symbol = point_look(look.marker, look.line, False)
+            symbol |= {"markerfacecolor": "none", "markersize": 4.2, "alpha": 0.8}
+            if shown:
+                self.draft.points(ax, "values", [x] * len(shown), shown, symbol, name)
+                self.draft.count("values", len(shown))
+            self.rows += [
+                {
+                    "panel": panel, "group": name, "time": visit.label, "n": 1,
+                    "statistic": "value", "value": float(value), "low": np.nan,
+                    "high": np.nan, "x": x,
+                    "subject": people[int(s)],
+                }
+                for s, value in zip(cell.subject[seen], shown, strict=True)
+            ]  # fmt: skip
+
     def _one_line(
         self, ax: Any, panel: str, g: Group, look: Style, visits: list[Visit]
     ) -> tuple[list[float], list[float]]:
@@ -263,19 +334,22 @@ class _Chart:
             middle, low, high = self.points[panel, g.key, visit.label]
             if middle != middle:
                 continue
-            x = visit.x + self.offset[g.key]
+            x = visit.x + self.offset[g.key] + self.aside
             if self.draft.y.log and middle <= 0:
                 self.draft.note("Not shown: values of 0 or below (log axis).")
                 continue
             n = len(self.seen.cell(panel, g, visit).values)
             if low == low:
-                a, b = max(low, low_end), min(high, high_end)
-                if self.draft.y.log and low <= 0:
+                start = middle if self.show.up else low
+                a, b = max(start, low_end), min(high, high_end)
+                if self.draft.y.log and start <= 0:
                     self.no_log += 1
                 else:
-                    self.cut += int(a > low or b < high)
+                    self.cut += int(a > start or b < high)
                 if b > a:
-                    self._bar(ax, x, a, b, look, a == low, b == high)
+                    self._bar(
+                        ax, x, a, b, look, a == low and not self.show.up, b == high
+                    )
             elif self.show.spread or self.ref is not None:
                 self.no_bar += 1
             xs.append(x)
@@ -332,6 +406,11 @@ class _Chart:
             level = f"{seen.asked.confidence * 100:.10g}% CI"
             how = interval(method)
             note(f"Error bars = {level} for the comparison at each visit ({how}).")
+        if self.single and self.rows:
+            note("Open symbols = individual subjects.")
+        if self.beyond:
+            what = "1 value" if self.beyond == 1 else f"{self.beyond} values"
+            note(f"Not shown: {what} outside the axis range.")
         if self.no_bar:
             what = "1 point has" if self.no_bar == 1 else f"{self.no_bar} points have"
             note(f"{what} no error bar because of too few distinct values.")
@@ -343,7 +422,7 @@ class _Chart:
             note(f"{what} truncated at the end of the axis.")
         if len(self.groups) > 1 and any(self.offset.values()) and self.rows:
             note("Groups are offset horizontally for readability.")
-        if len(seen.groups) < 2:
+        if not self.draft.tells(seen.names):
             return
         entries = []
         for g in self.groups:

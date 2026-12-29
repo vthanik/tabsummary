@@ -167,6 +167,7 @@ patients.plot.swimmer(
 | `"symbol"` | One of the ten symbols below | Automatic |
 | `"color"` | Name or code such as `"#c8553d"` | Automatic |
 | `"fill"` | `False` for an open symbol | Filled, or open if another mark looks the same |
+| `"text"` | Column with a text beside the symbol | No text |
 | `"id"` | Subject column, if it has another name in `"data"` | The value of `id` |
 
 ### `marks=`, `"data"` and `"split"`: events from another table

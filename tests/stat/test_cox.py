@@ -5,9 +5,11 @@ from __future__ import annotations
 import csv
 import time as clock
 from collections import defaultdict
+from itertools import permutations
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from tabular_summary import _errors
@@ -55,17 +57,18 @@ def columns(d: dict[str, np.ndarray], *names: str) -> np.ndarray:
     return np.column_stack([d[n] for n in names])
 
 
-@pytest.mark.parametrize("ties", ["efron", "breslow", "exact"])
-def test_as_r(ties: str) -> None:
+@pytest.mark.parametrize("name", ["efron", "breslow", "exact"])
+def test_as_r(name: str) -> None:
+    ties = {"exact": "discrete"}.get(name, name)  # R has another name for it.
     v, h = VET, HEART
     x = columns(v, "trt", "karno", "age")
-    check(f"cox veteran {ties}", fit_cox(v["time"], v["event"], x, ties=ties))
-    check(f"cox heavy ties {ties}", fit_cox(MONTH, v["event"], x[:, :2], ties=ties))
+    check(f"cox veteran {name}", fit_cox(v["time"], v["event"], x, ties=ties))
+    check(f"cox heavy ties {name}", fit_cox(MONTH, v["event"], x[:, :2], ties=ties))
     fit = fit_cox(MONTH, v["event"], x[:, :2], strata=v["cell"], ties=ties)
-    check(f"cox strata {ties}", fit)
+    check(f"cox strata {name}", fit)
     x = columns(h, "transplant", "age", "surgery")
     fit = fit_cox(h["stop"], h["event"], x, start=h["start"], ties=ties)
-    check(f"cox intervals {ties}", fit)
+    check(f"cox intervals {name}", fit)
 
 
 @pytest.mark.parametrize("ties", ["efron", "breslow"])
@@ -107,11 +110,11 @@ def test_tests_of_some_columns() -> None:
     assert both.statistic == pytest.approx(b @ np.linalg.inv(fit.cov) @ b)
 
 
-def test_exact_ties_as_printed_by_sas() -> None:
+def test_discrete_ties_as_printed_by_sas() -> None:
     """PROC PHREG TIES=DISCRETE, up to 8 tied events in a stratum."""
     d = data("birthweight")
     x = columns(d, "weight", "smoke", "hypertension", "irritability")
-    fit = fit_cox(2 - d["low"], d["low"], x, strata=d["age"], ties="exact")
+    fit = fit_cox(2 - d["low"], d["low"], x, strata=d["age"], ties="discrete")
     ours = {f"coef{i + 1}": b for i, b in enumerate(fit.coef)}
     ours |= {f"se{i + 1}": s for i, s in enumerate(np.sqrt(np.diag(fit.cov)))}
     ours |= {
@@ -126,7 +129,58 @@ def test_exact_ties_as_printed_by_sas() -> None:
         assert value == pytest.approx(want, abs=tolerance), name
 
 
-@pytest.mark.parametrize("ties", ["efron", "breslow", "exact"])
+def test_exact_ties_as_calculated_by_sas() -> None:
+    """PROC PHREG TIES=EXACT, run on the pilot study: in days, and in months."""
+    d = pd.read_csv(ROOT / "runs/examples/run_models/data.csv")
+    d = d.dropna(subset=["days"])
+    x = np.column_stack([d.trt == 2, d.trt == 3, d.age, d.sex == "M"]).astype(float)
+    want = {
+        1: ([1.1324879725869, 1.10754433029781, 0.01447899823717, 0.03339363168779],
+            [0.23354921872684, 0.23582368413388, 0.01115592766024, 0.1700903723342],
+            1386.30202059883, 1351.18747347348),
+        30.4375: (None, None, 776.194400935203, 741.262418559241),
+    }  # fmt: skip
+    for days, (coef, se, before, after) in want.items():
+        fit = fit_cox(np.ceil(d["days"] / days), d["stopped"], x, ties="exact")
+        assert fit.converged
+        assert -2 * fit.loglik0 == pytest.approx(before, rel=1e-12)
+        assert -2 * fit.loglik == pytest.approx(after, rel=1e-12)
+        if coef is not None:
+            assert fit.coef == pytest.approx(coef, rel=1e-7)
+            assert np.sqrt(np.diag(fit.cov)) == pytest.approx(se, rel=1e-7)
+
+
+def test_exact_ties_are_the_mean_over_all_orders() -> None:
+    """The definition, by hand: every order of the tied events is equally possible."""
+    time = np.array([1, 1, 1, 2, 3, 3, 4, 4.0])
+    event = np.array([1, 1, 1, 0, 1, 1, 1, 1.0])
+    x = np.array([0.2, 1.0, -0.5, 0.7, 0.1, 0.9, 1.5, -0.3])
+    beta = np.array([0.8])
+
+    def chance(order: tuple[int, ...]) -> float:
+        out, left = 1.0, list(range(8))
+        for i in order:
+            left = [j for j in left if time[j] >= time[i]]
+            out *= np.exp(beta[0] * x[i]) / np.exp(beta[0] * x[left]).sum()
+            left.remove(i)
+        return out
+
+    whole = sum(
+        chance((*a, *b, *c))
+        for a in permutations([0, 1, 2])
+        for b in permutations([4, 5])
+        for c in permutations([6, 7])
+    )
+    problem = fit_cox(time, event, x, ties="exact").problem
+    loglik, slope, info = problem.evaluate(beta)
+    assert loglik == pytest.approx(np.log(whole), abs=1e-12)
+    h = 1e-5
+    low, high = (problem.evaluate(beta + s) for s in (-h, h))
+    assert slope[0] == pytest.approx((high[0] - low[0]) / (2 * h), rel=1e-7)
+    assert info[0, 0] == pytest.approx((low[1][0] - high[1][0]) / (2 * h), rel=1e-7)
+
+
+@pytest.mark.parametrize("ties", ["efron", "breslow", "exact", "discrete"])
 def test_no_event_in_one_group_has_no_estimate(ties: str) -> None:
     time = np.r_[1:21, 1:21]
     event = np.r_[np.ones(20), np.zeros(20)]
@@ -166,7 +220,7 @@ def _trial(n: int = 300) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     return np.minimum(own, lost), (own <= lost).astype(float), x
 
 
-@pytest.mark.parametrize("ties", ["efron", "breslow", "exact"])
+@pytest.mark.parametrize("ties", ["efron", "breslow", "exact", "discrete"])
 @pytest.mark.parametrize("far", [1e3, 1e7])
 def test_a_subject_lost_before_the_first_event_changes_nothing(
     ties: str, far: float
@@ -242,7 +296,7 @@ def test_nothing_left_beside_a_perfect_split_has_no_estimate() -> None:
     assert np.isnan(fit.coef).all()
 
 
-@pytest.mark.parametrize("ties", ["efron", "breslow", "exact"])
+@pytest.mark.parametrize("ties", ["efron", "breslow", "exact", "discrete"])
 def test_a_first_step_far_out_is_no_estimate(ties: str) -> None:
     """One subject of a rare level has the event first of all: no end to its hazard."""
     rng = np.random.default_rng(5)
@@ -370,7 +424,8 @@ def test_strata_can_be_words_or_several_columns() -> None:
         ({"start": [0, 2, 1]}, "before"),
         ({"weights": [1, 1, -1]}, "weights"),
         ({"ties": "effron"}, "ties="),
-        ({"ties": "exact", "cluster": [1, 2, 3]}, "exact"),
+        ({"ties": "exact", "cluster": [1, 2, 3]}, 'ties="exact" does not'),
+        ({"ties": "discrete", "cluster": [1, 2, 3]}, 'ties="discrete" does not'),
         ({"strata": [1, 2]}, "strata"),
     ],
 )

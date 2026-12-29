@@ -46,6 +46,15 @@ DRAW = {
     "cumulative_incidence": lambda **w: ts.plot.cumulative_incidence(
         PEOPLE, time="days", event={"end": 1}, competing={"end": 2}, **BY, **w
     ),
+    "hazard": lambda **w: ts.plot.hazard(
+        PEOPLE, time="days", event={"ill": 1}, **BY, **w
+    ),
+    "radar": lambda **w: ts.plot.radar(
+        EVENTS.assign(term=["Rash", "Ache", "Pain"] * 5), "term", **OF, **w
+    ),
+    "boxplot": lambda **w: ts.plot.boxplot(
+        VISITS, "v", time="week", points="all", **BY, **w
+    ),
     "means": lambda **w: ts.plot.means(VISITS, "v", time="week", **BY, **w),
     "lines": lambda **w: ts.plot.lines(VISITS, "v", time="week", **BY, **w),
     "concentration": lambda **w: ts.plot.concentration(
@@ -54,6 +63,9 @@ DRAW = {
     "ecdf": lambda **w: ts.plot.ecdf(PEOPLE, "x", **BY, **w),
     "roc": lambda **w: ts.plot.roc(PEOPLE, "x", event={"ill": 1}, **BY, **w),
     "qq": lambda **w: ts.plot.qq(PEOPLE, "x", **BY, **w),
+    "pairs": lambda **w: ts.plot.pairs(
+        PEOPLE.assign(z=PEOPLE["x"] + PEOPLE["y"]), ["x", "y", "z"], by="arm", **w
+    ),
     "scatter": lambda **w: ts.plot.scatter(PEOPLE, "x", "y", line=True, **BY, **w),
     "dose_response": lambda **w: ts.plot.dose_response(
         PEOPLE, "y", dose="dose", **BY, **w
@@ -99,7 +111,8 @@ def test_symbols(name):
     assert "*" in drawn(plot, "symbols")
     assert "*" not in drawn(DRAW[name](), "symbols")
     keys = [e.look.get("marker") for s in plot.pages[0].sections for e in s.entries]
-    assert "*" in keys or not keys  # one group against another needs no legend
+    # One group against another needs no legend, and a box shows the group itself.
+    assert "*" in keys or not keys or name == "boxplot"
     check_readable(plot)
 
 
@@ -130,3 +143,30 @@ def test_words_that_need_a_line():
         ts.plot.scatter(PEOPLE, "x", "y", line_types="solid", **BY)
     with pytest.raises(InputError, match=r"with line=False there are no lines"):
         ts.plot.means(VISITS, "v", time="week", line=False, line_types="solid", **BY)
+
+
+@pytest.mark.parametrize("name", [n for n in DRAW if knows(n, "symbols")])
+def test_open_symbols(name):
+    plot = DRAW[name](symbols={"B": "open circle"})
+    looks = [e.look for s in plot.pages[0].sections for e in s.entries]
+    lines = [x for ax in plot.pages[0].axes for x in ax.lines]
+    faces = {x.get_markerfacecolor() for x in lines if x.get_marker() == "o"}
+    assert faces & {"white", "none"}
+    assert not any("open" in str(x.get_marker()) for x in lines)
+    known = [e.get("marker") for e in looks]
+    assert not looks or "open o" in known or name == "boxplot"
+    check_readable(plot)
+
+
+@pytest.mark.parametrize("name", ["dots", "scatter", "dose_response"])
+def test_a_circle_is_full_unless_it_is_open(name):
+    both = {"A": "circle", "B": "square"}
+    lines = [x for ax in DRAW[name](symbols=both).pages[0].axes for x in ax.lines]
+    for sign in "os":
+        faces = {x.get_markerfacecolor() for x in lines if x.get_marker() == sign}
+        assert faces and not faces & {"white", "none"}
+
+
+def test_an_unknown_open_symbol():
+    with pytest.raises(InputError, match="'open line' is not a symbol"):
+        DRAW["means"](symbols="open line")

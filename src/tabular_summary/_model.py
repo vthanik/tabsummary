@@ -127,7 +127,7 @@ def logistic(
 
 def cox(
     *,
-    ties: Literal["efron", "breslow", "exact"] = "efron",
+    ties: Literal["efron", "breslow", "exact", "discrete"] = "efron",
     ci: Literal["wald", "profile"] = "wald",
     test: Literal["wald", "likelihood ratio"] = "wald",
     robust: bool = False,
@@ -135,7 +135,8 @@ def cox(
     """Set options of a Cox model: ``kind=ts.cox(ties="breslow")``.
 
     Args:
-        ties: Handling of tied event times. The default of SAS is ``"breslow"``.
+        ties: Handling of tied event times. ``"exact"`` assumes that the true times
+            differ but their order is unknown, ``"discrete"`` that they are equal.
         ci: Method of the confidence intervals. ``"profile"`` uses the profile
             likelihood, which is more accurate in small samples.
         test: Test of each predictor, which ``.p_values()`` shows.

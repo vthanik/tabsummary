@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+run_crossover,Models,"24 simulated subjects, two periods: ratio of geometric means",validation/sas/programs/run_crossover.sas,"run in SAS 9.4 M9 (9.04.01M9P060525), SAS/STAT 15.4, 29 December 2026"

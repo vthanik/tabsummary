@@ -58,6 +58,9 @@
     - `"rate ratio (ci)"`
     - `"rate difference (ci)"`
 
+    In [`ts.counts`](counts.md) each row is compared, also a severity inside a term. Not available
+    with `unit` if a subject has several rows. `sort="effect"` puts the largest difference first.
+
 `groups`
 :   Groups to compare with the reference: `groups=["High Dose"]`. The other groups stay in the table
     without a comparison. A group from `pool` also works. Default: all groups.
@@ -139,12 +142,12 @@
       Default: separate variances (Welch). A following `.p_values()` uses the same.
       [Example](#equal_variances-the-classical-t-interval).
     - `not_worse_by` with `higher_is_better`: non-inferiority margin for a difference of
-      percentages. It changes the p-value, not the interval.
+      means or percentages. It changes the p-value, not the interval.
       [Example](#not_worse_by-and-equal_within-non-inferiority-and-equivalence).
-    - `equal_within=(-0.1, 0.1)`: equivalence margins for a difference of percentages, here 10
-      percentage points on each side.
-    - `ties`: tied events in the Cox model, `"efron"` (default), `"breslow"` (as in SAS) or
-      `"exact"`. [Example](#ties-tied-event-times).
+    - `equal_within=(-0.1, 0.1)`: equivalence margins for a difference of means or percentages, here
+      10 percentage points on each side.
+    - `ties`: tied events in the Cox model, `"efron"` (default), `"breslow"` (the default in SAS),
+      `"exact"` or `"discrete"`. [Example](#ties-tied-event-times).
     - `use`: groups in the model, with `adjust` or `strata`. `"all groups"` fits one model,
       `"compared groups"` one for each pair. [Example](#use-the-groups-in-the-model).
     - `window=6`: width of the time window for the interval of a difference of medians or quartiles.
@@ -557,7 +560,7 @@ both.compare("Placebo", equal_variances=True, groups=["High Dose"]).p_values()
 ### `not_worse_by=` and `equal_within=`: non-inferiority and equivalence
 
 In a non-inferiority trial, the new drug may be worse by no more than a margin, which the
-protocol defines. The margin is a proportion, so `0.1` means 10 percentage points.
+protocol defines. For percentages the margin is a proportion, so `0.1` means 10 percentage points.
 `higher_is_better=True` is for a favorable outcome such as a response, and `False` for an
 unfavorable one such as an adverse event:
 
@@ -577,10 +580,23 @@ response.compare(
 ).p_values()
 ```
 
+For means, the margin has the unit of the values. `change` is the table from the section on `adjust`.
+Its values are scores where a higher value is worse, and the margin here is 2 points:
+
+```python
+change.compare(
+    "Placebo", adjust=["BASE"], not_worse_by=2, higher_is_better=False
+).p_values()
+```
+
+With `adjust`, `strata` or `ts.mmrm()`, the test uses the adjusted means. If a table has means and
+percentages, `of` names the column that the margin applies to.
+
 ### `ties=`: tied event times
 
-`ties` applies to the hazard ratio. The default is `"efron"`. `"breslow"` is the default in SAS,
-and `"exact"` corresponds to its option `DISCRETE`:
+`ties` applies to the hazard ratio. The default is `"efron"`. `"breslow"` is the default in SAS.
+`"exact"` and `"discrete"` have the same meaning as in SAS; the method that R calls `"exact"` is
+`"discrete"`:
 
 ```python
 survival.compare("Chemotherapy", ties="efron").precision(ratio=".4f")
@@ -592,6 +608,10 @@ survival.compare("Chemotherapy", ties="breslow").precision(ratio=".4f")
 
 ```python
 survival.compare("Chemotherapy", ties="exact").precision(ratio=".4f")
+```
+
+```python
+survival.compare("Chemotherapy", ties="discrete").precision(ratio=".4f")
 ```
 
 ### `method=`: the method of the interval

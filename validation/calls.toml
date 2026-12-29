@@ -835,6 +835,36 @@ python = "none"
 ours = "ts.stat.proportional_hazards(time, status, x)"
 show = { "p-value" = "proportional sex p" }
 
+[[test]]
+method = "Cox model"
+test = "Hazard ratio of the high dose, ties: Efron"
+example = "run_models"
+sas = "PROC PHREG; CLASS Trt Sex; MODEL Time*Stopped(0) = Trt Age Sex / TIES=EFRON;"
+r = "coxph(Surv(time, stopped) ~ arm + age + sex, d, ties = \"efron\")"
+python = "none"
+ours = "ts.model(d, kind=ts.cox(ties=\"efron\"), time=..., event=..., predictors=[\"arm\", \"age\", \"sex\"])"
+show = { "Hazard ratio" = "cox efron ratio: High - Placebo", "Lower 95%" = "cox efron ratio: High - Placebo low", "Upper 95%" = "cox efron ratio: High - Placebo high", "p-value" = "cox efron: High - Placebo p" }
+
+[[test]]
+method = "Cox model"
+test = "Hazard ratio of the high dose, ties: exact"
+example = "run_models"
+sas = "PROC PHREG; CLASS Trt Sex; MODEL Time*Stopped(0) = Trt Age Sex / TIES=EXACT;"
+r = "none: the survival package has no such method"
+python = "none"
+ours = "ts.model(d, kind=ts.cox(ties=\"exact\"), time=..., event=..., predictors=[\"arm\", \"age\", \"sex\"])"
+show = { "Hazard ratio" = "cox exact ratio: High - Placebo", "Lower 95%" = "cox exact ratio: High - Placebo low", "Upper 95%" = "cox exact ratio: High - Placebo high", "p-value" = "cox exact: High - Placebo p" }
+
+[[test]]
+method = "Cox model"
+test = "Hazard ratio of the high dose, ties: discrete"
+example = "run_models"
+sas = "PROC PHREG; CLASS Trt Sex; MODEL Time*Stopped(0) = Trt Age Sex / TIES=DISCRETE;"
+r = "coxph(..., ties = \"exact\")"
+python = "none"
+ours = "ts.model(d, kind=ts.cox(ties=\"discrete\"), time=..., event=..., predictors=[\"arm\", \"age\", \"sex\"])"
+show = { "Hazard ratio" = "cox discrete ratio: High - Placebo", "Lower 95%" = "cox discrete ratio: High - Placebo low", "Upper 95%" = "cox discrete ratio: High - Placebo high", "p-value" = "cox discrete: High - Placebo p" }
+
 # Linear models
 
 [[test]]
@@ -866,6 +896,16 @@ r = "lm(mpg ~ mph + I(mph^2))"
 python = "statsmodels: smf.ols(\"mpg ~ mph + I(mph ** 2)\", d).fit()"
 ours = "ts.stat.linear(mpg, x, [\"mph\", \"mph2\"])"
 show = { "R-square" = "R-square", "Slope of mph" = "mph", "Slope of mph*mph" = "mph2", "p-value of mph*mph" = "mph2 p" }
+
+[[test]]
+method = "Linear model"
+test = "Adjusted means at week 24, three groups"
+example = "run_models"
+sas = "PROC MIXED; CLASS Trt Site; MODEL Chg24 = Trt Base Site; LSMEANS Trt / CL DIFF=ALL;"
+r = "emmeans(lm(change ~ arm + base + site, d), \"arm\")"
+python = "none"
+ours = "subjects.over_time(visits(d), \"change\", time=\"visit\").compare(\"Placebo\", [\"adjusted mean (ci)\", \"difference (ci)\"], adjust=[\"base\", \"site\"])"
+show = { "Mean, placebo" = "ancova: 24 Placebo", "Standard error" = "ancova: 24 Placebo se", "Mean, low dose" = "ancova: 24 Low", "Mean, high dose" = "ancova: 24 High", "High - placebo" = "ancova: 24 High - Placebo", "Its standard error" = "ancova: 24 High - Placebo se", "Lower 95%" = "ancova: 24 High - Placebo low", "Upper 95%" = "ancova: 24 High - Placebo high", "p-value" = "ancova: 24 High - Placebo p", "p-value, Dunnett" = "ancova dunnett: 24 High - Placebo p", "p-value, Tukey" = "ancova tukey: 24 High - Placebo p" }
 
 # Logistic models
 
@@ -906,8 +946,18 @@ example = "logistic_pairs"
 sas = "PROC LOGISTIC; STRATA ID; MODEL outcome(EVENT='1') = Gall;"
 r = "survival::clogit(outcome ~ gall + strata(pair), method = \"exact\")"
 python = "statsmodels: ConditionalLogit(y, x, groups=pair).fit()"
-ours = "ts.stat.cox(ones, outcome, x, strata=pair, ties=\"exact\")"
+ours = "ts.stat.cox(ones, outcome, x, strata=pair, ties=\"discrete\")"
 show = { "Odds ratio" = "gall ratio", "Lower 95%" = "gall ratio low", "Upper 95%" = "gall ratio high", "p-value (Wald)" = "gall wald p", "p-value (score)" = "score p" }
+
+[[test]]
+method = "Logistic model"
+test = "Odds ratios of the high dose, and adjusted parts, three groups"
+example = "run_models"
+sas = "PROC LOGISTIC; CLASS Trt Sex; MODEL Stopped(EVENT='1') = Trt Age Sex; LSMEANS Trt / ILINK CL DIFF EXP;"
+r = "m <- glm(stopped ~ arm + age + sex, binomial, d), emmeans(m, \"arm\")"
+python = "none"
+ours = "ts.model(d, kind=\"logistic\", event={\"stopped\": 1}, predictors=[\"arm\", \"age\", \"sex\"], means=\"arm\")"
+show = { "Odds ratio" = "logistic ratio: High - Placebo", "Lower 95%" = "logistic ratio: High - Placebo low", "Upper 95%" = "logistic ratio: High - Placebo high", "p-value" = "logistic: High - Placebo p", "Part, placebo" = "logistic mean: Placebo", "Part, low dose" = "logistic mean: Low", "Part, high dose" = "logistic mean: High" }
 
 # Counts and rates
 
@@ -992,6 +1042,36 @@ r = "mmrm::mmrm(fev1 ~ arm + ar1(visit | id), method = \"Kenward-Roger\")"
 python = "none"
 ours = "ts.stat.mmrm(..., covariance=\"ar(1)\")"
 show = { "Standard error" = "ar1 se linear", "df" = "ar1 df" }
+
+[[test]]
+method = "Repeated visits"
+test = "MMRM with three groups, Kenward-Roger: week 24"
+example = "run_models"
+sas = "PROC MIXED; CLASS Trt Visit Site ID; MODEL Change = Trt Visit Trt*Visit Base Base*Visit Site / DDFM=KR; REPEATED Visit / SUBJECT=ID TYPE=UN; LSMEANS Trt*Visit / CL DIFF;"
+r = "mmrm::mmrm(chg ~ arm * visit + base * visit + site + us(visit | id), method = \"Kenward-Roger\"), emmeans(m, ~ arm | visit)"
+python = "none"
+ours = "ts.model(long, kind=ts.mmrm(df=\"kenward-roger\"), value=\"change\", time=\"visit\", id=\"id\", predictors=[\"arm*visit\", \"base*visit\", \"site\"], means=\"arm\")"
+show = { "Mean, placebo" = "mmrm kenward-roger mean: 24 Placebo", "Mean, low dose" = "mmrm kenward-roger mean: 24 Low", "Mean, high dose" = "mmrm kenward-roger mean: 24 High", "High - placebo" = "mmrm kenward-roger difference: 24 High - Placebo", "Standard error" = "mmrm kenward-roger difference: 24 High - Placebo se", "Lower 95%" = "mmrm kenward-roger difference: 24 High - Placebo low", "Upper 95%" = "mmrm kenward-roger difference: 24 High - Placebo high", "p-value" = "mmrm kenward-roger difference: 24 High - Placebo p" }
+
+[[test]]
+method = "Repeated visits"
+test = "MMRM with three groups, Satterthwaite: week 24"
+example = "run_models"
+sas = "PROC MIXED; CLASS Trt Visit Site ID; MODEL Change = Trt Visit Trt*Visit Base Base*Visit Site / DDFM=SATTERTHWAITE; REPEATED Visit / SUBJECT=ID TYPE=UN; LSMEANS Trt*Visit / CL DIFF;"
+r = "mmrm::mmrm(chg ~ arm * visit + base * visit + site + us(visit | id), method = \"Satterthwaite\"), emmeans(m, ~ arm | visit)"
+python = "none"
+ours = "ts.model(long, kind=ts.mmrm(df=\"satterthwaite\"), value=\"change\", time=\"visit\", id=\"id\", predictors=[\"arm*visit\", \"base*visit\", \"site\"], means=\"arm\")"
+show = { "Mean, placebo" = "mmrm satterthwaite mean: 24 Placebo", "Mean, low dose" = "mmrm satterthwaite mean: 24 Low", "Mean, high dose" = "mmrm satterthwaite mean: 24 High", "High - placebo" = "mmrm satterthwaite difference: 24 High - Placebo", "Standard error" = "mmrm satterthwaite difference: 24 High - Placebo se", "Lower 95%" = "mmrm satterthwaite difference: 24 High - Placebo low", "Upper 95%" = "mmrm satterthwaite difference: 24 High - Placebo high", "p-value" = "mmrm satterthwaite difference: 24 High - Placebo p" }
+
+[[test]]
+method = "Repeated visits"
+test = "MMRM with three groups, Between-Within: week 24"
+example = "run_models"
+sas = "PROC MIXED; CLASS Trt Visit Site ID; MODEL Change = Trt Visit Trt*Visit Base Base*Visit Site / DDFM=BW; REPEATED Visit / SUBJECT=ID TYPE=UN; LSMEANS Trt*Visit / CL DIFF;"
+r = "mmrm::mmrm(chg ~ arm * visit + base * visit + site + us(visit | id), method = \"Between-Within\"), emmeans(m, ~ arm | visit)"
+python = "none"
+ours = "ts.model(long, kind=ts.mmrm(df=\"between-within\"), value=\"change\", time=\"visit\", id=\"id\", predictors=[\"arm*visit\", \"base*visit\", \"site\"], means=\"arm\")"
+show = { "Mean, placebo" = "mmrm between-within mean: 24 Placebo", "Mean, low dose" = "mmrm between-within mean: 24 Low", "Mean, high dose" = "mmrm between-within mean: 24 High", "High - placebo" = "mmrm between-within difference: 24 High - Placebo", "Standard error" = "mmrm between-within difference: 24 High - Placebo se", "Lower 95%" = "mmrm between-within difference: 24 High - Placebo low", "Upper 95%" = "mmrm between-within difference: 24 High - Placebo high", "p-value" = "mmrm between-within difference: 24 High - Placebo p" }
 
 # Multiple tests
 

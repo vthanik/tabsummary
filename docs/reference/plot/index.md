@@ -79,8 +79,8 @@ title in PDF, Word or RTF, with the package `tabular-report` |
 
 `labels`
 :   Labels for your columns on axes, in the legend and in headings: `labels={"AVAL": "Systolic blood
-    pressure (mmHg)"}`. One dictionary can serve all figures. Not needed if the data frame has its
-    labels, as a SAS data set does. To label a single axis, use `"label"` in `x_axis` or `y_axis`.
+    pressure (mmHg)"}`. One dictionary can serve all figures. An empty text, `{"AGE": ""}`,
+    leaves the name out. Not needed if the data frame has its labels, as a SAS data set does. To label a single axis, use `"label"` in `x_axis` or `y_axis`.
 
 `colors`
 :   Color of each group, or of each part of a bar: `colors={"Placebo": "#8A8F98", "High Dose":
@@ -98,8 +98,9 @@ title in PDF, Word or RTF, with the package `tabular-report` |
 
 `symbols`
 :   Marker of each group: `"circle"`, `"square"`, `"triangle"`, `"down"` (a triangle that points
-    down), `"diamond"`, `"star"`, `"plus"`, `"cross"` or `"line"` (a short vertical line). Default:
-    a different one for each group. On survival curves, the symbols mark censored subjects.
+    down), `"diamond"`, `"star"`, `"plus"`, `"cross"` or `"line"` (a short vertical line). `"open
+    circle"` draws only the edge, and so for the first six. Default: a different one for each group.
+    On survival curves, the symbols mark censored subjects.
 
     - `{"Placebo": "circle", "High Dose": "square"}`: a dictionary.
     - `"circle"`: one symbol for all groups.
@@ -146,7 +147,11 @@ title in PDF, Word or RTF, with the package `tabular-report` |
 
 `panels`
 :   Column that splits the figure into panels, one for each value: `panels="SEX"`. All panels share
-    the same axes, with up to three in a row. Their order and names come from `levels`.
+    the same axes. Their order and names come from `levels`.
+
+`panel_columns`
+:   Number of panels in a row: `panel_columns=2`. The default is up to three. Not in
+    `ts.plot.heatmap` and `ts.plot.forest`, which draw all panels in one row.
 
 `marks`
 :   Symbols for events, in figures with a lane, a bar or a line for each subject. The key is the
@@ -164,6 +169,7 @@ title in PDF, Word or RTF, with the package `tabular-report` |
     - `"symbol"`: one of the names in `symbols`, or `"arrow"` for something that is ongoing.
     - `"color"`: a color, as in `colors`.
     - `"fill"`: `False` draws an open symbol.
+    - `"text"`: column with a text to print beside each symbol, such as the number of the subject.
     - `"id"`: the subject column of `"data"`, if it has another name there.
 
     Symbols and colors that you do not set are chosen so that all marks differ.
@@ -175,6 +181,9 @@ title in PDF, Word or RTF, with the package `tabular-report` |
       Default: `"n"`, the number of subjects at each visit.
     - Survival and cumulative incidence: `"at risk"`, `"events"` and `"censored"` (cumulative
       numbers). Default: `"at risk"`.
+    - Bars: `"n"`, `"n/N"` or `"n (%)"`, below upright bars. Default: no rows.
+    - `{"at risk": "Still in the trial"}`: a dictionary sets the headings. The key is the name of the
+      numbers, the value your text.
 
 `legend`
 :   Position of the legend: `"bottom"` (default), `"right"` or `"top"`. `False` removes it. The
@@ -384,6 +393,18 @@ ts.plot.means(
 )
 ```
 
+Open and filled symbols can be told apart in a print without colors:
+
+```python
+open_and_filled = {
+    "Diet 1": "circle",
+    "Diet 2": "open circle",
+    "Diet 3": "square",
+    "Diet 4": "open square",
+}
+ts.plot.means(chicks, "weight", **growth, symbols=open_and_filled)
+```
+
 A string applies to all groups:
 
 ```python
@@ -568,6 +589,8 @@ safety.plot.means(
 )
 ```
 
+With `panel_columns=1`, the panels stand below each other.
+
 ### `marks=`: events with a symbol
 
 Each lane is a subject of a simulated cancer trial, and its length is the time on treatment.
@@ -623,6 +646,15 @@ patients.plot.swimmer(
 )
 ```
 
+`"text"` prints a column beside each symbol, here the response:
+
+```python
+patients.plot.swimmer(
+    "TRTDURM",
+    marks={"Response": {"data": responses, "day": "STARTM", "text": "AVALC"}},
+)
+```
+
 ### `numbers_below=`: numbers below the axis
 
 A figure of means accepts the names of statistics of a table:
@@ -649,6 +681,12 @@ A string shows a single one:
 
 ```python
 ts.plot.survival(lung, **survival, numbers_below="events")
+```
+
+A dictionary sets the headings:
+
+```python
+ts.plot.survival(lung, **survival, numbers_below={"at risk": "Still in the trial"})
 ```
 
 `False` omits the numbers:

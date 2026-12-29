@@ -57,6 +57,8 @@
     - `"years"`: denominator of the rate, in years. Requires `time_at_risk` in the table. With
       `"rate"`, it is the time until the first event, and with `"event rate"` the total time.
     - `["n (%)", "percent ci"]`: a list with several rows for each category.
+    - `["Subjects: n", "Share: %"]`: your own label for each of these rows.
+    - `{"AEBODSYS": None}`: the rows of this column show no numbers and serve as headings only.
 
     A list of columns in [`ts.describe`](describe.md) has no rows for categories. Pass its statistics
     as `rows`: `.stats(["n", "missing %", "distinct", "most frequent"])`.
@@ -333,6 +335,22 @@ rates.stats(categories=["events", "event rate", "ci"])
 
 ```python
 rates.stats(categories=["events", "years", "event rate"])
+```
+
+A list can also carry your own labels:
+
+```python
+events.stats(categories=["Subjects: n (%)", "Events: events"])
+```
+
+`None` leaves the numbers of a column out, so that its rows are headings only:
+
+```python
+safety.counts(
+    adae,
+    {"AEBODSYS": "System organ class", "AEDECOD": "Adverse event"},
+    at_least="15%",
+).stats({"AEBODSYS": None})
 ```
 
 ### `percent_ci=`: the interval method for a percent

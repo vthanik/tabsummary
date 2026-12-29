@@ -156,6 +156,8 @@ class Design:
     away: Floats | None = None
     """Directions (columns) of the coefficients of the fit in which the likelihood
     rises for ever. A contrast that touches one has no finite value."""
+    named: frozenset[str] = frozenset()
+    """The categories whose reference the user named."""
 
     # ---- the matrix ----------------------------------------------------------
 
@@ -546,13 +548,17 @@ class Design:
     def _natural_rows(self, rows: Floats, term: Term) -> Floats:
         """The same hypothesis, written as each level minus the reference.
 
-        Only Satterthwaite's degrees of freedom depend on how it is written.
+        Only Satterthwaite's degrees of freedom depend on how it is written. As SAS, a
+        category without a named reference takes its last level.
         """
         if len(rows) < 2:
             return rows
         full = rows @ self._basis[2]
         factors = self.factors(term)
-        away = self._outer([1.0 - self._unit(f, self.reference[f]) for f in factors])
+        base = [self.reference[f] if f in self.named else -1 for f in factors]
+        away = self._outer(
+            [1.0 - self._unit(f, b) for f, b in zip(factors, base, strict=True)]
+        )
         block = full[:, self.places[term]]
         order = np.argsort(away == 0, kind="stable")
         chosen: list[int] = []
@@ -703,6 +709,7 @@ def make_design(
         rows_read=n,
         used=used,
         notes=tuple(notes),
+        named=frozenset(reference),
     )
     return design.with_(notes=(*notes, *_empty_cells(design)))
 

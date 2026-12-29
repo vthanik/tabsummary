@@ -106,6 +106,21 @@ def new(text: str) -> str:
     return printed(text)
 
 
+def joined(name: str, rest: str) -> str:
+    """A name and what follows it, such as its number.
+
+    The user can write the name as a key, or all of it. An empty name takes the rest
+    with it.
+    """
+    whole = f"{name}{rest}"
+    if (told := new(whole)) != whole:
+        return told
+    text = f"{own}{rest}" if (own := new(name)) else ""
+    if text != whole and (now := _NOW.get()) is not None:
+        now.done.add(text)
+    return text
+
+
 def cut(text: str, lines: list[str]) -> list[str]:
     """This text was cut into these lines. They are not changed again."""
     now = _NOW.get()

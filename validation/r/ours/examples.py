@@ -226,7 +226,7 @@ def infert_logistic(d: Any) -> dict[str, float]:
             f"{a.column} p": a.p_value,
         }
     one = [1] * len(d)
-    for a in s.cox(one, d.case, d, names, strata=d.stratum, ties="exact").estimates:
+    for a in s.cox(one, d.case, d, names, strata=d.stratum, ties="discrete").estimates:
         out |= {f"matched {a.column}": a.estimate}
         out |= {f"matched {a.column} se": a.std_error}
     return out

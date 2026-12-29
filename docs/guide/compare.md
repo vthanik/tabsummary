@@ -251,7 +251,7 @@ To find a function by its name in SAS or R, see [SAS and R equivalents](names.md
 | Interval of a difference in percentages | Newcombe | `.compare("Placebo", method="wald")` |
 | Interval of a risk ratio or odds ratio | Normal approximation on the log scale | `.compare("Placebo", "odds ratio (ci)", method="exact")` |
 | Interval of a difference in means | t distribution, unequal variances | `.compare("Placebo", equal_variances=True)` |
-| Percentiles | SAS percentile definition 5 | none |
+| Percentiles | empirical distribution function with averaging (SAS definition 5, R type 2) | none |
 
 Two defaults differ from R. R applies a continuity correction to the chi-square test of a 2 by 2 table
 (`correct = TRUE`), while SAS and this package do not. R also uses another definition of quartiles, so

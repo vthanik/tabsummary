@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal
 
 import numpy as np
@@ -32,6 +32,9 @@ class Pair:
     low: float
     """The limits of normal of this subject, ``nan`` if there is none."""
     high: float
+    least: float
+    """The lowest and the highest value after the start, whichever is drawn."""
+    most: float
 
 
 @figure("total", "pool", "numbers_below", "per_page", also=("symbols",))
@@ -42,8 +45,9 @@ def shift(
     start: str | Mapping[str, Any] | None = None,
     take: Literal["highest", "lowest", "last"] = "highest",
     time: str | None = None,
-    low: str | float | None = None,
-    high: str | float | None = None,
+    low: str | float | Mapping[str | float, str] | None = None,
+    high: str | float | Mapping[str | float, str] | None = None,
+    diagonal: bool | float | Sequence[float] | Mapping[float, str] = True,
     multiples: bool = False,
     legend_numbers: bool | str | Sequence[str] | Mapping[str, str] = True,
     **words: Any,
@@ -68,10 +72,14 @@ def shift(
             ``start`` is a condition, only values after baseline are then used.
         low: Lower limit of normal, drawn as a dashed line. The legend then shows how
             many of the subjects who were not low at baseline became low. For example
-            ``low=2.1``.
+            ``low=2.1``. A dictionary writes a text at the line: ``low={2.1: "LLN"}``.
         high: Upper limit of normal, written as in ``low``: ``high=21`` or
             ``high="ANRHI"``. The legend then shows how many became high. If the limit
             differs between subjects, a band covers the range of the limits.
+        diagonal: Lines at the same change for all subjects. ``True``: one line at no
+            change. ``False``: no line. ``[0, 20]``: a line at no change, and one at an
+            increase by 20. A dictionary writes a text at the line:
+            ``diagonal={0: "", 20: "+20"}``.
         multiples: If ``True``, divides the values of each subject by their upper limit
             of normal, so that 2 means twice the limit. Requires ``high``. Use it if the
             limits differ a lot, or for tests with different units in ``panels``.
@@ -111,28 +119,49 @@ def shift(
         raise InputError('shift(): take="last" needs time=, the day of each value.')
     if multiples and high is None:
         raise InputError("shift(): multiples=True needs high=, the upper limit.")
+    low, low_text = _named(low, "low=")
+    high, high_text = _named(high, "high=")
+    changes = {0.0: ""} if diagonal is True else {}
+    if not isinstance(diagonal, bool):
+        changes = _axes.read_lines(diagonal, "diagonal")
     draft = Draft("shift", words, asked.data, notes=asked.people.notes)
+    draft.texts_above = int(any((low_text, high_text, *changes.values())))
     names, code = _points.single_groups(asked)
     panels, panel = _points.row_panels(asked, words.get("panels"), draft)
     pairs = _pairs(asked, value, start, take, time, (low, high), code, panel, draft)
     if multiples:
         pairs = _divided(pairs, draft)
     _points.same_axes(draft)
-    chart = _Chart(asked, draft, pairs, names, panels, words, low, high)
+    chart = _Chart(asked, draft, pairs, names, panels, words, low, high, take)
     chart.multiples, chart.beside = multiples, legend_numbers
+    chart.changes, chart.texts = changes, {"low": low_text, "high": high_text}
     chart.legend()
     if words.get("size") is None:
-        width, height = _points.square_size(len(panels))
+        width, height = _points.square_size(draft, len(panels))
         draft.size = max(width, min(chart.need, 7.2)), height
         draft.grows = True
     label = asked.data.label(value) + (" (times the upper limit)" if multiples else "")
-    chart.draw(f"{label} at the start", f"{TAKE[take]} {label} after the start")
+    if value in draft.nameless:
+        unit = label.removeprefix(value)
+        chart.draw(f"At the start{unit}", f"{TAKE[take]} after the start{unit}")
+    else:
+        chart.draw(f"{label} at the start", f"{TAKE[take]} {label} after the start")
     shown = _read.people_text(len({p.subject for p in pairs}))
     alt = f"{TAKE[take]} {label} against the value at the start, {shown}"
     return draft.finish(chart.rows, alt)
 
 
 # ---- the numbers
+
+
+def _named(said: Any, word: str) -> tuple[Any, str]:
+    """A limit, and the text at its line: ``{"ANRHI": "ULN"}``."""
+    if not isinstance(said, Mapping):
+        return said, ""
+    if len(said) != 1:
+        raise InputError(f'{word}: write one limit and its text: {{40: "ULN"}}.')
+    ((limit, text),) = said.items()
+    return limit, str(text or "")
 
 
 def _limit(asked: Ask, said: Any, word: str) -> Floats:
@@ -189,6 +218,7 @@ def _pairs(
                 s, p, int(group[place]), begin, float(y[place]),
                 _one(asked, low[rows], s, "lower limit", help_),
                 _one(asked, high[rows], s, "upper limit", help_),
+                float(y[after].min()), float(y[after].max()),
             )
         )  # fmt: skip
     _count_lost(asked, use, reasons, len(seen), draft)
@@ -246,7 +276,7 @@ def _count_lost(
 def _divided(pairs: list[Pair], draft: Draft) -> list[Pair]:
     out = [
         Pair(p.subject, p.panel, p.group, p.start / p.high, p.later / p.high,
-             p.low / p.high, 1.0)
+             p.low / p.high, 1.0, p.least / p.high, p.most / p.high)
         for p in pairs
         if p.high > 0
     ]  # fmt: skip
@@ -268,9 +298,14 @@ class _Chart:
     words: Mapping[str, Any]
     low: Any
     high: Any
+    take: str
     multiples: bool = False
     beside: Any = True
     """``legend_numbers=``."""
+    changes: Mapping[float, str] = field(default_factory=dict)
+    """``diagonal=``: by change, the text at the line."""
+    texts: Mapping[str, str] = field(default_factory=dict)
+    """At the lines of ``low=`` and ``high=``."""
     need: float = 0.0
     """Width of the legend in inches."""
 
@@ -281,7 +316,7 @@ class _Chart:
         self.looks = [_points.cloud_look(styles[n], many, alone) for n in self.names]
 
     def draw(self, x_label: str, y_label: str) -> None:
-        across = min(len(self.panels), 3)
+        across = self.draft.grid(len(self.panels))[0]
         room = 0.7 * min(72 * self.draft.size[0] / across, 300)
         heads = [self._heading(i, 1.15 * room) for i in range(len(self.panels))]
         axes = self.draft.page(heads)
@@ -303,7 +338,7 @@ class _Chart:
                 label = _points.broken(text, room)
                 self.draft.axis(ax, which, low, high, label, ends=ends, most=5)
             ax.set_box_aspect(1)
-            _points.diagonal(ax)
+            self._diagonals(ax)
             self._limits(ax)
             beyond += self._cloud(ax, i)
             here = [(p.start, p.later) for p in self.pairs if p.panel == i]
@@ -315,11 +350,13 @@ class _Chart:
         self.draft.legend([m.entry for m in found], "Marks")
 
     def _heading(self, i: int, room: float) -> str:
-        if self.panels == [""] or self.high is None:
-            return _points.broken(self.panels[i], room)
-        high, of = _became([p for p in self.pairs if p.panel == i], "high")
-        name = _points.broken(self.panels[i], room)
-        return f"{name}\nBecame high: {high} of {of}"
+        lines = [_points.broken(self.panels[i], room)]
+        here = [p for p in self.pairs if p.panel == i]
+        for which in ("low", "high") if len(self.panels) > 1 else ():
+            if getattr(self, which) is not None:
+                went, could = _became(here, which, self.take)
+                lines.append(f"Became {which}: {went} of {could}")
+        return "\n".join(lines)
 
     def _cloud(self, ax: Any, panel: int) -> int:
         pairs = [p for p in self.pairs if p.panel == panel]
@@ -330,7 +367,7 @@ class _Chart:
             {
                 "panel": self.panels[panel], "group": self.names[p.group],
                 "subject": who[p.subject], "start": p.start, "later": p.later,
-                "low": p.low, "high": p.high,
+                "low": p.low, "high": p.high, "lowest": p.least, "highest": p.most,
             }
             for p in pairs
         ]  # fmt: skip
@@ -344,6 +381,24 @@ class _Chart:
         found = sorted({v for p in self.pairs if (v := getattr(p, which)) == v})
         return found if len(found) < 2 else [found[0], found[-1]]
 
+    def _diagonals(self, ax: Any) -> None:
+        """Lines at the same change. The text stands where the line leaves the plot."""
+        low, high = sorted(ax.get_xlim())
+        for change, text in self.changes.items():
+            first, last = max(low, low - change), min(high, high - change)
+            if first >= last:
+                raise InputError(
+                    f"diagonal=: a change of {change:g} lies beyond the axes."
+                )
+            curved = bool(change) and self.draft.x.log
+            x = np.linspace(first, last, 101 if curved else 2)
+            style = ":" if change else "-"
+            ax.plot(x, x + change, color=SOFT, lw=0.8, ls=style, zorder=1.5)
+            if change < 0:
+                self.draft.line_text(ax, "y", high + change, text)
+            else:
+                self.draft.line_text(ax, "x", high - change, text)
+
     def _limits(self, ax: Any) -> None:
         dashed: Any = (0, (4, 3))
         for which in ("low", "high"):
@@ -355,6 +410,9 @@ class _Chart:
                     span(*ends, color=STRIPE, lw=0, zorder=0.5)
                     for v in ends:
                         line(v, color=SOFT, lw=0.5, ls=dashed, zorder=1.4)
+            for axis in ("x", "y") if ends else ():
+                at = sum(ends) / len(ends)
+                self.draft.line_text(ax, axis, at, self.texts.get(which, ""))
 
     def _say_limits(self) -> None:
         """What the lines are, with their numbers."""
@@ -364,30 +422,37 @@ class _Chart:
             if ends:
                 texts.append(f"{name} limit of normal ({' to '.join(ends)})")
                 lines.append(len(ends))
-        note = "Solid line = no change."
+        said = ["Solid line = no change."] * (0.0 in self.changes)
+        if others := [v for v in sorted(self.changes) if v]:
+            many = [_points.short(self.draft, v) for v in others]
+            line = "Dotted line" if len(many) == 1 else "Dotted lines"
+            said.append(f"{line} = change by {' and '.join(many)}.")
         if texts:
-            note += f" Dashed lines = {' and '.join(texts)}."
+            said.append(f"Dashed lines = {' and '.join(texts)}.")
+        note = " ".join(said)
         if 2 in lines and not self.multiples:
             note += (
                 " The limits differ between subjects; each subject is compared with "
                 "its own limits."
             )
         self.draft.note(note)
-        one = len(self.panels) == 1  # else those of high stand above each plot
+        one = len(self.panels) == 1  # else the numbers stand above each plot
+        last = self.take == "last"
         high = self.high is not None and (not one or self._prints("high"))
-        low = self.low is not None and one and self._prints("low")
-        if high or low:
-            also = "" if not low else "; became low is defined likewise"
-            if high:
-                self.draft.note(
-                    "Became high = above the upper limit after baseline, among "
-                    f"subjects not above it at baseline{also}."
-                )
-            else:
-                self.draft.note(
-                    "Became low = below the lower limit after baseline, among subjects "
-                    "not below it at baseline."
-                )
+        low = self.low is not None and (not one or self._prints("low"))
+        most, least = ("Last",) * 2 if last else ("Highest", "Lowest")
+        if high:
+            also = " is defined likewise" + " with the lowest value" * (not last)
+            self.draft.note(
+                f"Became high = {most.lower()} value after baseline above the upper "
+                "limit, among subjects not above it at baseline"
+                + f"; became low{also}" * low + "."
+            )
+        elif low:
+            self.draft.note(
+                f"Became low = {least.lower()} value after baseline below the lower "
+                "limit, among subjects not below it at baseline."
+            )
 
     def _prints(self, word: str) -> bool:
         return prints(self.beside, word) or prints(self.beside, f"{word}_of")
@@ -422,7 +487,7 @@ class _Chart:
                 missing = f"{w}=, the limit" if one else "one plot, not panels="
                 needs |= {w: missing, f"{w}_of": missing}
                 continue
-            found = [_became(pairs, w) for pairs in own]
+            found = [_became(pairs, w, self.take) for pairs in own]
             texts = [f"{went} of {could}" for went, could in found]
             fields = [{w: went, f"{w}_of": could} for went, could in found]
             known[w] = [Column(f"Became {w}", texts, fields)]
@@ -436,10 +501,15 @@ class _Chart:
         self.need = _points.small_table(self.draft, entries, heads, label) - 0.4
 
 
-def _became(pairs: list[Pair], which: str) -> tuple[int, int]:
-    """How many went over their own limit, and how many could."""
-    sign = 1 if which == "high" else -1
+def _became(pairs: list[Pair], which: str, take: str) -> tuple[int, int]:
+    """How many went over their own limit, and how many could.
+
+    Each side is counted at its own end of the values, also if the other end is drawn.
+    With the last value, only that one counts.
+    """
+    sign, end = (1, "most") if which == "high" else (-1, "least")
+    end = "later" if take == "last" else end
     known = [p for p in pairs if getattr(p, which) == getattr(p, which)]
     could = [p for p in known if sign * (p.start - getattr(p, which)) <= 0]
-    went = [p for p in could if sign * (p.later - getattr(p, which)) > 0]
+    went = [p for p in could if sign * (getattr(p, end) - getattr(p, which)) > 0]
     return len(went), len(could)

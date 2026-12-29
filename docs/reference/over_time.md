@@ -158,6 +158,7 @@
 
     - `True`: the row is labelled `n`.
     - A string: your own label, `known="Assessed"`.
+    - A list: only these columns have the row, `known=["ANRIND"]`.
 
     Default: no such row. It is not available with `across`.
 
@@ -168,6 +169,7 @@
 
     - A string: your own label, `missing="No sample"`.
     - `False`: no such row. A note then says that these subjects are not counted.
+    - A list: only these columns have the row, `missing=["ANRIND"]`.
 
     Numeric columns do not have this row, because `n` gives the number of values.
 

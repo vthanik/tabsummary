@@ -88,7 +88,7 @@ def ecdf(
     chart.beside = legend_numbers
     chart.legend()
     if words.get("size") is None:
-        rows = -(-len(panels) // 3)
+        rows = draft.grid(len(panels))[1]
         wide = max(5.6, min(chart.need, WIDE)) if len(panels) == 1 else WIDE
         draft.size = wide, HIGH if len(panels) == 1 else 0.4 + 2.5 * rows
         draft.grows = True
@@ -161,7 +161,7 @@ class _Chart:
             known["x_lines"] = at_lines
         else:
             needs["x_lines"] = "x_lines=, such as x_lines={5: ''}, and one plot"
-        if self.names == self.panels or (len(self.names) == 1 and not cuts):
+        if self.names == self.panels or not (cuts or self.draft.tells(self.names)):
             _points.no_table(self.beside)
             self.draft.note(f"n = {self.people}." if one else "")
             return
@@ -174,14 +174,15 @@ class _Chart:
         self.need = _points.small_table(self.draft, entries, heads, label)
 
     def draw(self, label: str) -> None:
-        draft, across = self.draft, min(len(self.panels), 3)
+        draft = self.draft
+        across, down = draft.grid(len(self.panels))
         room = 0.75 * 72 * draft.size[0] / across
         heads = [_points.broken(p, room) for p in self.panels]
         if len(heads) > 1:
             many = np.bincount(self.panel[self.shown], minlength=len(heads))
             heads = [f"{h} (n = {n})" for h, n in zip(heads, many, strict=True)]
         axes = draft.page(heads)
-        high = 0.72 * 72 * draft.size[1] / -(-len(self.panels) // 3)
+        high = 0.72 * 72 * draft.size[1] / down
         side = _points.broken(f"Subjects {self.count} the value (%)", high)
         for i, ax in enumerate(axes):
             text = _points.broken(label, room)

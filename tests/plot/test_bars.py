@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import itertools
+
 import numpy as np
 import pandas as pd
 import polars as pl
@@ -9,6 +11,7 @@ import pytest
 from expected import ARMS, data, from_r
 from matplotlib.colors import to_hex
 from reading import check_readable, words
+from reading import drawn as render
 
 import tabular_summary as ts
 from tabular_summary import InputError
@@ -356,3 +359,143 @@ def test_notes_have_the_words_of_the_figure():
         "Each subject is counted once per bar, at the highest severity." in plot.notes
     )
     assert "Bars with at least 8% in any group are shown." in plot.notes
+
+
+# ---- 100% is not the same for all bars
+
+
+def doses(**more):
+    """Arms with 3, 4, 5 and 6 subjects. Nobody in K has the event Y."""
+    table = pd.DataFrame(
+        [
+            (f"{a}{i}", a, "MF"[i % 2], 1 + i % 3, p)
+            for k, a in enumerate("KLMN")
+            for i in range(3 + k)
+            for p in "XY"
+            if (a, p) != ("K", "Y")
+        ],
+        columns=["id", "arm", "sex", "grade", "event"],
+    )
+    more = {"id": "id", "panels": "event", "lying": False, **more}
+    return table, table[["id", "sex"]].drop_duplicates(), more
+
+
+def titles(plot):
+    return [ax.get_title(loc="left") for ax in plot.pages[0].axes]
+
+
+@pytest.mark.parametrize("stack", [False, "grade"])
+def test_no_n_above_a_panel_if_each_bar_has_its_own(stack):
+    table, people, more = doses(percent_of="arm", stack=stack)
+    plot = ts.plot.bars(table, "arm", out_of=people, **more)
+    assert titles(plot) == ["X", "Y"]
+    found = plot.numbers.groupby(["panel", "name"])["N"].unique()
+    size = {"K": 3, "L": 4, "M": 5, "N": 6}
+    for (panel, name), out_of in found.items():
+        nobody = (panel, name) == ("Y", "K")
+        assert [*out_of] == [0 if nobody else size[name]]
+    assert not any("order of the legend" in note for note in plot.notes)
+
+
+def test_no_n_in_the_legend_if_each_bar_has_its_own():
+    table, people, more = doses(percent_of="arm", panels=None, by="sex")
+    plot = ts.plot.bars(table, "arm", out_of=people, **more)
+    entries = [e.label for s in plot.pages[0].sections for e in s.entries]
+    assert entries == ["F", "M"]
+
+
+def test_the_n_above_a_panel_is_the_group_also_with_at_risk():
+    table, people, more = doses()
+    risk = {name: {"sex": "M"} for name in "KLMN"}
+    plot = ts.plot.bars(table, "arm", out_of=people, at_risk=risk, **more)
+    assert titles(plot) == ["X\nN = 18", "Y\nN = 18"]
+    men = (people["sex"] == "M").sum()
+    assert (plot.numbers["N"] == men).all()  # also of the bar that nobody has
+
+
+@pytest.mark.parametrize("base", ["arm", "any event"])
+def test_subjects_with_a_row_are_100_percent_without_out_of(base):
+    table, people, more = doses(percent_of=base)
+    alone = ts.plot.bars(table, "arm", **more).numbers
+    pd.testing.assert_frame_equal(
+        alone, ts.plot.bars(table, "arm", out_of=people, **more).numbers
+    )
+    if base == "any event":
+        assert set(alone["N"]) == {18, 15}  # in Y nobody is from K
+
+
+def test_out_of_is_still_asked_for_where_100_percent_is_not_known():
+    table, _, more = doses()
+    with pytest.raises(InputError, match='write percent_of="any event"'):
+        ts.plot.bars(table, "arm", **more)
+    twice = table.assign(period=table["event"])  # a subject in both groups
+    with pytest.raises(InputError, match="out_of="):
+        ts.plot.bars(twice, "arm", by="period", percent_of="arm", id="id")
+
+
+def test_parts_of_one_bar_need_the_same_100_percent():
+    table, people, more = doses(percent_of="arm", panels=None, stack=True)
+    one = table[table["event"] == "X"]
+    with pytest.raises(InputError, match="need the same 100%"):
+        ts.plot.bars(one, "arm", out_of=people, **more)
+
+
+# ---- names that have no room below the bars
+
+
+def many_arms(name="Arm {:02d}", count=13, **more):
+    table = pd.DataFrame(
+        [
+            (f"{a}-{i}", name.format(a), ("Mild", "Severe")[i % 2], p)
+            for a in range(1, count + 1)
+            for i in range(6)
+            for p in ("Local", "Other", "Systemic")
+        ],
+        columns=["id", "arm", "grade", "kind"],
+    )
+    more = {"stack": "grade", "panels": "kind", "lying": False, **more}
+    return ts.plot.bars(table, "arm", id="id", percent_of="arm", **more)
+
+
+@pytest.mark.parametrize("name", ["Arm {:02d}", "Vaccine_{:02d}", "Vaccine with B {}"])
+def test_names_without_room_stand_upright(name):
+    plot = many_arms(name)
+    check_readable(plot)
+    canvas = render(plot.pages[0])
+    for ax in plot.pages[0].axes:
+        boxes = [t.get_window_extent(canvas) for t in ax.get_xticklabels()]
+        assert len(boxes) == 13
+        assert all(a.x1 < b.x0 for a, b in itertools.pairwise(boxes))
+        # Each name ends at its bar, so it is clear to which one it belongs.
+        for box, bar in zip(boxes, ax.get_xticks(), strict=True):
+            middle = ax.transData.transform((bar, 0))[0]
+            assert abs((box.x0 + box.x1) / 2 - middle) < 2
+
+
+def test_names_with_room_stay_flat():
+    plot = many_arms(count=4, panels=None)
+    assert {t.get_rotation() for t in plot.axes.get_xticklabels()} == {0}
+
+
+def test_too_many_names_below_the_bars_are_an_error():
+    with pytest.raises(InputError, match=r"26 names have no room.*lying=True"):
+        many_arms(count=26)
+    check_readable(many_arms(count=26, lying=None))
+
+
+def test_no_highest_level_if_every_subject_has_one():
+    """A column with one value for each subject and visit has no highest one."""
+    rows = pd.DataFrame(
+        {
+            "id": [1, 1, 2, 2],
+            "visit": ["Week 1", "Week 2"] * 2,
+            "state": ["seen", "missed", "seen", "seen"],
+        }
+    )
+    said = {"stack": "state", "id": "id", "levels": {"state": ["seen", "missed"]}}
+    said |= {"percent_of": "visit"}
+    plot = ts.plot.bars(rows, "visit", **said)
+    assert "Each subject is counted once per bar." in plot.notes
+    twice = pd.concat([rows, rows.head(1).assign(state="missed")])
+    plot = ts.plot.bars(twice, "visit", **said)
+    assert any("at the highest state" in n for n in plot.notes)

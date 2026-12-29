@@ -54,6 +54,10 @@
     medians probably differ. This is a visual guide, not a test. In small groups the notch can be
     longer than the box.
 
+`beside`
+:   If `True`, the groups have columns beside each other in `numbers_below`, each below its box,
+    with one row for each statistic. Default: one row for each group. Requires `time`.
+
 `apart`
 :   Visits that are not a point in time, such as the last value of each subject. They are placed at
     the right, separated by a line, and not connected to the other visits. At least one visit must
@@ -203,6 +207,59 @@ safety.plot.boxplot(
 ```python
 safety.plot.boxplot(
     adlb, "AVAL", time="AVISIT", where=alt, numbers_below=False, y_axis={"scale": "log"}
+)
+```
+
+### `numbers_below=` with `beside=True`: statistics below each box
+
+Each group has a column directly below its box, so many statistics need little space:
+
+```python
+chosen = {"PARAMCD": "ALT", "AVISIT": ["Baseline", "Week 8", "Week 16", "Week 24"]}
+safety.plot.boxplot(
+    adlb,
+    "AVAL",
+    time="AVISIT",
+    where=chosen,
+    x_axis={"scale": "steps"},
+    y_axis={"scale": "log"},
+    numbers_below=["n", "mean", "sd", "min", "median", "max"],
+    beside=True,
+)
+```
+
+### `y_axis=` with a `"max"`: count the values beyond the axis
+
+If a few extreme values make the boxes too small, set the end of the axis. The number of values
+beyond it is printed above each box:
+
+```python
+safety.plot.boxplot(adlb, "AVAL", time="AVISIT", where=chosen, y_axis={"max": 60})
+```
+
+### `marks=`: highlight values
+
+`"where"` selects the values, here those of more than 60 U/L. The legend gives the number of
+subjects. Other keys: `"symbol"`, `"color"`, `"fill"` and `"text"`, a column to print beside the
+symbol.
+
+```python
+safety.plot.boxplot(
+    adlb,
+    "AVAL",
+    time="AVISIT",
+    where=chosen,
+    marks={"More than 60 U/L": {"where": {"AVAL": ">60"}, "color": "red"}},
+)
+```
+
+### `symbols=`: the symbol of the individual values
+
+```python
+safety.plot.boxplot(
+    "AGE",
+    points="all",
+    symbols={"Low Dose": "triangle", "High Dose": "open square"},
 )
 ```
 

@@ -62,6 +62,18 @@
 :   If `True`, connects the points of a group. `False` draws only points and error bars, for example
     if the categories are not times.
 
+`offset`
+:   If `True`, the groups stand slightly beside each other, so that their error bars can be seen. A
+    note says so. `False` draws all groups exactly at the visit. Without error bars, they always stand
+    there.
+
+`bars`
+:   Direction of the error bars. `"both"` is the default, `"up"` draws only the upper half.
+
+`subjects`
+:   If `True`, also draws the value of each subject as an open symbol, with the mean and its error bar
+    beside them. Not available with `compare`.
+
 `apart`
 :   Visits that are not a point in time, such as the last value of each subject. They are placed at
     the right, separated by a line, and not connected to the other visits. At least one visit must
@@ -229,6 +241,41 @@ safety.plot.means(
 
 ```python
 safety.plot.means(advs, **change, line=False)
+```
+
+### `offset=`: groups exactly at the visit
+
+`False` draws all groups at the same place, so that the error bars can cover each other:
+
+```python
+safety.plot.means(advs, **change, offset=False)
+```
+
+### `bars="up"`: only the upper half of the error bars
+
+```python
+safety.plot.means(advs, **change, stats="mean (sd)", bars="up")
+```
+
+### `subjects=True`: the values of the subjects beside the mean
+
+For few subjects, such as the area under the curve in a study of single doses. `time` can be any
+column, also the dose. In `teeth`, 60 guinea pigs received one of three doses of vitamin C:
+
+```python
+teeth = pd.read_csv("data/teeth.csv")
+ts.plot.means(
+    teeth,
+    "length",
+    time="dose",
+    id="animal",
+    by="given_as",
+    stats="geometric mean (ci)",
+    subjects=True,
+    line=False,
+    x_axis={"scale": "steps"},
+    labels={"dose": "Dose (mg a day)", "length": "Length of the tooth cells"},
+)
 ```
 
 ### `apart=`: separate a visit

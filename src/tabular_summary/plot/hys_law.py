@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -12,13 +13,15 @@ from narwhals.stable.v2.typing import IntoDataFrame
 from .._ask import Ask
 from .._data import Floats, Mask, text_of
 from .._errors import InputError, nearest
-from . import _points, _read
+from . import _own_texts, _points, _read
 from ._base import HIGH, WIDE, Draft, Entry, Figure, figure, put
 from ._colors import INK, SOFT
 from ._legend_numbers import beside_names, counts
 
 STRIP = 15.0
 """Room for the counts at the lower and the upper edge, in points."""
+BILE = re.compile(r"\b(?:ALP|AP|ALKPH?|GGTP?|\w*alkaline\w*|\w*gamma\w*)\b", re.I)
+"""Tests of the bile ducts. Hy's law is about ALT and AST only."""
 
 
 @dataclass(frozen=True)
@@ -73,7 +76,9 @@ def hys_law(
             value of each subject is used.
         test: Column with the name of the test: ``test="PARAMCD"``. ``liver`` and
             ``bilirubin`` refer to its values.
-        liver: Liver enzyme, as named in the column of ``test``.
+        liver: Liver enzyme, as named in the column of ``test``. For alkaline
+            phosphatase, ``liver="ALP"``, the upper right quadrant is called "Both
+            high", because Hy's law is about ALT and AST.
         bilirubin: Name of total bilirubin in the column of ``test``:
             ``bilirubin="BILI"``. Do not use direct bilirubin.
         upper: Upper limit of normal, by which all values are divided. For example
@@ -149,29 +154,38 @@ def hys_law(
     keep = (asked.rows.subject >= 0) & (group >= 0) & (panel >= 0)
     people = _people(
         asked, share, day, (is_liver & keep, is_bilirubin & keep), panel, group,
-        within_days, _checked(limits), draft,
+        within_days, _checked(limits), _possible(names), draft,
     )  # fmt: skip
     _points.log_unless_said(draft, "x", "y")
     if words.get("size") is None:
-        down = -(-len(panels) // 3)
+        down = draft.grid(len(panels))[1]
         draft.size = (WIDE, HIGH + 0.3 + (down - 1) * 2.5)
         draft.grows = True
     chart = _Chart(
-        asked, draft, people, groups, panels, words, limits, " or ".join(names)
+        asked, draft, people, groups, panels, words, limits, " or ".join(names),
+        _possible(names),
     )
     chart.day = within_days if time is not None else None
     chart.beside = legend_numbers
     chart.draw()
     found = sum(p.possible for p in people)
+    how = "with both high" if _possible(names) == BOTH else "in the range of Hy's law"
     alt = (
         f"Highest {chart.liver} against highest bilirubin, "
-        f"{_read.people_text(len({p.subject for p in people}))}, {found} in the range "
-        "of Hy's law"
+        f"{_read.people_text(len({p.subject for p in people}))}, {found} {how}"
     )
     return draft.finish(chart.rows, alt)
 
 
 # ---- the numbers
+
+
+HY, BOTH = "Possible Hy's law", "Both high"
+
+
+def _possible(liver: Sequence[str]) -> str:
+    """The name of the upper right corner."""
+    return BOTH if any(map(BILE.search, liver)) else HY
 
 
 def _known(asked: Ask, test: str, names: Sequence[str], word: str) -> None:
@@ -216,7 +230,7 @@ def _multiples(asked: Ask, value: str, upper: Any, rows: Mask) -> Floats:
 
 def _people(
     asked: Ask, share: Floats, day: Floats | None, tests: tuple[Mask, Mask], panel: Any,
-    group: Any, within: float, limits: tuple[float, float], draft: Draft,
+    group: Any, within: float, limits: tuple[float, float], possible: str, draft: Draft,
 ) -> list[Person]:  # fmt: skip
     subject = asked.rows.subject
     either = tests[0] | tests[1]
@@ -251,7 +265,7 @@ def _people(
     draft.note(_read.not_shown(int(inside.sum()), none | alone))
     if no_day:
         what = f"{_read.people_text(no_day)} with both values high"
-        draft.note(f"Not classified as possible Hy's law: {what} but missing days.")
+        draft.note(f"Not classified as {possible}: {what} but missing days.")
     return out
 
 
@@ -268,6 +282,7 @@ class _Chart:
     words: Mapping[str, Any]
     limits: tuple[float, float]
     liver: str
+    possible: str
     day: float | None = None
     beside: Any = True
     """``legend_numbers=``."""
@@ -281,7 +296,7 @@ class _Chart:
         ]
 
     def draw(self) -> None:
-        across = min(len(self.panels), 3)
+        across = self.draft.grid(len(self.panels))[0]
         room = 0.75 * 72 * self.draft.size[0] / across
         axes = self.draft.page([_points.broken(p, room) for p in self.panels])
         beyond = 0
@@ -324,7 +339,7 @@ class _Chart:
         ax.spines["left"].set_bounds(*sorted(ends))
         log = self.draft.y.log
         place = np.log(ends) if log else ends
-        rows = -(-len(self.panels) // 3)
+        rows = self.draft.grid(len(self.panels))[1]
         more = STRIP / (0.62 * 72 * self.draft.size[1] / rows) * (place[1] - place[0])
         place = place + np.array([-more, more])
         self.inside = tuple(ends)
@@ -371,13 +386,15 @@ class _Chart:
         turned = [ax.xaxis_inverted(), ax.yaxis_inverted()]
         names = {
             (0, 1): ("High bilirubin only", f"{two}"),
-            (1, 1): ("Possible Hy's law", f"{both}" + (f" (+{late})" if late else "")),
+            (1, 1): (self.possible, f"{both}" + (f" (+{late})" if late else "")),
             (0, 0): ("Neither high", f"{rest}"),
             (1, 0): (f"High {self.liver} only", f"{one}"),
         }
         for (x, y), (name, count) in names.items():
             right, top = x != turned[0], y != turned[1]
-            text = f"{name}: {count}" if len(self.panels) == 1 else count
+            text = count
+            if len(self.panels) == 1:
+                text = _own_texts.joined(name, f": {count}")
             put(
                 ax, text, right, top, -3 if right else 4, (0.5 - top) * STRIP,
                 across="axes", up="axes", ha="right" if right else "left",
@@ -388,14 +405,15 @@ class _Chart:
     def _say(self) -> None:
         a, b = (_points.short(self.draft, v) for v in self.limits)
         text = (
-            f"Possible Hy's law = {self.liver} at least {a} times and total bilirubin "
+            f" = {self.liver} at least {a} times and total bilirubin "
             f"more than {b} times the upper limit of normal"
         )
         if self.day is None:
             text += ", at any time"
         else:
             text += f", within {_points.short(self.draft, self.day)} days of each other"
-        self.draft.note(text + ".")
+        name = self.possible
+        self.draft.note(_own_texts.joined(name, f"{text}.") or f"{name}{text}.")
         self.draft.note(
             "Each point = highest values of a subject, which may be from different "
             "days."
@@ -414,17 +432,19 @@ class _Chart:
         subjects = np.array([p.subject for p in self.people], np.int64)
         _points.one_point_each(subjects, "marks=")
         points = {p.subject: (axes[p.panel], p.liver, p.bilirubin) for p in self.people}
-        return _points.draw_marks(self.asked, self.draft, said, points)
+        possible = np.zeros(self.asked.people.count, bool)
+        possible[[p.subject for p in self.people if p.possible]] = True
+        return _points.draw_marks(self.asked, self.draft, said, points, possible)
 
     def _legend(self, marks: list[Any]) -> None:
-        if len(self.names) > 1:
+        if self.draft.tells(self.names):
             own = [
                 [p.possible for p in self.people if p.group == i]
                 for i in range(len(self.names))
             ]
             known = {
                 "n": [counts("n", map(len, own))],
-                "possible": [counts("possible", map(sum, own), "Possible Hy's law")],
+                "possible": [counts("possible", map(sum, own), self.possible)],
             }
             heads, cells = beside_names(self.draft, self.beside, known)
             entries = [

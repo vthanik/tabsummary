@@ -72,3 +72,12 @@ def test_events_need_only_what_is_not_known():
     assert table.cell("Rash", "P1 | 50") == "1 (50.0)"
     assert table.cell("Rash", "P1 | 100") == "1 (100)"
     assert table.cell("Rash", "P2 | 100") == "0"
+
+
+def test_events_must_say_the_period_also_if_only_one_is_shown():
+    events = pd.DataFrame({"ID": [1, 2], "TERM": ["Rash", "Rash"]})
+    shown = {"PERIOD": ["P1"]}
+    with pytest.raises(ts.InputError, match="more than one PERIOD"):
+        ts.counts(
+            events, "TERM", id="ID", by=["SEX", "PERIOD"], out_of=doses, levels=shown
+        )

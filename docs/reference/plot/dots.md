@@ -65,6 +65,12 @@
     condition on columns of the subjects, written as in `where`. Other events keep all subjects as
     the denominator.
 
+`percents`
+:   Also prints the percentages. Default: `False`.
+
+    - `"beside"`: each percent beside its dot, in the color of the group.
+    - `"columns"`: columns with n (%) between the names and the dots, one for each group.
+
 `numbers_beside`
 :   If `True`, prints the effects and their intervals at the right. `False` makes the figure
     narrower.
@@ -73,6 +79,11 @@
 :   Settings of the axis of the comparisons, with the same keys as
     [`x_axis`](index.md#x_axis-and-y_axis-the-axes): `{"ticks": "every 20", "min": -20, "max": 40,
     "label": "High dose minus placebo"}`. `x_axis` is the axis of the percentages.
+
+`effect_line`
+:   Look of the line of no effect, at 0 or, for a ratio, at 1: `{"color": "red", "line_type":
+    "dashed"}`. The line types are those of [`line_types`](index.md#line_types-all-five-line-types). Default: a thin black
+    line.
 
 `method`
 :   Method for the confidence interval of the comparison. The first one of each line is the default.
@@ -266,6 +277,27 @@ safety.plot.dots(
 )
 ```
 
+### `percents=`: print the percentages
+
+Beside the dots. `symbols` gives one group an open circle, so the groups differ without color too:
+
+```python
+safety.plot.dots(
+    adae,
+    "AEDECOD",
+    compare="Placebo",
+    percents="beside",
+    symbols={"Placebo": "circle", "High Dose": "open circle"},
+    **two,
+)
+```
+
+Or as columns with the number of subjects and the percent:
+
+```python
+safety.plot.dots(adae, "AEDECOD", compare="Placebo", percents="columns", **two)
+```
+
 ### `numbers_beside=`: remove the printed effects
 
 ```python
@@ -289,6 +321,18 @@ safety.plot.dots(
         "max": 40,
         "label": "High dose minus placebo",
     },
+    **two,
+)
+```
+
+### `effect_line=`: the line of no effect
+
+```python
+safety.plot.dots(
+    adae,
+    "AEDECOD",
+    compare="Placebo",
+    effect_line={"color": "red", "line_type": "dashed"},
     **two,
 )
 ```

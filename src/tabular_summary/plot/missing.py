@@ -395,7 +395,7 @@ class _Chart:
         for spine in ax.spines.values():
             spine.set_visible(False)
         said = draft.only_label("x")
-        top = found.top if said is None else said
+        top = draft.heading(found.top) if said is None else said
         if top:
             ax.set_xlabel(top, parse_math=False, labelpad=5, x=grid / 2 / x)
         ax.set_ylabel(draft.only_label("y") or "", parse_math=False)

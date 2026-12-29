@@ -28,6 +28,8 @@
     - `liver=["ALT", "AST"]`: a list. The highest value of all of them is used, as in the usual
       definition.
     - `liver="ALT"`: a single test.
+    - `liver="ALP"`: alkaline phosphatase, for an injury of the bile ducts. Hy's law does not apply to
+      it, so the upper right quadrant is then called `Both high`.
 
 `bilirubin`
 :   Name of total bilirubin in the column of `test`: `bilirubin="BILI"`. Do not use direct
@@ -257,6 +259,41 @@ safety.plot.hys_law(
             "fill": False,
         }
     },
+)
+```
+
+`"possible": True` marks the subjects in the upper right quadrant with a circle around the point.
+No subject of this study is above the usual limits, so this example has lower ones:
+
+```python
+safety.plot.hys_law(
+    adlb,
+    "AVAL",
+    test="PARAMCD",
+    liver="ALT",
+    bilirubin="BILI",
+    upper="ANRHI",
+    where=after,
+    limits=(1, 1),
+    marks={"Both values high": {"possible": True, "color": "red"}},
+)
+```
+
+### `texts=`: names of the quadrants
+
+The name of a quadrant changes in the figure, the legend and the note. An empty text removes the name
+and its number:
+
+```python
+safety.plot.hys_law(
+    adlb,
+    "AVAL",
+    test="PARAMCD",
+    liver="ALT",
+    bilirubin="BILI",
+    upper="ANRHI",
+    where=after,
+    texts={"Possible Hy's law": "Potential case", "Neither high": ""},
 )
 ```
 

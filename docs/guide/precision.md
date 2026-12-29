@@ -126,8 +126,9 @@ decimal place.
 {{words}}
 
 `x` is a value, `n` the number of values, `ln` the natural logarithm and `t` the quantile of the t
-distribution with n - 1 degrees of freedom. `SAS percentile definition 5` is the default definition of
-percentiles in SAS (`PCTLDEF=5`). R has a different default, so its quartiles can differ in small groups.
+distribution with n - 1 degrees of freedom. `Empirical distribution function with averaging` is the
+default definition of percentiles in SAS (`PCTLDEF=5`) and `type = 2` in R. R has a different default, so
+its quartiles can differ in small groups.
 
 **The logarithm of zero and of negative values is not defined.** The geometric statistics are then shown
 as `NE`, and a footnote gives the number of these values. The package never excludes them silently. To

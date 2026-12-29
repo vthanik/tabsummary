@@ -215,7 +215,44 @@ def test_a_geometric_mean_of_zero_is_not_drawn_and_the_note_says_why():
 def test_the_note_about_moved_groups_says_what_is_there():
     said = "Groups are offset horizontally for readability."
     assert said in draw().notes
-    assert said in draw(stats="mean").notes
+    # Without error bars nothing is hidden, so every point stands at its visit.
+    for more in ({"stats": "mean"}, {"offset": False}):
+        plot = draw(**more)
+        assert said not in plot.notes
+        assert set(plot.numbers["x"]) == set(WEEKS)
+
+
+def test_a_group_never_stands_at_the_time_of_another_day():
+    hours = [1, 5, 10, 18, 36]
+    table = pd.DataFrame(
+        [
+            {"id": f"{g}{i}", "arm": g, "hour": h, "value": 40 - h + i}
+            for g in "ABCDEF" for i in range(4) for h in hours
+        ]
+    )  # fmt: skip
+    more = {"time": "hour", "id": "id", "by": "arm"}
+    for made in (ts.plot.means, ts.plot.concentration):
+        rows = made(table, "value", **more).numbers
+        away = np.abs(rows["x"] - rows["time"].astype(float))
+        assert 0 < away.max() <= 0.15 * 4 + 1e-9  # 4 hours is the smallest distance
+        rows = made(table, "value", **more, offset=False).numbers
+        assert set(rows["x"]) == set(hours)
+
+
+def test_marks_at_calculated_times_are_rounded():
+    table = pd.DataFrame(
+        [
+            {"id": i, "log": float(np.log(h + 1)), "value": h + i}
+            for i in range(3) for h in (1, 5, 10, 18)
+        ]
+    )  # fmt: skip
+    for made in (ts.plot.means, ts.plot.lines):
+        plot = made(table, "value", time="log", id="id")
+        ax = plot.pages[0].axes[0]
+        assert [t.get_text() for t in ax.get_xticklabels()] == [
+            "0.69", "1.79", "2.40", "2.94",
+        ]  # fmt: skip
+        assert ax.get_xticks() == pytest.approx(sorted(table["log"].unique()))
 
 
 def test_one_subject_has_no_bar():
@@ -275,3 +312,36 @@ def test_two_values_of_one_subject_are_an_error():
     twice = pd.concat([alt(), alt().iloc[:1]])
     with pytest.raises(InputError, match="has 2 values of value at week 0"):
         draw(twice)
+
+
+NAMED = pd.DataFrame(
+    [{"id": i, "v": f"Week {w}", "value": w + i} for i in range(3) for w in (1, 2, 12)]
+)
+
+
+def test_new_names_of_the_visits_keep_the_distances():
+    """The time stands in the names of the data, if the new names do not have it."""
+    more = {"time": "v", "id": "id"}
+    names = {"First": "Week 1", "Second": "Week 2", "Last": "Week 12"}
+    for made in (ts.plot.means, ts.plot.lines):
+        plot = made(NAMED, "value", **more, levels={"v": names})
+        assert sorted(set(plot.numbers["x"])) == [1, 2, 12]
+        ax = plot.pages[0].axes[0]
+        assert [t.get_text() for t in ax.get_xticklabels()] == [*names]
+        # Joined visits have no single time.
+        joined = {"Early": ["Week 1"], "Late": ["Week 12"]}
+        plot = made(NAMED, "value", **more, levels={"v": joined})
+        assert sorted(set(plot.numbers["x"])) == [1, 12]
+
+
+@pytest.mark.parametrize("more", [{}, {"apart": "Week 12"}])
+def test_a_visit_with_name_and_value_exchanged_is_named(more):
+    turned = {"Week 1": "1", "Week 12": "Week 12"}
+    said = r"'Week 1' holds '1', which is not in v\..*\{'v': \{'1': 'Week 1'\}\}"
+    for made in (ts.plot.means, ts.plot.lines, ts.plot.boxplot):
+        with pytest.raises(InputError, match=said):
+            made(NAMED, "value", time="v", id="id", levels={"v": turned}, **more)
+    # A visit that these data do not have is no error.
+    known = {"One": "Week 1", "Later": "Week 52"}
+    plot = ts.plot.means(NAMED, "value", time="v", id="id", levels={"v": known})
+    assert set(plot.numbers["time"]) == {"One"}

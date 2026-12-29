@@ -74,7 +74,7 @@ class Sheet:
 
 @figure(
     "id", "by", "out_of", "levels", "pool", "total", "marks", "numbers_below",
-    "per_page", "legend", "y_axis", "y_lines",
+    "per_page", "legend", "y_axis", "y_lines", "panel_columns",
 )  # fmt: skip
 def forest(
     data: IntoDataFrame | Result | None = None,
@@ -574,7 +574,7 @@ def _draw(
     if line is None:
         line = 0.0 if difference or sheet.measure.casefold().startswith("log ") else 1.0
     draft = Draft("forest", words, data, notes=sheet.notes)
-    draft.legend_place = False
+    draft.legend_place = None
     said = draft.x.said
     if line > 0 and "scale" not in said and (ratio or line == 1):
         draft.x = replace(draft.x, scale="log")

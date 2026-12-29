@@ -201,3 +201,55 @@ def test_a_name_that_is_no_test_stops_with_the_names_that_are() -> None:
     # One of two liver tests is enough, and the message says which one is not there.
     with pytest.warns(SummaryWarning, match="never holds 'GLDH'"):
         ts.plot.hys_law(data, "value", upper="top", **{**ASK, "liver": ["ALT", "GLDH"]})
+
+
+# ---- names of the corners, other tests than ALT, and marks
+
+
+def _draw(data=None, **more):
+    said = {"upper": "top", "by": "arm", **ASK, **more}
+    return ts.plot.hys_law(labs(120) if data is None else data, "value", **said)
+
+
+def _all(**more):
+    return [t.strip() for t in words(_draw(**more).pages[0])]
+
+
+def test_own_names_of_the_corners():
+    plain = _all()
+    both = next(t for t in plain if t.startswith("Possible Hy's law:"))
+    number = both.removeprefix("Possible Hy's law")
+    shown = _all(texts={"Possible Hy's law": "Potential case", "Neither high": ""})
+    assert f"Potential case{number}" in shown
+    assert not any("Possible Hy's law" in t for t in shown)
+    # An empty name takes the number with it.
+    assert not any(t.startswith((":", "Neither high")) for t in shown)
+    # The whole text still works, as it is printed.
+    assert "Two cases" in _all(texts={both: "Two cases"})
+
+
+def test_hys_law_is_about_alt_and_ast():
+    table = labs(120)
+    table["test"] = table["test"].replace({"ALT": "ALP"})
+    plot = _draw(table, liver="ALP")
+    shown = words(plot.pages[0])
+    assert any(t.startswith("Both high: ") for t in shown) and "Both high" in shown
+    every = " ".join([*shown, *plot.notes, plot.alt])
+    assert "Hy's" not in every and "Both high = ALP at least 3 times" in every
+
+
+def test_marks_around_the_possible_cases():
+    name = "Within 30 days"
+    plot = _draw(marks={name: {"possible": True, "color": "red"}})
+    rows = plot.numbers[plot.numbers["possible"]]
+    rings = [
+        (v.get_xdata()[0], v.get_ydata()[0])
+        for v in plot.pages[0].axes[0].lines
+        if v.get_markeredgecolor() == "red"
+    ]
+    assert sorted(rings) == sorted(zip(rows["liver"], rows["bilirubin"], strict=True))
+    assert rings and f"{name} ({len(rings)})" in words(plot.pages[0])
+    check_readable(plot)
+    with pytest.raises(InputError, match="'possible' is not known"):
+        table = labs(9).drop_duplicates("id")
+        ts.plot.scatter(table, "value", "top", id="id", marks={name: {"possible": 1}})

@@ -101,5 +101,7 @@ kept <- read.csv("sas_run.csv")
 kept <- kept$value[kept$example == "run_survey" & kept$element == "second order"]
 stopifnot(abs(sas - kept) < 1e-9)
 names(out) <- c("example", "element", "value", "from", "tolerance")
+old <- read.csv("r_results.csv", colClasses = "character")
+out <- rbind(out, old[!old$example %in% out$example, ])
 write.csv(out, "r_results.csv", row.names = FALSE)
 print(out)

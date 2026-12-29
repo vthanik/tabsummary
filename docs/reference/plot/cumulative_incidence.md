@@ -53,6 +53,11 @@
 :   If `True`, draws the confidence interval of each curve as a band, except for the curves of
     `competing_curves`.
 
+`bars_at`
+:   Times at which a vertical bar shows the confidence interval of each curve: `bars_at=[6, 12, 24]`, in
+    the unit of the axis. The bars of the groups stand beside each other. A note names the times and the
+    groups without an interval, for example because nobody had the event yet.
+
 `competing_curves`
 :   If `True`, also draws the cumulative incidence of the competing events, as thin lines in the
     color of the group.
@@ -217,6 +222,12 @@ safety.plot.cumulative_incidence(test=False, **stop)
 
 ```python
 ts.plot.cumulative_incidence(liver, by="treatment", bands=True, **waiting)
+```
+
+### `bars_at=`: intervals at chosen times
+
+```python
+ts.plot.cumulative_incidence(liver, by="treatment", bars_at=[24, 48, 72], **waiting)
 ```
 
 ### `confidence=`: the confidence level

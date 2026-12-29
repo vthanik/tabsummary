@@ -64,6 +64,14 @@
     `panels` requires `"linear"` or `"log"`. A mean of 0 cannot be drawn on a log axis, and a note
     says so.
 
+`offset`
+:   If `True`, the groups stand slightly beside each other, so that their error bars can be seen. A
+    note says so. `False` draws all groups exactly at the time. Without error bars, they always stand
+    there.
+
+`bars`
+:   Direction of the error bars. `"both"` is the default, `"up"` draws only the upper half.
+
 `confidence`
 :   Confidence level, between 0 and 1: `confidence=0.90` gives 90% intervals. It applies to `(ci)`
     in `stats`.
@@ -232,6 +240,21 @@ is no point at hour 0. The note states the reason:
 
 ```python
 patients.plot.concentration(adpc, "AVAL", time="HOUR", stats="geometric mean")
+```
+
+### `offset=`: groups exactly at the time
+
+By default, the groups stand slightly beside each other, by at most 15% of the smallest distance of
+two times. `False` draws them all at the same place:
+
+```python
+patients.plot.concentration(adpc, "AVAL", time="HOUR", scale="linear", offset=False)
+```
+
+### `bars="up"`: only the upper half of the error bars
+
+```python
+patients.plot.concentration(adpc, "AVAL", time="HOUR", bars="up")
 ```
 
 ### `confidence=`: the confidence level

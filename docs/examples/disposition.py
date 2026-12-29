@@ -1,4 +1,4 @@
-"""Disposition
+"""Subject disposition
 
 Two columns in one table: completion status, and the reason for discontinuation. The reason applies only
 to patients who discontinued, so an empty reason is not counted as `Missing`.

@@ -14,7 +14,7 @@ from . import _one_subject as one
 from . import _read
 from ._base import WHOLE_DAYS, WIDE, Draft, Entry, Figure, figure
 from ._colors import HAIR
-from ._marks import Drawn, Mark, read_marks, stack
+from ._marks import Drawn, Mark, read_marks, stack, write
 
 
 @figure(
@@ -194,15 +194,19 @@ class _Chart:
     def _events(self, ax: Any, title: str, subject: int, y: float) -> None:
         placed = []
         for mark in self.marks:
-            for day in mark.day[mark.subject == subject]:
+            for who, day, said in zip(mark.subject, mark.day, mark.texts, strict=True):
+                if who != subject:
+                    continue
                 text = f"{mark.name}, {self.draft.place_text('x', day, 1)}"
                 line = self.draft.points(ax, mark.name, [day], [y], mark.look, text)
                 self.draft.count(mark.name, 1)
-                placed.append(Drawn(line, y, float(day), mark.marker))
+                beside = write(ax, said, float(day), y, mark.marker)
+                placed.append(Drawn(line, y, float(day), mark.marker, beside))
+                full = f"{mark.name}: {said}" if said else mark.name
                 self.bars.rows.append(
                     {
                         "part": "mark", "subject": title, "section": "Events",
-                        "text": mark.name, "color": None, "start": float(day),
+                        "text": full, "color": None, "start": float(day),
                         "end": float(day), "value": None,
                     }
                 )  # fmt: skip

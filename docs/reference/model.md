@@ -46,8 +46,8 @@
     - `weights="observed"`, for `ts.logistic`, `ts.linear`, `ts.poisson` and `ts.negative_binomial`:
       weights the categories of the other predictors by their frequency in adjusted means. Default:
       `"equal"`.
-    - `ties`, for `ts.cox`: how tied events are handled, `"efron"` (default), `"breslow"` or
-      `"exact"`.
+    - `ties`, for `ts.cox`: how tied events are handled, `"efron"` (default), `"breslow"`,
+      `"exact"` or `"discrete"`.
     - `robust=True`, for `ts.cox`: robust standard errors for several rows of a subject. Requires
       `id`. Not available with `ci="profile"` or `test="likelihood ratio"`.
     - `scale="pearson"` or `scale="deviance"`, for `ts.poisson`: wider intervals for overdispersed
@@ -587,9 +587,16 @@ ts.model(births, kind=as_in_data, **small, means="smokes")
 
 ### `kind=ts.cox()`: options of a Cox model
 
-`ties` sets how tied event times are handled. `"efron"` is the default here and in R,
-`"breslow"` the default in SAS, and `"exact"` is the exact partial likelihood. The times here
-are whole months, so there are many ties.
+`ties` sets how tied event times are handled:
+
+| `ties` | Tied events | The same in SAS | The same in R |
+|---|---|---|---|
+| `"efron"` (default) | Good approximation of `"exact"` | `TIES=EFRON` | `"efron"`, the default |
+| `"breslow"` | Simple approximation, weak with many ties | `TIES=BRESLOW`, the default | `"breslow"` |
+| `"exact"` | The true times differ, but their order is not known | `TIES=EXACT` | |
+| `"discrete"` | The events happened at the same time | `TIES=DISCRETE` | `"exact"` |
+
+The times here are whole months, so there are many ties.
 
 ```python
 lung["months"] = (lung["days"] / 30.4).round()
@@ -599,7 +606,7 @@ ts.combine(
         ties: ts.model(lung, kind=ts.cox(ties=ties), **months).stats(
             "hazard ratio (ci)"
         )
-        for ties in ["efron", "breslow", "exact"]
+        for ties in ["efron", "breslow", "exact", "discrete"]
     },
     beside=True,
 )

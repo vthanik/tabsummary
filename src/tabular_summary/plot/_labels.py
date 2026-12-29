@@ -25,6 +25,8 @@ LINE = 150.0
 DOUBT = 25.0
 """Another symbol is as near to the name."""
 TRIES = 6
+CROWDED = 12
+"""More names without room than this: another order does not help."""
 
 
 @dataclass
@@ -115,7 +117,7 @@ def _places(
         if not best[1] or now.count(None) < best[1].count(None):
             best = order, now
         lost = [i for i in order if now[i] is None]
-        if not lost:
+        if not lost or len(lost) > CROWDED:
             break
         order = lost + [i for i in order if i not in lost]
     return best
@@ -152,6 +154,8 @@ def _in_order(
                 cost = away + 2.5 * abs(side[1]) + (1.0 if side[0] < -0.01 else 0.0)
                 leader = _leader(at, box) if away > 4 else None
                 cost += _in_the_way(box, frame, spots, boxes, leaders)
+                if best is not None and cost >= best[0]:
+                    continue  # the rest only adds to it
                 cost += LINE * sum(box[0, 0] < x * dots < box[1, 0] for x in uprights)
                 cost += LINE * sum(box[0, 1] < y * dots < box[1, 1] for y in levels)
                 if _nearer(spots, at, box, away + 4):

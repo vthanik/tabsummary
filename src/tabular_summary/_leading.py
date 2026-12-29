@@ -42,9 +42,7 @@ def gaps(board: Board, lead: Leading | None) -> list[bool]:
     rows, levels = board.rows, board.look.blank_lines
     out = [False] * len(rows)
     if isinstance(levels, str):  # between all rows, but not below a heading
-        out = [
-            i > 0 and rows[i - 1].indent >= row.indent for i, row in enumerate(rows)
-        ]
+        out = [i > 0 and rows[i - 1].indent >= row.indent for i, row in enumerate(rows)]
         levels = 0
     last: dict[int, bool] = {}  # at each indent: does the row above it hold others?
     for i, row in enumerate(rows):
@@ -89,6 +87,7 @@ def leading(board: Board) -> Leading | None:
     display, names = board.look.headings
     if display == "row":
         return None
+    most = board.look.heading_levels
     paths: list[list[str]] = []
     rows: list[Row] = []
     kept: list[int] = []
@@ -108,10 +107,16 @@ def leading(board: Board) -> Leading | None:
             and below[1].cells
             and below[1].kind == "value"
             and below[1].block == row.block
+            and (most is None or below[0] < most)
         ):
             # The interval below a mean stays in the column of the mean.
             text = NBSP * 2 * (row.indent - below[0]) + row.label
             paths.append([*texts(path[:-1], row.block), text])
+        elif most is not None and row.indent >= most:
+            # One column holds these levels, each heading in its own row.
+            text = NBSP * 2 * (row.indent - most) + _name(row, display)
+            outer = texts(path, row.block)[:most]
+            paths.append([*outer, *[""] * (most - len(outer)), text])
         else:
             path.append((row.indent, row, _name(row, display)))
             following = board.rows[i + 1] if i + 1 < len(board.rows) else None
@@ -123,7 +128,12 @@ def leading(board: Board) -> Leading | None:
         kept.append(i)
     deep = max(map(len, paths), default=1)
     columns = [[p[k] if k < len(p) else "" for p in paths] for k in range(deep)]
-    said = [*names, *board.heads[len(names) :], *[""] * deep][:deep]
+    heads = board.heads
+    if most is not None and len(heads) > most:  # "Class", and "Term" below it
+        inner = [h for h in heads[most:] if h]
+        last = "\n".join(NBSP * 2 * k + h for k, h in enumerate(inner))
+        heads = [*heads[:most], last]
+    said = [*names, *heads[len(names) :], *[""] * deep][:deep]
     # names=["Test", None, "Visit"]: this column does not print.
     shown = [k for k, name in enumerate(said) if name is not None]
     heads, columns = [said[k] or "" for k in shown], [columns[k] for k in shown]

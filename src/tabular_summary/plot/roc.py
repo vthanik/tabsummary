@@ -146,7 +146,7 @@ def roc(
     chart.calculate()
     chart.legend()
     if words.get("size") is None:
-        width, height = _points.square_size(len(panels))
+        width, height = _points.square_size(draft, len(panels))
         draft.size = max(width, chart.need), height
         draft.grows = True
     chart.draw()
@@ -302,7 +302,7 @@ class _Chart:
 
     def draw(self) -> None:
         draft = self.draft
-        across = min(len(self.panels), 3)
+        across = self.draft.grid(len(self.panels))[0]
         room = 0.8 * min(72 * draft.size[0] / across, 300)
         axes = draft.page([self._heading(p, room) for p in range(len(self.panels))])
         for p, ax in enumerate(axes):

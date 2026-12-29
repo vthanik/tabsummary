@@ -176,7 +176,7 @@ def test_symbols_beyond_a_shorter_axis_are_counted():
         ({"x_lines": [3]}, "has no meaning in this figure"),
         ({"size": 7}, "write width and height in inches"),
         ({"size": (1.0, 1.0)}, "too small"),
-        ({"legend": "left"}, "legend"),
+        ({"legend": "middle"}, "legend"),
         ({"colors": {"XX": "red"}}, "XX"),
         ({"colors": {"PR": "no color"}}, "no color"),
         ({"y_axis": {"maximum": 3}}, "max"),
@@ -462,3 +462,49 @@ def test_one_dictionary_of_responses_serves_every_figure() -> None:
     assert _colors.check_colors(five, ["CR", "PR"]) == five
     with pytest.raises(InputError, match="'NE' is not in this figure"):
         _colors.check_colors({"NE": "#dddddd"}, ["Low", "High"])
+
+
+@pytest.mark.parametrize("scale", ["linear", "log"])
+@pytest.mark.parametrize("which", ["x", "y"])
+def test_a_line_never_lies_on_the_axis(which, scale):
+    """The lowest line has its own height above the axis, so that it can be seen."""
+    table = pd.DataFrame({"a": [20.0, 30, 70], "b": [20.0, 40, 90], "id": [1, 2, 3]})
+    more = {f"{which}_axis": {"scale": scale}, f"{which}_lines": {10: "Limit"}}
+    ax = ts.plot.scatter(table, "a", "b", id="id", **more).pages[0].axes[0]
+    low, high = getattr(ax, f"get_{which}lim")()
+    share = (10 - low) / (high - low)
+    if scale == "log":
+        share = np.log(10 / low) / np.log(high / low)
+    assert 0.03 < share < 0.1
+    # What the user wrote wins.
+    more[f"{which}_axis"]["min"] = 10
+    ax = ts.plot.scatter(table, "a", "b", id="id", **more).pages[0].axes[0]
+    assert getattr(ax, f"get_{which}lim")()[0] == 10
+
+
+@pytest.mark.parametrize(
+    ("values", "texts"),
+    [
+        ([0, 1 / 3, 2 / 3, 1], ["0.000", "0.333", "0.667", "1.000"]),
+        ([0.00001, 0.00002], ["0.00001", "0.00002"]),
+        ([0.123456], ["0.123"]),
+        ([0.5, 1.25], ["0.50", "1.25"]),
+    ],
+)
+def test_marks_have_no_more_decimals_than_a_reader_needs(values, texts):
+    assert _axes.tick_texts(values) == texts
+
+
+def test_a_pdf_file_holds_truetype_letters(tmp_path):
+    """Type 3 letters are refused by many who receive a submission."""
+    import matplotlib as mpl
+
+    plot = ts.plot.bars(pd.DataFrame({"a": ["x", "y"]}), "a")
+    before = mpl.rcParams["pdf.fonttype"]
+    assert before == 3  # the default of matplotlib, or this test shows nothing
+    plot.save(tmp_path / "ours.pdf")
+    plot.figure.savefig(tmp_path / "theirs.pdf")
+    for name in ("ours", "theirs"):
+        text = (tmp_path / f"{name}.pdf").read_bytes()
+        assert b"/FontFile2" in text and b"/Type3" not in text
+    assert mpl.rcParams["pdf.fonttype"] == before

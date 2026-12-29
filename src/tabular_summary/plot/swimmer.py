@@ -28,7 +28,7 @@ from ._base import (
     put,
 )
 from ._colors import EDGE, Style, check_colors, styles
-from ._marks import Drawn, Mark, read_marks, stack
+from ._marks import Drawn, Mark, read_marks, stack, write
 from .waterfall import class_entries, plain_style
 
 LANE = 0.25
@@ -169,7 +169,7 @@ def swimmer(
              for i in range(len(names))]  # fmt: skip
     longest = max([1, *map(len, lists)])
     # Without a word of the user: pages of the same length, none nearly empty.
-    down = -(-len(names) // 2)
+    down = draft.grid(len(names), 2)[1]
     per_page = words.get("per_page") or even_pages(longest, max(ON_A_PAGE // down, 1))
     slots = min(per_page, longest)
     draft.size = _size(words, draft, slots, down)
@@ -369,7 +369,8 @@ class _Lanes:
         if self.ends is not None:
             self._end_texts(ax, lane, placed)
         columns = [
-            TextColumn(head, [texts[s] for s in lane]) for head, texts in self.left
+            TextColumn(self.draft.heading(head), [texts[s] for s in lane])
+            for head, texts in self.left
         ]
         widths = [
             TextColumn(head, [texts[int(s)] for s in everybody]).width
@@ -423,6 +424,7 @@ class _Lanes:
                 {
                     "part": name[:-1], "panel": panel, "subject": self.names[p.subject],
                     "color": p.level, "mark": None, "start": p.start, "end": last,
+                    "text": None,
                 }
             )  # fmt: skip
 
@@ -431,7 +433,9 @@ class _Lanes:
     ) -> dict[int, list[Drawn]]:
         out: dict[int, list[Drawn]] = {}
         for mark in self.marks:
-            for subject, day in zip(mark.subject, mark.day, strict=True):
+            for subject, day, said in zip(
+                mark.subject, mark.day, mark.texts, strict=True
+            ):
                 if int(subject) not in lane:
                     continue
                 y = lane[int(subject)]
@@ -439,13 +443,15 @@ class _Lanes:
                 text += self.draft.place_text("x", day, 1)
                 line = self.draft.points(ax, mark.name, [day], [y], mark.look, text)
                 self.draft.count(mark.name, 1)
+                beside = write(ax, said, float(day), y, mark.marker)
                 out.setdefault(int(subject), []).append(
-                    Drawn(line, y, float(day), mark.marker)
+                    Drawn(line, y, float(day), mark.marker, beside)
                 )
                 self.rows.append(
                     {
                         "part": "mark", "panel": panel, "subject": self.names[subject],
                         "color": None, "mark": mark.name, "start": day, "end": day,
+                        "text": said or None,
                     }
                 )  # fmt: skip
         stack(self.draft, ax, [d for v in out.values() for d in v])
@@ -462,7 +468,8 @@ class _Lanes:
             near = 0.03 * (high - low)
             late = [d for d in placed.get(subject, []) if d.x > end - near]
             x = max([end, *(d.x for d in late)])
-            gap = 5 + 4 * bool(late) + 9 * any(d.marker == "arrow" for d in late)
+            gap = 5.0 + 4 * bool(late) + 9 * any(d.marker == "arrow" for d in late)
+            gap += max((d.right + 1 for d in late if d.text is not None), default=0)
             put(ax, self.ends[subject], min(x, high), y, gap, 0, ha="left")
 
 

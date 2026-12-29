@@ -17,7 +17,7 @@ import numpy as np
 
 from .._ask import Ask, Block
 from .._board import Board, Have
-from .._data import Floats, Mask, text_of
+from .._data import Codes, Data, Floats, Mask, text_of
 from .._errors import InputError, nearest
 from .._groups import Group, Level, levels_of, many, unnamed
 from .._print import Places, places
@@ -26,7 +26,7 @@ from .._summary import METHODS, describe, no_logarithm
 from .._words import MEASURED, Pattern, kind_of, read_all
 from ..stat._input import confidence_level
 from . import _axes, _dates, _read
-from ._base import HIGH, SIZE, STEP, WIDE, Draft, rows_below, wide, wrapped
+from ._base import HIGH, SIZE, STEP, WIDE, Draft, lines_of, rows_below, wide, wrapped
 
 # ---- what to show: "mean (ci)"
 
@@ -39,6 +39,8 @@ class Show:
     centre: str
     spread: tuple[str, ...]
     """``("mean ci",)``, ``("sd",)``, ``("q1", "q3")`` or nothing."""
+    up: bool = False
+    """Only the upper half of the bar."""
 
     @property
     def names(self) -> tuple[str, ...]:
@@ -70,6 +72,8 @@ class Show:
             return ""
         first, *more = self.spread
         middle = self.centre
+        if self.up:
+            return self._up(first, more, confidence)
         if first.endswith(" ci"):
             how = METHODS.get(first, "")
             return f"Error bars = {confidence * 100:.10g}% CI for the {middle} ({how})."
@@ -84,6 +88,19 @@ class Show:
         rule = "" if first == "min" else f" ({METHODS['median']})"
         texts = [_NAMES.get(s, f"P{s[1:]}") for s in self.spread]
         return f"Error bars = {texts[0]} to {texts[1]}{rule}."
+
+    def _up(self, first: str, more: Sequence[str], confidence: float) -> str:
+        middle = self.centre
+        if first.endswith(" ci"):
+            end = f"upper limit of the {confidence * 100:.10g}% CI"
+            return f"Error bars = {middle} to {end} ({METHODS.get(first, '')})."
+        if first == "geometric sd":
+            return "Error bars = geometric mean multiplied by the geometric SD."
+        if not more:
+            return f"Error bars = {middle} + { {'sd': 'SD', 'se': 'SE'}[first]}."
+        rule = "" if first == "min" else f" ({METHODS['median']})"
+        end = _NAMES.get(more[0], f"P{more[0][1:]}")
+        return f"Error bars = {middle} to {end}{rule}."
 
 
 _NAMES = {
@@ -144,6 +161,8 @@ class Cell:
     whole: int
     """Subjects of the group, also without a value."""
     behind: Any = field(repr=False)
+    rows: Codes = field(default_factory=lambda: np.zeros(0, np.int64), repr=False)
+    """The rows of the data with these values."""
 
     def find(self, names: Sequence[str], confidence: float) -> dict[str, Any]:
         """The statistics, from the code of the tables."""
@@ -294,7 +313,31 @@ def _time_levels(asked: Ask, time: str | None) -> list[Level]:
     if time is None:
         everything = np.zeros(asked.data.count, np.int64)
         return [Level("", np.array([True]), everything)]
-    return levels_of(asked.data, time, asked.levels)
+    levels = levels_of(asked.data, time, asked.levels)
+    said = asked.levels.get(time)
+    if isinstance(said, Mapping):
+        _check_names(asked.data, time, said, levels)
+    return levels
+
+
+def _check_names(
+    data: Data, time: str, said: Mapping[Any, Any], levels: Sequence[Level]
+) -> None:
+    """``{"Week 1": "1"}`` in place of ``{"1": "Week 1"}`` would lose this visit.
+
+    A visit that these data do not have is no error: one dictionary can serve several
+    tables. But its name must not be a value that is in the data.
+    """
+    lost = unnamed(data, time, levels)
+    codes, values = data.codes(time)
+    left = {text_of(values[c]) for c in np.unique(codes[lost])}
+    for (name, value), level in zip(said.items(), levels, strict=True):
+        if not level.hits.any() and str(name) in left:
+            raise InputError(
+                f"levels=: {str(name)!r} holds {value!r}, which is not in {time}. Your "
+                "name stands first, then the value of the data: "
+                f"{{{time!r}: {{{text_of(value)!r}: {str(name)!r}}}}}."
+            )
 
 
 def _gather(
@@ -336,7 +379,7 @@ def _gather(
                 _one_row_each(asked, value, time, here, visit)
                 cells[panel, g.key, visit.label] = Cell(
                     panel, g, visit, y[here], subject[here], own.count,
-                    asked.behind(block, level.mask),
+                    asked.behind(block, level.mask), np.flatnonzero(here),
                 )  # fmt: skip
     calendar = False
     if time is not None and true_scale and draft.dated["x"]:
@@ -457,11 +500,19 @@ def _times(
         more = ' For equal distances write x_axis={"scale": "steps"}.'
         _dates.refuse_text(time, values, "time=", more)
     found, unit = times_in([v.label for v in levels])
+    if found is None:  # The user gave new names. The time stands in the old ones.
+        old = [_values_of(v, values) for v in levels]
+        found, _ = times_in([v[0] if len(v) == 1 else "" for v in old])
     if found is None:
         return None, ""
     if free := [v.label for v, x in zip(levels, found, strict=True) if x is None]:
         draft.note(f"Not drawn to scale (no time in the name): {', '.join(free)}.")
     return _with_ends(found), unit
+
+
+def _values_of(level: Level, values: Sequence[Any]) -> list[str]:
+    """The values of the data that have this name."""
+    return [text_of(v) for v, hit in zip(values, level.hits, strict=False) if hit]
 
 
 UNITS = {
@@ -551,22 +602,27 @@ def _apart(said: Any, labels: Sequence[str]) -> dict[str, str]:
 # ---- the size, and the axis of the visits
 
 
-def lines_below(said: Any, groups: int) -> int:
-    """How many lines of text ``numbers_below=`` needs."""
+def lines_below(said: Any, names: Sequence[str]) -> int:
+    """How many lines of text ``numbers_below=`` needs. ``names``: of the groups."""
     if said is False:
         return 0
     blocks = 1 if said is None or said is True or isinstance(said, str) else len(said)
-    return blocks * (groups + 1)
+    return blocks * (max(lines_of(names), 1) + 1)
 
 
 def set_size(draft: Draft, words: Mapping[str, Any], panels: int, below: int) -> None:
     """Room for small figures and for many lines below, if the user gave no size."""
     draft.under = below * 1.4 * SIZE
+    down = draft.grid(panels)[1]
+    more = max(0, below - 4) * 1.4 * SIZE / 72
+    high = (HIGH if down == 1 else 2.5 * down + 1.0) + down * more
     if words.get("size") is None:
-        down = -(-panels // 3)
-        more = max(0, below - 4) * 1.4 * SIZE / 72
-        high = HIGH if down == 1 else 2.5 * down + 1.0
-        draft.size = (WIDE, high + down * more)
+        draft.size = (WIDE, high)
+    elif 72 * draft.size[1] < down * (draft.under + 60):
+        raise InputError(
+            f"size=: a height of {draft.size[1]:g} inches has no room for the rows of "
+            f"numbers_below=. Write size=({draft.size[0]:g}, {high:.1f}) or fewer rows."
+        )
 
 
 def width_of(
@@ -577,10 +633,10 @@ def width_of(
     ``legend``: the texts in it. ``lines``: names of more lines, right of the plot.
     """
     rows = below.names
-    across = min(max(panels, 1), 3)
+    across = draft.grid(panels)[0]
     left = max([54.0, *(1.06 * wide(r) + 16 for r in rows)])
     right = 12.0
-    if draft.legend_place == "right":
+    if draft.legend_beside:
         right += max(map(wide, legend), default=0) + 46
     beside = max(
         [0.0, *(wide(t) + 4 for t in (*draft.lines["y"].values(), *lines) if t)]
@@ -598,15 +654,23 @@ def legend_text(group: Group) -> str:
     return f"{group_name(group)} (N = {group.count})"
 
 
-def legend_texts(seen: Visits) -> list[str]:
-    return [legend_text(g) for g in seen.groups] if len(seen.groups) > 1 else []
+def legend_texts(seen: Visits, draft: Draft) -> list[str]:
+    return [legend_text(g) for g in seen.groups] if draft.tells(seen.names) else []
 
 
-def shifts(count: int, width: float, span: float, closest: float) -> list[float]:
-    """How far each group is moved sideways, in the unit of the axis."""
+def shifts(
+    count: int, width: float, span: float, closest: float, true_scale: bool,
+    points: float = 7.0,
+) -> list[float]:  # fmt: skip
+    """How far each group is moved sideways, in the unit of the axis.
+
+    On a true scale, a point far from its time would tell a wrong time. All groups
+    together then take at most 30% of the smallest distance of two times.
+    """
     if count < 2:
         return [0.0] * count
-    step = min(7.0 * span / width, 0.62 * closest / (count - 1))
+    share = 0.3 if true_scale else 0.62
+    step = min(points * span / width, share * closest / (count - 1))
     return [(i - (count - 1) / 2) * step for i in range(count)]
 
 
@@ -618,6 +682,8 @@ class TimeAxis:
     data: Visits
     width: float
     """Of one plot, in points."""
+    step: float = 7.0
+    """Between two groups at one visit, in points, if there is room."""
     pad: float = 6.0
     """Free room at both ends, in points."""
     short: bool = False
@@ -632,7 +698,7 @@ class TimeAxis:
         self.log = says.log
         self.span = (max(xs) - min(xs)) or 1.0
         self.closest = min(np.diff(sorted(set(xs))), default=1.0)
-        points = self.pad + 7.0 * (self.data.crowd - 1) / 2
+        points = self.pad + self.step * (self.data.crowd - 1) / 2
         pad = self.span * points / max(self.width - 2 * points, 20)
         if not self.data.true_scale:
             pad = max(pad, 0.35 * self.closest)
@@ -656,10 +722,14 @@ class TimeAxis:
 
     @property
     def offsets(self) -> list[float]:
+        """The place of each group beside the visit."""
         if self.log or self.data.crowd < 2:
             return [0.0] * len(self.data.groups)
         whole = self.high - self.low
-        return shifts(len(self.data.groups), self.width, whole, self.closest)
+        return shifts(
+            len(self.data.groups), self.width, whole, self.closest,
+            self.data.true_scale, self.step,
+        )  # fmt: skip
 
     def point(self, x: float) -> float:
         """A place in points from the left end."""
@@ -697,6 +767,7 @@ class TimeAxis:
         if self.data.calendar:
             return
         many_ = self.data.numbered and len(self.seen) > 25
+        places = _axes.enough_decimals([v.x for v in self.seen])
         if self.data.time is None or not self.seen or many_:
             return
         if says.ticks is not None and not _names_of_visits(says.ticks):
@@ -715,7 +786,7 @@ class TimeAxis:
         texts = {
             v.label: _in_lines(v.label, max(near - 4, 22))
             if v.apart or not self.data.numbered
-            else _axes.signed(v.label, self.draft.mark)
+            else _axes.signed(_axes.rounded(v.label, places), self.draft.mark)
             for v in seen
         }
         room = self._room(seen, texts)
@@ -768,14 +839,18 @@ class Below:
 
     axis: TimeAxis
 
-    def __init__(self, said: Any, data: Visits, draft: Draft) -> None:
-        self.data, self.draft = data, draft
+    def __init__(
+        self, said: Any, data: Visits, draft: Draft, beside: bool = False
+    ) -> None:
+        self.data, self.draft, self.beside = data, draft, beside
         self.board = Board(Look(), data.asked.confidence)
         self.patterns: list[Pattern] = []
         if said is False:
             return
         if said is None or said is True:
             said = "n"
+        if isinstance(said, Mapping):
+            said = [f"{head}: {one}" for one, head in said.items()]
         self.patterns = list(read_all(said, "mean", "numbers_below="))
         for p in self.patterns:
             for s in p.slots:
@@ -793,7 +868,7 @@ class Below:
         """What stands left of the numbers, to know how much room it needs."""
         if not self.patterns:
             return []
-        rows = self.data.names if self.data.crowd > 1 else []
+        rows = self.data.names if self.data.crowd > 1 and not self.beside else []
         return [*map(self._head, self.patterns), *rows]
 
     def _head(self, p: Pattern) -> str:
@@ -873,7 +948,10 @@ class Below:
             blocks = {"": {h: r for h in heads for r in texts[h].values()}}
         if self.draft._place[ax][1] > 0:  # the names stand only at the left
             blocks = {
-                " " * i: {" " * (j + 1): r for j, r in enumerate(rows.values())}
+                " " * i: {
+                    " " * (j + 1) + "\n" * (lines_of([name]) - 1): row
+                    for j, (name, row) in enumerate(rows.items())
+                }
                 for i, rows in enumerate(blocks.values())
             }
         rows_below(ax, blocks, [v.x for v in self.axis.seen])
@@ -921,7 +999,7 @@ class ValueAxis:
             # No room below 0, if nothing can be there.
             low, high = low - room if low < 0 else max(low - room, 0.0), high + room
         # The label may be as high as the plot: without the texts below and the legend.
-        height = (72 * self.draft.size[1] - 30) / -(-len(self.ends) // 3)
+        height = (72 * self.draft.size[1] - 30) / self.draft.grid(len(self.ends))[1]
         height -= 60 + self.draft.under
         label = "\n".join(wrapped(label, max(height, 80), SIZE))
         ends = "data" if log else "ticks"

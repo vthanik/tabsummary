@@ -4,6 +4,7 @@
 
 | | |
 |---|---|
+| [`plot.pairs`](pairs.md) | Each pair of several columns, as a triangle of plots |
 | [`plot.bland_altman`](bland_altman.md) | Agreement of two methods |
 | [`plot.heatmap`](heatmap.md) | Percents, means or correlations as colors |
 | [`model`](../model.md) | Regression models, with odds ratios, hazard ratios or adjusted means |
@@ -32,6 +33,9 @@
     - `"smooth"`: LOESS curve, without a band. Use it to check whether a straight line is
       appropriate.
 
+`bands`
+:   If `True`, draws the confidence band of a straight line. `False` removes it.
+
 `correlation`
 :   Correlation coefficient, shown in a note, in the legend or above each panel.
 
@@ -48,7 +52,8 @@
 :   Results in the legend, beside the name of each group.
 
     - `True`: all available results.
-    - `["n", "r"]`: a list, or a single name. `"n"` is the number of points, `"r"` the correlation,
+    - `["n", "r"]`: a list, or a single name. `"n"` is the number of points, or of
+      subjects if there are panels, `"r"` the correlation,
       `"slope"` the slope of the line.
     - `"{r:.2f} ({low:.2f}, {high:.2f})"`: a Python format.
     - A dictionary with your own headings. Each value is a name or a format.
@@ -118,6 +123,14 @@ appropriate.
 
 ```python
 ts.plot.scatter(births, "mother_kg", "birth_weight", line="smooth", labels=names)
+```
+
+### `bands=False`: remove the confidence band
+
+```python
+ts.plot.scatter(
+    births, "mother_kg", "birth_weight", line=True, bands=False, labels=names
+)
 ```
 
 ### `correlation=`: the correlation method

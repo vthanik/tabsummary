@@ -142,6 +142,19 @@ def test_levels_below_their_own_row_only() -> None:
         )  # fmt: skip
 
 
+def test_all_levels_below_one_row() -> None:
+    data = REASONS[REASONS["reason"] != "Event"]
+    said: Any = {"detail": {"Choice": {"Moved": "moved", "Rest": ["other", "tired"]}}}
+    table = ts.counts(
+        data, ["reason", "detail"], id="id", by="arm", levels=said, missing=False
+    )
+    assert names(table) == ["Choice", "Moved", "Rest", "Lost"]
+    own = data[(data["arm"] == "A") & data["detail"].isin(["other", "tired"])]
+    whole = int((data["arm"] == "A").sum())
+    assert table.cell("Rest", "A") == f"{len(own)} ({100 * len(own) / whole:.1f})"
+    assert not [x for x in table.notes if x.startswith("Not shown")]
+
+
 LABS = pd.DataFrame(
     [
         (who, test, visit, value)
@@ -251,6 +264,16 @@ def test_an_amount_can_have_several_rows_for_a_subject() -> None:
             assert float(table.cell(f"{drug} > share", arm) or 0) == round(share, 1)
 
 
+def test_an_amount_beside_its_levels() -> None:
+    """One column for each drug, and both have a bill of the first subject."""
+    bills = pd.DataFrame({"id": [0, 0, 1, 2], "drug": list("XYXY")})
+    bills["cost"] = [1, 2, 3, 4]
+    table = TRIAL.summary(bills, "drug", sum_of="cost", across="levels")
+    table = table.stats(categories="sum")
+    assert [table.cell("drug", f"A | {x}") for x in "XY"] == ["1", "6"]
+    assert [table.cell("drug", f"B | {x}") for x in "XY"] == ["3", "0"]
+
+
 def test_the_note_names_both_bases() -> None:
     table = TRIAL.counts(
         EVENTS, ["body", "grade"], highest="grade", percent_of="body",
@@ -312,5 +335,126 @@ def test_the_rows_of_a_crosstab_have_their_own_n() -> None:
             f"{n} ({100 * n / 40:.1f})"
         )
     assert "Missing (N = 1)" in names(table)
+    one = people.assign(arm=people["arm"].where(people["arm"] == "A"))
+    own = ts.subject_data(one, id="id", by="arm").crosstab(
+        shift, rows="region", columns="after"
+    )
+    size = int(((people["arm"] == "A") & (people["region"] == "S")).sum())
+    assert f"S (N = {size})" in names(own)  # without those who have no arm
     grouped = TRIAL.crosstab(shift, rows="region", columns="after")
     assert "N" in names(grouped)  # one name for two arms has no single N
+
+
+def test_the_subjects_can_spell_a_value_in_another_way() -> None:
+    """The events say "N", the table of the subjects "North"."""
+    long = {"N": "North", "S": "South", "W": "West"}
+    people = PEOPLE.assign(region=PEOPLE["region"].map(long))
+    trial = ts.subject_data(people, id="id", by="arm")
+    table = trial.counts(FULL.drop(columns="arm"), ["region", "body"],
+                         percent_of="region").stats("n/N")  # fmt: skip
+    for short, name in long.items():
+        size = int(((people["arm"] == "A") & (people["region"] == name)).sum())
+        own = FULL[(FULL["region"] == short) & (FULL["arm"] == "A")]
+        assert table.cell(short, "A") == f"{own['id'].nunique()}/{size}"
+
+
+def test_a_condition_that_nobody_meets_keeps_its_100_percent() -> None:
+    flags = {"Low": {"result": "low"}, "Trace": {"result": "trace"}}
+    with pytest.warns(ts.SummaryWarning, match="never holds 'trace'"):
+        table = TRIAL.counts(
+            LABS, flags=flags, where={"test": "Glucose"}, percent_of="test"
+        ).stats("n/N")
+    size = LABS.merge(PEOPLE)[lambda x: x["test"] == "Glucose"]
+    size = size.groupby("arm")["id"].nunique()
+    assert table.cell("Trace", "A") == f"0/{size['A']}"
+
+
+def test_the_other_levels_are_those_of_this_row() -> None:
+    said: Any = {
+        "detail": {
+            "Event": {"Related": "related", "Else": "other"},
+            "Choice": {"Moved": "moved", "Tired": "tired"},
+        }
+    }
+    table = ts.counts(
+        REASONS, ["reason", "detail"], id="id", levels=said, percent_of="detail",
+        keep=lambda row: row.label in ("Related", "Moved"), others="Rest",
+        missing=False,
+    ).stats("n/N")  # fmt: skip
+    for reason, detail in (("Event", "other"), ("Choice", "tired")):
+        everybody = REASONS["detail"] == detail
+        n = int((everybody & (REASONS["reason"] == reason)).sum())
+        assert table.cell(f"{reason} > Rest", "All") == f"{n}/{int(everybody.sum())}"
+
+
+def test_a_value_that_only_the_events_have_is_no_typing_mistake() -> None:
+    people = pd.DataFrame({"id": range(6), "stage": ["Moderate", "Severe"] * 3})
+    events = pd.DataFrame(
+        {"id": [0, 1, 2], "stage": ["moderate", "severe", "moderate"]}
+    )
+    table = ts.subject_data(people, id="id").counts(
+        events, "stage", percent_of="stage",
+        levels={"stage": {"Mod": "moderate", "Sev": "severe"}},
+    )  # fmt: skip
+    table = table.stats("n/N")
+    assert (table.cell("Mod", "All"), table.cell("Sev", "All")) == ("2/3", "1/3")
+
+
+@pytest.mark.parametrize("base", ["group", "any event", "row", "visit"])
+def test_a_row_above_does_not_change_the_percent_of_the_levels(base: str) -> None:
+    """The same severities, with and without the row "Any" above them."""
+    data = FULL.assign(visit=FULL["body"], grade=FULL["grade"].fillna("mild"))
+    levels = {"grade": ["mild", "severe"]}
+    options: Any = {"highest": "grade", "levels": levels, "within": "visit"}
+    table = TRIAL.counts(
+        data.drop(columns="arm"), "grade", percent_of=base,
+        top_rows={"All": "overall", "Any": "any"}, **options,
+    ).stats("n/N")  # fmt: skip
+    worst = data.assign(high=data["grade"] == "severe")
+    worst = worst.groupby(["visit", "arm", "id"], as_index=False)["high"].max()
+    for visit, block in worst.groupby("visit"):
+        for level, some in (
+            ("mild", block[~block["high"]]),
+            ("severe", block[block["high"]]),
+        ):
+            whole = {
+                "group": int(N["A"]), "row": len(some),
+            }.get(base, int((block["arm"] == "A").sum()))  # fmt: skip
+            n = int((some["arm"] == "A").sum())
+            assert table.cell(f"{visit} > Any > {level}", "A") == f"{n}/{whole}"
+        any_event = int((block["arm"] == "A").sum())
+        assert table.cell(f"{visit} > Any", "A") == f"{any_event}/{N['A']}"
+
+
+def test_the_groups_of_each_severity_add_up_to_100() -> None:
+    data = FULL.assign(grade=FULL["grade"].fillna("mild")).drop(columns="arm")
+    table = TRIAL.counts(
+        data, ["body", "grade"], highest="grade", percent_of="row",
+        levels={"grade": ["mild", "severe"]},
+    ).stats("{percent:.6f}")  # fmt: skip
+    for body in ("Skin", "Head", "Eyes"):
+        for level in ("mild", "severe"):
+            both = [float(table.cell(f"{body} > {level}", arm)) for arm in ("A", "B")]
+            assert sum(both) == pytest.approx(100, abs=1e-5)
+
+
+def test_a_row_above_all_blocks_and_levels_in_columns_keep_the_group() -> None:
+    data = FULL.assign(grade=FULL["grade"].fillna("mild")).drop(columns="arm")
+    options: Any = {"highest": "grade", "levels": {"grade": ["mild", "severe"]}}
+    severe = FULL[FULL["grade"] == "severe"]
+    n = severe[severe["arm"] == "A"]["id"].nunique()
+    want = f"{n}/{N['A']}"
+    above = TRIAL.counts(
+        data, "grade", within="body", percent_of="body",
+        top_rows={"All": "overall"}, **options,
+    ).stats("n/N")  # fmt: skip
+    assert above.cell("All > severe", "A") == want  # it has no body of its own
+    beside = TRIAL.counts(
+        data, ["body", "grade"], across="levels", percent_of="row",
+        top_rows={"Any": "any"}, **options,
+    ).stats("n/N")  # fmt: skip
+    assert beside.cell("Any", "A | severe") == want
+    # Mild and severe stand in one row here, so the row is the class
+    whole = FULL.groupby("body")["id"].nunique()
+    for body in ("Skin", "Head", "Eyes"):
+        assert beside.cell(body, "A | severe").endswith(f"/{whole[body]}")

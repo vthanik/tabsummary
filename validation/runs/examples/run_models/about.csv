@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+run_models,Models,"Pilot study: adjusted means, differences and every kind of model, three groups",validation/sas/programs/run_models.sas,"run in SAS 9.4 M9 (9.04.01M9P060525), SAS/STAT 15.4, 29 December 2026"

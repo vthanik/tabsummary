@@ -17,6 +17,7 @@ from .._groups import SINGLE, Group, unnamed
 from . import _axes, _read
 from ._base import SIZE, Draft, Entry, point_look, wide, wrapped
 from ._colors import INK, SOFT, Style, styled
+from ._labels import Label, place_labels
 from ._marks import read_marks
 
 EVERYBODY = "All subjects"
@@ -171,9 +172,10 @@ def symbol_size(count: int) -> float:
 
 def cloud_look(style: Style, count: int, alone: bool = False) -> Any:
     """Full and empty symbols in turn, so that groups differ without color."""
-    look = point_look(style.marker, style.line, style.place % 2 == 1)
+    full = style.own or (style.place % 2 == 1 and not alone)
+    look = point_look(style.marker, style.line, full)
     size = symbol_size(count)
-    if alone or style.place % 2 == 0:
+    if not full:
         look |= {"markerfacecolor": "none", "markeredgewidth": 0.9}
         size *= 0.92
     return look | {"markersize": size}
@@ -239,20 +241,54 @@ def beyond_text(count: int) -> str:
 
 
 def draw_marks(
-    asked: Ask, draft: Draft, said: Any, points: Mapping[int, tuple[Any, float, float]]
-) -> list[Any]:
-    """``marks=``: a symbol on the point of a subject. ``points``: where it stands."""
+    asked: Ask, draft: Draft, said: Any,
+    points: Mapping[int, tuple[Any, float, float]], possible: Mask | None = None,
+) -> list[Any]:  # fmt: skip
+    """``marks=``: a symbol on the point of a subject. ``points``: where it stands.
+
+    ``possible``: the subjects that ``{"possible": True}`` means.
+    """
     if said is None:
         return []
     shown = np.zeros(asked.people.count, bool)
     shown[list(points)] = True
-    found = read_marks(asked, said, draft, shown, None)
+    found = read_marks(asked, said, draft, shown, None, possible)
     for mark in found:
         for subject in np.unique(mark.subject):
             ax, x, y = points[int(subject)]
-            draft.points(ax, mark.name, [x], [y], {**mark.look, "zorder": 4})
+            look = {**mark.look, "zorder": 4}
+            if mark.around:
+                look |= {"markersize": 9.5, "markerfacecolor": "none"}
+            draft.points(ax, mark.name, [x], [y], look)
         draft.count(mark.name, mark.people)
+    if any(any(mark.texts) for mark in found):
+        draft.later.append(lambda: _name_points(draft, found, points))
     return found
+
+
+def _name_points(
+    draft: Draft, found: Sequence[Any], points: Mapping[int, tuple[Any, float, float]]
+) -> None:
+    """``"text"`` of the marks, where no text covers another one or a point."""
+    says: dict[int, list[str]] = {}
+    for mark in found:
+        for subject, text in zip(mark.subject.tolist(), mark.texts, strict=True):
+            if text and text not in says.setdefault(subject, []):
+                says[subject].append(text)
+    lost = 0
+    for ax in dict.fromkeys(p[0] for p in points.values()):
+        x0, x1 = sorted(ax.get_xlim())
+        y0, y1 = sorted(ax.get_ylim())
+        inside = {
+            s: (x, y) for s, (own, x, y) in points.items()
+            if own is ax and x0 <= x <= x1 and y0 <= y <= y1
+        }  # fmt: skip
+        labels = [
+            Label(", ".join(says[s]), *at) for s, at in inside.items() if says.get(s)
+        ]
+        lost += place_labels(draft, ax, labels, [*inside.values()])
+    if lost:
+        draft.note(f"{lost} marked points not labeled because of limited space.")
 
 
 def one_point_each(subject: Codes, word: str) -> None:
@@ -401,6 +437,18 @@ def small_table(
     return table_width(heads, entries) / 72 + 0.6
 
 
+def how_many(
+    asked: Ask, group: Codes, shown: Codes, groups: int, panels: int
+) -> list[int]:
+    """The n in the legend: the points of each group.
+
+    With small figures it is the number of subjects, because the same subject can stand
+    in each of them.
+    """
+    own = [asked.rows.subject[shown[group[shown] == i]] for i in range(groups)]
+    return [len(np.unique(s)) if panels > 1 else len(s) for s in own]
+
+
 def no_table(said: Any) -> None:
     """``legend_numbers=`` was written, but no legend has a place for it."""
     if not isinstance(said, bool):
@@ -410,11 +458,11 @@ def no_table(said: Any) -> None:
         )
 
 
-def square_size(panels: int, width: float = 7.2) -> tuple[float, float]:
+def square_size(draft: Draft, panels: int, width: float = 7.2) -> tuple[float, float]:
     """The page for square plots, up to three in a row."""
     if panels == 1:
         return 4.7, 4.5
-    across = min(panels, 3)
-    down = -(-panels // across)
-    one = (width - 0.6) / across
+    across, down = draft.grid(panels)
+    one = (width - 0.6) / across if across > 1 else 3.2
+    width = width if across > 1 else 4.0
     return width, 0.65 + down * (one + 0.28)

@@ -6,6 +6,7 @@ legend reads well, and that nothing decorative is added in one figure only.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -91,6 +92,8 @@ BY_GROUP: dict[str, Callable[..., Any]] = {
     "cumulative_incidence": of_people(
         "cumulative_incidence", time="days", competing={"end": 2}, **UP
     ),
+    "hazard": of_people("hazard", time="days", **UP),
+    "radar": of_events("radar", "term"),
     "dots": of_events("dots", "term"),
     "volcano": of_events("volcano", "term", compare="Arm A"),
     "waterfall": of_people("waterfall", "x"),
@@ -104,6 +107,7 @@ BY_GROUP: dict[str, Callable[..., Any]] = {
     "histogram": of_people("histogram", "x"),
     "ecdf": of_people("ecdf", "x"),
     "scatter": of_people("scatter", "x", "y"),
+    "pairs": of_people("pairs", ["x", "y", "days"]),
     "bland_altman": of_people("bland_altman", "x", "y"),
     "qq": of_people("qq", "x"),
     "roc": of_people("roc", "x", event={"ill": "yes"}),
@@ -135,6 +139,9 @@ OTHERS: dict[str, Callable[..., Any]] = {
         PEOPLE.assign(x=PEOPLE["x"].where(PEOPLE["x"] > 20)), ["x", "y"], id="id", **w
     ),
     "sankey": lambda **w: ts.plot.sankey(PEOPLE, ["stage", "ill"], id="id", **w),
+    "states": lambda **w: ts.plot.states(
+        PEOPLE.assign(start=0), "stage", start="start", end="days", id="id", **w
+    ),
     "sunburst": lambda **w: ts.plot.sunburst(EVENTS, ["grade", "term"], **OF, **w),
     "bars of parts": lambda **w: ts.plot.bars(
         PEOPLE, "stage", stack=True, by="arm", id="id", **w
@@ -244,6 +251,33 @@ def test_a_line_and_a_bar_of_one_group_have_one_hue() -> None:
     for line, fill in zip(_colors.LINES, _colors.FILLS, strict=False):
         a, b = (rgb_to_hsv(to_rgb(c))[0] for c in (line, fill))
         assert min(abs(a - b), 1 - abs(a - b)) < 0.09, (line, fill)
+
+
+MANY = PEOPLE.assign(arm=[f"Arm {i % 20 + 1:02d}" for i in range(N)])
+MANY_VISITS = VISITS.drop(columns="arm").merge(MANY[["id", "arm"]])
+
+
+@pytest.mark.parametrize(
+    "name", ["survival", "lines", "means", "boxplot", "ecdf", "scatter", "bars"]
+)
+def test_twenty_groups_have_twenty_looks(name: str) -> None:
+    if name == "bars":
+        plot = ts.plot.bars(MANY, "ill", by="arm", id="id", lying=True)
+    else:
+        plot = draw(name, data=MANY_VISITS if name in TABLES else MANY)
+    entries = [e for s in plot.pages[0].sections for e in s.entries]
+    entries = [e for e in entries if "ensored" not in e.label]
+    assert len(entries) == 20
+    assert len({repr(sorted(e.look.items(), key=str)) for e in entries}) == 20
+    assert not any("same look" in note for note in plot.notes)
+
+
+def test_a_figure_says_if_groups_cannot_be_told_apart() -> None:
+    more = pd.DataFrame({"arm": [f"{i:03d}" for i in range(70)], "x": range(70)})
+    plot = ts.plot.ecdf(more, "x", by="arm")
+    assert plot.notes[-1].startswith("70 groups are too many to tell")
+    assert not any("same look" in n for n in ts.plot.ecdf(
+        more, "x", by="arm", legend=False).notes)  # fmt: skip
 
 
 # ---- 3. counts, percent and probabilities start at 0
@@ -410,10 +444,14 @@ def test_steps_are_for_visits_only(name: str) -> None:
 # ---- 6. light lines behind the data, nothing decorative
 
 
-ACROSS = ("dots", "volcano", "scatter", "bland_altman", "qq", "roc", "shift", "hys_law")
+ACROSS = (
+    "dots", "volcano", "scatter", "bland_altman", "qq", "roc", "shift", "hys_law",
+    "pairs",
+)  # fmt: skip
 
 
-@pytest.mark.parametrize("name", [n for n in BY_GROUP if n != "swimmer"])
+# The rings of a radar plot are its light lines, and matplotlib knows no grid there.
+@pytest.mark.parametrize("name", [n for n in BY_GROUP if n not in ("swimmer", "radar")])
 def test_light_lines_behind_the_data_and_no_frame(name: str) -> None:
     from matplotlib.colors import to_hex
 
@@ -468,3 +506,91 @@ def test_time_has_a_name_and_its_unit(name: str, words: dict[str, Any]) -> None:
 )
 def test_titles_of_time(label: str, unit: str, title: str) -> None:
     assert time_label(label, "OSDUR", unit) == title
+
+
+# ---- an empty label leaves the name of a column out
+
+
+NAMED = {
+    "bars": "term", "ecdf": "x", "histogram": "x", "lines": "value",
+    "means": "value", "boxplot": "value", "concentration": "value", "qq": "x",
+    "scatter": "y", "shift": "y", "spider": "value", "waterfall": "x",
+    "dose_response": "y",
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("name", NAMED)
+def test_an_empty_label_leaves_the_name_out(name: str) -> None:
+    from reading import words
+
+    column = NAMED[name]
+    with_name = re.compile(rf"\b{column}\b")
+    assert any(map(with_name.search, words(draw(name).pages[0])))
+    plot = draw(name, labels={column: ""})
+    left = [t for t in words(plot.pages[0]) if with_name.search(t)]
+    assert not [t for t in left if t not in plot.notes and "the value" not in t]
+    # A note is a sentence, so it still names the column.
+    assert not any("  " in note or " ." in note for note in plot.notes)
+
+
+def test_an_empty_label_leaves_the_rest_of_a_title() -> None:
+    ax = draw("means", labels={"value": ""}).axes
+    assert ax.get_ylabel() == "Mean (95% CI)"
+    ax = draw("means", y_axis={"label": ""}).axes
+    assert ax.get_ylabel() == ""
+    empty = PEOPLE.copy()
+    empty.attrs["labels"] = {"x": ""}  # a data set without a label, as SAS writes it
+    assert ts.plot.ecdf(empty, "x").axes.get_xlabel() == "x"
+
+
+def test_an_empty_label_leaves_the_title_of_the_legend_out() -> None:
+    plot = ts.plot.bars(
+        EVENTS, "term", stack="grade", labels={"grade": ""}, lying=True, **OF
+    )
+    assert [s.title for s in plot.pages[0].sections] == [""]
+
+
+ONE = pd.DataFrame(
+    [
+        {"id": i, "arm": "Blinded", "visit": f"Week {w}", "x": i + w, "y": i - w,
+         "part": "ab"[i % 2]}
+        for i in range(12) for w in (1, 2)
+    ]
+)  # fmt: skip
+FIRST = ONE[ONE["visit"] == "Week 1"]
+WITH_LEGEND = {
+    "means": lambda **k: ts.plot.means(ONE, "x", time="visit", id="id", **k),
+    "lines": lambda **k: ts.plot.lines(ONE, "x", time="visit", id="id", **k),
+    "concentration": lambda **k: ts.plot.concentration(
+        ONE, "x", time="visit", id="id", **k
+    ),
+    "boxplot": lambda **k: ts.plot.boxplot(ONE, "x", time="visit", id="id", **k),
+    "bars": lambda **k: ts.plot.bars(FIRST, "part", id="id", **k),
+    "dots": lambda **k: ts.plot.dots(FIRST, "part", id="id", **k),
+    "scatter": lambda **k: ts.plot.scatter(FIRST, "x", "y", id="id", **k),
+    "ecdf": lambda **k: ts.plot.ecdf(FIRST, "x", id="id", **k),
+    "qq": lambda **k: ts.plot.qq(FIRST, "x", id="id", **k),
+    "bland_altman": lambda **k: ts.plot.bland_altman(FIRST, "x", "y", id="id", **k),
+}
+
+
+@pytest.mark.parametrize("name", [*WITH_LEGEND])
+def test_a_legend_for_one_group_is_drawn_if_the_user_wants_it(name):
+    def legend(**more):
+        page = WITH_LEGEND[name](**more).pages[0]
+        return [e.label for s in page.sections for e in s.entries]
+
+    assert legend(by="arm") == []
+    assert legend(legend=True) == []  # there is no name to show
+    for place in (True, "right"):
+        (one,) = legend(by="arm", legend=place)
+        assert one.startswith("Blinded")
+
+
+def test_one_named_group_has_its_name_below_its_box():
+    def names(**more):
+        ax = ts.plot.boxplot(FIRST, "x", id="id", **more).pages[0].axes[0]
+        return [t.get_text() for t in ax.get_xticklabels()]
+
+    assert names(by="arm") == ["Blinded"]
+    assert names() == [""]

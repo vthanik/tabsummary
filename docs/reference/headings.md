@@ -31,6 +31,10 @@
     - `"rows"`: below each other. The statistics, the comparison and the p-value of a group stand in one
       row. Needs `across="stats"` in the call.
 
+`levels`
+:   Number of outer levels with a column of their own. The levels below them share one column and keep
+    their indentation. Default: every level has its own column. [Example](#levels-only-the-outer-labels-in-a-column).
+
 ## Examples
 
 The data come from a public CDISC study. `adsl` has one row for each subject, and `advs` one row
@@ -72,6 +76,14 @@ Each label is shown once. This is the usual layout of a listing:
 
 ```python
 vitals.headings("column", names=["Parameter", "Visit", "Statistic"])
+```
+
+### `levels=`: only the outer labels in a column
+
+The parameter has its own column. The visits and the statistics stay below each other:
+
+```python
+vitals.headings("column", levels=1)
 ```
 
 ### `groups="rows"`: one row for each group

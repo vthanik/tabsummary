@@ -4,6 +4,21 @@
 
 The first version. Names can still change until version 1.0.
 
+New since the package became public on 29 December 2026:
+
+- `not_worse_by` and `equal_within` also work for a difference of means, with or without `adjust`, `strata`
+  and `ts.mmrm()`, and in `ts.stat.t_test`.
+- `.headings("column", levels=1)` gives only the outer labels, such as the parameter or the system organ
+  class, a column of their own.
+- `ties="exact"` in a Cox model is now the exact method of SAS: the true times of tied events differ, but
+  their order is not known. The method that had this name until now, called `"exact"` in R, is
+  `ties="discrete"`, as in SAS. If you used `ties="exact"`, check which of the two your analysis plan means.
+- An example with [a figure and a table on one page](examples/figure-with-table.md).
+- The footnote of a box plot, and `.tables`, name the definition of the quartiles as "empirical distribution
+  function with averaging" instead of "SAS percentile definition 5". The numbers are the same.
+- The footnotes of a rate say "the time at risk" instead of a column name such as `days`, unless the column
+  has a label.
+
 Fixed since the package became public on 29 December 2026:
 
 - `percent_of` in `ts.counts`: if `levels` had ranges such as `">=60, <70"` or joined values, 100% counted only
@@ -13,6 +28,9 @@ Fixed since the package became public on 29 December 2026:
 - The p-value beside `"mean ratio (ci)"` came from the test of the original values, so it could
   contradict the interval. The test now uses the logarithms, as the interval does. The same applies to a
   table with a geometric mean and no mean or median.
+- MMRM with `df="satterthwaite"`: the tests of a predictor with several degrees of freedom, such as
+  `ARM*VISIT`, used the first level as reference where SAS uses the last. In our example the p-value was
+  0.2003 instead of 0.2021. Means, differences and their intervals were right.
 - `cumulative_incidence`: the standard error was wrong by up to 0.0017 if two types of event occurred at
   the same time. It now agrees with SAS 9.4 and R.
 - MMRM: some standard errors were wrong by about 0.000005, because the estimation stopped one iteration
@@ -31,6 +49,34 @@ Fixed since the package became public on 29 December 2026:
 - `time=["AVISIT", "ATPT"]`: a visit without a time point, such as the baseline, was left out. It now has its
   own rows.
 - `"{geometric cv}%"` printed two percent signs in the row label.
+- `ts.plot.bars` with `percent_of` as a column: the N above a panel was the largest denominator in it. Each
+  bar now has its own N if they differ. `out_of` is no longer needed if every subject has a row.
+- `ts.plot.bars`: long names below the bars covered each other. They are now turned.
+- From the ninth group on, a line in a figure had the color, line type and symbol of another group.
+- `ts.plot.concentration` and `ts.plot.means` moved the groups too far beside their time, for example hour 1
+  to a place before the dose. The distance is now at most 15% of the smallest distance of two times, and 0
+  without error bars. `offset=False` switches it off.
+- An axis with calculated times, such as logarithms, printed all their decimals.
+- A line of `x_lines` or `y_lines` at the lowest value was drawn on the axis. The axis is now longer.
+- `labels={"AGE": ""}` leaves the name of a column out of a figure.
+- `levels={"VISIT": {"Start": "Week 1"}}` in a figure over time: new names of visits no longer remove the
+  scale of the time axis. If name and value are exchanged, an error says so.
+- `legend=True` shows the legend also for a single group.
+- `ts.plot.scatter`, `qq` and `bland_altman` with `panels`: n in the legend is the number of subjects. It was
+  the sum of the points of all panels.
+- `numbers_below={"at risk": "Still in the trial"}` below a survival curve was accepted and ignored. A
+  dictionary now sets the headings of the rows in every figure.
+- Names of groups with two lines no longer cover each other in the rows below a figure and in its legend.
+- A figure saved as PDF contains TrueType fonts. Before, they were Type 3 fonts, which some systems refuse.
+- `ts.plot.hys_law`: `texts` changes the name of the upper right quadrant like the others, and an empty text
+  removes the name with its number. With `liver="ALP"` the figure no longer speaks of Hy's law.
+- `ts.plot.dots` and `ts.plot.butterfly` no longer print the name of a column, such as `AEDECOD`, above the
+  names of the events. A label is still printed.
+- `ts.plot.survival`: the note names the method of the confidence interval only if an interval is shown.
+- `ts.plot.shift` counted the subjects who became high on the value that `take` draws, so `take="lowest"`
+  printed 0. High is now counted on the highest value and low on the lowest, and the panels show both.
+- Many rows of `numbers_below` in a small `size` fell off the page. An error now names the size that they need.
+- `ts.plot.bars` with `stack`: no note about the highest level if each subject has only one.
 - Two columns in `by`, such as period and dose in a crossover study: if the second column changed within a
   subject, a value was counted in groups that it does not belong to. It now counts only in the group of its
   own row.
@@ -61,11 +107,58 @@ Fixed since the package became public on 29 December 2026:
 - `ts.survival`: at time 0, the percentage without the event is 100.0 with the interval (100.0, 100.0),
   and not `NE`.
 - The note `Not shown` names the section that it belongs to.
+- `.compare("all pairs", adjust=[...])`: `.tables["model tests"]` could list the same test twice.
 - `.p_values()` beside a `"median difference (ci)"` used the t test if the table also showed the mean. It
   is now the Wilcoxon test, and a table that compares means and medians has a p-value for each.
+- `ts.counts` with a column of the subjects in `percent_of`: a row without an event printed `0/0`. It now
+  prints `0/4`. The rates of such a table are now based on the time at risk of the same subjects, for example
+  of all women. Before, it was the time of the whole group.
+- `ts.counts(highest="AESEV")` with a row `"any"` in `top_rows`: the severities below this row were percentages
+  of the whole group, although `percent_of` said something else. They are now the same as without this row.
+- `ts.counts(highest="AESEV", percent_of="row")`: the groups of a severity did not add up to 100%.
+- `ts.counts(highest=...)`: a note now says that a subject whose worst value is not named in `levels` is not
+  shown at a lower value.
+- `ts.counts(time_at_risk=...)` accepts several rows for a subject in `out_of`, one for each period. The
+  times are added up.
+- `ts.counts(...).compare(...)`: the levels inside a row, such as the severities of a term, had no comparison.
+- `ts.crosstab` with two columns in `percent_of` stopped at the next step, such as `.stats()`.
+- `within=["SEX", "AVISIT", "ATPT"]`: a time point that a visit never has is no longer printed.
+- `ts.summary(sum_of="cost")` accepts several rows for a subject.
+- The note `Fisher exact test for None` appeared if a row had no event. It is gone.
 
 Added since the package became public:
 
+- `panel_columns=2`: the number of panels in a row, in every figure with `panels`.
+- `ts.plot.bars`: `beside=True` with `stack="AESEV"` draws divided bars side by side, one for each group.
+  `numbers_below="n/N"` prints rows of numbers below upright bars, and `percent_ci="exact"` chooses the
+  method of the interval, as in the tables.
+- `ts.plot.pairs(data, ["ALT", "AST", "BILI"])`: a scatter plot of each pair of several columns, as a triangle,
+  with the correlation above each plot.
+- `subjects=True` in `ts.plot.means`: the value of each subject as an open symbol, with the mean and its
+  error bar beside them. `bars="up"`, also in `ts.plot.concentration`, draws only the upper half of the
+  error bars.
+- `"text": "AVAL"` in a panel of `ts.plot.profile`: the values beside the points.
+- `marks={"Death": {"day": "DTHMONTH", "text": "USUBJID"}}`: a column printed beside each symbol, in all
+  figures with `marks` except `waterfall`.
+- `symbols={"Drug": "open circle"}`: open symbols in every figure with symbols.
+- `ts.plot.hys_law(..., marks={"Both high": {"possible": True}})`: a circle around each possible case.
+- `bars_at=[6, 12, 24]` in `ts.plot.survival` and `ts.plot.cumulative_incidence`: the confidence interval of
+  each curve as a vertical bar at these times.
+- `ts.plot.dots`: `percents="beside"` prints each percent beside its dot, `percents="columns"` prints columns
+  with n (%), and `effect_line` sets the color and the type of the line at 0. A warning names the height that
+  the rows need if `size` is too small.
+- `diagonal={0: "", 20: "+20"}` in `ts.plot.shift`: more lines, for a change by 20, or none with `False`.
+  `low={2.1: "LLN"}` and `high={"ANRHI": "ULN"}` write a text at the limits.
+- `ts.plot.boxplot`: `beside=True` prints the statistics of `numbers_below` directly below each box, `marks`
+  highlights values, `symbols` sets the symbol of the individual values, and the values beyond the `"max"` of
+  the axis are counted above each box.
+- `bands=False` in `ts.plot.scatter`: a regression line without its confidence band.
+- `ts.plot.hazard`: the hazard of an event in intervals of time, with error bars and the numbers at risk.
+- `ts.plot.states`: the percent of subjects in each state over time, as stacked areas.
+- `ts.plot.radar`: the percent of subjects with each event, on the spokes of a radar plot.
+- `legend=` places the legend of a figure on any side (`"top right"`, `"left center"`) or inside the plot, by
+  a word or by two numbers from 0 to 1, in as many `"columns"` or `"rows"` as you write, with a `"border"` if
+  you want one. [Position of the legend](guide/figures.md#position-of-the-legend) shows it.
 - Abbreviations: the last footnote of a table now explains them, for example `Abbreviations: CI, confidence
   interval; SD, standard deviation.` Add your own with
   [`.abbreviations({"AE": "adverse event"})`](reference/abbreviations.md), or remove the footnote with
@@ -89,6 +182,25 @@ Added since the package became public:
   `Placebo (N = 86)`. [Vital signs, statistics in columns](examples/vital-statistics.md) shows it.
 - `ts.combine([baseline, reasons])`: a list of tables, without headings.
 - `.headings("row", names=["Characteristic"])` names the column of the labels.
+- `ts.counts(unit="doses")` counts the rows of the data and not the subjects.
+  [An example](reference/counts.md#unit-count-rows-and-not-subjects).
+- `ts.counts(across=["levels", "stats"])`: the statistics in columns below each value, and `place="below"`:
+  the groups as rows.
+- `ts.counts(top_rows={"Any adverse event": "overall"})`: one row above all blocks.
+- `ts.counts(flags={"Serious": {"AESER": "Y", "Fatal": {"AEOUT": "FATAL"}}})`: a condition below a condition.
+- `ts.counts(sort="effect")` starts with the largest difference of `.compare()`, `"missing"` puts the row for
+  missing values first, and a dictionary can also sort the blocks of `within`.
+- `ts.counts(keep=...)`: a row also has `row.rate` and `row.event_rate`.
+- `levels`: a dictionary in the dictionary holds the values below one row, and `range(65, 75)` means
+  `">=65, <75"`. If the blocks have different values, each shows its own.
+- `known=["RACE"]` and `missing=["RACE"]`: a list names the columns that get the row.
+- `.stats(rate_ci="byar")`: the method for the interval of a rate.
+- `.stats(["Subjects: n", "Share: %"])` for categories: your own label for the first statistic too.
+- A note counts the subjects of 100% whose value for a condition is missing: `Percentages include 3 subjects
+  with missing CHG.`
+- Conditions in notes are written in words, such as `Age of 65 or more`, and equal notes of several columns
+  are one note.
+- `ts.crosstab(rows="TRT01A")`, a column of the subjects, prints N behind each row.
 - `.blank_lines("rows")`: an empty row between all rows, for a list without blocks.
 - `.stats(no_value="NA")` also prints `NA` for a percentage of an empty group. Without it, the cell stays `0`.
 - `.headings("column", names=["Test", None, "Category"])`: `None` leaves out a column of labels.
@@ -151,7 +263,7 @@ Changed since the package became public:
   `NE, not estimable`. The numbers are the same. If you replace a footnote with `.texts()` or `texts`,
   use the new text as the key.
 - The names of some methods in `.tables` and in the results of `ts.stat` have a new wording too, for
-  example `Welch t test on the log scale` and `SAS percentile definition 5`.
+  example `Welch t test on the log scale`.
 
 Fixed before that date:
 

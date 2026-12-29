@@ -110,6 +110,8 @@ def waterfall(
         shown &= panel.code >= 0
         order = order[panel.code[order] >= 0]
     marks = read_marks(asked, words.get("marks"), draft, shown, None)
+    if any(any(m.texts) for m in marks):
+        raise InputError('marks=: "text" has no room between the bars. Leave it out.')
     look = (
         styles(
             split.levels, words.get("colors"), number=split.number, places=split.places
@@ -123,7 +125,7 @@ def waterfall(
     pages = max(1, *(-(-len(v) // per_page) for v in lists))
     slots = max(FEWEST, min(per_page, max([1, *map(len, lists)])))
     chart = _Chart(asked, draft, value, bars, parts, split, look, marks, slots)
-    down = -(-len(names) // 3)
+    down = draft.grid(len(names))[1]
     if words.get("size") is None and down > 1:
         draft.size = (WIDE, HIGH + (down - 1) * 2.5)
     for page in range(pages):

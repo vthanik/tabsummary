@@ -185,22 +185,28 @@ class Exposure:
             board.note("1 year = 365.25 days.")
         if interval:
             board.note(f"{ci(ask.confidence)} for rates: {interval}.")
-        name = ask.people.table.label(ask.options["time_at_risk"])
+        column = ask.options["time_at_risk"]
+        name = ask.people.table.label(column)
+        time = "the time at risk" if name == column else name
+        missing = "time at risk" if name == column else name
         if self.added:
-            board.note(f"{name}: the rows of a subject in the same group are added up.")
+            start = "Time at risk" if name == column else name
+            same = "the rows of a subject in the same group are added up"
+            board.note(f"{start}: {same}.")
         empty_time = np.isnan(self.values)
         lost = len(np.unique(ask.people.subject[empty_time]))
         if lost:
-            what = f"{many(lost, 'subject')} with missing {name}"
+            what = f"{many(lost, 'subject')} with missing {missing}"
             board.note(f"Excluded from the rates: {what}.")
         if self.day is None or not ends or "rate" not in {*words, *years}:
             return
         known, late = self._rows_with_day(rows)
         until = ask.data.label(ask.options["until"])
+        until = "day of the event" if until == ask.options["until"] else until
         for count, what in (
             (
                 int(late.sum()),
-                f"after the end of {name}: included, with the full time at risk",
+                f"after the end of {time}: included, with the full time at risk",
             ),
             (
                 int((rows & ~known).sum()),

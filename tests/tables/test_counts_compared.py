@@ -230,3 +230,13 @@ def test_conditions_below_a_condition_and_columns() -> None:
     ]  # fmt: skip
     with pytest.raises(ts.InputError, match="below another one"):
         STUDY.counts(EVENTS, "body", flags=flags)
+
+
+def test_rows_in_the_order_of_levels_are_not_called_ordered_by_the_difference() -> None:
+    levels = {"grade": ["1", "2", "3"]}
+    options: Any = {"highest": "grade", "levels": levels}
+    kept = STUDY.counts(EVENTS, "grade", sort="effect", **options).compare("Placebo")
+    assert [text for _, text in rows(kept)] == levels["grade"]
+    assert not [x for x in kept.notes if "ordered by" in x]
+    with pytest.raises(ts.InputError, match="from the lowest to the highest"):
+        STUDY.counts(EVENTS, "grade", sort={"grade": "effect"}, **options)

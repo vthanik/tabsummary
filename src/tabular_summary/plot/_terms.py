@@ -7,12 +7,14 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from functools import partial
 from typing import Any
 
 import numpy as np
 
 from .. import _counts
 from .._ask import Ask
+from .._data import Data, is_frame
 from .._errors import InputError, one_of
 from .._groups import Group
 from .._steps import Look
@@ -66,6 +68,8 @@ class Terms:
     lines: list[Term]
     levels: list[str]
     """The levels of ``stack=``."""
+    title: str = ""
+    """What stands above the names. The bare name of a column tells a reader nothing."""
 
     @property
     def groups(self) -> list[Group]:
@@ -75,6 +79,38 @@ class Terms:
     def people(self) -> int:
         """Subjects of the groups that are shown."""
         return int(_read.in_groups(self.asked).sum())
+
+    def out_of(self, panel: str, group: Group, name: str) -> int:
+        """What 100% is in a line, also if nobody has it. As in the table."""
+        asked = self.asked
+        for term in self.lines:
+            if (term.panel, term.name) == (panel, name):
+                return term.counts[group.key].out_of
+        block = asked.blocks()[self.panels.index(panel)]
+        counter = asked.once(
+            ("counter", block.text), partial(_counts.Counter, asked, block)
+        )
+        column = next(iter(asked.options["columns"]))
+        levels = _counts._path_levels(asked, column)
+        rows = np.any([v.mask for v in levels if v.label == name], axis=0)
+        risk = _counts._risk(asked, name)
+        line = _counts.Line(name, column, name, 0, "level", rows, {}, {}, risk=risk)
+        return _counts._out_of(asked, counter, line, group.key)
+
+    def whole(self, panel: str, group: Group) -> int | None:
+        """The number that is 100% of a group, for the legend and the headings.
+
+        ``None`` if it differs between the lines. The subjects of ``at_risk=`` do not
+        count here: a note tells how many can have such an event.
+        """
+        if self.asked.options["percent_of"] == "group":
+            block = self.asked.blocks()[self.panels.index(panel)]
+            return next(g.count for g in block.people.groups if g.key == group.key)
+        risk = self.asked.memo["risk"]
+        some = {
+            self.out_of(panel, group, t.name) for t in self.lines if t.name not in risk
+        }
+        return some.pop() if len(some) == 1 else None
 
 
 def read_terms(
@@ -91,6 +127,8 @@ def read_terms(
     from ..stat._input import confidence_level
 
     data, column = _read.split_first(data, column)
+    if percent_of != "group":
+        words = _with_people(data, words)
     asked = _read.question(name, data, words)
     asked.confidence = confidence_level(confidence)
     column = _read.column(asked, column, 'the events, such as "term".')
@@ -98,7 +136,7 @@ def read_terms(
         raise InputError(
             f"{name}(): out_of=: give the table with all subjects. The data have "
             "several rows for a subject, and nobody without an event is in them, so "
-            "100% is not known."
+            "100% is not known." + _ONLY_ROWS * (name == "bars")
         )
     columns = [c for c in (heading, column, stack) if c is not None]
     for one, word in ((heading, "heading="), (stack, "stack=")):
@@ -132,12 +170,46 @@ def read_terms(
     }
     if stack is not None:
         label = asked.data.label(stack)
-        said[f"at the highest {label}"] = f"at the highest {_read.in_text(label)}"
+        said[f", at the highest {label}"] = (
+            f", at the highest {_read.in_text(label)}"
+            if _several(asked, column, stack)
+            else ""
+        )
     notes = board.notes
     for old, new in said.items():
         notes = [text.replace(old, new) for text in notes]
     draft = Draft(name, words, asked.data, notes=notes)
     return _lines(asked, board, column, heading), draft
+
+
+def _several(asked: Ask, column: str, stack: str) -> bool:
+    """Has a subject several levels in one bar? If not, no level is the highest."""
+    subject = asked.rows.subject
+    bar, level = asked.data.codes(column)[0], asked.data.codes(stack)[0]
+    use = (subject >= 0) & (bar >= 0) & (level >= 0)
+    pairs = np.unique(np.column_stack([subject, bar, level])[use], axis=0)
+    return len(pairs) > len(np.unique(pairs[:, :2], axis=0))
+
+
+_ONLY_ROWS = (
+    ' If only subjects with a row count, write percent_of="any event", or the column '
+    'that tells 100% apart, such as percent_of="visit".'
+)
+
+
+def _with_people(data: Any, words: Mapping[str, Any]) -> Mapping[str, Any]:
+    """If only subjects with a row are 100%, the data have all of them."""
+    id, by = words.get("id"), words.get("by")
+    if id is None or words.get("out_of") is not None or not is_frame(data):
+        return words
+    table = Data(data)
+    names = [id, *([by] if isinstance(by, str) else by or ())]
+    if any(name not in table.names for name in names):
+        return words  # the message comes later
+    each = table.frame.select(dict.fromkeys(names)).unique(maintain_order=True)
+    if len(each) > each[id].n_unique():
+        return words  # a subject in two groups
+    return {**words, "out_of": each.to_native()}
 
 
 def _lines(asked: Ask, board: Any, column: str, heading: str | None) -> Terms:
@@ -161,7 +233,8 @@ def _lines(asked: Ask, board: Any, column: str, heading: str | None) -> Terms:
             head = row.label if is_heading else head
             counts = {g.key: Count(*map(int, row.source.of(g))) for g in asked.groups}
             out.append(Term(row.label, head, panel, is_heading, counts))
-    return Terms(asked, asked.data.label(column), panels, out, levels)
+    label = asked.data.label(column)
+    return Terms(asked, label, panels, out, levels, "" if label == column else label)
 
 
 def effect(

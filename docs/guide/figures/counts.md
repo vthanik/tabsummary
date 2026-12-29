@@ -134,5 +134,5 @@ ts.plot.heatmap(
 
 ## Parameters
 
-All parameters: [`ts.plot.bars`](../../reference/plot/bars.md), [`ts.plot.histogram`](../../reference/plot/histogram.md), [`ts.plot.boxplot`](../../reference/plot/boxplot.md), [`ts.plot.ecdf`](../../reference/plot/ecdf.md), [`ts.plot.heatmap`](../../reference/plot/heatmap.md). For colors, axes
+All parameters: [`ts.plot.bars`](../../reference/plot/bars.md), [`ts.plot.radar`](../../reference/plot/radar.md), [`ts.plot.histogram`](../../reference/plot/histogram.md), [`ts.plot.boxplot`](../../reference/plot/boxplot.md), [`ts.plot.ecdf`](../../reference/plot/ecdf.md), [`ts.plot.heatmap`](../../reference/plot/heatmap.md). For colors, axes
 and reference lines, see [Change the appearance](../figures.md#change-the-appearance).

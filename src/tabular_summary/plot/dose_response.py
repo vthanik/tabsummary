@@ -155,7 +155,7 @@ def dose_response(
     chart.fit, chart.single, chart.numbers = fit, subjects, legend_numbers
     chart.legend(_points.by_label(asked))
     if words.get("size") is None:
-        down = -(-len(panels) // 3)
+        down = draft.grid(len(panels))[1]
         one = max(5.6, min(chart.need, WIDE)), 3.7
         draft.size = one if len(panels) == 1 else (WIDE, 0.4 + 2.6 * down)
         draft.grows = True
@@ -199,6 +199,8 @@ class _Trial:
             self.y = data.floats(self.value, "value")
             what = data.label(self.value)
             self.label = f"Mean {_read.in_text(what)}"
+            if self.value in self.draft.nameless:
+                self.label = "Mean"
         else:
             happened, known, _ = event_of(data, self.event, self.empty)
             self.y = np.where(known, happened, np.nan)
@@ -390,11 +392,12 @@ class _Chart:
     # ---- everything else
 
     def draw(self) -> None:
-        draft, across = self.draft, min(len(self.panels), 3)
+        draft = self.draft
+        across, down = draft.grid(len(self.panels))
         width = 0.72 * 72 * draft.size[0] / across
         names = max(wide(n) for n in [*self.names, "Number of subjects"])
         self.table = across == 1 and names < 0.35 * 72 * draft.size[0]
-        height = 0.7 * 72 * draft.size[1] / -(-len(self.panels) // 3)
+        height = 0.7 * 72 * draft.size[1] / down
         self._places()
         axes = draft.page([_points.broken(p, width) for p in self.panels])
         label = f"{self.trial.label}, {self.level}"
@@ -539,7 +542,7 @@ class _Chart:
         return text.replace("(", f"({self.level} ")
 
     def legend(self, label: str) -> None:
-        if len(self.names) == 1:
+        if not self.draft.tells(self.names):
             _points.no_table(self.numbers)
             return
         known, needs = {}, {}
@@ -573,7 +576,8 @@ def _who(group: str, panel: str) -> str:
 
 
 def _look(style: Style, alone: bool) -> dict[str, Any]:
-    look = point_look(style.marker, style.line, alone or style.place % 2 == 0)
+    full = alone or style.own or style.place % 2 == 0
+    look = point_look(style.marker, style.line, full)
     return look | {"zorder": 3.2, "markeredgecolor": look["markeredgecolor"] or INK}
 
 

@@ -114,7 +114,7 @@ def problems_of(calls: Calls, lines: Lines) -> list[str]:
     """What is shown but not there. The list must be empty."""
     out = []
     code = {
-        "r": scripts("*/check/*.R") + scripts("r/make.R"),
+        "r": scripts("*/check/*.R") + scripts("r/make.R") + scripts("runs/*.R"),
         "python": scripts("*/others/*.py"),
         "ours": scripts("*/ours/*.py"),
     }

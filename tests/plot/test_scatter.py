@@ -160,3 +160,39 @@ def test_errors_say_what_to_write() -> None:
         ts.plot.scatter(data.assign(x=0), "x", "y", x_axis="log")
     with pytest.raises(InputError, match="line"):
         ts.plot.scatter(data, "x", "y", line="curved")
+
+
+def test_n_in_the_legend_counts_subjects_if_there_are_panels():
+    table = pd.DataFrame(
+        [
+            {"id": i, "arm": "AB"[i % 2], "test": t, "x": i + t, "y": i * t}
+            for i in range(20) for t in range(1, 5)
+        ]
+    )  # fmt: skip
+    more = {"id": "id", "by": "arm", "panels": "test"}
+    for plot in (
+        ts.plot.scatter(table, "x", "y", **more, legend_numbers="n"),
+        ts.plot.qq(table, "x", **more),
+        ts.plot.bland_altman(table, "x", "y", **more),
+    ):
+        text = [f"{e.label} {e.cells}" for e in plot.pages[0].sections[0].entries]
+        assert all("10" in t and "40" not in t for t in text), text
+    whole = ts.plot.scatter(table, "x", "y", id="id", by="arm", legend_numbers="n")
+    assert whole.pages[0].sections[0].entries[0].cells == ("40",)
+
+
+def test_a_line_without_its_band() -> None:
+    full = SUBJECTS.plot.scatter(LABS, "start", "value", line=True)
+    bare = SUBJECTS.plot.scatter(LABS, "start", "value", line=True, bands=False)
+    assert len(full.axes.collections) == len(ARMS) and not len(bare.axes.collections)
+    for a, b in zip(lines(full.axes), lines(bare.axes), strict=True):
+        np.testing.assert_array_equal(a.get_ydata(), b.get_ydata())
+    assert "low" in full.numbers and "low" not in bare.numbers
+    text = " ".join(bare.notes)
+    assert "for the mean" not in text and "least-squares regression." in text
+
+
+def test_the_help_of_line_names_all_words() -> None:
+    said = ts.plot.scatter.__doc__.split(" line: ")[1].split(" bands: ")[0]
+    for word in ("True", '"straight"', '"smooth"'):
+        assert f"``{word}``" in said

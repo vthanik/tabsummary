@@ -61,13 +61,25 @@
       of them.
     - `{"AEREL": None}`: the cell is empty. In a list, `["PROBABLE", None]`, empty cells count as a
       match, and a note counts them.
+    - `{"AEREL": "!=NONE"}`: any other value, or an empty cell. `"!="` alone means that the cell is
+      not empty.
+    - `{"AESEV": "SEVERE", "Related": {"AEREL": "PROBABLE"}}`: a dictionary in the condition is a
+      row below. It counts the events that meet both conditions.
 
     If you name several columns, the same event must meet all conditions. If you also pass
     `columns`, the terms are listed below each flag.
 
+    A flag decides only who is counted. Who belongs to 100% is the matter of `percent_of`, or of
+    `at_risk` for a single row. A subject with an empty cell does not meet a condition such as
+    `">5"`, but still belongs to 100%, and a note counts these subjects.
+
 `where`
-:   Selects events: `where={"TRTEMFL": "Y"}`. The conditions are written as in `flags`. N and the
-    denominator do not change.
+:   Selects events: `where={"TRTEMFL": "Y"}`. The conditions are written as in `flags`. A list
+    selects several terms: `where={"AEDECOD": ["Rash", "Pruritus"]}`.
+
+    N does not change, and neither do percentages of all subjects of the group. With `percent_of`,
+    100% can come from the events: `"any event"`, or a column of the events such as `"PARAM"`. It
+    then counts only the events that `where` selects.
 
     To select subjects, use the `where` of [`ts.subject_data`](subject_data.md).
 
@@ -103,7 +115,8 @@
 `top_rows`
 :   Rows above the list. The key is the label, the value is one of:
 
-    - `"any"`: subjects with at least one event.
+    - `"any"`: subjects with at least one event. With `within`, each block has this row.
+    - `"overall"`: the same, but once above all blocks.
     - `"events"`: number of events, including repeated events of a subject.
     - `"none"`: subjects without an event.
     - `"n"`: number of subjects without a percent. With `within`, it is the N of the block, for
@@ -122,11 +135,15 @@
     - `"alphabet"`: alphabetical.
     - The name of a numeric column, such as the standard order of the classes: the smallest value
       first.
+    - `"effect"`: the largest difference or ratio of the first comparison first. Requires
+      `.compare()`.
     - `["High Dose", "events"]`: a list. The second rule breaks ties of the first.
+    - `["missing", "subjects"]`: the row for missing values first. Without `"missing"` it is last.
     - `{"AEBODSYS": "alphabet", "AEDECOD": "High Dose"}`: a dictionary with a rule for each column.
+      It can also name the column of `within`, to sort the blocks.
 
-    Remaining ties are sorted alphabetically, and the row for missing values is always last. A
-    column in `levels` keeps the order given there, unless the dictionary names it.
+    Remaining ties are sorted alphabetically. A column in `levels` keeps the order given there, unless
+    the dictionary names it.
 
 `at_least`
 :   Shows only rows that reach this frequency in at least one group.
@@ -150,6 +167,8 @@
     - `row.n["Placebo"]`: number of subjects in this group.
     - `row.percent["Placebo"]`: percent of subjects, from 0 to 100.
     - `row.events["Placebo"]`: number of events.
+    - `row.rate["Placebo"]` and `row.event_rate["Placebo"]`: the two rates, as in the cell. They
+      require `time_at_risk`.
     - `row.label`: label of the row.
 
     The key is the heading of the group. If you also use `at_least`, a row must pass both. A note
@@ -164,12 +183,14 @@
     - `"row"`: all subjects of the row, so that the groups of a row add up to 100%.
     - The name of a column, `"PARAM"`: the subjects of the group with the same value in this column,
       for example everybody with this laboratory test. The column must be one of `columns` or
-      `within`.
+      `within`. For a column of the subjects, `"SEX"`, it is all women or all men of the group, also
+      those without an event.
     - A list of columns, `["PARAM", "AVISIT"]`: the subjects with the same value in all of them, for
       example everybody with this test at this visit.
 
     For example, a group has 100 subjects, 80 had an event and 20 had a rash. The rash is 20% with
-    `"group"` and 25% with `"any event"`. The rows of `top_rows` always use the whole group.
+    `"group"` and 25% with `"any event"`. The rows of `top_rows` always use the whole group. The
+    severities below such a row have the same percentages as without it.
 
 `at_risk`
 :   Restricts the denominator of single rows to the subjects who can have the event:
@@ -181,6 +202,10 @@
 :   Column of the subjects with the time under observation, one number for each subject:
     `time_at_risk="TRTDURD"`. It is the denominator of a rate, which is a fair comparison if the
     groups were observed for different lengths of time.
+
+    If a subject has several rows in the data frame of the subjects, one for each period or
+    interval, the times of the same group and block are added up. With `percent_of="SEX"`, a rate of
+    women uses the time of the women.
 
     Also set `time_unit`, and ask for a rate in the cell, for example `.stats("event rate (ci)")`.
     The event rate counts all events. For the time to the first event, add `until`. Subjects without
@@ -220,9 +245,15 @@
       comes first, then the value in the data.
     - `{"AEDECOD": {"Itching": ["Pruritus", "Pruritus generalised"]}}`: a list on the right combines
       values. A subject with both is counted once.
+    - `{"AGE": {"Below 65": "<65", "65 or more": ">=65"}}`: a numeric comparison makes categories.
+      `range(65, 75)` means `">=65, <75"`, so 74.5 belongs to it.
+    - `{"DCSREAS": {"Discontinued": {"Adverse event": "Adverse event"}}}`: a dictionary in the
+      dictionary holds the values below one row, or in one block of `within`.
 
     A value that you list is shown with 0 if nobody has it, unless `at_least` or `keep` excludes it.
-    A value that you do not list is excluded, and a note counts it.
+    A value that you do not list is excluded, and a note counts it. If the blocks have different
+    values, such as low and high for one test and negative and positive for another, each block
+    shows only its own.
 
 `pool`
 :   Adds a column that combines groups: `pool={"Any dose": ["Low Dose", "High Dose"]}`. The key is
@@ -242,6 +273,7 @@
 
     - A string: your own label, `missing="No answer"`.
     - `False`: no such row. A note then counts the events.
+    - A list: only these columns have the row, `missing=["DCSREAS"]`.
 
 `across`
 :   Places statistics or categories in columns of their own below each group. By default, everything
@@ -252,6 +284,7 @@
     - `"levels"`: one column for each value of the last of the `columns`, such as the severities. At
       least one other column is needed for the rows. With `highest`, each subject is in one of them
       only.
+    - `["levels", "stats"]`: both, with the statistics below each value.
 
 `place`
 :   Position of the groups if `across` shows the values as columns.
@@ -364,6 +397,20 @@ safety.counts(
 )
 ```
 
+A dictionary in the condition adds a row below. It counts the severe events that are also related:
+
+```python
+safety.counts(
+    adae,
+    flags={
+        "Severe": {
+            "AESEV": "SEVERE",
+            "Related to the drug": {"AEREL": ["POSSIBLE", "PROBABLE"]},
+        },
+    },
+)
+```
+
 With `columns`, the terms are listed below each flag:
 
 ```python
@@ -372,7 +419,7 @@ safety.counts(adae, term, flags={"Serious": {"AESER": "Y"}})
 
 ### `where=`: select events
 
-`where` selects events, not subjects, so the denominator does not change:
+`where` selects events, not subjects. The percentages still refer to all subjects of the group:
 
 ```python
 safety.counts(adae, term, where={"AESEV": ["MODERATE", "SEVERE"]}, at_least="8%")
@@ -384,6 +431,18 @@ safety.counts(adae, term, where={"AESEV": ["MODERATE", "SEVERE"]}, at_least="8%"
 
 ```python
 safety.counts(adae, term, top_rows={"Any adverse event": "any"}, at_least="15%")
+```
+
+With `within`, each block has this row. `"overall"` prints it once, above all blocks:
+
+```python
+safety.counts(
+    adae,
+    term,
+    within="AEBODSYS",
+    at_least="15%",
+    top_rows={"Any adverse event": "overall", "In this class": "any"},
+)
 ```
 
 `"events"` counts all events, including repeated events of a subject:
@@ -490,6 +549,19 @@ safety.counts(
 )
 ```
 
+With `time_at_risk`, a row also has its rates:
+
+```python
+safety.counts(
+    adae,
+    term,
+    time_at_risk="TRTDURD",
+    time_unit="days",
+    per=100,
+    keep=lambda row: row.event_rate["High Dose"] > 70,
+).stats("event rate")
+```
+
 ### `sort=`: sort the rows
 
 By default, the rows are sorted by the number of subjects in all groups, the most frequent
@@ -517,6 +589,19 @@ A list adds a second criterion for ties:
 
 ```python
 safety.counts(adae, term, at_least="12%", sort=["Placebo", "High Dose"])
+```
+
+`"effect"` starts with the largest difference between two groups. It needs a comparison:
+
+```python
+safety.counts(adae, term, at_least="15%", sort="effect").compare("Placebo")
+```
+
+`"missing"` puts the row for missing values first. Here, they are the subjects who did not
+discontinue:
+
+```python
+safety.counts(adsl, {"DCSREAS": "Reason"}, sort=["missing", "subjects"])
 ```
 
 A dictionary sets the order of each column separately:
@@ -657,7 +742,7 @@ safety.counts(
 ```
 
 It can also be a column of the subjects. Here, the percentages refer to all women or all men of
-the group:
+the group, also those without an event:
 
 ```python
 with_sex = adae.merge(adsl[["USUBJID", "SEX"]], on="USUBJID")
@@ -835,6 +920,19 @@ safety.counts(
 )
 ```
 
+Both words together give each value its own columns for the statistics:
+
+```python
+safety.counts(
+    adae,
+    {"AEDECOD": "Adverse event", "AEREL": "Relation to the drug"},
+    highest="AEREL",
+    across=["levels", "stats"],
+    levels={"AEREL": related},
+    at_least="15%",
+).stats(["n", "%"])
+```
+
 ### `place=`: groups as rows
 
 With `place="below"` the values stand in columns once, and the groups are rows. Use it if the
@@ -912,6 +1010,44 @@ safety.counts(adae, {"AEDECOD": "Special event"}, levels={"AEDECOD": special})
 ```python
 doses = {"TRT01A": {"81 mg": "High Dose", "54 mg": "Low Dose", "Placebo": "Placebo"}}
 safety.counts(adae, term, levels=doses, at_least="15%")
+```
+
+A numeric comparison makes categories of a number:
+
+```python
+safety.counts(
+    adsl,
+    {"AGE": "Age (years)"},
+    levels={"AGE": {"Below 65": "<65", "65 to 74": range(65, 75), "75 or more": ">=75"}},
+)
+```
+
+The reasons belong to one status only. A dictionary with the name of this row lists the reasons that
+stand below it:
+
+```python
+safety.counts(
+    adsl,
+    {"EOSSTT": "Status", "DCSREAS": "Reason"},
+    levels={
+        "EOSSTT": {"Completed": "COMPLETED", "Discontinued": "DISCONTINUED"},
+        "DCSREAS": {
+            "Discontinued": {
+                "Adverse event": "Adverse event",
+                "Withdrawal": "Withdrawal by subject",
+                "Other reason": [
+                    "Study terminated by sponsor",
+                    "Protocol violation",
+                    "Lack of efficacy",
+                    "Death",
+                    "Physician decision",
+                    "Lost to follow-up",
+                ],
+            }
+        },
+    },
+    missing=False,
+)
 ```
 
 ### `missing=`: show missing values

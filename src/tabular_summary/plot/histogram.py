@@ -86,6 +86,7 @@ def histogram(
     if dates:  # months are not equally long
         chart.width = float(np.diff(edges).mean())
     across = min(len(seen.panels), 3) if len(seen.groups) > 1 else 3
+    across = draft.across or across
     count = len(chart.parts)
     down = -(-count // min(across, count))
     if words.get("size") is None:

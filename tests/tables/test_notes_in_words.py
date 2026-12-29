@@ -132,3 +132,26 @@ def test_a_few_other_numbers_are_named_and_the_rest_is_dots(
         f"Not shown: {5 - low} rows with another value of score ({text})."
         in table.notes
     )
+
+
+def test_notes_of_different_sections_stay_apart() -> None:
+    data = pd.DataFrame(
+        {
+            "id": range(6), "sex": list("FFFMMM"),
+            "a": ["k", None, "k", "k", "l", "l"], "b": ["k", "k", "l", "k", None, "l"],
+        }
+    )  # fmt: skip
+    notes = ts.summary(data, ["a", "b"], id="id", within="sex", missing=False).notes
+    assert "a: missing in 1 row (sex = F)." in notes
+    assert "b: missing in 1 row (sex = M)." in notes
+
+
+def test_a_method_names_five_rows_at_most() -> None:
+    many, few = [f"c{k}" for k in range(7)], ["n0", "n1"]
+    data = PEOPLE.assign(
+        **{x: ["x", "x", "y", "y", "x", "y", "x", "y"] for x in many},
+        **{x: [1.0, 2, 3, 4, 5, 6, 7, 9] for x in few},
+    )
+    notes = ts.summary(data, [*many, *few], id="id", by="arm").p_values().notes
+    assert any(x.endswith(" for c0, c1, c2, c3 and 3 more rows.") for x in notes)
+    assert "p-value: Welch t test for n0 and n1." in notes

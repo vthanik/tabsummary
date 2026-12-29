@@ -231,10 +231,11 @@ class Combined(Result):
         *,
         names: Sequence[str | None] | None = None,
         groups: Literal["columns", "rows"] = "columns",
+        levels: int | None = None,
     ) -> Combined:
         """Set where the labels of all tables are placed. See `Result.headings`."""
         parts = [
-            (k, v.headings(display, names=names, groups=groups))
+            (k, v.headings(display, names=names, groups=groups, levels=levels))
             for k, v in self._parts
         ]
         return Combined(parts, self._beside, self._said)
@@ -266,9 +267,7 @@ class Combined(Result):
             left -= {*own}
             parts.append((heading, part.abbreviations(own) if own else part))
         if left:
-            raise InputError(
-                f".abbreviations(): {min(left)!r} is not in these tables."
-            )
+            raise InputError(f".abbreviations(): {min(left)!r} is not in these tables.")
         return Combined(parts, self._beside, self._said)
 
     def compare(self, to: Any = None, measure: Any = None, **options: Any) -> Combined:

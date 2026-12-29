@@ -17,7 +17,7 @@ from scipy import stats
 from .._errors import InputError, one_of
 from ._answer import Answer
 from ._catalogue import Entry
-from ._cox import fit_cox, snap
+from ._cox import TIES, fit_cox, named_ties, snap
 from ._input import Floats, confidence_level, numbers
 
 __all__ = [
@@ -682,9 +682,10 @@ def hazard_ratio(
 
     ``treated`` is 1 or 0, or labels with ``reference=`` for the group to divide by.
     From a Cox model, as SAS ``PROC PHREG`` with ``TIES=EFRON``. The SAS default is
-    ``ties="breslow"``; its ``TIES=DISCRETE`` is ``ties="exact"`` here. The interval
-    is always the Wald one. If one group has no event, the ratio is ``nan``, and the
-    score and likelihood ratio tests still give a p-value.
+    ``ties="breslow"``. ``"exact"`` and ``"discrete"`` are as there; what R calls
+    "exact" is ``"discrete"``. The interval is always the Wald one. If one group has
+    no event, the ratio is ``nan``, and the score and likelihood ratio tests still give
+    a p-value.
     """
     one_of(test, _TESTS, "test")
     level = confidence_level(confidence)
@@ -701,7 +702,7 @@ def hazard_ratio(
         "likelihood ratio": fit.likelihood_ratio,
     }[test]([0])
     how = "Cox model, "
-    how += f"{ties.capitalize() if ties != 'exact' else 'exact'} method for ties"
+    how += f"{named_ties(ties)} method for ties"
     if strata is not None:
         how = "stratified " + how
     return _ratio(
@@ -1281,9 +1282,7 @@ def recurrent_ratio(
     )
     x = np.column_stack([code.astype(float), *extra])
     robust = method == "lwyy"
-    one_of(
-        ties, ("efron", "breslow") if robust else ("efron", "breslow", "exact"), "ties"
-    )
+    one_of(ties, TIES[:2] if robust else TIES, "ties")
     fit = fit_cox(
         t, d, x, start=s, strata=block, ties=ties, cluster=who if robust else None
     )

@@ -22,6 +22,7 @@ from .._errors import InputError, nearest, one_of
 from ._answer import Answer
 from ._catalogue import Entry
 from ._input import Floats, confidence_level, numbers
+from .shares import _margin_test, _margins
 
 __all__ = [
     "anova",
@@ -779,7 +780,10 @@ def t_test(
     paired: bool = False,
     equal_variances: bool = False,
     mean: float = 0.0,
-    confidence: float = 0.95,
+    confidence: float | None = None,
+    not_worse_by: float | None = None,
+    higher_is_better: bool | None = None,
+    equal_within: float | Sequence[float] | None = None,
 ) -> Answer:
     """Compare two means with a t test.
 
@@ -791,9 +795,28 @@ def t_test(
     - ``t_test(x, mean=80)``: one group against a value.
 
     ``mean=`` is the value to test against, ``H0=`` in SAS.
+
+    ``not_worse_by=5, higher_is_better=True`` asks: is the first mean not worse than
+    the second by 5 or more? The p-value is one-sided. Compare it with 0.025.
+    ``equal_within=(-5, 5)`` asks: are both equal within these limits? Two one-sided
+    tests, the larger p. Compare it with 0.05, the same as the 90% interval, which is
+    shown then. ``more["met"]`` tells if the interval stays inside.
     """
+    limits = _margins(not_worse_by, higher_is_better, equal_within, shares=False)
+    if confidence is None:
+        confidence = 0.95 if equal_within is None else 0.90
     level = confidence_level(confidence)
     mean = finite(mean, "mean")
+    if limits is not None:
+        if y is None or mean != 0:
+            raise InputError(
+                "not_worse_by= and equal_within= compare two columns: "
+                "t_test(new, old, not_worse_by=5, higher_is_better=True)."
+            )
+        out = t_test(
+            x, y, paired=paired, equal_variances=equal_variances, confidence=level
+        )
+        return margin_of_mean(out, limits)
     if y is None:
         if paired:
             raise InputError("paired=True needs two columns: t_test(after, before).")
@@ -803,6 +826,27 @@ def t_test(
         c = _Column.of(_even(a - b, np.maximum(np.abs(a), np.abs(b))))
         return _one_mean(c, mean, level, "mean difference", "Paired t test")
     return _two_means(_Column(x), _Column(y, "y"), equal_variances, mean, level)
+
+
+def margin_of_mean(out: Answer, limits: tuple[float, float]) -> Answer:
+    """The test of a difference of means against margins, instead of against 0."""
+    estimate, error, df = out.estimate, out.std_error, out.df
+    if estimate is None or not error or not error > 0:
+        return out
+    freedom = math.inf if df is None else df
+
+    def t(d: float) -> float:
+        return (estimate - d) / error
+
+    tested = _margin_test(
+        out, limits,
+        lambda d: float(stats.t.sf(t(d), freedom)),
+        lambda d: float(stats.t.cdf(t(d), freedom)),
+        out.method or "t test",
+    )  # fmt: skip
+    # The statistic of the p-value that is shown.
+    against = [t(d) for d in limits if math.isfinite(d)]
+    return tested.with_(statistic=min(against, key=abs))
 
 
 def _one_mean(
