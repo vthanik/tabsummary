@@ -130,6 +130,7 @@
 `sort`
 :   Order of the rows. By default, the row with the most subjects over all groups comes first.
 
+    - `"subjects"`: most subjects in all groups together first. This is the default.
     - `"High Dose"`, the name of a group: most subjects in this group first.
     - `"events"`: most events first.
     - `"alphabet"`: alphabetical.
@@ -604,14 +605,15 @@ discontinue:
 safety.counts(adsl, {"DCSREAS": "Reason"}, sort=["missing", "subjects"])
 ```
 
-A dictionary sets the order of each column separately:
+A dictionary sets the order of each column separately. Here, the most frequent class comes first, and
+the terms of each class are alphabetical:
 
 ```python
 safety.counts(
     adae,
     terms,
     at_least="12%",
-    sort={"AEBODSYS": "alphabet", "AEDECOD": "High Dose"},
+    sort={"AEBODSYS": "subjects", "AEDECOD": "alphabet"},
 )
 ```
 

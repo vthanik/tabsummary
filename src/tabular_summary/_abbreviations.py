@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 from ._errors import InputError, nearest
 
 if TYPE_CHECKING:
-    from ._board import Board
+    from ._board import Board, Row
     from ._steps import Look
 
 HEAD = "Abbreviations: "
@@ -119,7 +119,8 @@ def _texts(board: Board) -> list[str]:
     out = [board.stub, *board.heads]
     for row in board.rows:
         if row.kind not in ("level", "outer", "block", "missing"):
-            out.append(row.label)
+            out.append(_without_own(row))
+        out += _SIZE_BEHIND.findall(row.label)
         out += row.cells.values()
     for column in board.columns:
         named = column.group is not None and column.label in column.group.names
@@ -127,6 +128,17 @@ def _texts(board: Board) -> list[str]:
         if column.count is not None:
             out.append(board.count_text.replace("{n}", "1"))
     return out
+
+
+_SIZE_BEHIND = re.compile(r"\(N = \d+\)$")
+_OF_NUMBERS = re.compile(r"(?i)mean|median|difference|geometric|±")
+
+
+def _without_own(row: Row) -> str:
+    """The label of a row without the words of the user: "No response (SD, PD)"."""
+    if not row.said or _OF_NUMBERS.search(row.said):
+        return row.label
+    return row.label.removeprefix(row.said)
 
 
 def _size(board: Board, name: str) -> str:
@@ -174,7 +186,7 @@ def add(board: Board, look: Look, own_from: int, name: str) -> None:
         meanings |= said
     # What the user explains can also be a value of the data.
     found = among(texts, meanings, board.notes) | among(_all(board), own, board.notes)
-    board.short = found if wanted else {}
+    board.short = found if wanted and board.explains else {}
 
 
 def in_table(board: Board, short: str) -> bool:

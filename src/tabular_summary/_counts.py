@@ -148,7 +148,8 @@ def counts(
             - ``"none"``: subjects without an event.
             - ``"n"``: number of subjects without a percent.
             - ``{"SITEID": "distinct"}``: number of distinct values of a column.
-        sort: Order of the rows. Default: most subjects first, over all groups.
+        sort: Order of the rows. Default: ``"subjects"``, most subjects first, over all
+            groups.
             - ``"High Dose"``, the name of a group: most subjects in this group first.
             - ``"events"``: most events first.
             - ``"alphabet"``: alphabetical.
@@ -424,7 +425,7 @@ def make(ask: Ask, look: Look) -> Board:
         shown = _sorted(ask, board, counter, lines, path)
         _look_above(ask, shown, path)
         joined |= any(line.others for line in shown)
-        if options["at_least"] is not None and any(not line.top for line in lines):
+        if options["at_least"] is not None and (path or flags):
             if all(line.top for line in shown):
                 continue  # as a class without a frequent term
         if block.labels and (shown or not lines):
@@ -561,6 +562,7 @@ def _check_words(
         [*(keys[-1] for keys in flags)]
         + [x.label for name in path for x in _path_levels(ask, name)],
     )
+    _check_lists_below(ask, path)
     if path and any(len(keys) > 1 for keys in flags):
         deep = next(keys for keys in flags if len(keys) > 1)
         raise InputError(
@@ -591,6 +593,23 @@ def _check_words(
         for name in _base_columns(options["percent_of"]):
             _check_base(ask, path, name)
     ask.once("risk", partial(_risks, ask, path, flags))
+
+
+def _check_lists_below(ask: Ask, path: list[str]) -> None:
+    """``{"REASON": {"Discontinued": ["Death"]}}`` joins values, and names no row."""
+    for i, name in enumerate(path):
+        said = ask.levels.get(name)
+        if not i or name in ask.below or not isinstance(said, Mapping):
+            continue
+        above = {x.label for one in path[:i] for x in _path_levels(ask, one)}
+        for text, values in said.items():
+            if text in above and isinstance(values, list | tuple):
+                own = ", ".join(f"{str(v)!r}: {v!r}" for v in values)
+                raise InputError(
+                    f"levels=: {text!r} is a row above {name}. For the levels below "
+                    f"it write a dictionary: {{{name!r}: {{{text!r}: {{{own}}}}}}}. A "
+                    "list joins its values in one row."
+                )
 
 
 def _check_unit(ask: Ask) -> None:
@@ -2131,6 +2150,8 @@ def _notes(
         gone = int((counted & _lost_empty(ask, [*columns], name, extreme)).sum())
         if gone and missing_line(ask, name) is None:
             if not any(one.hits[-1] for one in levels):
+                # All of them, not only those beside another value
+                gone = int((counted & (ask.data.codes(name)[0] < 0)).sum())
                 board.note(f"{columns[name]}: missing in {many(gone, 'row')}.")
         if own:
             also = [*ask.memo.get(("elsewhere", name), {}).values()]

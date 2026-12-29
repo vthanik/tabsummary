@@ -18,6 +18,8 @@
     - A part of longer texts, such as `"Odds ratio"`, is replaced everywhere, also in headings and
       notes. Numbers in the cells never change.
     - `"N = {n}"` is the number of subjects in the headings: `{"N = {n}": "(N={n})"}`.
+    - `{n}` in the new text for a group is its number of subjects: `{"Placebo": "Placebo (N = {n})"}`.
+      Use it for the upper heading of subgroups. [Example](#show-n-above-subgroups).
     - An empty string removes a note.
     - `\n` starts a new line.
 
@@ -52,6 +54,22 @@ safety.summary(["AGE", "SEX"]).texts(
         "F": "Female",
         "M": "Male",
         "N = {n}": "(N={n})",
+    }
+)
+```
+
+### Show N above subgroups
+
+With two columns in `by`, N stands in the lower heading, below each subgroup. `{n}` also writes it into the
+upper heading:
+
+```python
+both = safety.summary("AGE", by=["TRT01A", "SEX"]).stats("mean (sd)")
+both.texts(
+    {
+        "Placebo": "Placebo (N = {n})",
+        "Low Dose": "Low Dose (N = {n})",
+        "High Dose": "High Dose (N = {n})",
     }
 )
 ```

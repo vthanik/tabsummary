@@ -6,6 +6,9 @@ import re
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any
 
+import numpy as np
+
+from ._abbreviations import HEAD
 from ._board import COUNT, Board
 from ._errors import InputError, nearest
 from ._steps import Look
@@ -65,7 +68,8 @@ class Texts:
         if (plain := text.translate(_ALIKE)) in self.whole:
             return self.said[plain]
         if "\n" in text:
-            return "\n".join(map(self, text.split("\n")))
+            lines = [(line, self(line)) for line in text.split("\n")]
+            return "\n".join(new for old, new in lines if new or not old)
         if COUNT in self.whole and (found := _COUNT.fullmatch(text)):
             return self.said[COUNT].replace("{n}", found[1])
         if self._inside is None:
@@ -109,8 +113,71 @@ def _pattern(old: str) -> str:
     return before + text + (r"(?!\w)" if re.search(r"\w$", old) else "")
 
 
+def _group_sizes(board: Board) -> list[tuple[str | None, ...]]:
+    """For each column: the N of its headings, from the top down, then of its label.
+
+    ``None`` if a heading is not the name of a group.
+    """
+    out = []
+    for c in board.columns:
+        names = c.group.names if c.group is not None else ()
+        found: list[str | None] = []
+        for text in (*c.spanners, c.label):
+            name = text.split("\n")[0]
+            if name not in names:
+                found.append(None)
+                continue
+            above = names[: names.index(name) + 1]
+            # A subject in two subgroups counts once
+            who = [
+                x.group.members
+                for x in board.columns
+                if x.group is not None
+                and x.group.names[: len(above)] == above
+                and len(x.group.members) == len(c.group.members)  # type: ignore[union-attr]
+            ]
+            found.append(str(int(np.any(who, axis=0).sum())))
+        out.append(tuple(found))
+    return out
+
+
+def _fill(board: Board, sizes: list[tuple[str | None, ...]], said: Said) -> None:
+    """Put the N of a group where the user wrote ``{n}`` behind its name."""
+    for c, own in zip(board.columns, sizes, strict=True):
+        new = [
+            text.replace("{n}", n) if n is not None else text
+            for text, n in zip((*c.spanners, c.label), own, strict=True)
+        ]
+        c.spanners, c.label = tuple(new[:-1]), new[-1]
+    left: list[str] = []
+
+    def look(text: str) -> str:
+        left.append(text)
+        return text
+
+    count, board.count_text = board.count_text, ""
+    _each(board, look, look)
+    board.count_text = count
+    for old, new_text in said.items():
+        if old != COUNT and "{n}" in new_text and any("{n}" in one for one in left):
+            raise InputError(
+                f".texts(): the text for {old!r} has {{n}}, and {{n}} is known only in "
+                "the name of a group above a column: the number of its subjects."
+            )
+
+
 def change(board: Board, said: Said, word: str | None) -> None:
     """Change the texts of a table. ``word``: the step, if each text must be there."""
+    for old in [one for one in said if one.startswith(HEAD)]:
+        if said[old]:
+            raise InputError(
+                ".texts(): change the meaning of an abbreviation with "
+                '.abbreviations({"SD": "spread"}). An empty text removes the line.'
+            )
+        said = {k: v for k, v in said.items() if k != old}
+        board.short, board.explains = {}, False
+    if not said:
+        return
     if board.look.no_value in said:
         raise InputError(
             f".texts(): for the sign {board.look.no_value!r} write "
@@ -129,14 +196,17 @@ def change(board: Board, said: Said, word: str | None) -> None:
     for old in (one for one in said if word and one in hidden):
         if old not in texts.whole and not texts._with(old):
             raise InputError(
-                f'{word}: {old!r} is a heading that prints only with '
+                f"{word}: {old!r} is a heading that prints only with "
                 '.headings("column"). To name the column of the labels, write '
                 f'.headings("row", names=[{said[old] or old!r}]).'
             )
     if word:
         texts.check(word)
+    sizes = _group_sizes(board) if any("{n}" in x for x in said.values()) else None
     # A cell changes only as a whole: a word is never changed between numbers.
     _each(board, texts, lambda cell: said.get(cell, cell))
+    if sizes is not None:
+        _fill(board, sizes, said)
     board.notes = [note for note in board.notes if note]
 
 

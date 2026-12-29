@@ -19,6 +19,11 @@ New since the package became public on 29 December 2026:
   [the hazard over time](examples/figure-hazard.md), [subjects on and off treatment](examples/figure-states.md),
   [a profile of adverse events](examples/figure-radar.md) and [a scatter plot for each
   pair of measurements](examples/figure-pairs.md).
+- Example: [adverse events by descending frequency](examples/adverse-events-descending.md). The user guide
+  shows [three common orders](guide/events.md#sort-the-rows-by-descending-frequency) of classes and terms.
+- `.texts({"Placebo": "Placebo (N = {n})"})` writes the number of subjects into the heading of a group, for
+  example above [subgroups beside each other](reference/texts.md#show-n-above-subgroups).
+- `.texts({"Abbreviations: ...": ""})` removes the line of abbreviations of a table.
 - `.precision(".3f")` on a table of correlations says that `.precision(r=".3f")` is the right call.
 - The footnote of a box plot, and `.tables`, name the definition of the quartiles as "empirical distribution
   function with averaging" instead of "SAS percentile definition 5". The numbers are the same.
@@ -37,6 +42,11 @@ Fixed since the package became public on 29 December 2026:
 - MMRM with `df="satterthwaite"`: the tests of a predictor with several degrees of freedom, such as
   `ARM*VISIT`, used the first level as reference where SAS uses the last. In our example the p-value was
   0.2003 instead of 0.2021. Means, differences and their intervals were right.
+- `at_least` in a table with `within`: a block without a frequent row is left out with its heading.
+- `missing=False` with several columns or blocks: the footnote now gives the right number of missing rows.
+- `ts.combine`: the heading above the row labels came from the first part, even if it did not fit the others.
+- A response such as `No response (SD, PD)` no longer adds "SD, standard deviation" to the abbreviations.
+- A table of survival times without a percentage no longer says what its percentages are based on.
 - The footnote of `ts.plot.hazard` explained quartiles that the figure does not show.
 - `cumulative_incidence`: the standard error was wrong by up to 0.0017 if two types of event occurred at
   the same time. It now agrees with SAS 9.4 and R.

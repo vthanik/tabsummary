@@ -171,7 +171,8 @@
 
 `labels`
 :   Labels for your columns: `labels={"AGE": "Age (years)"}`. One dictionary can serve all tables,
-    because names that a table does not use are ignored. A label in `columns` takes precedence.
+    because names that a table does not use are ignored. A label in `columns` takes precedence. An empty
+    label counts as no label; `{"AGE": ""}` in `columns` prints an empty row name.
 
     You do not need `labels` if the data frame has its labels in `data.attrs["labels"]`. [Where
     labels come from](../guide/names.md).

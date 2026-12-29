@@ -588,7 +588,8 @@ class Steps:
 
         Args:
             texts: Dictionary with the text to replace and the new text:
-                ``{"Mean (SD)": "Average (SD)"}``.
+                ``{"Mean (SD)": "Average (SD)"}``. ``{n}`` in the new text of a group is
+                its number of subjects: ``{"Placebo": "Placebo (N = {n})"}``.
 
         Raises:
             InputError: The table does not contain the text.

@@ -64,6 +64,7 @@ EXAMPLES = {
         "figure-spider figure-ecdf",
         "Adverse events": "adverse-events-overview "
         "adverse-events-overview-severe adverse-events-class-term "
+        "adverse-events-descending "
         "adverse-events-subjects-events adverse-events-columns "
         "adverse-events-sex adverse-events-how-often "
         "adverse-events-severity adverse-events-severity-class "

@@ -70,12 +70,38 @@ A row is shown if the percentage reaches 10% in at least one group. A whole numb
 safety.counts(adae, terms, at_least="10%", others="Any other event")
 ```
 
-## Sort the rows
+## Sort the rows by descending frequency
 
-By default, the rows are sorted by frequency over all groups, the most frequent first.
+By default, the rows with the most subjects in all groups together come first. The system organ classes
+are sorted by this total, and so are the terms within each class. `total=True` shows the total:
+
+```python
+safety.counts(adae, terms, at_least="10%", total=True)
+```
+
+Keep the classes in descending order, and sort the terms alphabetically within each class:
+
+```python
+safety.counts(
+    adae,
+    terms,
+    at_least="10%",
+    total=True,
+    sort={"AEBODSYS": "subjects", "AEDECOD": "alphabet"},
+)
+```
+
+Sort both the classes and the terms alphabetically:
+
+```python
+safety.counts(adae, terms, at_least="10%", total=True, sort="alphabet")
+```
+
+All orders:
 
 | `sort` | Order |
 |---|---|
+| `"subjects"` | Number of subjects in all groups together, largest first. The default |
 | `"High Dose"` | Number of subjects in this group, largest first |
 | `"events"` | Number of events, largest first |
 | `"alphabet"` | Alphabetical |

@@ -42,6 +42,7 @@ The [examples](../examples/index.md) are arranged in similar groups. `tr` is the
 | | [Change at each visit, one row for each treatment](../examples/ancova-visits.md) | `adqs` or similar | `.over_time` |
 | Adverse events | [Adverse events: overview](../examples/adverse-events-overview.md) | `adae` | `.counts` |
 | | [By system organ class and preferred term](../examples/adverse-events-class-term.md) | `adae` | `.counts` |
+| | [By descending frequency](../examples/adverse-events-descending.md) | `adae` | `.counts` |
 | | [By maximum severity](../examples/adverse-events-severity.md) | `adae` | `.counts` |
 | | [By class, term and maximum severity](../examples/adverse-events-severity-class.md) | `adae` | `.counts` |
 | | [By grade group](../examples/adverse-events-grade.md) | `adae` | `.counts` |

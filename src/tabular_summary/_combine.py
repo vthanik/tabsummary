@@ -96,6 +96,11 @@ def combine(
     return Combined(parts, beside)
 
 
+def _only_flags(part: Result) -> bool:
+    """Counts of conditions have no name of their own above the rows."""
+    return part._ask.name == "counts" and not part._board.stub
+
+
 class Combined(Result):
     """Several tables in one: see `ts.combine`. Each method changes all of them."""
 
@@ -115,7 +120,8 @@ class Combined(Result):
     def _build(self) -> Board:
         boards = [part._board for _, part in self._parts]
         board = Board(self._look, boards[0].confidence)
-        stubs = {own.stub for own in boards} - {""}
+        # The name of one kind of row must not stand above the rows of another kind
+        stubs = {part._board.stub for _, part in self._parts if not _only_flags(part)}
         board.stub = stubs.pop() if len(stubs) == 1 else ""
         texts = [own.count_text for own in boards]
         board.count_text = next((text for text in texts if text != COUNT), COUNT)

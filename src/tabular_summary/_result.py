@@ -287,8 +287,9 @@ class Result(Steps):
                   of ordered categories. ``levels`` must give their order.
                 - ``{"AGE": "wilcoxon", "SEX": "fisher"}``: a dictionary with a test for
                   each column. Other columns keep the default.
-                - A function that receives a list with the values of each group and
-                  returns the p-value. It can also be a value of the dictionary.
+                - A function that returns the p-value. For numbers, it receives a list
+                  with the values of each group, for categories the table of counts with
+                  one line for each group. It can also be a value of the dictionary.
             stars: Stars behind small p-values, with a note that explains them. They
                 depend on the exact p-value and not on the rounded one. With
                 ``correct_for``, they depend on the corrected p-value.

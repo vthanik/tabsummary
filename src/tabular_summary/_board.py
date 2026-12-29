@@ -182,6 +182,8 @@ class Board:
         self.notes: list[str] = []
         self.short: dict[str, str] = {}
         """The abbreviations of this table, and what they mean."""
+        self.explains = True
+        """Does the last note explain them?"""
         self.unknown: set[str] = set()
         """Cells that hold a number which cannot be calculated."""
         self.stub = ""

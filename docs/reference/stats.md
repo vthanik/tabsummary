@@ -58,7 +58,6 @@
       `"rate"`, it is the time until the first event, and with `"event rate"` the total time.
     - `["n (%)", "percent ci"]`: a list with several rows for each category.
     - `["Subjects: n", "Share: %"]`: your own label for each of these rows.
-    - `{"AEBODSYS": None}`: the rows of this column show no numbers and serve as headings only.
 
     A list of columns in [`ts.describe`](describe.md) has no rows for categories. Pass its statistics
     as `rows`: `.stats(["n", "missing %", "distinct", "most frequent"])`.

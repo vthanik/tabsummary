@@ -117,7 +117,7 @@ create from the object.
 `labels`
 :   Labels for your columns: `labels={"AGE": "Age (years)"}`. They apply to all tables, also to
     columns of events and visits. Names that a table does not use are ignored. A label in the call
-    of a table takes precedence.
+    of a table takes precedence. An empty label counts as no label.
 
     You do not need `labels` if the data frame has its labels in `data.attrs["labels"]`. [Where
     labels come from](../guide/names.md).

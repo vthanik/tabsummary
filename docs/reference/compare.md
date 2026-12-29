@@ -375,6 +375,11 @@ on each side:
 survival.compare("Chemotherapy", "median difference (ci)", window=3)
 ```
 
+The default width is the one of the article: twice the distance between the quartiles, divided by the fifth
+root of the number of subjects. For the first quartile it often reaches below time 0. The interval is then
+too wide: in a simulation of ours, the 95% interval contained the true difference in 99.6% of the trials.
+Set a smaller `window` for `"q1 difference (ci)"`.
+
 The p-value of `.p_values()` remains the log-rank test, which compares the whole curves.
 
 ### `measure` for rates

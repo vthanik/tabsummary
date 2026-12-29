@@ -743,10 +743,9 @@ def _notes(ask: Ask, board: Board, times: Times) -> None:
             if g.count > (n := len(_pair(ask, block, g)[0]))
         ]
         if lost:
-            board.note(
-                "Percentages are based on subjects with a time. "
-                f"No time: {', '.join(lost)}."
-            )
+            shares = any(one.startswith(("percent", "event-free")) for one in made)
+            base = "Percentages are based on subjects with a time. " if shares else ""
+            board.note(f"{base}No time: {', '.join(lost)}.")
     if (unit := ask.options["show_in"]) in ("months", "years"):
         board.note(f"1 {unit[:-1]} = {DAYS[unit]:g} days.")
 

@@ -773,6 +773,7 @@ def _write_rows(
             item = replace(item, label=above.label)
         line = "" if counts else name
         row = Row(item.label, cells, deep, "value", name, source, behind, line)
+        row.said = item.label
         board.rows.append(row)
         return row
     if beside_name(patterns) and not plain:
@@ -784,7 +785,7 @@ def _write_rows(
         return row
     first: Row | None = None
     if not plain:
-        first = Row(item.label, {}, deep, "heading", name, source)
+        first = Row(item.label, {}, deep, "heading", name, source, said=item.label)
         board.rows.append(first)
         deep += 1
     for p in patterns:
@@ -797,7 +798,7 @@ def _write_rows(
         board.rows.append(row)
         first = first or row
     if first is None:
-        first = Row(item.label, {}, deep, "heading", name)
+        first = Row(item.label, {}, deep, "heading", name, said=item.label)
         board.rows.append(first)
     return first
 
@@ -1141,7 +1142,8 @@ def _missing(
     if label is None or (stats and not share):
         count = int(np.any([*empty.values()], axis=0).sum())
         where = f" ({block.text})" if block.text else ""
-        board.note(f"{item.label}: missing in {many(count, 'row')}{where}.")
+        name = item.label.strip() or item.name
+        board.note(f"{name}: missing in {many(count, 'row')}{where}.")
         return True
     cells = {}
     for g in ask.groups:

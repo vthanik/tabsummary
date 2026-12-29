@@ -35,7 +35,8 @@
       [Example](#wilcoxon-for-ordered-categories).
     - `{"AGE": "wilcoxon", "SEX": "fisher"}`: a dictionary with a test for each column. Other
       columns keep the default.
-    - A function that receives a list with the values of each group and returns the p-value. It can
+    - A function that returns the p-value. For numbers, it receives a list with the values of each
+      group. For categories and flags, it receives the table of counts, one line for each group. It can
       also be a value of the dictionary. [Example](#your-own-test).
 
     Without `.compare()`, there is one overall p-value for all groups. After `.compare()`, there is
@@ -405,6 +406,17 @@ def levene_test(groups):
     return stats.levene(*groups).pvalue
 
 safety.summary("WEIGHTBL").stats("mean (sd)").p_values(levene_test)
+```
+
+For a category, the function receives an array of counts: a line for each group, a column for each
+category. This is the chi-square test with the continuity correction:
+
+```python
+def corrected(counts):
+    return stats.chi2_contingency(counts, correction=True).pvalue
+
+two = {"TRT01A": ["Placebo", "High Dose"]}
+safety.summary("SEX", levels=two).p_values(corrected)
 ```
 
 ### `strata=`: a stratified test

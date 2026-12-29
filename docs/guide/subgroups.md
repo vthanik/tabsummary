@@ -48,6 +48,18 @@ efficacy.summary(flags=response, within=["STAGE", "SEX"])
 efficacy.summary(flags=response, by=["TRT01P", "SEX"])
 ```
 
+N is that of each subgroup. To show the N of the treatment as well, write `{n}` in the text of the upper
+heading:
+
+```python
+efficacy.summary(flags=response, by=["TRT01P", "SEX"]).texts(
+    {
+        "Chemotherapy": "Chemotherapy (N = {n})",
+        "New drug": "New drug (N = {n})",
+    }
+)
+```
+
 ## Make a table for each subgroup
 
 In a study report, each subgroup often has its own page. `split_by` divides the subjects. It returns a
