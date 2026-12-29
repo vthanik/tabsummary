@@ -1274,7 +1274,7 @@
   <span class="md-ellipsis">
     
   
-  Figures
+  Introduction
 
     
   </span>
@@ -2163,7 +2163,7 @@
   <span class="md-ellipsis">
     
   
-  Disposition
+  Subject disposition
 
     
   </span>
@@ -3902,6 +3902,8 @@
       
         
       
+        
+      
     
     
     
@@ -4204,6 +4206,33 @@
     
   
   Figure: Potential liver injury (Hy's law)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/figure-with-table.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure with a table on the same page
 
     
   </span>
@@ -7799,6 +7828,8 @@
       
         
       
+        
+      
     
     
     
@@ -7894,6 +7925,33 @@
     
   
   plot.cumulative_incidence
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./plot/hazard.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.hazard
 
     
   </span>
@@ -8287,6 +8345,8 @@
       
         
       
+        
+      
     
     
     
@@ -8421,6 +8481,33 @@
 
                 
               
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./plot/states.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.states
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
             </ul>
           </nav>
         
@@ -8441,6 +8528,8 @@
       
         
           
+        
+      
         
       
         
@@ -8523,6 +8612,33 @@
     
   
   plot.bars
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./plot/radar.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.radar
 
     
   </span>
@@ -8702,6 +8818,8 @@
       
         
       
+        
+      
     
     
     
@@ -8770,6 +8888,33 @@
     
   
   plot.scatter
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./plot/pairs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.pairs
 
     
   </span>
@@ -9904,13 +10049,13 @@ of <a href="model.html"><code>ts.model</code></a>, in place of the name of the m
 </div>
 <p><a href="model.html#kindtslogistic-options-of-a-logistic-model">Examples</a></p>
 <h2 id="cox"><code>cox</code><a class="headerlink" href="#cox" title="Permanent link">&para;</a></h2>
-<div class="call"><code>tabular_summary.<strong>cox</strong>(<span>*,</span><span><b>ties</b>: <i>Literal["efron", "breslow", "exact"]</i> = "efron",</span><span><b>ci</b>: <i>Literal["wald", "profile"]</i> = "wald",</span><span><b>test</b>: <i>Literal["wald", "likelihood ratio"]</i> = "wald",</span><span><b>robust</b>: <i>bool</i> = False,</span>) → <i>Kind</i></code></div>
+<div class="call"><code>tabular_summary.<strong>cox</strong>(<span>*,</span><span><b>ties</b>: <i>Literal["efron", "breslow", "exact", "discrete"]</i> = "efron",</span><span><b>ci</b>: <i>Literal["wald", "profile"]</i> = "wald",</span><span><b>test</b>: <i>Literal["wald", "likelihood ratio"]</i> = "wald",</span><span><b>robust</b>: <i>bool</i> = False,</span>) → <i>Kind</i></code></div>
 
 <p>Set options of a Cox model: <code>kind=ts.cox(ties="breslow")</code>.</p>
 <div class="parameters">
 <dl>
-<dt><code>ties</code> <span class="kind"><code>"efron"</code>, <code>"breslow"</code> or <code>"exact"</code></span> <span class="default">Default: <code>"efron"</code></span></dt>
-<dd>Handling of tied event times. The default of SAS is <code>"breslow"</code>.</dd>
+<dt><code>ties</code> <span class="kind"><code>"efron"</code>, <code>"breslow"</code>, <code>"exact"</code> or <code>"discrete"</code></span> <span class="default">Default: <code>"efron"</code></span></dt>
+<dd>Handling of tied event times. <code>"exact"</code> assumes that the true times differ but their order is unknown, <code>"discrete"</code> that they are equal.</dd>
 <dt><code>ci</code> <span class="kind"><code>"wald"</code> or <code>"profile"</code></span> <span class="default">Default: <code>"wald"</code></span></dt>
 <dd>Method of the confidence intervals. <code>"profile"</code> uses the profile likelihood, which is more accurate in small samples.</dd>
 <dt><code>test</code> <span class="kind"><code>"wald"</code> or <code>"likelihood ratio"</code></span> <span class="default">Default: <code>"wald"</code></span></dt>

@@ -1282,7 +1282,7 @@
   <span class="md-ellipsis">
     
   
-  Figures
+  Introduction
 
     
   </span>
@@ -1881,6 +1881,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Our own run in SAS">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#models-and-adjusted-means" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Models and adjusted means
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2278,7 +2295,7 @@
   <span class="md-ellipsis">
     
   
-  Disposition
+  Subject disposition
 
     
   </span>
@@ -4017,6 +4034,8 @@
       
         
       
+        
+      
     
     
     
@@ -4319,6 +4338,33 @@
     
   
   Figure: Potential liver injury (Hy's law)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/figure-with-table.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure with a table on the same page
 
     
   </span>
@@ -7777,6 +7823,8 @@
       
         
       
+        
+      
     
     
     
@@ -7872,6 +7920,33 @@
     
   
   plot.cumulative_incidence
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/hazard.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.hazard
 
     
   </span>
@@ -8265,6 +8340,8 @@
       
         
       
+        
+      
     
     
     
@@ -8399,6 +8476,33 @@
 
                 
               
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/states.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.states
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
             </ul>
           </nav>
         
@@ -8419,6 +8523,8 @@
       
         
           
+        
+      
         
       
         
@@ -8501,6 +8607,33 @@
     
   
   plot.bars
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/radar.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.radar
 
     
   </span>
@@ -8680,6 +8813,8 @@
       
         
       
+        
+      
     
     
     
@@ -8748,6 +8883,33 @@
     
   
   plot.scatter
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/pairs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.pairs
 
     
   </span>
@@ -9651,6 +9813,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Our own run in SAS">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#models-and-adjusted-means" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Models and adjusted means
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -9988,7 +10167,7 @@ prints a difference of 0.0779, with the limits -0.0271 and 0.1830:</p>
 website</a>, which compares statistics in
 SAS, R and Python.</p>
 <h2 id="our-own-run-in-sas">Our own run in SAS<a class="headerlink" href="#our-own-run-in-sas" title="Permanent link">&para;</a></h2>
-<p>A manual prints few digits, and few difficult cases. So on 29 December 2026 we ran 2,818 of the
+<p>A manual prints few digits, and few difficult cases. So on 29 December 2026 we ran 4,050 of the
 numbers in SAS 9.4 M9 and compared all digits:</p>
 <table>
 <thead>
@@ -10000,7 +10179,7 @@ numbers in SAS 9.4 M9 and compared all digits:</p>
 <tbody>
 <tr>
 <td>Equal to about six digits</td>
-<td>2,419</td>
+<td>3,651</td>
 </tr>
 <tr>
 <td>Different, because SAS ends its search earlier. With stricter limits it gives our number</td>
@@ -10012,9 +10191,65 @@ numbers in SAS 9.4 M9 and compared all digits:</p>
 </tr>
 </tbody>
 </table>
-<p>The run also found two mistakes of this package. Both are corrected: the standard error of
-<code>cumulative_incidence</code> if two kinds of event share a time (wrong by up to 0.0017), and some standard
-errors of an MMRM (wrong by 0.000005).</p>
+<p>The run also found three mistakes of this package. All are corrected: the standard error of
+<code>cumulative_incidence</code> if two kinds of event share a time (wrong by up to 0.0017), some standard
+errors of an MMRM (wrong by 0.000005), and the p-value of a whole predictor in an MMRM with
+<code>df="satterthwaite"</code> (0.2003 instead of 0.2021 in our example).</p>
+<h3 id="models-and-adjusted-means">Models and adjusted means<a class="headerlink" href="#models-and-adjusted-means" title="Permanent link">&para;</a></h3>
+<p>One data set, the public CDISC pilot study with three groups, went through every kind of model:
+analysis of covariance, MMRM, logistic, ordinal, Cox, Poisson and negative binomial, with adjusted
+means, all differences, Dunnett and Tukey, and a crossover study. SAS and this package agree on all
+1,232 numbers. R agrees on 1,110 of the 1,117 that it calculates. The seven others are p-values of
+an MMRM where R and SAS count the degrees of freedom in another way.</p>
+<p>Change of the ADAS-Cog score at week 24, analysis of covariance:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>SAS</th>
+<th>R</th>
+<th><code>tabular_summary</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Adjusted mean, placebo</td>
+<td>2.473676</td>
+<td>2.473676</td>
+<td>2.473676</td>
+</tr>
+<tr>
+<td>Adjusted mean, low dose</td>
+<td>2.006893</td>
+<td>2.006893</td>
+<td>2.006893</td>
+</tr>
+<tr>
+<td>Adjusted mean, high dose</td>
+<td>1.467662</td>
+<td>1.467662</td>
+<td>1.467662</td>
+</tr>
+<tr>
+<td>High dose - placebo</td>
+<td>-1.006014</td>
+<td>-1.006014</td>
+<td>-1.006014</td>
+</tr>
+<tr>
+<td>95% interval</td>
+<td>-2.662534 to 0.650506</td>
+<td>-2.662534 to 0.650506</td>
+<td>-2.662534 to 0.650506</td>
+</tr>
+<tr>
+<td>p-value</td>
+<td>0.232641</td>
+<td>0.232641</td>
+<td>0.232641</td>
+</tr>
+</tbody>
+</table>
 <h2 id="where-we-differ-from-sas-or-r">Where we differ from SAS or R<a class="headerlink" href="#where-we-differ-from-sas-or-r" title="Permanent link">&para;</a></h2>
 <p>We found places where two programs disagree, and some where a program is wrong. These are the ones
 that you may meet:</p>
@@ -10044,7 +10279,7 @@ that you may meet:</p>
 <td>Cox model, equal times</td>
 <td>Breslow</td>
 <td>Efron</td>
-<td>Efron. <code>ties="breslow"</code> gives SAS</td>
+<td>Efron. <code>ties="breslow"</code> gives the default of SAS. <code>"exact"</code> and <code>"discrete"</code> are named as in SAS; R calls the second one <code>"exact"</code></td>
 </tr>
 <tr>
 <td>Interval of a correlation</td>

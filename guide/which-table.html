@@ -1453,7 +1453,7 @@
   <span class="md-ellipsis">
     
   
-  Figures
+  Introduction
 
     
   </span>
@@ -2345,7 +2345,7 @@
   <span class="md-ellipsis">
     
   
-  Disposition
+  Subject disposition
 
     
   </span>
@@ -4084,6 +4084,8 @@
       
         
       
+        
+      
     
     
     
@@ -4386,6 +4388,33 @@
     
   
   Figure: Potential liver injury (Hy's law)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/figure-with-table.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure with a table on the same page
 
     
   </span>
@@ -7844,6 +7873,8 @@
       
         
       
+        
+      
     
     
     
@@ -7939,6 +7970,33 @@
     
   
   plot.cumulative_incidence
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/hazard.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.hazard
 
     
   </span>
@@ -8332,6 +8390,8 @@
       
         
       
+        
+      
     
     
     
@@ -8466,6 +8526,33 @@
 
                 
               
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/states.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.states
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
             </ul>
           </nav>
         
@@ -8486,6 +8573,8 @@
       
         
           
+        
+      
         
       
         
@@ -8568,6 +8657,33 @@
     
   
   plot.bars
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/radar.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.radar
 
     
   </span>
@@ -8747,6 +8863,8 @@
       
         
       
+        
+      
     
     
     
@@ -8815,6 +8933,33 @@
     
   
   plot.scatter
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/plot/pairs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.pairs
 
     
   </span>
@@ -10451,6 +10596,12 @@ columns: <code>ts.summary(patients, ["age", "sex"], by="group")</code>.</p>
 </tr>
 <tr>
 <td></td>
+<td>Hazard in intervals of time</td>
+<td><a href="../reference/plot/hazard.html">Hazard</a></td>
+<td><code>ts.plot.hazard</code></td>
+</tr>
+<tr>
+<td></td>
 <td>Treatment effect in each subgroup</td>
 <td><a href="../examples/figure-forest.html">Forest plot</a></td>
 <td><code>table.plot</code></td>
@@ -10475,6 +10626,12 @@ columns: <code>ts.summary(patients, ["age", "sex"], by="group")</code>.</p>
 </tr>
 <tr>
 <td></td>
+<td>Percent of patients in each state over time</td>
+<td><a href="../reference/plot/states.html">States over time</a></td>
+<td><code>ts.plot.states</code></td>
+</tr>
+<tr>
+<td></td>
 <td>Distribution of the change from baseline</td>
 <td><a href="../examples/figure-ecdf.html">Cumulative distribution</a></td>
 <td><code>ts.plot.ecdf</code></td>
@@ -10496,6 +10653,12 @@ columns: <code>ts.summary(patients, ["age", "sex"], by="group")</code>.</p>
 <td>Many events in several groups</td>
 <td><a href="../examples/figure-heatmap.html">Heat map</a></td>
 <td><code>ts.plot.heatmap</code></td>
+</tr>
+<tr>
+<td></td>
+<td>Profile of adverse events of each group</td>
+<td><a href="../reference/plot/radar.html">Radar plot</a></td>
+<td><code>ts.plot.radar</code></td>
 </tr>
 <tr>
 <td></td>
@@ -10539,6 +10702,12 @@ columns: <code>ts.summary(patients, ["age", "sex"], by="group")</code>.</p>
 <td><a href="../examples/figure-means.html">Mean change</a></td>
 <td><code>ts.plot.means</code></td>
 </tr>
+<tr>
+<td></td>
+<td>A figure and a table on one page</td>
+<td><a href="../examples/figure-with-table.html">Figure with a table</a></td>
+<td><code>tr.one_page</code></td>
+</tr>
 </tbody>
 </table>
 <h3 id="figures-of-an-article">Figures of an article<a class="headerlink" href="#figures-of-an-article" title="Permanent link">&para;</a></h3>
@@ -10560,6 +10729,11 @@ columns: <code>ts.summary(patients, ["age", "sex"], by="group")</code>.</p>
 <td>Correlation of two measurements</td>
 <td><a href="../examples/figure-scatter.html">Scatter plot</a></td>
 <td><code>ts.plot.scatter</code></td>
+</tr>
+<tr>
+<td>Correlation of several measurements</td>
+<td><a href="../reference/plot/pairs.html">Scatter plots of all pairs</a></td>
+<td><code>ts.plot.pairs</code></td>
 </tr>
 <tr>
 <td>Predictors of the outcome</td>

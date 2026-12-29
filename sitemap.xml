@@ -211,6 +211,9 @@
         <loc>https://vthanik.github.io/tabular-summary/examples/figure-waterfall.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabular-summary/examples/figure-with-table.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabular-summary/examples/finished-numbers.html</loc>
       </url>
       <url>
@@ -550,6 +553,9 @@
         <loc>https://vthanik.github.io/tabular-summary/reference/plot/forest.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabular-summary/reference/plot/hazard.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabular-summary/reference/plot/heatmap.html</loc>
       </url>
       <url>
@@ -580,10 +586,16 @@
         <loc>https://vthanik.github.io/tabular-summary/reference/plot/over-time/index.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabular-summary/reference/plot/pairs.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabular-summary/reference/plot/profile.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabular-summary/reference/plot/qq.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabular-summary/reference/plot/radar.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabular-summary/reference/plot/roc.html</loc>
@@ -599,6 +611,9 @@
       </url>
       <url>
         <loc>https://vthanik.github.io/tabular-summary/reference/plot/spider.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabular-summary/reference/plot/states.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabular-summary/reference/plot/sunburst.html</loc>

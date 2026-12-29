@@ -1272,7 +1272,7 @@
   <span class="md-ellipsis">
     
   
-  Figures
+  Introduction
 
     
   </span>
@@ -2161,7 +2161,7 @@
   <span class="md-ellipsis">
     
   
-  Disposition
+  Subject disposition
 
     
   </span>
@@ -3900,6 +3900,8 @@
       
         
       
+        
+      
     
     
     
@@ -4202,6 +4204,33 @@
     
   
   Figure: Potential liver injury (Hy's law)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./examples/figure-with-table.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure with a table on the same page
 
     
   </span>
@@ -7671,6 +7700,8 @@
       
         
       
+        
+      
     
     
     
@@ -7766,6 +7797,33 @@
     
   
   plot.cumulative_incidence
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./reference/plot/hazard.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.hazard
 
     
   </span>
@@ -8159,6 +8217,8 @@
       
         
       
+        
+      
     
     
     
@@ -8293,6 +8353,33 @@
 
                 
               
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./reference/plot/states.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.states
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
             </ul>
           </nav>
         
@@ -8313,6 +8400,8 @@
       
         
           
+        
+      
         
       
         
@@ -8395,6 +8484,33 @@
     
   
   plot.bars
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./reference/plot/radar.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.radar
 
     
   </span>
@@ -8574,6 +8690,8 @@
       
         
       
+        
+      
     
     
     
@@ -8642,6 +8760,33 @@
     
   
   plot.scatter
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./reference/plot/pairs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.pairs
 
     
   </span>
@@ -9723,6 +9868,21 @@
 <h1 id="changes">Changes<a class="headerlink" href="#changes" title="Permanent link">&para;</a></h1>
 <h2 id="010-on-github-not-on-pypi-yet">0.1.0, on GitHub, not on PyPI yet<a class="headerlink" href="#010-on-github-not-on-pypi-yet" title="Permanent link">&para;</a></h2>
 <p>The first version. Names can still change until version 1.0.</p>
+<p>New since the package became public on 29 December 2026:</p>
+<ul>
+<li><code>not_worse_by</code> and <code>equal_within</code> also work for a difference of means, with or without <code>adjust</code>, <code>strata</code>
+  and <code>ts.mmrm()</code>, and in <code>ts.stat.t_test</code>.</li>
+<li><code>.headings("column", levels=1)</code> gives only the outer labels, such as the parameter or the system organ
+  class, a column of their own.</li>
+<li><code>ties="exact"</code> in a Cox model is now the exact method of SAS: the true times of tied events differ, but
+  their order is not known. The method that had this name until now, called <code>"exact"</code> in R, is
+  <code>ties="discrete"</code>, as in SAS. If you used <code>ties="exact"</code>, check which of the two your analysis plan means.</li>
+<li>An example with <a href="examples/figure-with-table.html">a figure and a table on one page</a>.</li>
+<li>The footnote of a box plot, and <code>.tables</code>, name the definition of the quartiles as "empirical distribution
+  function with averaging" instead of "SAS percentile definition 5". The numbers are the same.</li>
+<li>The footnotes of a rate say "the time at risk" instead of a column name such as <code>days</code>, unless the column
+  has a label.</li>
+</ul>
 <p>Fixed since the package became public on 29 December 2026:</p>
 <ul>
 <li><code>percent_of</code> in <code>ts.counts</code>: if <code>levels</code> had ranges such as <code>"&gt;=60, &lt;70"</code> or joined values, 100% counted only
@@ -9732,6 +9892,9 @@
 <li>The p-value beside <code>"mean ratio (ci)"</code> came from the test of the original values, so it could
   contradict the interval. The test now uses the logarithms, as the interval does. The same applies to a
   table with a geometric mean and no mean or median.</li>
+<li>MMRM with <code>df="satterthwaite"</code>: the tests of a predictor with several degrees of freedom, such as
+  <code>ARM*VISIT</code>, used the first level as reference where SAS uses the last. In our example the p-value was
+  0.2003 instead of 0.2021. Means, differences and their intervals were right.</li>
 <li><code>cumulative_incidence</code>: the standard error was wrong by up to 0.0017 if two types of event occurred at
   the same time. It now agrees with SAS 9.4 and R.</li>
 <li>MMRM: some standard errors were wrong by about 0.000005, because the estimation stopped one iteration
@@ -9753,6 +9916,34 @@
 <li><code>time=["AVISIT", "ATPT"]</code>: a visit without a time point, such as the baseline, was left out. It now has its
   own rows.</li>
 <li><code>"{geometric cv}%"</code> printed two percent signs in the row label.</li>
+<li><code>ts.plot.bars</code> with <code>percent_of</code> as a column: the N above a panel was the largest denominator in it. Each
+  bar now has its own N if they differ. <code>out_of</code> is no longer needed if every subject has a row.</li>
+<li><code>ts.plot.bars</code>: long names below the bars covered each other. They are now turned.</li>
+<li>From the ninth group on, a line in a figure had the color, line type and symbol of another group.</li>
+<li><code>ts.plot.concentration</code> and <code>ts.plot.means</code> moved the groups too far beside their time, for example hour 1
+  to a place before the dose. The distance is now at most 15% of the smallest distance of two times, and 0
+  without error bars. <code>offset=False</code> switches it off.</li>
+<li>An axis with calculated times, such as logarithms, printed all their decimals.</li>
+<li>A line of <code>x_lines</code> or <code>y_lines</code> at the lowest value was drawn on the axis. The axis is now longer.</li>
+<li><code>labels={"AGE": ""}</code> leaves the name of a column out of a figure.</li>
+<li><code>levels={"VISIT": {"Start": "Week 1"}}</code> in a figure over time: new names of visits no longer remove the
+  scale of the time axis. If name and value are exchanged, an error says so.</li>
+<li><code>legend=True</code> shows the legend also for a single group.</li>
+<li><code>ts.plot.scatter</code>, <code>qq</code> and <code>bland_altman</code> with <code>panels</code>: n in the legend is the number of subjects. It was
+  the sum of the points of all panels.</li>
+<li><code>numbers_below={"at risk": "Still in the trial"}</code> below a survival curve was accepted and ignored. A
+  dictionary now sets the headings of the rows in every figure.</li>
+<li>Names of groups with two lines no longer cover each other in the rows below a figure and in its legend.</li>
+<li>A figure saved as PDF contains TrueType fonts. Before, they were Type 3 fonts, which some systems refuse.</li>
+<li><code>ts.plot.hys_law</code>: <code>texts</code> changes the name of the upper right quadrant like the others, and an empty text
+  removes the name with its number. With <code>liver="ALP"</code> the figure no longer speaks of Hy's law.</li>
+<li><code>ts.plot.dots</code> and <code>ts.plot.butterfly</code> no longer print the name of a column, such as <code>AEDECOD</code>, above the
+  names of the events. A label is still printed.</li>
+<li><code>ts.plot.survival</code>: the note names the method of the confidence interval only if an interval is shown.</li>
+<li><code>ts.plot.shift</code> counted the subjects who became high on the value that <code>take</code> draws, so <code>take="lowest"</code>
+  printed 0. High is now counted on the highest value and low on the lowest, and the panels show both.</li>
+<li>Many rows of <code>numbers_below</code> in a small <code>size</code> fell off the page. An error now names the size that they need.</li>
+<li><code>ts.plot.bars</code> with <code>stack</code>: no note about the highest level if each subject has only one.</li>
 <li>Two columns in <code>by</code>, such as period and dose in a crossover study: if the second column changed within a
   subject, a value was counted in groups that it does not belong to. It now counts only in the group of its
   own row.</li>
@@ -9783,11 +9974,58 @@
 <li><code>ts.survival</code>: at time 0, the percentage without the event is 100.0 with the interval (100.0, 100.0),
   and not <code>NE</code>.</li>
 <li>The note <code>Not shown</code> names the section that it belongs to.</li>
+<li><code>.compare("all pairs", adjust=[...])</code>: <code>.tables["model tests"]</code> could list the same test twice.</li>
 <li><code>.p_values()</code> beside a <code>"median difference (ci)"</code> used the t test if the table also showed the mean. It
   is now the Wilcoxon test, and a table that compares means and medians has a p-value for each.</li>
+<li><code>ts.counts</code> with a column of the subjects in <code>percent_of</code>: a row without an event printed <code>0/0</code>. It now
+  prints <code>0/4</code>. The rates of such a table are now based on the time at risk of the same subjects, for example
+  of all women. Before, it was the time of the whole group.</li>
+<li><code>ts.counts(highest="AESEV")</code> with a row <code>"any"</code> in <code>top_rows</code>: the severities below this row were percentages
+  of the whole group, although <code>percent_of</code> said something else. They are now the same as without this row.</li>
+<li><code>ts.counts(highest="AESEV", percent_of="row")</code>: the groups of a severity did not add up to 100%.</li>
+<li><code>ts.counts(highest=...)</code>: a note now says that a subject whose worst value is not named in <code>levels</code> is not
+  shown at a lower value.</li>
+<li><code>ts.counts(time_at_risk=...)</code> accepts several rows for a subject in <code>out_of</code>, one for each period. The
+  times are added up.</li>
+<li><code>ts.counts(...).compare(...)</code>: the levels inside a row, such as the severities of a term, had no comparison.</li>
+<li><code>ts.crosstab</code> with two columns in <code>percent_of</code> stopped at the next step, such as <code>.stats()</code>.</li>
+<li><code>within=["SEX", "AVISIT", "ATPT"]</code>: a time point that a visit never has is no longer printed.</li>
+<li><code>ts.summary(sum_of="cost")</code> accepts several rows for a subject.</li>
+<li>The note <code>Fisher exact test for None</code> appeared if a row had no event. It is gone.</li>
 </ul>
 <p>Added since the package became public:</p>
 <ul>
+<li><code>panel_columns=2</code>: the number of panels in a row, in every figure with <code>panels</code>.</li>
+<li><code>ts.plot.bars</code>: <code>beside=True</code> with <code>stack="AESEV"</code> draws divided bars side by side, one for each group.
+  <code>numbers_below="n/N"</code> prints rows of numbers below upright bars, and <code>percent_ci="exact"</code> chooses the
+  method of the interval, as in the tables.</li>
+<li><code>ts.plot.pairs(data, ["ALT", "AST", "BILI"])</code>: a scatter plot of each pair of several columns, as a triangle,
+  with the correlation above each plot.</li>
+<li><code>subjects=True</code> in <code>ts.plot.means</code>: the value of each subject as an open symbol, with the mean and its
+  error bar beside them. <code>bars="up"</code>, also in <code>ts.plot.concentration</code>, draws only the upper half of the
+  error bars.</li>
+<li><code>"text": "AVAL"</code> in a panel of <code>ts.plot.profile</code>: the values beside the points.</li>
+<li><code>marks={"Death": {"day": "DTHMONTH", "text": "USUBJID"}}</code>: a column printed beside each symbol, in all
+  figures with <code>marks</code> except <code>waterfall</code>.</li>
+<li><code>symbols={"Drug": "open circle"}</code>: open symbols in every figure with symbols.</li>
+<li><code>ts.plot.hys_law(..., marks={"Both high": {"possible": True}})</code>: a circle around each possible case.</li>
+<li><code>bars_at=[6, 12, 24]</code> in <code>ts.plot.survival</code> and <code>ts.plot.cumulative_incidence</code>: the confidence interval of
+  each curve as a vertical bar at these times.</li>
+<li><code>ts.plot.dots</code>: <code>percents="beside"</code> prints each percent beside its dot, <code>percents="columns"</code> prints columns
+  with n (%), and <code>effect_line</code> sets the color and the type of the line at 0. A warning names the height that
+  the rows need if <code>size</code> is too small.</li>
+<li><code>diagonal={0: "", 20: "+20"}</code> in <code>ts.plot.shift</code>: more lines, for a change by 20, or none with <code>False</code>.
+  <code>low={2.1: "LLN"}</code> and <code>high={"ANRHI": "ULN"}</code> write a text at the limits.</li>
+<li><code>ts.plot.boxplot</code>: <code>beside=True</code> prints the statistics of <code>numbers_below</code> directly below each box, <code>marks</code>
+  highlights values, <code>symbols</code> sets the symbol of the individual values, and the values beyond the <code>"max"</code> of
+  the axis are counted above each box.</li>
+<li><code>bands=False</code> in <code>ts.plot.scatter</code>: a regression line without its confidence band.</li>
+<li><code>ts.plot.hazard</code>: the hazard of an event in intervals of time, with error bars and the numbers at risk.</li>
+<li><code>ts.plot.states</code>: the percent of subjects in each state over time, as stacked areas.</li>
+<li><code>ts.plot.radar</code>: the percent of subjects with each event, on the spokes of a radar plot.</li>
+<li><code>legend=</code> places the legend of a figure on any side (<code>"top right"</code>, <code>"left center"</code>) or inside the plot, by
+  a word or by two numbers from 0 to 1, in as many <code>"columns"</code> or <code>"rows"</code> as you write, with a <code>"border"</code> if
+  you want one. <a href="guide/figures.html#position-of-the-legend">Position of the legend</a> shows it.</li>
 <li>Abbreviations: the last footnote of a table now explains them, for example <code>Abbreviations: CI, confidence interval; SD, standard deviation.</code> Add your own with
   <a href="reference/abbreviations.html"><code>.abbreviations({"AE": "adverse event"})</code></a>, or remove the footnote with
   <code>.abbreviations(False)</code>.</li>
@@ -9810,6 +10048,24 @@
   <code>Placebo (N = 86)</code>. <a href="examples/vital-statistics.html">Vital signs, statistics in columns</a> shows it.</li>
 <li><code>ts.combine([baseline, reasons])</code>: a list of tables, without headings.</li>
 <li><code>.headings("row", names=["Characteristic"])</code> names the column of the labels.</li>
+<li><code>ts.counts(unit="doses")</code> counts the rows of the data and not the subjects.
+  <a href="reference/counts.html#unit-count-rows-and-not-subjects">An example</a>.</li>
+<li><code>ts.counts(across=["levels", "stats"])</code>: the statistics in columns below each value, and <code>place="below"</code>:
+  the groups as rows.</li>
+<li><code>ts.counts(top_rows={"Any adverse event": "overall"})</code>: one row above all blocks.</li>
+<li><code>ts.counts(flags={"Serious": {"AESER": "Y", "Fatal": {"AEOUT": "FATAL"}}})</code>: a condition below a condition.</li>
+<li><code>ts.counts(sort="effect")</code> starts with the largest difference of <code>.compare()</code>, <code>"missing"</code> puts the row for
+  missing values first, and a dictionary can also sort the blocks of <code>within</code>.</li>
+<li><code>ts.counts(keep=...)</code>: a row also has <code>row.rate</code> and <code>row.event_rate</code>.</li>
+<li><code>levels</code>: a dictionary in the dictionary holds the values below one row, and <code>range(65, 75)</code> means
+  <code>"&gt;=65, &lt;75"</code>. If the blocks have different values, each shows its own.</li>
+<li><code>known=["RACE"]</code> and <code>missing=["RACE"]</code>: a list names the columns that get the row.</li>
+<li><code>.stats(rate_ci="byar")</code>: the method for the interval of a rate.</li>
+<li><code>.stats(["Subjects: n", "Share: %"])</code> for categories: your own label for the first statistic too.</li>
+<li>A note counts the subjects of 100% whose value for a condition is missing: <code>Percentages include 3 subjects with missing CHG.</code></li>
+<li>Conditions in notes are written in words, such as <code>Age of 65 or more</code>, and equal notes of several columns
+  are one note.</li>
+<li><code>ts.crosstab(rows="TRT01A")</code>, a column of the subjects, prints N behind each row.</li>
 <li><code>.blank_lines("rows")</code>: an empty row between all rows, for a list without blocks.</li>
 <li><code>.stats(no_value="NA")</code> also prints <code>NA</code> for a percentage of an empty group. Without it, the cell stays <code>0</code>.</li>
 <li><code>.headings("column", names=["Test", None, "Category"])</code>: <code>None</code> leaves out a column of labels.</li>
@@ -9874,7 +10130,7 @@
   <code>NE, not estimable</code>. The numbers are the same. If you replace a footnote with <code>.texts()</code> or <code>texts</code>,
   use the new text as the key.</li>
 <li>The names of some methods in <code>.tables</code> and in the results of <code>ts.stat</code> have a new wording too, for
-  example <code>Welch t test on the log scale</code> and <code>SAS percentile definition 5</code>.</li>
+  example <code>Welch t test on the log scale</code>.</li>
 </ul>
 <p>Fixed before that date:</p>
 <ul>

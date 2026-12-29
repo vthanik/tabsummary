@@ -1274,7 +1274,7 @@
   <span class="md-ellipsis">
     
   
-  Figures
+  Introduction
 
     
   </span>
@@ -2163,7 +2163,7 @@
   <span class="md-ellipsis">
     
   
-  Disposition
+  Subject disposition
 
     
   </span>
@@ -3902,6 +3902,8 @@
       
         
       
+        
+      
     
     
     
@@ -4204,6 +4206,33 @@
     
   
   Figure: Potential liver injury (Hy's law)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/figure-with-table.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Figure with a table on the same page
 
     
   </span>
@@ -7983,6 +8012,8 @@
       
         
       
+        
+      
     
     
     
@@ -8078,6 +8109,33 @@
     
   
   plot.cumulative_incidence
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./plot/hazard.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.hazard
 
     
   </span>
@@ -8471,6 +8529,8 @@
       
         
       
+        
+      
     
     
     
@@ -8605,6 +8665,33 @@
 
                 
               
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./plot/states.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.states
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
             </ul>
           </nav>
         
@@ -8625,6 +8712,8 @@
       
         
           
+        
+      
         
       
         
@@ -8707,6 +8796,33 @@
     
   
   plot.bars
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./plot/radar.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.radar
 
     
   </span>
@@ -8886,6 +9002,8 @@
       
         
       
+        
+      
     
     
     
@@ -8954,6 +9072,33 @@
     
   
   plot.scatter
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./plot/pairs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  plot.pairs
 
     
   </span>
@@ -10303,6 +10448,8 @@ as a subject.</p>
 <ul>
 <li><code>rows="BNRIND"</code>: the heading is the label of the column, or its name.</li>
 <li><code>rows={"BNRIND": "Baseline"}</code>: a dictionary with your own heading.</li>
+<li><code>rows="TRT01A"</code>, a column of the subjects: each row prints its N, also counting subjects without
+  a row in <code>data</code>. <code>by</code> must then not be set.</li>
 </ul>
 <p><a href="#rows-and-columns-two-categories">See the example</a></p>
 </dd>
@@ -10442,6 +10589,7 @@ with all subjects, use <code>total=True</code> in <code>ts.subject_data</code>, 
 <p>Label of the row and the column for missing values. They appear only if values are missing.</p>
 <ul>
 <li>A string: your own label, <code>missing="Not known"</code>.</li>
+<li>A list: only these columns have it, <code>missing=["BNRIND"]</code>.</li>
 <li><code>False</code>: neither row nor column. A footnote gives the number of rows of <code>data</code> in which
   at least one of the two values is missing: <code>Excluded: 36 rows with missing values.</code> With <code>"group"</code> or
   a column in <code>within</code>, these rows are still part of the denominator, and the footnote says
