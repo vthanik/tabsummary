@@ -1,5 +1,7 @@
 """What goes from a table to ``tabular_report``."""
 
+import re
+
 import pandas as pd
 import pytest
 import tabular_report as tr
@@ -93,7 +95,7 @@ def test_a_short_name_stays_on_one_line_above_narrow_numbers():
 def test_numbers_under_a_heading_line_up_like_all_others():
     table = ts.summary(PEOPLE, ["age"], by=["arm", "sex"], across="stats")
     styles = tr.Report(table)._says.styles
-    assert any(s.settings.get("align") == "decimal" for s in styles)
+    assert any(s.settings.get("align") == "auto" for s in styles)
 
 
 def test_the_number_of_subjects_looks_the_same_with_and_without_headings():
@@ -162,3 +164,38 @@ def test_the_statistics_of_a_visit_are_never_on_two_pages(tmp_path):
     assert len(texts) > 2
     for text in texts:
         assert text.count("Week ") == text.count("Min, Max") == text.count("Median")
+
+
+def values_of(report):
+    """The printed cells of the first group."""
+    from tabular_report._resolve import resolve
+
+    (table,) = resolve(report._data, report._says)
+    return ["".join(p.text for p in row.cells[1].text) for row in table.body]
+
+
+def bare(text):
+    return text.replace("\xa0", "").replace(" ", "")
+
+
+def test_values_are_centered_in_the_fonts_of_an_article():
+    """In Times New Roman or Arial, "33" above "53 (61.6)" must not stick out."""
+    people = pd.DataFrame({"g": ["a"] * 12, "age": range(40, 52), "s": ["x"] * 12})
+    table = ts.summary(people, ["age", "s"], by="g")
+    usual = values_of(tr.Report(table))
+    for report in (
+        tr.Report(table).pipe(tr.journal),
+        tr.Report(table).page(font="Arial"),
+    ):
+        found = values_of(report)
+        assert all(text == text.strip("\xa0 ") for text in found)
+        assert list(map(bare, found)) == list(map(bare, usual))
+    assert any(text != text.strip("\xa0 ") for text in usual)
+
+
+def test_values_are_centered_on_the_screen():
+    people = pd.DataFrame({"g": ["a"] * 12, "age": range(40, 52), "s": ["x"] * 12})
+    page = ts.summary(people, ["age", "s"], by="g").gt().as_raw_html()
+    cells = re.findall(r'<td [^>]*gt_center">(.*?)</td>', page)
+    assert "12" in cells
+    assert all(cell == cell.strip("\xa0 ") for cell in cells)

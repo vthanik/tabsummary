@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+import re
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -525,7 +526,7 @@ def _of_comparisons(result: Result, decimals: int, only: str | None) -> Sheet:
     def label(column: str) -> str:
         return texts.get(column) or result._ask.data.label(column)
 
-    parts = {b.text: ", ".join(b.labels) for b in result._ask.blocks()}
+    parts, stub = _names_of_parts(result, dict.fromkeys(r["within"] for r in rows))
     pairs = dict.fromkeys((r["group"], r["reference"]) for r in rows)
     topics = dict.fromkeys((r["within"] or "", r["column"]) for r in rows)
     columns = [*dict.fromkeys(r["column"] for r in rows)]
@@ -558,7 +559,24 @@ def _of_comparisons(result: Result, decimals: int, only: str | None) -> Sheet:
         level = f"{100 * r['confidence']:g}% CI"
         heads[panel] = [f"{measure[:1].upper()}{measure[1:]}\n({level})"]
     notes = list(result.notes)
-    return Sheet(out, [], heads, measure[:1].upper() + measure[1:], notes=notes)
+    title = measure[:1].upper() + measure[1:]
+    if len(topics) == 1 or several:
+        stub = ""  # the rows, or the headings above them, are no blocks or visits
+    return Sheet(out, [], heads, title, notes=notes, stub=stub)
+
+
+def _names_of_parts(
+    result: Result, texts: Iterable[str | None]
+) -> tuple[dict[str, str], str]:
+    """``{"HOUR = 1": "1"}`` and the heading above the names, as in the table."""
+    ask = result._ask
+    time = ask.options["time"] if ask.name == "over_time" else []
+    names = [*ask.within, *([time] if isinstance(time, str) else time)]
+    form = re.compile(", ".join(f"{re.escape(n)} = (.*)" for n in names), re.S)
+    found = {t: form.fullmatch(t) for t in texts if t}
+    labels = [ask.block_labels.get(n) or ask.data.label(n) for n in names]
+    parts = {t: ", ".join(m.groups()) for t, m in found.items() if m}
+    return parts, ", ".join(labels) if parts else ""
 
 
 # ---- drawing

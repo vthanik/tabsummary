@@ -59,7 +59,7 @@ def test_each_table_keeps_its_own_line_up_beside_another():
     lined = {
         str(one.columns): one.settings["align_by"]
         for one in tr.Report(table)._says.styles
-        if one.settings.get("align") == "decimal"
+        if one.settings.get("align") == "auto"
     }
     assert len({*lined.values()}) == 2
 

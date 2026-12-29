@@ -83,7 +83,11 @@ class Texts:
         size = re.search(r"\d+", old)  # "N = 86", also as "(N = 86)"
         assert size is not None
         new = self.said[COUNT].replace("{n}", size[0])
-        return f"({new})" if old[0] == "(" and new[:1] != "(" else new
+        if "(" not in old:
+            return new
+        if not new:
+            return ""  # "Placebo (N = 86)" becomes "Placebo"
+        return " " * (old[0] == " ") + (new if new[:1] == "(" else f"({new})")
 
     def check(self, word: str) -> None:
         """Every text of the user must be there."""
@@ -104,7 +108,7 @@ class Texts:
 def _pattern(old: str) -> str:
     """Finds this text as a word, also with the signs that only look like it."""
     if old == COUNT:
-        return r"\(N[ \N{NO-BREAK SPACE}]=[ \N{NO-BREAK SPACE}]\d+\)|" + (
+        return r" ?\(N[ \N{NO-BREAK SPACE}]=[ \N{NO-BREAK SPACE}]\d+\)|" + (
             r"(?<!\w)N[ \N{NO-BREAK SPACE}]=[ \N{NO-BREAK SPACE}]\d+"
         )
     alike = {"-": "[-\N{MINUS SIGN}]", " ": "[ \N{NO-BREAK SPACE}]"}

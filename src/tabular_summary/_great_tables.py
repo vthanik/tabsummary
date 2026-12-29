@@ -134,6 +134,12 @@ def _width(text: str) -> int:
     return wide + round(0.4 * text.count("*"))
 
 
+def _centered(text: str) -> str:
+    """A value on one line. Its stars or letters hang behind it."""
+    tail = _without_tail(text)[1]
+    return NBSP * _width(tail) + text.replace(" ", NBSP)
+
+
 def _heading(text: str) -> Any:
     from great_tables import html
 
@@ -157,8 +163,11 @@ def to_gt(board: Board, native: Callable[[dict[str, list[Any]], Any], Any]) -> A
         names = [name]
         columns = {name: [r.label for r in board.rows]}
         labels = {name: _heading(board.stub)}
-    for key, texts in zip(keys, aligned(board, _width), strict=True):
-        columns[key] = [texts[i] for i in lead.kept] if lead else texts
+    for c in board.columns:
+        texts = [r.cells.get(c.key, "") for r in board.rows]
+        if c.align != "left":
+            texts = [_centered(text) for text in texts]
+        columns[c.key] = [texts[i] for i in lead.kept] if lead else texts
     indents = [0 if lead else r.indent for r in board.rows]
     empty = gaps(board, lead)
     for i in reversed([i for i, gap in enumerate(empty) if gap]):
@@ -353,9 +362,9 @@ def to_report(board: Board, native: Callable[[dict[str, list[Any]], Any], Any]) 
     for rows, own in below.items():
         if keys := [c.key for c in board.columns if c.key in own and not c.align]:
             # A mean and a range do not line up with each other.
-            report = report.style(columns=keys, align="decimal", align_by=rows)
+            report = report.style(columns=keys, align="auto", align_by=rows)
     if keys := [c.key for c in board.columns if c.align == "all rows"]:
-        report = report.style(columns=keys, align="decimal")
+        report = report.style(columns=keys, align="auto")
     for rows, own in below.items() if not lead else ():
         # The N of a section in the middle, as the N of the headings
         sizes = {

@@ -213,8 +213,8 @@ class _Visits:
                 "have no room side by side. Choose some visits with where=, or write "
                 "panels= or a larger size=."
             )
-        pad = size * crowd / 2 + 4 - 7.0 * (seen.crowd - 1) / 2
-        self.time = under.axis = TimeAxis(draft, seen, width, pad)
+        half = size * crowd / 2
+        self.time = under.axis = TimeAxis(draft, seen, width, pad=4, beside=half)
         unit = (self.time.high - self.time.low) / width
         self.wide, self.size = 0.9 * size * unit, size
         self.offset = {

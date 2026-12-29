@@ -5,14 +5,14 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._ask import Ask
 from .._data import Floats, Mask, text_of
-from .._errors import InputError, nearest
+from .._errors import InputError, nearest, one_of
 from . import _own_texts, _points, _read
 from ._base import HIGH, WIDE, Draft, Entry, Figure, figure, put
 from ._colors import INK, SOFT
@@ -56,6 +56,7 @@ def hys_law(
     time: str | None = None,
     within_days: float = 30,
     limits: tuple[float, float] = (3, 2),
+    numbers: Literal["n", "n (%)"] = "n",
     legend_numbers: bool | str | Sequence[str] | Mapping[str, str] = True,
     **words: Any,
 ) -> Figure:
@@ -92,6 +93,8 @@ def hys_law(
         limits: Thresholds as multiples of the upper limit of normal, for the liver
             enzyme (greater than or equal) and for bilirubin (greater than). The
             default, ``(3, 2)``, is the usual definition of Hy's law.
+        numbers: What the corners show: ``"n"``, the number of subjects in each
+            quadrant, or ``"n (%)"``, also their percent of all subjects in the plot.
         legend_numbers: Results in the legend, beside the name of each group.
             - ``True``: all available results.
             - ``["n", "possible"]``: a list, or a single name. ``"n"`` is the number of
@@ -167,6 +170,7 @@ def hys_law(
     )
     chart.day = within_days if time is not None else None
     chart.beside = legend_numbers
+    chart.percent = one_of(numbers, ("n", "n (%)"), "numbers") == "n (%)"
     chart.draw()
     found = sum(p.possible for p in people)
     how = "with both high" if _possible(names) == BOTH else "in the range of Hy's law"
@@ -286,6 +290,8 @@ class _Chart:
     day: float | None = None
     beside: Any = True
     """``legend_numbers=``."""
+    percent: bool = False
+    """Do the corners show percents?"""
 
     def __post_init__(self) -> None:
         self.rows: list[dict[str, Any]] = []
@@ -384,11 +390,17 @@ class _Chart:
         two = sum(p.high_bilirubin and not p.high_liver for p in here)
         rest = len(here) - both - late - one - two
         turned = [ax.xaxis_inverted(), ax.yaxis_inverted()]
+
+        def counted(count: int) -> str:
+            if not self.percent or not count:
+                return str(count)
+            return f"{count} ({self.draft.number(100 * count / len(here), 1)})"
+
         names = {
-            (0, 1): ("High bilirubin only", f"{two}"),
-            (1, 1): (self.possible, f"{both}" + (f" (+{late})" if late else "")),
-            (0, 0): ("Neither high", f"{rest}"),
-            (1, 0): (f"High {self.liver} only", f"{one}"),
+            (0, 1): ("High bilirubin only", counted(two)),
+            (1, 1): (self.possible, counted(both) + (f" (+{late})" if late else "")),
+            (0, 0): ("Neither high", counted(rest)),
+            (1, 0): (f"High {self.liver} only", counted(one)),
         }
         for (x, y), (name, count) in names.items():
             right, top = x != turned[0], y != turned[1]
@@ -420,9 +432,16 @@ class _Chart:
         )
         if len(self.panels) > 1:
             self.draft.note("Numbers in the corners = subjects in each quadrant.")
+        if self.percent:
+            all_of = "panel" if len(self.panels) > 1 else "plot"
+            self.draft.note(
+                "Percentages are based on the subjects with both tests in the "
+                f"{all_of}."
+            )
         if many := sum(map(_late, self.people)):
             days = _points.short(self.draft, self.day or 0)
-            self.draft.note(f"In parentheses: {many} with both values high, but not "
+            where = "With a plus sign" if self.percent else "In parentheses"
+            self.draft.note(f"{where}: {many} with both values high, but not "
                             f"within {days} days of each other.")  # fmt: skip
 
     def _marks(self, axes: list[Any]) -> list[Any]:

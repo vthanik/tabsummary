@@ -54,6 +54,12 @@
     equal) and for bilirubin (greater than). The default, `(3, 2)`, is the usual definition of Hy's
     law.
 
+`numbers`
+:   Text beside the name of each quadrant.
+
+    - `"n"`: number of subjects, the default.
+    - `"n (%)"`: also the percent of all subjects in the plot, or in the panel.
+
 `legend_numbers`
 :   Results in the legend, beside the name of each group.
 
@@ -215,6 +221,23 @@ safety.plot.hys_law(
     time="ADY",
     where=after,
     limits=(1.5, 1),
+)
+```
+
+### `numbers=`: percent in the quadrants
+
+100% are all subjects with both tests in the plot:
+
+```python
+safety.plot.hys_law(
+    adlb,
+    "AVAL",
+    test="PARAMCD",
+    liver="ALT",
+    bilirubin="BILI",
+    upper="ANRHI",
+    where=after,
+    numbers="n (%)",
 )
 ```
 

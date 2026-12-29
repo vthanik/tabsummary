@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import Any
+from dataclasses import replace
+from typing import Any, Literal
 
 import numpy as np
 from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._data import Floats
-from .._errors import InputError
+from .._errors import InputError, one_of
 from .._groups import Group
 from ._base import STROKES, Draft, Entry, Figure, figure, point_look, put
 from ._colors import SOFT, Style, styled
@@ -32,7 +33,7 @@ from ._visits import (
     set_size,
     width_of,
 )  # fmt: skip
-from .spider import QUIET, _strong, _Web
+from .spider import QUIET, End, _strong, _Web
 
 FEW = 12
 """Up to so many lines in a small figure, each value has its symbol."""
@@ -47,6 +48,7 @@ def lines(
     highlight: str | int | Sequence[str | int] | None = None,
     stats: str | None = None,
     apart: str | Sequence[str] | Mapping[str, str] | None = None,
+    scale: Literal["linear", "log", "both"] = "linear",
     **words: Any,
 ) -> Figure:
     """Draw a line for each subject over time (spaghetti plot).
@@ -73,6 +75,8 @@ def lines(
             subject. They are placed at the right, separated by a line, and not
             connected to the other visits. At least one visit must remain on the axis.
             For example ``apart="Highest"``.
+        scale: Scale of the value axis: ``"linear"``, ``"log"``, or ``"both"`` for two
+            plots side by side. ``"both"`` has no ``panels``.
         **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
             and ``colors``. ``help()`` lists those that this figure accepts.
 
@@ -102,28 +106,69 @@ def lines(
             "use ts.plot.means."
         )
     seen, draft = read_visits("lines", data, value, time, words, apart=apart)
+    names = _scales(scale, seen, draft, words)
     if show is not None:
         check_visits(seen, f"a {show.centre} at each")
     said = words.get("numbers_below")
     said = False if said is None else said
-    set_size(draft, words, len(seen.panels), lines_below(said, seen.names))
+    set_size(draft, words, len(names), lines_below(said, seen.names))
     under = Below(said, seen, draft)
-    width = width_of(draft, len(seen.panels), under, legend_texts(seen, draft))
+    width = width_of(draft, len(names), under, legend_texts(seen, draft))
     axis = under.axis = TimeAxis(draft, seen, width)
     chart = _Chart(seen, draft, axis, show, highlight, words)
-    up = ValueAxis(draft, seen, chart.ends())
-    plots = draft.page(headings(seen.panels, width))
-    for name, ax in zip(seen.panels, plots, strict=True):
+    plots = draft.page(headings(names, width))
+    both = scale == "both"
+    normal, up = draft.y, ValueAxis(draft, seen, chart.ends())
+    for i, ax in enumerate(plots):
+        name = seen.panels[0 if both else i]
+        if both and i:
+            draft.y = replace(normal, scale="log")
+            if normal.min is not None and normal.min <= 0:
+                draft.y = replace(draft.y, min=None)
+            up = ValueAxis(draft, seen, chart.ends())
         up.draw(ax, name, seen.label)
         axis.draw(ax, seen.time_label)
+        before, notes = len(chart.rows), (chart.single, chart.beyond)
+        if both:
+            chart.single = chart.beyond = 0
         chart.draw(ax, name)
+        if both:
+            ax.tick_params(axis="y", labelleft=True)
+            for row in chart.rows[before:]:
+                row["axis"] = "log" if i else "linear"
+            # The same lines twice: the axis where more of them are concerned
+            chart.single = max(chart.single, notes[0])
+            chart.beyond = max(chart.beyond, notes[1])
         under.draw(ax, name)
+    draft.y = normal
     chart.finish()
     alt = f"{seen.label} over {seen.time_label}, a line for each of "
     alt += people_text(seen.shown())
     if len(seen.groups) > 1:
         alt += ", by group: " + ", ".join(seen.names)
     return draft.finish(chart.rows, alt, x=("x",))
+
+
+def _scales(
+    scale: str, seen: Visits, draft: Draft, words: Mapping[str, Any]
+) -> list[str]:
+    """Read ``scale=``. Gives the names of the small figures."""
+    one_of(scale, ("linear", "log", "both"), "scale")
+    if scale == "linear":
+        return seen.panels
+    if draft.y.said & {"scale", "base"}:
+        raise InputError(
+            f"lines(): scale={scale!r} sets the scale. Leave it out of y_axis=."
+        )
+    if scale == "log":
+        draft.y = replace(draft.y, scale="log")
+        return seen.panels
+    if words.get("panels") is not None:
+        raise InputError(
+            'panels=: two axes for each would be too small. Write scale="log" or '
+            'scale="linear" too.'
+        )
+    return ["Linear axis", "Log axis"]
 
 
 class _Chart:
@@ -141,6 +186,7 @@ class _Chart:
         for cell in seen.cells.values():
             shown[cell.subject] = True
         self.strong = _strong(seen.asked, highlight, shown)
+        self.others = self.strong is not None and int(shown.sum()) > len(self.strong)
         # One look for all small figures. Under a mean the lines are always thin.
         most = max(
             (len({int(i) for c in seen.of(p) for i in c.subject}) for p in seen.panels),
@@ -182,7 +228,7 @@ class _Chart:
         many = self.crowd
         if not any(found.values()):
             put(ax, "No values", 0.5, 0.5, across="axes", up="axes", color=SOFT)
-        ends: list[tuple[float, float, str]] = []
+        ends: list[End] = []
         low, high = sorted(ax.get_ylim())
         away = {v.label for v in self.axis.seen if v.apart}
         for g in self.seen.groups:
@@ -207,7 +253,7 @@ class _Chart:
                 self.draft.count("lines", len(x))
                 self.single += len(x) == 1
                 if strong and not out[-1]:
-                    ends.append((float(x[-1]), float(y[-1]), subject))
+                    ends.append((float(x[-1]), float(y[-1]), subject, style.line))
                 self.rows += [
                     {
                         "part": "subject", "panel": panel, "group": name,
@@ -304,6 +350,6 @@ class _Chart:
                 if bare and "symbols" not in self.said:
                     key["marker"] = "None"
                 entries.append(Entry(legend_text(g), "line", key))
-        if self.strong is not None:
+        if self.others:
             entries.append(Entry("Others", "line", {"color": QUIET, "linewidth": 1}))
         self.draft.legend(entries)

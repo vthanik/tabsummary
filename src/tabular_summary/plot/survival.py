@@ -33,6 +33,8 @@ from ._base import (
 )
 from ._colors import INK, Style, group_symbol, said_for, styled
 
+MANY = 4
+"""With more small figures than this, the legend shows only the names."""
 SAME = (
     "id", "by", "out_of", "where", "levels", "pool", "total", "labels",
 )  # fmt: skip
@@ -219,6 +221,8 @@ def _draw(
     if words.get("legend") is not False:
         shown = _shown(lines, legend_numbers, len(_references(result)))
     panels = list(dict.fromkeys(v.panel for v in lines)) or [""]
+    if len(panels) > MANY:
+        shown = []  # the legend then has only names
     kinds = risk_words(words.get("numbers_below"))
     if words.get("size") is None:
         down = draft.grid(len(panels))[1]
@@ -554,7 +558,7 @@ def _legend(
         "hazard ratio": f"Hazard ratio ({level})", "p": "p-value",
     }  # fmt: skip
     heads = ["", *(names[word] for word in shown)] if shown else []
-    for panel in panels if len(panels) < 5 else ():
+    for panel in panels if len(panels) <= MANY else ():
         entries = []
         for v in (v for v in lines if v.panel == panel):
             cells = {
@@ -566,7 +570,7 @@ def _legend(
             own = tuple(cells[word] for word in shown)
             entries.append(Entry(v.group, "line", key(v), own))
         draft.legend(entries, panel, heads)
-    if len(panels) > 4:
+    if len(panels) > MANY:
         first = {v.group: v for v in reversed(lines)}
         draft.legend([Entry(k, "line", key(first[k])) for k in look if k in first])
     if apart:

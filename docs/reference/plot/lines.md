@@ -55,6 +55,13 @@
 
     Use the names as set in `levels`.
 
+`scale`
+:   Scale of the value axis.
+
+    - `"linear"`: the default.
+    - `"log"`: logarithmic, for positive values. A note gives the number of values of 0 or below.
+    - `"both"`: a plot with a linear axis and one with a log axis, side by side. Not with `panels`.
+
 ## Examples
 
 `chicks` contains the weights of 50 chicks on four diets, from day 0 to day 21. The other data
@@ -228,6 +235,37 @@ few.plot.lines(
 )
 ```
 
+### `scale=`: linear and log scale
+
+`"both"` draws the same lines twice. The log axis shows the small values better:
+
+```python
+ts.plot.lines(
+    chicks,
+    "weight",
+    time="day",
+    id="chick",
+    by="diet",
+    where=two,
+    scale="both",
+    labels=names,
+)
+```
+
+`"log"` draws only the log axis, also with `panels`:
+
+```python
+ts.plot.lines(
+    chicks,
+    "weight",
+    time="day",
+    id="chick",
+    panels="diet",
+    scale="log",
+    labels=names,
+)
+```
+
 ### `numbers_below=`: numbers below the axis
 
 `"n"` is the number of values at each visit. A list shows several rows, as in
@@ -277,6 +315,23 @@ ts.plot.lines(
 )
 ```
 
+### `texts=`: the legend without the number of subjects
+
+An empty text removes `(N = 20)` behind each group:
+
+```python
+ts.plot.lines(
+    chicks,
+    "weight",
+    time="day",
+    id="chick",
+    by="diet",
+    where=two,
+    texts={"N = {n}": ""},
+    labels=names,
+)
+```
+
 [Shared parameters of all figures](index.md#shared-parameters)
 
 ### Errors
@@ -285,6 +340,12 @@ The thick line has no bars, so `stats` accepts only the mean, the median or the 
 
 ```{.python .error}
 ts.plot.lines(chicks, "weight", time="day", id="chick", stats="mean (sd)")
+```
+
+Two axes for each panel would be too small:
+
+```{.python .error}
+ts.plot.lines(chicks, "weight", time="day", id="chick", scale="both", panels="diet")
 ```
 
 An ID that is not in your data. The message suggests the closest one:

@@ -24,6 +24,7 @@ from ._base import (
     point_look,
     put,
     rows_below,
+    spread,
 )
 from ._colors import EDGE, INK, LINES, Style, styled
 from ._marks import read_marks, write
@@ -204,6 +205,10 @@ def _strong(asked: Ask, said: Any, shown: Any) -> list[int] | None:
     return out
 
 
+End = tuple[float, float, str, Any]
+"""The end of a strong line, its name and its color."""
+
+
 class _Web:
     def __init__(
         self, asked: Ask, draft: Draft, lines: Mapping[int, tuple[Floats, Floats]],
@@ -233,7 +238,7 @@ class _Web:
     def draw(self, ax: Any, panel: str, subjects: Any) -> None:
         # The strong lines last, so that they lie on top.
         strong = self.strong or []
-        ends: list[tuple[float, float, str]] = []
+        ends: list[End] = []
         for s in sorted(subjects, key=lambda s: s in strong):
             x, y = self.lines[int(s)]
             level = self.split.of(int(s)) if self.split else None
@@ -247,7 +252,7 @@ class _Web:
             line.set_clip_on(self._beyond(ax, x, y).any())
             self.draft.count("lines", len(x))
             if s in strong:
-                ends.append((float(x[-1]), float(y[-1]), self.names[s]))
+                ends.append((float(x[-1]), float(y[-1]), self.names[s], look["color"]))
             for a, b in zip(x, y, strict=True):
                 self.rows.append(
                     {
@@ -297,26 +302,36 @@ class _Web:
                     }
                 )  # fmt: skip
 
-    def _names(self, ax: Any, ends: Sequence[tuple[float, float, str]]) -> None:
-        """The ids of the strong lines, at their ends and never on each other."""
+    def _names(self, ax: Any, ends: Sequence[End]) -> None:
+        """The ids of the strong lines, at their ends and never on each other.
+
+        A name that had to move away gets a thin line to the end of its own line.
+        """
         if not ends:
             return
+        far = 7 if len(ends) == 1 else 18
         texts = [
-            put(ax, name, x, y, 7, 0, ha="left", weight="bold", size=7.5)
-            for x, y, name in ends
-        ]
+            put(
+                ax, name, x, y, far, 0, ha="left", weight="bold", size=7.5, color=color,
+                arrowprops={
+                    "arrowstyle": "-", "color": color, "lw": 0.6, "relpos": (0, 0.5),
+                    "shrinkA": 1, "shrinkB": 3,
+                },
+            )
+            for x, y, name, color in ends
+        ]  # fmt: skip
 
         def apart() -> None:
             dots = 72 / ax.figure.dpi
-            places = sorted(
-                (float(ax.transData.transform((x, y))[1]) * dots, i)
-                for i, (x, y, _) in enumerate(ends)
-            )
-            last = -np.inf
-            for up, i in places:
-                at = max(up, last + 9.5)
-                texts[i].xyann = (7, at - up)
-                last = at
+            places = [
+                float(ax.transData.transform((x, y))[1]) * dots for x, y, _, _ in ends
+            ]
+            for text, old, new in zip(
+                texts, places, spread(places, [9.5] * len(ends)), strict=True
+            ):
+                moved = abs(new - old) > 2
+                text.xyann = (far if moved else 7, new - old)
+                text.arrow_patch.set_visible(moved)
 
         self.draft.hook(apart)
 
@@ -363,7 +378,7 @@ def _legend(
         if lost := int(shown.sum()) - sum(counts.values()):
             key = {"color": EDGE, "marker": "x", "markersize": 4, "linewidth": 1.4}
             entries.append(Entry(f"Not recorded ({lost})", "line", key))
-        if strong is not None:
+        if strong is not None and int(shown.sum()) > len(strong):
             entries.append(Entry("Others", "line", {"color": QUIET, "linewidth": 1}))
         draft.legend(entries, split.label)
     draft.legend([m.entry for m in marks], "Events")

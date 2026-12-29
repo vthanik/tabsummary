@@ -40,6 +40,16 @@ Your footnotes follow those of the table. The explanation of the abbreviations s
 The website of `tabular-report` describes all options: page numbers, headers, bold rows, colors, and a
 journal layout with `.pipe(tr.journal)`.
 
+## Center the values or line up the numbers
+
+In Courier New, the usual font of study reports, the numbers of a column stand below each other. In
+Times New Roman and Arial, each value is centered below its heading. To line up the numbers in these
+fonts too, name the groups as they are in your data:
+
+```{.python .skip}
+tr.Report(table).pipe(tr.journal).style(columns=["Placebo", "Drug"], align="decimal")
+```
+
 ## Tables that are too wide
 
 If the values in a cell wrap to a second line, the page is too narrow. Use a smaller font or fewer

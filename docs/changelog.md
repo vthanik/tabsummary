@@ -6,6 +6,8 @@ The first version. Names can still change until version 1.0.
 
 New since the package became public on 29 December 2026:
 
+- Values are centered below their heading in Times New Roman and Arial, for example with `tr.journal` and in a
+  notebook. In Courier New the numbers still stand below each other.
 - `not_worse_by` and `equal_within` also work for a difference of means, with or without `adjust`, `strata`
   and `ts.mmrm()`, and in `ts.stat.t_test`.
 - `.headings("column", levels=1)` gives only the outer labels, such as the parameter or the system organ
@@ -24,6 +26,10 @@ New since the package became public on 29 December 2026:
 - `.texts({"Placebo": "Placebo (N = {n})"})` writes the number of subjects into the heading of a group, for
   example above [subgroups beside each other](reference/texts.md#show-n-above-subgroups).
 - `.texts({"Abbreviations: ...": ""})` removes the line of abbreviations of a table.
+- `ts.plot.lines(scale="both")` draws the lines [on a linear and on a log axis](reference/plot/lines.md#scale-linear-and-log-scale),
+  side by side, as `ts.plot.concentration` does.
+- `ts.plot.hys_law(numbers="n (%)")` also prints
+  [the percent of subjects in each quadrant](reference/plot/hys_law.md#numbers-percent-in-the-quadrants).
 - `.precision(".3f")` on a table of correlations says that `.precision(r=".3f")` is the right call.
 - The footnote of a box plot, and `.tables`, name the definition of the quartiles as "empirical distribution
   function with averaging" instead of "SAS percentile definition 5". The numbers are the same.
@@ -48,6 +54,15 @@ Fixed since the package became public on 29 December 2026:
 - A response such as `No response (SD, PD)` no longer adds "SD, standard deviation" to the abbreviations.
 - A table of survival times without a percentage no longer says what its percentages are based on.
 - The footnote of `ts.plot.hazard` explained quartiles that the figure does not show.
+- `ts.plot.concentration`, `ts.plot.means` and `ts.plot.boxplot`: with many groups the time axis went far
+  beyond `min` and `max` of `x_axis`. It now has only the room that the groups need.
+- `ts.plot.lines` and `ts.plot.spider` with `highlight`: a name that moves away from other names now has a thin
+  line to the end of its own line, and the same color. The legend has no "Others" if there are none.
+- `.plot()` of a comparison over time printed `HOUR = 1` in each row. It now prints `1` below the label of the
+  column.
+- `ts.plot.survival` with more than four panels: the note no longer names a confidence interval that is not
+  shown.
+- `texts={"N = {n}": ""}` left empty brackets behind the names in the legend of a figure.
 - `cumulative_incidence`: the standard error was wrong by up to 0.0017 if two types of event occurred at
   the same time. It now agrees with SAS 9.4 and R.
 - MMRM: some standard errors were wrong by about 0.000005, because the estimation stopped one iteration

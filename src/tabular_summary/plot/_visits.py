@@ -669,9 +669,13 @@ def shifts(
     """
     if count < 2:
         return [0.0] * count
-    share = 0.3 if true_scale else 0.62
-    step = min(points * span / width, share * closest / (count - 1))
+    step = min(points * span / width, _share(true_scale) * closest / (count - 1))
     return [(i - (count - 1) / 2) * step for i in range(count)]
+
+
+def _share(true_scale: bool) -> float:
+    """The part of the smallest distance of two times that all groups may take."""
+    return 0.3 if true_scale else 0.62
 
 
 @dataclass
@@ -686,6 +690,8 @@ class TimeAxis:
     """Between two groups at one visit, in points, if there is room."""
     pad: float = 6.0
     """Free room at both ends, in points."""
+    beside: float | None = None
+    """How far the last group stands from its visit, in points. ``None``: `shifts`."""
     short: bool = False
     """Had the names no room, so that ``Week 4`` is only ``4``?"""
 
@@ -698,7 +704,13 @@ class TimeAxis:
         self.log = says.log
         self.span = (max(xs) - min(xs)) or 1.0
         self.closest = min(np.diff(sorted(set(xs))), default=1.0)
-        points = self.pad + self.step * (self.data.crowd - 1) / 2
+        beside = self.beside
+        if beside is None:  # never farther than `shifts` moves a group
+            most = _share(self.data.true_scale) * self.closest / 2
+            beside = min(
+                self.step * (self.data.crowd - 1) / 2, most * self.width / self.span
+            )
+        points = self.pad + beside
         pad = self.span * points / max(self.width - 2 * points, 20)
         if not self.data.true_scale:
             pad = max(pad, 0.35 * self.closest)
