@@ -8815,10 +8815,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#010-not-published-yet" class="md-nav__link">
+  <a href="#010-on-github-not-on-pypi-yet" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        0.1.0, not published yet
+        0.1.0, on GitHub, not on PyPI yet
       </span>
     </span>
   </a>
@@ -8892,10 +8892,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#010-not-published-yet" class="md-nav__link">
+  <a href="#010-on-github-not-on-pypi-yet" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        0.1.0, not published yet
+        0.1.0, on GitHub, not on PyPI yet
       </span>
     </span>
   </a>
@@ -9019,9 +9019,19 @@
 
 
 <h1 id="changes">Changes<a class="headerlink" href="#changes" title="Permanent link">&para;</a></h1>
-<h2 id="010-not-published-yet">0.1.0, not published yet<a class="headerlink" href="#010-not-published-yet" title="Permanent link">&para;</a></h2>
+<h2 id="010-on-github-not-on-pypi-yet">0.1.0, on GitHub, not on PyPI yet<a class="headerlink" href="#010-on-github-not-on-pypi-yet" title="Permanent link">&para;</a></h2>
 <p>The first version. Names can still change until version 1.0.</p>
-<p>Corrected before it was published:</p>
+<p>Corrected since it became public on 29 December 2026:</p>
+<ul>
+<li>The p-value beside a <code>"mean ratio (ci)"</code> was the one of the plain values, so it could disagree
+  with the interval. It now tests the logarithms, as the interval does. A table that shows a
+  geometric mean and no mean does the same.</li>
+<li><code>cumulative_incidence</code>: the standard error was wrong by up to 0.0017 if two kinds of event
+  happened at the same time. It now equals SAS 9.4 and R.</li>
+<li>MMRM: some standard errors were wrong by about 0.000005, because the search ended one step early.</li>
+<li>The notes of a figure no longer explain a number that <code>legend_numbers=</code> took out of the legend.</li>
+</ul>
+<p>Corrected before that day:</p>
 <ul>
 <li><code>highest=</code> and <code>lowest=</code> counted subjects in the wrong class if <code>levels=</code> had a wide class such as
   "Any" before the others, and the numbers were on both sides of 0 or the values were words.</li>

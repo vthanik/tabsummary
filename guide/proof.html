@@ -1782,6 +1782,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#our-own-run-in-sas" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Our own run in SAS
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#where-we-differ-from-sas-or-r" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8932,6 +8943,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#our-own-run-in-sas" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Our own run in SAS
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#where-we-differ-from-sas-or-r" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -9096,7 +9118,7 @@ test ran.</p>
 </ol>
 <p><a href="how-we-validate.pdf">Read the report (PDF)</a>: real examples with the numbers of SAS, R, Python and
 this package beside each other, and the reason for every number that differs.</p>
-<p>The tests compare 17,267 numbers:</p>
+<p>The tests compare 17,525 numbers:</p>
 <table>
 <thead>
 <tr>
@@ -9118,8 +9140,8 @@ this package beside each other, and the reason for every number that differs.</p
 <tr>
 <td>Competing events</td>
 <td style="text-align: right;">66</td>
-<td style="text-align: right;">123</td>
-<td style="text-align: right;">36</td>
+<td style="text-align: right;">159</td>
+<td style="text-align: right;"></td>
 <td style="text-align: right;">225</td>
 </tr>
 <tr>
@@ -9193,6 +9215,13 @@ this package beside each other, and the reason for every number that differs.</p
 <td style="text-align: right;">371</td>
 </tr>
 <tr>
+<td>Sas run</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">258</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">258</td>
+</tr>
+<tr>
 <td>Shares and percents</td>
 <td style="text-align: right;">124</td>
 <td style="text-align: right;">975</td>
@@ -9230,9 +9259,9 @@ this package beside each other, and the reason for every number that differs.</p
 <tr>
 <td><strong>All</strong></td>
 <td style="text-align: right;">1542</td>
-<td style="text-align: right;">15641</td>
-<td style="text-align: right;">84</td>
-<td style="text-align: right;"><strong>17267</strong></td>
+<td style="text-align: right;">15935</td>
+<td style="text-align: right;">48</td>
+<td style="text-align: right;"><strong>17525</strong></td>
 </tr>
 </tbody>
 </table>
@@ -9249,6 +9278,34 @@ prints a difference of 0.0779, with the limits -0.0271 and 0.1830:</p>
 <p>The output is on <a href="https://psiaims.github.io/CAMIS/SAS/ci_for_2indep_prop.html">the CAMIS
 website</a>, which compares statistics in
 SAS, R and Python.</p>
+<h2 id="our-own-run-in-sas">Our own run in SAS<a class="headerlink" href="#our-own-run-in-sas" title="Permanent link">&para;</a></h2>
+<p>A manual prints few digits, and few difficult cases. So on 29 December 2026 we ran 2,701 of the
+numbers in SAS 9.4 M9 and compared all digits:</p>
+<table>
+<thead>
+<tr>
+<th>Result</th>
+<th>Numbers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Equal to about six digits</td>
+<td>2,302</td>
+</tr>
+<tr>
+<td>Different, because SAS ends its search earlier. With stricter limits it gives our number</td>
+<td>383</td>
+</tr>
+<tr>
+<td>Different for another reason, each one explained in the report</td>
+<td>16</td>
+</tr>
+</tbody>
+</table>
+<p>The run also found two mistakes of this package. Both are corrected: the standard error of
+<code>cumulative_incidence</code> if two kinds of event share a time (wrong by up to 0.0017), and some standard
+errors of an MMRM (wrong by 0.000005).</p>
 <h2 id="where-we-differ-from-sas-or-r">Where we differ from SAS or R<a class="headerlink" href="#where-we-differ-from-sas-or-r" title="Permanent link">&para;</a></h2>
 <p>We found places where two programs disagree, and some where a program is wrong. These are the ones
 that you may meet:</p>
@@ -9309,9 +9366,9 @@ that you may meet:</p>
 <p>The full list, with the reason for each one, is the file <code>validation/FINDINGS.md</code> in the source code.</p>
 <h2 id="what-is-not-proven">What is not proven<a class="headerlink" href="#what-is-not-proven" title="Permanent link">&para;</a></h2>
 <ul>
-<li>There is no SAS on the computer where this package is made. "SAS" above means printed output. If
-  no output was found, the number is checked against R and the formula in the SAS manual, and the
-  source says so.</li>
+<li>Our own SAS run covers 2,701 numbers, not every option of every statistic. For the others, "SAS"
+  above means printed output. If no output was found, the number is checked against R and the
+  formula in the SAS manual, and the source says so.</li>
 <li>Tables and figures are checked by counting again with other code, and by eye. They cannot be
   compared with SAS digit by digit.</li>
 <li>The package is new. Before it goes into a submission, repeat your main result with a second
