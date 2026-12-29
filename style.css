@@ -130,6 +130,7 @@
 .md-typeset .functions table:not([class]) tbody tr:nth-child(odd) { background: var(--md-code-bg-color) !important; }
 .md-typeset .functions table:not([class]) tbody tr:nth-child(even) { background: var(--wash) !important; }
 .md-typeset .functions code { font-weight: 700; color: inherit; }
+.md-typeset .functions td:nth-child(2) code { font-weight: 400; overflow-wrap: anywhere; text-wrap: wrap; }
 
 /* How a function is called: one parameter on each line, as in the reference of Polars */
 .md-typeset .call { margin: 1.2em 0 1.4em; }
@@ -140,10 +141,17 @@
 .md-typeset .call .source { float: right; }
 
 /* The page of a function: a band for its parameters and for what comes back */
-.md-typeset :is(h2#parameters, h2#returns, h2#see-also) { margin: 1.6em 0 .6em; padding: .25em .6em; background: var(--md-code-bg-color); font-size: .8rem; font-weight: 700; }
-.md-typeset :is(h2#parameters, h2#returns, h2#see-also) ~ :is(p, ul, .parameters) { margin-left: 1rem; }
+.md-typeset :is(h2#parameters, h2#shared-parameters, h2#returns, h2#raises, h2#methods, h2#see-also) { margin: 1.6em 0 .6em; padding: .25em .6em; background: var(--md-code-bg-color); font-size: .8rem; font-weight: 700; }
+.md-typeset :is(h2#parameters, h2#shared-parameters, h2#returns, h2#raises, h2#methods, h2#see-also) ~ :is(p, ul, .parameters, .functions) { margin-left: 1rem; }
 .md-typeset h2#examples { border-bottom: 1px solid var(--hair); padding-bottom: .25em; font-size: 1rem; font-weight: 700; }
-.md-typeset h2#examples ~ :is(p, ul, .parameters) { margin-left: 0; }
+.md-typeset h2#examples ~ :is(p, ul, .parameters, .functions) { margin-left: 0; }
 
 /* The path above the title starts below the tab, whose name stands there already. */
 .md-path__item:first-child:not(:last-child), .md-path__item:nth-child(2)::before { display: none; }
+
+/* All functions of ts.stat: the call, and below it what the function does */
+.md-typeset .statistics dl { margin: 0; }
+.md-typeset .statistics dt { font-weight: 400; }
+.md-typeset .statistics dt code { background: none; padding: 0; font-size: .85em; }
+.md-typeset .statistics dt b { color: var(--main); font-weight: 700; }
+.md-typeset .statistics dd { margin: .1em 0 .9em 1.2rem; }
