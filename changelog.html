@@ -10015,6 +10015,8 @@
 <p>The first version. Names can still change until version 1.0.</p>
 <p>New since the package became public on 29 December 2026:</p>
 <ul>
+<li>Values are centered below their heading in Times New Roman and Arial, for example with <code>tr.journal</code> and in a
+  notebook. In Courier New the numbers still stand below each other.</li>
 <li><code>not_worse_by</code> and <code>equal_within</code> also work for a difference of means, with or without <code>adjust</code>, <code>strata</code>
   and <code>ts.mmrm()</code>, and in <code>ts.stat.t_test</code>.</li>
 <li><code>.headings("column", levels=1)</code> gives only the outer labels, such as the parameter or the system organ
@@ -10033,6 +10035,10 @@
 <li><code>.texts({"Placebo": "Placebo (N = {n})"})</code> writes the number of subjects into the heading of a group, for
   example above <a href="reference/texts.html#show-n-above-subgroups">subgroups beside each other</a>.</li>
 <li><code>.texts({"Abbreviations: ...": ""})</code> removes the line of abbreviations of a table.</li>
+<li><code>ts.plot.lines(scale="both")</code> draws the lines <a href="reference/plot/lines.html#scale-linear-and-log-scale">on a linear and on a log axis</a>,
+  side by side, as <code>ts.plot.concentration</code> does.</li>
+<li><code>ts.plot.hys_law(numbers="n (%)")</code> also prints
+  <a href="reference/plot/hys_law.html#numbers-percent-in-the-quadrants">the percent of subjects in each quadrant</a>.</li>
 <li><code>.precision(".3f")</code> on a table of correlations says that <code>.precision(r=".3f")</code> is the right call.</li>
 <li>The footnote of a box plot, and <code>.tables</code>, name the definition of the quartiles as "empirical distribution
   function with averaging" instead of "SAS percentile definition 5". The numbers are the same.</li>
@@ -10057,6 +10063,15 @@
 <li>A response such as <code>No response (SD, PD)</code> no longer adds "SD, standard deviation" to the abbreviations.</li>
 <li>A table of survival times without a percentage no longer says what its percentages are based on.</li>
 <li>The footnote of <code>ts.plot.hazard</code> explained quartiles that the figure does not show.</li>
+<li><code>ts.plot.concentration</code>, <code>ts.plot.means</code> and <code>ts.plot.boxplot</code>: with many groups the time axis went far
+  beyond <code>min</code> and <code>max</code> of <code>x_axis</code>. It now has only the room that the groups need.</li>
+<li><code>ts.plot.lines</code> and <code>ts.plot.spider</code> with <code>highlight</code>: a name that moves away from other names now has a thin
+  line to the end of its own line, and the same color. The legend has no "Others" if there are none.</li>
+<li><code>.plot()</code> of a comparison over time printed <code>HOUR = 1</code> in each row. It now prints <code>1</code> below the label of the
+  column.</li>
+<li><code>ts.plot.survival</code> with more than four panels: the note no longer names a confidence interval that is not
+  shown.</li>
+<li><code>texts={"N = {n}": ""}</code> left empty brackets behind the names in the legend of a figure.</li>
 <li><code>cumulative_incidence</code>: the standard error was wrong by up to 0.0017 if two types of event occurred at
   the same time. It now agrees with SAS 9.4 and R.</li>
 <li>MMRM: some standard errors were wrong by about 0.000005, because the estimation stopped one iteration
