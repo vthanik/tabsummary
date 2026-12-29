@@ -1501,7 +1501,9 @@ def _said_of(ask: Any, pair: Pair, note: str, measure: Measure) -> str:
         name = _name(ask, pair.source)
         if pair.source.level is not None and pair.source.level != name:
             name = f"{name}, {pair.source.level}"
-        return f"{name}: {note[:1].lower()}{note[1:]}"
+        behind = pair.source.behind
+        where = "".join(f"{text}, " for text in behind.also.values()) if behind else ""
+        return f"{where}{name}: {note[:1].lower()}{note[1:]}"
     return note
 
 
@@ -2323,6 +2325,11 @@ def _check_tests(board: Board, tests: Any) -> None:
             fits = {"numbers"}
         have = {"table" if k == "share" else k for k in have}
         if fits and not isinstance(tests, Mapping) and not have & fits:
+            if not have:
+                raise InputError(
+                    f".p_values(): no row of this table can have the {one!r} test. "
+                    "Rows of numbers, categories or flags can."
+                )
             raise InputError(
                 f".p_values(): {one!r} does not fit this table. "
                 + nearest(one, [t for k in have for t in TESTS.get(k, ())], "What fits")

@@ -407,6 +407,11 @@ def _braces(text: str, before: str, word: str) -> list[str | Slot]:
                 f"{word}: {digits!r} in {text!r} is not a precision. "
                 "Write for example '.1f', '.0%' or '.3g'."
             )
+        if digits and name in NAMES and NAMES[name][1] == WHOLE:
+            raise InputError(
+                f"{word}: {name} is a whole number and has no digits. Write "
+                f"{{{name}}}, or {{percent:.0%}} for the percentage."
+            )
         if digits and name == "stars":
             raise InputError(f"{word}: stars have no digits. Write {STARS}.")
         slot = _slot(name, _owner(parts, before), digits or None)

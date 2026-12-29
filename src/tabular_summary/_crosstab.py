@@ -700,7 +700,9 @@ def _notes(
             same = f" with the same {same}" if same else ""
             board.note(f"Percentages are based on all subjects in the table{same}.")
         elif label is not None:
-            board.note(f"Percentages are based on subjects with the same {label}.")
+            inside = [data.label(n) for n in ask.within if n not in (rows.name, base)]
+            same = " and ".join([*inside, label])
+            board.note(f"Percentages are based on subjects with the same {same}.")
         else:
             same = " and ".join(
                 [*map(data.label, ask.within), *_cut_whole(ask, ask.within)]

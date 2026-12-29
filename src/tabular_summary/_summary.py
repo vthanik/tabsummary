@@ -29,6 +29,7 @@ from ._ask import (  # fmt: skip
     names_people,
     note_empty,
     one_table,
+    unit_of,
 )
 from ._board import Board, Column, Have, Row, columns_for
 from ._compare import Source
@@ -87,6 +88,7 @@ def summary(
     at_least: int | str | None = None,
     others: str | None = None,
     sum_of: str | None = None,
+    unit: str | None = None,
     levels: Mapping[str, Any] | None = None,
     pool: Mapping[str, Sequence[str]] | None = None,
     total: bool | str = False,
@@ -148,6 +150,10 @@ def summary(
         sum_of: Column to add up, such as a cost: ``sum_of="cost"``. Each row then shows
             the sum of this column and its percent of the total. Not available together
             with ``weights``.
+        unit: What one row of ``data`` is, if you want to summarize all rows and not one
+            row for each subject: ``unit="events"``. The mean, n and the percentages
+            then refer to the events, and N in the heading stays the number of
+            subjects. Requires ``id``. The word is used in the notes.
         levels: Order and names of the values of a column, for the rows, the groups and
             the blocks. A value that you list is always shown, with 0 if nobody has it.
             A value that you do not list is excluded, and a note counts it.
@@ -228,7 +234,7 @@ def summary(
         "summary", table, people, id=id, within=within, levels=levels,
         confidence=confidence, columns=columns, flags=flags, percent_of=percent_of,
         known=known, missing=missing, missing_column=missing_column, across=across,
-        sort=sort, at_least=at_least, others=others, sum_of=sum_of,
+        sort=sort, at_least=at_least, others=others, sum_of=sum_of, unit=unit,
     )  # fmt: skip
     return Result(make, question, Look())
 
@@ -264,6 +270,8 @@ def make(ask: Ask, look: Look) -> Board:
     one_of(ask.options["percent_of"], BASES, "percent_of")
     missing_line(ask)
     check_rows_above(ask)
+    if unit := _checked_unit(ask):
+        board.note(f"n = number of {unit}.")
     if known_line(ask) and items and all(item.kind == "flag" for item in items):
         raise InputError(
             "known= counts the subjects with a value in a column, and this table has "
@@ -315,17 +323,40 @@ def make(ask: Ask, look: Look) -> Board:
     return board
 
 
+def _checked_unit(ask: Ask) -> str | None:
+    """What one row of the data is, if rows are summarized and not subjects."""
+    unit = unit_of(ask)
+    if unit is None:
+        return None
+    if ask.people.id is None:
+        raise InputError(
+            f"unit={unit!r} summarizes all rows of a subject. Name the column with the "
+            "subject, id=, so that N stays the number of subjects."
+        )
+    if ask.options["sum_of"] is not None:
+        raise InputError("sum_of= adds up all rows already. Leave unit= out.")
+    if ask.people.weights is not None:
+        raise InputError(f"unit={unit!r}: weights= is about people, not about rows.")
+    return unit
+
+
 def _note_lost(ask: Ask, board: Board, items: Sequence[Item]) -> None:
     """Who has no row at all in another table, and which values are not numbers."""
-    if not ask.same_table:
-        everybody = np.any([g.members for g in ask.groups], axis=0)
-        everybody[ask.rows.subject[ask.rows.subject >= 0]] = False
-        if gone := int(everybody.sum()):
-            verb = "has" if gone == 1 else "have"
-            board.note(f"{many(gone, 'subject')} {verb} no row in the data.")
+    if gone := _without_row(ask):
+        verb = "has" if gone == 1 else "have"
+        board.note(f"{many(gone, 'subject')} {verb} no row in the data.")
     for item in items:
         if item.kind == "numbers":
             ask.check_numbers(board, item.name, item.label)
+
+
+def _without_row(ask: Ask) -> int:
+    """The subjects of the groups who are not in the data."""
+    if ask.same_table or unit_of(ask):  # a subject without an event is no gap
+        return 0
+    everybody = np.any([g.members for g in ask.groups], axis=0)
+    everybody[ask.rows.subject[ask.rows.subject >= 0]] = False
+    return int(everybody.sum())
 
 
 def _heading(ask: Ask, board: Board) -> dict[str, int]:
@@ -784,6 +815,7 @@ def _write_rows(
         board.rows.append(row)
         return row
     first: Row | None = None
+    plain = plain or not item.label  # {"AGE": ""} leaves the name out
     if not plain:
         first = Row(item.label, {}, deep, "heading", name, source, said=item.label)
         board.rows.append(first)
@@ -984,7 +1016,9 @@ def _categories(
     row = Row(text, {}, deep, "heading", name, source, said=item.label)
     board.rows.append(row)
     if label := known_line(ask, item.name):
-        have = {key: mask & known for key, mask in masks.items()}
+        # levels= can give the empty cells a row, and they are no values even so
+        value = ask.data.codes(item.name)[0] >= 0
+        have = {key: mask & known & value for key, mask in masks.items()}
         _known(ask, board, block, item, have, label, deep + 1)
     in_column = _in_column(ask, board, block, item, known, row)
     for one in item.levels:
@@ -1110,6 +1144,8 @@ def _in_column(
         count = ask.people.weights.heading(empty)
     else:
         count = ask.rows.subjects(inside) - ask.rows.subjects(inside & known)
+        if unit_of(ask):
+            count = int((inside & ~known).sum())
     cell = board.write(
         read("missing"), Have({"missing": count}), ask.behind(block), table="summary",
         column=item.name, within=block.text,
@@ -1202,7 +1238,7 @@ def _group_masks(ask: Ask, block: Block) -> dict[str, Mask]:
 
 def _all_of(ask: Ask, block: Block, g: Group, rows: Mask) -> int:
     """Everybody of the group in this block."""
-    if ask.same_table and not ask.people.twice:
+    if unit_of(ask) or (ask.same_table and not ask.people.twice):
         return int(rows.sum())
     whole = next(o for o in block.people.groups if o.key == g.key)
     return whole.count
@@ -1228,15 +1264,19 @@ def _share(
             needs if base == "known" else (),
         )  # fmt: skip
         return 0, 0, 0, cell
-    count = rows.subjects(masks[g.key] & hit)
+
+    def size(mask: Mask) -> int:
+        return int(mask.sum()) if unit_of(ask) else rows.subjects(mask)
+
+    count = size(masks[g.key] & hit)
     events = int((masks[g.key] & hit).sum())
     if base == "group":
         return count, _all_of(ask, block, g, masks[g.key]), events, None
     if base == "row":
         single = [o for o in ask.groups if o.kind == "single"] or ask.groups
-        whole = sum(rows.subjects(masks[o.key] & hit) for o in single)
+        whole = sum(size(masks[o.key] & hit) for o in single)
         return count, whole, events, None
-    return count, rows.subjects(masks[g.key] & known), events, None
+    return count, size(masks[g.key] & known), events, None
 
 
 def _weighted(
@@ -1390,6 +1430,8 @@ def _one_row_each(ask: Ask, block: Block, item: Item, known: Mask) -> None:
     """A mean needs one value for each subject."""
     if ask.people.id is None or (ask.same_table and not ask.people.twice):
         return
+    if unit_of(ask):
+        return
     for g, rows in zip(ask.groups, ask.rows.groups, strict=True):
         found = ask.rows.subject[rows & block.mask & known]
         kinds, counts = np.unique(found, return_counts=True)
@@ -1403,7 +1445,8 @@ def _one_row_each(ask: Ask, block: Block, item: Item, known: Mask) -> None:
             raise InputError(
                 f"{item.name}: subject {who!r} has {int(counts.max())} values{more}"
                 f"{f' ({block.text})' if block.text else ''}. Keep one row for each "
-                "subject: use where=, or make a block for each value with within=."
+                "subject: use where=, or make a block for each value with within=. If "
+                'each row is an event of its own, write unit="events".'
             )
 
 
@@ -1450,15 +1493,21 @@ def _note_shares(
     ask: Ask, board: Board, patterns: Sequence[Pattern], missing: bool
 ) -> None:
     base = ask.options["percent_of"]
+    if not missing and not ask.same_table:
+        missing = _without_row(ask) > 0 and any(
+            name == "N" or "percent" in name for p in patterns for name in p.names
+        )
     if missing and base == "known":
-        board.note("Percentages are based on subjects with a non-missing value.")
+        who = unit_of(ask) or "subjects"
+        board.note(f"Percentages are based on {who} with a non-missing value.")
     if missing and base == "group" and ask.options.get("missing_column"):
         board.note(
-            "Percentages are based on all subjects of the group, also those with a "
-            "missing value."
+            f"Percentages are based on all {unit_of(ask) or 'subjects'} of the group, "
+            "also those with a missing value."
         )
     if base == "row":
-        board.note("Percentages are based on all subjects in the row.")
+        who = unit_of(ask) or "subjects"
+        board.note(f"Percentages are based on all {who} in the row.")
     if any(s.name.startswith("percent ci") for p in patterns for s in p.slots):
         if ask.people.weights is not None:
             board.note(*ask.people.weights.notes(["percent ci"], ask.confidence))

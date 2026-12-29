@@ -13,7 +13,7 @@ import narwhals.stable.v2 as nw
 
 from . import _abbreviations, _texts
 from ._adjust import Mmrm
-from ._ask import Ask, check_unit
+from ._ask import Ask, check_unit, note_alike
 from ._board import NUMBER_COLUMNS, RAISED, Board, Row
 from ._data import Data, plain, same_value, text_of
 from ._errors import InputError, nearest, warn
@@ -149,6 +149,7 @@ class Result(Steps):
             )
         if self._after:
             check_unit(self._ask, f".{self._after[0].name}()")
+        note_alike(self._ask, board)
         _compare.apply(self._ask, board, self._after)
         self._waits = by_effect(self._ask, board)
         cells = (text for row in board.rows for text in row.cells.values())

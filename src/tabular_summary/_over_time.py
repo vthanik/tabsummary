@@ -486,14 +486,14 @@ def _parts(
     inside = np.logical_or.reduce(ask.rows.groups)
     always = len(names) == 1 and not ask.within and names[0] in ask.levels
     out = []
-    test = [i for i, name in enumerate(ask.within) if not ask.of_subject(name)]
+    test = [name for name in ask.within if not ask.of_subject(name)]
     alike: dict[tuple[str, ...], Mask] = {}  # one test has the same decimals everywhere
     for block in ask.blocks():
-        key = tuple(block.labels[i] for i in test)
+        key = tuple(block.also.get(name, "") for name in test)
         alike[key] = alike.get(key, False) | (block.mask & inside)
     for block in ask.blocks():
         rows = np.flatnonzero(block.mask & inside)
-        same = alike[tuple(block.labels[i] for i in test)]
+        same = alike[tuple(block.also.get(name, "") for name in test)]
         places = _places(ask, np.flatnonzero(same), items)
         visits = []
         for moment in moments:
@@ -1003,7 +1003,9 @@ def _values(page: Page) -> Inner:
                 own = sources.setdefault(page.label(p), {})
                 own[spot.item.name] = spot.source(p.names)
                 cells = rows.setdefault(page.label(p), {})
-                if spot.has_values or not _shown(spots)[0].has_values:
+                empty = not _shown(spots)[0].has_values
+                # An empty cell stays empty, but not if .stats(no_value=) has a text
+                if spot.has_values or empty or page.look.said_no_value:
                     for g in spot.ask.groups:
                         key = f"{g.key} | {keys[spot.item.name]}"
                         cells[key] = spot.write(page.board, p, g)

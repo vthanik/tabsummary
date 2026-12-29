@@ -96,7 +96,10 @@ def leading(board: Board) -> Leading | None:
     def texts(of: list[tuple[int, Row, str]], block: str) -> list[str]:
         out = []
         for _, one, name in of:
-            out += [name, *[""] * (one.skip if one.block == block else 0)]
+            out += [
+                name,
+                *[""] * (one.skip if one.block == block or one.kind == "block" else 0),
+            ]
         return out
 
     for i, row in enumerate(board.rows):

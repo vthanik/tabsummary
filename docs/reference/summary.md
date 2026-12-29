@@ -160,6 +160,14 @@
     of sum"` in [`.stats()`](stats.md). Rows without an amount are left out of the sums, and a note
     counts them. Not available together with `weights`.
 
+`unit`
+:   What one row of `data` is, if you want to summarize all rows and not one row for each subject:
+    `unit="events"`. The mean, n and the percentages then refer to the events, and N in the heading
+    stays the number of subjects. Requires `id`. The word is used in the notes.
+
+    Not available together with `.compare()` and `.p_values()` if a subject has several rows,
+    because the rows of one subject are not independent.
+
 `across`
 :   Places statistics or categories in columns of their own below each group. By default, everything
     is in rows.
@@ -172,7 +180,7 @@
 `labels`
 :   Labels for your columns: `labels={"AGE": "Age (years)"}`. One dictionary can serve all tables,
     because names that a table does not use are ignored. A label in `columns` takes precedence. An empty
-    label counts as no label; `{"AGE": ""}` in `columns` prints an empty row name.
+    label counts as no label; `{"AGE": ""}` in `columns` leaves the row with the name out.
 
     You do not need `labels` if the data frame has its labels in `data.attrs["labels"]`. [Where
     labels come from](../guide/names.md).
@@ -494,6 +502,24 @@ visits = pd.DataFrame({
 ts.summary(
     visits, {"reason": "Reason"}, sum_of="cost", sort="sum", across="stats"
 ).stats(categories=["n", "sum", "percent of sum"])
+```
+
+### `unit=`: summarize events and not subjects
+
+A summary needs one value for each subject. If each row is an event of its own, name the unit. The
+statistics then refer to all events, and N in the heading stays the number of subjects:
+
+```python
+events = pd.DataFrame({
+    "patient": [1, 1, 2, 4, 4, 4],
+    "days": [3, 12, 5, 1, 2, 9],
+    "outcome": ["Recovered", "Recovered", "Ongoing", "Recovered", "Recovered", "Ongoing"],
+})
+patients = pd.DataFrame({"patient": [1, 2, 3, 4], "arm": ["Placebo", "Placebo", "Drug", "Drug"]})
+ts.summary(
+    events, {"days": "Duration (days)", "outcome": "Outcome"},
+    id="patient", by="arm", out_of=patients, unit="events",
+)
 ```
 
 ### `within=`: one block for each value

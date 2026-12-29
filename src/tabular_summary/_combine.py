@@ -127,7 +127,9 @@ class Combined(Result):
         board.count_text = next((text for text in texts if text != COUNT), COUNT)
         (_beside if self._beside else _below)(self, board)
         for text in dict.fromkeys(text for own in boards for text in own.notes):
-            board.note(self._note(text))
+            first = text in boards[0].notes or "are ordered by the" not in text
+            if first or not self._beside:
+                board.note(self._note(text))
         for own in boards:
             for short, long in own.short.items():
                 same = board.short.get(short, long) == long
@@ -151,11 +153,15 @@ class Combined(Result):
                 said = {old: new for old, new in said.items() if old != "N"}
             if said:
                 _texts.change(board, said, ".texts()")
+                _abbreviations.add_new(board)
         return board
 
     def _note(self, text: str) -> str:
         """A note of some of the tables names them, if they have headings."""
         those = [h for h, part in self._parts if text in part._board.notes]
+        if self._beside and "are ordered by the" in text:
+            # The first table gives the order of the rows, whatever the others say
+            return _under(self._parts[0][0], text)
         if len(those) == len(self._parts) or not all(those):
             return text
         return _under(", ".join(those), text)
@@ -340,6 +346,10 @@ def _below(whole: Combined, board: Board) -> None:
     parts = whole._parts
     _same_groups(parts)
     counted = _differ(parts)
+    look = board.look
+    # As a column, the headings of all parts must be equally deep
+    named = [_named_as(heading, part._board.rows) for heading, part in parts if heading]
+    merges = (look.headings[0] == "row" and look.groups_in_rows is None) or all(named)
     places: dict[tuple[Any, ...], str] = {}
     for i, (heading, part) in enumerate(parts):
         deep = 1 if heading else 0
@@ -379,7 +389,7 @@ def _below(whole: Combined, board: Board) -> None:
                     board.columns[at], count=c.count, spanners=c.spanners
                 )
         rows = part._board.rows
-        if heading and _named_as(heading, rows):
+        if heading and merges and _named_as(heading, rows):
             deep, rows = 0, rows[1:]
         for row in rows:
             new_row = replace(

@@ -8,6 +8,8 @@ New since the package became public on 29 December 2026:
 
 - Values are centered below their heading in Times New Roman and Arial, for example with `tr.journal` and in a
   notebook. In Courier New the numbers still stand below each other.
+- `ts.summary(..., unit="events")` summarizes [all events of a subject](reference/summary.md#unit-summarize-events-and-not-subjects),
+  for example the mean duration of all adverse events. N in the heading stays the number of subjects.
 - `not_worse_by` and `equal_within` also work for a difference of means, with or without `adjust`, `strata`
   and `ts.mmrm()`, and in `ts.stat.t_test`.
 - `.headings("column", levels=1)` gives only the outer labels, such as the parameter or the system organ
@@ -38,6 +40,14 @@ New since the package became public on 29 December 2026:
 
 Fixed since the package became public on 29 December 2026:
 
+- A visit without a time point, such as Baseline, lost all its rows with `within=["AVISIT", "ATPT"]` in `ts.counts`,
+  `ts.crosstab` and `ts.summary`, if the time point was empty. If your data have such rows, make the table again.
+- The footnote on subjects with a missing value counted only the last of two nested flags of the same name.
+- `ts.combine` with `.headings("column")` moved the labels one column to the left if a heading had the same text as
+  the only block below it.
+- Several footnotes now say which block or row they are about, and the meaning of n and N fits a table with a
+  column of denominators.
+- `known=` no longer counts empty cells that `levels=` gives a row of their own.
 - `percent_of` in `ts.counts`: if `levels` had ranges such as `">=60, <70"` or joined values, 100% counted only
   the subjects whose value also occurred among the events, so the percentages were too high. 1 of 2 subjects
   could print as `1 (100)`. 100% is now every subject of the range. If you used `percent_of` with a column of

@@ -280,7 +280,11 @@ def test_a_test_prints_the_levels_of_its_kind():
                                        "pH", "  word, n (%)", "    pos",
                                        "    neg"]  # fmt: skip
     # K never holds "pos". ALT and pH are of one kind: both hold "neg"
-    assert found.notes[:-1] == ("4 subjects have no row in the data.",)
+    # The heading counts the 4 subjects, and 100% does not
+    assert set(found.notes[:-1]) == {
+        "4 subjects have no row in the data.",
+        "Percentages are based on subjects with a non-missing value.",
+    }
 
 
 def test_parts_of_the_subjects_have_their_own_100_percent():

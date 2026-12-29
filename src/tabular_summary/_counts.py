@@ -481,7 +481,7 @@ def _blocks_in_order(ask: Ask) -> list[Block]:
 
     def position(block: Block) -> list[Any]:
         out = []
-        for i, name in enumerate(ask.within):
+        for i, name in enumerate(block.names):
             keys = block.labels[: i + 1]
             if keys not in weights:
                 same = [b for b in blocks if b.labels[: i + 1] == keys]
@@ -1475,7 +1475,11 @@ def by_effect(ask: Ask, board: Board) -> str | None:
     what = first["measure"]
     several = len({(one["group"], one["reference"]) for one in found}) > 1
     of = f" for {first['group']}" if several else ""
-    board.note(f"Rows are ordered by the {what}{of}, largest first.")
+    order = columns_of(ask, ask.options["columns"])
+    moved = {r.source.column for r in board.rows if r.by_effect and r.source}
+    fixed = [text for name, text in order.items() if name in moved]
+    rows = "Rows" if len(fixed) == len(order) else f"{_some(fixed)}: rows"
+    board.note(f"{rows} are ordered by the {what}{of}, largest first.")
     return None
 
 
@@ -1512,7 +1516,12 @@ def _frequent_ones(
             keep |= above  # a frequent class stays, also if all its terms are rare
     if gone:
         names = ", ".join(gone[:5]) + (" and more" if len(gone) > 5 else "")
-        where = f", {counter.block.text}" if counter.block.text else ""
+        block = counter.block
+        said = [
+            f"{ask.block_labels.get(name) or ask.data.label(name)} = {text}"
+            for name, text in zip(block.names, block.labels, strict=True)
+        ]
+        where = f", {', '.join(said)}" if said else ""
         what = "Not shown:" if others is None else f"{others} includes"
         board.note(f"{what} {names} ({many(len(gone), 'row')}{where}).")
     joined = [] if others is None else _joined(ask, counter, lines, keep, others)
@@ -1851,11 +1860,16 @@ def _write(
     usable = source if line.kind not in ONE_NUMBER and patterns is not None else None
     if more and not first and of_rates(more[0]):
         usable = None  # the first statistic has a row of its own
-    row = Row(line.label, cells, deep, line.kind, name, usable, rows_behind)
+    text = line.label
+    if not text and first and more:  # flags={"": {...}}: each statistic has its name
+        text = first[0].label(ask.confidence)
+    row = Row(text, cells, deep, line.kind, name, usable, rows_behind)
     row.by_effect = usable is not None and _is_by_effect(ask, line)
     if line.top:
         row.kind = "any"
-    board.rows.append(row)
+    if text or cells or not more:
+        board.rows.append(row)
+    deep -= bool(more) and not line.label
     if beside:
         _beside_cells(ask, board, counter, line, extreme, inside or (), row, write)
         return
@@ -2204,9 +2218,10 @@ def _note_no_value(
         return
     gone: dict[str, dict[str, Mask]] = {}
     subject = ask.rows.subject
+    last = [keys[-1] for keys in flat]
     for keys in flat:
         rules = _flat_rules(flat, keys)
-        for name, want in rules.items():
+        for name, want in flat[keys].items():
             if not _is_limit(want):
                 continue
             others = {k: v for k, v in rules.items() if k != name}
@@ -2226,7 +2241,8 @@ def _note_no_value(
                     who[subject[here & known]] = False
                     lost = who[:-1]
                 if lost.any():
-                    text = ", ".join([*block.labels, keys[-1].strip()])
+                    path = keys if last.count(keys[-1]) > 1 else keys[-1:]
+                    text = ", ".join([*block.labels, *map(str.strip, path)])
                     gone.setdefault(name, {})[text] = lost
     for name, own in gone.items():
         sizes = [int(lost.sum()) for lost in own.values()]

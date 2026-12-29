@@ -29,6 +29,9 @@ from ._weights import Words
 
 Conditions = Mapping[str, Any]
 Columns = str | Sequence[str] | Mapping[str, str] | None
+Part = tuple[str, Mask, Mask | None]
+"""A value of a column of ``within=``, its rows, and its subjects if it is theirs."""
+MISSING = "with missing"
 
 
 @dataclass(frozen=True)
@@ -41,6 +44,9 @@ class Block:
     people: People
     sizes: tuple[dict[str, int], ...] = ()
     """The N of every group for each label. Empty if it is no part of the subjects."""
+    skips: tuple[int, ...] = ()
+    """How many columns of ``within=`` are empty behind each label: a visit without a
+    time point has no label for it."""
 
     @property
     def text(self) -> str:
@@ -96,26 +102,61 @@ class Ask:
         everybody = np.ones(self.data.count, bool)
         if not self.within:
             return [Block((), (), everybody, self.people)]
-        parts = [self._parts(name) for name in self.within]
+        lost: list[tuple[str, str, Mask]] = []
+        parts = [self._parts(name, lost) for name in self.within]
         several = sum(all(s is None for _, _, s in part) for part in parts) > 1
-        out = []
-        for chosen in product(*parts):
+        out, short = [], np.zeros(self.data.count, bool)
+        for chosen in product(*self._with_none(parts, lost)):
             mask, who = everybody, np.ones(self.people.count, bool)
-            sizes = []
-            for _, rows, subjects in chosen:
+            sizes: list[dict[str, int]] = []
+            labels: dict[str, str] = {}
+            skips: list[int] = []
+            fits = True
+            for name, (label, rows, subjects) in zip(self.within, chosen, strict=True):
+                if label is None:
+                    fits = fits and not (mask & ~rows).any()
+                    mask = mask & rows
+                    skips[-1] += 1
+                    continue
+                labels[name] = label
+                skips.append(0)
                 mask = mask & rows
                 who = who if subjects is None else who & subjects
                 sizes.append({} if subjects is None else self._sizes(who, mask))
             some = who.any() and any(subjects is not None for _, _, subjects in chosen)
-            if not mask.any() and not some:
+            if not fits or (not mask.any() and (not some or any(skips))):
                 continue
             if several and some:
                 own = [rows for _, rows, subjects in chosen if subjects is None]
                 if not np.logical_and.reduce(own).any():
                     continue  # no such time point at this visit, in any group
             people = self.people.only(who)
-            labels = tuple(label for label, _, _ in chosen)
-            out.append(Block(labels, tuple(self.within), mask, people, (*sizes,)))
+            if any(skips):
+                short |= mask
+            out.append(
+                Block(
+                    (*labels.values(),), (*labels,), mask, people, (*sizes,), (*skips,)
+                )
+            )
+        for label, what, rows in lost:
+            if (gone := rows & ~short).any():
+                count = many(int(gone.sum()), "row")
+                self.lost.append(f"Excluded: {count} {what} {label}.")
+        return out
+
+    def _with_none(
+        self, parts: list[list[Part]], lost: list[tuple[str, str, Mask]]
+    ) -> list[list[tuple[str | None, Mask, Mask | None]]]:
+        """A visit without any time point is a block too, with no name for the time."""
+        out: list[list[tuple[str | None, Mask, Mask | None]]] = []
+        inner = False
+        for name, part in zip(self.within, parts, strict=True):
+            of_data = not self.of_subject(name)
+            label = self.data.label(name)
+            empty = [m for own, what, m in lost if (own, what) == (label, MISSING)]
+            first = [(None, m, None) for m in empty] if inner and of_data else []
+            out.append([*first, *part])
+            inner |= of_data
         return out
 
     def _sizes(self, who: Mask, rows: Mask) -> dict[str, int]:
@@ -129,10 +170,13 @@ class Ask:
             for key, own in zip(keys, self.rows.groups, strict=True)
         }
 
-    def _parts(self, name: str) -> list[tuple[str, Mask, Mask | None]]:
-        """The values of one ``within=`` column, from the subjects if they have it."""
+    def _parts(self, name: str, gone: list[tuple[str, str, Mask]]) -> list[Part]:
+        """The values of one ``within=`` column, from the subjects if they have it.
+
+        ``gone`` collects the rows without one of these values.
+        """
         subjects = self.people.table
-        out: list[tuple[str, Mask, Mask | None]] = []
+        out: list[Part] = []
         if self.of_subject(name):
             for one in levels_of(subjects, name, self.levels):
                 who = np.zeros(self.people.count, bool)
@@ -149,12 +193,11 @@ class Ask:
         lost = (self.rows.subject >= 0) & ~shown
         label = self.data.label(name)
         for rows, what in (
-            (lost & empty, "with missing"),
+            (lost & empty, MISSING),
             (lost & ~empty, "with another value of"),
         ):
             if rows.any():
-                count = many(int(rows.sum()), "row")
-                self.lost.append(f"Excluded: {count} {what} {label}.")
+                gone.append((label, what, rows))
         return out
 
     def of_subject(self, name: str) -> bool:
@@ -430,6 +473,12 @@ def named(columns: Any, data: Data, word: str = "columns") -> dict[str, str]:
     if is_frame(columns):
         raise InputError(f"{word}: write names of columns here, not a table.")
     if isinstance(columns, Mapping):
+        for name, label in columns.items():
+            if isinstance(label, Mapping):
+                raise InputError(
+                    f"{word}: the label of {name} must be a text. Names for its values "
+                    f"belong into levels={{{name!r}: {dict(label)}}}."
+                )
         out = {str(k): str(v) for k, v in columns.items()}
     else:
         many_names = [columns] if isinstance(columns, str | int) else columns
@@ -524,7 +573,8 @@ def note_empty(ask: Ask, board: Board, flags: Mapping[str, Conditions]) -> None:
                 empty = ask.data.codes(name)[0] < 0
                 lost = many(int((empty & (ask.rows.subject >= 0)).sum()), "row")
                 board.note(
-                    f"{text}: {lost} without {ask.data.label(name)} count as no."
+                    f"{text.strip()}: {lost} without {ask.data.label(name)} count as "
+                    "no."
                 )
             if want is None or not asks_for_missing(want):
                 continue
@@ -532,7 +582,7 @@ def note_empty(ask: Ask, board: Board, flags: Mapping[str, Conditions]) -> None:
             count = int((hit & (ask.data.codes(name)[0] < 0)).sum())
             if count:
                 what = f"{many(count, 'row')} with missing {ask.data.label(name)}"
-                board.note(f"{text}: includes {what}.")
+                board.note(f"{text.strip()}: includes {what}.")
 
 
 def block_levels(
@@ -578,7 +628,7 @@ def _kinds(ask: Ask, name: str, levels: list[Level]) -> dict[str, dict[str, set[
         found: dict[str, set[str]] = {}
         for block in ask.blocks():
             own = {one.label for one in known if (one.mask & block.mask).any()}
-            if own:
+            if own and word in block.also:
                 found.setdefault(block.also[word], set()).update(own)
         kinds: list[set[str]] = []
         for own in found.values():
@@ -625,13 +675,26 @@ def unit_of(ask: Ask) -> str | None:
     return text.strip()
 
 
-def check_unit(ask: Ask, word: str) -> None:
-    """Doses of one subject are alike, and the tests here take rows as separate."""
-    unit = unit_of(ask)
-    if unit is None:
-        return
+def _alike(ask: Ask) -> bool:
+    """Doses of one subject are alike, and the methods here take rows as separate."""
+    if unit_of(ask) is None:
+        return False
     subject = ask.rows.subject[np.any(ask.rows.groups, axis=0)]
-    if len(np.unique(subject)) < len(subject):
+    return len(np.unique(subject)) < len(subject)
+
+
+def note_alike(ask: Ask, board: Board) -> None:
+    """An interval in ``.stats()`` is allowed, and its limit is said."""
+    if any(" ci" in n["statistic"] for n in board.numbers) and _alike(ask):
+        board.note(
+            f"The CI treats the {unit_of(ask)} of one subject as independent, so it "
+            "can be too narrow."
+        )
+
+
+def check_unit(ask: Ask, word: str) -> None:
+    unit = unit_of(ask)
+    if _alike(ask):
         raise InputError(
             f"{word}: unit={unit!r} counts rows, and some subjects have several. Rows "
             "of one subject are not independent, so an interval or a p-value would be "

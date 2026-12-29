@@ -47,6 +47,10 @@ _NOT_SHOWN = re.compile(
     r"(?P<label>[^()]+)\."
 )
 
+_ALL_OR_NONE = re.compile(
+    r"(?P<label>.+): (?P<rest>in both groups, none or all of the subjects .+)"
+)
+
 RAISED = "\u202f"
 """Stands between a mean and its letters. On a page the letters are raised."""
 
@@ -236,9 +240,18 @@ class Board:
             elif found := _NOT_SHOWN.fullmatch(text):
                 key = ("not shown", found["where"])
                 alike.setdefault(key, []).append((found["label"], found["count"]))
+            elif found := _ALL_OR_NONE.fullmatch(text):
+                key = ("all or none", found["rest"])
+                alike.setdefault(key, []).append((found["label"], ""))
             out.setdefault(key, text)
         for key, own in alike.items():
             if len(own) == 1:
+                continue
+            if key[0] == "all or none":
+                names = f"{len(own)} rows"
+                if len(own) <= 5:
+                    names = "; ".join(label for label, _ in own)
+                out[key] = f"{names}: {key[1]}"
                 continue
             if key[0] == "missing":
                 out[key] = f"{listed(x for x, _ in own)}: missing in {key[1]}."
@@ -287,6 +300,7 @@ class Board:
         for i, (label, sizes) in enumerate(zip(labels, block.sizes, strict=True)):
             if self.heading[: i + 1] != labels[: i + 1]:
                 row = Row(label, {}, i, "block", block.text, line="N")
+                row.skip = block.skips[i]
                 self.rows.append(row)
                 self.sizes.append((row, sizes))
         self.heading = labels
@@ -552,7 +566,7 @@ class Board:
                 f"text, not {value!r}."
             )
         else:
-            slot = Slot("mean")
+            slot = Slot("mean", ".0f" if isinstance(value, int | np.integer) else None)
             text = self._one(slot, float(value), have, base["column"], context)
         self._add(pattern.label(), value, text, "own function", base, have)
         return text
