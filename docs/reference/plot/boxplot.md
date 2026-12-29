@@ -4,74 +4,63 @@
 
 | | |
 |---|---|
-| [`plot.means`](means.md) | The mean of each group at each visit, with its interval |
-| [`plot.histogram`](histogram.md) | The whole shape of the values |
-| [`over_time`](../over_time.md) | The same numbers as a table |
-| [Words of all figures](index.md#words-of-all-figures) | Colors, axes, legend and size |
-| [Counts and shapes](../../guide/figures/counts.md) | The guide to it |
+| [`plot.means`](means.md) | Mean of each group over time |
+| [`plot.histogram`](histogram.md) | Distribution of a numeric column |
+| [`over_time`](../over_time.md) | Statistics at each visit |
+| [Shared parameters](index.md#shared-parameters) | Colors, axes, legend and size, for all figures |
+| [Counts and shapes](../../guide/figures/counts.md) | User guide |
 
 ## Parameters
 
 `data`
-:   Your table, from pandas or Polars. Without `time=` it has one row for each person, with `time=`
-    one row for each person and visit.
+:   Data frame with one row for each subject or, with `time`, one row for each subject and visit.
 
 `value`
-:   The column with the numbers, for example `"AVAL"` or `"AGE"`. The box goes from the lower to the
-    upper quartile, so half of all values lie in it. The line in the box is the median: half of the
-    values are below it. A group with fewer than 5 values is drawn as points, because a box would
-    say too much.
+:   Numeric column, for example `"AVAL"` or `"AGE"`. The box shows the quartiles and the median. A
+    group with fewer than 5 values is drawn as points instead of a box.
 
 `time`
-:   The column with the visits, `time="AVISIT"`. Each visit then has one box for each group.
+:   Column with the visits: `time="AVISIT"`. Each visit then has a box for each group. Default: one
+    box for each group.
 
-    - A column with texts: the visits have equal distances. The order comes from the data, or from
-      `levels={"AVISIT": [...]}`.
-    - A column with numbers, such as the week: the distances are true, so week 24 stands far from
-      week 2.
-
-    If you leave it out, there is one box for each group.
+    - Names: equally spaced, in the order of the data or of `levels={"AVISIT": [...]}`.
+    - Numbers, such as the week: drawn to scale.
 
 `whiskers`
-:   How far the thin lines go out from the box.
+:   End of the whiskers.
 
-    - `"1.5 iqr"`: to the last value that is not further from the box than 1.5 times its length.
-      Values beyond it are called outliers. This is the most common form.
-    - `"min, max"`: to the smallest and the largest value. Nothing lies beyond.
-    - `"p5, p95"`: from the 5th to the 95th percentile. 90% of the values lie between the ends. Good
-      for large groups, where the first form shows many outliers.
+    - `"1.5 iqr"`: the last value within 1.5 times the interquartile range from the box. Values
+      beyond are outliers.
+    - `"min, max"`: the smallest and the largest value.
+    - `"p5, p95"`: the 5th and the 95th percentile, for large groups with many outliers.
 
 `points`
-:   Which single values are drawn.
+:   Individual values to draw.
 
-    - `"outliers"`: those beyond the thin lines.
-    - `"all"`: every value. Good for small groups.
-    - `False`: none. A note counts the values that you do not see.
+    - `"outliers"`: values beyond the whiskers.
+    - `"all"`: every value, for small groups.
+    - `False`: none. A note counts the values that are not shown.
 
 `mean`
-:   `True` adds a diamond at the mean. If it is far from the median, some very large or very small
-    values pull it away. `False` leaves it out.
+:   If `True`, marks the mean with a diamond.
 
 `notches`
-:   `True` makes the box narrow around the median. The narrow part shows how exact the median is. If
-    the notches of two boxes do not overlap, the two medians probably differ. This is a quick look
-    and not a test. In a small group the notch can be longer than the box.
+:   If `True`, draws a notch around the median. If the notches of two boxes do not overlap, the
+    medians probably differ. This is a visual guide, not a test. In small groups the notch can be
+    longer than the box.
 
 `apart`
-:   Visits that are not part of the time line, such as the last value of each person. They stand at
-    the right, behind a line. It needs `time=`.
+:   Visits that are not a point in time, such as the last value of each subject. They are placed at
+    the right, separated by a line, and not connected to the other visits. At least one visit must
+    remain on the axis. Requires `time`.
 
-    - One visit: `apart="Last value"`.
-    - Several: `apart=["End of treatment", "Follow-up"]`.
-    - With a new name: `apart={"End": "End of treatment"}`. Your text stands first, the value in
-      your data second.
-
-    At least one visit must stay on the time line.
+    - `apart="Last value"`: one visit, or a list of visits, `["End of treatment", "Follow-up"]`.
+    - `apart={"End": "End of treatment"}`: a dictionary to rename. The new name comes first.
 
 ## Examples
 
-The data are from a public CDISC study: `adsl` has one row for each patient, `adlb` one row for each
-laboratory value. ALT is a liver value.
+The data come from a public CDISC study. `adsl` has one row for each subject, and `adlb` one row
+for each laboratory value. ALT is a liver enzyme.
 
 ```python
 import pandas as pd
@@ -96,8 +85,9 @@ safety = ts.subject_data(
 
 ### One box for each group
 
-Half of the patients are inside the box. The line in it is the median: half of the values are lower,
-and half are higher. The diamond is the mean. You can leave out `value=`, as the next examples do.
+The box contains the middle half of the values, from the first to the third quartile. The line
+is the median, and the diamond the mean. `value` is the second parameter, so its name can be
+left out, as in the next examples.
 
 ```python
 safety.plot.boxplot(value="AGE")
@@ -105,7 +95,7 @@ safety.plot.boxplot(value="AGE")
 
 ### `time=`: a box at each visit
 
-`where=` chooses one laboratory test. The numbers of patients stand below.
+`where` selects one laboratory test. The numbers of subjects are shown below.
 
 ```python
 alt = {"PARAMCD": "ALT"}
@@ -114,17 +104,16 @@ safety.plot.boxplot(adlb, "AVAL", time="AVISIT", where=alt)
 
 ### `y_axis=`: a log axis
 
-A few high values press the boxes together. A log axis gives them more room:
+A few high values make the boxes small. On a log axis, they are easier to read:
 
 ```python
 safety.plot.boxplot(adlb, "AVAL", time="AVISIT", where=alt, y_axis={"scale": "log"})
 ```
 
-### `whiskers=`: how far the lines go
+### `whiskers=`: choose the whiskers
 
-`"1.5 iqr"` is what you get if you write nothing. The lines end at the last value that is not
-farther from the box than 1.5 times its length. `"min, max"` goes to the lowest and the highest
-value:
+The default is `"1.5 iqr"`. The whiskers end at the last value within 1.5 times the length of
+the box. With `"min, max"`, they extend to the lowest and highest value:
 
 ```python
 safety.plot.boxplot(
@@ -137,7 +126,7 @@ safety.plot.boxplot(
 )
 ```
 
-`"p5, p95"` leaves out the lowest 5% and the highest 5%:
+With `"p5, p95"`, they end at the 5th and 95th percentile:
 
 ```python
 safety.plot.boxplot(
@@ -150,30 +139,29 @@ safety.plot.boxplot(
 )
 ```
 
-### `points=`: which values are drawn
+### `points=`: choose the points
 
-`"outliers"` draws the values beyond the lines. You get it if you write nothing. `"all"` draws every
-value:
+The default is `"outliers"`, the values beyond the whiskers. `"all"` shows every value:
 
 ```python
 safety.plot.boxplot("AGE", points="all")
 ```
 
-`False` draws none. A note says how many values are not shown.
+`False` shows no points. A note states how many values are not shown.
 
 ```python
 safety.plot.boxplot(adlb, "AVAL", time="AVISIT", where=alt, points=False)
 ```
 
-### `mean=False`: without the diamond
+### `mean=False`: remove the mean
 
 ```python
 safety.plot.boxplot("AGE", mean=False)
 ```
 
-### `notches=True`: do the medians differ?
+### `notches=True`: show notches
 
-Look at the narrow parts of two boxes. If they do not overlap, the medians probably differ.
+If the notches of two boxes do not overlap, the medians probably differ.
 
 ```python
 liver = pd.read_csv("data/liver.csv")
@@ -186,10 +174,10 @@ ts.plot.boxplot(
 )
 ```
 
-### `apart=`: a visit that stands at the right
+### `apart=`: separate a visit
 
-Many trials show the last value of each patient beside the visits. Here we make such rows first.
-`apart=` puts them at the right, behind a line.
+Many trials show the last value of each subject next to the visits. First, create rows for it.
+`apart` separates them by a line.
 
 ```python
 later = adlb[adlb["AVISITN"] > 1].sort_values("AVISITN")
@@ -205,7 +193,7 @@ safety.plot.boxplot(
 )
 ```
 
-### `numbers_below=False`: without the numbers of patients
+### `numbers_below=False`: remove the numbers
 
 ```python
 safety.plot.boxplot(
@@ -213,22 +201,22 @@ safety.plot.boxplot(
 )
 ```
 
-### `panels=`: a small figure for each value
+### `panels=`: one panel for each value
 
 ```python
 safety.plot.boxplot("AGE", panels="SEX", levels={"SEX": {"Women": "F", "Men": "M"}})
 ```
 
-### When something is wrong
+### Errors
 
-The table has several visits, so a patient has several values. Name the visits with `time=`, or
-choose one visit:
+The data have several visits, so a subject has several values. Set the visits with `time`, or
+select one visit:
 
 ```{.python .error}
 safety.plot.boxplot(adlb, "AVAL", where=alt)
 ```
 
-A word that is not known stops, and the message shows the right ones:
+A value that does not exist. The message lists the possible ones:
 
 ```{.python .error}
 safety.plot.boxplot("AGE", whiskers="2 iqr")

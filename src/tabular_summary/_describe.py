@@ -6,10 +6,11 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from copy import copy
 from dataclasses import dataclass, replace
 from functools import cached_property, partial
-from typing import Any
+from typing import Any, Literal
 
 import narwhals.stable.v2 as nw
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from . import _print, _summary
 from ._ask import Ask, ask, columns_of, one_table
@@ -51,12 +52,12 @@ SHOWN, LONG = 3, 30
 
 
 def describe(
-    data: Any,
-    columns: Any = None,
+    data: IntoDataFrame,
+    columns: str | Sequence[str] | Mapping[str, str] | None = None,
     *,
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
-    sort: str | None = None,
+    sort: Literal["missing", "alphabet"] | None = None,
     at_least: int | str | None = None,
     levels: Mapping[str, Any] | None = None,
     pool: Mapping[str, Sequence[str]] | None = None,
@@ -64,37 +65,51 @@ def describe(
     labels: Mapping[str, str] | None = None,
     confidence: float = 0.95,
 ) -> Result:
-    """Look at a whole table, or at one column in full.
+    """Give an overview of all columns of a data frame, or show one column in detail.
 
-    A table gives one line for each column, whatever it holds. One name, ``"sex"``,
-    shows that column in full: every category with its count, its percent and both
-    added up, or all percentiles of a number.
+    Use it to get to know new data. For a table with a column for each group, use
+    `ts.summary`.
 
     Args:
-        data: A table of pandas or Polars. Every row counts, also if a subject has
-            several.
-        columns: One name, ``"sex"``, for this column in full. A list, ``["age",
-            "sex"]``, for a line for each, also with your own text, ``{"age": "Age
-            (years)"}``. If you write nothing, all columns.
-        by: The column with the groups. Each group then has a line below each column,
-            or its own columns if you look at one in full.
-        where: Which rows of the data: ``{"country": "Norway"}``.
-        sort: ``"missing"``: the column with the most missing values first.
-            ``"alphabet"``: from A to Z. If you write nothing, numbers, categories,
-            dates, and columns of true and false stand below their own headings.
-        at_least: Only columns with ``1`` or ``"5%"`` missing values in one group.
-        levels: Names and joined values: ``{"sex": {"Women": "F"}}``. A column of
-            numbers that stands here counts as categories.
-        pool: More lines of joined groups: ``{"Any dose": ["Low", "High"]}``.
-        total: ``True`` adds a line with everybody. A text is its name.
-        labels: Names of the columns, if your table has none.
-        confidence: For all intervals.
+        data: Data frame to describe. Every row counts, even if a subject has several.
+        columns: Columns to describe. Default: all columns, with one row each.
+            - ``"RACE"``: a single column in detail. For a category, the table shows
+              each value with its count, its percent and the cumulative numbers. For a
+              numeric column, it shows the percentiles.
+            - ``["AGE", "SEX"]``: a list with one row for each column. The row label is
+              the label of the column, or its name.
+            - ``{"AGE": "Age (years)"}``: a dictionary with your own labels.
+        by: Column that defines the groups, for example the treatment. The table then
+            has one row for each group below each column of the data. For a single
+            column in detail, the groups are side by side. Two columns also work:
+            ``by=["TRT01A", "SEX"]``.
+        where: Selects rows of the data: ``where={"SEX": "F"}``, ``{"AGE": ">=65"}``, or
+            ``{"WEIGHTBL": None}`` for empty cells. Default: all rows.
+        sort: Order of the columns. One of ``"missing"`` or ``"alphabet"``.
+        at_least: Shows only columns with this many missing values in at least one
+            group: ``at_least=1`` for one value, ``at_least="5%"`` for 5% of the rows. A
+            note states the limit.
+        levels: Order, names and combined values, as in ``ts.summary``:
+            ``{"SEX": {"Women": "F", "Men": "M"}}``. A numeric column that you name here
+            is treated as a category. It also sets the order of the groups.
+        pool: Adds a row that combines groups:
+            ``pool={"Any dose": ["Low Dose", "High Dose"]}``. Requires ``by``.
+        total: Adds a row with all subjects below the groups. ``True`` labels it
+            "Total"; a string is your own label.
+        labels: Labels for your columns: ``labels={"AGE": "Age (years)"}``. Not needed
+            if the data frame has labels already.
+        confidence: Confidence level of the intervals, between 0 and 1:
+            ``confidence=0.90`` gives 90% intervals. It has an effect only if you ask
+            for an interval, for example with ``.stats("mean (ci)")``.
 
     Returns:
-        A table. ``.stats()`` chooses its columns, and ``.tables`` holds the numbers
-        for more work, not rounded: ``"value counts"``, ``"numbers"``,
-        ``"percentiles"``, ``"extremes"``, ``"categories"``, ``"dates"`` and
-        ``"missing"``.
+        A `Result`. ``.stats()`` selects its columns. ``.tables`` contains the numbers
+        as data frames: ``"value counts"``, ``"numbers"``, ``"percentiles"``,
+        ``"extremes"``, ``"categories"``, ``"dates"`` and ``"missing"``.
+
+    Raises:
+        InputError: A column does not exist, or a parameter has a value that is not
+            allowed.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts
@@ -119,8 +134,10 @@ def describe(
 
 
 def look_of(look: Look) -> Look:
-    """The columns of this question. The cells that somebody chose before are for other
-    tables."""
+    """The columns of this question.
+
+    The cells that somebody chose before are for other tables.
+    """
     stats = ("numbers", "categories", "stats by column")
     kept = tuple(step for step in look.steps if step.kind not in stats)
     return Look(kept, {"numbers": CELLS})
@@ -545,8 +562,10 @@ def _notes(
 def _tables(
     ask: Ask, items: Sequence[Item], alone: bool = False
 ) -> dict[str, dict[str, Any]]:
-    """The numbers behind the table, not rounded, one kind of column in each.
-    ``alone``: one column in full, so its values are counted whatever they are."""
+    """Collect the numbers behind the table, not rounded, by kind of column.
+
+    ``alone``: a single column in detail, so its values are counted in any case.
+    """
     groups = [*zip(ask.groups, ask.rows.groups, strict=True)]
     made: dict[str, list[dict[str, Any]]] = {name: [] for name in _WHAT}
     words = (*MOMENTS, *(f"p{p}" for p in PERCENTS))

@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._ask import Ask
 from .._data import Data, Mask
@@ -27,26 +28,42 @@ GAP = 12.0
 
 @figure("panels", "marks", "numbers_below", "x_lines", "y_lines", "colors", "per_page")
 def missing(
-    data: Any = None,
+    data: IntoDataFrame | None = None,
     value: str | Sequence[str] | None = None,
     *,
     time: str | None = None,
     most: int = 15,
     **words: Any,
 ) -> Figure:
-    """Each row is a pattern: which values its subjects have, and which they lack.
+    """Draw the patterns of missing values.
 
-    At the right stands how many subjects of each group have this pattern, below
-    stands how many percent of them lack the value.
+    Each row is a combination of present and missing values, with the number of subjects
+    of each group at the right. The percent missing of each column is printed below. A
+    subject without a row in the data counts as missing.
 
     Args:
-        data: The table. Without ``time=``, it has one row for each subject.
-        value: The columns, ``["AGE", "BMI"]``. Leave it out for all with a gap. With
-            ``time=`` it is one column, ``"CHG"``.
-        time: The column with the visits. They stand side by side.
-        most: So many patterns get a row. The rarer ones share the last row.
+        data: Data frame with one row for each subject or, with ``time``, one row for
+            each subject and visit. After ``ts.subject_data``, a subject without any row
+            counts as missing.
+        value: Columns to check. Only empty cells are missing, not codes such as 999 or
+            "Unknown". For example ``value=["cholesterol", "triglycerides"]``.
+        time: Column with the visit: ``time="AVISIT"``. The figure then shows at which
+            visits the value is missing; a visit without a row counts as missing.
+            Requires a single column in ``value``. Select the visits with ``levels``. A
+            note counts the subjects without any value from some visit on, who usually
+            left the study.
+        most: Number of patterns with a row of their own, the most common first:
+            ``most=3``. The others share the last row, which gives their number.
+        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
+            and ``colors``. ``help()`` lists those that this figure accepts.
 
-    A subject without a row in the data has no value either, and counts as missing.
+    Returns:
+        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
+        drawn.
+
+    Raises:
+        InputError: A column, a group or a value does not exist, a parameter does not
+            apply to this figure, or the data do not have the required rows.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts

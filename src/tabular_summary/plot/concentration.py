@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import replace
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._ask import Ask
 from .._data import Floats
@@ -38,37 +39,56 @@ SCALES = {"both": ("Linear axis", "Log axis"), "linear": ("",), "log": ("",)}
 
 @figure("marks", "per_page", also=("line_types", "symbols"))
 def concentration(
-    data: Any = None,
+    data: IntoDataFrame | None = None,
     value: str | None = None,
     *,
     time: str | None = None,
     stats: str = "mean (sd)",
     limit: float | None = None,
-    below: str | None = None,
+    below: Literal["zero", "half", "limit", "leave out"] | None = None,
     below_where: Mapping[str, Any] | None = None,
-    scale: str = "both",
+    scale: Literal["both", "linear", "log"] = "both",
     confidence: float = 0.95,
     **words: Any,
 ) -> Figure:
-    """Mean concentration of each group over time, on a normal and a log axis.
+    """Draw the mean drug concentration over time, on a linear and a log scale.
+
+    For one line for each subject, use `lines`.
 
     Args:
-        data: One row for each subject and time.
-        value: The column with the concentration.
-        time: The column with the planned time, in hours or days.
-        stats: The middle and its bar: ``"mean (sd)"``, ``"mean (se)"``,
-            ``"geometric mean (ci)"``, ``"median (q1, q3)"``, or ``"mean"`` alone.
-        limit: The lower limit of the measurement, ``0.01``. A line shows it on the
-            log axis.
-        below: What a value below the limit counts: ``"zero"``, ``"half"``,
-            ``"limit"`` or ``"leave out"``. This changes the means, so you must say it.
-        below_where: Rows that are below the limit, if the table has a text and no
-            number there: ``{"PCSTRESC": "<BLQ"}``.
-        scale: ``"both"`` side by side, or only ``"linear"`` or ``"log"``.
-        confidence: For intervals.
+        data: Data frame with one row for each subject and time. If it contains several
+            analytes or specimens, select one with ``where``.
+        value: Numeric column with the concentration. Text such as ``<BLQ`` is not
+            allowed. Leave these cells empty and use ``below_where``.
+        time: Column with the nominal time after the dose, such as 0.5, 1 and 2 hours.
+            Do not use the actual sampling time, because it differs between subjects.
+        stats: Estimate and error bar, written as the estimate followed by the bar in
+            parentheses. One of ``"mean (sd)"``, ``"mean (se)"``, ``"mean (ci)"``,
+            ``"geometric mean (ci)"``, ``"median (q1, q3)"``, ``"mean"``, ``"median"``
+            or ``"geometric mean"``.
+        limit: Lower limit of quantification, in the unit of the data: ``limit=0.5``.
+            Values below it are handled as set in ``below``, and a line marks the limit
+            on the log axis. Default: all values are used as they are.
+        below: How values below the limit of quantification are handled. Required if
+            there are any, because the choice affects the means. A note gives their
+            number. One of ``"zero"``, ``"half"``, ``"limit"`` or ``"leave out"``.
+        below_where: Condition that identifies values below the limit if the data flag
+            them with text: ``below_where={"AVALC": "<BLQ"}``. Requires ``below``. It
+            can be combined with ``limit``.
+        scale: Scale of the concentration axis. One of ``"both"``, ``"linear"`` or
+            ``"log"``.
+        confidence: Confidence level, between 0 and 1: ``confidence=0.90`` gives 90%
+            intervals. It applies to ``(ci)`` in ``stats``.
+        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
+            and ``colors``. ``help()`` lists those that this figure accepts.
 
-    ``numbers_below="n"`` counts the subjects at each time. For one line for each
-    subject see `lines`.
+    Returns:
+        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
+        drawn.
+
+    Raises:
+        InputError: A column, a group or a value does not exist, a parameter does not
+            apply to this figure, or the data do not have the required rows.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts

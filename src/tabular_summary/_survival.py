@@ -6,9 +6,10 @@ import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from itertools import product
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from . import _print
 from ._ask import Ask, Block, ask, event_of, named, one_table
@@ -25,6 +26,7 @@ from ._words import Pattern, Slot, ci, read_times
 from .stat._answer import Answer
 
 if TYPE_CHECKING:
+    from ._subject_data import SubjectData
     from .stat.survival import Curve
 
 ROWS = ("events (%)", "censored (%)", "median (ci)", "q1, q3", "event-free (ci)")
@@ -36,53 +38,89 @@ DAYS = {"days": 1.0, "weeks": 7.0, "months": 30.4375, "years": 365.25}
 
 
 def survival(
-    data: Any,
+    data: IntoDataFrame,
     *,
-    time: Any,
+    time: str | Mapping[str, str],
     event: Mapping[str, Any],
-    empty: str | None = None,
+    empty: Literal["no"] | None = None,
     by: str | Sequence[str] | None = None,
     id: str | None = None,
-    out_of: Any = None,
+    out_of: IntoDataFrame | SubjectData | None = None,
     where: Mapping[str, Any] | None = None,
     within: str | Sequence[str] | None = None,
-    at: Any = None,
-    time_unit: str | None = None,
-    show_in: str | None = None,
-    method: str = "log-log",
+    at: float | Sequence[float] | str | None = None,
+    time_unit: Literal["days", "weeks", "months", "years"] | None = None,
+    show_in: Literal["days", "weeks", "months", "years"] | None = None,
+    method: Literal["log-log", "log", "plain"] = "log-log",
     levels: Mapping[str, Any] | None = None,
     pool: Mapping[str, Sequence[str]] | None = None,
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
     confidence: float = 0.95,
 ) -> Result:
-    """Time to an event: how many had it, when, and how many are still without it.
+    """Summarize the time to an event with the Kaplan-Meier method.
+
+    The table shows the number of events and censored subjects, the median, the
+    quartiles and, with ``at``, the percent without the event at given times. To choose
+    the rows, use ``.stats()`` with ``events``, ``censored``, ``median``, ``q1``,
+    ``q3``, ``range``, ``follow-up``, ``"mean time to 12 (ci)"``, ``event-free`` or
+    ``at risk``.
 
     Args:
-        data: A table of pandas or Polars, one row for each subject.
-        time: The column with the time, ``"months"``, or with your own text,
-            ``{"months": "Time to relapse"}``.
-        event: What means "it happened", ``{"died": 1}`` or ``{"CNSR": 0}``. Every
-            other value means: still without it when last seen.
-        empty: ``"no"``: an empty cell of ``event=`` means that it did not happen.
-        by: The column with the groups. Two columns give two headings.
-        id: The column that names the subject.
-        out_of: Another table with all subjects, for the N of the heading.
-        where: Which rows of the data: ``{"PARAMCD": "OS"}``.
-        within: A block for each value of this column.
-        at: Times at which the table shows who is still without the event:
-            ``[6, 12]``, ``"0 to 24 by 6"`` or ``"every 6"``.
-        time_unit: What the time counts: ``"days"``, ``"weeks"``, ``"months"`` or
-            ``"years"``. It is printed.
-        show_in: Print another unit than the data have: ``"months"`` for days.
-        method: The limits of the curve: ``"log-log"`` as SAS, ``"log"``, ``"plain"``.
-        levels, pool, total, labels: As in `ts.summary`.
-        confidence: ``0.90`` gives 90% intervals.
+        data: Data frame with one row for each subject. If it contains several endpoints
+            for a subject, such as survival and progression, select one with ``where``,
+            or use ``within`` for one block each, and pass ``id``. A subject that would
+            be counted twice then raises an error.
+        time: Column with the time to the event, or to the last contact for subjects
+            without the event. It must contain numbers from 0 upwards, not dates. For
+            example ``time="days"``.
+        event: Condition that defines the event: ``event={"died": 1}``. All other
+            subjects are censored.
+        empty: Meaning of an empty cell in the column of ``event``.
+        by: Column that defines the groups, for example the treatment. Each of its
+            values becomes a column of the table, with N in the heading.
+        id: Column that identifies the subject. Required with ``out_of``, and for data
+            with several rows for a subject.
+        out_of: Data frame with all subjects, one row each. Use it if ``data`` does not
+            contain every subject, or does not contain the groups. N and the groups are
+            then taken from this data frame. Both data frames need the ``id`` column.
+        where: Selects rows of ``data``. Default: all rows.
+        within: Column that splits the table into blocks, one below the other. A list
+            nests the blocks. For example ``within="PARAM"``.
+        at: Times at which the table shows the percent without the event. In a study of
+            survival, this is the percent alive. For example ``at=[180, 365]``.
+        time_unit: Unit of the time in the data: ``time_unit="days"``. It appears in the
+            labels, such as "At 180 days", and does not change a number. Any text works,
+            but ``show_in`` needs ``"days"``, ``"weeks"``, ``"months"`` or ``"years"``.
+        show_in: Unit to convert the times to. Requires ``time_unit``. One of
+            ``"weeks"``, ``"months"`` or ``"years"``.
+        method: Transformation used for the confidence intervals of the curve and the
+            median. The estimates do not change. One of ``"log-log"``, ``"log"`` or
+            ``"plain"``.
+        levels: Order and names of the groups in ``by`` and of the blocks in ``within``.
+        pool: Adds a column that combines groups:
+            ``pool={"ECOG 0 or 1": ["ECOG 0", "ECOG 1"]}``. The key is the heading of
+            the new column. Use the names of the groups as the table shows them. The
+            original groups stay in the table.
+        total: Adds a column with all subjects at the right, with its own curve and
+            median.
+            - ``True``: with the heading "Total".
+            - A string: with your own heading, ``total="All patients"``.
+            - ``False``: no such column.
+        labels: Labels for your columns: ``labels={"days": "Survival (days)"}``. One
+            dictionary can serve all tables, because names that a table does not use are
+            ignored. A label in ``time`` takes precedence.
+        confidence: Confidence level of the intervals, between 0 and 1:
+            ``confidence=0.90`` gives 90% intervals. It applies to the median, the curve
+            and the hazard ratio.
 
-    ``.stats([...])`` picks the rows: ``events``, ``censored``, ``median``, ``q1``,
-    ``q3``, ``range``, ``follow-up``, ``"mean time to 12 (ci)"``, ``event-free``,
-    ``at risk``. ``.compare("Placebo")`` adds the hazard ratio and ``.p_values()`` the
-    log-rank test. ``.tables["curve"]`` holds the curve.
+    Returns:
+        A `Result`. ``.compare()`` adds hazard ratios, ``.p_values()`` the log-rank
+        test, and ``.plot()`` draws the curves. ``.tables["curve"]`` contains the curve.
+
+    Raises:
+        InputError: A column does not exist, a time is negative or not a number, no row
+            has the event value, or a subject would be counted twice.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts
@@ -497,8 +535,10 @@ def _time_cell(
 
 
 def _needs_more(ask: Ask, places: _print.Places) -> bool:
-    """A median between two days, 33.5, needs one decimal more than the days. All
-    blocks have the same decimals."""
+    """A median between two days, 33.5, needs one decimal more than the days.
+
+    All blocks have the same decimals.
+    """
 
     def look() -> bool:
         step = 10.0**-places.data

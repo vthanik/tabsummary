@@ -1,156 +1,154 @@
-# What comes out
+# The `Result` object
 
-A result is a table that you can look at, change, and take apart. Nothing in it is rounded until it
-prints.
+All functions for tables return a `Result`. Use its properties and methods to print the table,
+to save it, and to get the numbers behind it. The numbers are rounded only when they are
+printed.
 
 | | |
 |---|---|
-| `table` | In a notebook you see the table. `print(table)` gives it as text |
-| `tr.Report(table)` | [PDF, Word and RTF](../guide/files.md) |
-| `table.gt()` | A `great_tables` table, to style it further |
-| `table.plot()` | [The figure](plot/index.md), for survival, comparisons, subgroups and models |
-| `table.frame` | The table as a data frame, with text in every cell |
-| `table.numbers` | Every number, not rounded, one in each row |
-| `table.tables` | The list of everything inside. `table.tables["curve"]` takes one |
-| `table.notes` | The notes below the table |
-| `table.cell("Mean (SD)", "Men")` | The text of one cell |
-| `table.rows_behind("65 or older", "Men")` | The rows of your data that a cell counts |
+| `table`, `print(table)` | Show the table in a notebook, or as plain text |
+| `tr.Report(table)` | Create a report page, to save as [PDF, Word or RTF](../guide/files.md) |
+| `table.gt()` | Convert it to a `great_tables` object |
+| `table.plot()` | Draw the [figure](plot/index.md) of the table |
+| `table.frame` | Data frame with the printed text of each cell |
+| `table.numbers` | Data frame with all numbers, not rounded |
+| `table.tables` | All data frames of the analysis, such as the survival curve |
+| `table.notes` | Notes below the table |
+| `table.cell("Mean (SD)", "Men")` | Text of one cell |
+| `table.rows_behind("65 or older", "Men")` | Rows of your data that a cell counts |
 
-[Examples for each one](../guide/numbers.md)
+[Numbers behind a table](../guide/numbers.md) in the user guide shows how to use them.
 
-## What each one gives
+## Properties and methods
 
 <div class="parameters" markdown>
 
 `table`
-:   In a notebook, the name of the table alone in a cell shows it. In a script nothing happens
-    until you print or save it.
+:   In a notebook, the name of the table in the last line of a cell shows it. A script shows
+    nothing until you print or save the table.
 
-    Every step, such as `.stats()`, gives a new table and leaves the old one as it was. Keep the
-    new one under a name: `table = table.stats("mean (sd)")`.
+    Methods such as `.stats()` return a new table and do not change the original one. Assign the
+    result to a name: `table = table.stats("mean (sd)")`.
 
-    [See the example](#table-look-at-it)
+    [See the example](#table-show-it-in-a-notebook)
 
 `print(table)`
-:   The table as plain text, with its notes. Use it in a terminal or in a log. A wide table needs a
-    wide window.
+:   Prints the table with its notes as plain text, for a terminal or a log file.
 
-    [See the example](#printtable-the-table-as-text)
+    [See the example](#printtable-print-it-as-text)
 
 `tr.Report(table)`
-:   A page from the package `tabular_report`, for a file that you send to others. It adds what a
-    table does not have by itself: titles, footnotes, a page header, page breaks. Its `.save()`
-    makes PDF, Word and RTF, and the ending of the name says which one.
+:   Creates a page with the package `tabular_report`. It adds titles, footnotes, a page header and
+    page breaks. Its `.save()` method writes a PDF, Word or RTF file, depending on the extension.
 
-    [See the example](#trreporttable-a-page-with-a-title)
+    [See the example](#trreporttable-a-report-page)
 
 `table.gt()`
-:   The same table as an object of `great_tables`. Take it if you want a web page or an own style,
-    with colors for some cells. All steps after `.gt()` are those of `great_tables`, so make the
-    statistics and p-values before it.
+:   Returns the table as a `great_tables.GT` object, for a web page or for special formatting such as
+    colored cells. Call the methods of this package first, because the result has only the methods
+    of `great_tables`.
 
     [See the example](#tablegt-style-it-in-great_tables)
 
 `table.plot()`
-:   The figure that belongs to the table.
+:   Draws the figure that matches the table.
 
-    - A table of [`ts.survival`](survival.md) draws its curves.
-    - A table with `.compare()` and an interval, with `.subgroups()`, or from
-      [`ts.model`](model.md), draws a forest plot.
-    - Another table has no figure of its own, and the call stops. Use [`ts.plot`](plot/index.md)
-      with your data.
+    - A table of [`ts.survival`](survival.md): Kaplan-Meier curves.
+    - A table with `.compare()` and a confidence interval, with `.subgroups()`, or from
+      [`ts.model`](model.md): a forest plot.
+    - Other tables have no figure and raise an error. Use a function of [`ts.plot`](plot/index.md)
+      with your data instead.
 
-    In the brackets you can write all words of [`ts.plot.survival`](plot/survival.md) or
+    It accepts the parameters of [`ts.plot.survival`](plot/survival.md) or
     [`ts.plot.forest`](plot/forest.md).
 
     [See the example](#tableplot-the-figure-of-the-table)
 
 `table.frame`
-:   The table as a data frame, one row for each line, and each cell is the text that prints. There
-    are no brackets behind it.
+:   The table as a data frame. Each row is a row of the table, and each cell is a string with the
+    printed text. It is a property, so write it without parentheses.
 
-    - `label`: the name of the line.
-    - `indent_level`: how far the line stands to the right. 0 is a heading, 1 is a line below it.
-    - One column for each column of the table, with its heading as the name. With two headings the
-      name is `"Placebo | F"`.
+    - `label`: the row label.
+    - `indent_level`: the indentation of the label. 0 is a heading, 1 a row below it.
+    - One column for each column of the table, named after its heading. With two levels of headings,
+      the name is `"Placebo | F"`.
 
-    Use it to save a CSV file, or to put the table into another program. Do not calculate with it,
-    because the numbers are rounded text. For that take `table.numbers`.
+    Use it to export the table, for example to a CSV file. For calculations, use `table.numbers`,
+    because these numbers are rounded.
 
     [See the example](#tableframe-a-data-frame-with-text)
 
 `table.numbers`
-:   A data frame with one row for each number of the table, not rounded. Use it to check a table,
-    to draw your own figure, or to calculate further. No brackets behind it.
+:   A data frame with one row for each number of the table, not rounded. Use it to check a table or
+    for further calculations.
 
-    - `table`: which step made the number, `"summary"`, `"compare"` or `"p_values"`, for example.
-    - `column`, `level`: the column of your data, and its value if it is a category.
-    - `within`: the block, if you used `within=`.
-    - `group`, `versus`: the group, and for a comparison the group that it is compared with.
-    - `statistic`: what it is, such as `"mean"`, `"sd"` or `"p"`. The limits of an interval are two
-      rows, `"mean ci low"` and `"mean ci high"`.
-    - `value`: the exact number. `text`: what the table prints.
-    - `count`, `out_of`: for a percent, the two counts behind it.
-    - `method`, `confidence`: how an interval or a p-value was calculated, and 0.95 for a 95%
-      interval.
+    - `table`: function or method that calculated the number, such as `"summary"`, `"compare"` or
+      `"p_values"`.
+    - `column`, `level`: the column of your data, and for a category its value.
+    - `within`: the block, if the table was made with `within`.
+    - `group`, `versus`: the group, and for a comparison the reference group.
+    - `statistic`: name of the statistic, such as `"mean"`, `"sd"` or `"p"`. A confidence interval
+      has two rows, `"mean ci low"` and `"mean ci high"`.
+    - `value`, `text`: the exact number, and the text in the table.
+    - `count`, `out_of`: numerator and denominator of a percent.
+    - `method`, `confidence`: method of an interval or a p-value, and the confidence level.
 
     [See the example](#tablenumbers-every-number-not-rounded)
 
 `table.tables`
-:   All data frames inside the result. Some results know more than one table can show, for example
-    every step of a survival curve.
+:   All data frames of the analysis, by name. Some analyses produce more than the table shows, such
+    as every step of a survival curve.
 
-    - `table.tables`: the list, with the name of each one, its number of rows, and how SAS and R
-      call it. A line "not made" says what to write to get it.
-    - `table.tables["tests"]`: one of them. The name stands in square brackets.
-    - `[*table.tables]`: only the names.
+    - `table.tables`: prints the list with the name of each data frame, its number of rows, and its
+      name in SAS and R. For a data frame marked "not made", the list says how to get it.
+    - `table.tables["tests"]`: returns one of them.
+    - `[*table.tables]`: returns the names only.
 
-    `"numbers"` is always there and is the same as `table.numbers`. `"comparisons"` comes with
-    `.compare()`, `"tests"` with `.p_values()`, `"subgroups"` with `.subgroups()`.
+    `"numbers"` is always available and equal to `table.numbers`. `.compare()` adds `"comparisons"`,
+    `.p_values()` adds `"tests"`, and `.subgroups()` adds `"subgroups"`.
 
-    [See the example](#tabletables-everything-inside)
+    [See the example](#tabletables-all-parts-of-the-table)
 
 `table.notes`
-:   The notes below the table, one text for each: who was counted, and which methods were used. You
-    cannot change them here. To write your own footnotes, use `.footnote()` of `tr.Report(table)`.
+:   The notes below the table as a tuple of strings: excluded subjects, and the methods used. To change
+    them, use [`.texts()`](texts.md). To add a footnote, use `.footnote()` of `tr.Report(table)`.
 
-    [See the example](#tablenotes-the-notes-below-the-table)
+    [See the example](#tablenotes-the-notes)
 
 `table.cell()`
-:   The text of one cell, for a sentence in your article. If the data change, the sentence changes
-    too.
+:   Returns the text of one cell, for example to quote it in a report. If the data change, the text
+    changes too.
 
-    - The first text is the name of the row as it prints: `"Mean (SD)"`.
-    - The second is the heading of the column: `"Men"`. A table with only one column does not need
-      it.
-    - If two rows have the same name, write the row above in front, with ` > ` between them:
-      `"Age (years) > Mean (SD)"`.
-    - A comparison and a p-value have a name too, such as `"Women minus Men"` or `"p"`. The names
-      stand above the columns of `table.frame`.
+    - The first argument is the row label as printed: `"Mean (SD)"`.
+    - The second is the column heading: `"Men"`. You can leave it out if the table has a single column.
+    - If several rows have the same label, put the label of the row above in front, separated by
+      ` > `: `"Age (years) > Mean (SD)"`.
+    - Columns with comparisons and p-values have names too, such as `"Women minus Men"` or `"p"`.
+      They are the column names of `table.frame`.
 
     [See the example](#tablecell-one-cell-for-a-sentence)
 
 `table.rows_behind()`
-:   The rows of your data that a cell counts, with all their columns. Use it to look at the people
-    behind a surprising number. The row and the group are written as in `table.cell()`.
+:   Returns the rows of your data that a cell counts, with all their columns. Use it to look up the
+    subjects behind an unexpected number. It takes the same arguments as `table.cell()`.
 
-    A column with a comparison or a p-value has no rows of its own, so name a group.
+    Columns with comparisons and p-values have no rows of their own.
 
-    [See the example](#tablerows_behind-the-people-in-a-cell)
+    [See the example](#tablerows_behind-the-rows-behind-a-cell)
 
 </div>
 
 ### pandas and Polars
 
-You put in a table of pandas and get tables of pandas back. You put in a table of Polars and get
-tables of Polars back. This is true for `table.frame`, `table.numbers`, each table in
-`table.tables`, and the rows of `table.rows_behind()`. The numbers are the same.
+The data frames have the type of your input. If you pass a pandas data frame, you get pandas
+data frames, and the same for Polars. This applies to `table.frame`, `table.numbers`, the data
+frames in `table.tables` and the result of `table.rows_behind()`.
 
 [See the example](#polars-in-polars-out)
 
 ## Examples
 
-The data are 228 patients with advanced lung cancer, one row for each.
+`lung` contains 228 patients with advanced lung cancer, one row each.
 
 ```python
 import pandas as pd
@@ -172,24 +170,24 @@ people = ts.subject_data(
 )
 ```
 
-### `table`: look at it
+### `table`: show it in a notebook
 
-In a notebook the name alone shows the table:
+In a notebook, the name of the table is enough:
 
 ```python
 table = people.summary(["age", "ecog"]).p_values()
 table
 ```
 
-### `print(table)`: the table as text
+### `print(table)`: print it as text
 
 ```python
 print(table)
 ```
 
-### `tr.Report(table)`: a page with a title
+### `tr.Report(table)`: a report page
 
-`tabular_report` makes PDF, Word and RTF. Titles and footnotes are steps of the report:
+`tabular_report` writes PDF, Word and RTF files. Titles and footnotes are methods of the report:
 
 ```python
 import tabular_report as tr
@@ -210,14 +208,14 @@ table.gt().tab_header("Patients with advanced lung cancer")
 
 ### `table.plot()`: the figure of the table
 
-Time to an event gives curves:
+A table with the time to an event draws survival curves:
 
 ```python
 survival = people.survival(time="days", event={"died": 1})
 survival.plot()
 ```
 
-A comparison, subgroups and a model give a forest plot:
+A table with comparisons, subgroups or a model draws a forest plot:
 
 ```python
 survival.compare("Men").subgroups("ecog").plot()
@@ -232,7 +230,7 @@ model.plot()
 
 ### `table.frame`: a data frame with text
 
-What you see, cell by cell. `indent_level` says how far a row is moved to the right:
+Each cell contains the printed text. `indent_level` is the indentation of the row label:
 
 ```python
 table.frame
@@ -244,40 +242,41 @@ table.frame.to_csv("table-1.csv", index=False)
 
 ### `table.numbers`: every number, not rounded
 
-`value` is exact, and `text` is what the table prints. Take the rows you need as in any data frame:
+`value` is the exact number, and `text` is what the table prints. Select rows as in any data
+frame:
 
 ```python
 numbers = table.numbers
 numbers.loc[numbers["statistic"] == "mean", ["column", "group", "value", "text"]]
 ```
 
-These are all columns. One that a table does not need is empty.
+All columns of the data frame. A column that does not apply to a table is empty:
 
 ```python
 ts.summary(lung, ["age"], by="sex").stats("mean (sd)").numbers.dropna(axis=1, how="all")
 ```
 
-### `table.tables`: everything inside
+### `table.tables`: all parts of the table
 
-The list has a name for each part, and how SAS and R call it:
+The list shows the name of each data frame, and its name in SAS and R:
 
 ```python
 survival.tables
 ```
 
-One of them is a data frame:
+Select one by its name:
 
 ```python
 survival.tables["curve"].head(3)
 ```
 
-Tests are there with their statistic and degrees of freedom:
+The tests with their statistic and degrees of freedom:
 
 ```python
 table.tables["tests"]
 ```
 
-### `table.notes`: the notes below the table
+### `table.notes`: the notes
 
 ```python
 table.notes
@@ -285,7 +284,7 @@ table.notes
 
 ### `table.cell()`: one cell for a sentence
 
-The name of the row, then the name of the group:
+Row label first, then the group:
 
 ```python
 table.cell("Mean (SD)", "Men")
@@ -295,21 +294,22 @@ table.cell("Mean (SD)", "Men")
 f"The men were {table.cell('Mean (SD)', 'Men')} years old."
 ```
 
-If two rows have the same name, write the row above it in front, with `>`:
+If several rows have the same label, put the label of the row above in front, separated by ` >
+`:
 
 ```python
 table.cell("Age (years) > Mean (SD)", "Women")
 ```
 
-The other columns have a name too. `table.frame` shows them:
+Columns with comparisons have names too. `table.frame` shows them:
 
 ```python
 table.cell("ECOG score", "p")
 ```
 
-### `table.rows_behind()`: the people in a cell
+### `table.rows_behind()`: the rows behind a cell
 
-The rows of your data that a cell counts. The names are the same as in `.cell()`:
+The rows of your data that a cell counts, with the same arguments as `.cell()`:
 
 ```python
 table.rows_behind("ECOG score > 3", "Men")
@@ -317,7 +317,7 @@ table.rows_behind("ECOG score > 3", "Men")
 
 ### Polars in, Polars out
 
-Read the file with Polars, and write the rest as before:
+Read the file with Polars. Everything else stays the same:
 
 ```python
 import polars as pl
@@ -332,13 +332,13 @@ table_polars = ts.summary(
 table_polars
 ```
 
-`.frame` is a data frame of Polars now, with the text of each cell:
+`.frame` is now a Polars data frame:
 
 ```python
 table_polars.frame
 ```
 
-`.numbers` too. So the next step is written as in Polars, with `filter` and `select`:
+So is `.numbers`, and you can use `filter` and `select`:
 
 ```python
 table_polars.numbers.filter(pl.col("statistic") == "mean").select(
@@ -346,27 +346,27 @@ table_polars.numbers.filter(pl.col("statistic") == "mean").select(
 )
 ```
 
-And so is every table in `.tables`:
+The same applies to each data frame in `.tables`:
 
 ```python
 table_polars.tables["tests"].select("column", "method", "statistic", "df", "p_value")
 ```
 
-If you need pandas for the next step, change it with `.to_pandas()`:
+To continue with pandas, convert it with `.to_pandas()`:
 
 ```python
 table_polars.frame.to_pandas().head(3)
 ```
 
-### When something is wrong
+### Errors
 
-A row that is not there. The message shows the names:
+A row label that does not exist. The message lists the available ones:
 
 ```{.python .error}
 table.cell("Average", "Men")
 ```
 
-A name that is not in `.tables`:
+A name that does not exist in `.tables`:
 
 ```{.python .error}
 table.tables["curve"]

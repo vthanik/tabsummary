@@ -4,69 +4,59 @@
 
 | | |
 |---|---|
-| [`plot.bland_altman`](bland_altman.md) | Do two methods measure the same? |
-| [`plot.heatmap`](heatmap.md) | The correlations of many columns |
-| [`model`](../model.md) | A regression as a table |
-| [Words of all figures](index.md#words-of-all-figures) | Colors, axes, legend and size |
-| [Two numbers against each other](../../guide/figures/two-numbers.md) | The guide to it |
+| [`plot.bland_altman`](bland_altman.md) | Agreement of two methods |
+| [`plot.heatmap`](heatmap.md) | Percents, means or correlations as colors |
+| [`model`](../model.md) | Regression models, with odds ratios, hazard ratios or adjusted means |
+| [Shared parameters](index.md#shared-parameters) | Colors, axes, legend and size, for all figures |
+| [Two numbers against each other](../../guide/figures/two-numbers.md) | User guide |
 
 ## Parameters
 
 `data`
-:   Your table, from pandas or Polars. Each row is one point, usually one person.
+:   Data frame. Each row is a point, usually a subject.
 
 `x`
-:   The column with the numbers across, from left to right. Usually it is what comes first or
-    explains the other one, such as the weight of the mother.
+:   Numeric column on the horizontal axis, usually the explanatory variable.
 
 `y`
-:   The column with the numbers that go up. Usually it is the result, such as the weight of the
-    child. A row without `x` or without `y` is left out, and a note counts it.
+:   Numeric column on the vertical axis, usually the outcome. Rows without `x` or `y` are excluded,
+    and a note counts them.
 
 `line`
-:   Draws a line through the points, one for each group.
+:   Line through the points of each group. Requires at least 3 points.
 
     - `False`: no line.
-    - `True` or `"straight"`: the straight line that lies closest to the points (least squares). The
-      band shows how exact this line is. It does not say where new points will lie. A note gives the
-      slope: how much `y` changes if `x` grows by 1.
-    - `"smooth"`: a line that follows the points and can bend (LOESS). It has no band. Use it to see
-      if a straight line would be right at all.
-
-    A line needs 3 points or more.
+    - `True` or `"straight"`: least squares regression line, with its confidence band. A note gives
+      the slope.
+    - `"smooth"`: LOESS curve, without a band. Use it to check whether a straight line is
+      appropriate.
 
 `correlation`
-:   One number for how strongly both columns go together, from -1 to 1. It stands in a note, in the
-    legend, or above each small figure.
+:   Correlation coefficient, shown in a note, in the legend or above each panel.
 
-    - `"pearson"` or `True`: how close the points are to a straight line. One extreme value can
-      change it a lot.
-    - `"spearman"`: the same with the ranks (1st, 2nd, 3rd). Take it if the points follow a bent
-      line, or if there are extreme values.
-    - `"kendall"`: compares all pairs of people. Good for few people and many equal values. Its
-      numbers are usually closer to 0.
-    - `False`: no correlation.
-
-    A strong correlation does not say that one thing causes the other.
+    - `"pearson"` or `True`: linear association. Sensitive to extreme values.
+    - `"spearman"`: based on ranks, for monotonic associations and data with extreme values.
+    - `"kendall"`: based on pairs, for small samples and many ties. Usually closer to 0.
+    - `False`: none.
 
 `confidence`
-:   How sure the intervals are, as a number between 0 and 1. It counts for the band of the line, for
-    the slope and for the correlation. `0.90` gives shorter intervals and a narrower band.
+:   Confidence level, between 0 and 1: `confidence=0.90` gives 90% intervals. It applies to the
+    band, the slope and the correlation.
 
 `legend_numbers`
-:   What stands beside the names in the legend.
+:   Results in the legend, beside the name of each group.
 
-    - `True`: everything that is known. This is what you get.
-    - A word, or a list in your order: `legend_numbers=["n", "r"]`. The words are `"n"` (how many
-      points), `"r"` (the correlation) and `"slope"` (the slope of the line).
-    - A text with your digits: `"{r:.2f} ({low:.2f}, {high:.2f})"`.
-    - A dictionary with your own headings. The value is a word or such a text.
-    - `False`: only the names.
+    - `True`: all available results.
+    - `["n", "r"]`: a list, or a single name. `"n"` is the number of points, `"r"` the correlation,
+      `"slope"` the slope of the line.
+    - `"{r:.2f} ({low:.2f}, {high:.2f})"`: a Python format.
+    - A dictionary with your own headings. Each value is a name or a format.
+    - `False`: names only.
 
 ## Examples
 
-`births` has one row for each of 189 births. `liver` has one row for each patient of a trial in a
-liver disease.
+`births` has one row for each of 189 births. `liver` has one row for each subject of a trial in
+a liver disease.
 
 ```python
 import pandas as pd
@@ -79,9 +69,9 @@ liver = pd.read_csv("data/liver.csv")
 
 ### Two columns
 
-`x=` goes across and `y=` goes up. You can leave out these two words, as the next examples do. The
-note below the figure gives the correlation: 1 means that all points lie on a rising line, 0 that
-there is no line.
+`x` is the horizontal and `y` the vertical axis. These are the second and third parameters, so
+their names can be left out, as in the next examples. The note states the correlation: 1 means
+that all points lie on a rising line, and 0 that there is no linear relation.
 
 ```python
 names = {"mother_kg": "Weight of the mother (kg)", "birth_weight": "Birth weight (g)"}
@@ -90,7 +80,7 @@ ts.plot.scatter(births, x="mother_kg", y="birth_weight", labels=names)
 
 ### `by=`: groups
 
-Each group has its color and its symbol, and its own correlation:
+Each group has its own color, symbol and correlation:
 
 ```python
 names["smokes"] = "Smokes"
@@ -100,15 +90,15 @@ ts.plot.scatter(
 )
 ```
 
-### `line=`: a line through the points
+### `line=`: add a regression line
 
-`True` or `"straight"` draws a straight line. The band around it shows how exact the line is.
+`True` or `"straight"` draws a regression line with its confidence band.
 
 ```python
 ts.plot.scatter(births, "mother_kg", "birth_weight", line=True, labels=names)
 ```
 
-With groups there is one line for each:
+With groups, each one has its own line:
 
 ```python
 ts.plot.scatter(
@@ -122,37 +112,38 @@ ts.plot.scatter(
 )
 ```
 
-`"smooth"` follows the points. Use it to see if a straight line is right at all.
+`"smooth"` draws a curve that follows the points. It shows whether a straight line is
+appropriate.
 
 ```python
 ts.plot.scatter(births, "mother_kg", "birth_weight", line="smooth", labels=names)
 ```
 
-### `correlation=`: how it is calculated
+### `correlation=`: the correlation method
 
-`"pearson"` is what you get if you write nothing. `"spearman"` takes the ranks (first, second,
-third) and not the values, so a few very high values do not matter:
+The default is `"pearson"`. `"spearman"` uses the ranks, so it is less affected by extreme
+values:
 
 ```python
 units = {"bilirubin": "Bilirubin (mg/dL)", "copper": "Copper in the urine (ug a day)"}
 ts.plot.scatter(liver, "bilirubin", "copper", correlation="spearman", labels=units)
 ```
 
-`"kendall"` compares each pair of patients:
+`"kendall"` compares all pairs of subjects:
 
 ```python
 ts.plot.scatter(liver, "bilirubin", "copper", correlation="kendall", labels=units)
 ```
 
-`False` leaves it out:
+`False` omits the correlation:
 
 ```python
 ts.plot.scatter(liver, "bilirubin", "copper", correlation=False, labels=units)
 ```
 
-### `confidence=`: another interval
+### `confidence=`: the confidence level
 
-It changes the band and the interval of the correlation.
+The level applies to the band and the interval of the correlation.
 
 ```python
 ts.plot.scatter(
@@ -162,8 +153,8 @@ ts.plot.scatter(
 
 ### `x_axis=` and `y_axis=`: log axes
 
-Most patients have low values. On log axes they no longer lie in one corner. The line and the
-correlation then use the logarithms too.
+Most subjects have low values. Log axes spread them out. The line and the correlation are then
+calculated from the logarithms.
 
 ```python
 ts.plot.scatter(
@@ -177,10 +168,10 @@ ts.plot.scatter(
 )
 ```
 
-### `marks=`: show some people
+### `marks=`: highlight subjects
 
-A mark puts a symbol on the point of a person. Here: who died? A mark needs the column of the
-person, `id=`.
+A mark draws a symbol on the points of selected subjects, here those who died. It requires `id`,
+the column that identifies the subject.
 
 ```python
 ts.plot.scatter(
@@ -196,7 +187,7 @@ ts.plot.scatter(
 )
 ```
 
-### `x_lines=` and `y_lines=`: lines with a text
+### `x_lines=` and `y_lines=`: reference lines
 
 ```python
 ts.plot.scatter(
@@ -209,7 +200,7 @@ ts.plot.scatter(
 )
 ```
 
-### `symbols=` and `line_types=`: the look of each group
+### `symbols=` and `line_types=`: the style of the groups
 
 ```python
 ts.plot.scatter(
@@ -225,7 +216,7 @@ ts.plot.scatter(
 )
 ```
 
-### `panels=`: a small figure for each value
+### `panels=`: one panel for each value
 
 ```python
 ts.plot.scatter(
@@ -233,10 +224,10 @@ ts.plot.scatter(
 )
 ```
 
-### `legend_numbers=`: what stands beside the names
+### `legend_numbers=`: statistics in the legend
 
-`"r"` is the correlation, `"slope"` the slope of the line, `"n"` the number of points. Each can have
-its own heading and digits:
+`"r"` is the correlation, `"slope"` the slope of the line, and `"n"` the number of points. A
+dictionary sets the heading and the digits of each:
 
 ```python
 ts.plot.scatter(
@@ -252,16 +243,16 @@ ts.plot.scatter(
 )
 ```
 
-### When something is wrong
+### Errors
 
-A log axis has no place for 0 or for a value below 0. Weight loss has both:
+A log axis requires values above 0. The change in weight can be 0 or negative:
 
 ```{.python .error}
 lung = pd.read_csv("data/lung.csv")
 ts.plot.scatter(lung, "age", "weight_loss", y_axis={"scale": "log"})
 ```
 
-Two columns are needed:
+Two columns are required:
 
 ```{.python .error}
 ts.plot.scatter(births, "mother_kg")

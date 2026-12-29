@@ -15,7 +15,7 @@ from math import exp, inf, isnan, log, nan, sqrt
 from typing import Any
 
 import numpy as np
-from numpy.typing import NDArray
+from numpy.typing import ArrayLike, NDArray
 from scipy import stats
 from scipy.optimize import brentq
 from scipy.special import betaincinv, chdtrc, gammaln, ndtr, ndtri, xlogy
@@ -233,7 +233,9 @@ SHARE_INTERVALS: dict[str, tuple[str, Callable[[float, float, float], Limits]]] 
 def proportion(
     events: float, out_of: float, method: str = "wilson", confidence: float = 0.95
 ) -> Answer:
-    """A share with its interval: ``proportion(28, 75)``.
+    """Calculate a proportion with its confidence interval.
+
+    For example ``proportion(28, 75)``.
 
     ``method``: ``"wilson"`` (SAS: ``BINOMIAL(CL=WILSON)``), ``"wilson corrected"``
     (``CL=WILSON(CORRECT)``), ``"exact"`` (``CL=EXACT``, Clopper-Pearson),
@@ -289,8 +291,10 @@ _BINOMIAL = {
 }
 
 
-def frequencies(events: Any, out_of: Any = None) -> Answer:
-    """Counts with their percents, and both added up from the first to the last.
+def frequencies(events: ArrayLike, out_of: ArrayLike | None = None) -> Answer:
+    """Calculate percentages and cumulative percentages of counts.
+
+    Cumulative numbers are added up from the first to the last.
 
     ``frequencies([1861, 1405, 1791])``. ``out_of`` is 100%, the sum of the counts if
     you write nothing. ``more`` holds ``"n"``, ``"percent"``, ``"cumulative n"`` and
@@ -327,7 +331,9 @@ def binomial_test(
     alternative: str = "two-sided",
     confidence: float = 0.95,
 ) -> Answer:
-    """Is a share different from a fixed one? ``binomial_test(28, 75, share=0.25)``.
+    """Compare a proportion with a fixed value.
+
+    For example ``binomial_test(28, 75, share=0.25)``.
 
     ``method``: ``"exact"`` is twice the smaller tail (SAS: ``EXACT BINOMIAL``),
     ``"exact by likelihood"`` adds all results that are not more likely
@@ -370,8 +376,12 @@ def _pick(above: float, below: float, alternative: str) -> float:
     return above if alternative == "greater" else below
 
 
-def goodness_of_fit(events: Any, shares: Any = None, method: str = "pearson") -> Answer:
-    """Do counts fit fixed shares? ``goodness_of_fit([20, 30, 50], [.25, .25, .5])``.
+def goodness_of_fit(
+    events: ArrayLike, shares: ArrayLike | None = None, method: str = "pearson"
+) -> Answer:
+    """Compare counts with fixed proportions.
+
+    For example ``goodness_of_fit([20, 30, 50], [.25, .25, .5])``.
 
     Without ``shares`` every category is expected to be equal. Percents work as
     well: ``[25, 25, 50]``. ``method``: ``"pearson"`` or ``"likelihood ratio"``.
@@ -430,8 +440,12 @@ _CHI = {
 }
 
 
-def chi_square(table: Any, out_of: Any = None, method: str = "pearson") -> Answer:
-    """Are the shares equal in all groups? ``chi_square([[28, 47], [12, 63]])``.
+def chi_square(
+    table: ArrayLike, out_of: ArrayLike | None = None, method: str = "pearson"
+) -> Answer:
+    """Compare the proportions of several groups with a chi-square test.
+
+    For example ``chi_square([[28, 47], [12, 63]])``.
 
     One row for each group, one column for each answer, any size. For yes and no
     you can write ``chi_square([28, 12], out_of=[75, 75])``.
@@ -471,8 +485,10 @@ def chi_square(table: Any, out_of: Any = None, method: str = "pearson") -> Answe
     )
 
 
-def fisher(table: Any, out_of: Any = None, limit: int = 30_000_000) -> Answer:
-    """Fisher's exact test, for tables of any size, always the same answer.
+def fisher(
+    table: ArrayLike, out_of: ArrayLike | None = None, limit: int = 30_000_000
+) -> Answer:
+    """Compare proportions with Fisher's exact test, for tables of any size.
 
     ``fisher([[3, 9], [8, 2]])`` or ``fisher([3, 8], out_of=[12, 10])``. Two-sided:
     the chance of all tables that are not more likely than yours, as SAS
@@ -802,16 +818,16 @@ _WITH_TEST = {
 
 
 def risk_difference(
-    events: Any,
-    out_of: Any,
+    events: ArrayLike,
+    out_of: ArrayLike,
     method: str = "newcombe",
     confidence: float | None = None,
     *,
     not_worse_by: float | None = None,
     higher_is_better: bool | None = None,
-    equal_within: Any = None,
+    equal_within: float | Sequence[float] | None = None,
 ) -> Answer:
-    """Difference of two shares, first minus second.
+    """Calculate the difference of two proportions, first minus second.
 
     ``risk_difference([28, 12], out_of=[75, 75])`` is 28/75 minus 12/75. Shares,
     not percents: 0.213 is 21.3 percentage points.
@@ -1031,8 +1047,10 @@ def _exact_low(
     return high
 
 
-def barnard(events: Any, out_of: Any) -> Answer:
-    """Barnard's exact test of two shares, stronger than Fisher's.
+def barnard(events: ArrayLike, out_of: ArrayLike) -> Answer:
+    """Compare two proportions with Barnard's exact test.
+
+    It has more power than Fisher's exact test.
 
     Only the group sizes are fixed. The statistic is the difference divided by
     its pooled standard error; the p-value is the largest one over the unknown
@@ -1053,8 +1071,8 @@ def barnard(events: Any, out_of: Any) -> Answer:
     return out.with_(statistic=seen, p_value=min(1.0, _largest(f, 0, 1, n1 + n2)))
 
 
-def boschloo(events: Any, out_of: Any) -> Answer:
-    """Boschloo's exact test: Fisher's p-value, made less careful.
+def boschloo(events: ArrayLike, out_of: ArrayLike) -> Answer:
+    """Compare two proportions with Boschloo's exact test.
 
     It takes the two-sided p-value of Fisher as its statistic and never gives a
     larger p-value than Fisher. SAS has no option for it.
@@ -1185,9 +1203,9 @@ _RATIO = {
 
 
 def risk_ratio(
-    events: Any, out_of: Any, method: str = "log", confidence: float = 0.95
+    events: ArrayLike, out_of: ArrayLike, method: str = "log", confidence: float = 0.95
 ) -> Answer:
-    """Ratio of two shares, first divided by second.
+    """Calculate the ratio of two proportions, first divided by second.
 
     ``risk_ratio([28, 12], out_of=[75, 75])`` is 28/75 divided by 12/75.
 
@@ -1336,9 +1354,9 @@ _ODDS = {
 
 
 def odds_ratio(
-    events: Any, out_of: Any, method: str = "log", confidence: float = 0.95
+    events: ArrayLike, out_of: ArrayLike, method: str = "log", confidence: float = 0.95
 ) -> Answer:
-    """Odds ratio, first against second.
+    """Calculate the odds ratio of two groups, first against second.
 
     ``odds_ratio([28, 12], out_of=[75, 75])`` is (28/47) divided by (12/63).
 
@@ -1397,14 +1415,16 @@ def _less_likely(chances: Floats, i: int) -> float:
 
 
 def number_needed(
-    events: Any,
-    out_of: Any,
+    events: ArrayLike,
+    out_of: ArrayLike,
     method: str = "newcombe",
     confidence: float = 0.95,
     *,
     higher_is_better: bool = True,
 ) -> Answer:
-    """How many must get the first treatment for one more good result.
+    """Calculate the number needed to treat.
+
+    How many subjects must get the first treatment for one more good result?
 
     ``number_needed([28, 12], out_of=[75, 75])`` is 1 divided by the difference:
     4.69, for a good event. ``higher_is_better=False`` is for bad events. If the
@@ -1455,8 +1475,10 @@ def number_needed(
 # ---- trend and pairs -----------------------------------------------------
 
 
-def cochran_armitage(events: Any, out_of: Any, scores: Any = None) -> Answer:
-    """Does the share rise or fall over ordered groups, such as doses?
+def cochran_armitage(
+    events: ArrayLike, out_of: ArrayLike, scores: ArrayLike | None = None
+) -> Answer:
+    """Test for a trend in proportions over ordered groups, such as doses.
 
     ``cochran_armitage([6, 7, 9, 14, 23], [32, 33, 32, 32, 32])``. ``scores`` are
     the doses; without them 1, 2, 3 and so on. The statistic is above 0 if the
@@ -1496,12 +1518,12 @@ _PAIRED = {"newcombe": "Newcombe for pairs", "tango": "Tango", "wald": "Wald"}
 
 
 def mcnemar(
-    table: Any,
+    table: ArrayLike,
     method: str = "chi-square",
     confidence: float = 0.95,
     interval: str = "newcombe",
 ) -> Answer:
-    """Did a yes or no change within the same subjects?
+    """Compare a yes-or-no answer at two times in the same subjects (McNemar).
 
     ``mcnemar([[30, 12], [5, 40]])``: rows are the first time (yes, no), columns
     the second time (yes, no). The estimate is the share of yes the first time
@@ -1586,8 +1608,10 @@ def _tango(b: float, c: float, n: float, d: float) -> float:
     return gap / sqrt(var) if var > 0 else inf * gap
 
 
-def bowker(table: Any) -> Answer:
-    """Is a square table of pairs the same on both sides of the diagonal?
+def bowker(table: ArrayLike) -> Answer:
+    """Test a square table of paired answers for symmetry (Bowker).
+
+    Is the table the same on both sides of the diagonal?
 
     McNemar's test for more than two categories: ``bowker(table)``, rows are the
     first time, columns the second. SAS: ``TABLES / AGREE`` (Bowker's symmetry
@@ -1617,8 +1641,10 @@ def bowker(table: Any) -> Answer:
     return base.with_(statistic=value, p_value=_chi_p(value, len(i)), note=note)
 
 
-def cochran_q(*conditions: Any) -> Answer:
-    """Is the share of yes equal under several conditions, in the same subjects?
+def cochran_q(*conditions: ArrayLike) -> Answer:
+    """Compare several yes-or-no answers of the same subjects (Cochran's Q).
+
+    Is the proportion of yes the same under all conditions?
 
     ``cochran_q(week_4, week_8, week_12)``: a column of 0 and 1 for each, one row
     for each subject. A subject with a missing value is left out. With two

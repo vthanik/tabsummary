@@ -5,9 +5,10 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from functools import partial
-from typing import Any
+from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from ._ask import (
     Ask,
@@ -42,6 +43,9 @@ from ._steps import Look
 from ._summary import add_up, no_same_whole, only_counts, share_of
 from ._words import CUMULATIVE, Pattern, read_all
 
+if TYPE_CHECKING:
+    from ._subject_data import SubjectData
+
 BASES = ("group", "any event", "row")
 TOP = {
     "any": "one or more",
@@ -54,19 +58,19 @@ ONE_NUMBER = ("events", "n", "distinct")
 
 
 def counts(
-    data: Any,
-    columns: Any = None,
+    data: IntoDataFrame,
+    columns: str | Sequence[str] | Mapping[str, str] | None = None,
     *,
     by: str | Sequence[str] | None = None,
     id: str | None = None,
-    out_of: Any = None,
+    out_of: IntoDataFrame | SubjectData | None = None,
     flags: Mapping[str, Mapping[str, Any]] | None = None,
     where: Mapping[str, Any] | None = None,
     within: str | Sequence[str] | None = None,
     highest: str | None = None,
     lowest: str | None = None,
     top_rows: Mapping[str, Any] | None = None,
-    sort: Any = None,
+    sort: str | Sequence[str] | Mapping[str, str | Sequence[str]] | None = None,
     at_least: int | str | None = None,
     others: str | None = None,
     keep: Callable[[Any], Any] | None = None,
@@ -74,62 +78,130 @@ def counts(
     at_risk: Mapping[str, Mapping[str, Any]] | None = None,
     time_at_risk: str | None = None,
     until: str | None = None,
-    time_unit: str | None = None,
+    time_unit: Literal["days", "weeks", "months", "years"] | None = None,
     per: float = 100,
     levels: Mapping[str, Any] | None = None,
     pool: Mapping[str, Sequence[str]] | None = None,
     total: bool | str = False,
     missing: bool | str = "Missing",
-    across: str | None = None,
+    across: Literal["stats", "levels"] | None = None,
     labels: Mapping[str, str] | None = None,
     confidence: float = 0.95,
 ) -> Result:
-    """Count subjects with an event, each subject once in a line.
+    """Count subjects with an event, such as an adverse event or a medication.
+
+    Use it for data with several rows for each subject. A subject with the same event
+    three times is counted once in its row, and the percentages refer to all subjects of
+    the group.
 
     Args:
-        data: The events, one row for each. Several rows for a subject are fine.
-        columns: What to list, from the class to the term:
-            ``{"AEBODSYS": "Class", "AEDECOD": "Term"}``.
-        by: The column with the groups, in the table of the subjects.
-        id: The column that names the subject, in both tables.
-        out_of: The table with all subjects, also those without an event.
-        flags: Lines that count a condition: ``{"Serious": {"AESER": "Y"}}``. An
-            empty one, ``{"Any": {}}``, counts everybody with a row.
-        where: Which events: ``{"TRTEMFL": "Y"}``.
-        within: A block for each value of this column.
-        highest: Count a subject once, at the highest level of this column.
-        lowest: The same with the lowest level.
-        top_rows: Lines above: ``{"Any event": "any", "Events": "events",
-            "No event": "none"}``. ``{"N": "n"}`` is the number of subjects alone,
-            ``{"Sites": {"SITEID": "distinct"}}`` that of the distinct values.
-        sort: The order: ``"subjects"`` (the most frequent first), a group,
-            ``"events"``, ``"alphabet"``, a list of them, or a dictionary with one for
-            each column. If you write nothing, ``"subjects"``.
-        at_least: Only lines with ``"5%"`` or ``10`` subjects in one group.
-        others: The name of one last line for all that ``at_least=`` or ``keep=`` would
-            leave out: ``"Other"``. A subject with several of them counts once.
-        keep: Your own rule for the lines, when ``at_least=`` is not enough:
-            ``lambda row: row.percent["High"] >= 10 and row.n["Placebo"] > 0``. A row
-            has ``label``, ``n``, ``percent`` and ``events``, each for every group.
-        percent_of: What 100% is: ``"group"``, ``"any event"``, ``"row"``, or a
-            column, for example ``"PARAM"``.
-        at_risk: Who can have it: ``{"PROSTATITIS": {"SEX": "M"}}``.
-        time_at_risk: For rates: the column in the table of the subjects that says how
-            long each one was watched. Then ``.stats("event rate (ci)")`` gives all
-            events for 100 years.
-        until: The column of the events with the day of each one, counted from the
-            start. Then ``.stats("rate (ci)")`` gives the subjects with the event for
-            100 years until their first event.
-        time_unit: What these two count: ``"days"``, ``"weeks"``, ``"months"`` or
-            ``"years"``.
-        per: The number of years of a rate.
-        levels: Order, names and joined values. What you write always prints.
-        pool: More columns of joined groups.
-        total: ``True`` adds a column with everybody.
-        missing: The name of the line for empty values. ``False``: none.
-        across: What stands beside the groups: ``"stats"`` or ``"levels"``.
-        labels: Names of the columns, if your table has none.
-        confidence: For all intervals.
+        data: Data frame with one row for each event, such as an adverse event, a
+            medication or a laboratory result. A subject can have many rows.
+        columns: Columns that define the rows of the table, from the broadest to the
+            most detailed. You can leave it out if you use ``flags``.
+            - ``{"AEDECOD": "Adverse event"}``: one row for each term. The value is the
+              heading.
+            - ``{"AEBODSYS": "Class", "AEDECOD": "Adverse event"}``: the terms are
+              nested in their class.
+            - ``["AEBODSYS", "AEDECOD"]``: a list. The heading is the label of the
+              column, or its name.
+        by: Column that defines the groups, for example the treatment. It is a column of
+            the subjects in ``out_of``, not of the events. A list of two columns gives
+            two levels of headings. Default: one column with all subjects.
+        id: Column that identifies the subject, in both data frames: ``id="USUBJID"``.
+        out_of: Data frame with all subjects, also those without an event. N, the groups
+            and the percentages are based on it.
+        flags: Rows that count the subjects with an event that meets a condition:
+            ``flags={"Serious": {"AESER": "Y"}}``. The key is the label of the row. An
+            empty condition, ``{"Any": {}}``, counts any event. If you name several
+            columns, the same event must meet all conditions.
+        where: Selects events: ``where={"TRTEMFL": "Y"}``. N and the denominator do not
+            change. Default: all events.
+        within: Column that splits the table into blocks, one below the other. For a
+            column of the subjects, the denominator is the subjects of the block. For a
+            column of the events, it is all subjects of the group.
+        highest: Counts each subject once, at the highest value of this column, for
+            example the worst severity: ``highest="AESEV"``. For text, set the order in
+            ``levels``, from the lowest to the highest.
+        lowest: Same as ``highest``, but at the lowest value. You can use only one of
+            the two.
+        top_rows: Rows above the list. The key is the label, for example ``{"Any adverse
+            event": "any", "Number of events": "events"}``. The value is one of:
+            - ``"any"``: subjects with at least one event.
+            - ``"events"``: number of events.
+            - ``"none"``: subjects without an event.
+            - ``"n"``: number of subjects without a percent.
+            - ``{"SITEID": "distinct"}``: number of distinct values of a column.
+        sort: Order of the rows. Default: most subjects first, over all groups.
+            - ``"High Dose"``, the name of a group: most subjects in this group first.
+            - ``"events"``: most events first.
+            - ``"alphabet"``: alphabetical.
+            - The name of a numeric column: the smallest value first.
+            - ``["High Dose", "events"]``: a list. The second rule breaks ties of the
+              first.
+            - ``{"AEBODSYS": "alphabet"}``: a dictionary with a rule for each column.
+        at_least: Shows only rows that reach this frequency in at least one group: a
+            percent, ``at_least="5%"``, or a number of subjects, ``at_least=10``. A note
+            states the limit.
+        others: Label of a row that combines the rows excluded by ``at_least`` or
+            ``keep``: ``others="Other"``. A subject with two of them is counted once.
+        keep: Function that decides which rows are shown: ``keep=lambda row:
+            row.n["Placebo"] > 0``. A row has ``label``, and ``n``, ``percent`` and
+            ``events`` for each group.
+        percent_of: Denominator of the percentages.
+            - ``"group"``: all subjects of the group, also those without an event.
+            - ``"any event"``: the subjects of the group with at least one event.
+            - ``"row"``: all subjects of the row, so that the groups of a row add up to
+              100%.
+            - The name of a column, ``"PARAM"``: the subjects of the group with the same
+              value in this column.
+        at_risk: Restricts the denominator of single rows to the subjects who can have
+            the event: ``at_risk={"Benign prostatic hyperplasia": {"SEX": "M"}}``. A
+            note names the restriction.
+        time_at_risk: Column of the subjects with the time under observation, the
+            denominator of a rate: ``time_at_risk="TRTDURD"``. Also set ``time_unit``,
+            and ask for a rate, for example with ``.stats("event rate (ci)")``.
+        until: Column of the events with the day of the event, counted from the start of
+            the observation. With it, ``.stats("rate (ci)")`` gives subjects with an
+            event, divided by the time to the first event.
+        time_unit: Unit of ``time_at_risk`` and ``until``: ``"days"``, ``"weeks"``,
+            ``"months"`` or ``"years"``.
+        per: Number of years that a rate refers to: ``per=100`` gives events per 100
+            years.
+        levels: Order and names of the values of a column, for the rows, the groups and
+            the blocks. A value that you do not list is excluded, and a note counts it.
+            - ``{"AESEV": ["MILD", "MODERATE", "SEVERE"]}``: a list sets the order.
+            - ``{"AESEV": {"Mild": "MILD", "Severe": "SEVERE"}}``: a dictionary also
+              renames. The new name comes first, then the value in the data.
+            - ``{"AEDECOD": {"Itching": ["Pruritus", "Pruritus generalised"]}}``: a list
+              on the right combines values.
+        pool: Adds a column that combines groups: ``pool={"Any dose": ["Low Dose", "High
+            Dose"]}``. The original groups stay in the table. To replace them, use
+            ``levels``.
+        total: Adds a column with all subjects at the right. ``True`` labels it "Total";
+            a string is your own heading.
+        missing: Label of the row that counts events with an empty cell in ``columns``.
+            The row appears only if there are empty cells. ``False``: no such row; a
+            note then counts them.
+        across: Places statistics or categories in columns of their own below each
+            group. Default: everything is in rows.
+            - ``"stats"``: one column for each statistic, such as subjects and events.
+            - ``"levels"``: one column for each value of the last of the ``columns``,
+              such as the severities.
+        labels: Labels for your columns: ``labels={"AEDECOD": "Adverse event"}``. Not
+            needed if the data frame has its labels in ``data.attrs["labels"]``.
+        confidence: Confidence level of the intervals, between 0 and 1:
+            ``confidence=0.90`` gives 90% intervals. It has an effect only if the table
+            shows an interval, for example with ``.stats("n (%) (ci)")``.
+
+    Returns:
+        A `Result`, the table. ``.stats()`` and ``.precision()`` change its cells, and
+        ``.compare()`` and ``.p_values()`` compare the groups.
+
+    Raises:
+        InputError: A column, a group or a value does not exist, the number of all
+            subjects is not known because ``out_of`` is missing, or two parameters do
+            not fit together.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts
@@ -322,8 +394,11 @@ def _check_distinct(ask: Ask, what: Mapping[str, Any]) -> str:
 
 
 def _distinct(ask: Ask, counter: Counter, label: str, name: str, inside: Mask) -> Line:
-    """How many different values a column has: in the counted rows of the data, or in
-    the table of the subjects if only that one has the column."""
+    """Count the different values of a column.
+
+    In the counted rows of the data, or in the table of the subjects if only that one
+    has the column.
+    """
     if name in ask.data.names:
         codes = ask.data.codes(name)[0]
         rows = inside & (codes >= 0)
@@ -466,8 +541,11 @@ def _ranked(
 
 
 def _by_class(hits: list[Mask]) -> list[int]:
-    """The places of the values, class after class. A value that is in several classes
-    belongs to the narrowest: 3 to "Grade 3" and not to "Any grade"."""
+    """The places of the values, class after class.
+
+    A value that is in several classes belongs to the narrowest: 3 to "Grade 3" and not
+    to "Any grade".
+    """
     if not hits:
         return []
     size = np.array([own.sum() for own in hits])
@@ -626,8 +704,10 @@ def _tree(
 
 
 def _coded(ask: Ask, block: Block, name: str) -> tuple[list[Level], Codes, bool]:
-    """The levels of a column in this block, the number of its level for each row, and
-    whether each row has one level only."""
+    """The levels of a column in this block, and the level of each row.
+
+    Also says whether each row has one level only.
+    """
     levels = block_levels(ask, block, _path_levels(ask, name))
     codes, values = ask.data.codes(name)
     level = np.full(len(values) + 1, -1)
@@ -654,8 +734,10 @@ def _path_levels(ask: Ask, name: str) -> list[Level]:
 
 
 def _risks(ask: Ask, path: list[str], flags: Mapping[str, Any]) -> dict[str, Any]:
-    """``at_risk=`` by the name that the line prints. A value of the data that has
-    another name in ``levels=`` also finds its line."""
+    """``at_risk=`` by the name that the line prints.
+
+    A value of the data that has another name in ``levels=`` also finds its line.
+    """
     said = ask.options["at_risk"] or {}
     if not isinstance(said, Mapping):
         raise InputError('at_risk=: write {"Pregnancy": {"sex": "female"}}.')
@@ -699,8 +781,10 @@ def _risk(ask: Ask, label: str) -> Any:
 
 
 def _risk_rows(ask: Ask, rules: Mapping[str, Any]) -> Mask:
-    """The rows of the data where it is true. The table of the subjects comes first:
-    it also has the men without an event."""
+    """The rows of the data where it is true.
+
+    The table of the subjects comes first: it also has the men without an event.
+    """
     if not _of_people(ask, rules):
         return ask.data.where(rules, "at_risk=")
     out: Mask = np.append(_risk_people(ask, rules), False)[ask.rows.subject]
@@ -846,8 +930,10 @@ def _joined(
     keep: set[tuple[str, ...]],
     others: str,
 ) -> list[Line]:
-    """One line for all that would be left out, at the end of each class and of the
-    table. A value of the data with the same name goes into it."""
+    """One line for all that would be left out, for each class and for the table.
+
+    A value of the data with the same name goes into it.
+    """
     rare: dict[tuple[str, ...], list[Line]] = {}
     inner = {line.keys[:-1] for line in lines}
     for line in lines:
@@ -879,8 +965,10 @@ def _joined(
 
 
 def _look_above(ask: Ask, lines: list[Line], path: list[str]) -> None:
-    """For cumulative numbers: join each line with those above it, in the order that
-    prints. Only where no subject can be in two lines."""
+    """For cumulative numbers: join each line with those above it, in the printed order.
+
+    Only where no subject can be in two lines.
+    """
     together: dict[tuple[str, ...], Mask] = {}
     for line in lines:
         single = line.column in path and _one_line_each(ask)
@@ -1015,8 +1103,11 @@ def _write(
         p: Pattern, g: Group, n: int, events: int, level: str | None, part: str = "",
         rows: Mask | None = None, so_far: Mapping[str, int] | None = together,
     ) -> str:  # fmt: skip
-        """``part``: the column whose levels stand inside the line. ``so_far``: the
-        subjects of this line and of those above it."""
+        """Fill one cell.
+
+        ``part``: the column whose levels stand inside the line. ``so_far``: the
+        subjects of this line and of those above it.
+        """
         have = share_of(n, whole[g.key], ask.confidence)
         have.values["events"] = have.values["distinct"] = events
         if so_far is not None:

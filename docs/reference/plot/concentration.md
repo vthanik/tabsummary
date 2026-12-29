@@ -4,88 +4,77 @@
 
 | | |
 |---|---|
-| [`plot.means`](means.md) | Means over time for all other values |
-| [`plot.lines`](lines.md) | One line for each person |
-| [`plot.dose_response`](dose_response.md) | Does a higher dose do more? |
-| [Values over time](../../guide/figures/over-time.md) | The guide to these figures |
+| [`plot.means`](means.md) | Mean of each group over time |
+| [`plot.lines`](lines.md) | One line for each subject |
+| [`plot.dose_response`](dose_response.md) | Mean or percent at each dose, with a fitted curve |
+| [Values over time](../../guide/figures/over-time.md) | User guide |
 
 ## Parameters
 
 `data`
-:   The table with one row for each patient and time. If it has several drugs, or blood and urine,
-    choose one with `where=`.
+:   Data frame with one row for each subject and time. If it contains several analytes or specimens,
+    select one with `where`.
 
 `value`
-:   The column with the concentration, as numbers. A text such as `<BLQ` is not a number. Leave such
-    a cell empty in this column and use `below_where=`.
+:   Numeric column with the concentration. Text such as `<BLQ` is not allowed. Leave these cells
+    empty and use `below_where`.
 
 `time`
-:   The column with the time after the dose. Use the planned time, such as 0.5, 1 and 2 hours. The
-    real time of the blood sample is different for each patient, and no mean is possible.
+:   Column with the nominal time after the dose, such as 0.5, 1 and 2 hours. Do not use the actual
+    sampling time, because it differs between subjects.
 
 `stats`
-:   What the point is, and what the vertical bar through it means. Write the middle first, then the
-    bar in brackets.
+:   Estimate and error bar, written as the estimate followed by the bar in parentheses.
 
-    - `"mean (sd)"`: the mean and one standard deviation up and down. It shows how much the patients
-      differ. This is what you get if you leave `stats=` out.
-    - `"mean (se)"`: one standard error up and down. It shows how exactly the mean is known.
-    - `"mean (ci)"`: the mean and its confidence interval.
-    - `"geometric mean (ci)"`: the usual middle for a drug in the blood. One very high value moves
-      it less. It needs values above 0, so think about `below=`. At a time with a value of 0 in
-      a group, this group gets no point, and a note says so.
-    - `"median (q1, q3)"`: the value in the middle, and the range of the middle half of the
-      patients.
-    - `"mean"`, `"median"` or `"geometric mean"` alone: no bar.
+    - `"mean (sd)"`: mean and standard deviation.
+    - `"mean (se)"`: mean and standard error.
+    - `"mean (ci)"`: mean and confidence interval.
+    - `"geometric mean (ci)"`: the usual summary of a concentration. All values of a group at a time
+      must be above 0, otherwise it has no point and a note says so. See `below`.
+    - `"median (q1, q3)"`: median and quartiles.
+    - `"mean"`, `"median"` or `"geometric mean"`: no error bar.
 
-    A bar that would go down to 0 or below has no end on the log axis. A note counts these bars.
+    An error bar that reaches 0 or below has no lower end on the log axis. A note counts these bars.
 
 `limit`
-:   The lowest value that the laboratory can measure, as a number in the unit of your data:
-    `limit=0.5`. Every value below it is treated as `below=` says. On the log axis a line shows the
-    limit.
-
-    If you leave it out, all numbers count as they are.
+:   Lower limit of quantification, in the unit of the data: `limit=0.5`. Values below it are handled
+    as set in `below`, and a line marks the limit on the log axis. Default: all values are used as
+    they are.
 
 `below`
-:   What a value below the limit counts. There is no default, because this choice changes the means.
-    If there are such values and you say nothing, the figure stops.
+:   How values below the limit of quantification are handled. Required if there are any, because the
+    choice affects the means. A note gives their number.
 
-    - `"zero"`: it counts as 0. The mean gets lower, and a geometric mean is not possible.
-    - `"half"`: it counts as half of the limit.
-    - `"limit"`: it counts as the limit. The mean gets higher.
-    - `"leave out"`: it does not count. Then only the patients with a higher value make the mean, so
-      it is too high when many are below.
-
-    The plan of your study says which one to take. A note below the figure says how many values this
-    was. `"half"` and `"limit"` need `limit=`.
+    - `"zero"`: set to 0. A geometric mean is then not possible.
+    - `"half"`: set to half of the limit. Requires `limit`.
+    - `"limit"`: set to the limit. Requires `limit`.
+    - `"leave out"`: excluded. The mean is then too high if many values are below the limit.
 
 `below_where`
-:   Which rows are below the limit, if the data say it with a text and not with a number:
-    `below_where={"AVALC": "<BLQ"}`. The column stands first, then the text. You also need `below=`.
-    With `limit=` too, both rules count.
+:   Condition that identifies values below the limit if the data flag them with text:
+    `below_where={"AVALC": "<BLQ"}`. Requires `below`. It can be combined with `limit`.
 
 `scale`
-:   Which axis the concentration gets.
+:   Scale of the concentration axis.
 
-    - `"both"`: two figures side by side, the normal axis left and the log axis right.
-    - `"linear"`: only the normal axis. It shows the peak.
-    - `"log"`: only the log axis. There 1, 10 and 100 have equal distances. A straight line down
-      means that the same share of the drug leaves the blood in each hour.
+    - `"both"`: two panels, linear at the left and logarithmic at the right.
+    - `"linear"`: linear only.
+    - `"log"`: logarithmic only. A straight decline indicates first-order elimination.
 
-    `panels=` needs `"linear"` or `"log"`. A mean of 0 has no place on a log axis, and a note says
-    so.
+    `panels` requires `"linear"` or `"log"`. A mean of 0 cannot be drawn on a log axis, and a note
+    says so.
 
 `confidence`
-:   How sure the intervals are, as a number between 0 and 1. `0.9` gives a 90% interval. It has an
-    effect only with `(ci)` in `stats=`.
+:   Confidence level, between 0 and 1: `confidence=0.90` gives 90% intervals. It applies to `(ci)`
+    in `stats`.
 
 ## Examples
 
-`adpc` has the amount of the drug in the blood of each patient, from 0 to 16 hours after the dose.
-It is from a public CDISC study, but the values of the high dose are [partly made
-up](../../data.md). Before the dose there is nothing to measure. Then the text in `AVALC` says
-`<BLQ`, below the limit of the laboratory. `patients` are the 168 patients on one of the two doses.
+`adpc` contains the concentration of the drug in the blood of each subject, from 0 to 16 hours
+after the dose. It comes from a public CDISC study, but the values of the high dose are [partly
+simulated](../../data.md). Before the dose, the concentration is below the limit of
+quantification, and the text in `AVALC` is `<BLQ`. `patients` contains the 168 subjects on one
+of the two doses.
 
 ```python
 import pandas as pd
@@ -103,25 +92,25 @@ patients = ts.subject_data(
 )
 ```
 
-### `value` and `time`: a normal axis and a log axis
+### `value` and `time`: linear and log scale
 
-The normal axis shows the peak. The log axis shows how fast the drug leaves the blood. The bars are
-the mean and one standard deviation up and down. A mean of 0 has no place on a log axis, and the
-note says so:
+The linear axis shows the peak, and the log axis the elimination of the drug. The bars are the
+mean plus and minus one standard deviation. A mean of 0 cannot be shown on a log axis, as the
+note states:
 
 ```python
 patients.plot.concentration(adpc, "AVAL", time="HOUR")
 ```
 
-### `scale=`: only one of the two axes
+### `scale=`: one scale only
 
-`"both"` is the default. `"linear"` is the normal axis alone:
+The default is `"both"`. `"linear"` shows only the linear axis:
 
 ```python
 patients.plot.concentration(adpc, "AVAL", time="HOUR", scale="linear")
 ```
 
-`"log"` is the log axis alone:
+`"log"` shows only the log axis:
 
 ```python
 patients.plot.concentration(adpc, "AVAL", time="HOUR", scale="log")
@@ -129,49 +118,50 @@ patients.plot.concentration(adpc, "AVAL", time="HOUR", scale="log")
 
 ### Without `ts.subject_data`
 
-Any data frame works. Then name the columns with the patient and the dose in the call:
+Any data frame works. Set the columns of the subject and the dose:
 
 ```python
 with_dose = adpc.merge(adsl[["USUBJID", "TRT01A"]])
 ts.plot.concentration(with_dose, "AVAL", time="HOUR", id="USUBJID", by="TRT01A")
 ```
 
-### `limit=` and `below=`: values that are too low to measure
+### `limit=` and `below=`: values below the limit of quantification
 
-`limit=` is the lowest value that the laboratory can measure. A line shows it on the log axis.
-`below=` says what a lower value counts. This changes the means, so you must choose. To make the
-difference easy to see, the next figures take 0.2 as the limit. At hour 16 all patients on the low
+`limit` is the lower limit of quantification, shown as a line on the log axis. `below` sets how
+lower values are used. The choice changes the means, so there is no default. To make the
+differences visible, the next figures use a limit of 0.2. At hour 16, all subjects on the low
 dose are below it.
 
-`"zero"`: it counts as 0. The mean at hour 16 is then 0 and has no place on a log axis:
+`"zero"` replaces them by 0. The mean at hour 16 is then 0 and cannot be shown on a log axis:
 
 ```python
 low = {"time": "HOUR", "limit": 0.2, "scale": "log"}
 patients.plot.concentration(adpc, "AVAL", **low, below="zero")
 ```
 
-`"half"`: it counts as half of the limit, here 0.1:
+`"half"` replaces them by half of the limit, here 0.1:
 
 ```python
 patients.plot.concentration(adpc, "AVAL", **low, below="half")
 ```
 
-`"limit"`: it counts as the limit, here 0.2:
+`"limit"` replaces them by the limit, here 0.2:
 
 ```python
 patients.plot.concentration(adpc, "AVAL", **low, below="limit")
 ```
 
-`"leave out"`: it does not count. The mean comes only from the patients with a higher value, and at
-hour 16 the low dose has none:
+`"leave out"` excludes them. The mean is then based on the other subjects, and the low dose has
+none at hour 16:
 
 ```python
 patients.plot.concentration(adpc, "AVAL", **low, below="leave out")
 ```
 
-### `below_where=`: the data say it with a text
+### `below_where=`: values flagged with text
 
-Many tables have no number for such a value, only a text. Say which rows these are:
+Often, such a value is recorded as text instead of a number. State which rows are below the
+limit:
 
 ```python
 no_zero = adpc.assign(AVAL=adpc["AVAL"].where(adpc["AVALC"] != "<BLQ"))
@@ -185,10 +175,10 @@ patients.plot.concentration(
 )
 ```
 
-### `stats=`: what the point and its bar mean
+### `stats=`: choose estimate and error bar
 
-In `adpc` all patients of one dose have nearly the same values, so the bars are very short. This
-small study is made up, and its bars are easier to see. Without `stats=` you get `"mean (sd)"`:
+In `adpc`, the subjects of a dose have nearly the same values, so the bars are very short. The
+next examples use a small simulated study. The default is `"mean (sd)"`:
 
 ```python
 drug = pd.DataFrame({
@@ -212,20 +202,20 @@ study = {
 ts.plot.concentration(drug, **study)
 ```
 
-`"mean (se)"`: the standard error says how exactly the mean is known.
+`"mean (se)"`: the standard error measures the precision of the mean.
 
 ```python
 ts.plot.concentration(drug, **study, stats="mean (se)")
 ```
 
-`"geometric mean (ci)"`: the usual middle for a drug in the blood, with its 95% confidence interval.
-One very high value moves it less.
+`"geometric mean (ci)"`: the usual average of concentrations, with its 95% confidence interval.
+It is less affected by single high values.
 
 ```python
 ts.plot.concentration(drug, **study, stats="geometric mean (ci)")
 ```
 
-`"median (q1, q3)"`: the value in the middle. About half of the patients lie inside the bar.
+`"median (q1, q3)"`: the bar contains the middle half of the subjects.
 
 ```python
 ts.plot.concentration(drug, **study, stats="median (q1, q3)")
@@ -237,16 +227,16 @@ ts.plot.concentration(drug, **study, stats="median (q1, q3)")
 ts.plot.concentration(drug, **study, stats="mean")
 ```
 
-A geometric mean needs values above 0. In `adpc` all values before the dose are 0. So there is no
-point at hour 0, and the note says why:
+A geometric mean requires values above 0. In `adpc`, all values before the dose are 0, so there
+is no point at hour 0. The note states the reason:
 
 ```python
 patients.plot.concentration(adpc, "AVAL", time="HOUR", stats="geometric mean")
 ```
 
-### `confidence=`: 90% instead of 95%
+### `confidence=`: the confidence level
 
-It changes the intervals of `"geometric mean (ci)"` and `"mean (ci)"`:
+The level applies to `"geometric mean (ci)"` and `"mean (ci)"`:
 
 ```python
 ts.plot.concentration(
@@ -254,7 +244,7 @@ ts.plot.concentration(
 )
 ```
 
-### `numbers_below=`: how many patients at each time?
+### `numbers_below=`: the number of subjects at each time
 
 ```python
 patients.plot.concentration(
@@ -262,17 +252,17 @@ patients.plot.concentration(
 )
 ```
 
-### `panels=`: a small figure for each group
+### `panels=`: one panel for each group
 
-Choose one axis with `scale=`, because two for each group would be too small:
+Select one axis with `scale`, because two axes for each group would be too small:
 
 ```python
 patients.plot.concentration(adpc, "AVAL", time="HOUR", scale="log", panels="TRT01A")
 ```
 
-### `line_types=`, `symbols=` and `colors=`: how the groups look
+### `line_types=`, `symbols=` and `colors=`: the style of the groups
 
-Write a dictionary for some groups, or one word for all:
+A dictionary applies to some groups, a string to all:
 
 ```python
 patients.plot.concentration(
@@ -297,17 +287,17 @@ patients.plot.concentration(
 )
 ```
 
-[All words that figures share](index.md#words-of-all-figures)
+[Shared parameters of all figures](index.md#shared-parameters)
 
-### When something is wrong
+### Errors
 
-The figure never chooses for you what a value below the limit counts:
+`below` has no default, because the choice affects the result:
 
 ```{.python .error}
 patients.plot.concentration(adpc, "AVAL", time="HOUR", limit=0.2)
 ```
 
-Two axes for each small figure would be too small:
+Two axes in each panel would be too small:
 
 ```{.python .error}
 patients.plot.concentration(adpc, "AVAL", time="HOUR", panels="TRT01A")

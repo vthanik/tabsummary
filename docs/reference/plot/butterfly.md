@@ -4,81 +4,73 @@
 
 | | |
 |---|---|
-| [`counts`](../counts.md) | The same numbers as a table |
-| [`plot.dots`](dots.md) | The percents with the difference and its interval |
-| [`plot.bars`](bars.md) | Bars for any number of groups |
-| [How large is the difference?](../../guide/figures/effects.md) | The guide to it |
+| [`counts`](../counts.md) | Number of subjects with an event |
+| [`plot.dots`](dots.md) | Percents of the groups, with the difference between them |
+| [`plot.bars`](bars.md) | Percent of subjects in each category, as bars |
+| [How large is the difference?](../../guide/figures/effects.md) | User guide |
 
 ## Parameters
 
 `data`
-:   What you count, from pandas or Polars. For adverse events it has one row for each event, and a
-    patient with several rows counts once. Patients with no event are not in this table. That is why
-    the figure also needs the table of all patients: from `ts.subject_data`, or with `out_of=`.
+:   Data frame with one row for each event. A subject with several rows is counted once. Subjects
+    without an event are not in it, so the figure also needs all subjects, from `ts.subject_data` or
+    `out_of`.
 
-    After `ts.subject_data` you can leave it out and count a column of the patients themselves.
+    After `ts.subject_data`, you can leave it out to count a column of the subjects themselves.
 
 `column`
-:   The column that is counted: `"AEDECOD"`, or a column of the patients such as `"AGEGR1"`. Each of
-    its values becomes one row of the figure.
+:   Column to count: `"AEDECOD"`, or a column of the subjects such as `"AGEGR1"`. Each value becomes
+    a row.
 
 `stack`
-:   A column that says how bad each event was: `stack="AESEV"`. Each bar is then cut into parts,
-    from mild at the middle to severe at the end. A patient with several events of one kind counts
-    once, at the worst of them, so the whole bar stays as long as before.
+:   Column with the severity of the event: `stack="AESEV"`. Each bar is divided from mild, in the
+    middle, to severe, at the end. A subject with several events of the same kind is counted once,
+    at the worst, so the length of the bar does not change.
 
-    The order of mild, moderate, severe, life-threatening and fatal is known, and of "Grade 1" to
-    "Grade 5". They have the same colors in all figures. For other texts write the order from mild
-    to severe: `levels={"PAIN": ["a little", "much"]}`. In `colors=` you then name these values and
-    not the groups.
+    The order of mild, moderate, severe, life-threatening and fatal is known, and so is that of
+    "Grade 1" to "Grade 5". For other values, set it in `levels`, from mild to severe:
+    `levels={"PAIN": ["a little", "much"]}`. `colors` then refers to these values, not to the
+    groups.
 
 `stats`
-:   What the length of a bar means.
+:   Length of the bars.
 
-    - `"percent"`: the percent of the patients in the group. You get it if you write nothing. It is
-      the fair one if the two groups have different sizes.
-    - `"n"`: the number of patients.
+    - `"percent"`: percent of the subjects of the group.
+    - `"n"`: number of subjects.
 
 `numbers`
-:   The percent or the number stands at the end of each bar. `False` leaves it out.
+:   If `True`, prints the percent or the number at the end of each bar.
 
 `at_least`
-:   Leaves out the rare events.
-
-    - A percent as a text: `at_least="5%"`. An event stays if at least 5% of one group had it.
-    - A whole number: `at_least=10`. It stays if at least 10 patients of one group had it.
-
-    One group is enough, so an event that is frequent only with the new drug is shown. If you leave
-    it out, all events are shown. A note below the figure says what you chose.
+:   Shows only events that reach this frequency in at least one group: a percent, `at_least="5%"`,
+    or a number of subjects, `at_least=10`. Default: all events. A note states the limit.
 
 `sort`
-:   Which event stands on top.
+:   Order of the events, from top to bottom.
 
-    - `"subjects"`: the event that most patients had. You get it if you write nothing.
-    - `"events"`: the event with the most rows. A patient with three headaches counts three times.
-    - `"alphabet"`: by name.
-    - The name of a group, `sort="Placebo"`: by this group.
-    - A list, `sort=["Placebo", "alphabet"]`: where the first gives the same number, the second
-      decides.
+    - `"subjects"`: most subjects first. This is the default.
+    - `"events"`: most rows first. A subject can count several times.
+    - `"alphabet"`: alphabetical.
+    - `"Placebo"`, the name of a group: the highest percent in this group first.
+    - `["Placebo", "alphabet"]`: a list. The second rule breaks ties of the first.
 
-    For your own order do not use `sort=`. Name the events in `levels=`,
-    `{"AEDECOD": ["Nausea", "Vomiting"]}`. Only these are then shown.
+    For your own selection and order, list the events in `levels` instead: `{"AEDECOD": ["Nausea",
+    "Vomiting"]}`.
 
 `at_risk`
-:   Who can have the event at all. The name of the event stands first, then the condition:
-    `at_risk={"Prostate cancer": {"SEX": "M"}}`. The percent of this event is then out of the men,
-    not out of all patients. The condition is a column of the patients, written as in `where=`. All
-    other events stay out of everybody.
+:   Restricts the denominator of single events to the subjects who can have them:
+    `at_risk={"Prostate cancer": {"SEX": "M"}}`. The key is the name of the event, the value a
+    condition on columns of the subjects, written as in `where`. Other events keep all subjects as
+    the denominator.
 
 `per_page`
-:   How many events stand on one page: `per_page=15`. The rest goes on the next page, with the same
-    axes. If you leave it out, a page has at most 20, and the events are spread evenly, so that no
-    page is nearly empty.
+:   Maximum number of events on a page: `per_page=15`. The others continue on the next page with the
+    same axes. Default: 20. The events are distributed evenly over the pages.
 
 ## Examples
 
-The data are from a public CDISC study: `adsl` has one row for each patient, `adae` one row for each
-adverse event. `TRTEMFL` is "Y" for events that began under the treatment.
+The data come from a public CDISC study. `adsl` has one row for each subject, and `adae` one row
+for each adverse event. `TRTEMFL` is "Y" for events that began on treatment.
 
 ```python
 import pandas as pd
@@ -98,8 +90,8 @@ safety = ts.subject_data(
 
 ### Two groups back to back
 
-Both sides have the same scale. A patient with several rashes counts once. `at_least=` keeps only
-the events that enough patients had:
+Both sides have the same scale. A subject with several events of the same name is counted once.
+`at_least` selects the more frequent events:
 
 ```python
 began = {"TRTEMFL": "Y"}
@@ -108,8 +100,7 @@ safety.plot.butterfly(adae, "AEDECOD", where=began, at_least="10%")
 
 ### `column=`: another column
 
-`AEBODSYS` is the class of each event, such as all events of the skin. A patient counts once in each
-class:
+`AEBODSYS` is the system organ class of each event. A subject is counted once in each class:
 
 ```python
 safety.plot.butterfly(
@@ -121,9 +112,10 @@ safety.plot.butterfly(
 )
 ```
 
-### `stack=`: how bad the events were
+### `stack=`: stack by severity
 
-Each patient counts once, at the worst severity. The order from mild to severe is known:
+Each subject is counted once, at the worst severity. The usual order from mild to severe is
+recognized:
 
 ```python
 safety.plot.butterfly(
@@ -135,7 +127,7 @@ safety.plot.butterfly(
 )
 ```
 
-`levels=` gives new names:
+`levels` sets new names:
 
 ```python
 severity = {"Mild": "MILD", "Moderate": "MODERATE", "Severe": "SEVERE"}
@@ -149,32 +141,32 @@ safety.plot.butterfly(
 )
 ```
 
-### `stats=`: the number of patients
+### `stats=`: show counts
 
-`"percent"` is what you get if you write nothing. `"n"` shows how many patients:
+The default is `"percent"`. `"n"` shows the number of subjects:
 
 ```python
 safety.plot.butterfly(adae, "AEDECOD", where=began, at_least="10%", stats="n")
 ```
 
-### `numbers=`: without the numbers at the bars
+### `numbers=`: remove the numbers
 
 ```python
 safety.plot.butterfly(adae, "AEDECOD", where=began, at_least="10%", numbers=False)
 ```
 
-### `at_least=`: a percent or a number of patients
+### `at_least=`: frequent events only
 
-A number means so many patients in one group:
+An integer is a number of subjects in at least one group:
 
 ```python
 safety.plot.butterfly(adae, "AEDECOD", where=began, at_least=10)
 ```
 
-### `sort=`: another order
+### `sort=`: sort the rows
 
-`"subjects"` puts the event that most patients had on top, and you get it if you write nothing.
-`"events"` counts every event, also several of one patient:
+The default is `"subjects"`, the number of subjects with the event. `"events"` counts all
+events, including several of one subject:
 
 ```python
 safety.plot.butterfly(adae, "AEDECOD", where=began, at_least="10%", sort="events")
@@ -192,23 +184,23 @@ The name of a group sorts by this group:
 safety.plot.butterfly(adae, "AEDECOD", where=began, at_least="10%", sort="Placebo")
 ```
 
-A list has a second order for events with the same number:
+The second value of a list is used for ties:
 
 ```python
 order = ["Placebo", "alphabet"]
 safety.plot.butterfly(adae, "AEDECOD", where=began, at_least="10%", sort=order)
 ```
 
-Your own order, and only these events, with `levels=`:
+With `levels`, you set the order and select the events:
 
 ```python
 stomach = ["Nausea", "Vomiting", "Diarrhoea"]
 safety.plot.butterfly(adae, "AEDECOD", where=began, levels={"AEDECOD": stomach})
 ```
 
-### `at_risk=`: events that only some patients can have
+### `at_risk=`: restrict the denominator
 
-Only men have a prostate. The percent of this event is then out of the men:
+Only men have a prostate, so the percent of this event is calculated for the men:
 
 ```python
 safety.plot.butterfly(
@@ -222,17 +214,17 @@ safety.plot.butterfly(
 )
 ```
 
-### `per_page=`: so many events on each page
+### `per_page=`: several pages
 
-If you write nothing, a page has at most 20:
+By default, a page has at most 20 rows:
 
 ```python
 safety.plot.butterfly(adae, "AEDECOD", where=began, at_least="10%", per_page=6)
 ```
 
-### One row for each patient
+### Data with one row for each subject
 
-It also works for the patients themselves, here for their age and sex:
+The figure can also show the subjects themselves, here their age and sex:
 
 ```python
 safety.plot.butterfly(
@@ -253,16 +245,16 @@ safety.plot.butterfly(
 )
 ```
 
-### When something is wrong
+### Errors
 
-There are two sides, so there must be two groups:
+The figure has two sides, so it requires exactly two groups:
 
 ```{.python .error}
 three = {"TRT01A": ["Placebo", "Low Dose", "High Dose"]}
 safety.plot.butterfly(adae, "AEDECOD", levels=three)
 ```
 
-Bars start at 0, else their lengths would not be true:
+The bars start at 0, because their length shows the value:
 
 ```{.python .error}
 safety.plot.butterfly(adae, "AEDECOD", at_least="10%", x_axis={"min": 5})

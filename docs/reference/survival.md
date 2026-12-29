@@ -5,184 +5,166 @@
 | | |
 |---|---|
 | [`Result.compare`](compare.md), [`Result.p_values`](p_values.md) | Hazard ratio and log-rank test |
-| [`Result.subgroups`](subgroups.md) | The hazard ratio in parts of the patients |
-| [`plot.survival`](plot/survival.md) | The curve |
-| [`model`](model.md) | Several factors at once (Cox model) |
-| [Time to event](../guide/survival.md) | The guide to it |
+| [`Result.subgroups`](subgroups.md) | Repeat a comparison in subgroups |
+| [`plot.survival`](plot/survival.md) | Kaplan-Meier curves |
+| [`model`](model.md) | Regression models, with odds ratios, hazard ratios or adjusted means |
+| [Time to event](../guide/survival.md) | User guide |
 
 ## Parameters
 
 `data`
-:   The table with the times, from pandas or Polars. It has one row for each person. If it holds
-    several times for a person, such as survival and time to progression, pick one with `where=` or
-    make a block for each with `within=`.
+:   Data frame with one row for each subject. If it contains several endpoints for a subject, such
+    as survival and progression, select one with `where`, or use `within` for one block each, and
+    pass `id`. A subject that would be counted twice then raises an error.
 
-    Write `id=` for such a table. The call then stops if a person would count twice. Without `id=`
-    each row counts as another person. If your table then seems to hold each person several times, a
-    note below the table says so.
+    Without `id`, each row counts as a subject. A note warns you if the data seem to contain each
+    subject several times.
 
 `time`
-:   The column that says how long each person was watched: up to the event, or up to the last time
-    that the person was seen. It must hold numbers from 0 upwards, not dates.
+:   Column with the time to the event, or to the last contact for subjects without the event. It
+    must contain numbers from 0 upwards, not dates.
 
-    - A name, `time="days"`: the text in the table is the label of the column, or its name.
-    - A dictionary, `time={"days": "Survival (days)"}`: the name in your data stands first, your
-      text second.
+    - `time="days"`: the label is the label of the column, or its name.
+    - `time={"days": "Survival (days)"}`: a dictionary with your own label.
 
 `event`
-:   What means "it happened". The column stands first, then the value: `event={"died": 1}`.
-    Everybody with another value is censored: it had not happened when the person was last seen.
+:   Condition that defines the event: `event={"died": 1}`. All other subjects are censored.
 
-    - One value: `{"died": 1}`. In the data of a trial, `CNSR` is 0 if it happened: `{"CNSR": 0}`.
-    - One of several values: `{"outcome": ["died", "transplant"]}`.
-    - Two columns: both must be true.
+    - `{"died": 1}`: one value. In ADaM data, `CNSR` is 0 for an event: `{"CNSR": 0}`.
+    - `{"outcome": ["died", "transplant"]}`: one of several values.
+    - Several columns: all conditions must be true.
 
-    Look at the line "Events" of the table. If the number is far too high, 0 and 1 are the wrong way
-    round. A person with an empty cell is left out, and a note counts them. See `empty=`.
+    Check the row "Events" of the table. A number that is far too high means that 0 and 1 are the
+    wrong way round. For empty cells, see `empty`.
 
 `empty`
-:   What an empty cell of the column in `event=` means.
+:   Meaning of an empty cell in the column of `event`.
 
-    - `empty="no"`: it did not happen. Use it if only those with the event have a text in the
-      column.
-    - If you leave it out, nobody knows, and the person is left out of the table.
-
-    This changes the result a lot. In the example below, 112 of 254 patients would be left out
-    without it.
+    - `"no"`: the event did not occur. Use it if the column is filled only for subjects with the
+      event.
+    - Left out: unknown. The subject is excluded, and a note counts the excluded subjects.
 
 `by`
-:   The column that holds the groups, for example the treatment. Each of its values becomes one
-    column of the table, with N above it.
+:   Column that defines the groups, for example the treatment. Each of its values becomes a column
+    of the table, with N in the heading.
 
-    - One name: `by="sex"`.
-    - Two names, `by=["treatment", "sex"]`: two headings, the first one above the second.
+    - `by="TRT01A"`: one column.
+    - `by=["TRT01A", "SEX"]`: two columns. The headings of the first stand above those of the
+      second.
 
-    If you leave it out, the table has one column with everybody, or the groups that you named in
-    [`ts.subject_data`](subject_data.md).
+    Default: one column with all subjects, or the groups of [`ts.subject_data`](subject_data.md).
 
 `id`
-:   The column that names the person. You need it in two cases:
-
-    - You use `out_of=`.
-    - The table has several rows for a person. The call then checks that each person counts once.
+:   Column that identifies the subject. Required with `out_of`, and for data with several rows for a
+    subject.
 
 `out_of`
-:   The table with all people, one row for each. Take it if `data` does not hold everybody, or does
-    not know the group. N and the groups in `by=` come from this table. Both tables must have the
-    column that you name in `id=`.
+:   Data frame with all subjects, one row each. Use it if `data` does not contain every subject, or
+    does not contain the groups. N and the groups are then taken from this data frame. Both data
+    frames need the `id` column.
 
-    N in the heading counts everybody. The percent of events counts those with a time, and a note
-    says how many have none.
+    For several tables of the same study, define the subjects once with
+    [`ts.subject_data`](subject_data.md).
+
+    N in the heading counts all subjects. The percent of events is based on the subjects with a
+    time, and a note counts those without one.
 
 `where`
-:   Which rows of `data` are used. The column stands first, then what must be true:
+:   Selects rows of `data`. Default: all rows.
 
-    - One value: `{"PARAMCD": "OS"}`.
-    - One of several values: `{"PARAMCD": ["OS", "PFS"]}`.
-    - A rule for numbers with `>`, `>=`, `<` or `<=`: `{"age": ">=65"}`. Two rules together:
-      `{"age": ">=65, <75"}`.
-    - An empty cell: `{"ecog": None}`.
+    - `{"PARAMCD": "OS"}`: the column has this value.
+    - `{"PARAMCD": ["OS", "PFS"]}`: the column has one of these values.
+    - `{"age": ">=65, <75"}`: a numeric comparison with `>`, `>=`, `<` or `<=`. A comma joins two of
+      them.
+    - `{"ecog": None}`: the cell is empty.
 
-    With two columns, both must be true. If you leave it out, all rows are used.
+    If you name several columns, all conditions must be true.
 
 `within`
-:   Repeats all rows for each value of this column, with the value as a heading.
+:   Column that splits the table into blocks, one below the other. A list nests the blocks.
 
-    - A column that names the time: `within="PARAM"` puts survival and time to progression into one
-      table.
-    - A column of the people: `within="sex"` makes a block for women and one for men, each with its
-      own curve.
-    - A list makes blocks inside blocks.
+    - `within="PARAM"`, a column that names the endpoint: survival and progression in one table.
+    - `within="sex"`, a column of the subjects: separate curves for women and men.
 
-    To see whether a treatment works in each part of the people, [`.subgroups()`](subgroups.md) is
-    shorter.
+    To see the treatment effect in subgroups, use [`.subgroups()`](subgroups.md).
 
 `at`
-:   The times at which the table shows how many are still without the event. In a study of survival,
-    this is how many are alive.
+:   Times at which the table shows the percent without the event. In a study of survival, this is
+    the percent alive.
 
-    - A list, `[180, 365]`, or one number, `at=365`.
-    - `"180 to 720 by 180"`: from the first number to the second, in steps of the third.
-    - `"every 365"`: in equal steps up to the last time in the data. It does not start at 0.
+    - `at=[180, 365]`, or a single number, `at=365`.
+    - `at="180 to 720 by 180"`: a sequence.
+    - `at="every 365"`: equal steps up to the last time in the data. 0 is not included.
 
-    The numbers count in the unit of the table: in days if the data have days, in months with
-    `show_in="months"`. After the last time of a group the curve is often not known, and the table
-    then shows "NE". If you leave `at=` out, there are no such rows, and `at risk` and `event-free`
-    do not work in `.stats()`.
+    The numbers are in the unit of the table: months if you set `show_in="months"`. A time after the
+    last time of a group often cannot be estimated, and the cell shows "NE". Without `at`, the table
+    has no such rows, and `.stats()` does not accept `at risk` and `event-free`.
 
 `time_unit`
-:   What the time in your data counts, for example `time_unit="days"`. The text is printed behind
-    the name of the time and in the rows of `at=`: "At 180 days". It changes no number.
-
-    Any text works, such as `"cycles"`. For `show_in=` it must be one of `"days"`, `"weeks"`,
-    `"months"` and `"years"`.
+:   Unit of the time in the data: `time_unit="days"`. It appears in the labels, such as "At 180
+    days", and does not change a number. Any text works, but `show_in` needs `"days"`, `"weeks"`,
+    `"months"` or `"years"`.
 
 `show_in`
-:   The unit of the table, if it is not the unit of your data. All times are calculated anew. It
-    needs `time_unit=`.
+:   Unit to convert the times to. Requires `time_unit`.
 
     - `"days"`
     - `"weeks"`: 7 days
     - `"months"`: 30.4375 days
     - `"years"`: 365.25 days
 
-    A note says how long a month or a year is, because some studies take 30 days. `at=` then counts
-    in this unit too.
+    `at` is then also in this unit. A note gives the length of a month or a year.
 
 `method`
-:   How the intervals of the curve and of the median are calculated. The curve and the median
-    themselves stay the same, and so does the hazard ratio.
+:   Transformation used for the confidence intervals of the curve and the median. The estimates do
+    not change.
 
-    - `"log-log"`: the default of SAS. The limits always stay between 0% and 100%. Take it if you
-      have no reason for another one.
-    - `"log"`: the default of the R package `survival`. Take it to get the same numbers as there. An
-      upper limit above 100% is cut to 100%.
-    - `"plain"`: the same distance to both sides of the curve. It is easy to explain, but not good
-      for a small group or close to 0% and 100%, where the limits are cut.
+    - `"log-log"`: the default of SAS. The limits stay between 0% and 100%.
+    - `"log"`: the default of the R package `survival`. An upper limit above 100% is cut to 100%.
+    - `"plain"`: a symmetric interval. Not recommended for small groups or near 0% and 100%.
 
-    A note below the table names the method.
+    A note names the method.
 
 `levels`
-:   The order and the names of the groups in `by=` and of the blocks in `within=`. The name of the
-    column stands first, then one of these:
+:   Order and names of the groups in `by` and of the blocks in `within`.
 
-    - A list gives the order: `{"TRT01P": ["Chemotherapy", "New drug"]}`.
-    - A dictionary also gives new names. Your text stands first, the value in your data second:
-      `{"ecog": {"ECOG 0": 0, "ECOG 1": 1}}`.
-    - A list as the value joins values: `{"ecog": {"ECOG 0 or 1": [0, 1], "ECOG 2 or 3": [2, 3]}}`.
+    - `{"TRT01P": ["Chemotherapy", "New drug"]}`: a list sets the order.
+    - `{"ecog": {"ECOG 0": 0, "ECOG 1": 1}}`: a dictionary also renames. The new name comes first,
+      then the value in the data.
+    - `{"ecog": {"ECOG 0 or 1": [0, 1], "ECOG 2 or 3": [2, 3]}}`: a list on the right combines
+      values.
 
-    A group that you do not name is left out, and a note counts it. If you write nothing, the order
-    comes from the data. [How it is found](../guide/order.md#put-the-values-in-your-order).
+    A group that you do not list is excluded, and a note counts it. By default, the order [comes
+    from the data](../guide/order.md#put-the-values-in-your-order).
 
 `pool`
-:   One more column for groups that you join: `pool={"ECOG 0 or 1": ["ECOG 0", "ECOG 1"]}`. Your
-    text stands first, then the groups as the table shows them, so with the new names of `levels=`.
-    The single groups stay.
+:   Adds a column that combines groups: `pool={"ECOG 0 or 1": ["ECOG 0", "ECOG 1"]}`. The key is the
+    heading of the new column. Use the names of the groups as the table shows them. The original
+    groups stay in the table.
 
 `total`
-:   One more column with everybody, at the right side. It has its own curve and median.
+:   Adds a column with all subjects at the right, with its own curve and median.
 
-    - `True`: the heading is "Total".
-    - A text: your own heading, `total="All patients"`.
+    - `True`: with the heading "Total".
+    - A string: with your own heading, `total="All patients"`.
     - `False`: no such column.
 
 `labels`
-:   The names of your columns as the reader sees them: `labels={"days": "Survival (days)"}`. One
-    dictionary can serve all your tables, because each table takes only what it needs. A text in
-    `time=` wins over it.
+:   Labels for your columns: `labels={"days": "Survival (days)"}`. One dictionary can serve all
+    tables, because names that a table does not use are ignored. A label in `time` takes precedence.
 
-    You do not need it if your table has labels already, in `data.attrs["labels"]`. [Where they come
-    from](../guide/names.md).
+    You do not need `labels` if the data frame has its labels in `data.attrs["labels"]`. [Where
+    labels come from](../guide/names.md).
 
 `confidence`
-:   How sure all intervals are, as a number between 0 and 1: those of the median, of the curve and
-    of the hazard ratio. `0.90` gives 90% intervals, which are narrower than those of 95%.
+:   Confidence level of the intervals, between 0 and 1: `confidence=0.90` gives 90% intervals. It
+    applies to the median, the curve and the hazard ratio.
 
 ## Examples
 
-`lung` is a published study of 228 patients with lung cancer, one row for each patient. `adsl` and
-`adtte` are the files of a made-up cancer trial. `adtte` has two rows for each patient: one for
-death (`OS`), one for progression of the disease or death (`PFS`).
+`lung` is a published study of 228 patients with lung cancer, one row for each patient. `adsl`
+and `adtte` are the data sets of a simulated cancer trial. `adtte` has two rows for each
+subject: overall survival (`OS`) and progression-free survival (`PFS`).
 
 ```python
 import pandas as pd
@@ -193,32 +175,32 @@ adsl = pd.read_csv("data/cancer_adsl.csv")
 adtte = pd.read_csv("data/cancer_adtte.csv")
 ```
 
-### `time=` and `event=`: how long, and whether it happened
+### `time=` and `event=`: time and event indicator
 
-`event={"died": 1}` says which value means "it happened". Every other value means "not yet when
-last seen": this patient is censored.
+`event={"died": 1}` defines the value that means an event. Subjects with any other value are
+censored at their time:
 
 ```python
 ts.survival(lung, time="days", event={"died": 1})
 ```
 
-A dictionary in `time=` gives your own text. `by=` makes one column for each group:
+A dictionary in `time` sets the label. `by` adds a column for each group:
 
 ```python
 ts.survival(lung, time={"days": "Survival (days)"}, event={"died": 1}, by="sex")
 ```
 
-### `event=`: a trial, a text, several values
+### `event=`: other ways to define the event
 
-In the data of a trial, `CNSR` is 0 if it happened:
+In ADaM data, `CNSR` is 0 for an event:
 
 ```python
 deaths = adtte[adtte["PARAMCD"] == "OS"]
 ts.survival(deaths, time={"AVAL": "Survival (months)"}, event={"CNSR": 0})
 ```
 
-The value can be a text, and a list means "one of these". `liver` is a study of a liver disease,
-and here a death or a transplant is the event:
+The value can be a string, and a list means "one of these values". `liver` is a study of a liver
+disease, in which death and transplant both count as events:
 
 ```python
 liver = pd.read_csv("data/liver.csv")
@@ -230,15 +212,15 @@ ts.survival(
 )
 ```
 
-### `at=`: how many are still without the event
+### `at=`: survival at fixed times
 
-A list of times, or one number:
+A list of times, or a single number:
 
 ```python
 ts.survival(lung, time="days", event={"died": 1}, by="sex", at=[180, 365])
 ```
 
-From one time to another, in equal steps:
+From one time to another in equal steps:
 
 ```python
 ts.survival(lung, time="days", event={"died": 1}, by="sex", at="180 to 720 by 180")
@@ -250,9 +232,9 @@ In equal steps up to the last time:
 ts.survival(lung, time="days", event={"died": 1}, by="sex", at="every 365")
 ```
 
-### `time_unit=`: say what the time counts
+### `time_unit=`: the unit of time
 
-The unit is printed. It changes no number:
+The unit is shown in the table. It does not change the numbers:
 
 ```python
 ts.survival(
@@ -265,9 +247,9 @@ ts.survival(
 )
 ```
 
-### `show_in=`: print another unit
+### `show_in=`: convert the unit
 
-The data have days, the table has months. `at=` then counts in months too:
+The data are in days, the table is in months. `at` is then in months too:
 
 ```python
 ts.survival(
@@ -308,9 +290,9 @@ ts.survival(
 )
 ```
 
-### `method=`: how the limits of the curve are made
+### `method=`: the interval method
 
-Without it the limits are `"log-log"`, as in SAS:
+The default is `"log-log"`, as in SAS:
 
 ```python
 ts.survival(
@@ -318,7 +300,7 @@ ts.survival(
 ).stats(["median (ci)", "event-free (ci)"])
 ```
 
-`"log"` is the usual one in R:
+`"log"` is the default of the R package `survival`:
 
 ```python
 ts.survival(
@@ -326,7 +308,7 @@ ts.survival(
 ).stats(["median (ci)", "event-free (ci)"])
 ```
 
-`"plain"` adds and subtracts the same on both sides:
+`"plain"` gives a symmetric interval:
 
 ```python
 ts.survival(
@@ -334,7 +316,7 @@ ts.survival(
 ).stats(["median (ci)", "event-free (ci)"])
 ```
 
-### `confidence=`: 90% or 99% intervals
+### `confidence=`: the confidence level
 
 ```python
 ts.survival(lung, time="days", event={"died": 1}, by="sex", confidence=0.90).stats(
@@ -342,9 +324,9 @@ ts.survival(lung, time="days", event={"died": 1}, by="sex", confidence=0.90).sta
 )
 ```
 
-### `where=`: only some rows
+### `where=`: select rows
 
-`adtte` holds two times for each patient. Pick one:
+`adtte` contains two endpoints for each subject. Select one:
 
 ```python
 ts.survival(
@@ -355,10 +337,10 @@ ts.survival(
 )
 ```
 
-### `id` and `out_of=`: the groups stand in another table
+### `id` and `out_of=`: groups from another data frame
 
-`adtte` has no treatment. `out_of=` is the table with all patients, and `id=` is the column that
-both tables have:
+`adtte` does not contain the treatment. `out_of` is the data frame with all subjects, and `id`
+the column that both have:
 
 ```python
 ts.survival(
@@ -372,7 +354,8 @@ ts.survival(
 )
 ```
 
-For more than one table, say it once with [`ts.subject_data`](subject_data.md):
+If you create more than one table, define the subjects once with
+[`ts.subject_data`](subject_data.md):
 
 ```python
 efficacy = ts.subject_data(
@@ -391,9 +374,9 @@ overall = efficacy.survival(
 overall
 ```
 
-### `within=`: a block for each value
+### `within=`: one block for each value
 
-Both times in one table:
+Both endpoints in one table:
 
 ```python
 efficacy.survival(
@@ -401,9 +384,9 @@ efficacy.survival(
 ).stats(["events (%)", "median (ci)"])
 ```
 
-### `levels=`: order, names and joined groups
+### `levels=`: order, names and combined groups
 
-The new name stands first, the value of your data second. A list joins values:
+The new name comes first, then the value in the data. A list on the right combines values:
 
 ```python
 ts.survival(
@@ -415,7 +398,7 @@ ts.survival(
 ).stats(["events (%)", "median (ci)"])
 ```
 
-### `pool=`: one more column for joined groups
+### `pool=`: add a combined group
 
 ```python
 ts.survival(
@@ -428,13 +411,13 @@ ts.survival(
 ).stats(["events (%)", "median (ci)"])
 ```
 
-### `total=`: a column with everybody
+### `total=`: add a total column
 
 ```python
 ts.survival(lung, time="days", event={"died": 1}, by="sex", total="All patients")
 ```
 
-### `labels=`: names for your columns
+### `labels=`: label the columns
 
 ```python
 ts.survival(
@@ -446,10 +429,10 @@ ts.survival(
 )
 ```
 
-### `empty="no"`: an empty cell means that it did not happen
+### `empty="no"`: count empty cells as no event
 
-In the CDISC study `DCSREAS` says why a patient stopped. It is empty for those who completed the
-study, so they did not stop because of an adverse event:
+In the CDISC study, `DCSREAS` is the reason for discontinuation. It is empty for subjects who
+completed the study, and who therefore did not discontinue because of an adverse event:
 
 ```python
 pilot = pd.read_csv("data/adsl.csv")
@@ -464,28 +447,28 @@ ts.survival(
 ).stats(["events (%)", "event-free (ci)"])
 ```
 
-### `.stats()`: choose the rows
+### `.stats()`: choose the statistics
 
-How many had the event, and how many did not:
+Numbers of subjects with and without an event:
 
 ```python
 overall.stats(["n", "events", "censored (%)"])
 ```
 
-The time until a quarter, half and three quarters had it, and the first and the last time:
+Median, quartiles and range of the times:
 
 ```python
 overall.stats(["q1 (ci)", "median (ci)", "q3 (ci)", "range"])
 ```
 
-`follow-up` is how long the patients were watched. `mean time to 24` is the mean time without the
-event, counted up to month 24:
+`follow-up` is the median follow-up time. `mean time to 24` is the restricted mean survival time
+up to month 24:
 
 ```python
 overall.stats(["follow-up (ci)", "mean time to 24 (ci)"])
 ```
 
-`at risk` and `event-free` need the times of `at=`:
+`at risk` and `event-free` require times in `at`:
 
 ```python
 ts.survival(lung, time="days", event={"died": 1}, by="sex", at=[180, 365]).stats(
@@ -493,9 +476,9 @@ ts.survival(lung, time="days", event={"died": 1}, by="sex", at=[180, 365]).stats
 )
 ```
 
-### `.precision()`: fewer digits
+### `.precision()`: set the decimals
 
-Days shown in months get two decimals. One is often enough:
+Times that are converted to months have two decimals. Often, one is enough:
 
 ```python
 ts.survival(
@@ -510,21 +493,20 @@ ts.survival(
 
 ### Compare the groups
 
-`.compare("Chemotherapy")` names the group that the others are compared with. The hazard ratio is
-how fast the event comes with the new drug, divided by how fast it comes with chemotherapy. Below 1
-it comes more slowly. `.p_values()` adds the log-rank test:
+`.compare("Chemotherapy")` sets the reference group. A hazard ratio below 1 means that the event
+occurs later in the other group. `.p_values()` adds the log-rank test:
 
 ```python
 overall.compare("Chemotherapy").p_values()
 ```
 
-`strata=` compares patients only with others of the same stage:
+With `strata`, subjects are compared only within the same disease stage:
 
 ```python
 overall.compare("Chemotherapy", strata=["STAGE"]).p_values()
 ```
 
-The hazard ratio in parts of the patients:
+The hazard ratio in subgroups:
 
 ```python
 overall.compare("Chemotherapy", "hazard ratio (ci)").subgroups(["SEX", "STAGE"])
@@ -536,7 +518,7 @@ overall.compare("Chemotherapy", "hazard ratio (ci)").subgroups(["SEX", "STAGE"])
 overall.plot()
 ```
 
-The numbers of the curve are in the table too:
+The numbers of the curve are available too:
 
 ```python
 curve = overall.tables["curve"]
@@ -545,15 +527,16 @@ curve[
 ].head()
 ```
 
-### When something is wrong
+### Errors
 
-A time to an event has no plain mean, because some patients are still without the event:
+The mean of a time to an event cannot be calculated, because the times of censored subjects are
+incomplete:
 
 ```{.python .error}
 overall.stats("mean (sd)")
 ```
 
-`event=` needs the column and the value, not the column alone:
+`event` requires a column and a value, not a column alone:
 
 ```{.python .error}
 ts.survival(lung, time="days", event="died")

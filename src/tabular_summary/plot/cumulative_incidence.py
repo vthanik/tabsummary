@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from .. import _print
 from .._ask import Ask, named
@@ -47,51 +48,73 @@ class Line:
 
 @figure("marks", "per_page", also=("line_types",))
 def cumulative_incidence(
-    data: Any = None,
+    data: IntoDataFrame | None = None,
     *,
     time: str | Mapping[str, str] | None = None,
     event: Mapping[str, Any] | None = None,
     competing: Mapping[str, Any] | None = None,
-    empty: str | None = None,
+    empty: Literal["no"] | None = None,
     at: float | None = None,
     test: bool = True,
     bands: bool = False,
     competing_curves: bool = False,
-    legend_numbers: Sequence[str] | str | bool = True,
-    time_unit: str | None = None,
-    show_in: str | None = None,
+    legend_numbers: bool | str | Sequence[str] | Mapping[str, str] = True,
+    time_unit: Literal["days", "weeks", "months", "years"] | None = None,
+    show_in: Literal["days", "weeks", "months", "years"] | None = None,
     confidence: float = 0.95,
     **words: Any,
 ) -> Figure:
-    """The share with an event over time, when another event can come first.
+    """Draw cumulative incidence curves in the presence of competing events.
 
-    For example relapse, when some die before: they can never relapse. 1 minus
-    Kaplan-Meier would be too high here.
+    The curve is the percent of subjects with the event over time (Aalen-Johansen
+    estimate). Use it if another event can prevent the event of interest, for example
+    death before a relapse. 1 minus Kaplan-Meier would be too high in this case.
 
     Args:
-        data: A table with one row for each subject.
-        time: The column with the time until the first event, or until the subject was
-            last seen. With your own text for the axis: ``{"months": "Time"}``.
-        event: What you count, ``{"status": 1}``. With your own text for the axis:
-            ``{"Relapse": {"status": 1}}``.
-        competing: What can come first, written in the same way:
-            ``{"Death without relapse": {"status": 2}}``. Everybody else was still
-            without an event when last seen.
-        empty: ``"no"``: an empty cell of ``event=`` or ``competing=`` means that it did
-            not happen. If you write nothing it counts in the same way, but a note
-            says for how many subjects.
-        at: A time. The legend then says how many had the event until then.
-        test: Gray's test, if there are groups. ``False`` leaves it out.
-        bands: ``True`` draws the confidence interval around each curve.
-        competing_curves: ``True`` draws the other event too, as thin lines.
-        legend_numbers: What stands beside the names, in your order:
-            ``["events", "competing", "at"]``. ``False``: only the names.
-        time_unit: The unit of your data: ``"days"``, ``"weeks"``, ``"months"`` or
-            ``"years"``.
-        show_in: The unit of the axis. A month has 30.4375 days.
-        confidence: ``0.95`` for 95%.
+        data: Data frame with one row for each subject. After ``ts.subject_data``, you
+            can leave it out if the times are in the data frame of the subjects.
+        time: Column with the time to the first event of any type, or to the last
+            contact for subjects without an event. A negative time raises an error. For
+            example ``time="days"``.
+        event: Condition that defines the event of interest. All other events belong in
+            ``competing``.
+        competing: Condition that defines the competing events, after which the event of
+            interest can no longer occur. Required. If there are none, use
+            ``ts.plot.survival`` with ``one_minus=True``. Subjects with neither event
+            are censored.
+        empty: Meaning of an empty cell in the columns of ``event`` and ``competing``.
+            Such a subject is censored, and a note counts them. ``"no"`` confirms that
+            no event occurred, for example for an empty reason for discontinuation, and
+            removes the note.
+        at: Time at which the legend shows the cumulative incidence with its interval:
+            ``at=12``. It is in the unit of the axis, so in months with
+            ``show_in="months"``.
+        test: If ``True``, shows the p-value of Gray's test for a difference between the
+            groups. Requires ``by``.
+        bands: If ``True``, draws the confidence interval of each curve as a band,
+            except for the curves of ``competing_curves``.
+        competing_curves: If ``True``, also draws the cumulative incidence of the
+            competing events, as thin lines in the color of the group.
+        legend_numbers: Results in the legend, beside the name of each group. One of
+            ``"events"``, ``True`` or ``False``.
+        time_unit: Unit of the time in the data: ``"days"``, ``"weeks"``, ``"months"``
+            or ``"years"``. It labels the axis and sets suitable ticks, such as every 6
+            months. Default: the axis shows the label of the column.
+        show_in: Unit to convert the times to, for example
+            ``time_unit="days", show_in="months"``. Requires ``time_unit``. A month has
+            30.4375 days, a year 365.25 days.
+        confidence: Confidence level, between 0 and 1: ``confidence=0.90`` gives 90%
+            intervals. They are shown with ``bands=True`` and with ``at``.
+        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
+            and ``colors``. ``help()`` lists those that this figure accepts.
 
-    ``numbers_below=["at risk", "events", "censored"]`` chooses the rows below.
+    Returns:
+        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
+        drawn.
+
+    Raises:
+        InputError: A column does not exist, a time is negative, or ``competing`` is
+            missing.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts

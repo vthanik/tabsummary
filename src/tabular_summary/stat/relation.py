@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
-from numpy.typing import NDArray
+from numpy.typing import ArrayLike, NDArray
 from scipy import special, stats
 
 from .._errors import InputError
@@ -42,6 +42,7 @@ class Cumulative:
 
     @property
     def share(self) -> Floats:
+        """Proportion of the values up to each value."""
         return self.count / np.float64(self.n) if self.n else np.empty(0)
 
     def up_to(self, value: float) -> int:
@@ -55,8 +56,10 @@ class Cumulative:
         return self.n - (int(self.count[place - 1]) if place else 0)
 
 
-def cumulative(x: Any) -> Cumulative:
-    """The cumulative distribution (ECDF): how many values are at or below each value.
+def cumulative(x: ArrayLike) -> Cumulative:
+    """Calculate the cumulative distribution of a column (ECDF).
+
+    How many values are at or below each value?
 
     SAS: ``PROC UNIVARIATE``, ``CDFPLOT``.
     """
@@ -85,8 +88,8 @@ class NormalPlot:
         return np.asarray(self.mean + self.sd * np.asarray(at, np.float64))
 
 
-def normal_plot(x: Any, confidence: float = 0.95) -> NormalPlot:
-    """The points of a normal QQ plot.
+def normal_plot(x: ArrayLike, confidence: float = 0.95) -> NormalPlot:
+    """Calculate the points of a normal QQ plot.
 
     The value with rank i stands at the normal quantile of (i - 0.375) / (n + 0.25), as
     in ``PROC UNIVARIATE``, ``QQPLOT`` (Blom 1958). R takes (i - 0.5) / n above 10
@@ -111,9 +114,16 @@ def normal_plot(x: Any, confidence: float = 0.95) -> NormalPlot:
 
 
 def smooth(
-    x: Any, y: Any, at: Any = None, *, span: float = 0.75, degree: int = 2
+    x: ArrayLike,
+    y: ArrayLike,
+    at: ArrayLike | None = None,
+    *,
+    span: float = 0.75,
+    degree: int = 2,
 ) -> tuple[Floats, Floats]:
-    """A smooth line through points (LOESS): the places, and the height at each.
+    """Fit a smooth line through points (LOESS).
+
+    Gives the places, and the height at each.
 
     ``span``: the share of the points that each place uses. ``degree``: 1 fits a line
     around each place, 2 a curve. Cleveland and Devlin (1988), JASA 83:596. As

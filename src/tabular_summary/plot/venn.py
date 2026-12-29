@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from itertools import product
 from typing import Any
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._errors import InputError
 from . import _read
@@ -26,21 +28,31 @@ Place = tuple[float, float]
     "x_axis", "y_axis", "x_lines", "y_lines", "panels", "marks", "numbers_below",
     "legend", "per_page",
 )  # fmt: skip
-def venn(data: Any = None, sets: Any = None, **words: Any) -> Figure:
-    """How many subjects are in one, two or three sets, and in none.
+def venn(
+    data: IntoDataFrame | None = None,
+    sets: str | Sequence[str] | Mapping[str, Any] | None = None,
+    **words: Any,
+) -> Figure:
+    """Draw a Venn diagram of two or three sets of subjects.
 
-    Every subject is counted once, in the part of the picture where it belongs. With
-    ``by=`` each group has its own circles. For four or more sets use `upset`.
+    Each subject is counted once, in the area of its combination, or outside of all
+    sets. With ``by``, each group has its own diagram. For more sets, use `upset`.
 
     Args:
-        data: The table. ``id=`` names the subject if it has several rows.
-        sets: One of these:
+        data: Data frame with one row for each subject, or several, such as one for each
+            adverse event. With several rows, ``id`` is required. Subjects in none of
+            the sets are counted too, if the data or ``ts.subject_data`` contain them.
+        sets: Two or three sets. For more, use ``ts.plot.upset``.
+        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
+            and ``colors``. ``help()`` lists those that this figure accepts.
 
-            - A column whose values are the sets: ``"AEBODSYS"``. Choose two or three
-              of them with ``levels=``.
-            - Columns with yes and no: ``["SMOKER", "DIABETES"]``.
-            - Conditions, also from another table: ``{"Serious": {"AESER": "Y"},
-              "Treated": {"data": adcm, "where": {"CMTRT": "ASPIRIN"}}}``.
+    Returns:
+        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
+        drawn.
+
+    Raises:
+        InputError: A column, a group or a value does not exist, a parameter does not
+            apply to this figure, or the data do not have the required rows.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts

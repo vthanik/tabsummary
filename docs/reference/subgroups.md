@@ -4,48 +4,39 @@
 
 | | |
 |---|---|
-| [`Result.compare`](compare.md) | The step before: which groups, and which effect |
-| [`plot.forest`](plot/forest.md) | All parameters of the figure |
-| [`model`](model.md) | Several columns in one model |
-| [Look at parts of the people](../guide/compare.md#look-at-parts-of-the-people) | The guide to it |
+| [`Result.compare`](compare.md) | Compare the groups: differences and ratios |
+| [`plot.forest`](plot/forest.md) | Forest plot: estimates with their intervals |
+| [`model`](model.md) | Regression models, with odds ratios, hazard ratios or adjusted means |
+| [Look at parts of the people](../guide/compare.md#look-at-parts-of-the-people) | User guide |
 
 ## Parameters
 
 `columns`
-:   The columns that split the people into parts, for example sex. Each of their values becomes one
-    line with the number of people, the effect and its interval. A first line has everybody.
+:   Columns that define the subgroups. Each value becomes a row with the number of subjects, the
+    effect and its interval. The first row shows all subjects.
 
-    - One name: `.subgroups("SEX")`.
-    - A list, `.subgroups(["SEX", "STAGE", "ECOG"])`: the lines of each column below its name, in
-      your order.
-    - A dictionary, `.subgroups({"SEX": "Sex", "ECOG": "ECOG score"})`: your column stands left, the
-      heading that the table shows right. [Example](#your-own-headings).
+    - `"SEX"`: one column.
+    - `["SEX", "STAGE", "ECOG"]`: a list. The rows of each column are listed below its label.
+    - `{"SEX": "Sex", "ECOG": "ECOG score"}`: a dictionary with your own labels.
+      [Example](#your-own-headings).
 
-    The names and the order of the values come from `levels=` where you made the table. For a
-    column of numbers, such as the age, join the values there:
-    `levels={"AGE": {"Below 65": "<65", "65 or older": ">=65"}}`. A column with more than 20 values
-    stops. People with an empty value are only in the first line, and a note counts them.
-
-    The column of the groups themselves, such as the treatment, cannot stand here.
+    Order and names of the values come from `levels` when you make the table. A numeric column must
+    be grouped there: `levels={"AGE": {"Below 65": "<65", "65 or older": ">=65"}}`. A column with
+    more than 20 values raises an error, and so does the column in `by`. Subjects with a missing
+    value count only in the first row, and a note counts them.
 
 `interaction`
-:   Does the effect depend on the column? `True` adds one p-value for each column, in the column "p
-    for interaction".
+:   If `True`, adds the p-value of the interaction test for each column: does the effect differ
+    between its values? A large p-value does not prove that the effect is the same, because the test
+    has little power in small groups.
 
-    - `True`: a small p-value says that the effect differs between the lines, for example between
-      women and men.
-    - `False`: no such p-value. You get this if you write nothing.
-
-    Two lines with different p-values do not show that the effect differs. This test does. It is
-    weak in small groups, so a large p-value does not prove that the effect is the same.
-
-    The test fits the effect: a Cox model for a hazard ratio, a linear model for means. A note
-    below the table names it. There is none for a median difference. With `strata=`, percents need
-    the odds ratio.
+    The test matches the measure: a Cox model for a hazard ratio, a linear model for means. It is
+    not available for a median difference. With `strata`, percentages require the odds ratio. A note
+    names the test.
 
 ## Examples
 
-The data are a made-up cancer trial with the groups Chemotherapy and New drug.
+The data come from a simulated cancer trial with the groups Chemotherapy and New drug.
 
 ```python
 import pandas as pd
@@ -66,13 +57,14 @@ efficacy = ts.subject_data(
 )
 ```
 
-### `columns`: one line for each value
+### `columns`: one row for each value
 
-`"Chemotherapy"` is the name of a group in these data. [Write the name of your own
-group](compare.md#to-the-name-of-your-group).
+`"Chemotherapy"` is the name of a group in these data. Use [the name of your own reference
+group](compare.md#to-choose-the-reference-group).
 
-First comes a table with one thing in it, here the percent of patients with a response. Then
-`.compare()` says which groups and which effect. The last step repeats it in women and in men:
+Start with a table that has a single result, here the percent of subjects with a response.
+`.compare()` sets the reference group and the measure, and `.subgroups()` repeats the comparison
+in women and men:
 
 ```python
 response = efficacy.summary(flags={"Response": {"BOR": ["CR", "PR"]}})
@@ -88,30 +80,31 @@ compared.subgroups(["SEX", "STAGE", "ECOG"])
 
 ### Your own headings
 
-The heading of a column is its label in the data, or its name. A dictionary gives another one:
+The heading of a column is its label in the data, or its name. A dictionary sets your own:
 
 ```python
 compared.subgroups({"SEX": "Women and men", "ECOG": "How active (ECOG)"})
 ```
 
-### `interaction=True`: does the effect depend on the column?
+### `interaction=True`: test the interaction
 
-It adds one p-value for each column. A small one says that the effect differs between the lines.
-Read one strong line with care: with many lines, one is strong by chance.
+`interaction=True` adds one p-value for each column. A small value indicates that the effect
+differs between the subgroups. Interpret single subgroups with caution, because with many of
+them one can differ by chance.
 
 ```python
 compared.subgroups(["SEX", "STAGE", "ECOG"], interaction=True)
 ```
 
-`interaction=False` is what you get without the word:
+By default, the test is not shown:
 
 ```python
 compared.subgroups("STAGE", interaction=False)
 ```
 
-### A column of numbers: make groups of it
+### A numeric column: group it with `levels`
 
-Age has too many values for one line each. `levels=` joins them:
+A numeric column such as age has too many values. Group it with `levels`:
 
 ```python
 by_age = ts.subject_data(
@@ -129,7 +122,7 @@ by_age.summary(flags={"Response": {"BOR": ["CR", "PR"]}}).compare(
 ).subgroups("AGE")
 ```
 
-### Time to an event
+### Time-to-event tables
 
 The effect is the hazard ratio:
 
@@ -143,7 +136,7 @@ survival = efficacy.survival(
 survival.subgroups(["SEX", "STAGE", "ECOG"], interaction=True)
 ```
 
-### Numbers
+### Numeric outcomes
 
 The effect is the difference of the means:
 
@@ -154,17 +147,18 @@ shrink = efficacy.summary({"BESTCHG": "Best change of the tumor (%)"}).stats(
 shrink.compare("Chemotherapy").subgroups(["SEX", "STAGE"])
 ```
 
-### Another effect
+### Choose the measure
 
-Every word of `.compare()` works, for example the difference of two percents:
+All parameters of `.compare()` apply, for example the measure:
 
 ```python
 response.compare("Chemotherapy", "difference (ci)").subgroups(["SEX", "STAGE"])
 ```
 
-### With strata or a model
+### Stratified and adjusted effects
 
-The strata stay in every line. In the lines of the stage itself the stage is left out:
+The strata apply to all rows. In the rows of the stage itself, the stage is not used as a
+stratum:
 
 ```python
 response.compare("Chemotherapy", "odds ratio (ci)", strata=["STAGE"]).subgroups(
@@ -182,9 +176,9 @@ survival_model = efficacy.survival(
 survival_model.subgroups(["SEX", "STAGE"])
 ```
 
-### A p-value for each line
+### A p-value for each row
 
-Write `.p_values()` before this step:
+Call `.p_values()` before `.subgroups()`:
 
 ```python
 compared.p_values().subgroups(["SEX", "STAGE"])
@@ -192,7 +186,7 @@ compared.p_values().subgroups(["SEX", "STAGE"])
 
 ### More than two groups
 
-Each comparison gets its own column. `groups=` in `.compare()` keeps only one:
+Each comparison has its own column. `groups` in `.compare()` selects one:
 
 ```python
 pilot = pd.read_csv("data/adsl.csv")
@@ -221,30 +215,30 @@ itching.compare("Placebo", groups=["High Dose"]).subgroups(["SEX", "AGEGR1"])
 survival.subgroups(["SEX", "STAGE", "ECOG"], interaction=True).plot()
 ```
 
-### The numbers of the figure
+### Get the numbers
 
-`.tables["subgroups"]` has every line, not rounded:
+`.tables["subgroups"]` contains all rows, not rounded:
 
 ```python
 lines = survival.subgroups(["SEX", "STAGE"]).tables["subgroups"]
 lines[["label", "n_group", "events_group", "estimate", "conf_low", "conf_high"]]
 ```
 
-### When something is wrong
+### Errors
 
-It is the last step. Write the others before it:
+`.subgroups()` must be the last step:
 
 ```{.python .error}
 compared.subgroups("SEX").p_values()
 ```
 
-The column of the groups itself leaves nothing to compare:
+The column of the groups cannot define subgroups:
 
 ```{.python .error}
 compared.subgroups("TRT01P")
 ```
 
-The table must compare one thing. This one has a line for each stage:
+The table must have a single result. This one has a row for each stage:
 
 ```{.python .error}
 efficacy.summary("STAGE").compare("Chemotherapy").subgroups("SEX")

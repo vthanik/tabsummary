@@ -322,3 +322,122 @@ run_mmrm,heterogeneous toeplitz: arm,3.92287457796983,,"toeph; SolutionF; Effect
 run_mmrm,heterogeneous toeplitz: arm se,0.72537344526628,,"toeph first order; SolutionF; Effect arm, arm TRT; StdErr"
 run_mmrm,heterogeneous toeplitz: arm df,180.062008981291,,"toeph; SolutionF; Effect arm, arm TRT; DF"
 run_mmrm,heterogeneous toeplitz: -2 log likelihood,3693.28667203043,,toeph; FitStatistics; Descr -2 Res Log Likelihood; Value
+run_heart_tables,"Female, Heavy (16-25): n",339.0,,"two way; CrossTabFreqs; Sex Female, Smoking_Status Heavy (16-25); Frequency"
+run_heart_tables,"Female, Heavy (16-25): percent",6.55325729750628,,"two way; CrossTabFreqs; Sex Female, Smoking_Status Heavy (16-25); Percent"
+run_heart_tables,"Female, Heavy (16-25): row percent",11.8697478991596,,"two way; CrossTabFreqs; Sex Female, Smoking_Status Heavy (16-25); RowPercent"
+run_heart_tables,"Female, Heavy (16-25): column percent",32.4091778202676,,"two way; CrossTabFreqs; Sex Female, Smoking_Status Heavy (16-25); ColPercent"
+run_heart_tables,"Female, Light (1-5): n",422.0,,"two way; CrossTabFreqs; Sex Female, Smoking_Status Light (1-5); Frequency"
+run_heart_tables,"Female, Light (1-5): percent",8.15774212255944,,"two way; CrossTabFreqs; Sex Female, Smoking_Status Light (1-5); Percent"
+run_heart_tables,"Female, Light (1-5): row percent",14.7759103641456,,"two way; CrossTabFreqs; Sex Female, Smoking_Status Light (1-5); RowPercent"
+run_heart_tables,"Female, Light (1-5): column percent",72.8842832469775,,"two way; CrossTabFreqs; Sex Female, Smoking_Status Light (1-5); ColPercent"
+run_heart_tables,"Female, Moderate (6-15): n",340.0,,"two way; CrossTabFreqs; Sex Female, Smoking_Status Moderate (6-15); Frequency"
+run_heart_tables,"Female, Moderate (6-15): percent",6.5725884399768,,"two way; CrossTabFreqs; Sex Female, Smoking_Status Moderate (6-15); Percent"
+run_heart_tables,"Female, Moderate (6-15): row percent",11.9047619047619,,"two way; CrossTabFreqs; Sex Female, Smoking_Status Moderate (6-15); RowPercent"
+run_heart_tables,"Female, Moderate (6-15): column percent",59.0277777777777,,"two way; CrossTabFreqs; Sex Female, Smoking_Status Moderate (6-15); ColPercent"
+run_heart_tables,"Female, Non-smoker: n",1682.0,,"two way; CrossTabFreqs; Sex Female, Smoking_Status Non-smoker; Frequency"
+run_heart_tables,"Female, Non-smoker: percent",32.5149816354146,,"two way; CrossTabFreqs; Sex Female, Smoking_Status Non-smoker; Percent"
+run_heart_tables,"Female, Non-smoker: row percent",58.8935574229692,,"two way; CrossTabFreqs; Sex Female, Smoking_Status Non-smoker; RowPercent"
+run_heart_tables,"Female, Non-smoker: column percent",67.2530987604958,,"two way; CrossTabFreqs; Sex Female, Smoking_Status Non-smoker; ColPercent"
+run_heart_tables,"Female, Very Heavy (> 25): n",73.0,,"two way; CrossTabFreqs; Sex Female, Smoking_Status Very Heavy (> 25); Frequency"
+run_heart_tables,"Female, Very Heavy (> 25): percent",1.41117340034796,,"two way; CrossTabFreqs; Sex Female, Smoking_Status Very Heavy (> 25); Percent"
+run_heart_tables,"Female, Very Heavy (> 25): row percent",2.55602240896358,,"two way; CrossTabFreqs; Sex Female, Smoking_Status Very Heavy (> 25); RowPercent"
+run_heart_tables,"Female, Very Heavy (> 25): column percent",15.4989384288747,,"two way; CrossTabFreqs; Sex Female, Smoking_Status Very Heavy (> 25); ColPercent"
+run_heart_tables,"Female, all: n",2856.0,,"two way; CrossTabFreqs; Sex Female, Smoking_Status all; Frequency"
+run_heart_tables,"Female, all: percent",55.2097428958051,,"two way; CrossTabFreqs; Sex Female, Smoking_Status all; Percent"
+run_heart_tables,"Male, Heavy (16-25): n",707.0,,"two way; CrossTabFreqs; Sex Male, Smoking_Status Heavy (16-25); Frequency"
+run_heart_tables,"Male, Heavy (16-25): percent",13.6671177266576,,"two way; CrossTabFreqs; Sex Male, Smoking_Status Heavy (16-25); Percent"
+run_heart_tables,"Male, Heavy (16-25): row percent",30.5135951661631,,"two way; CrossTabFreqs; Sex Male, Smoking_Status Heavy (16-25); RowPercent"
+run_heart_tables,"Male, Heavy (16-25): column percent",67.5908221797323,,"two way; CrossTabFreqs; Sex Male, Smoking_Status Heavy (16-25); ColPercent"
+run_heart_tables,"Male, Light (1-5): n",157.0,,"two way; CrossTabFreqs; Sex Male, Smoking_Status Light (1-5); Frequency"
+run_heart_tables,"Male, Light (1-5): percent",3.03498936787164,,"two way; CrossTabFreqs; Sex Male, Smoking_Status Light (1-5); Percent"
+run_heart_tables,"Male, Light (1-5): row percent",6.77600345274061,,"two way; CrossTabFreqs; Sex Male, Smoking_Status Light (1-5); RowPercent"
+run_heart_tables,"Male, Light (1-5): column percent",27.1157167530224,,"two way; CrossTabFreqs; Sex Male, Smoking_Status Light (1-5); ColPercent"
+run_heart_tables,"Male, Moderate (6-15): n",236.0,,"two way; CrossTabFreqs; Sex Male, Smoking_Status Moderate (6-15); Frequency"
+run_heart_tables,"Male, Moderate (6-15): percent",4.56214962304272,,"two way; CrossTabFreqs; Sex Male, Smoking_Status Moderate (6-15); Percent"
+run_heart_tables,"Male, Moderate (6-15): row percent",10.1855848079413,,"two way; CrossTabFreqs; Sex Male, Smoking_Status Moderate (6-15); RowPercent"
+run_heart_tables,"Male, Moderate (6-15): column percent",40.9722222222222,,"two way; CrossTabFreqs; Sex Male, Smoking_Status Moderate (6-15); ColPercent"
+run_heart_tables,"Male, Non-smoker: n",819.0,,"two way; CrossTabFreqs; Sex Male, Smoking_Status Non-smoker; Frequency"
+run_heart_tables,"Male, Non-smoker: percent",15.8322056833558,,"two way; CrossTabFreqs; Sex Male, Smoking_Status Non-smoker; Percent"
+run_heart_tables,"Male, Non-smoker: row percent",35.3474320241691,,"two way; CrossTabFreqs; Sex Male, Smoking_Status Non-smoker; RowPercent"
+run_heart_tables,"Male, Non-smoker: column percent",32.7469012395042,,"two way; CrossTabFreqs; Sex Male, Smoking_Status Non-smoker; ColPercent"
+run_heart_tables,"Male, Very Heavy (> 25): n",398.0,,"two way; CrossTabFreqs; Sex Male, Smoking_Status Very Heavy (> 25); Frequency"
+run_heart_tables,"Male, Very Heavy (> 25): percent",7.69379470326696,,"two way; CrossTabFreqs; Sex Male, Smoking_Status Very Heavy (> 25); Percent"
+run_heart_tables,"Male, Very Heavy (> 25): row percent",17.1773845489857,,"two way; CrossTabFreqs; Sex Male, Smoking_Status Very Heavy (> 25); RowPercent"
+run_heart_tables,"Male, Very Heavy (> 25): column percent",84.5010615711252,,"two way; CrossTabFreqs; Sex Male, Smoking_Status Very Heavy (> 25); ColPercent"
+run_heart_tables,"Male, all: n",2317.0,,"two way; CrossTabFreqs; Sex Male, Smoking_Status all; Frequency"
+run_heart_tables,"Male, all: percent",44.7902571041948,,"two way; CrossTabFreqs; Sex Male, Smoking_Status all; Percent"
+run_heart_tables,"all, Heavy (16-25): n",1046.0,,"two way; CrossTabFreqs; Sex all, Smoking_Status Heavy (16-25); Frequency"
+run_heart_tables,"all, Heavy (16-25): percent",20.2203750241639,,"two way; CrossTabFreqs; Sex all, Smoking_Status Heavy (16-25); Percent"
+run_heart_tables,"all, Light (1-5): n",579.0,,"two way; CrossTabFreqs; Sex all, Smoking_Status Light (1-5); Frequency"
+run_heart_tables,"all, Light (1-5): percent",11.192731490431,,"two way; CrossTabFreqs; Sex all, Smoking_Status Light (1-5); Percent"
+run_heart_tables,"all, Moderate (6-15): n",576.0,,"two way; CrossTabFreqs; Sex all, Smoking_Status Moderate (6-15); Frequency"
+run_heart_tables,"all, Moderate (6-15): percent",11.1347380630195,,"two way; CrossTabFreqs; Sex all, Smoking_Status Moderate (6-15); Percent"
+run_heart_tables,"all, Non-smoker: n",2501.0,,"two way; CrossTabFreqs; Sex all, Smoking_Status Non-smoker; Frequency"
+run_heart_tables,"all, Non-smoker: percent",48.3471873187705,,"two way; CrossTabFreqs; Sex all, Smoking_Status Non-smoker; Percent"
+run_heart_tables,"all, Very Heavy (> 25): n",471.0,,"two way; CrossTabFreqs; Sex all, Smoking_Status Very Heavy (> 25); Frequency"
+run_heart_tables,"all, Very Heavy (> 25): percent",9.10496810361492,,"two way; CrossTabFreqs; Sex all, Smoking_Status Very Heavy (> 25); Percent"
+run_heart_tables,"all, all: n",5173.0,,"two way; CrossTabFreqs; Sex all, Smoking_Status all; Frequency"
+run_heart_tables,"all, all: percent",100.0,,"two way; CrossTabFreqs; Sex all, Smoking_Status all; Percent"
+run_heart_tables,missing,36,,CrossTabFreqs; Total; Missing
+run_heart_tables,Heavy (16-25): n,1046.0,,one way; OneWayFreqs; Smoking_Status Heavy (16-25); Frequency
+run_heart_tables,Heavy (16-25): percent,20.2203750241639,,one way; OneWayFreqs; Smoking_Status Heavy (16-25); Percent
+run_heart_tables,Heavy (16-25): cumulative n,1046.0,,one way; OneWayFreqs; Smoking_Status Heavy (16-25); CumFrequency
+run_heart_tables,Heavy (16-25): cumulative percent,20.2203750241639,,one way; OneWayFreqs; Smoking_Status Heavy (16-25); CumPercent
+run_heart_tables,Light (1-5): n,579.0,,one way; OneWayFreqs; Smoking_Status Light (1-5); Frequency
+run_heart_tables,Light (1-5): percent,11.192731490431,,one way; OneWayFreqs; Smoking_Status Light (1-5); Percent
+run_heart_tables,Light (1-5): cumulative n,1625.0,,one way; OneWayFreqs; Smoking_Status Light (1-5); CumFrequency
+run_heart_tables,Light (1-5): cumulative percent,31.413106514595,,one way; OneWayFreqs; Smoking_Status Light (1-5); CumPercent
+run_heart_tables,Moderate (6-15): n,576.0,,one way; OneWayFreqs; Smoking_Status Moderate (6-15); Frequency
+run_heart_tables,Moderate (6-15): percent,11.1347380630195,,one way; OneWayFreqs; Smoking_Status Moderate (6-15); Percent
+run_heart_tables,Moderate (6-15): cumulative n,2201.0,,one way; OneWayFreqs; Smoking_Status Moderate (6-15); CumFrequency
+run_heart_tables,Moderate (6-15): cumulative percent,42.5478445776145,,one way; OneWayFreqs; Smoking_Status Moderate (6-15); CumPercent
+run_heart_tables,Non-smoker: n,2501.0,,one way; OneWayFreqs; Smoking_Status Non-smoker; Frequency
+run_heart_tables,Non-smoker: percent,48.3471873187705,,one way; OneWayFreqs; Smoking_Status Non-smoker; Percent
+run_heart_tables,Non-smoker: cumulative n,4702.0,,one way; OneWayFreqs; Smoking_Status Non-smoker; CumFrequency
+run_heart_tables,Non-smoker: cumulative percent,90.895031896385,,one way; OneWayFreqs; Smoking_Status Non-smoker; CumPercent
+run_heart_tables,Very Heavy (> 25): n,471.0,,one way; OneWayFreqs; Smoking_Status Very Heavy (> 25); Frequency
+run_heart_tables,Very Heavy (> 25): percent,9.10496810361492,,one way; OneWayFreqs; Smoking_Status Very Heavy (> 25); Percent
+run_heart_tables,Very Heavy (> 25): cumulative n,5173.0,,one way; OneWayFreqs; Smoking_Status Very Heavy (> 25); CumFrequency
+run_heart_tables,Very Heavy (> 25): cumulative percent,100.0,,one way; OneWayFreqs; Smoking_Status Very Heavy (> 25); CumPercent
+run_heart_cholesterol,N,5057.0,,Moments; N; nValue1
+run_heart_cholesterol,Sum Weights,5057.0,,Moments; Sum Weights; nValue2
+run_heart_cholesterol,Mean,227.417441170654,,Moments; Mean; nValue1
+run_heart_cholesterol,Sum Observations,1150050.0,,Moments; Sum Observations; nValue2
+run_heart_cholesterol,Std Deviation,44.9355238286821,,Moments; Std Deviation; nValue1
+run_heart_cholesterol,Variance,2019.20130175806,,Moments; Variance; nValue2
+run_heart_cholesterol,Skewness,0.81634420827153,,Moments; Skewness; nValue1
+run_heart_cholesterol,Kurtosis,2.10376843372714,,Moments; Kurtosis; nValue2
+run_heart_cholesterol,Uncorrected SS,271750510.0,,Moments; Uncorrected SS; nValue1
+run_heart_cholesterol,Corrected SS,10209081.7816887,,Moments; Corrected SS; nValue2
+run_heart_cholesterol,Coeff Variation,19.7590490849654,,Moments; Coeff Variation; nValue1
+run_heart_cholesterol,Std Error Mean,0.63189269096939,,Moments; Std Error Mean; nValue2
+run_heart_cholesterol,Median,223.0,,BasicMeasures; Median; LocValue
+run_heart_cholesterol,Mode,200.0,,BasicMeasures; Mode; LocValue
+run_heart_cholesterol,Range,472.0,,BasicMeasures; Range; VarValue
+run_heart_cholesterol,Interquartile Range,59.0,,BasicMeasures; Interquartile Range; VarValue
+run_heart_cholesterol,Student's t statistic,359.898831590803,,TestsForLocation; Student's t statistic; Stat
+run_heart_cholesterol,Sign statistic,2528.5,,TestsForLocation; Sign statistic; Stat
+run_heart_cholesterol,Signed Rank statistic,6394576.5,,TestsForLocation; Signed Rank statistic; Stat
+run_heart_cholesterol,quantile 100,568.0,,Quantiles; quantile 100; Estimate
+run_heart_cholesterol,quantile 99,350.0,,Quantiles; quantile 99; Estimate
+run_heart_cholesterol,quantile 95,308.0,,Quantiles; quantile 95; Estimate
+run_heart_cholesterol,quantile 90,285.0,,Quantiles; quantile 90; Estimate
+run_heart_cholesterol,quantile 75,255.0,,Quantiles; quantile 75; Estimate
+run_heart_cholesterol,quantile 50,223.0,,Quantiles; quantile 50; Estimate
+run_heart_cholesterol,quantile 25,196.0,,Quantiles; quantile 25; Estimate
+run_heart_cholesterol,quantile 10,174.0,,Quantiles; quantile 10; Estimate
+run_heart_cholesterol,quantile 5,163.0,,Quantiles; quantile 5; Estimate
+run_heart_cholesterol,quantile 1,145.0,,Quantiles; quantile 1; Estimate
+run_heart_cholesterol,quantile 0,96.0,,Quantiles; quantile 0; Estimate
+run_heart_cholesterol,lowest 1,96.0,,ExtremeObs; lowest 1; Low
+run_heart_cholesterol,highest 5,479.0,,ExtremeObs; highest 5; High
+run_heart_cholesterol,lowest 2,115.0,,ExtremeObs; lowest 2; Low
+run_heart_cholesterol,highest 4,492.0,,ExtremeObs; highest 4; High
+run_heart_cholesterol,lowest 3,117.0,,ExtremeObs; lowest 3; Low
+run_heart_cholesterol,highest 3,493.0,,ExtremeObs; highest 3; High
+run_heart_cholesterol,lowest 4,118.0,,ExtremeObs; lowest 4; Low
+run_heart_cholesterol,highest 2,534.0,,ExtremeObs; highest 2; High
+run_heart_cholesterol,lowest 5,121.0,,ExtremeObs; lowest 5; Low
+run_heart_cholesterol,highest 1,568.0,,ExtremeObs; highest 1; High
+run_heart_cholesterol,missing,152.0,,MissingValues; missing; Count
+run_heart_cholesterol,missing percent,2.91802649260894,,MissingValues; missing percent; CountNobs

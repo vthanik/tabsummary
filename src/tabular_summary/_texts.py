@@ -33,8 +33,11 @@ def check(texts: Any, word: str) -> dict[str, str]:
 
 
 class Texts:
-    """Changes texts. A text that is there as a whole changes only as a whole, so
-    ``{"n": "Subjects"}`` leaves "Sex, n (%)" alone. Any other is changed inside."""
+    """Changes texts.
+
+    A text that is there as a whole changes only as a whole, so ``{"n": "Subjects"}``
+    leaves "Sex, n (%)" alone. Any other is changed inside.
+    """
 
     def __init__(self, said: Said, seen: Iterable[str]) -> None:
         self.said = {old.translate(_ALIKE): new for old, new in said.items()}
@@ -110,8 +113,10 @@ def change(board: Board, said: Said, word: str | None) -> None:
 
 
 def apply(board: Board, look: Look, own: int) -> None:
-    """Do every ``.texts()``. The steps before ``own`` are from ``subject_data``, and
-    may be about another table."""
+    """Do every ``.texts()``.
+
+    The steps before ``own`` are from ``subject_data``, and may be about another table.
+    """
     for i, step in enumerate(look.steps):
         if step.kind == "texts":
             change(board, dict(step.what), step.word if i >= own else None)

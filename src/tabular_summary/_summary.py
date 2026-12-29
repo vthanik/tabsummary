@@ -7,9 +7,10 @@ import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from functools import partial
-from typing import Any
+from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from . import _print
 from ._ask import (  # fmt: skip
@@ -55,6 +56,9 @@ from ._words import (
     read,
 )
 
+if TYPE_CHECKING:
+    from ._subject_data import SubjectData
+
 MANY = 50
 """More different values than this is no category."""
 CATEGORIES = {"n", "N", "percent", "events", *CUMULATIVE, *UNWEIGHTED}
@@ -63,70 +67,128 @@ BASES = ("known", "group", "row")
 
 
 def summary(
-    data: Any,
-    columns: Any = None,
+    data: IntoDataFrame,
+    columns: str | Sequence[str] | Mapping[str, str] | None = None,
     *,
     by: str | Sequence[str] | None = None,
     flags: Mapping[str, Mapping[str, Any]] | None = None,
     where: Mapping[str, Any] | None = None,
     within: str | Sequence[str] | None = None,
-    sort: Any = None,
+    sort: str | Sequence[str] | Mapping[str, str | Sequence[str]] | None = None,
     at_least: int | str | None = None,
     others: str | None = None,
     sum_of: str | None = None,
     levels: Mapping[str, Any] | None = None,
     pool: Mapping[str, Sequence[str]] | None = None,
     total: bool | str = False,
-    percent_of: str = "known",
+    percent_of: Literal["known", "group", "row"] = "known",
     missing: bool | str = "Missing",
-    across: str | None = None,
+    across: Literal["stats", "levels"] | None = None,
     labels: Mapping[str, str] | None = None,
     id: str | None = None,
-    out_of: Any = None,
+    out_of: IntoDataFrame | SubjectData | None = None,
     weights: str | None = None,
     strata: str | None = None,
     clusters: str | None = None,
     confidence: float = 0.95,
 ) -> Result:
-    """Describe groups: numbers and categories, side by side.
+    """Summarize columns of the subjects, such as age, sex and race.
+
+    Use it for tables with one row of data for each subject, such as demographics and
+    baseline characteristics. Each group becomes a column. A numeric column shows n,
+    mean (SD), median, minimum and maximum, and a category shows the number and percent
+    of subjects.
 
     Args:
-        data: A table of pandas or Polars, one row for each subject.
-        columns: The columns to describe, ``["age", "sex"]``, or with your own text,
-            ``{"age": "Age (years)"}``. If you write nothing, all columns.
-        by: The column with the groups. Two columns give two headings.
-        flags: Lines that count a condition: ``{"Older": {"age": ">=65"}}``.
-        where: Which rows of the data: ``{"country": "Norway"}``.
-        within: A block for each value of this column.
-        sort: The order of the categories: ``"subjects"`` (the most frequent first),
-            a group, ``"alphabet"``, a list of them, or a dictionary with one for each
-            column. If you write nothing, the order of the data.
-        at_least: Only categories with ``"5%"`` or ``10`` subjects in one group.
-        others: The name of one last line for all that ``at_least=`` would leave out:
-            ``"Other"``.
-        sum_of: A column of numbers, such as a cost. ``"sum"`` is then its total in
-            each category, and ``"percent of sum"`` the share of the category.
-        levels: Order, names and joined values: ``{"sex": {"Women": "F"}}``.
-        pool: More columns of joined groups: ``{"Any dose": ["Low", "High"]}``.
-        total: ``True`` adds a column with everybody. A text is its heading.
-        percent_of: What 100% is. ``"known"``: those with a value. ``"group"``:
-            everybody in the group. ``"row"``: the line.
-        missing: The name of the line that counts missing values. ``False``: none.
-        across: What stands beside the groups: ``"stats"`` or ``"levels"``.
-        labels: Names of the columns, if your table has none.
-        id: The column that names the subject.
-        out_of: The table with all subjects, if it is another one.
-        weights: Only for a survey: the column that says how many people a row stands
-            for. All numbers are then weighted; ``n_unweighted`` in ``.stats()`` counts
-            the rows. Do not cut the data before: use where=, so that the errors stay
-            right.
-        strata: The groups from which the sample was drawn separately.
-        clusters: What was drawn first, such as schools or counties (PSU).
-        confidence: For all intervals.
+        data: Data frame to describe, with one row for each subject. If a subject has
+            several rows, also pass ``id``.
+        columns: Columns to describe. Each one becomes a block of rows, in the given
+            order. Default: every column, except identifiers and free text.
+            - ``["AGE", "SEX"]``: a list. The row label is the label of the column, or
+              its name.
+            - ``{"AGE": "Age (years)"}``: a dictionary with your own labels.
+        by: Column that defines the groups, for example the treatment. Each of its
+            values becomes a column of the table, with N in the heading. A list of two
+            columns gives two levels of headings: ``by=["TRT01A", "SEX"]``. Default: one
+            column with all subjects.
+        flags: Rows that count the subjects who meet a condition: ``flags={"Older than
+            75": {"AGE": ">75"}}``. The key is the label of the row. If you name several
+            columns, all conditions must be true.
+        where: Selects rows of ``data``, for example one population: ``where={"EFFFL":
+            "Y"}``. N counts only the selected subjects, unless you use ``out_of``.
+            Default: all rows.
+        within: Column that splits the table into blocks, one below the other.
+            ``within="SEX"`` repeats all rows for women and for men. A list nests the
+            blocks.
+        sort: Order of the categories. Default: the order of the values.
+            - ``"subjects"``: most subjects first, over all groups.
+            - ``"Placebo"``, the name of a group: most subjects in this group first.
+            - ``"events"``: most rows of the data first, if a subject can have several.
+            - ``"alphabet"``: alphabetical.
+            - ``"sum"``: the largest sum first. Requires ``sum_of``.
+            - The name of a numeric column: the smallest value first.
+            - ``{"RACE": "subjects"}``: a dictionary with a rule for each column.
+        at_least: Shows only categories that reach this frequency in at least one group:
+            a percent, ``at_least="5%"``, or a number of subjects, ``at_least=10``. The
+            other percentages do not change. A note states the limit.
+        others: Label of a row that combines the categories excluded by ``at_least``:
+            ``others="Other"``.
+        sum_of: Column to add up, such as a cost: ``sum_of="cost"``. Each row then shows
+            the sum of this column and its percent of the total. Not available together
+            with ``weights``.
+        levels: Order and names of the values of a column, for the rows, the groups and
+            the blocks. A value that you list is always shown, with 0 if nobody has it.
+            A value that you do not list is excluded, and a note counts it.
+            - ``{"SEX": ["M", "F"]}``: a list sets the order.
+            - ``{"SEX": {"Women": "F", "Men": "M"}}``: a dictionary also renames. The
+              new name comes first, then the value in the data.
+            - ``{"RACE": {"White": "White", "Another": ["Black", "Asian"]}}``: a list on
+              the right combines values.
+        pool: Adds a column that combines groups: ``pool={"Any dose": ["Low Dose", "High
+            Dose"]}``. The original groups stay in the table. To replace them, use
+            ``levels``.
+        total: Adds a column with all subjects at the right. ``True`` labels it "Total";
+            a string is your own heading.
+        percent_of: Denominator of the percentages.
+            - ``"known"``: the subjects of the group with a value.
+            - ``"group"``: all subjects of the group, which is the N in the heading.
+            - ``"row"``: all subjects of the row, so that the groups of a row add up to
+              100%.
+        missing: Label of the row that counts the missing values of a category. The row
+            appears only if values are missing. ``False``: no such row; a note then
+            counts them.
+        across: Places statistics or categories in columns of their own below each
+            group. Default: everything is in rows.
+            - ``"stats"``: one column for each statistic, such as n, mean and SD.
+            - ``"levels"``: one column for each category, such as women and men. All
+              ``columns`` must be categories.
+        labels: Labels for your columns: ``labels={"AGE": "Age (years)"}``. Names that
+            the table does not use are ignored. Not needed if the data frame has its
+            labels in ``data.attrs["labels"]``.
+        id: Column that identifies the subject. Required if a subject has several rows,
+            or if you use ``out_of``. The table then counts subjects, not rows.
+        out_of: Data frame with all subjects, one row each. Use it if ``data`` does not
+            contain every subject, or does not contain the groups. N and the groups are
+            then taken from this data frame.
+        weights: Column with the survey weight of each row, that is, how many people it
+            represents. The results then estimate the whole population. Select rows with
+            ``where`` instead of filtering the data frame first, because the standard
+            errors need the full sample.
+        strata: Column with the survey strata: the parts of the population that were
+            sampled separately. It affects intervals and p-values, not the estimates.
+        clusters: Column with the primary sampling units of a survey, such as schools or
+            towns.
+        confidence: Confidence level of the intervals, between 0 and 1:
+            ``confidence=0.90`` gives 90% intervals. It has an effect only if the table
+            shows an interval, for example with ``.stats("mean (ci)")``.
 
     Returns:
-        A table. Change it with ``.stats()`` and ``.precision()``, add
-        ``.compare()`` and ``.p_values()``.
+        A `Result`, the table. ``.stats()`` and ``.precision()`` change its cells, and
+        ``.compare()`` and ``.p_values()`` compare the groups.
+
+    Raises:
+        InputError: A column, a group or a value does not exist, a subject has two rows,
+            or two parameters do not fit together.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts
@@ -310,8 +372,10 @@ def only_counts(
     found: tuple[Pattern, ...], name: str, sum_of: str | None = None,
     also: Sequence[str] = (),
 ) -> tuple[Pattern, ...]:  # fmt: skip
-    """Cells of categories. A mean of them stops with help. ``also``: more words that
-    this table knows."""
+    """Cells of categories. A mean of them stops with help.
+
+    ``also``: more words that this table knows.
+    """
     for p in found:
         if p.call is not None:
             raise InputError(
@@ -421,8 +485,11 @@ def _only_orders(data: Data, name: str) -> bool:
 
 
 def _numbers_the_rows(data: Data, name: str) -> bool:
-    """Is it the number of a patient, and not a measurement? Every row has another
-    whole number, and the name says it, or they are 1, 2, 3 and so on."""
+    """Is it the number of a patient, and not a measurement?
+
+    Every row has another whole number, and the name says it, or they are 1, 2, 3 and so
+    on.
+    """
     values = data.codes(name)[1]
     if not data.is_number(name) or not len(values) == data.count > 2:
         return False

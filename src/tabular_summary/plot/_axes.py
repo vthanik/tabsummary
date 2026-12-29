@@ -102,8 +102,11 @@ def read_lines(said: Any, word: str) -> dict[float, str]:
 def ticks_of(
     said: Any, low: float, high: float, word: str = "ticks"
 ) -> tuple[list[float], list[str] | None]:
-    """Read ``"every 3"``, ``"0 to 24 by 3"``, ``"-5, 10 to 50 by 20, 75"``, a list, or
-    ``{"Week 2": 14}``. Gives the places, and the texts if there are own ones."""
+    """Return the positions of the ticks, and their labels if there are any.
+
+    ``ticks`` is ``"every 3"``, ``"0 to 24 by 3"``, ``"-5, 10 to 50 by 20, 75"``, a
+    list, or ``{"Week 2": 14}``.
+    """
     texts: list[str] | None = None
     if isinstance(said, Mapping):
         if all(map(_is_number, said)) and not any(map(_is_number, said.values())):
@@ -203,8 +206,10 @@ def log_ticks(low: float, high: float, base: float = 10) -> list[float]:
 
 
 def near_ends(low: float, high: float) -> tuple[float, float]:
-    """The next 1, 2 or 5 times a power of ten below and above. From power to power, a
-    log axis would be half empty."""
+    """The next 1, 2 or 5 times a power of ten below and above.
+
+    From power to power, a log axis would be half empty.
+    """
     steps = [
         _exact(m * 10.0**i)
         for i in range(math.floor(math.log10(low)) - 1, math.ceil(math.log10(high)) + 2)

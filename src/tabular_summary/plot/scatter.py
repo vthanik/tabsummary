@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._ask import Ask
 from .._data import Codes, Floats
@@ -36,36 +37,51 @@ class Fit:
 
 @figure("total", "pool", "numbers_below", "per_page", also=("line_types", "symbols"))
 def scatter(
-    data: Any = None,
+    data: IntoDataFrame | None = None,
     x: str | None = None,
     y: str | None = None,
     *,
     line: bool | str = False,
-    correlation: str | bool = "pearson",
+    correlation: Literal["pearson", "spearman", "kendall"] | bool = "pearson",
     confidence: float = 0.95,
-    legend_numbers: Any = True,
+    legend_numbers: bool | str | Sequence[str] | Mapping[str, str] = True,
     **words: Any,
 ) -> Figure:
-    """One point for each row: the column ``x`` across, the column ``y`` up.
+    """Draw a scatter plot of two numeric columns, with their correlation.
+
+    If both labels end with the same unit, such as "Scale A (kg)" and "Scale B (kg)",
+    the axes share their limits, and a thin line marks equal values. On a log axis, the
+    regression line and the correlation use the logarithms.
 
     Args:
-        data: A table with one row for each point, usually one for each subject.
-        x: The column with the numbers across.
-        y: The column with the numbers up.
-        line: ``True`` or ``"straight"`` draws a regression line for each group, with
-            the interval of the mean. ``"smooth"`` follows the points (LOESS).
-        correlation: ``"pearson"``, ``"spearman"``, ``"kendall"`` or ``False``.
-        confidence: For the band and all intervals.
-        legend_numbers: What stands beside the names of the groups: words such as
-            ``["n", "r", "slope"]``, a text with braces such as ``"{r:.3f}"``,
-            or a dictionary with your headings. ``False``: only the names.
+        data: Data frame. Each row is a point, usually a subject.
+        x: Numeric column on the horizontal axis, usually the explanatory variable.
+        y: Numeric column on the vertical axis, usually the outcome. Rows without ``x``
+            or ``y`` are excluded, and a note counts them.
+        line: Line through the points of each group. Requires at least 3 points. One of
+            ``"smooth"`` or ``False``.
+        correlation: Correlation coefficient, shown in a note, in the legend or above
+            each panel. One of ``"pearson"``, ``True``, ``"spearman"``, ``"kendall"`` or
+            ``False``.
+        confidence: Confidence level, between 0 and 1: ``confidence=0.90`` gives 90%
+            intervals. It applies to the band, the slope and the correlation.
+        legend_numbers: Results in the legend, beside the name of each group.
+            - ``True``: all available results.
+            - ``["n", "r"]``: a list, or a single name. ``"n"`` is the number of points,
+              ``"r"`` the correlation, ``"slope"`` the slope of the line.
+            - ``"{r:.2f} ({low:.2f}, {high:.2f})"``: a Python format.
+            - A dictionary with your own headings. Each value is a name or a format.
+            - ``False``: names only.
+        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
+            and ``colors``. ``help()`` lists those that this figure accepts.
 
-    If both labels end with the same unit, ``"Scale A (kg)"`` and ``"Scale B (kg)"``,
-    both axes have the same limits, and a thin line shows where the values are equal.
-    Your own ``x_axis=`` or ``y_axis=`` with other limits wins.
+    Returns:
+        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
+        drawn.
 
-    On a log axis, the line and the correlation use the logarithms, because that is
-    what the reader sees.
+    Raises:
+        InputError: A column, a group or a value does not exist, a parameter does not
+            apply to this figure, or the data do not have the required rows.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts

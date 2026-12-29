@@ -6,11 +6,12 @@ value a competing event. Labels work too: ``cause="Relapse", censored="Alive"``.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
+from numpy.typing import ArrayLike
 from scipy import stats
 
 from .._errors import InputError, nearest, one_of
@@ -57,10 +58,12 @@ class IncidenceCurve:
 
     @property
     def n(self) -> int:
+        """Number of subjects."""
         return int(self.at_risk[0])
 
     @property
     def total_events(self) -> int:
+        """Number of events."""
         return int(self.events.sum())
 
     def at(self, times: float | Sequence[float]) -> list[Answer]:
@@ -129,9 +132,9 @@ def _read(
 
 
 def cumulative_incidence(
-    time: Any,
-    kind: Any,
-    group: Any = None,
+    time: ArrayLike,
+    kind: ArrayLike,
+    group: ArrayLike | None = None,
     cause: Any = 1,
     *,
     censored: Any = 0,
@@ -139,7 +142,7 @@ def cumulative_incidence(
     error: str = "aalen",
     confidence: float = 0.95,
 ) -> IncidenceCurve | dict[Any, IncidenceCurve]:
-    """The share with the event of interest over time, with competing events.
+    """Estimate the cumulative incidence of an event with competing events.
 
     One curve, or with ``group`` a dict with one for each group. The estimate of
     Aalen and Johansen (1978), as SAS ``PROC LIFETEST`` with ``EVENTCODE=``. 1 minus
@@ -236,16 +239,16 @@ def _limits(f: Floats, se: Floats, conf_type: str, z: float) -> tuple[Floats, Fl
 
 
 def gray_test(
-    time: Any,
-    kind: Any,
-    group: Any,
+    time: ArrayLike,
+    kind: ArrayLike,
+    group: ArrayLike,
     *,
-    strata: Any = None,
+    strata: ArrayLike | None = None,
     cause: Any = 1,
     censored: Any = 0,
     rho: float = 0,
 ) -> Answer:
-    """Do the cumulative incidences of the groups differ?
+    """Compare the cumulative incidence of several groups with Gray's test.
 
     Gray (1988), Annals of Statistics 16, as SAS ``PROC LIFETEST`` with
     ``EVENTCODE=`` and ``STRATA``. ``rho`` weighs with (1 - incidence)^rho.
@@ -344,7 +347,7 @@ def _gray(t: Floats, s: Ints, code: Ints, k: int, rho: float) -> tuple[Floats, F
 
 
 def _over(a: Floats, b: Floats) -> Floats:
-    """a / b, and 0 where b is not above 0."""
+    """A / b, and 0 where b is not above 0."""
     ok = b > 0
     return np.asarray(np.where(ok, a / np.where(ok, b, 1), 0.0))
 
@@ -353,17 +356,19 @@ def _over(a: Floats, b: Floats) -> Floats:
 
 
 def fine_gray(
-    time: Any,
-    kind: Any,
-    treated: Any,
+    time: ArrayLike,
+    kind: ArrayLike,
+    treated: ArrayLike,
     *,
     cause: Any = 1,
     censored: Any = 0,
-    covariates: Any = None,
+    covariates: ArrayLike | Mapping[str, ArrayLike] | None = None,
     reference: Any = None,
     confidence: float = 0.95,
 ) -> Answer:
-    """The subdistribution hazard ratio: how the treatment changes the incidence.
+    """Estimate a subdistribution hazard ratio with competing events (Fine-Gray).
+
+    How does the treatment change the cumulative incidence?
 
     Fine and Gray (1999), JASA 94, as SAS ``PROC PHREG`` with ``EVENTCODE=``. A
     subject with a competing event stays in the risk set, with a weight that falls
@@ -462,7 +467,7 @@ class _Subdistribution:
         return loglik, self.x_event - self.deaths @ mean, info
 
     def residuals(self, beta: Floats) -> Floats:
-        """eta + psi of Fine and Gray, section 3, for each subject, by time."""
+        """Eta + psi of Fine and Gray, section 3, for each subject, by time."""
         _, r = self._risk(beta)
         sums = self._sums(np.column_stack([np.ones(self.n), self.x]) * r[:, None])
         mean = sums[:, 1:] / sums[:, :1]

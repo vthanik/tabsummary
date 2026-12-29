@@ -4,53 +4,44 @@
 
 | | |
 |---|---|
-| [`plot.boxplot`](boxplot.md) | Median and spread, shorter, and good for many groups |
-| [`plot.ecdf`](ecdf.md) | The percent of people at or below each value |
-| [`plot.qq`](qq.md) | Do the values have a normal shape? |
-| [Words of all figures](index.md#words-of-all-figures) | Colors, axes, legend and size |
-| [Counts and shapes](../../guide/figures/counts.md) | The guide to it |
+| [`plot.boxplot`](boxplot.md) | Median, quartiles and outliers |
+| [`plot.ecdf`](ecdf.md) | Percent of subjects at or below each value |
+| [`plot.qq`](qq.md) | Comparison with a normal distribution |
+| [Shared parameters](index.md#shared-parameters) | Colors, axes, legend and size, for all figures |
+| [Counts and shapes](../../guide/figures/counts.md) | User guide |
 
 ## Parameters
 
 `data`
-:   Your table, from pandas or Polars, with one row for each person. If a person has several rows,
-    for example one for each visit, choose one with `where={"AVISIT": "Week 24"}`.
+:   Data frame with one row for each subject. If a subject has several rows, select one with
+    `where={"AVISIT": "Week 24"}`.
 
 `value`
-:   The column with the numbers, for example `"birth_weight"`. Empty cells are left out, and a note
-    counts them.
+:   Numeric column, for example `"birth_weight"`. Missing values are excluded, and a note counts
+    them.
 
 `width`
-:   How wide each bar is, in the unit of your values: `width=10` puts ages 60 to 69 in one bar. A
-    value at the border belongs to the bar at its right.
-
-    - Wide bars show the rough shape and hide details.
-    - Narrow bars show details, but also chance: with few people the heights jump up and down.
-    - `width=1` for whole numbers gives each number its own bar.
-
-    If you leave it out, the spread of the values and the number of people decide.
+:   Width of the bars, in the unit of the data: `width=10` places ages 60 to 69 in one bar. A value
+    on a boundary belongs to the bar at its right. Default: chosen from the spread and the number of
+    values.
 
 `curve`
-:   Draws a line over the bars.
+:   Curve drawn over the bars. Default: none. A group with fewer than 2 different values has no
+    curve.
 
-    - `"normal"`: the bell shape with the same mean and standard deviation (SD) as your values. Take
-      it to see if the values are close to this shape. Many tests expect that.
-    - `"kernel"`: a smooth line that follows your values, whatever their shape is. Take it to see
-      the shape without the steps of the bars.
-
-    If you leave it out, there is no line. A group with fewer than 2 different values gets none.
+    - `"normal"`: the normal distribution with the same mean and SD.
+    - `"kernel"`: a kernel density estimate.
 
 `stats`
-:   What the height of the bars shows.
+:   Height of the bars.
 
-    - `"percent"`: percent of the people with a value, for each group. Groups of different size can
-      be compared.
-    - `"n"`: the number of people.
+    - `"percent"`: percent of the subjects with a value, for each group.
+    - `"n"`: number of subjects.
 
 ## Examples
 
-`births` has one row for each of 189 births. `adsl` has one row for each patient of a public CDISC
-study.
+`births` has one row for each of 189 births. `adsl` has one row for each subject of a public
+CDISC study.
 
 ```python
 import pandas as pd
@@ -62,17 +53,17 @@ adsl = pd.read_csv("data/adsl.csv")
 
 ### One group
 
-Each bar covers a small part of the values. Its height is the percent of children in this part. You
-can leave out `value=`, as the next examples do.
+Each bar covers an interval of values. Its height is the percent of children in this interval.
+`value` is the second parameter, so its name can be left out, as in the next examples.
 
 ```python
 names = {"birth_weight": "Birth weight (g)"}
 ts.plot.histogram(births, value="birth_weight", labels=names)
 ```
 
-### `by=`: the groups below each other
+### `by=`: one histogram for each group
 
-All groups have the same bars and the same axes, so you can compare them.
+All groups have the same intervals and axes, so they are comparable.
 
 ```python
 safety = ts.subject_data(
@@ -86,10 +77,10 @@ safety = ts.subject_data(
 safety.plot.histogram("AGE")
 ```
 
-### `width=`: how wide a bar is
+### `width=`: the bin width
 
-`2` means two years, because the values are years. Narrow bars show more detail, and wide bars show
-a calmer shape.
+The width has the unit of the values, so `2` is two years. Narrow bars show more detail, and
+wide bars a smoother shape.
 
 ```python
 safety.plot.histogram("AGE", width=2)
@@ -99,10 +90,10 @@ safety.plot.histogram("AGE", width=2)
 safety.plot.histogram("AGE", width=10)
 ```
 
-### `curve="normal"`: is the shape normal?
+### `curve="normal"`: compare with a normal distribution
 
-The line is the normal curve with the same mean and SD (the usual distance from the mean). If the
-bars follow it, the values have a normal shape.
+The line is a normal distribution with the same mean and SD. If the bars follow it, the values
+are approximately normal.
 
 ```python
 ts.plot.histogram(
@@ -114,9 +105,9 @@ ts.plot.histogram(
 )
 ```
 
-### `curve="kernel"`: a smooth line
+### `curve="kernel"`: a smooth density curve
 
-This line follows the values and assumes no shape:
+The line is a kernel density estimate, which does not assume a distribution:
 
 ```python
 ts.plot.histogram(
@@ -128,17 +119,17 @@ ts.plot.histogram(
 )
 ```
 
-### `stats="n"`: numbers and not percents
+### `stats="n"`: counts instead of percents
 
-`"percent"` is what you get if you write nothing. `"n"` counts the patients:
+The default is `"percent"`. `"n"` shows the number of subjects:
 
 ```python
 safety.plot.histogram("AGE", width=5, stats="n")
 ```
 
-### `panels=`: a small figure for each value
+### `panels=`: one panel for each value
 
-With `by=` too, there is a small figure for each pair:
+With `by` and `panels`, there is a panel for each combination:
 
 ```python
 safety.plot.histogram(
@@ -146,7 +137,7 @@ safety.plot.histogram(
 )
 ```
 
-### `x_lines=`: a line with a text
+### `x_lines=`: a reference line
 
 ```python
 ts.plot.histogram(
@@ -158,15 +149,15 @@ ts.plot.histogram(
 )
 ```
 
-### When something is wrong
+### Errors
 
-A name that is not in your data stops, and the message shows the nearest one:
+A column that does not exist. The message suggests the closest name:
 
 ```{.python .error}
 ts.plot.histogram(births, "birthweight")
 ```
 
-`width=` has the unit of the values. Here somebody wrote kilograms, but the data are grams:
+`width` has the unit of the values. Here, it was given in kilograms, but the data are in grams:
 
 ```{.python .error}
 ts.plot.histogram(births, "birth_weight", width=0.25)

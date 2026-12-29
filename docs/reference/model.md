@@ -4,219 +4,196 @@
 
 | | |
 |---|---|
-| [`Result.compare`](compare.md) | Compare the groups, without other predictors |
-| [`Result.p_values`](p_values.md) | Tests |
-| [`combine`](combine.md) | Put two models into one table |
-| [`plot.forest`](plot/forest.md) | The figure of a model |
-| [Models](../guide/models.md) | The guide, with the words explained |
+| [`ts.logistic`, `ts.cox`, `ts.mmrm`](model_options.md) and others | Set the options of a model |
+| [`Result.compare`](compare.md) | Compare the groups: differences and ratios |
+| [`Result.p_values`](p_values.md) | Add p-values |
+| [`combine`](combine.md) | Combine several tables into one |
+| [`plot.forest`](plot/forest.md) | Forest plot: estimates with their intervals |
+| [Models](../guide/models.md) | User guide |
 
 ## Parameters
 
 `data`
-:   What the model is made from. There are two ways:
+:   Either the data for the model, or a model that is already fitted.
 
-    - A table of pandas or Polars, with one row for each person. For `kind="mmrm"` it has one row
-      for each visit of a person. A row with an empty value in the outcome or in a predictor is left
-      out, and a note counts it.
-    - A model that is already fitted with `statsmodels`, `lifelines` or `ts.stat`. The table then
-      shows its numbers. With the first two you can add `labels=`, `per=`, `reference=`,
-      `confidence=` and `kind=`. With `ts.stat` you can add `labels=` and `means=`.
+    - A data frame with one row for each subject. For `kind="mmrm"` it has one row for each visit of
+      a subject. Rows with a missing outcome or predictor are left out, and a note counts them.
+    - A fitted model from `statsmodels`, `lifelines` or `ts.stat`. The table shows its results. For
+      the first two you can also pass `labels`, `per`, `reference`, `confidence` and `kind`; for
+      `ts.stat`, `labels` and `means`.
 
 `kind`
-:   The kind of model. It depends on what you want to explain.
+:   Type of model.
 
-    - `"logistic"`: did it happen, yes or no? Needs `event=`. You get odds ratios.
-    - `"cox"`: how soon did it happen? Some people are not watched until the event, and the model
-      allows for that. Needs `time=` and `event=`. You get hazard ratios.
-    - `"linear"`: how large is a number, such as a weight or the change of a score? Needs `value=`.
-      You get differences of means.
-    - `"mmrm"`: the same, for a number that is measured at several visits. Needs `value=`, `time=`
-      and `id=`. You get a difference for each visit. A patient with a missing visit stays in with
-      the other visits.
-    - `"ordinal"`: which category, if they have an order, such as mild, moderate and severe? Needs
-      `value=`. You get one odds ratio for "a higher category".
-    - `"poisson"`: how many times did it happen? Needs `value=`, a count, and often `exposure=`. You
-      get rate ratios.
-    - `"negative binomial"`: the same, if the counts vary a lot from person to person. Adverse
-      events and relapses often do. The intervals are then wider and more honest than those of
-      `"poisson"`.
+    | `kind` | Outcome | Requires | Effect |
+    |---|---|---|---|
+    | `"logistic"` | Yes or no | `event` | Odds ratio |
+    | `"cox"` | Time to an event, with censoring | `time`, `event` | Hazard ratio |
+    | `"linear"` | A number | `value` | Difference of means |
+    | `"mmrm"` | A number at several visits | `value`, `time`, `id` | Difference at each visit |
+    | `"ordinal"` | Ordered categories, such as mild, moderate, severe | `value` | Odds ratio of a higher category |
+    | `"poisson"` | A count | `value`, often `exposure` | Rate ratio |
+    | `"negative binomial"` | A count that varies more than a Poisson model allows, such as relapses | `value`, often `exposure` | Rate ratio |
 
-    Some kinds have options. Write them as a function, for example
+    For [options](model_options.md), use the function of the model instead of its name, such as
     `kind=ts.logistic(method="firth")`:
 
-    - `method="firth"`, for `ts.logistic`: for rare events, or if nobody in a group had the event.
-    - `ci="profile"`, for `ts.logistic`, `ts.cox` and `ts.ordinal`: limits from the likelihood,
-      better in small data. The default is `"wald"`.
+    - `method="firth"`, for `ts.logistic`: for rare events, or a group without any event.
+    - `ci="profile"`, for `ts.logistic`, `ts.cox` and `ts.ordinal`: profile likelihood intervals,
+      more accurate in small samples. Default: `"wald"`.
     - `test="likelihood ratio"`, for `ts.logistic`, `ts.cox`, `ts.ordinal`, `ts.poisson` and
-      `ts.negative_binomial`: the test of a whole predictor. You see it after `.p_values()`. The
-      default is `"wald"`.
+      `ts.negative_binomial`: the test of a whole predictor in `.p_values()`. Default: `"wald"`.
     - `weights="observed"`, for `ts.logistic`, `ts.linear`, `ts.poisson` and `ts.negative_binomial`:
-      in an adjusted mean, the other categories count as often as in the data. The default is
+      weights the categories of the other predictors by their frequency in adjusted means. Default:
       `"equal"`.
-    - `ties=`, for `ts.cox`: what to do with events at the same time. `"efron"` is the default, then
-      there are `"breslow"` and `"exact"`.
-    - `robust=True`, for `ts.cox`: for several rows of one person. Needs `id=`, and does not go
-      together with `ci="profile"` or `test="likelihood ratio"`.
-    - `scale="pearson"` or `scale="deviance"`, for `ts.poisson`: wider intervals if the counts vary
-      too much.
-    - `covariance=` and `df=`, for `ts.mmrm`: how the visits of a person go together, and how the
-      degrees of freedom are calculated.
+    - `ties`, for `ts.cox`: how tied events are handled, `"efron"` (default), `"breslow"` or
+      `"exact"`.
+    - `robust=True`, for `ts.cox`: robust standard errors for several rows of a subject. Requires
+      `id`. Not available with `ci="profile"` or `test="likelihood ratio"`.
+    - `scale="pearson"` or `scale="deviance"`, for `ts.poisson`: wider intervals for overdispersed
+      counts.
+    - `covariance` and `df`, for `ts.mmrm`: the covariance structure of the visits, and the method
+      for the degrees of freedom.
 
-    With a fitted model of another package, `kind=` says what its numbers are, if `ts.model` cannot
-    see it.
+    For a fitted model of another package, `kind` states what its coefficients are, if this cannot
+    be detected.
 
 `value`
-:   The column with the outcome. For `"linear"`, `"mmrm"`, `"ordinal"`, `"poisson"` and
-    `"negative binomial"`.
+:   Column with the outcome, for `"linear"`, `"mmrm"`, `"ordinal"`, `"poisson"` and `"negative
+    binomial"`.
 
     - `"linear"` and `"mmrm"`: a number, `value="CHG"`.
-    - `"poisson"` and `"negative binomial"`: a count for each person, 0 if there was nothing.
-    - `"ordinal"`: the categories. Numbers go from low to high. For texts, say the order in
-      `levels=`.
+    - `"poisson"` and `"negative binomial"`: a count for each subject, 0 if there was no event.
+    - `"ordinal"`: the categories. Numbers are ordered from low to high. For text, set the order in
+      `levels`.
 
-    `value={"stage": "stage of the disease"}` gives the column another name in the notes.
+    A dictionary, `value={"stage": "stage of the disease"}`, gives the outcome another name in the
+    notes.
 
 `event`
-:   What happened, for `"logistic"` and `"cox"`. The column stands left, and the value that means
-    "it happened" stands right.
+:   Condition that defines the event, for `"logistic"` and `"cox"`: `event={"died": 1}`. All other
+    rows have no event.
 
-    - One value: `event={"died": 1}`. In ADaM data `CNSR` is 0 for an event, so write
-      `event={"CNSR": 0}`.
-    - One of several values: `event={"outcome": ["died", "transplant"]}`.
-    - A rule for numbers: `event={"birth_weight": "<2500"}`.
+    - `{"died": 1}`: one value. In ADaM data, `CNSR` is 0 for an event: `{"CNSR": 0}`.
+    - `{"outcome": ["died", "transplant"]}`: one of several values.
+    - `{"birth_weight": "<2500"}`: a numeric comparison.
 
-    With two columns, both must be true. A row with another value had no event. If the column has
-    only one value and empty cells, see `empty=`.
+    If you name several columns, all conditions must be true. For empty cells, see `empty`.
 
 `time`
-:   Two meanings, by the kind of model:
+:   Depends on the type of model:
 
-    - `"cox"`: the time to the event, or to the last day on which the person was seen. Any unit
-      works, but no time may be below 0.
-    - `"mmrm"`: the column with the visit, `time="AVISIT"`.
+    - `"cox"`: column with the time to the event or to the last contact. Any unit, but not negative.
+    - `"mmrm"`: column with the visit, `time="AVISIT"`.
 
 `predictors`
-:   What may explain the outcome. For every kind of model.
+:   Columns that explain the outcome. All of them enter the model together, so each effect is
+    adjusted for the others.
 
-    - A list: `predictors=["age", "smokes"]`.
-    - A dictionary also gives the text for the table: `{"age": "Age (years)"}`.
-    - `"smokes*race"`: both predictors, and also if the effect of one differs by the other. This is
-      an interaction. `"smokes:race"` is the interaction without the two predictors, which you
-      seldom want.
+    - `["age", "smokes"]`: a list.
+    - `{"age": "Age (years)"}`: a dictionary with your own labels.
+    - `["smokes*race"]`: both predictors and their interaction. `"smokes:race"` is the interaction
+      without the main effects, which is seldom useful.
 
-    A column of numbers has one effect, for one step more. A column of texts has one effect for each
-    category, against the reference. To make categories of numbers, name the column in `reference=`
-    or `levels=`. A column of 0 and 1 is a number, and its effect is that of 1 against 0.
-
-    All predictors are in the model together, so each effect holds for people who are alike in the
-    others. An MMRM shows the groups at each visit, and a note names the other predictors.
+    A numeric column has one effect, for an increase of 1. A text column has one effect for each
+    category, compared with the reference. To treat a numeric column as a category, name it in
+    `reference` or `levels`. A column with 0 and 1 is numeric, and its effect compares 1 with 0. An
+    MMRM shows the groups at each visit, and a note names the other predictors.
 
 `reference`
-:   The category that the others are compared with: `reference={"race": "White"}`. The column stands
-    left, one of its values right. For every kind of model.
-
-    If you leave it out, it is the first category that the table lists, and
-    `False` for a column of `True` and `False`. A number that you name here becomes a category:
-    `{"ecog": 0}`.
+:   Reference category of each predictor: `reference={"race": "White"}`. Default: the first category
+    in the table, and `False` for a column of `True` and `False`. A numeric column that you name
+    here becomes a category: `{"ecog": 0}`.
 
 `per`
-:   For how many steps a number shows its effect: `per={"age": 10}` gives the effect of 10 years.
-    For every kind of model, and only for predictors that are numbers. The p-value stays the same.
-    If you leave it out, it is one step.
+:   Size of the increase to which the effect of a numeric predictor refers: `per={"age": 10}` shows
+    the effect of 10 years. Default: 1. The p-value does not change.
 
 `alone`
-:   `True` shows two models side by side. "Alone" has one predictor at a time, "Together" has all of
-    them. Both use the same rows. If an effect is much smaller in "Together", another predictor
-    explains a part of it.
-
-    For every kind but `"mmrm"`, and not with an interaction.
+:   If `True`, shows two sets of columns: "Alone" with one model for each predictor (univariable),
+    and "Together" with all predictors in one model (multivariable). Both use the same rows. Not
+    available for `"mmrm"` or with an interaction.
 
 `means`
-:   The predictor that also gets adjusted means: `means="TRT01P"`. An adjusted mean is the mean of a
-    group if all groups had the same age, the same baseline and so on.
+:   Predictor for which adjusted means (least squares means) are added: `means="TRT01P"`.
 
     - `"linear"`: a mean.
-    - `"mmrm"`: a mean at each visit. `means="TRT01P"` and `means="TRT01P*AVISIT"` print the same
-      table. The second one also compares the visits with each other, in `.tables["differences"]`.
+    - `"mmrm"`: a mean at each visit. `means="TRT01P"` and `means="TRT01P*AVISIT"` show the same
+      table; the second also compares the visits, in `.tables["differences"]`.
     - `"logistic"`: a percent.
-    - `"poisson"` and `"negative binomial"`: a rate for one unit of `exposure=`.
-    - `"cox"` and `"ordinal"`: no means. You still get all pairs, see below.
+    - `"poisson"` and `"negative binomial"`: a rate for one unit of `exposure`.
+    - `"cox"` and `"ordinal"`: no means, only the comparisons of all pairs.
 
-    Every pair of categories is then in `.tables["differences"]`. A number that you name here
-    becomes a category.
+    The comparisons of all pairs of categories are in `.tables["differences"]`. A numeric column
+    that you name here becomes a category.
 
 `strata`
-:   Only for `"cox"`. One column, `strata="ecog"`, or several, `strata=["sex", "stage"]`. People are
-    compared only with people of the same stratum, and the table shows no effect for it. Use it for
-    what the randomization was stratified by, or for a predictor whose effect changes with time.
+:   Strata of a Cox model: one column, `strata="ecog"`, or several, `strata=["sex", "stage"]`.
+    Subjects are compared only within the same stratum, and the table shows no effect for these
+    columns. Use it for the stratification factors of the randomization, or for a predictor with
+    non-proportional hazards.
 
 `exposure`
-:   Only for `"poisson"` and `"negative binomial"`: the column that says how long each person was
-    watched. The model then compares rates, not counts. The unit is yours. In years you get events
-    for one year, in thousands of hours events for 1,000 hours.
-
-    It must be more than 0 in every row. Leave it out only if everybody was watched for the same
-    time.
+:   Column with the time under observation, for `"poisson"` and `"negative binomial"`. The model
+    then compares rates, not counts. Its unit is the unit of the rate: years give events per year.
+    It must be greater than 0 in every row. Leave it out only if all subjects were observed for the
+    same time.
 
 `id`
-:   The column that names the person, `id="USUBJID"`.
-
-    - `"mmrm"` needs it, because the visits of one person belong together.
-    - `ts.cox(robust=True)` needs it.
-    - After [`ts.subject_data`](subject_data.md) it is known, and you do not write it.
+:   Column that identifies the subject: `id="USUBJID"`. Required for `"mmrm"` and for
+    `ts.cox(robust=True)`. Not needed after [`ts.subject_data`](subject_data.md).
 
 `where`
-:   Which rows of your data are used: `where={"AVISIT": "Week 24"}`. Several conditions must all be
-    true. What you can write:
+:   Selects rows of the data. Default: all rows.
 
-    - One value: `{"SEX": "F"}`, or one of several: `{"AVISIT": ["Week 16", "Week 24"]}`.
-    - A rule for numbers with `>`, `>=`, `<` or `<=`: `{"age": ">=65"}`.
+    - `{"SEX": "F"}`: the column has this value.
+    - `{"AVISIT": ["Week 16", "Week 24"]}`: the column has one of these values.
+    - `{"age": ">=65"}`: a numeric comparison with `>`, `>=`, `<` or `<=`.
 
-    If you leave it out, all rows are used. For `"linear"` you mostly need it if your data have
-    several visits, because each person should count once.
+    If you name several columns, all conditions must be true. For data with several visits, a linear
+    model usually needs `where`, because each subject should count once.
 
 `levels`
-:   The order and the names of the categories. The name of the column stands first, then one of
-    these:
+:   Order and names of the categories of a column.
 
-    - A list gives the order: `{"race": ["White", "Black", "Other"]}`. The first one is the
-      reference, if `reference=` does not say another.
-    - A dictionary also gives new names. Your text stands first, the value in your data second:
-      `{"smokes": {"Never": "no", "Smoker": "yes"}}`.
-    - A list as the value joins values: `{"race": {"White": "White", "Black or other": ["Black",
-      "Other"]}}`.
+    - `{"race": ["White", "Black", "Other"]}`: a list sets the order. The first category is the
+      reference, unless `reference` names another.
+    - `{"smokes": {"Never": "no", "Smoker": "yes"}}`: a dictionary also renames. The new name comes
+      first, then the value in the data.
+    - `{"race": {"White": "White", "Black or other": ["Black", "Other"]}}`: a list on the right
+      combines values.
 
-    A row with a value that you do not name is left out of the model. For `"ordinal"`, this is also
-    the order of the outcome from low to high.
+    Rows with a value that you do not list are left out of the model. For `"ordinal"`, this is also
+    the order of the outcome, from low to high.
 
 `empty`
-:   Only with `event=`. It says what an empty cell in the column of the event means.
+:   Meaning of an empty cell in the column of `event`.
 
-    - `empty="no"`: it did not happen. Typical columns are `DTHFL`, with `Y` for the dead, or the
-      reason for stopping.
-    - Nothing: nobody knows, so the row is left out. If the column holds only the event and empty
-      cells, `ts.model` stops and asks.
+    - `"no"`: the event did not occur, for example in `DTHFL`, which is `Y` for subjects who died
+      and empty for the others.
+    - Left out: unknown. The row is left out of the model. If the column holds only the event and
+      empty cells, an error asks you to decide.
 
 `labels`
-:   The names of your columns as the reader sees them, in the table and in the notes:
-    `labels={"age": "Age (years)"}`. A text in `predictors=` wins over it. You do not need it if
-    your table has labels already, in `data.attrs["labels"]`.
+:   Labels for your columns, in the table and in the notes: `labels={"age": "Age (years)"}`. A label
+    in `predictors` takes precedence. Not needed if the data frame has its labels in
+    `data.attrs["labels"]`.
 
 `confidence`
-:   How sure the intervals are, as a number between 0 and 1. `confidence=0.9` gives 90% intervals.
-    If you leave it out, it is 0.95. A model of `ts.stat` has its own, so write it there.
+:   Confidence level of the intervals, between 0 and 1: `confidence=0.90` gives 90% intervals.
+    Default: 0.95. For a model of `ts.stat`, set it there.
 
 `fitted`
-:   `True` also keeps what the model expects for each row of your data, with an interval and the
-    residual, the outcome minus the expected value. The table looks the same. The numbers are in
-    `.tables["fitted"]`. Use it to check the model, for example with a figure. A model of kind
-    `"cox"` or `"ordinal"` has no expected value, so `ts.model` stops and says so.
+:   If `True`, also computes the fitted value of each row, with its interval and the residual, in
+    `.tables["fitted"]`. The table itself does not change. Not available for `"cox"` and
+    `"ordinal"`.
 
 ## Examples
 
-`births` are 189 births, `lung` and `liver` are patients with a lung cancer and with a liver
-disease. `adsl`, `adqs` and `adae` are the patients, the memory scores and the adverse events of a
-public CDISC study. `players` and `injuries` are made up: athletes, and how they got hurt.
+`births` contains 189 births, `lung` patients with lung cancer, and `liver` patients with a
+liver disease. `adsl`, `adqs` and `adae` contain the subjects, cognitive scores and adverse
+events of a public CDISC study. `players` and `injuries` are simulated data of athletes and
+their injuries.
 
 ```python
 import pandas as pd
@@ -232,10 +209,11 @@ players = pd.read_csv("data/players.csv")
 injuries = pd.read_csv("data/injuries.csv")
 ```
 
-### `kind="logistic"`: yes or no
+### `kind="logistic"`: a binary outcome
 
-`event=` says what happened. An odds ratio above 1 means that it happened more often, and a
-confidence interval (CI) without the 1 is a clear sign of it.
+`event` defines the outcome. An odds ratio above 1 means higher odds of the event than in the
+reference category. If the confidence interval does not contain 1, the effect is significant at
+the 5% level.
 
 ```python
 ts.model(
@@ -248,8 +226,8 @@ ts.model(
 
 ### `kind="cox"`: time to an event
 
-`time=` is the time to the death or to the end of the study. A hazard ratio below 1 means that the
-event comes later.
+`time` is the time to death or to the last contact. A hazard ratio below 1 means that the event
+occurs later than in the reference category.
 
 ```python
 ts.model(
@@ -261,17 +239,17 @@ ts.model(
 )
 ```
 
-### `kind="linear"`: a number
+### `kind="linear"`: a numeric outcome
 
-`value=` is the column with the number. The table shows the difference to the reference, here in
-grams.
+`value` is the column with the outcome. The table shows the difference from the reference
+category, here in grams.
 
 ```python
 ts.model(births, kind="linear", value="birth_weight", predictors=["smokes", "race"])
 ```
 
-In a trial this is the analysis of covariance (ANCOVA): the change of a score, by treatment and by
-the value at baseline. The treatment stands in `adsl`, so start from
+In a clinical trial, this is the analysis of covariance (ANCOVA): the change of a score by
+treatment, adjusted for baseline. The treatment is in `adsl`, so start from
 [`ts.subject_data`](subject_data.md):
 
 ```python
@@ -293,10 +271,11 @@ efficacy.model(
 )
 ```
 
-### `kind="mmrm"`: a number at every visit
+### `kind="mmrm"`: repeated measures
 
-An MMRM is one model for all visits of a patient. `time=` is the visit, and `"TRT01P*AVISIT"` lets
-the effect differ from visit to visit. `id=` is known here from `efficacy`.
+An MMRM is a single model for all visits of a subject. `time` is the visit, and the interaction
+`"TRT01P*AVISIT"` allows a different treatment effect at each visit. `id` is already defined in
+`efficacy`.
 
 ```python
 visits = {
@@ -309,16 +288,16 @@ visits = {
 efficacy.model(adqs, kind="mmrm", **visits, means="TRT01P")
 ```
 
-### `kind="ordinal"`: categories with an order
+### `kind="ordinal"`: an ordered outcome
 
-The stage of the liver disease goes from 1 to 4. An odds ratio above 1 means a higher stage.
+The stage of the liver disease ranges from 1 to 4. An odds ratio above 1 means a higher stage.
 
 ```python
 ts.model(liver, kind="ordinal", value="stage", predictors=["sex", "albumin"])
 ```
 
-If the categories are words, `levels=` gives the order from low to high. `BOR` is the best response
-to the treatment, and patients with another value (`NE`, not evaluated) are left out:
+If the categories are text, set their order in `levels`, from low to high. `BOR` is the best
+overall response. Subjects with another value, such as `NE` (not evaluable), are excluded:
 
 ```python
 cancer = pd.read_csv("data/cancer_adsl.csv")
@@ -331,9 +310,9 @@ ts.model(
 )
 ```
 
-### `kind="poisson"`: how many times
+### `kind="poisson"`: counts and rates
 
-First count the injuries of each player. A rate ratio of 1.5 means 1.5 times as many.
+First count the injuries of each player. A rate ratio of 1.5 means 1.5 times as many injuries.
 
 ```python
 players["injuries"] = players["player"].map(injuries["player"].value_counts()).fillna(0)
@@ -341,10 +320,10 @@ players["injuries"] = players["player"].map(injuries["player"].value_counts()).f
 ts.model(players, kind="poisson", value="injuries", predictors=["sport"])
 ```
 
-### `exposure=`: how long each one was watched
+### `exposure=`: the follow-up time
 
-A player who trains more has more time to get hurt. `exposure=` allows for that. Here it is 1,000
-hours, so the rate is the number of injuries in 1,000 hours.
+Players who train more have more time to get injured. `exposure` accounts for this. It is given
+in units of 1,000 hours here, so the rate is the number of injuries per 1,000 hours.
 
 ```python
 players["thousand_hours"] = players["hours"] / 1000
@@ -352,10 +331,11 @@ rate = {"value": "injuries", "exposure": "thousand_hours", "predictors": ["sport
 ts.model(players, kind="poisson", **rate, means="sport")
 ```
 
-### `kind="negative binomial"`: counts that vary a lot
+### `kind="negative binomial"`: overdispersed counts
 
-Some patients have no adverse event and others have more than 15. That is more than a Poisson model
-expects, and its intervals are then too narrow. This model has room for it.
+Some subjects have no adverse event, others more than 15. This is more variation than a Poisson
+model allows, so its intervals would be too narrow. A negative binomial model has an additional
+parameter for it.
 
 ```python
 events = adae[adae["TRTEMFL"] == "Y"]
@@ -378,33 +358,33 @@ counted = {
 safety.model(kind="negative binomial", **counted, means="TRT01A")
 ```
 
-### `predictors=`: with your own text
+### `predictors=`: choose the labels
 
-A dictionary gives the text for the table:
+A dictionary sets the labels:
 
 ```python
 low = {"kind": "logistic", "event": {"low_weight": "yes"}}
 ts.model(births, **low, predictors={"age": "Age (years)", "smokes": "Smokes"})
 ```
 
-### `predictors=["A*B"]`: does the effect differ?
+### `predictors=["A*B"]`: add an interaction
 
-A star joins two predictors. The last rows show how much the odds ratio of smoking changes in the
-other groups. This is an interaction.
+`*` adds two predictors and their interaction. The last rows show how the odds ratio of smoking
+differs between the groups.
 
 ```python
 ts.model(births, **low, predictors=["smokes*race"], reference={"race": "White"})
 ```
 
-### `reference=`: what the others are compared with
+### `reference=`: choose the reference level
 
-Without it the first category is the reference, here `Black`.
+By default, the first category is the reference, here `Black`. Choose another one:
 
 ```python
 ts.model(births, **low, predictors=["race"], reference={"race": "White"})
 ```
 
-A number that is named here becomes a category:
+A numeric column that you name here is used as a category:
 
 ```python
 death = {"kind": "cox", "time": "days", "event": {"died": 1}}
@@ -413,17 +393,18 @@ ts.model(
 )
 ```
 
-### `per=`: the effect of more than one step
+### `per=`: the effect of several units
 
-One year of age changes little. This is the effect of 10 years:
+The effect of a single year of age is small. This table shows the effect of 10 years:
 
 ```python
 ts.model(lung, **death, predictors=["age", "sex"], per={"age": 10})
 ```
 
-### `alone=`: each predictor alone, and all together
+### `alone=`: unadjusted and adjusted effects
 
-The usual table of an article. "Alone" is a model with one predictor.
+A common table in articles: "Alone" contains one model for each predictor, "Together" one model
+with all of them.
 
 ```python
 ts.model(
@@ -437,8 +418,8 @@ ts.model(
 
 ### `means=`: adjusted means
 
-The mean of each category, as if all other predictors were the same. The differences between them
-are in `.tables["differences"]`.
+Adjusted means are the means of each category, with all other predictors held equal.
+`.tables["differences"]` contains their differences.
 
 ```python
 weight = {
@@ -450,21 +431,22 @@ weight = {
 ts.model(births, **weight, means="smokes")
 ```
 
-A logistic model gives a percent, and a model of counts gives a rate:
+A logistic model gives adjusted percentages, and a model for counts gives adjusted rates:
 
 ```python
 ts.model(births, **low, predictors=["smokes", "race"], means="smokes")
 ```
 
-### `strata=`: groups that are not compared
+### `strata=`: a stratified model
 
-Each ECOG score gets a hazard of its own, and the table does not show it. Only for `kind="cox"`.
+Each ECOG score has its own baseline hazard, and its effect is not estimated. For `kind="cox"`
+only:
 
 ```python
 ts.model(lung, **death, predictors=["age", "sex"], strata="ecog")
 ```
 
-Two columns make a stratum of each pair:
+With two columns, each combination is a stratum:
 
 ```python
 liver["late"] = liver["stage"] >= 3
@@ -479,17 +461,17 @@ ts.model(
 )
 ```
 
-### `where=`: only some rows
+### `where=`: select rows
 
-Here only patients of 65 years or more:
+Only subjects aged 65 or older:
 
 ```python
 ts.model(lung, **death, predictors=["sex"], where={"age": ">=65"})
 ```
 
-### `levels=`: order, names and joined values
+### `levels=`: order, names and combined values
 
-The new name stands first, the value of your data second. A list joins values:
+The new name comes first, then the value in the data. A list on the right combines values:
 
 ```python
 ts.model(
@@ -503,9 +485,9 @@ ts.model(
 )
 ```
 
-### `labels=`: names for your columns
+### `labels=`: label the columns
 
-They stand in the table and in the notes:
+The labels are used in the table and in the notes:
 
 ```python
 ts.model(
@@ -516,10 +498,9 @@ ts.model(
 )
 ```
 
-### `empty="no"`: an empty cell means that it did not happen
+### `empty="no"`: count empty cells as no event
 
-`DCSREAS` has a text only for patients who stopped. The others finished the study, so for them the
-answer is no.
+`DCSREAS` is empty for subjects who completed the study. For them, the event did not occur.
 
 ```python
 safety.model(
@@ -531,18 +512,19 @@ safety.model(
 )
 ```
 
-### `confidence=`: other intervals
+### `confidence=`: the confidence level
 
-`0.95` is the default. This gives intervals of 90%:
+The default is `0.95`. For 90% intervals:
 
 ```python
 ts.model(lung, **death, predictors=["age", "sex"], confidence=0.9)
 ```
 
-### `id`: several rows of one patient
+### `id`: several rows for each subject
 
-`adtte` has two rows for each patient, one for the tumour and one for the death. They go together,
-and `ts.cox(robust=True)` allows for that. It needs to know who the patient is.
+`adtte` has two rows for each subject, one for the tumor and one for death. They are not
+independent, and `ts.cox(robust=True)` accounts for this. It requires the subject column in
+`id`.
 
 ```python
 adtte = pd.read_csv("data/cancer_adtte.csv").merge(cancer)
@@ -559,8 +541,8 @@ ts.model(
 
 ### `kind=ts.logistic()`: options of a logistic model
 
-`method="firth"` is for rare events. Nobody on placebo fainted, so the usual method has no odds
-ratio. This one has, with a wide interval.
+`method="firth"` is suitable for rare events. No subject on placebo had a syncope, so the usual
+method cannot estimate the odds ratio. Firth's method can, with a wide interval.
 
 ```python
 fainted = adae.loc[adae["AEDECOD"] == "Syncope", "USUBJID"]
@@ -573,8 +555,8 @@ safety.model(
 )
 ```
 
-`ci="profile"` takes the limits from the likelihood, which is better in small data.
-`test="likelihood ratio"` does the same for the overall p of `.p_values()`:
+`ci="profile"` gives profile likelihood intervals, which are more accurate in small samples.
+`test="likelihood ratio"` sets the test for `.p_values()`:
 
 ```python
 profile = ts.logistic(ci="profile", test="likelihood ratio")
@@ -582,8 +564,9 @@ small = {"event": {"low_weight": "yes"}, "predictors": ["smokes", "race"]}
 ts.model(births, kind=profile, **small).p_values()
 ```
 
-`weights="observed"`: for the adjusted percent, the other categories count as often as they are in
-the data. With `"equal"`, the default, each one counts the same.
+`weights="observed"` weights the categories of the other predictors by their frequency in the
+data when adjusted percentages are calculated. The default, `"equal"`, gives each category the
+same weight.
 
 ```python
 as_in_data = ts.logistic(weights="observed")
@@ -592,9 +575,9 @@ ts.model(births, kind=as_in_data, **small, means="smokes")
 
 ### `kind=ts.cox()`: options of a Cox model
 
-`ties=` says what to do if two people have the event at the same time. `"efron"` is the default,
-`"breslow"` is what SAS takes if you say nothing, and `"exact"` tries every group that could have
-had the event. Here the time is in whole months, so there are many ties.
+`ties` sets how tied event times are handled. `"efron"` is the default here and in R,
+`"breslow"` the default in SAS, and `"exact"` is the exact partial likelihood. The times here
+are whole months, so there are many ties.
 
 ```python
 lung["months"] = (lung["days"] / 30.4).round()
@@ -610,7 +593,7 @@ ts.combine(
 )
 ```
 
-Limits and overall p from the likelihood:
+Profile likelihood intervals and the likelihood ratio test:
 
 ```python
 profile = ts.cox(ci="profile", test="likelihood ratio")
@@ -619,7 +602,7 @@ ts.model(lung, kind=profile, **months).p_values()
 
 ### `kind=ts.linear()`: options of a linear model
 
-`weights="observed"` changes the adjusted means, not the differences:
+`weights="observed"` changes the adjusted means, but not their differences:
 
 ```python
 weight["kind"] = ts.linear(weights="observed")
@@ -628,9 +611,9 @@ ts.model(births, **weight, means="smokes")
 
 ### `kind=ts.mmrm()`: options of an MMRM
 
-`covariance=` says how the visits of a patient go together. `"unstructured"` is the default and lets
-every pair of visits differ. A smaller AIC means a better fit. The difference is High Dose minus
-placebo at week 24.
+`covariance` is the covariance structure of the visits. The default, `"unstructured"`, makes no
+assumption. A smaller AIC indicates a better fit. The difference is High Dose minus placebo at
+week 24.
 
 ```python
 three = visits | {"where": {"AVISIT": ["Week 8", "Week 16", "Week 24"]}}
@@ -650,8 +633,8 @@ for covariance in [
 pd.DataFrame(rows, columns=["covariance", "AIC", "Difference"])
 ```
 
-`df=` says how the degrees of freedom are calculated: `"kenward-roger"`, the default,
-`"satterthwaite"` or `"between-within"`.
+`df` is the method for the degrees of freedom: `"kenward-roger"` (default), `"satterthwaite"` or
+`"between-within"`.
 
 ```python
 simple = ts.mmrm(covariance="toeplitz", df="satterthwaite")
@@ -665,7 +648,7 @@ efficacy.model(adqs, kind=between, **visits)
 
 ### `kind=ts.ordinal()`: options of an ordinal model
 
-`ci=` and `test=` work as in `ts.logistic()`:
+`ci` and `test` work as in `ts.logistic()`:
 
 ```python
 profile = ts.ordinal(ci="profile", test="likelihood ratio")
@@ -674,8 +657,8 @@ ts.model(liver, kind=profile, value="stage", predictors=["sex", "albumin"]).p_va
 
 ### `kind=ts.poisson()`: options of a Poisson model
 
-`scale=` makes the intervals wider if the counts vary more than a Poisson model expects. It takes
-`"pearson"` or `"deviance"`, two ways to measure how much more.
+`scale` widens the intervals if the counts vary more than a Poisson model allows. The variation
+is estimated with the `"pearson"` or the `"deviance"` statistic.
 
 ```python
 ts.combine(
@@ -691,7 +674,7 @@ ts.combine(
 )
 ```
 
-`test=` and `weights=` work as in `ts.logistic()`:
+`test` and `weights` work as in `ts.logistic()`:
 
 ```python
 kind = ts.poisson(test="likelihood ratio", weights="observed")
@@ -699,9 +682,9 @@ rate["predictors"] = ["sport", "sex"]
 ts.model(players, kind=kind, **rate, means="sport").p_values()
 ```
 
-### `kind=ts.negative_binomial()`: options of this model
+### `kind=ts.negative_binomial()`: options of a negative binomial model
 
-`test=` and `weights=`, as for the Poisson model:
+`test` and `weights` work as for the Poisson model:
 
 ```python
 kind = ts.negative_binomial(test="likelihood ratio", weights="observed")
@@ -709,9 +692,9 @@ counted["predictors"] = ["TRT01A", "SEX"]
 safety.model(kind=kind, **counted, means="TRT01A").p_values()
 ```
 
-### `.stats()` and `.precision()`: the columns, and how exact they are
+### `.stats()` and `.precision()`: columns and decimals
 
-One text for each column:
+A list with one string for each column:
 
 ```python
 model = ts.model(
@@ -725,10 +708,10 @@ model = ts.model(
 model.stats(["events/n (%)", "odds ratio (ci)", "p"]).precision(p=".4f")
 ```
 
-### `.p_values()`: one test for each predictor
+### `.p_values()`: test each predictor
 
-"Overall p" tests all categories of a predictor together. `"likelihood ratio"` takes another test
-than the usual one, `"wald"`.
+"Overall p" is the test of all categories of a predictor together. `"likelihood ratio"` replaces
+the default, `"wald"`.
 
 ```python
 model.stats(["odds ratio (ci)", "p"]).p_values("likelihood ratio")
@@ -736,30 +719,30 @@ model.stats(["odds ratio (ci)", "p"]).p_values("likelihood ratio")
 
 ### `.plot()`: the figure
 
-A forest plot of the same numbers:
+A forest plot of the same estimates:
 
 ```python
 model.plot()
 ```
 
-### `.tables`: everything inside
+### `.tables`: all parts of the table
 
-A model has more numbers than a table shows. This is the list:
+The list of all data frames of the model:
 
 ```python
 model.tables
 ```
 
-Take one by its name. Nothing in it is rounded:
+Select one by its name. Its numbers are not rounded:
 
 ```python
 model.tables["differences"][["level", "reference", "estimate", "conf_low", "conf_high"]]
 ```
 
-### `fitted=`: the expected value of every row
+### `fitted=`: fitted values
 
-`fitted=True` in the call above adds this table to the list. `expected` is what the model says for
-the row, here the chance of a low birth weight.
+`fitted=True` in the call above adds this data frame. `expected` is the fitted value of the row,
+here the probability of a low birth weight.
 
 ```python
 model.tables["fitted"].head(3)
@@ -767,7 +750,7 @@ model.tables["fitted"].head(3)
 
 ### A model from `statsmodels`
 
-Give the fitted model instead of the data. `labels=`, `per=` and `confidence=` still work.
+Pass the fitted model instead of the data. `labels`, `per` and `confidence` still apply.
 
 ```python
 import statsmodels.formula.api as smf
@@ -779,7 +762,7 @@ ts.model(fit, labels={"age": "Age (years)", "smokes": "Smokes"}, per={"age": 5})
 
 ### A model from `lifelines`
 
-It works in the same way. Here with 90% intervals:
+This works in the same way, here with 90% intervals:
 
 ```python
 from lifelines import CoxPHFitter
@@ -789,8 +772,9 @@ fit = CoxPHFitter().fit(lung[["days", "died", "age", "women"]], "days", "died")
 ts.model(fit, labels={"age": "Age (years)", "women": "Women"}, confidence=0.9)
 ```
 
-With `formula=` a column of texts works too, and the table shows the reference. The model does not
-keep your data, so nobody can count the men and the women again, and these cells stay blank:
+With `formula`, text columns work too, and the table shows the reference category. The model
+does not contain the data, so the numbers of men and women are unknown and these cells stay
+empty:
 
 ```python
 fit = CoxPHFitter().fit(lung, "days", "died", formula="age + sex")
@@ -808,21 +792,21 @@ fit = ts.stat.linear(
 ts.model(fit, means="smokes")
 ```
 
-### When something is wrong
+### Errors
 
-Each kind needs its own words. The message says which one is missing:
+Each type of model requires its own parameters. The message names the missing one:
 
 ```{.python .error}
 ts.model(lung, kind="cox", event={"died": 1}, predictors=["age"])
 ```
 
-A reference that is not in your data stops too:
+A reference category that does not exist in the data:
 
 ```{.python .error}
 ts.model(births, **low, predictors=["race"], reference={"race": "Asian"})
 ```
 
-If the event column is empty for most rows, `ts.model` does not guess what that means:
+If most cells of the event column are empty, you must state what they mean:
 
 ```{.python .error}
 ts.model(adsl, kind="logistic", event={"DTHFL": "Y"}, predictors=["AGE"])

@@ -108,8 +108,10 @@ class Weights:
         return out
 
     def _spread(self, values: Any, columns: Sequence[str]) -> Any:
-        """The values for every row of the data, ``nan`` if one of ``columns`` is
-        empty there: such a row is not in the calculation, as in SAS."""
+        """The values for every row of the data, ``nan`` if one of ``columns`` is empty.
+
+        Such a row is not in the calculation, as in SAS.
+        """
         out = np.zeros(len(self.kept))
         out[self.kept] = values
         for name in columns:

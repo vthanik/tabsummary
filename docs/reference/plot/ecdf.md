@@ -4,49 +4,45 @@
 
 | | |
 |---|---|
-| [`plot.histogram`](histogram.md) | The same values in bars |
-| [`plot.boxplot`](boxplot.md) | Median and spread, shorter |
-| [`plot.waterfall`](waterfall.md) | One bar for each person |
-| [Words of all figures](index.md#words-of-all-figures) | Colors, axes, legend and size |
-| [Counts and shapes](../../guide/figures/counts.md) | The guide to it |
+| [`plot.histogram`](histogram.md) | Distribution of a numeric column |
+| [`plot.boxplot`](boxplot.md) | Median, quartiles and outliers |
+| [`plot.waterfall`](waterfall.md) | One bar for each subject, sorted by height |
+| [Shared parameters](index.md#shared-parameters) | Colors, axes, legend and size, for all figures |
+| [Counts and shapes](../../guide/figures/counts.md) | User guide |
 
 ## Parameters
 
 `data`
-:   Your table, from pandas or Polars, with one row for each person. If a person has several rows,
-    choose one with `where={"AVISIT": "Week 24"}`, or make a small figure for each visit with
-    `panels="AVISIT"`.
+:   Data frame with one row for each subject. If a subject has several rows, select one with
+    `where={"AVISIT": "Week 24"}`, or draw a panel for each visit with `panels="AVISIT"`.
 
 `value`
-:   The column with the numbers, for example `"CHG"` for the change since the start. The percents
-    are of the people with a value. A note counts the others.
+:   Numeric column, for example `"CHG"`. The percentages are based on the subjects with a value. A
+    note counts the others.
 
 `count`
-:   From which side the people are counted.
+:   Direction of the cumulative percent. The numbers that `x_lines` adds to the legend use the same
+    direction.
 
-    - `"at or below"`: the line goes up. At -4 it says how many people have -4 or less. Take it if a
-      low number is good.
-    - `"at or above"`: the line goes down. At 5 it says how many people have 5 or more. Take it if a
-      high number is good.
-
-    The percents that `x_lines=` adds to the legend are counted from the same side.
+    - `"at or below"`: rises. Use it if low values are good: at -4, it shows the percent with -4 or
+      less.
+    - `"at or above"`: falls. Use it if high values are good: at 5, it shows the percent with 5 or
+      more.
 
 `legend_numbers`
-:   What stands beside the names in the legend.
+:   Results in the legend, beside the name of each group.
 
-    - `True`: everything that is known. This is what you get.
-    - A word, or a list in your order: `legend_numbers=["n", "x_lines"]`. The words are `"n"` (how
-      many patients) and `"x_lines"` (how many reached each line of `x_lines=`).
-    - A text with your digits: `"{count}/{n} ({percent:.0f}%)"`.
-    - A dictionary with your own headings. The value is a word or such a text.
-    - `False`: only the names.
-
-    `"x_lines"` needs `x_lines=`.
+    - `True`: all available results.
+    - `["n", "x_lines"]`: a list, or a single name. `"n"` is the number of subjects, `"x_lines"` the
+      number that reach each line of `x_lines`.
+    - `"{count}/{n} ({percent:.0f}%)"`: a Python format.
+    - A dictionary with your own headings. Each value is a name or a format.
+    - `False`: names only.
 
 ## Examples
 
-The data are from a public CDISC study: `adsl` has one row for each patient, `adqs` one row for each
-memory test. On this test a lower number is better, so a change below 0 is good.
+The data come from a public CDISC study. `adsl` has one row for each subject, and `adqs` one row
+for each memory test. A lower score is better, so a negative change is an improvement.
 
 ```python
 import pandas as pd
@@ -66,23 +62,24 @@ efficacy = ts.subject_data(
 
 ### The whole distribution
 
-Choose a value on the lower axis. The height of the line is the percent of patients with this value
-or a lower one. You can leave out `value=`, as the next examples do.
+The height of the curve at a value is the percent of subjects with this value or a lower one.
+`value` is the second parameter, so its name can be left out, as in the next examples.
 
 ```python
 week_24 = {"AVISIT": "Week 24"}
 efficacy.plot.ecdf(adqs, value="CHG", where=week_24)
 ```
 
-### `x_lines=`: how many reach a value?
+### `x_lines=`: mark a threshold
 
-A line at a value also adds a column to the legend. It counts the patients who reach this value.
+A reference line also adds a column to the legend, with the percent of subjects who reach this
+value.
 
 ```python
 efficacy.plot.ecdf(adqs, "CHG", where=week_24, x_lines={-4: "4 points better"})
 ```
 
-Two values, two columns:
+Two values add two columns:
 
 ```python
 efficacy.plot.ecdf(
@@ -92,8 +89,8 @@ efficacy.plot.ecdf(
 
 ### `count=`: at or below, at or above
 
-`"at or below"` is what you get if you write nothing. Write `"at or above"` if more is better. Here:
-how many patients stayed on the treatment for 12 weeks or more?
+The default is `"at or below"`. Use `"at or above"` if higher values are better, for example for
+the number of subjects who stayed on treatment for at least 12 weeks:
 
 ```python
 safety = ts.subject_data(
@@ -114,7 +111,7 @@ safety.plot.ecdf(
 
 ### Without groups
 
-Any data frame works. Here are the 189 children of `births`:
+Any data frame works. These are the 189 children of `births`:
 
 ```python
 births = pd.read_csv("data/births.csv")
@@ -126,7 +123,7 @@ ts.plot.ecdf(
 )
 ```
 
-### `line_types=` and `colors=`: the look of each line
+### `line_types=` and `colors=`: the style of the lines
 
 ```python
 efficacy.plot.ecdf(
@@ -138,7 +135,7 @@ efficacy.plot.ecdf(
 )
 ```
 
-### `panels=`: a small figure for each value
+### `panels=`: one panel for each value
 
 ```python
 efficacy.plot.ecdf(
@@ -146,10 +143,10 @@ efficacy.plot.ecdf(
 )
 ```
 
-### `legend_numbers=`: what stands beside the names
+### `legend_numbers=`: statistics in the legend
 
-`"n"` is the number of patients. `"x_lines"` is how many reached each line that you draw with
-`x_lines=`. `legend_numbers=False` leaves only the names.
+`"n"` is the number of subjects, and `"x_lines"` the percent that reaches each line.
+`legend_numbers=False` shows only the names.
 
 ```python
 efficacy.plot.ecdf(
@@ -161,16 +158,16 @@ efficacy.plot.ecdf(
 )
 ```
 
-### When something is wrong
+### Errors
 
-The table has a row for each visit. A percent of patients needs one value for each patient, so
-choose the visit:
+The data have one row for each visit. The percent of subjects requires one value for each
+subject, so select a visit:
 
 ```{.python .error}
 efficacy.plot.ecdf(adqs, "CHG")
 ```
 
-A word that is not known stops, and the message shows the right ones:
+A value that does not exist. The message lists the possible ones:
 
 ```{.python .error}
 efficacy.plot.ecdf(adqs, "CHG", where=week_24, count="above")

@@ -8,6 +8,7 @@ from itertools import pairwise
 from typing import Any
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._ask import Ask
 from .._data import Data, Mask, text_of
@@ -59,44 +60,57 @@ class Why:
     "numbers_below", "legend", "per_page", "decimal_mark", "colors",
 )  # fmt: skip
 def flow(
-    data: Any = None,
+    data: IntoDataFrame | None = None,
     *,
-    excluded: Any = None,
+    excluded: str | Mapping[str, Any] | None = None,
     assessed: int | None = None,
     received: Mapping[str, Any] | None = None,
-    not_received: Any = None,
-    lost: Any = None,
-    stopped: Any = None,
+    not_received: str | Mapping[str, Any] | None = None,
+    lost: str | Mapping[str, Any] | None = None,
+    stopped: str | Mapping[str, Any] | None = None,
     analyzed: Mapping[str, Any] | None = None,
-    left_out: Any = None,
+    left_out: str | Mapping[str, Any] | None = None,
     **words: Any,
 ) -> Figure:
-    """How many subjects were there at each stage, as CONSORT 2010 asks for.
+    """Draw a CONSORT 2010 flow diagram of the subjects in each stage of a trial.
 
-    All counts come from the data. If they do not add up, an error says which subject
-    does not fit.
+    All numbers are counted from the data. If they do not add up, an error names a
+    subject that does not fit.
 
     Args:
-        data: A table with one row for each subject. ``by=`` names the groups. Who has
-            no group was not randomized.
-        excluded: Why subjects were not randomized. If your data have only randomized
-            subjects, write the counts: ``{"Declined": 16, "Other reasons": 5}``.
-        assessed: How many were assessed, if they are not all in the data.
-        received: Who got the treatment: ``{"SAFFL": "Y"}``.
-        not_received: Why some did not get it.
-        lost: Who was lost to follow-up.
-        stopped: Who stopped the treatment, and why.
-        analyzed: Who was analyzed: ``{"ITTFL": "Y"}``. Several analyses:
-            ``{"Efficacy": {"EFFFL": "Y"}, "Safety": {"SAFFL": "Y"}}``.
-        left_out: Why some were not analyzed.
+        data: Data frame with one row for each subject. ``by`` names the column with the
+            groups. A subject without a group was not randomized and counts as excluded.
+            After ``ts.subject_data``, leave out ``data``, ``id`` and ``by``.
+        excluded: Why subjects were not randomized. For example
+            ``excluded={"Declined": 16, "Too ill": 5}``.
+        assessed: Number of subjects assessed for eligibility: ``assessed=306``. Needed
+            only if the data do not contain all of them. Together with ``excluded``, the
+            numbers must add up.
+        received: Condition for the subjects who received the treatment:
+            ``received={"SAFFL": "Y"}``. The box of each group then shows how many
+            received it and how many did not.
+        not_received: Why subjects did not receive the treatment, written in the forms
+            of ``stopped``: ``not_received="why_not"``. Without ``received``, all other
+            subjects count as treated. With both, the two must agree.
+        lost: Subjects lost to follow-up, usually a condition:
+            ``lost={"DCSREAS": "Lost to follow-up"}``. All forms of ``stopped`` work. A
+            subject in both ``lost`` and ``stopped`` is counted in ``lost``.
+        stopped: Subjects who discontinued, and why. ``excluded``, ``not_received``,
+            ``lost`` and ``left_out`` accept the same forms.
+        analyzed: Condition for the subjects in the analysis. The box also counts those
+            who were excluded. For example ``analyzed={"EFFFL": "Y"}``.
+        left_out: Why subjects are not in the analysis, written in the forms of
+            ``stopped``. Only for a single analysis. Without ``analyzed``, all other
+            subjects count as analyzed.
+        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
+            and ``colors``. ``help()`` lists those that this figure accepts.
 
-    A reason is written in one of these ways:
+    Returns:
+        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
+        drawn.
 
-    - A column that holds the reason, and is empty for the others: ``"DCSREAS"``.
-    - The same with a choice of rows, or from another table:
-      ``{"value": "DCREASCD", "where": {"DISCONFL": "Y"}}``.
-    - Who it was, without a reason: ``{"DCREASCD": "Lost to Follow-up"}``.
-    - Your text for each reason: ``{"Adverse event": {"DCREASCD": "Adverse Event"}}``.
+    Raises:
+        InputError: The numbers do not add up, or a subject has two reasons.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts
@@ -139,6 +153,8 @@ class Top:
 
 @dataclass(frozen=True)
 class Stage:
+    """One step of the trial, with a box for each group."""
+
     name: str
     boxes: list[list[Line]]
     """One for each group."""
@@ -498,8 +514,10 @@ def _line(text: str, n: int, indent: float = 0, bold: bool = False) -> Line:
 def _overhang(
     names: Sequence[str], heights: Sequence[float]
 ) -> list[tuple[float, float]]:
-    """How far the name of each stage reaches above and below its boxes. The first one
-    has no room above, and the last one none below."""
+    """How far the name of each stage reaches above and below its boxes.
+
+    The first one has no room above, and the last one none below.
+    """
     out = []
     for i, (name, high) in enumerate(zip(names, heights, strict=True)):
         more = max(wide(name, size=SIZE) + 4 - high, 0.0)

@@ -4,84 +4,71 @@
 
 | | |
 |---|---|
-| [`plot.dots`](dots.md) | The most frequent events, with intervals |
-| [`plot.butterfly`](butterfly.md) | Two groups back to back |
-| [`counts`](../counts.md) | The numbers as a table |
-| [How large is the difference?](../../guide/figures/effects.md) | The guide to it |
+| [`plot.dots`](dots.md) | Percents of the groups, with the difference between them |
+| [`plot.butterfly`](butterfly.md) | Bars of two groups back to back |
+| [`counts`](../counts.md) | Number of subjects with an event |
+| [How large is the difference?](../../guide/figures/effects.md) | User guide |
 
 ## Parameters
 
 `data`
-:   The adverse events, from pandas or Polars, with one row for each event. A patient with several
-    rows counts once. Patients with no event are not in this table. That is why the figure also
-    needs the table of all patients: from `ts.subject_data`, or with `out_of=`.
+:   Data frame with one row for each event. A subject with several rows is counted once. Subjects
+    without an event are not in it, so the figure also needs all subjects, from `ts.subject_data` or
+    `out_of`.
 
 `column`
-:   The column with the name of the event: `"AEDECOD"`. Each of its values becomes one point.
+:   Column with the name of the event: `"AEDECOD"`. Each value becomes a point.
 
 `compare`
-:   The group that the others are compared with: `compare="Placebo"`. You must write it. Points at
-    the right are events that were more frequent than in this group. With three groups each of the
-    other two gets its own color and symbol.
+:   Reference group: `compare="Placebo"`. Required. Points at the right are events that were more
+    frequent than in this group. If there are several other groups, each has its own color and
+    symbol.
 
 `measure`
 :   How two groups are compared.
 
-    - `"difference"`: one percent minus the other. 30% against 10% is 20 percentage points. This is
-      what you get.
-    - `"risk ratio"`: one percent divided by the other. 30% against 10% is 3.
-    - `"odds ratio"`: the odds are the patients with the event divided by those without it, and the
-      ratio divides the odds of the two groups. 30% against 10% is 3.9. For rare events it is close
-      to the risk ratio.
+    - `"difference"`: difference of the percentages. 30% against 10% is 20 percentage points.
+    - `"risk ratio"`: ratio of the percentages. 30% against 10% is 3.
+    - `"odds ratio"`: ratio of the odds. 30% against 10% is 3.9. For rare events it is close to the
+      risk ratio.
 
-    A ratio has a log axis. If nobody in one group had the event, an arrow stands at the edge.
+    Ratios are drawn on a log axis. If nobody in a group had the event, an arrow at the edge marks
+    the point.
 
 `test`
-:   Where the p value comes from.
+:   Test for the p-values, which are not corrected for multiple testing.
 
-    - `"fisher"`: Fisher's exact test. It is right for rare events too, and most adverse events are
-      rare. This is what you get.
-    - `"chi-square"`: the chi-square test. It needs more patients, about 5 or more expected in each
-      cell. A note counts the events where there are fewer.
-
-    The p values are not corrected for the many events that you test at once.
+    - `"fisher"`: Fisher's exact test, also valid for rare events.
+    - `"chi-square"`: the chi-square test. A note counts the events with an expected count below 5.
 
 `p_line`
-:   The p value at which the dashed line stands. The points above it are full, those below it are
-    empty.
-
-    - A number between 0 and 1: `p_line=0.01`. You get 0.05.
-    - `None`: no line, and all points are full.
+:   P-value at which a dashed line is drawn: `p_line=0.01`. Points above it are filled, points below
+    it are open. `None` removes the line and fills all points.
 
 `named`
-:   Which points get the name of their event.
+:   Points to label with the name of the event.
 
-    - A number: `named=5` names the 5 points with the smallest p values. Only points above the line
-      of `p_line=` get a name. You get 10. With `panels=` it is so many in each small figure.
-    - `0`: no names.
-    - A list, `named=["Dizziness", "Nausea"]`, or one name: these events, also below the line.
+    - `named=5`: the 5 points with the smallest p-values above the line of `p_line`. With `panels`,
+      this is the number in each panel.
+    - `named=["Dizziness", "Nausea"]`, or a single name: these events, also below the line.
+    - `named=0`: no labels.
 
-    A name that has no room is left out, and a note counts it.
+    Labels that do not fit are left out, and a note counts them.
 
 `at_least`
-:   Leaves out the rare events.
-
-    - A percent as a text: `at_least="5%"`. An event stays if at least 5% of one group had it.
-    - A whole number: `at_least=10`. It stays if at least 10 patients of one group had it.
-
-    One group is enough, so an event that is frequent only with the new drug is shown. If you leave
-    it out, all events are shown. A note below the figure says what you chose.
+:   Shows only events that reach this frequency in at least one group: a percent, `at_least="5%"`,
+    or a number of subjects, `at_least=10`. Default: all events. A note states the limit.
 
 `at_risk`
-:   Who can have the event at all. The name of the event stands first, then the condition:
-    `at_risk={"Prostate cancer": {"SEX": "M"}}`. The percent of this event is then out of the men,
-    not out of all patients. The condition is a column of the patients, written as in `where=`. All
-    other events stay out of everybody.
+:   Restricts the denominator of single events to the subjects who can have them:
+    `at_risk={"Prostate cancer": {"SEX": "M"}}`. The key is the name of the event, the value a
+    condition on columns of the subjects, written as in `where`. Other events keep all subjects as
+    the denominator.
 
 ## Examples
 
-The data are from a public CDISC study: `adsl` has one row for each patient, `adae` one row for each
-adverse event. `TRTEMFL` is "Y" for events that began under the treatment.
+The data come from a public CDISC study. `adsl` has one row for each subject, and `adae` one row
+for each adverse event. `TRTEMFL` is "Y" for events that began on treatment.
 
 ```python
 import pandas as pd
@@ -99,11 +86,12 @@ safety = ts.subject_data(
 )
 ```
 
-### `compare=`: every event against one group
+### `compare=`: compare each event
 
-Each point is an adverse event. At the right are those that more patients had with the high dose.
-The higher the point, the smaller is the p value. The dashed line stands at p = 0.05. With so many
-tests a few small p values come by chance, so the figure shows what to look at. It is not a proof:
+Each point is an adverse event. Events on the right are more frequent with the high dose, and a
+higher point has a smaller p-value. The dashed line is at p = 0.05. With this many tests, some
+p-values are small by chance, so the figure indicates which events to examine and proves
+nothing:
 
 ```python
 began = {"TRTEMFL": "Y"}
@@ -112,8 +100,7 @@ safety.plot.volcano(adae, "AEDECOD", where=began, compare="Placebo")
 
 ### `column=`: another column
 
-`AEBODSYS` is the class of each event, such as all events of the skin. A patient counts once in each
-class:
+`AEBODSYS` is the system organ class of each event. A subject is counted once in each class:
 
 ```python
 safety.plot.volcano(adae, column="AEBODSYS", where=began, compare="Placebo")
@@ -121,7 +108,7 @@ safety.plot.volcano(adae, column="AEBODSYS", where=began, compare="Placebo")
 
 ### Three groups
 
-Each group is compared with placebo and gets its own color and symbol:
+Each group is compared with placebo and has its own color and symbol:
 
 ```python
 safety.plot.volcano(
@@ -134,16 +121,15 @@ safety.plot.volcano(
 )
 ```
 
-### `named=`: which events get a name
+### `named=`: label events
 
-A number: the names of those with the smallest p values, above the line. If you write nothing it is
-10:
+An integer labels the events with the smallest p-values above the line. The default is 10:
 
 ```python
 safety.plot.volcano(adae, "AEDECOD", where=began, compare="Placebo", named=4)
 ```
 
-A list: these events, wherever they stand:
+A list labels these events wherever they are:
 
 ```python
 safety.plot.volcano(
@@ -155,15 +141,15 @@ safety.plot.volcano(
 )
 ```
 
-### `p_line=`: where the dashed line stands
+### `p_line=`: the significance line
 
-The points above the line are full, the others are empty:
+Points above the line are filled, the others are open:
 
 ```python
 safety.plot.volcano(adae, "AEDECOD", where=began, compare="Placebo", p_line=0.01)
 ```
 
-`None` takes the line away:
+`None` removes the line:
 
 ```python
 safety.plot.volcano(
@@ -171,10 +157,10 @@ safety.plot.volcano(
 )
 ```
 
-### `measure=`: a ratio and not a difference
+### `measure=`: choose the measure
 
-`"difference"` is one percent minus the other, and you get it if you write nothing. The risk ratio
-is one percent divided by the other:
+The default is `"difference"`, one percent minus the other. The risk ratio is one percent
+divided by the other:
 
 ```python
 safety.plot.volcano(
@@ -182,7 +168,8 @@ safety.plot.volcano(
 )
 ```
 
-The odds ratio takes the patients with the event divided by those without it:
+The odds ratio is the ratio of the odds, the number of subjects with the event divided by the
+number without it:
 
 ```python
 safety.plot.volcano(
@@ -190,10 +177,10 @@ safety.plot.volcano(
 )
 ```
 
-### `test=`: where the p value comes from
+### `test=`: choose the test
 
-Fisher's exact test is right for rare events too, so you get it if you write nothing. The chi-square
-test is the other one:
+The default is Fisher's exact test, which is also valid for rare events. The alternative is the
+chi-square test:
 
 ```python
 safety.plot.volcano(
@@ -201,9 +188,9 @@ safety.plot.volcano(
 )
 ```
 
-### `at_least=`: only the more frequent events
+### `at_least=`: frequent events only
 
-With a percent:
+As a percent:
 
 ```python
 safety.plot.volcano(
@@ -211,7 +198,7 @@ safety.plot.volcano(
 )
 ```
 
-With a number of patients in one group:
+As a number of subjects in at least one group:
 
 ```python
 safety.plot.volcano(
@@ -219,9 +206,9 @@ safety.plot.volcano(
 )
 ```
 
-### `at_risk=`: events that only some patients can have
+### `at_risk=`: restrict the denominator
 
-Only men have a prostate. The percent of these events is then out of the men:
+Only men have a prostate, so the percent of these events is calculated for the men:
 
 ```python
 safety.plot.volcano(
@@ -237,7 +224,7 @@ safety.plot.volcano(
 )
 ```
 
-### `panels=`: a small figure for women and men
+### `panels=`: one panel for each sex
 
 ```python
 safety.plot.volcano(
@@ -251,15 +238,15 @@ safety.plot.volcano(
 )
 ```
 
-### When something is wrong
+### Errors
 
-Without `compare=` there is no difference to show:
+The figure requires `compare`:
 
 ```{.python .error}
 safety.plot.volcano(adae, "AEDECOD")
 ```
 
-An event with a wrong name:
+An event that does not exist:
 
 ```{.python .error}
 safety.plot.volcano(adae, "AEDECOD", compare="Placebo", named=["Diziness"])

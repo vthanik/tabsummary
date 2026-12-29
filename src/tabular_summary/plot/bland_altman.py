@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._ask import Ask
 from .._data import Codes, Floats
@@ -24,7 +25,7 @@ FEWEST = 3
 
 @figure("total", "pool", "numbers_below", "per_page", also=("symbols",))
 def bland_altman(
-    data: Any = None,
+    data: IntoDataFrame | None = None,
     first: str | None = None,
     second: str | None = None,
     *,
@@ -32,22 +33,39 @@ def bland_altman(
     confidence: float = 0.95,
     **words: Any,
 ) -> Figure:
-    """One point for each pair: first minus second, against the mean of both.
+    """Draw a Bland-Altman plot of the agreement between two methods.
 
-    The lines show the mean difference and the limits of agreement, between which 95%
-    of all differences lie. The bands are their confidence intervals.
+    Each point is a pair of measurements, with the difference against the mean of the
+    two. The lines show the mean difference and the limits of agreement, which contain
+    about 95% of the differences, with their confidence bands. With ``by``, the lines
+    still refer to all subjects. Use ``panels`` for separate lines.
 
     Args:
-        data: A table with one row for each subject and a column for each method.
-        first: The column of one method, usually the new one.
-        second: The column of the other method.
-        percent: ``True`` shows each difference as a percent of the mean of both. Use
-            it if the differences grow with the size of the value. All values must be
-            above 0.
-        confidence: For the intervals.
+        data: Data frame with one row for each subject and one column for each method.
+            If your data have one row for each method, reshape them first, for example
+            with ``data.pivot(...)`` in pandas. If a subject has several rows, a note
+            says that the intervals are too narrow.
+        first: Column of the first method, usually the new one. The figure shows
+            ``first`` minus ``second``, so a point above 0 means that the first method
+            measured more.
+        second: Column of the second method, usually the reference, in the same unit.
+        percent: If ``True``, shows each difference as a percent of the mean of the
+            pair. Use it if the differences grow with the size of the values. Values
+            must be positive: a mean of 0 excludes the pair, with a note, and a negative
+            mean raises an error.
+        confidence: Confidence level of the bands around the lines, between 0 and 1. It
+            does not affect the limits of agreement, which are always the mean
+            difference plus and minus 1.96 SD.
+        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
+            and ``colors``. ``help()`` lists those that this figure accepts.
 
-    With ``by=`` the points of the groups look different, but the lines are for all
-    together. ``panels=`` gives each group its own lines.
+    Returns:
+        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
+        drawn.
+
+    Raises:
+        InputError: A column, a group or a value does not exist, a parameter does not
+            apply to this figure, or the data do not have the required rows.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts

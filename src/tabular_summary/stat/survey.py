@@ -23,7 +23,7 @@ from math import exp, log, nan, sqrt
 from typing import Any
 
 import numpy as np
-from numpy.typing import NDArray
+from numpy.typing import ArrayLike, NDArray
 from scipy import stats
 
 from .._errors import InputError, one_of
@@ -73,6 +73,7 @@ class SurveyDesign:
     df: float | None
 
     def __len__(self) -> int:
+        """Return the number of rows."""
         return len(self.weights)
 
     @cached_property
@@ -80,8 +81,10 @@ class SurveyDesign:
         return _Rows(self, self.weights > 0)
 
     def _rows(self, known: Mask) -> _Rows:
-        """The rows that count. Without a value a row is left out, or it stays as a
-        row outside of the subgroup."""
+        """The rows that count.
+
+        Without a value a row is left out, or it stays as a row outside of the subgroup.
+        """
         whole = self._all
         if self.missing == "stay" or known[whole.at].all():
             return whole
@@ -155,15 +158,17 @@ class _Rows:
 
 
 def survey_design(
-    weights: Any,
-    strata: Any = None,
-    clusters: Any = None,
-    total: Any = None,
+    weights: ArrayLike,
+    strata: ArrayLike | None = None,
+    clusters: ArrayLike | None = None,
+    total: ArrayLike | None = None,
     missing: str = "left out",
     one_cluster: str = "stop",
     df: float | None = None,
 ) -> SurveyDesign:
-    """How the sample was drawn, for all functions that start with ``survey_``.
+    """Define how the sample of a survey was drawn.
+
+    The result is needed by all functions that start with ``survey_``.
 
     Args:
         weights: How many people each row stands for. Rows with a weight of 0, or
@@ -285,9 +290,12 @@ def _ratio(w: Floats, x: Floats, inside: Mask) -> tuple[float, Floats]:
 
 
 def survey_mean(
-    x: Any, design: SurveyDesign, where: Any = None, confidence: float = 0.95
+    x: ArrayLike,
+    design: SurveyDesign,
+    where: ArrayLike | None = None,
+    confidence: float = 0.95,
 ) -> Answer:
-    """The weighted mean, with its error and t interval.
+    """Estimate a weighted mean with its confidence interval.
 
     SAS: ``PROC SURVEYMEANS``, ``MEAN STDERR CLM``. R: ``svymean``; its ``confint``
     needs ``df=degf(design)`` for the same interval.
@@ -302,9 +310,14 @@ def survey_mean(
 
 
 def survey_total(
-    x: Any, design: SurveyDesign, where: Any = None, confidence: float = 0.95
+    x: ArrayLike,
+    design: SurveyDesign,
+    where: ArrayLike | None = None,
+    confidence: float = 0.95,
 ) -> Answer:
-    """The sum in the whole population. With yes or no in ``x``: how many people.
+    """Estimate the sum of a column in the whole population.
+
+    With yes or no in ``x``, it is the number of people.
 
     SAS: ``PROC SURVEYMEANS``, ``SUM STD CLSUM``, and the weighted frequency of ``PROC
     SURVEYFREQ``. R: ``svytotal``.
@@ -318,8 +331,10 @@ def survey_total(
     )  # fmt: skip
 
 
-def survey_sd(x: Any, design: SurveyDesign, where: Any = None) -> float:
-    """The weighted standard deviation of the values.
+def survey_sd(
+    x: ArrayLike, design: SurveyDesign, where: ArrayLike | None = None
+) -> float:
+    """Calculate the weighted standard deviation.
 
     The weighted mean of the squared distances, times ``n / (n - 1)`` with the
     unweighted n. R: ``sqrt(svyvar(x, design))``. SAS has no such word in ``PROC
@@ -341,14 +356,16 @@ _QUANTILE = {
 
 
 def survey_quantile(
-    x: Any,
+    x: ArrayLike,
     design: SurveyDesign,
     share: float = 0.5,
-    where: Any = None,
+    where: ArrayLike | None = None,
     method: str = "interpolated",
     confidence: float = 0.95,
 ) -> Answer:
-    """The median, or another quantile: ``share=0.25`` is the first quartile.
+    """Estimate a weighted median or another weighted quantile.
+
+    ``share=0.25`` is the first quartile.
 
     SAS and R differ here. ``method="interpolated"`` is SAS (``PROC SURVEYMEANS``,
     ``QUANTILE=``): a straight line between two values, and a symmetric interval.
@@ -420,13 +437,15 @@ _SHARE = {
 
 
 def survey_proportion(
-    event: Any,
+    event: ArrayLike,
     design: SurveyDesign,
-    where: Any = None,
+    where: ArrayLike | None = None,
     method: str = "wald",
     confidence: float = 0.95,
 ) -> Answer:
-    """The weighted share of rows with the event, between 0 and 1.
+    """Estimate a weighted proportion with its confidence interval.
+
+    The proportion of rows with the event, between 0 and 1.
 
     ``event`` is a column of yes or no: ``df["smoker"] == "Yes"``.
 
@@ -503,14 +522,16 @@ def _difference(
 
 
 def survey_t_test(
-    x: Any,
-    group: Any,
+    x: ArrayLike,
+    group: ArrayLike,
     design: SurveyDesign,
     reference: Any = None,
-    where: Any = None,
+    where: ArrayLike | None = None,
     confidence: float = 0.95,
 ) -> Answer:
-    """Do two groups have the same weighted mean? The other group minus ``reference``.
+    """Compare two weighted means with a t test.
+
+    The difference is the other group minus ``reference``.
 
     ``survey_t_test(df["bp"], df["sex"], design, reference="M")`` is women minus men.
 
@@ -524,14 +545,16 @@ def survey_t_test(
 
 
 def survey_risk_difference(
-    event: Any,
-    group: Any,
+    event: ArrayLike,
+    group: ArrayLike,
     design: SurveyDesign,
     reference: Any = None,
-    where: Any = None,
+    where: ArrayLike | None = None,
     confidence: float = 0.95,
 ) -> Answer:
-    """How far are two weighted shares apart? The other group minus ``reference``.
+    """Calculate the difference of two weighted proportions.
+
+    The other group minus ``reference``.
 
     A Wald interval with the t distribution. SAS: ``PROC SURVEYFREQ``, ``RISK``. R:
     ``svyby`` with ``covmat=TRUE``, then ``svycontrast``.
@@ -543,9 +566,9 @@ def survey_risk_difference(
 
 
 def survey_rank_test(
-    x: Any, group: Any, design: SurveyDesign, where: Any = None
+    x: ArrayLike, group: ArrayLike, design: SurveyDesign, where: ArrayLike | None = None
 ) -> Answer:
-    """Do groups have the same distribution? The rank test for surveys.
+    """Compare the distributions of groups of a survey with a rank test.
 
     Each value gets its place in the population, between 0 and 1, and the mean places
     are compared: Lumley and Scott (2013), Biometrika 100:831. Two groups are the
@@ -583,8 +606,10 @@ def survey_rank_test(
     )  # fmt: skip
 
 
-def survey_anova(x: Any, group: Any, design: SurveyDesign, where: Any = None) -> Answer:
-    """Do several groups have the same weighted mean?
+def survey_anova(
+    x: ArrayLike, group: ArrayLike, design: SurveyDesign, where: ArrayLike | None = None
+) -> Answer:
+    """Compare the weighted means of several groups of a survey.
 
     A Wald F test. SAS: ``PROC SURVEYREG`` with the group as ``CLASS``. R:
     ``regTermTest`` of a ``svyglm``; it takes one degree of freedom less for each
@@ -627,13 +652,13 @@ _CHI: dict[str, str] = {
 
 
 def survey_chi_square(
-    rows: Any,
-    columns: Any,
+    rows: ArrayLike,
+    columns: ArrayLike,
     design: SurveyDesign,
-    where: Any = None,
+    where: ArrayLike | None = None,
     method: str = "first order",
 ) -> Answer:
-    """Do two columns of categories have to do with each other?
+    """Test whether two categories of a survey are related (Rao-Scott).
 
     ``survey_chi_square(df["sex"], df["smoker"], design)``. The Rao-Scott test: the
     usual chi-square, divided by how much the design changes it. The p-value is that

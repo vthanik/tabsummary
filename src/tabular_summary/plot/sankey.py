@@ -7,6 +7,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._ask import Ask
 from .._data import Codes, Mask, text_of
@@ -46,19 +47,37 @@ FEW = 1.05 * SIZE
     "per_page",
 )  # fmt: skip
 def sankey(
-    data: Any = None, value: Any = None, *, time: str | None = None, **words: Any
+    data: IntoDataFrame | None = None,
+    value: str | Sequence[str] | None = None,
+    *,
+    time: str | None = None,
+    **words: Any,
 ) -> Figure:
-    """How many subjects are in each category at each visit, and where they go next.
+    """Draw a Sankey diagram of how subjects move between categories over visits.
 
-    A bar is a category at a visit. A band shows the subjects who go from one category
-    to the next. Who has no value at a visit is shown as "Missing", so every visit has
-    the same total.
+    Each bar is a category at a visit, and each band the subjects who move from one
+    category to the next. Subjects without a value are shown as "Missing", so every
+    visit has the same total.
 
     Args:
-        data: The table, with ``id=`` for the subject.
-        value: The column with the category, together with ``time=``. Or a list of
-            columns, one for each visit: ``["BNRIND", "ANRIND"]``.
-        time: The column with the visit. ``levels=`` chooses visits and their order.
+        data: Data frame with the categories: one row for each subject and visit, or one
+            row for each subject with a column for each visit.
+        value: Category of the subject, which can change between visits. At most 10
+            categories are possible; combine some with ``levels`` if there are more. A
+            subject without a category is shown as "Missing".
+        time: Column with the visit, if ``value`` is one column: ``time="AVISIT"``. The
+            figure shows 2 to 8 visits. Set the selection, order and names in
+            ``levels``: ``levels={"MONTH": {"Month 2": 2, "Month 6": 6}}``.
+        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
+            and ``colors``. ``help()`` lists those that this figure accepts.
+
+    Returns:
+        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
+        drawn.
+
+    Raises:
+        InputError: A column, a group or a value does not exist, a parameter does not
+            apply to this figure, or the data do not have the required rows.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts

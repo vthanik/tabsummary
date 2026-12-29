@@ -83,8 +83,11 @@ def read_terms(
     sort: Any = None, at_risk: Any = None, percent_of: str = "group",
     missing: bool | str = "Missing", confidence: float = 0.95, line: str = "line",
 ) -> tuple[Terms, Draft]:  # fmt: skip
-    """Count the subjects. ``stack``: each one once, at its highest level there.
-    ``line``: what the figure has for a line of the table, for the notes."""
+    """Count the subjects.
+
+    ``stack``: each one once, at its highest level there. ``line``: what the figure has
+    for a line of the table, for the notes.
+    """
     from ..stat._input import confidence_level
 
     data, column = _read.split_first(data, column)

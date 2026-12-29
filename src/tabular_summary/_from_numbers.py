@@ -10,6 +10,7 @@ from itertools import count, product
 from typing import Any, NoReturn, Self
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from . import _print
 from ._ask import Ask, ask
@@ -22,7 +23,7 @@ from ._steps import _REPLACED, Look, Step, _check_precision, _ends
 
 
 def from_numbers(
-    data: Any,
+    data: IntoDataFrame,
     *,
     rows: str | Sequence[str],
     columns: str | Sequence[str] | None = None,
@@ -31,33 +32,43 @@ def from_numbers(
     labels: Mapping[str, str] | None = None,
     group_n: Mapping[str, int] | None = None,
 ) -> NumbersResult:
-    """Make a table from finished numbers, for example from SAS or R.
+    """Create a table from existing results, for example from SAS or R.
 
-    Nothing is calculated. Every cell takes its numbers from one row of ``data``.
+    Nothing is calculated. Define the cells with ``.stats()``, using the names of your
+    columns: ``.stats("{estimate:.2f} ({low:.2f}, {high:.2f})")``. A list creates
+    several rows, ``["Mean (SE): {mean:.1f} ({se:.2f})", "{p}"]``. A column with the
+    name ``p``, ``p_value`` or ``pvalue`` prints small values as ``<0.001``.
+
+    A cell is empty if ``data`` has no row for it. If the row exists but the number is
+    missing, the cell shows ``NE`` (not estimable), which you can change with
+    ``.stats(no_value="")``. A count of 0 is shown as ``0``, without its percent. To
+    change this, use ``.stats(zero="0 (0.0)")``.
 
     Args:
-        data: A table of pandas or Polars with one row for each cell.
-        rows: The column with the names of the rows. Of two columns, the second stands
-            under the first: ``["PARAM", "quartile"]``. If the second is empty, the
-            numbers stand in the row of the first.
-        columns: The column with the groups. Of two columns, the first stands above the
-            second. Without ``columns=`` every text of ``.stats()`` is a column.
-        within: The table once for each value of this column.
-        levels: Order, and names: ``{"arm": {"Low": 1, "High": 2}}``. Without it, the
-            order is that of your data.
-        labels: Names for your columns with numbers.
-        group_n: The N of each group, for the heading: ``{"Placebo": 86, "Drug": 96}``.
+        data: Data frame with your results: one row for each cell of the table, and one
+            column for each number, such as ``mean`` and ``sd``. Two rows for the same
+            cell raise an error that names the column which tells them apart.
+        rows: Column with the row labels. For example ``rows="PARAM"``.
+        columns: Column with the groups. Each of its values becomes a column of the
+            table. For example ``columns="TRT01A"``.
+        within: Column that splits the table into blocks, one below the other:
+            ``within="PARAM"``. A list, ``["SEX", "PARAM"]``, nests the blocks.
+        levels: Order and names of the values in ``rows``, ``columns`` and ``within``.
+            Default: the order of the data.
+        labels: Labels for the columns with numbers: ``labels={"sd": "SD"}``. They are
+            used where a cell of ``.stats()`` has no label of its own.
+        group_n: Number of subjects in each group, shown as ``N = 86`` in the heading:
+            ``group_n={"Placebo": 86, "High Dose": 72}``. The key is the value in the
+            data or the new name from ``levels``. Requires ``columns``; with two
+            columns, it refers to the first. The number is only printed, not used in a
+            calculation.
 
-    Then ``.stats()`` says what stands in a cell. The words in braces are the names of
-    your columns: ``.stats("{estimate:.2f} ({low:.2f}, {high:.2f})")``. A list gives
-    several rows, ``["Mean (SE): {mean:.1f} ({se:.2f})", "{p}"]``. A column that is
-    called ``p``, ``p_value`` or ``pvalue`` prints ``<0.001`` and never ``0.000``.
+    Returns:
+        A `Result`, with the same steps as a calculated table, except for ``.compare()``
+        and ``.p_values()``.
 
-    A cell is blank if ``data`` have no row for it. If they have one, and its number
-    is empty, the cell prints ``NE``, "not estimable": ``.stats(no_value="")`` changes
-    that.
-    A count of 0 with its percent prints ``0``, as in all tables of this package:
-    ``.stats(zero="0 (0.0)")`` changes that.
+    Raises:
+        InputError: A column does not exist, or two rows belong to the same cell.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts
@@ -119,8 +130,10 @@ class Cell:
 
     @property
     def before_percent(self) -> str | None:
-        """How the part before the percent looks, if the percent comes last:
-        ``"{n}/{N} ({percent})"`` gives ``"{}/{}"``."""
+        """How the part before the percent looks, if the percent comes last.
+
+        ``"{n}/{N} ({percent})"`` gives ``"{}/{}"``.
+        """
         at = max(i for i, p in enumerate(self.parts) if not isinstance(p, str))
         name, digits = self.columns[-1]
         behind = "".join(p for p in self.parts[at + 1 :] if isinstance(p, str))
@@ -225,8 +238,10 @@ def _walk(
     data: Data, names: Sequence[str], outer: int, known: Mapping[str, list[Level]],
     mask: Mask | None = None, path: tuple[str, ...] = (),
 ) -> Iterator[tuple[tuple[str, ...], Mask]]:  # fmt: skip
-    """Every row of the table. One without a name in the last column of ``rows=`` is
-    the row above."""
+    """Every row of the table.
+
+    One without a name in the last column of ``rows=`` is the row above.
+    """
     here, below = names[len(path)], names[len(path) + 1 :]
     for one in known[here]:
         own = one.mask if mask is None else mask & one.mask
@@ -501,7 +516,7 @@ def _places(data: Data, name: str) -> _print.Places:
 
 
 class NumbersResult(Result):
-    """A table of finished numbers."""
+    """A table of finished numbers, created by `ts.from_numbers`."""
 
     def _build(self) -> Board:
         return self._make(self._ask, self._look)
@@ -510,19 +525,23 @@ class NumbersResult(Result):
         self, cells: Any = None, *, zero: str | None = None,
         no_value: str | None = None, **other: Any,
     ) -> Self:  # fmt: skip
-        """Say what stands in the cells, with your columns in braces.
+        """Write the cells of the table, with your column names in braces.
 
         Args:
-            cells: ``"{estimate:.2f} ({low:.2f}, {high:.2f})"``, or a list of such
-                texts. A name before a colon is the name of the row:
-                ``"Mean (SE): {mean:.1f} ({se:.2f})"``. Or a dictionary for single
-                rows: ``{"PARAM": {"tmax": ["n: {n}", "Median: {median:.1f}"]}}``.
-            zero: The cell when there is nobody, ``"0"`` if you write nothing. It is for
-                a cell with a count and, at its end, the percent: ``"{n} ({pct:.1f})"``.
-                A percent has a name with ``percent`` or ``pct``, or ``%`` behind it.
-            no_value: The text for an empty number, ``"NE"`` if you write nothing.
-                A cell without a row in your data is blank.
-            other: Nothing more fits: finished numbers are not counted.
+            cells: Format of a cell, ``"{estimate:.2f} ({low:.2f}, {high:.2f})"``, or a
+                list with one format for each row. Text before a colon is the label of
+                the row: ``"Mean (SE): {mean:.1f} ({se:.2f})"``. A dictionary gives
+                single rows their own format:
+                ``{"PARAM": {"tmax": ["n: {n}", "Median: {median:.1f}"]}}``.
+            zero: Text of a cell with a count of 0. It applies to a format with a count
+                and a percent at the end, such as ``"{n} ({pct:.1f})"``. Default:
+                ``"0"``.
+            no_value: Text for an empty number. Default: ``"NE"``. A cell without a row
+                in your data stays empty.
+            **other: Not available for finished numbers.
+
+        Raises:
+            InputError: A column does not exist, or the format is not valid.
         """
         if other:
             raise InputError(
@@ -568,12 +587,16 @@ class NumbersResult(Result):
             _cells(what, data)
 
     def precision(self, what: Any = None, **columns: Any) -> Self:
-        """Say how exact your columns print.
+        """Set the number of decimals of your columns: ``.precision(estimate=".2f")``.
 
         Args:
-            what: One text for all columns, ``".2f"``, or a dictionary,
-                ``{"estimate": ".2f"}``, ``{"PARAM": {"Potassium": ".1f"}}``.
-            columns: The same with ``=``: ``estimate=".2f"``.
+            what: One format for all columns, ``".2f"``, or a dictionary with a format
+                for each column or each row: ``{"PARAM": {"Potassium": ".1f"}}``.
+            **columns: Format of single columns, by name.
+
+        Raises:
+            InputError: The format or the column does not exist, or the column has its
+                decimals in ``.stats()``.
         """
         if what is None and not columns:
             raise InputError('.precision(): say how exact, .precision(".2f").')
@@ -606,12 +629,15 @@ class NumbersResult(Result):
         return self._add(*steps)
 
     def compare(self, *_: Any, **__: Any) -> NoReturn:
+        """Not available for finished numbers."""
         _finished(".compare()")
 
     def p_values(self, *_: Any, **__: Any) -> NoReturn:
+        """Not available for finished numbers."""
         _finished(".p_values()")
 
     def subgroups(self, *_: Any, **__: Any) -> NoReturn:
+        """Not available for finished numbers."""
         _finished(".subgroups()")
 
 

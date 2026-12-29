@@ -4,84 +4,73 @@
 
 | | |
 |---|---|
-| [`plot.means`](means.md) | The mean of each group over time |
-| [`compare`](../compare.md) | Each dose against placebo, as a table |
-| [Words of all figures](index.md#words-of-all-figures) | Colors, axes, legend and size |
-| [Two numbers against each other](../../guide/figures/two-numbers.md) | The guide to it |
+| [`plot.means`](means.md) | Mean of each group over time |
+| [`compare`](../compare.md) | Compare the groups: differences and ratios |
+| [Shared parameters](index.md#shared-parameters) | Colors, axes, legend and size, for all figures |
+| [Two numbers against each other](../../guide/figures/two-numbers.md) | User guide |
 
 ## Parameters
 
 `data`
-:   Your table, from pandas or Polars, with one row for each person. If a person has several rows,
-    choose one with `where={"AVISIT": "Week 24"}`.
+:   Data frame with one row for each subject. If a subject has several rows, select one with
+    `where={"AVISIT": "Week 24"}`.
 
 `value`
-:   The column with the numbers, for example `"CHG"`. The figure shows the mean at each dose. Leave
-    it out if you use `event=`.
+:   Numeric column, for example `"CHG"`. The figure shows its mean at each dose. Leave it out if you
+    use `event`.
 
 `dose`
-:   The column with the dose. You always need it. It must hold numbers, so `0.5` and not `"0.5 mg"`,
-    and none below 0. Placebo is 0. The distances on the axis are true: a dose of 10 stands ten
-    times as far from 0 as a dose of 1.
+:   Numeric column with the dose, drawn to scale: `0.5`, not `"0.5 mg"`. Placebo is 0. Required.
 
 `event`
-:   Shows a percent at each dose and not a mean. Write who counts as a yes, first the column and
-    then the value: `event={"AVALC": "Y"}`. The conditions are those of
-    [`where=`](../summary.md#parameters), so `{"CHG": "<=-4"}` also works.
-
-    An empty cell means "not known", and this person is left out. If it means "no" in your data, add
-    `empty="no"`. `event=` does not go together with `value`, `fit=` or `subjects=`.
+:   Condition that defines a response: `event={"AVALC": "Y"}` or `{"CHG": "<=-4"}`. The figure then
+    shows the percent with a response at each dose instead of a mean. The conditions are written as
+    in `where`. Not available with `value`, `fit` or `subjects`.
 
 `empty`
-:   What an empty cell in the column of `event=` means. `"no"`: it did not happen, and the person
-    counts in the 100%. If you leave it out, nobody knows, and the person does not count.
+:   Meaning of an empty cell in the column of `event`. `"no"`: no response, and the subject stays in
+    the denominator. Left out: unknown, and the subject is excluded.
 
-    An example: a column has the reason why a patient stopped, and it is empty for all who did not
-    stop. Then write `empty="no"`. Without it the percents are far too high.
+    Use `"no"` for a column that is filled only for some subjects, such as the reason for
+    discontinuation. Otherwise the percentages are far too high.
 
 `fit`
-:   Draws a curve through the doses. It is calculated from every single value and not from the
-    means.
+:   Dose-response model, fitted to the individual values. Default: none, with straight lines between
+    the means.
 
-    - `"emax"`: the effect grows with the dose and then levels off. It needs 3 different doses or
-      more.
-    - `"sigmoid emax"`: the curve can also start flat and then rise fast, like an S. It needs 4
-      different doses or more, and more people.
+    - `"emax"`: Emax model. Requires at least 3 different doses.
+    - `"sigmoid emax"`: Emax model with a slope parameter. Requires at least 4 different doses and
+      more subjects.
 
-    The figure then also gives the ED50, the dose with half of the largest effect: in a note, or in
-    the legend if there are groups. If the data do not show where the effect levels off, there is no
-    curve, and a note says why. If you leave it out, there is a point for each dose, with straight
-    lines between them.
+    The figure also shows the ED50, the dose with half of the maximum effect. If the data do not
+    determine the maximum, no curve is drawn, and a note says why.
 
 `subjects`
-:   `True` also draws the value of each person, small and grey. `False` shows only the means.
+:   If `True`, also draws the individual values as small gray points.
 
 `apart`
-:   People who stand at the right behind a line, because their drug has no place on the dose axis.
-    Usually they got another drug to compare with. Write the column first and then the value:
-    `apart={"drug": "Metformin"}`. They are not part of the curve, and their dose may be empty.
+:   Condition for subjects without a place on the dose axis, such as an active control:
+    `apart={"drug": "Metformin"}`. They are drawn at the right, behind a line, and are not part of
+    the fit. Their dose may be empty.
 
 `confidence`
-:   How sure the intervals are, as a number between 0 and 1. It counts for the lines at the points
-    and for the band of the curve. `0.90` gives shorter ones. For means it is the interval of the t
-    distribution, for percents that of Wilson.
+:   Confidence level, between 0 and 1: `confidence=0.90` gives 90% intervals. It applies to the
+    points and to the band of the curve. Means use the t distribution, percentages the Wilson
+    method.
 
 `legend_numbers`
-:   What stands beside the names in the legend.
+:   Results of the fit in the legend. Requires `fit`.
 
-    - `True`: everything that is known. This is what you get.
-    - A word, or a list in your order: `legend_numbers="ed50"`. The word is `"ed50"`, the dose with
-      half of the effect, with its interval. The curve has it only with `fit=`.
-    - A text with your digits: `"{ed50:.1f} ({low:.1f} to {high:.1f})"`.
-    - A dictionary with your own headings. The value is a word or such a text.
-    - `False`: only the names.
-
-    It needs `fit=`.
+    - `True`: all available results.
+    - `"ed50"`: the dose with half of the maximum effect, with its interval.
+    - `"{ed50:.1f} ({low:.1f} to {high:.1f})"`: a Python format.
+    - A dictionary with your own headings. Each value is a name or a format.
+    - `False`: names only.
 
 ## Examples
 
-`teeth` has one row for each of 60 guinea pigs. They got vitamin C in one of three doses, as orange
-juice or as pure vitamin.
+`teeth` has one row for each of 60 guinea pigs. They received one of three doses of vitamin C,
+as orange juice or as ascorbic acid.
 
 ```python
 import pandas as pd
@@ -97,8 +86,8 @@ names = {
 
 ### The mean at each dose
 
-The bars are 95% intervals: they show how exact each mean is. You can leave out `value=`, as the
-next examples do.
+The bars are 95% confidence intervals of the means. `value` is the second parameter, so its name
+can be left out, as in the next examples.
 
 ```python
 ts.plot.dose_response(teeth, value="length", dose="dose", labels=names)
@@ -110,18 +99,18 @@ ts.plot.dose_response(teeth, value="length", dose="dose", labels=names)
 ts.plot.dose_response(teeth, "length", dose="dose", by="given_as", labels=names)
 ```
 
-### `subjects=True`: every single value
+### `subjects=True`: show each subject
 
 ```python
 ts.plot.dose_response(teeth, "length", dose="dose", subjects=True, labels=names)
 ```
 
-### `event=` and `empty=`: percents and not means
+### `event=` and `empty=`: a binary outcome
 
-Leave the column with the numbers out, and say who counts. Here: how many patients of a public CDISC
-study stopped because of an adverse event? The dose must be a number, and placebo is 0. `DCSREAS` is
-the reason for stopping. It is empty for patients who completed the study. `empty="no"` says that
-they had no such event, so they count too.
+For percents, leave out `value` and define the event. Here, it is a stop of the treatment
+because of an adverse event in a public CDISC study. The dose must be numeric, with 0 for
+placebo. `DCSREAS` is the reason for stopping and is empty for subjects who completed the study.
+`empty="no"` states that they did not have the event, so they are part of the denominator.
 
 ```python
 adsl = pd.read_csv("data/adsl.csv")
@@ -136,10 +125,10 @@ safety.plot.dose_response(
 )
 ```
 
-### `fit="emax"`: a curve that levels off
+### `fit="emax"`: an Emax curve
 
-A curve needs more doses. These 210 patients with diabetes are made up. They got placebo, one of
-five doses of a new drug, or the known drug metformin.
+A curve requires more doses. These are 210 simulated subjects with diabetes. They received
+placebo, one of five doses of a new drug, or the established drug metformin.
 
 ```python
 import numpy as np
@@ -157,8 +146,8 @@ units = {"dose": "Dose (mg)", "change": "Change of HbA1c (%)"}
 new_drug = {"drug": "New drug"}
 ```
 
-The effect grows with the dose, but less and less. The note says at which dose half of the largest
-effect is reached (ED50).
+The effect increases with the dose and approaches a maximum. The note states the ED50, the dose
+with half of the maximum effect.
 
 ```python
 ts.plot.dose_response(
@@ -166,10 +155,10 @@ ts.plot.dose_response(
 )
 ```
 
-### `fit="sigmoid emax"`: with a free steepness
+### `fit="sigmoid emax"`: a sigmoid Emax curve
 
-This curve can also start flat and rise late. It has one more number to find, so it needs more doses
-and more patients.
+This curve has an additional parameter for its steepness, so it can start flat and rise later.
+It requires more doses and more subjects.
 
 ```python
 ts.plot.dose_response(
@@ -179,8 +168,8 @@ ts.plot.dose_response(
 
 ### `x_axis=`: a log axis
 
-The low doses stand close together. A log axis gives them the same room. Dose 0 has no place on a
-log axis, so it stands at the left end, and a note says so.
+The low doses are close together. On a log axis, they are spread out. Dose 0 cannot be shown on
+a log axis, so it is placed at the left end, as a note states.
 
 ```python
 ts.plot.dose_response(
@@ -194,10 +183,10 @@ ts.plot.dose_response(
 )
 ```
 
-### `apart=`: another drug at the right
+### `apart=`: separate an active control
 
-The patients on metformin have no dose of the new drug. They stand behind a line, and the curve does
-not use them.
+The subjects on metformin have no dose of the new drug. They are separated by a line and not
+used for the curve.
 
 ```python
 ts.plot.dose_response(
@@ -210,7 +199,7 @@ ts.plot.dose_response(
 )
 ```
 
-### `confidence=`: another interval
+### `confidence=`: the confidence level
 
 ```python
 ts.plot.dose_response(
@@ -218,13 +207,13 @@ ts.plot.dose_response(
 )
 ```
 
-### `panels=`: a small figure for each value
+### `panels=`: one panel for each value
 
 ```python
 ts.plot.dose_response(teeth, "length", dose="dose", panels="given_as", labels=names)
 ```
 
-### `symbols=` and `line_types=`: the look of each group
+### `symbols=` and `line_types=`: the style of the groups
 
 ```python
 ts.plot.dose_response(
@@ -238,9 +227,9 @@ ts.plot.dose_response(
 )
 ```
 
-### `legend_numbers=`: what stands beside the names
+### `legend_numbers=`: statistics in the legend
 
-`ed50` is the dose with half of the effect of the curve. You choose the digits:
+`ed50` is the dose with half of the maximum effect. The format sets the number of digits:
 
 ```python
 ts.plot.dose_response(
@@ -254,15 +243,15 @@ ts.plot.dose_response(
 )
 ```
 
-### When something is wrong
+### Errors
 
-The name of a group is not a dose. Make a column with the dose as a number first, as above:
+The names of the groups are not doses. First create a numeric column with the dose, as above:
 
 ```{.python .error}
 ts.plot.dose_response(adsl, "AGE", dose="TRT01A")
 ```
 
-A curve needs the numbers themselves. It is not made for percents:
+A curve requires numeric values and is not available for percents:
 
 ```{.python .error}
 safety.plot.dose_response(dose="dose", event={"DCSREAS": "Adverse event"}, fit="emax")

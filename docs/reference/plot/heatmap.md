@@ -4,92 +4,76 @@
 
 | | |
 |---|---|
-| [`plot.dots`](dots.md) | Adverse events with the difference between two groups |
-| [`plot.bars`](bars.md) | The same percents as bars |
-| [`plot.scatter`](scatter.md) | Two of the columns, with every person |
-| [Words of all figures](index.md#words-of-all-figures) | Order, names, axes and size |
-| [Counts and shapes](../../guide/figures/counts.md) | The guide to it |
+| [`plot.dots`](dots.md) | Percents of the groups, with the difference between them |
+| [`plot.bars`](bars.md) | Percent of subjects in each category, as bars |
+| [`plot.scatter`](scatter.md) | Two numeric columns against each other |
+| [Shared parameters](index.md#shared-parameters) | Colors, axes, legend and size, for all figures |
+| [Counts and shapes](../../guide/figures/counts.md) | User guide |
 
 ## Parameters
 
 `data`
-:   Your table, from pandas or Polars. What a row is depends on the figure that you want:
+:   Data frame. Its rows depend on the type of heat map:
 
-    - Means: one row for each value that was measured, `heatmap(adlb, "CHG", rows="PARAM")`.
-    - Percents: one row for each event or each person, `heatmap(adae, "AEBODSYS")`. If the rows are
-      events, all patients are also needed. [`ts.subject_data`](../subject_data.md) gives them.
-    - Correlations: one row for each person and one column for each thing that was measured.
+    - Means: one row for each measured value, `heatmap(adlb, "CHG", rows="PARAM")`.
+    - Percentages: one row for each event or subject, `heatmap(adae, "AEBODSYS")`. For events, all
+      subjects are also needed, from [`ts.subject_data`](../subject_data.md) or `out_of`.
+    - Correlations: one row for each subject, one column for each measurement.
 
 `value`
-:   What the cells show. It decides which of the three figures you get.
+:   What the cells show. It sets the type of heat map.
 
-    - One column and `rows=`: the mean of these numbers in each cell.
-    - One column without `rows=`: the percent of people who have each of its values.
-    - A list of columns, `["AGE", "WEIGHT", "BMI"]`: how strongly each two of them go together, from
-      -1 to 1. At 0 they have no common trend. At 1 both grow together, at -1 one falls while the
-      other grows.
+    - A numeric column, together with `rows`: its mean in each cell.
+    - A column without `rows`: the percent of subjects with each of its values.
+    - A list of columns, `["AGE", "WEIGHT", "BMI"]`: their pairwise correlations.
 
 `rows`
-:   The column that makes the rows, for example `rows="PARAM"` for one row for each laboratory test.
-    The cells then show means. The order comes from the data or from `levels=`.
-
-    Leave it out for percents and for correlations.
+:   Column that defines the rows of a heat map of means: `rows="PARAM"`. The order comes from the
+    data or from `levels`.
 
 `columns`
-:   The column that makes the columns, for example `columns="AVISIT"`. It needs `rows=`. If you
-    leave it out, the groups of `by=` are the columns.
+:   Column that defines the columns of a heat map of means: `columns="AVISIT"`. Default: the groups
+    in `by`.
 
 `stat`
-:   Which number stands in the cell if `rows=` is given.
-
-    - `"mean"`: the mean.
-    - `"median"`: the value in the middle. Take it if some values are very large, because they pull
-      the mean up.
-
-    It needs `rows=`. For percents and correlations you get an error.
+:   Statistic of a heat map of means, `"mean"` (default) or `"median"`. Requires `rows`.
 
 `method`
-:   How the correlation is calculated, if you give a list of columns.
+:   Correlation coefficient.
 
-    - `"pearson"`: how close the points are to a straight line. One extreme value can change it a
-      lot.
-    - `"spearman"`: the same with the ranks (1st, 2nd, 3rd). Take it if the line is bent, or if
-      there are extreme values.
-    - `"kendall"`: compares all pairs of people. Does the one with more of the first also have more
-      of the second? Good for few people and many equal values. Its numbers are usually closer to 0
-      than those of the other two.
+    - `"pearson"`: linear association. Sensitive to extreme values.
+    - `"spearman"`: based on ranks, for monotonic associations and data with extreme values.
+    - `"kendall"`: based on pairs, for small samples and many ties. Usually closer to 0 than the
+      others.
 
 `sort`
-:   Which row comes first. It works only for percents. With `rows=`, write the order in `levels=`.
+:   Order of the rows of a heat map of percentages. For means, use `levels`, which always takes
+    precedence.
 
-    - `"subjects"`: what most people have. This is also what you get if you leave it out.
-    - `"events"`: what happened most often.
-    - `"alphabet"`: by name.
-    - The name of a group, `sort="Placebo"`: what is most frequent there.
-
-    If you write the values in `levels=`, your own order wins.
+    - `"subjects"`: most subjects first. This is the default.
+    - `"events"`: most rows first.
+    - `"alphabet"`: alphabetical.
+    - `"Placebo"`, the name of a group: the highest percent in this group first.
 
 `at_least`
-:   Leaves out rare rows. It works only for percents. A row stays if at least one group reaches the
-    limit: a percent, `at_least="5%"`, or a number of people, `at_least=10`.
+:   Shows only rows that reach this frequency in at least one group: a percent, `at_least="5%"`, or
+    a number of subjects, `at_least=10`. For percentages only.
 
 `limits`
-:   The values at both ends of the colors: `limits=(-20, 20)`, the lower one first. Values beyond
-    them get the last color, and the number in the cell stays right. Write the same limits in two
-    figures if a reader will compare their colors.
-
-    If you leave it out, the limits come from your numbers, and for correlations they are -1 and 1.
-    If there are values below 0, there are two hues, and 0 is white.
+:   Values at the two ends of the color scale, the lower one first: `limits=(-20, 20)`. Values
+    beyond them have the color of the end; the printed number does not change. Use the same limits
+    in figures that are compared. Default: from the data, or -1 and 1 for correlations. If there are
+    negative values, the scale has two hues and 0 is white.
 
 `per_page`
-:   How many rows stand on one page: `per_page=15`. The other rows go to the next pages. If you
-    leave it out, a page has at most 20 rows, because more cannot be read in a printed report.
+:   Maximum number of rows on a page: `per_page=15`. The others continue on the next page. Default:
+    20.
 
 ## Examples
 
-`adsl`, `adae` and `adlb` are from a public CDISC study: patients, adverse events and laboratory
-values. We keep the events that began after the first dose. `liver` has one row for each patient of
-a trial in a liver disease.
+`adsl`, `adae` and `adlb` come from a public CDISC study and contain the subjects, adverse
+events and laboratory values. Only events that began after the first dose are used. `liver` has
+one row for each subject of a trial in a liver disease.
 
 ```python
 import pandas as pd
@@ -110,10 +94,10 @@ safety = ts.subject_data(
 )
 ```
 
-### Percent of patients
+### Percent of subjects
 
-One column with events is enough. Each cell shows the percent of patients in the group who had it.
-You can leave out `value=`, as the next examples do.
+One column with events is enough. Each cell shows the percent of subjects in the group with the
+event. `value` is the second parameter, so its name can be left out, as in the next examples.
 
 ```python
 safety.plot.heatmap(adae, value="AEBODSYS", at_least="15%")
@@ -121,8 +105,8 @@ safety.plot.heatmap(adae, value="AEBODSYS", at_least="15%")
 
 ### `rows=`: the mean in each cell
 
-Each laboratory test has its own unit, so we first make a percent of the value at the start. Blue
-means lower than at the start, and red means higher. The two colors meet at 0.
+The laboratory tests have different units, so the values are first converted to percent of the
+baseline value. Blue is a decrease, and red an increase. The two colors meet at 0.
 
 ```python
 adlb["PCHG"] = 100 * adlb["CHG"] / adlb["BASE"]
@@ -135,7 +119,7 @@ safety.plot.heatmap(
 
 ### `columns=`: your own columns
 
-Without `columns=`, the groups are the columns, as above. Here the visits are the columns:
+By default, the groups are the columns, as above. Here, the visits are the columns:
 
 ```python
 high = {"TRT01A": "High Dose", "AVISITN": ">1"}
@@ -151,8 +135,7 @@ ts.plot.heatmap(
 
 ### `stat="median"`: the median
 
-`"mean"` is what you get if you write nothing. One very high value can pull the mean up. The median,
-the value in the middle, hardly changes.
+The default is `"mean"`. The median is less affected by single high values.
 
 ```python
 safety.plot.heatmap(
@@ -165,10 +148,10 @@ safety.plot.heatmap(
 )
 ```
 
-### `limits=`: where the colors end
+### `limits=`: the range of the color scale
 
-If you write nothing, the largest number has the strongest color. With `limits=` two figures have
-the same colors, and you can compare them.
+By default, the largest number has the strongest color. With the same `limits`, the colors of
+two figures are comparable.
 
 ```python
 safety.plot.heatmap(
@@ -183,61 +166,60 @@ safety.plot.heatmap(
 
 ### Correlations: which columns go together?
 
-Give a list of columns. 1 means that two columns rise together, -1 that one falls when the other
-rises, and 0 that there is no common trend.
+A list of columns shows their correlations. 1 is a perfect positive relation, -1 a perfect
+negative one, and 0 no linear relation.
 
 ```python
 values = ["bilirubin", "albumin", "cholesterol", "copper", "platelets"]
 ts.plot.heatmap(liver, values)
 ```
 
-### `method=`: how the correlation is calculated
+### `method=`: the correlation method
 
-`"pearson"` is what you get if you write nothing. It looks for a straight line. `"spearman"` takes
-the ranks (first, second, third) and not the values, so a few very high values do not matter:
+The default is `"pearson"`, which measures a linear relation. `"spearman"` uses the ranks, so it
+is less affected by extreme values:
 
 ```python
 ts.plot.heatmap(liver, values, method="spearman")
 ```
 
-`"kendall"` compares each pair of patients. Its numbers are usually closer to 0:
+`"kendall"` compares all pairs of subjects. Its values are usually closer to 0:
 
 ```python
 ts.plot.heatmap(liver, values, method="kendall")
 ```
 
-### `at_least=`: only frequent rows
+### `at_least=`: frequent rows only
 
-A percent, as in the first figure, or a number of patients. One group must reach it:
+A percent, as in the first figure, or a number of subjects that at least one group must reach:
 
 ```python
 safety.plot.heatmap(adae, "AEDECOD", at_least=12)
 ```
 
-### `sort=`: which row comes first
+### `sort=`: sort the rows
 
-`"subjects"` is what you get if you write nothing: what most patients had comes first. `"alphabet"`
-sorts by name:
+The default is `"subjects"`, the number of subjects. `"alphabet"` sorts by name:
 
 ```python
 safety.plot.heatmap(adae, "AEDECOD", at_least=12, sort="alphabet")
 ```
 
-The name of a group puts first what was most frequent there:
+The name of a group sorts by this group:
 
 ```python
 safety.plot.heatmap(adae, "AEDECOD", at_least=12, sort="Placebo")
 ```
 
-### `per_page=`: a long figure on several pages
+### `per_page=`: several pages
 
-If you write nothing, a page has at most 20 rows.
+By default, a page has at most 20 rows.
 
 ```python
 safety.plot.heatmap(adae, "AEDECOD", at_least="10%", per_page=5)
 ```
 
-### `panels=`: a small figure for each value
+### `panels=`: one panel for each value
 
 ```python
 ts.plot.heatmap(
@@ -245,15 +227,15 @@ ts.plot.heatmap(
 )
 ```
 
-### When something is wrong
+### Errors
 
-`columns=` alone is not enough. The figure needs to know what the rows are:
+`columns` alone is not enough. The figure also requires the rows:
 
 ```{.python .error}
 safety.plot.heatmap(adlb, "PCHG", columns="AVISIT")
 ```
 
-`limits=` needs two numbers:
+`limits` requires two numbers:
 
 ```{.python .error}
 safety.plot.heatmap(adlb, "PCHG", rows="PARAM", limits=30)

@@ -7,11 +7,12 @@ import textwrap
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from itertools import product
-from typing import Any, Self
+from typing import Any, Literal, Self
 
 import narwhals.stable.v2 as nw
 
 from . import _texts
+from ._adjust import Mmrm
 from ._ask import Ask
 from ._board import NUMBER_COLUMNS, Board, Row
 from ._data import Data, plain, same_value, text_of
@@ -31,7 +32,10 @@ class After:
 
 
 class Result(Steps):
-    """A table that you can look at, change, save and take numbers from."""
+    """A table, with methods to change it and to get its numbers.
+
+    Every method returns a new table. The original does not change.
+    """
 
     def __init__(
         self,
@@ -61,8 +65,10 @@ class Result(Steps):
         return type(self)(self._make, self._ask, self._look, after, self._own_from)
 
     def _check_columns(self) -> None:
-        """A dictionary of this table must name columns of its data, and their
-        values. One of ``subject_data`` may be about another table."""
+        """A dictionary of this table must name columns of its data, and their values.
+
+        One of ``subject_data`` may be about another table.
+        """
         for i, word, path in self._look.paths():
             if i < self._own_from:
                 continue
@@ -117,38 +123,76 @@ class Result(Steps):
         measure: str | Sequence[str] | None = None,
         *,
         groups: Sequence[str] | None = None,
-        place: str | None = None,
+        place: Literal["beside", "below"] | None = None,
         strata: str | Sequence[str] | None = None,
         adjust: str | Sequence[str] | None = None,
-        method: Any = None,
+        method: str | Mapping[str, str] | Mmrm | None = None,
         confidence: float | None = None,
         **options: Any,
     ) -> Self:
-        """Compare every group with one of them.
+        """Compare the groups with a reference group.
+
+        Adds the difference or the ratio of each group and the reference, with its
+        confidence interval. The measure depends on the content of the table, for
+        example a difference for means and percentages and a hazard ratio for a time to
+        an event.
 
         Args:
-            to: The group to compare with; the first one if you write nothing.
-                ``"all pairs"``: every group with every other.
-            measure: ``"difference (ci)"`` if you write nothing, or ``"risk ratio
-                (ci)"``, ``"odds ratio (ci)"``, ``"mean ratio (ci)"``, or a list.
-            groups: Compare only these: ``["High Dose"]``.
-            place: ``"beside"`` or ``"below"``.
-            strata: Columns, ``["SITEID"]``: compare inside each stratum and put the
-                results together (Mantel-Haenszel, stratified log-rank and Cox).
-            adjust: Columns for a model, ``["BASE"]``: adjusted means, or an odds
-                ratio or hazard ratio with these columns held equal. A column of
-                numbers counts as a number there. Sites 701, 702 need ``strata=`` or
-                ``levels={"SITEID": [701, 702]}``.
-            method: How, for example ``"wald"``, or ``{"odds ratio": "exact"}``. For
-                one model over all visits: ``ts.mmrm()``.
-            confidence: ``0.90`` gives 90% intervals.
-            options: More words. ``of="CHG"`` compares only this column.
-                ``use="compared groups"`` leaves the other groups out of a model.
-                ``weights="observed"`` is the option OM of SAS. The words of the
-                statistics also work, ``ties="breslow"``, ``equal_variances=True`` or
-                ``not_worse_by=0.1, higher_is_better=True``.
+            to: Reference group, as it appears in the heading of the table. Each result
+                is the other group minus the reference, or divided by it, so a
+                difference of -5 means that the other group is 5 lower.
+                - ``"Placebo"``, the name of one of your groups. Case matters.
+                - ``"all pairs"``: compares every group with every other.
+                - Left out: the first group of the table. Set the order with ``levels``
+                  when you make the table.
+            measure: Measure of the difference between the groups. ``(ci)`` adds the
+                confidence interval. A list, ``["difference (ci)", "risk ratio (ci)"]``,
+                gives a column for each. By default, each row gets the measure that fits
+                it, the first of each list below.
+            groups: Groups to compare with the reference: ``groups=["High Dose"]``. The
+                other groups stay in the table without a comparison. A group from
+                ``pool`` also works. Default: all groups.
+            place: Position of the comparisons. One of ``"beside"`` or ``"below"``.
+            strata: Columns for a stratified analysis: ``strata=["STAGE"]``, usually the
+                stratification factors of the randomization. Subjects are compared
+                within the same stratum, and the results are combined. Each value of a
+                column is a stratum, so do not use a column with many values, such as
+                age.
+            adjust: Columns to adjust for in a model: ``adjust=["AGE", "STAGE"]``.
+            method: Method for the confidence interval, and for some measures also for
+                the estimate. The first method of each line is the default.
+                - Difference of percentages: ``"newcombe"``, ``"newcombe corrected"``,
+                  ``"miettinen-nurminen"``, ``"mee"``, ``"wald"``, ``"wald corrected"``,
+                  ``"agresti-caffo"``, ``"hauck-anderson"``, ``"exact"``,
+                  ``"exact plain"``.
+                - Difference of percentages with ``strata``: ``"mantel-haenszel"``,
+                  ``"miettinen-nurminen"``, ``"miettinen-nurminen cmh weights"``,
+                  ``"newcombe"``, ``"minimum risk"``, ``"minimum risk uncorrected"``,
+                  ``"summary score"``.
+                - Risk ratio: ``"log"``, ``"miettinen-nurminen"``, ``"koopman"``. With
+                  ``strata``, there is only one method.
+                - Odds ratio: ``"log"``, ``"exact"``, ``"mid-p"``,
+                  ``"miettinen-nurminen"``. With ``strata``: ``"mantel-haenszel"``,
+                  ``"exact"``.
+                - Median difference: ``"asymptotic"``, ``"exact"``.
+                - Rate ratio: ``"log"``, ``"exact"``, ``"exact by likelihood"``,
+                  ``"mid-p"``.
+                - Rate difference: ``"miettinen-nurminen"``, ``"normal"``.
+                - ``method={"odds ratio": "exact"}``: a dictionary with a method for
+                  each measure.
+                - ``method=ts.mmrm()``: one model over all visits, for a table of
+                  ``ts.over_time``. Its options ``covariance`` and ``df`` are shown in
+                  the example.
+            confidence: Confidence level of the comparisons, between 0 and 1:
+                ``confidence=0.90`` gives 90% intervals. Default: the level of the
+                table, which is 0.95 unless you changed it. The intervals of the single
+                groups do not change.
+            **options: Further options, passed by name. Each applies to one kind of
+                table. For example ``of="WEIGHTBL"``.
 
-        The result is always the group minus (or divided by) the one you name.
+        Raises:
+            InputError: The group is not in the table, or the measure or the method does
+                not apply to the content of the table.
         """
         if groups is not None:
             groups = [*map(_group, [groups] if isinstance(groups, str) else groups)]
@@ -158,22 +202,34 @@ class Result(Steps):
             **options,
         )  # fmt: skip
 
-    def p_values(self, tests: Any = None, **options: Any) -> Self:
-        """Add p-values.
+    def p_values(
+        self,
+        tests: str | Mapping[str, Any] | Callable[..., float] | None = None,
+        **options: Any,
+    ) -> Self:
+        """Add p-values for the difference between the groups.
+
+        A p-value is the probability of a difference at least as large as the observed
+        one if the groups do not differ. It says nothing about the size of the
+        difference. For that, use ``.compare()``.
 
         Args:
-            tests: One test for all, ``"fisher"``, or a dictionary with your columns,
-                ``{"AGE": "wilcoxon"}``. If you write nothing: the t test (or ANOVA)
-                where the table shows means, the Wilcoxon (or Kruskal-Wallis) test
-                where it shows only medians, the chi-square test for categories, and
-                the log-rank test for times.
-            options: ``correct_for="holm"`` corrects for many tests. Say which belong
-                together: ``family="groups"``, ``"rows"`` or ``"all"``. ``"dunnett"``
-                and ``"tukey"`` are for means.
+            tests: Test to use.
+                - Left out: the test that fits the cell. Means: t test, or analysis of
+                  variance for three or more groups. Medians alone: Wilcoxon, or
+                  Kruskal-Wallis. Percentages: chi-square. Times: log-rank. Rates: an
+                  exact test, which requires ``.compare()``.
+                - ``"fisher"``: one test for the whole table.
+                - ``{"AGE": "wilcoxon", "SEX": "fisher"}``: a dictionary with a test for
+                  each column. Other columns keep the default.
+                - A function that receives a list with the values of each group and
+                  returns the p-value. It can also be a value of the dictionary.
+            **options: Further options, passed by name. For example
+                ``strata=["STAGE"]``.
 
-        After ``.compare()`` the tests follow it: same groups, strata, model, and the
-        words that you wrote there, such as ``equal_variances=True``. A word here wins.
-        A second ``.p_values()`` replaces the first.
+        Raises:
+            InputError: The test does not exist or does not apply to the content of the
+                table, or ``correct_for`` is used without ``family``.
         """
         return self._then("p_values", tests=tests, **options)
 
@@ -183,25 +239,47 @@ class Result(Steps):
         *,
         interaction: bool = False,
     ) -> Self:
-        """The effect in every part of the subjects: ``.subgroups(["SEX", "AGEGR1"])``.
+        """Show the comparison in subgroups, such as women and men.
+
+        Requires a preceding ``.compare()`` with a single measure. ``.plot()`` draws the
+        result as a forest plot, and ``.tables["subgroups"]`` contains its numbers.
 
         Args:
-            columns: One line for each value of these columns: how many, the effect
-                and its interval. With your own headings: ``{"SEX": "Women and men"}``.
-            interaction: ``True`` adds a p-value for each column: does the effect
-                depend on it?
+            columns: Columns that define the subgroups. Each value becomes a row with
+                the number of subjects, the effect and its interval. The first row shows
+                all subjects.
+                - ``"SEX"``: one column.
+                - ``["SEX", "STAGE", "ECOG"]``: a list. The rows of each column are
+                  listed below its label.
+                - ``{"SEX": "Sex", "ECOG": "ECOG score"}``: a dictionary with your own
+                  labels.
+            interaction: If ``True``, adds the p-value of the interaction test for each
+                column: does the effect differ between its values? A large p-value does
+                not prove that the effect is the same, because the test has little power
+                in small groups.
 
-        Follows ``.compare()``. The table must compare one thing.
-        ``.tables["subgroups"]`` has the numbers for a forest plot.
+        Raises:
+            InputError: There is no ``.compare()`` before it, a column does not exist,
+                or a column has more than 20 values.
         """
         return self._then("subgroups", columns=columns, interaction=interaction)
 
     def plot(self, **words: Any) -> Any:
-        """The figure of this table.
+        """Draw the figure of this table.
 
-        ``ts.survival(...)`` draws its curves. ``.compare()``, ``.subgroups()`` and a
-        model draw a forest plot. The words are those of `ts.plot.survival` and
-        `ts.plot.forest`.
+        A table of `ts.survival` draws its curves. A table with ``.compare()`` or
+        ``.subgroups()``, and a model, draw a forest plot. Takes the parameters of
+        `ts.plot.survival` or `ts.plot.forest`.
+
+        Args:
+            words: Parameters of the figure, such as ``size=(7, 4)``.
+
+        Returns:
+            A `ts.plot.Figure`.
+
+        Raises:
+            InputError: The table has no figure, for example `ts.over_time` without
+                ``.compare()``.
         """
         from .plot import forest, survival
 
@@ -219,7 +297,7 @@ class Result(Steps):
 
     @property
     def numbers(self) -> Any:
-        """Every number behind the table, not rounded, one in each row."""
+        """All numbers of the table, not rounded, one in each row of a data frame."""
         rows = self._board.numbers
         schema = dict.fromkeys(NUMBER_COLUMNS, nw.String()) | {
             "value": nw.Float64(),
@@ -232,7 +310,7 @@ class Result(Steps):
 
     @property
     def frame(self) -> Any:
-        """The table as it prints: text in every cell."""
+        """The table as a data frame of strings, exactly as printed."""
         from ._great_tables import free
 
         board = self._board
@@ -251,27 +329,52 @@ class Result(Steps):
 
     @property
     def tables(self) -> Tables:
-        """Everything inside this result, by name. Print it to see the list."""
+        """All results behind the table as data frames, by name.
+
+        Print it to list the names.
+        """
         return Tables(self)
 
     @property
     def notes(self) -> tuple[str, ...]:
-        """What the reader must know: who was counted, and which methods."""
+        """The notes below the table, such as excluded subjects and the methods used."""
         return tuple(self._board.notes)
 
     def cell(self, label: str, group: str | None = None) -> str:
-        """The text of one cell, for a sentence in your article.
+        """Return the text of a cell, for example to quote it in an article.
 
-        If two rows have the same name, write what stands above it in front:
-        ``cell("Age > Median", "Placebo")``. For a row "Age, mean (SD)" the name that
-        you gave is enough: ``cell("Age", "Placebo")``.
+        Args:
+            label: Label of the row. If several rows have the same label, put the label
+                above it in front: ``cell("Age > Median", "Placebo")``. For a row such
+                as "Age, mean (SD)", the label that you gave the column is enough:
+                ``cell("Age", "Placebo")``.
+            group: Heading of the column. Can be left out if the table has only one.
+
+        Returns:
+            The text of the cell, such as ``"75.2 (8.59)"``.
+
+        Raises:
+            InputError: The row or the column does not exist, or several rows have this
+                label.
         """
         row = self._row(label, "cell()", [r for r in self._board.rows if r.cells])
         keys = [c.key for c in self._board.columns]
         return _single(row.cells.get(_column(group, keys, "cell()"), ""))
 
     def rows_behind(self, label: str, group: str | None = None) -> Any:
-        """The rows of your data that a cell counts. Names as in ``cell``."""
+        """Return the rows of your data that a cell counts.
+
+        Args:
+            label: Label of the row, as in ``cell``.
+            group: Heading of the column. Can be left out if the table has only one.
+
+        Returns:
+            A data frame of the same library as your data.
+
+        Raises:
+            InputError: The row or the column does not exist, or the cell does not count
+                subjects.
+        """
         with_data = [r for r in self._board.rows if r.behind]
         own = self._row(label, "rows_behind()", with_data).behind
         rows = own[_column(group, [*own], "rows_behind()")]()
@@ -311,7 +414,7 @@ class Result(Steps):
         raise InputError(f"{word}: there are {len(found)} rows {label!r}. {help}")
 
     def gt(self) -> Any:
-        """The table as a ``great_tables`` table, to style it further."""
+        """Return the table as a ``great_tables.GT`` object, for further styling."""
         from ._great_tables import to_gt
 
         return to_gt(self._board, self._native)

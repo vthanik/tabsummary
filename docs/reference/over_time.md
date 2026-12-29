@@ -4,189 +4,181 @@
 
 | | |
 |---|---|
-| [`summary`](summary.md) | Describe the subjects once, not at each visit |
-| [`crosstab`](crosstab.md) | From one category to another, such as a laboratory shift |
+| [`summary`](summary.md) | Descriptive statistics of the subjects |
+| [`crosstab`](crosstab.md) | Table of two categories, such as a laboratory shift |
 | [`Result.compare`](compare.md), [`Result.p_values`](p_values.md) | Compare the groups at each visit |
-| [`plot.means`](plot/means.md) | The means as a figure |
-| [Values over time](../guide/over-time.md) | The guide to it |
+| [`plot.means`](plot/means.md) | Mean of each group over time |
+| [Values over time](../guide/over-time.md) | User guide |
 
 ## Parameters
 
 `data`
-:   The table with the values, from pandas or Polars. It has one row for each person and visit. If
-    there are several tests or scores in it, pick one with `where=`, or make a block for each with
-    `within=`.
+:   Data frame with one row for each subject and visit. If it contains several tests or scores,
+    select one with `where`, or use `within` for one block each.
 
-    After [`ts.subject_data`](subject_data.md) this table does not need the treatment. It is found
-    through the column that names the person.
+    After [`ts.subject_data`](subject_data.md) it does not need the treatment, which is found
+    through the `id` column.
 
 `columns`
-:   What you want to describe at each visit.
+:   Columns to describe at each visit.
 
-    - One name: `"AVAL"`.
-    - A list, `["AVAL", "CHG"]`: the text in the table is the label of the column, or its name if
-      there is no label.
-    - A dictionary, `{"AVAL": "Value", "CHG": "Change"}`: the name in your data stands first, your
-      text second.
+    - `"AVAL"`: one column.
+    - `["AVAL", "CHG"]`: a list. The label is the label of the column, or its name.
+    - `{"AVAL": "Value", "CHG": "Change"}`: a dictionary with your own labels.
 
-    Numbers get n, mean (SD), median, and min and max. Texts are counted with a percent. Change this
-    with [`.stats()`](stats.md). A number becomes a category if you name its values in `levels=`.
+    A numeric column shows n, mean (SD), median, and min and max. Any other column shows the count
+    and percent of each value. Change this with [`.stats()`](stats.md). A numeric column is treated
+    as a category if you list its values in `levels`.
 
-    The package does not calculate a change. It must be a column of your data. If the value stands
-    first and its change after it, both print with the same decimals.
+    A change from baseline is not calculated. It must be a column of the data. If the value comes
+    first and its change second, both have the same number of decimals.
 
 `time`
-:   The column with the visits or the times. Each of its values becomes one part of the table.
+:   Column with the visits or times. Each value becomes a block of the table. A subject can have
+    only one value at each time; two raise an error.
 
-    - A column of names, `time="AVISIT"`. If your data also have a number column with the same name
-      and an N at the end, here `AVISITN`, the visits follow it. If not, they go from A to Z, but
-      with Week 8 before Week 16.
-    - A column of numbers, `time="day"`: the smallest number stands first.
-    - Two columns, `time=["AVISIT", "ATPT"]`: the visit, and below it the time points of this visit,
-      such as before and after the dose.
-
-    A person can have only one value at each time. If there are two, the call stops.
+    - `time="AVISIT"`, names: the order follows the numeric column with the same name and an `N` at
+      the end, here `AVISITN`, if there is one. Otherwise names are sorted, with Week 8 before Week
+      16.
+    - `time="day"`, numbers: the smallest comes first.
+    - `time=["AVISIT", "ATPT"]`: a list of two columns, the visit and the time point within it, such
+      as before and after the dose.
 
 `by`
-:   The column that holds the groups, for example the treatment. Each of its values becomes one
-    column of the table, with N above it.
+:   Column that defines the groups, for example the treatment. Each of its values becomes a column
+    of the table, with N in the heading.
 
-    - One name: `by="TRT01A"`.
-    - Two names, `by=["TRT01A", "SEX"]`: two headings, the first one above the second.
+    - `by="TRT01A"`: one column.
+    - `by=["TRT01A", "SEX"]`: two columns. The headings of the first stand above those of the
+      second.
 
-    N counts all people of the group, also those without a value at a visit. If you leave `by=` out,
-    the table has one column with everybody, or the groups that you named in `ts.subject_data`.
+    N counts all subjects of the group, also those without a value at a visit. Default: one column
+    with all subjects, or the groups of `ts.subject_data`.
 
 `id`
-:   The column that names the person, `id="USUBJID"`. You always need it, because each person has
-    several rows. Only after `ts.subject_data` you can leave it out: there it is known already. Then
-    write it only if this table calls the person something else.
+:   Column that identifies the subject: `id="USUBJID"`. Required, because each subject has several
+    rows. After `ts.subject_data` you need it only if this data frame uses another name for the
+    column.
 
 `out_of`
-:   The table with all people, one row for each. Take it if `data` does not hold everybody, or does
-    not know the group. N and the groups in `by=` come from this table. Both tables must have the
-    column that you name in `id=`.
+:   Data frame with all subjects, one row each. Use it if `data` does not contain every subject, or
+    does not contain the groups. N and the groups are then taken from this data frame. Both data
+    frames need the `id` column.
 
-    If you make several tables of the same study, write this once with
+    For several tables of the same study, define the subjects once with
     [`ts.subject_data`](subject_data.md).
 
 `within`
-:   Repeats all visits for each value of this column, with the value as a heading.
+:   Column that splits the table into blocks, one below the other. A list, `["SEX", "PARAM"]`, nests
+    the blocks.
 
-    - A column of this table: `within="PARAM"` makes a block for each laboratory test.
-    - A column of the people: `within="SEX"` makes a block for women and one for men. 100% and the
-      line "Missing" then count only the people of the block. N in the heading stays the whole
-      group.
-    - A list, `within=["SEX", "PARAM"]`: blocks inside blocks.
-
-    The difference to `by=`: the values of `by=` stand beside each other, those of `within=` below
-    each other.
+    - `within="PARAM"`, a column of `data`: one block for each laboratory test.
+    - `within="SEX"`, a column of the subjects: one block for women and one for men. The denominator
+      and the row "Missing" then refer to the subjects of the block, while N in the heading stays
+      the whole group.
 
 `where`
-:   Which rows of `data` are used. The column stands first, then what must be true:
+:   Selects rows of `data`. Default: all rows.
 
-    - One value: `{"PARAMCD": "SYSBP"}`.
-    - One of several values: `{"PARAMCD": ["SYSBP", "DIABP"]}`.
-    - A rule for numbers with `>`, `>=`, `<` or `<=`: `{"AVISITN": ">1"}`. Two rules together:
-      `{"AVAL": ">=100, <140"}`.
-    - An empty cell: `{"CHG": None}`.
+    - `{"PARAMCD": "SYSBP"}`: the column has this value.
+    - `{"PARAMCD": ["SYSBP", "DIABP"]}`: the column has one of these values.
+    - `{"AVAL": ">=100, <140"}`: a numeric comparison with `>`, `>=`, `<` or `<=`. A comma joins two
+      of them.
+    - `{"CHG": None}`: the cell is empty.
 
-    With two columns, both must be true. After `ts.subject_data`, a column of the people such as the
-    sex does not belong here. Write it in the `where=` of `ts.subject_data`.
+    If you name several columns, all conditions must be true. To select subjects, use the `where` of
+    `ts.subject_data`.
 
 `levels`
-:   The order and the names of values. It works for the visits in `time=`, for texts in `columns`,
-    for the groups in `by=` and for the blocks in `within=`. The name of the column stands first,
-    then one of these:
+:   Order and names of the values of a column. It applies to the visits in `time`, to categories in
+    `columns`, to the groups in `by` and to the blocks in `within`.
 
-    - A list gives the order: `{"AVISIT": ["Baseline", "Week 24"]}`.
-    - A dictionary also gives new names. Your text stands first, the value in your data second:
-      `{"ANRIND": {"Low": "LOW", "High": "HIGH"}}`.
-    - A list as the value joins values:
-      `{"ANRIND": {"High": "HIGH", "Not high": ["LOW", "NORMAL"]}}`. Do not join two visits: a
-      person would have two values there, and the call stops.
+    - `{"AVISIT": ["Baseline", "Week 24"]}`: a list sets the order.
+    - `{"ANRIND": {"Low": "LOW", "High": "HIGH"}}`: a dictionary also renames. The new name comes
+      first, then the value in the data.
+    - `{"ANRIND": {"High": "HIGH", "Not high": ["LOW", "NORMAL"]}}`: a list on the right combines
+      values. Two visits cannot be combined, because a subject would have two values.
 
-    What you do not name is left out, and a note counts it. If you write nothing, the order comes
-    from the data. [How it is found](../guide/order.md#put-the-values-in-your-order).
+    A value that you do not list is excluded, and a note counts it. By default, the order [comes
+    from the data](../guide/order.md#put-the-values-in-your-order).
 
 `at`
-:   Shows only some of the times.
+:   Times to show. Default: all times.
 
-    - A list of numbers, `[0, 10, 20]`, or one number, `at=10`.
-    - `"0 to 12 by 4"`: from the first number to the second, in steps of the third. Here 0, 4, 8 and
-      12.
-    - `"every 6"`: in equal steps up to the last time. It starts with 6 and not with 0.
-    - A list of names, `["Baseline", "Week 24"]`, if the visits are names. Numbers then mean the
-      column with the N at the end: `at=[1, 4]` takes the visits with 1 and 4 in `AVISITN`.
+    - `at=[0, 10, 20]`, or a single number, `at=10`.
+    - `at="0 to 12 by 4"`: a sequence, here 0, 4, 8 and 12.
+    - `at="every 6"`: equal steps up to the last time, starting with 6.
+    - `at=["Baseline", "Week 24"]`: names of visits. For visits with names, numbers refer to the
+      column with the `N` at the end: `at=[1, 4]` selects the visits with 1 and 4 in `AVISITN`.
 
-    If nobody has a value at one of your times, a note says so. The difference to `levels=`: `at=`
-    only picks, and does not change the order or the names.
+    A note names the times without any value. Unlike `levels`, `at` does not change the order or the
+    names.
 
 `across`
-:   What stands side by side below each group. If you leave it out, everything stands below each
-    other.
+:   Places values, statistics or categories in columns of their own below each group. By default,
+    everything is in rows.
 
-    - `"values"`: each of the `columns`, such as the value and its change. All of them must be
-      numbers.
-    - `"stats"`: each statistic, such as n, mean and SD. Choose them with [`.stats()`](stats.md).
-    - `"levels"`: each value of a text column, such as low, normal and high. All `columns` must be
-      text.
+    - `"values"`: one column for each of the `columns`, such as the value and its change. All must
+      be numeric.
+    - `"stats"`: one column for each statistic, such as n, mean and SD. Choose them with
+      [`.stats()`](stats.md).
+    - `"levels"`: one column for each category, such as low, normal and high. All `columns` must be
+      categories.
 
-    The table gets wide: three groups with two values are six columns. With `"stats"` and `"levels"`
-    there is no place for the line of `missing=`. A note below the table then says that these people
-    are not counted.
+    With `"stats"` and `"levels"` there is no room for the row of missing values. A note then says
+    that these subjects are not counted.
 
 `percent_of`
-:   Who counts as 100%. It is only for text, because numbers have no percent.
+:   Denominator of the percentages of a category.
 
-    - `"known"`: everybody in the group with a value at that visit. This is the default.
-    - `"group"`: everybody in the group, also those who have left the study. This is the N in the
+    - `"known"`: the subjects of the group with a value at this visit.
+    - `"group"`: all subjects of the group, also those who left the study. This is the N in the
       heading.
-    - `"row"`: everybody in the line, so the groups of one line add up to 100%.
+    - `"row"`: all subjects of the row, so that the groups of a row add up to 100%.
 
-    An example: 86 people started, 57 have a value at week 24, and 56 of these are normal. That is
-    98% with `"known"` and 65% with `"group"`. A note below the table says which one it is.
+    For example, 86 subjects started, 57 have a value at week 24, and 56 of these are normal. That
+    is 98% with `"known"` and 65% with `"group"`. A note names the denominator.
 
 `pool`
-:   One more column for groups that you join: `pool={"Any dose": ["Low Dose", "High Dose"]}`. Your
-    text stands first, then the groups as the table shows them. The single groups stay. Use
-    `levels=` if you want the joined column only.
+:   Adds a column that combines groups: `pool={"Any dose": ["Low Dose", "High Dose"]}`. The key is
+    the heading of the new column. The original groups stay in the table. To replace them, use
+    `levels`.
 
 `total`
-:   One more column with everybody, at the right side.
+:   Adds a column with all subjects at the right.
 
-    - `True`: the heading is "Total".
-    - A text: your own heading, `total="All patients"`.
+    - `True`: with the heading "Total".
+    - A string: with your own heading, `total="All patients"`.
     - `False`: no such column.
 
 `missing`
-:   For text, each visit has a last line that counts the people of the group without a value at that
-    visit. Most of them have left the study. The line has no percent, and it appears only if
-    somebody is missing.
+:   Label of the row that counts, for a category, the subjects of the group without a value at the
+    visit. Most of them have left the study. The row has no percent, and appears only if values are
+    missing.
 
-    - A text is the name of the line: `missing="No sample"`.
-    - `False`: no line. A note below the table then says that these people are not counted.
+    - A string: your own label, `missing="No sample"`.
+    - `False`: no such row. A note then says that these subjects are not counted.
 
-    For numbers there is no such line. There `n` says how many people have a value.
+    Numeric columns do not have this row, because `n` gives the number of values.
 
 `labels`
-:   The names of your columns as the reader sees them: `labels={"AVAL": "Blood pressure (mmHg)"}`.
-    One dictionary can serve all your tables, because each table takes only what it needs. A text in
-    `columns` wins over it.
+:   Labels for your columns: `labels={"AVAL": "Blood pressure (mmHg)"}`. One dictionary can serve
+    all tables, because names that a table does not use are ignored. A label in `columns` takes
+    precedence.
 
-    You do not need it if your table has labels already, in `data.attrs["labels"]`. [Where they come
-    from](../guide/names.md).
+    You do not need `labels` if the data frame has its labels in `data.attrs["labels"]`. [Where
+    labels come from](../guide/names.md).
 
 `confidence`
-:   How sure the intervals are, as a number between 0 and 1. `0.90` gives a 90% interval. It has an
-    effect only if the table shows an interval, for example with `.stats("mean (ci)")` or after
-    [`.compare()`](compare.md).
+:   Confidence level of the intervals, between 0 and 1: `confidence=0.90` gives 90% intervals. It
+    has an effect only if the table shows an interval, for example with `.stats("mean (ci)")` or
+    after [`.compare()`](compare.md).
 
 ## Examples
 
-The data are from a public CDISC study: `adsl` has one row for each patient, `advs` (vital signs)
-and `adlb` (laboratory) have one row for each patient, test and visit. `systolic` holds the systolic
-blood pressure alone.
+The data come from a public CDISC study. `adsl` has one row for each subject. `advs` (vital
+signs) and `adlb` (laboratory) have one row for each subject, test and visit. `systolic`
+contains only the systolic blood pressure.
 
 ```python
 import pandas as pd
@@ -206,7 +198,7 @@ safety = ts.subject_data(
 )
 ```
 
-### A number at each visit
+### A numeric column at each visit
 
 Name the column with the values and the column with the visits:
 
@@ -214,7 +206,7 @@ Name the column with the values and the column with the visits:
 safety.over_time(systolic, "AVAL", time="AVISIT")
 ```
 
-With one statistic in a cell, each visit is one line:
+With a single statistic, each visit has one row:
 
 ```python
 safety.over_time(systolic, "AVAL", time="AVISIT").stats("mean (sd)")
@@ -222,8 +214,8 @@ safety.over_time(systolic, "AVAL", time="AVISIT").stats("mean (sd)")
 
 ### `columns`: the value and the change
 
-A dictionary gives your own text. The change must be a column of your data. The baseline has none,
-so there is no line for it:
+A dictionary sets the labels. The change must be a column of your data. It is empty at baseline,
+so there is no row for it:
 
 ```python
 safety.over_time(
@@ -231,10 +223,10 @@ safety.over_time(
 ).stats("mean (sd)")
 ```
 
-### A column of text
+### A categorical column at each visit
 
-Text gets a count and a percent of each value. `levels=` puts the values in order. The line
-"Missing" counts the patients without a value:
+For text, the table shows the number and percent of subjects in each category. `levels` sets the
+order. The row "Missing" counts the subjects without a value:
 
 ```python
 creatinine = adlb[adlb["PARAMCD"] == "CREAT"]
@@ -244,8 +236,8 @@ safety.over_time(
 )
 ```
 
-`cumulative %` adds up the lines of one visit, from the top. The second line says how many patients
-had a value that was not high:
+`cumulative %` adds up the rows of a visit from the top. The second row is the percent of
+subjects whose value was not high:
 
 ```python
 safety.over_time(
@@ -253,9 +245,9 @@ safety.over_time(
 ).stats(categories=["n (%)", "cumulative %"])
 ```
 
-### `where=`: only some rows
+### `where=`: select rows
 
-`advs` holds three tests. Pick one, and only the visits after the baseline:
+`advs` contains three tests. Select one of them, and the visits after baseline:
 
 ```python
 safety.over_time(
@@ -263,10 +255,10 @@ safety.over_time(
 ).stats("mean (sd)")
 ```
 
-### `time=`: names, numbers or two columns
+### `time=`: columns that define the time
 
-The visits above are names. They follow the number column `AVISITN` of the data. A column of
-numbers works too, here the day in a study of 50 chicks on four diets:
+The visits above are names. They are sorted by the numeric column `AVISITN` of the data. A
+numeric column works too, here the day in a study of 50 chicks on four diets:
 
 ```python
 chicks = pd.read_csv("data/chicks.csv")
@@ -276,7 +268,7 @@ ts.over_time(
 ).stats("mean (sd)")
 ```
 
-Two columns are for time points inside a visit:
+Use two columns for time points within a visit:
 
 ```python
 pulse = pd.DataFrame(
@@ -296,9 +288,9 @@ ts.over_time(
 ).stats("mean (sd)")
 ```
 
-### `levels=`: which visits, their order and their names
+### `levels=`: choose, order and rename the visits
 
-A list picks the visits and their order. A note counts the rows of the others:
+A list selects the visits and sets their order. A note counts the rows of the other visits:
 
 ```python
 safety.over_time(
@@ -306,7 +298,7 @@ safety.over_time(
 ).stats("mean (sd)")
 ```
 
-A dictionary also gives new names. The new name stands first, the value of your data second:
+A dictionary also renames them. The new name comes first, then the value in the data:
 
 ```python
 safety.over_time(
@@ -321,9 +313,9 @@ safety.over_time(
 )
 ```
 
-### `at=`: only some times
+### `at=`: select times
 
-A list of numbers, or one number:
+A list of numbers, or a single number:
 
 ```python
 ts.over_time(chicks, "weight", time="day", by="diet", id="chick", at=[0, 10, 20]).stats(
@@ -331,7 +323,7 @@ ts.over_time(chicks, "weight", time="day", by="diet", id="chick", at=[0, 10, 20]
 )
 ```
 
-From one time to another, in equal steps:
+From one time to another in equal steps:
 
 ```python
 ts.over_time(
@@ -339,7 +331,7 @@ ts.over_time(
 ).stats("mean (sd)")
 ```
 
-In equal steps up to the last time. This does not start at 0:
+In equal steps up to the last time. 0 is not included:
 
 ```python
 ts.over_time(chicks, "weight", time="day", by="diet", id="chick", at="every 6").stats(
@@ -347,7 +339,7 @@ ts.over_time(chicks, "weight", time="day", by="diet", id="chick", at="every 6").
 )
 ```
 
-If the visits are names, write the names:
+If the visits have names, use the names:
 
 ```python
 safety.over_time(systolic, "AVAL", time="AVISIT", at=["Baseline", "Week 24"]).stats(
@@ -355,7 +347,7 @@ safety.over_time(systolic, "AVAL", time="AVISIT", at=["Baseline", "Week 24"]).st
 )
 ```
 
-### `within=`: a block for each test
+### `within=`: one block for each test
 
 ```python
 safety.over_time(
@@ -363,7 +355,7 @@ safety.over_time(
 ).stats("mean (sd)")
 ```
 
-The column can also be one of the subjects, such as the sex:
+The column can also belong to the subjects, such as the sex:
 
 ```python
 safety.over_time(
@@ -375,10 +367,10 @@ safety.over_time(
 ).stats("mean (sd)")
 ```
 
-### `across=`: what stands beside each other
+### `across=`: place visits side by side
 
-Without it only the groups stand beside each other. `"values"` puts the value and the change
-under each group:
+By default, only the groups are placed side by side. `"values"` places the value and its change
+below each group:
 
 ```python
 safety.over_time(
@@ -386,7 +378,7 @@ safety.over_time(
 ).stats("mean (sd)")
 ```
 
-`"stats"` puts the statistics there:
+`"stats"` places the statistics there:
 
 ```python
 safety.over_time(systolic, "AVAL", time="AVISIT", across="stats").stats(
@@ -394,8 +386,8 @@ safety.over_time(systolic, "AVAL", time="AVISIT", across="stats").stats(
 )
 ```
 
-`"levels"` puts the values of a text column there. Here the response of the tumour in a made-up
-cancer trial, month after month:
+`"levels"` places the values of a category there. This example shows the tumor response in a
+simulated cancer trial, month by month:
 
 ```python
 tumours = pd.read_csv("data/cancer_adtr.csv")
@@ -416,10 +408,11 @@ patients.over_time(
 )
 ```
 
-### `percent_of=`: what 100% is
+### `percent_of=`: choose the denominator
 
-Without it, or with `"known"`, 100% is everybody with a value at that visit.
-`"group"` takes everybody in the group, also those who left the study:
+By default, or with `"known"`, the denominator is the number of subjects with a value at this
+visit. With `"group"`, it is the number of subjects in the group, including those who left the
+study:
 
 ```python
 safety.over_time(
@@ -432,7 +425,7 @@ safety.over_time(
 )
 ```
 
-`"row"` takes everybody in the same line:
+With `"row"`, it is the number of subjects in the row:
 
 ```python
 safety.over_time(
@@ -446,9 +439,9 @@ safety.over_time(
 )
 ```
 
-### `missing=`: the line of those without a value
+### `missing=`: show missing values
 
-The line stands only below text. Give it your own name:
+This row exists only for categories. Set its label:
 
 ```python
 safety.over_time(
@@ -461,7 +454,7 @@ safety.over_time(
 )
 ```
 
-`missing=False` leaves it out:
+`missing=False` removes it:
 
 ```python
 safety.over_time(
@@ -474,15 +467,15 @@ safety.over_time(
 )
 ```
 
-### `by=`: other groups
+### `by=`: choose other groups
 
-The groups come from `safety`. For one table you can take another column of the subjects:
+The groups come from `safety`. A single table can use another column of the subjects:
 
 ```python
 safety.over_time(systolic, "AVAL", time="AVISIT", by="AGEGR1").stats("mean (sd)")
 ```
 
-Two columns give two headings, one above the other:
+Two columns give two levels of headings:
 
 ```python
 safety.over_time(
@@ -490,7 +483,7 @@ safety.over_time(
 ).stats("mean (sd)")
 ```
 
-### `pool=`: one more column for joined groups
+### `pool=`: add a combined group
 
 ```python
 safety.over_time(
@@ -498,9 +491,9 @@ safety.over_time(
 ).stats("mean (sd)")
 ```
 
-### `total=`: a column with everybody
+### `total=`: add a total column
 
-`True` calls it "Total". A text is its name:
+`True` uses the label "Total". A string is your own label:
 
 ```python
 safety.over_time(systolic, "AVAL", time="AVISIT", total="All patients").stats(
@@ -508,7 +501,7 @@ safety.over_time(systolic, "AVAL", time="AVISIT", total="All patients").stats(
 )
 ```
 
-### `labels=`: names for your columns
+### `labels=`: label the columns
 
 ```python
 safety.over_time(
@@ -522,8 +515,8 @@ safety.over_time(
 
 ### `id` and `out_of=`: without `ts.subject_data`
 
-`id=` names the subject. `out_of=` is the table with all subjects, and the N of the headings comes
-from it:
+`id` is the subject column. `out_of` is the data frame with all subjects, which gives the N in
+the headings:
 
 ```python
 ts.over_time(
@@ -537,7 +530,7 @@ ts.over_time(
 ).stats("mean (sd)")
 ```
 
-### `confidence=`: 90% or 99% intervals
+### `confidence=`: the confidence level
 
 ```python
 safety.over_time(
@@ -547,8 +540,8 @@ safety.over_time(
 
 ### Compare the groups at each visit
 
-`.compare()` adds the difference from placebo with its interval, `.p_values()` a test at each visit.
-The baseline has no change, so `where=` leaves it out:
+`.compare()` adds the difference from placebo with its interval, and `.p_values()` a test at
+each visit. The change is empty at baseline, so `where` excludes it:
 
 ```python
 safety.over_time(systolic, "CHG", time="AVISIT", where={"AVISITN": ">1"}).stats(
@@ -556,7 +549,7 @@ safety.over_time(systolic, "CHG", time="AVISIT", where={"AVISITN": ">1"}).stats(
 ).compare("Placebo").p_values()
 ```
 
-`adjust=` allows for the value at baseline. [All parameters](compare.md)
+`adjust` adjusts for the baseline value. See [all parameters](compare.md).
 
 ```python
 safety.over_time(systolic, "CHG", time="AVISIT", where={"AVISITN": ">1"}).stats(
@@ -564,10 +557,10 @@ safety.over_time(systolic, "CHG", time="AVISIT", where={"AVISITN": ">1"}).stats(
 ).compare("Placebo", adjust=["BASE"])
 ```
 
-### One model for all visits
+### A mixed model for all visits
 
-`ts.mmrm` is a model for repeated values. It uses all visits of a patient together. Here the memory
-score of the efficacy population, with the planned treatment:
+`ts.mmrm` is a mixed model for repeated measures. It uses all visits of a subject together. This
+example analyzes the cognitive score of the efficacy population by planned treatment:
 
 ```python
 adqs = pd.read_csv("data/adqs.csv")
@@ -583,24 +576,24 @@ efficacy.over_time(
 ).stats("mean (sd)").compare("Placebo", adjust=["BASE*AVISIT"], method=ts.mmrm())
 ```
 
-### The same as a figure
+### Draw a figure
 
-[All parameters](plot/means.md)
+See [all parameters](plot/means.md).
 
 ```python
 safety.plot.means(systolic, "AVAL", time="AVISIT")
 ```
 
-### When something is wrong
+### Errors
 
-Two values of one patient at one visit stop, because nobody can say which one counts. The message
-shows the column that tells them apart:
+Two values of the same subject at the same visit. The message names the column in which they
+differ:
 
 ```{.python .error}
 safety.over_time(advs, "AVAL", time="AVISIT")
 ```
 
-Without the subject nobody can count the subjects:
+Several rows for each subject, without `id`:
 
 ```{.python .error}
 ts.over_time(systolic, "AVAL", time="AVISIT")

@@ -1,187 +1,153 @@
-**The text in `.compare("Placebo")` is the name of one of your own groups.** It is not a word of
-this package. Look at the headings of your table, take the group that you compare with, and write
-its name as it stands there. In a trial with placebo that is often `"Placebo"`. In a cancer trial
-it may be `"Chemotherapy"`, `"Standard"` or any other name that your data use:
-
-| The groups in your data | You write | You get |
-|---|---|---|
-| Placebo, Low Dose, High Dose | `.compare("Placebo")` | Low Dose minus Placebo, High Dose minus Placebo |
-| Chemotherapy, New drug | `.compare("Chemotherapy")` | New drug minus Chemotherapy |
-
 {{signature}}
 
 ## See also
 
 | | |
 |---|---|
-| [`Result.p_values`](p_values.md) | Add a p-value to each comparison |
-| [`Result.subgroups`](subgroups.md) | The same comparison in men, women and so on |
-| [`plot.forest`](plot/forest.md) | The comparisons as a figure |
-| [Compare groups, and p-values](../guide/compare.md) | The guide to it |
+| [`Result.p_values`](p_values.md) | Add p-values |
+| [`Result.subgroups`](subgroups.md) | Repeat a comparison in subgroups |
+| [`plot.forest`](plot/forest.md) | Forest plot: estimates with their intervals |
+| [Compare groups, and p-values](../guide/compare.md) | User guide |
 
 ## Parameters
 
 `to`
-:   The name of the group that all others are compared with, as it stands in the heading of your
-    table.
+:   Reference group, as it appears in the heading of the table. Each result is the other group minus
+    the reference, or divided by it, so a difference of -5 means that the other group is 5 lower.
 
-    - The name of one of your groups: `.compare("Placebo")`. Large and small letters count.
-    - `"all pairs"`: every group with every other. This is the only fixed word here.
-    - Nothing: the first group of the table. Choose the order with `levels=` where you make the
-      table.
-
-    The result is always the other group minus this one, or divided by it. So minus 5 means: the
-    other group is 5 lower.
+    - `"Placebo"`, the name of one of your groups. Case matters.
+    - `"all pairs"`: compares every group with every other.
+    - Left out: the first group of the table. Set the order with `levels` when you make the table.
 
 `measure`
-:   What is calculated from the two groups. `(ci)` behind it adds the interval. One text, or a list
-    for several, each in its own column: `["difference (ci)", "risk ratio (ci)"]`.
+:   Measure of the difference between the groups. `(ci)` adds the confidence interval. A list,
+    `["difference (ci)", "risk ratio (ci)"]`, gives a column for each. By default, each row gets the
+    measure that fits it, the first of each list below.
 
-    If the table shows percents:
+    Percentages:
 
-    - `"difference (ci)"`: one percent minus the other, in percentage points. You get it if you
-      write nothing.
-    - `"risk ratio (ci)"`: one percent divided by the other. 2 means twice as many people.
-    - `"odds ratio (ci)"`: the same with odds. It is farther from 1 than the risk ratio.
+    - `"difference (ci)"`: difference of the percentages, in percentage points.
+    - `"risk ratio (ci)"`: ratio of the percentages.
+    - `"odds ratio (ci)"`: ratio of the odds.
     - `"standardized difference"`: also for categories with several values.
 
-    If the table shows numbers:
+    Numbers, [with an example](#measure-for-numbers):
 
-    - `"difference (ci)"`: of two means. The table must show `mean`.
-    - `"median difference (ci)"`: Hodges-Lehmann. The table must show `median`.
-    - `"mean ratio (ci)"`: of two geometric means. The table must show `geometric mean`.
-    - `"standardized difference"`: the difference of the means in units of the SD.
+    - `"difference (ci)"`: difference of the means. The table must show `mean`.
+    - `"median difference (ci)"`: Hodges-Lehmann estimate. The table must show `median`.
+    - `"mean ratio (ci)"`: ratio of the geometric means. The table must show `geometric mean`.
+      The p-value is calculated on the logarithms, as the interval is.
+    - `"standardized difference"`: difference of the means in units of the SD.
 
-    If you write nothing, each row gets the comparison that fits it. [Example with
-    numbers](#measure-for-numbers).
+    Time to an event, [with an example](#measure-for-time-to-an-event):
 
-    If the table shows the time to an event:
+    - `"hazard ratio (ci)"`: a value below 1 means that the event occurs later or less often.
+    - `"difference at 12 (ci)"`: difference of the percentages without the event at time 12.
+    - `"mean time difference to 24 (ci)"`, `"mean time ratio to 24 (ci)"`: restricted mean survival
+      time up to time 24, for hazards that are not proportional.
 
-    - `"hazard ratio (ci)"`: below 1 means that the event comes later. You get it if you write
-      nothing.
-    - `"difference at 12 (ci)"`: the percent without the event at time 12, one minus the other.
-    - `"mean time difference to 24 (ci)"` and `"mean time ratio to 24 (ci)"`: the mean time without
-      the event, counted up to time 24. Use them if the hazard ratio changes over time.
-      [Example](#measure-for-time-to-an-event).
+    Rates, [with an example](#measure-for-rates):
 
-    If the table shows rates: `"rate ratio (ci)"`, which you get if you write nothing, or
-    `"rate difference (ci)"`. [Example](#measure-for-rates).
+    - `"rate ratio (ci)"`
+    - `"rate difference (ci)"`
 
 `groups`
-:   Only these groups are compared: `groups=["High Dose"]`. The other groups stay in the table, but
-    without a comparison. The names are those of the headings. A joined group of `pool=` works too.
-    If you leave it out, every group is compared.
+:   Groups to compare with the reference: `groups=["High Dose"]`. The other groups stay in the table
+    without a comparison. A group from `pool` also works. Default: all groups.
 
 `place`
-:   Where the comparison stands.
+:   Position of the comparisons.
 
-    - `"beside"`: in new columns at the right side. This is usual, and what you get for percents and
-      numbers.
-    - `"below"`: in new rows, below the group that it is about. The table stays narrow. You get it
-      for time to an event if you write nothing.
+    - `"beside"`: in new columns at the right. Default for percentages and numbers.
+    - `"below"`: in new rows below the results of each group. Default for the time to an event.
 
-    If `by=` names two columns, for example `by=["SEX", "TRT01A"]`, the groups are compared inside
-    women and inside men. Beside, each comparison stands with its own part of the table.
-    [Example](#two-columns-in-by).
+    If `by` names two columns, such as `by=["SEX", "TRT01A"]`, the groups are compared within women
+    and within men. [Example](#two-columns-in-by).
 
 `strata`
-:   Columns that split the people into parts, for example `strata=["STAGE"]`. Patients are compared
-    only with others of the same part, and the results of all parts give one number. Use the columns
-    that were used when patients were put into the groups by chance (randomization). Your plan names
-    them.
+:   Columns for a stratified analysis: `strata=["STAGE"]`, usually the stratification factors of the
+    randomization. Subjects are compared within the same stratum, and the results are combined. Each
+    value of a column is a stratum, so do not use a column with many values, such as age.
 
-    What it does depends on the table:
+    - Percentages: Mantel-Haenszel.
+    - Time to an event: stratified Cox model.
+    - Means: linear model with the strata as factors.
+    - Medians and rates: not available, raises an error.
 
-    - Percents: the method of Mantel-Haenszel.
-    - Time to an event: a Cox model with strata.
-    - Means: a linear model with the columns in it.
-    - Medians and rates cannot do it, and the call stops.
-
-    One column can be a text, `strata="STAGE"`. Each value is one part, also of a number, so do not
-    name a column with many values, such as the age. A column can stand in `strata=` or in
-    `adjust=`, not in both.
+    The same column cannot be in both `strata` and `adjust`.
 
 `adjust`
-:   Columns that a model holds equal: `adjust=["AGE", "STAGE"]`. The question is then: how do the
-    groups differ between people of the same age and stage?
+:   Columns to adjust for in a model: `adjust=["AGE", "STAGE"]`.
 
-    - Means: a linear model (analysis of covariance). The table also shows an adjusted mean.
-    - Percents: a logistic model, and the result is always an odds ratio.
-    - Time to an event: a Cox model, and the result is a hazard ratio.
-    - Medians and rates cannot do it.
+    - Means: linear model (analysis of covariance). The table also shows the adjusted means.
+    - Percentages: logistic model. The result is an odds ratio.
+    - Time to an event: Cox model. The result is a hazard ratio.
+    - Medians and rates: not available, raises an error.
 
-    A column with texts is a category. A column with numbers counts as a number: each year of age
-    adds the same. If the numbers are only names, such as the sites 701 and 702, use `strata=` or
-    name them in `levels=`.
-
-    `"BASE*AVISIT"` lets `BASE` count differently at each visit. It is for
-    [`ts.mmrm()`](#methodtsmmrm-one-model-over-all-visits).
+    A text column is a factor, a numeric column is a covariate with a linear effect. For numeric
+    codes, such as the sites 701 and 702, use `strata`, or list the values in `levels`.
+    `"BASE*AVISIT"` adds an interaction with the visit, for
+    [`ts.mmrm()`](#methodtsmmrm-a-mixed-model-for-all-visits).
 
 `method`
-:   How the interval, and sometimes the number itself, is calculated. Each measure has its own
-    methods. In every line the first one is what you get if you write nothing.
+:   Method for the confidence interval, and for some measures also for the estimate. The first
+    method of each line is the default.
 
-    - Difference of percents: `"newcombe"`, `"newcombe corrected"`, `"miettinen-nurminen"`,
+    - Difference of percentages: `"newcombe"`, `"newcombe corrected"`, `"miettinen-nurminen"`,
       `"mee"`, `"wald"`, `"wald corrected"`, `"agresti-caffo"`, `"hauck-anderson"`, `"exact"`,
       `"exact plain"`.
-    - The same with `strata=`: `"mantel-haenszel"`, `"miettinen-nurminen"`,
-      `"miettinen-nurminen cmh weights"`, `"newcombe"`, `"minimum risk"`,
-      `"minimum risk uncorrected"`, `"summary score"`.
-    - Risk ratio: `"log"`, `"miettinen-nurminen"`, `"koopman"`. With `strata=` there is only one.
-    - Odds ratio: `"log"`, `"exact"`, `"mid-p"`, `"miettinen-nurminen"`. With `strata=`:
+    - Difference of percentages with `strata`: `"mantel-haenszel"`, `"miettinen-nurminen"`,
+      `"miettinen-nurminen cmh weights"`, `"newcombe"`, `"minimum risk"`, `"minimum risk
+      uncorrected"`, `"summary score"`.
+    - Risk ratio: `"log"`, `"miettinen-nurminen"`, `"koopman"`. With `strata`, there is only one
+      method.
+    - Odds ratio: `"log"`, `"exact"`, `"mid-p"`, `"miettinen-nurminen"`. With `strata`:
       `"mantel-haenszel"`, `"exact"`.
     - Median difference: `"asymptotic"`, `"exact"`.
     - Rate ratio: `"log"`, `"exact"`, `"exact by likelihood"`, `"mid-p"`.
     - Rate difference: `"miettinen-nurminen"`, `"normal"`.
 
-    Which one? The one that your plan names. If it names none, keep the first. The exact methods
-    are for small counts, and give wider intervals. `"miettinen-nurminen"` is usual in trials that
-    want to show that a drug is not worse.
+    Use the method that your analysis plan names. Exact methods are for small counts and give wider
+    intervals. `"miettinen-nurminen"` is common in non-inferiority trials. If the method has a test
+    of its own, such as `"wald"`, a following `.p_values()` uses it, so that interval and p-value
+    agree.
 
-    If you name a method that has a test of its own, such as `"wald"` or `"miettinen-nurminen"`,
-    a `.p_values()` behind it takes this test, so that interval and p-value belong together. Name
-    another test there if your plan wants it: `.p_values("chi-square")`.
+    Two other forms:
 
-    Two more forms:
-
-    - A dictionary, `method={"odds ratio": "exact"}`: the measure stands left, its method right.
+    - `method={"odds ratio": "exact"}`: a dictionary with a method for each measure.
     - `method=ts.mmrm()`: one model over all visits, for a table of [`ts.over_time`](over_time.md).
-      Its two words `covariance=` and `df=` are in
-      [the example](#methodtsmmrm-one-model-over-all-visits).
+      Its options are `covariance` and `df`, see [`ts.mmrm`](model_options.md#mmrm).
 
 `confidence`
-:   How sure the intervals of this comparison are, as a number between 0 and 1: `confidence=0.90`
-    gives 90% intervals. If you leave it out, it is the one of the table, and that is 0.95 if you
-    did not change it. The intervals of the groups stay as they are.
+:   Confidence level of the comparisons, between 0 and 1: `confidence=0.90` gives 90% intervals.
+    Default: the level of the table, which is 0.95 unless you changed it. The intervals of the
+    single groups do not change.
 
 `options`
-:   More words, each for one kind of table. You write them like all others: `of="WEIGHTBL"`.
+:   Further options, passed by name. Each applies to one kind of table.
 
-    - `of=`: compare only this column of the table, or a list of them.
-      [Example](#of-only-one-column).
-    - `equal_variances=True`: for a difference of means. It takes one common SD for both groups, as
-      the classical t test. Without it, each group has its own (Welch). A `.p_values()` behind it
-      takes the same. [Example](#equal_variances-the-classical-t-interval).
-    - `not_worse_by=` with `higher_is_better=`: for a difference of percents. Is the group not worse
-      than the other by this much? It changes the p-value of `.p_values()`, not the interval.
-      [Example](#not_worse_by-and-equal_within-not-worse-or-equal).
-    - `equal_within=`: for a difference of percents. Are both equal within these limits?
-      `equal_within=(-0.1, 0.1)` is 10 percentage points to each side.
-    - `ties=`: for the hazard ratio, what to do with two events at the same time. `"efron"` without
-      the word, `"breslow"` as SAS does it, or `"exact"`.
-      [Example](#ties-two-events-at-the-same-time).
-    - `use=`: only with `adjust=` or `strata=`. `"all groups"` makes one model for all groups, and
-      `"compared groups"` one for each pair. Without a model the call stops.
-      [Example](#use-who-is-in-the-model).
-    - `weights=`: only for adjusted means with a category in the model. `"equal"` counts each
-      category the same, `"observed"` as often as it occurs. Without a model of means the call
-      stops. [Example](#weights-how-the-categories-of-a-model-count).
+    - `of="WEIGHTBL"`: compare only this column of the table, or a list of columns.
+      [Example](#of-one-column-only).
+    - `equal_variances=True`: pooled variance for a difference of means, as in the classical t test.
+      Default: separate variances (Welch). A following `.p_values()` uses the same.
+      [Example](#equal_variances-the-classical-t-interval).
+    - `not_worse_by` with `higher_is_better`: non-inferiority margin for a difference of
+      percentages. It changes the p-value, not the interval.
+      [Example](#not_worse_by-and-equal_within-non-inferiority-and-equivalence).
+    - `equal_within=(-0.1, 0.1)`: equivalence margins for a difference of percentages, here 10
+      percentage points on each side.
+    - `ties`: tied events in the Cox model, `"efron"` (default), `"breslow"` (as in SAS) or
+      `"exact"`. [Example](#ties-tied-event-times).
+    - `use`: groups in the model, with `adjust` or `strata`. `"all groups"` fits one model,
+      `"compared groups"` one for each pair. [Example](#use-the-groups-in-the-model).
+    - `weights`: weights of the categories in adjusted means. `"equal"` or `"observed"`, their
+      frequency. [Example](#weights-weights-of-the-adjusted-means).
 
 ## Examples
 
-The data are from two trials. `adsl` and the tables behind it are a public CDISC study with the
-groups Placebo, Low Dose and High Dose. `cancer` is a made-up trial with the groups Chemotherapy
-and New drug.
+The examples use two trials. `adsl` and related data frames come from a public CDISC study with
+the groups Placebo, Low Dose and High Dose. `cancer` is a simulated trial with the groups
+Chemotherapy and New drug.
 
 ```python
 import pandas as pd
@@ -205,9 +171,9 @@ cancer = ts.subject_data(
 )
 ```
 
-### `to`: the name of your group
+### `to`: choose the reference group
 
-In the first trial the others are compared with the group `"Placebo"`:
+The reference group is the name of a group in your data. In the first trial it is `"Placebo"`:
 
 ```python
 events = safety.counts(
@@ -216,65 +182,66 @@ events = safety.counts(
 events.compare("Placebo")
 ```
 
-In the cancer trial no group is called Placebo. There the name is `"Chemotherapy"`:
+In the cancer trial it is `"Chemotherapy"`:
 
 ```python
 response = cancer.summary(flags={"Response": {"BOR": ["CR", "PR"]}})
 response.compare("Chemotherapy")
 ```
 
-The result is always the other group minus the one that you name. With the other name the sign turns
-round:
+The result is always the other group minus the reference. If you swap the groups, the sign
+changes:
 
 ```python
 response.compare("New drug")
 ```
 
-If you name nobody, it is the first group of the table:
+By default, the first group of the table is the reference:
 
 ```python
 events.compare()
 ```
 
-### `"all pairs"`: every group with every other
+### `"all pairs"`: all pairwise comparisons
 
-This is the only text here that is not a name of yours:
+`"all pairs"` is a fixed value, not the name of a group:
 
 ```python
 events.compare("all pairs")
 ```
 
-### `groups=`: only some comparisons
+### `groups=`: select comparisons
 
 ```python
 events.compare("Placebo", groups=["High Dose"])
 ```
 
-### `measure`: what is calculated
+### `measure`: choose the measure
 
-It is the second word in the brackets. Without it you get the difference and its 95% interval. The
-interval (CI) holds the values that fit your data. For percents the difference is in percentage
-points.
+`measure` is the second parameter. By default, the comparison is a difference with its 95%
+confidence interval. For percentages, the difference is in percentage points.
 
-A risk ratio divides one percent by the other. 1 means equal:
+A risk ratio is the percent in one group divided by the percent in the other. 1 means no
+difference:
 
 ```python
 events.compare("Placebo", "risk ratio (ci)", groups=["High Dose"])
 ```
 
-An odds ratio divides the odds. The odds are the people with the event divided by those without it:
+An odds ratio is the ratio of the odds, the number of subjects with the event divided by the
+number without it:
 
 ```python
 events.compare("Placebo", "odds ratio (ci)", groups=["High Dose"])
 ```
 
-Without `(ci)` there is no interval:
+Without `(ci)`, the confidence interval is left out:
 
 ```python
 events.compare("Placebo", "difference")
 ```
 
-A list gives several:
+A list gives several measures:
 
 ```python
 events.compare("Placebo", ["difference (ci)", "risk ratio (ci)"], groups=["High Dose"])
@@ -282,14 +249,14 @@ events.compare("Placebo", ["difference (ci)", "risk ratio (ci)"], groups=["High 
 
 ### `measure` for numbers
 
-A mean gets the difference of the means:
+For a mean, the default is the difference of the means:
 
 ```python
 safety.summary({"WEIGHTBL": "Weight (kg)"}).stats("mean (sd)").compare("Placebo")
 ```
 
-A median gets the median difference (Hodges-Lehmann): the median of all differences between a
-patient of one group and a patient of the other.
+For a median, it is the Hodges-Lehmann estimate: the median of the differences between all pairs
+of subjects from the two groups.
 
 ```python
 safety.summary({"WEIGHTBL": "Weight (kg)"}).stats("median (q1, q3)").compare(
@@ -297,7 +264,8 @@ safety.summary({"WEIGHTBL": "Weight (kg)"}).stats("median (q1, q3)").compare(
 )
 ```
 
-A geometric mean gets a ratio. It is used for laboratory values and drug concentrations:
+For a geometric mean, it is a ratio. This is common for laboratory values and drug
+concentrations:
 
 ```python
 adlb = pd.read_csv("data/adlb.csv")
@@ -307,8 +275,8 @@ alt = safety.summary(
 alt.stats("geometric mean (geometric cv)").compare("Placebo", "mean ratio (ci)")
 ```
 
-The standardized difference is the difference in units of the SD. Many journals want it in the first
-table. More than 0.1 is often read as groups that are not alike.
+The standardized difference is the difference divided by the SD. Many journals ask for it in the
+baseline table. Values above 0.1 are often taken as a sign of imbalance.
 
 ```python
 safety.summary({"AGE": "Age (years)", "SEX": "Sex"}).stats("mean (sd)").compare(
@@ -318,8 +286,8 @@ safety.summary({"AGE": "Age (years)", "SEX": "Sex"}).stats("mean (sd)").compare(
 
 ### `measure` for time to an event
 
-Without a word it is the hazard ratio. A hazard ratio below 1 means that the event comes later than
-in the group that you name.
+The default is the hazard ratio. A value below 1 means that the event occurs later than in the
+reference group.
 
 ```python
 adtte = pd.read_csv("data/cancer_adtte.csv")
@@ -332,9 +300,9 @@ survival = cancer.survival(
 survival.compare("Chemotherapy", "hazard ratio (ci)")
 ```
 
-Three more words need a time. `difference at 12` compares the percents alive after 12 months. `mean
-time difference to 24` and `mean time ratio to 24` compare the mean time alive in the first 24
-months:
+Other measures require a time. `difference at 12` compares the percentages without the event at
+month 12. `mean time difference to 24` and `mean time ratio to 24` compare the restricted mean
+survival time up to month 24:
 
 ```python
 survival.compare(
@@ -349,7 +317,8 @@ survival.compare(
 
 ### `measure` for rates
 
-A rate counts the events for 100 years of treatment. Two rates give a ratio or a difference:
+A rate is the number of events per 100 years of treatment. Two rates are compared as a ratio or
+a difference:
 
 ```python
 rates = safety.counts(
@@ -363,9 +332,9 @@ rates.compare(
 )
 ```
 
-### `place=`: beside or below
+### `place=`: the position of the comparison
 
-Without this word the comparison stands beside the groups:
+By default, the comparison is placed beside the groups:
 
 ```python
 events.compare("Placebo", place="beside")
@@ -375,7 +344,7 @@ events.compare("Placebo", place="beside")
 events.compare("Placebo", place="below")
 ```
 
-Time to an event stands below if you write nothing. `"beside"` moves it:
+For the time to an event, the default is below. `"beside"` changes it:
 
 ```python
 survival.compare("Chemotherapy", place="beside")
@@ -383,8 +352,8 @@ survival.compare("Chemotherapy", place="beside")
 
 ### Two columns in `by=`
 
-The groups of the second column are compared inside each value of the first, here the doses inside
-women and inside men:
+The groups of the second column are compared within each value of the first, here the doses
+within women and within men:
 
 ```python
 by_sex = ts.subject_data(
@@ -402,16 +371,16 @@ weight.compare("Placebo")
 weight.compare("Placebo", place="below")
 ```
 
-### `confidence=`: another interval
+### `confidence=`: the confidence level
 
 ```python
 events.compare("Placebo", confidence=0.90)
 ```
 
-### `strata=`: compare inside each stratum
+### `strata=`: a stratified comparison
 
-A stratum is a part of the patients, for example one stage of a disease. Patients are compared with
-others of the same stage, and the results are put together:
+A stratum is a subset of the subjects, such as a disease stage. The groups are compared within
+each stratum, and the results are combined:
 
 ```python
 response.compare("Chemotherapy", "odds ratio (ci)", strata=["STAGE"])
@@ -421,10 +390,10 @@ response.compare("Chemotherapy", "odds ratio (ci)", strata=["STAGE"])
 survival.compare("Chemotherapy", strata=["STAGE", "ECOG"])
 ```
 
-### `adjust=`: hold other columns equal
+### `adjust=`: an adjusted comparison
 
-The change of a memory score depends on the score at the start, `BASE`. A model compares the groups
-as if all had started at the same score (analysis of covariance):
+The change of a score depends on the baseline score, `BASE`. An analysis of covariance compares
+the groups as if all subjects had the same baseline score:
 
 ```python
 adqs = pd.read_csv("data/adqs.csv")
@@ -445,7 +414,8 @@ change = efficacy.over_time(
 change.compare("Placebo", adjust=["BASE"])
 ```
 
-For yes or no the model gives an odds ratio, and for time to an event a hazard ratio:
+For yes or no, the adjusted measure is an odds ratio, and for the time to an event a hazard
+ratio:
 
 ```python
 response.compare("Chemotherapy", adjust=["AGE", "STAGE"])
@@ -455,9 +425,9 @@ response.compare("Chemotherapy", adjust=["AGE", "STAGE"])
 survival.compare("Chemotherapy", adjust=["AGE", "STAGE"])
 ```
 
-### Two comparisons in one table
+### Several comparisons in one table
 
-Each `.compare()` adds its own columns:
+Each call of `.compare()` adds its own columns:
 
 ```python
 response.compare("Chemotherapy", "odds ratio (ci)").compare(
@@ -465,36 +435,35 @@ response.compare("Chemotherapy", "odds ratio (ci)").compare(
 )
 ```
 
-### `use=`: who is in the model
+### `use=`: the groups in the model
 
-`"all groups"` is one model for all. You get it if you write nothing:
+`"all groups"`, the default, fits one model to all groups:
 
 ```python
 change.compare("Placebo", adjust=["BASE"], use="all groups")
 ```
 
-`"compared groups"` makes one model for each pair:
+`"compared groups"` fits a separate model to each pair:
 
 ```python
 change.compare("Placebo", adjust=["BASE"], use="compared groups")
 ```
 
-### `weights=`: how the categories of a model count
+### `weights=`: weights of the adjusted means
 
-`"equal"` gives every group of sites the same weight in the adjusted means. You get it if you write
-nothing:
+`"equal"`, the default, gives each category of the site the same weight in the adjusted means:
 
 ```python
 change.compare("Placebo", adjust=["BASE", "SITEGR1"], weights="equal")
 ```
 
-`"observed"` lets each one count as often as it occurs (the option OM of SAS):
+`"observed"` weights the categories by their frequency, as the option `OM` in SAS:
 
 ```python
 change.compare("Placebo", adjust=["BASE", "SITEGR1"], weights="observed")
 ```
 
-### `of=`: only one column
+### `of=`: one column only
 
 ```python
 both = safety.summary({"AGE": "Age (years)", "WEIGHTBL": "Weight (kg)"}).stats(
@@ -505,33 +474,34 @@ both.compare("Placebo", of="WEIGHTBL", groups=["High Dose"])
 
 ### `equal_variances=`: the classical t interval
 
-Without it the two groups may have different SDs (Welch). `True` takes one common SD for both:
+By default, the two groups may have different variances (Welch). `True` assumes equal variances:
 
 ```python
 both.compare("Placebo", equal_variances=True, groups=["High Dose"])
 ```
 
-A p-value behind it is the one of the classical t test:
+A subsequent `.p_values()` uses the classical t test:
 
 ```python
 both.compare("Placebo", equal_variances=True, groups=["High Dose"]).p_values()
 ```
 
-### `not_worse_by=` and `equal_within=`: not worse, or equal
+### `not_worse_by=` and `equal_within=`: non-inferiority and equivalence
 
-Sometimes the new drug need not be better, only not worse by more than a limit. Your plan names the
-limit. It is a share, so `0.1` stands for 10 percentage points. `higher_is_better=True` is for
-something good, such as a response, and `False` for something bad, such as an adverse event:
+In a non-inferiority trial, the new drug may be worse by no more than a margin, which the
+protocol defines. The margin is a proportion, so `0.1` means 10 percentage points.
+`higher_is_better=True` is for a favorable outcome such as a response, and `False` for an
+unfavorable one such as an adverse event:
 
 ```python
 response.compare("Chemotherapy", not_worse_by=0.1, higher_is_better=True).p_values()
 ```
 
-A small p-value says: not worse by this much. The test has one side, so compare the p-value with
-0.025. That is the same as looking if the 95% interval stays above minus 10.
+A small p-value indicates non-inferiority. The test is one-sided, so compare the p-value with
+0.025. This is equivalent to a lower limit of the 95% confidence interval above -10.
 
-`equal_within=` asks if both groups are equal within two limits. Here the p-value is compared with
-0.05, and the interval that belongs to it is the 90% interval:
+`equal_within` tests for equivalence within two margins. Compare the p-value with 0.05. The
+corresponding confidence interval has a level of 90%:
 
 ```python
 response.compare(
@@ -539,10 +509,10 @@ response.compare(
 ).p_values()
 ```
 
-### `ties=`: two events at the same time
+### `ties=`: tied event times
 
-It is for the hazard ratio. Without it the method is `"efron"`. `"breslow"` is what SAS takes if you
-write nothing there, and `"exact"` is its option `DISCRETE`:
+`ties` applies to the hazard ratio. The default is `"efron"`. `"breslow"` is the default in SAS,
+and `"exact"` corresponds to its option `DISCRETE`:
 
 ```python
 survival.compare("Chemotherapy", ties="efron").precision(ratio=".4f")
@@ -558,16 +528,16 @@ survival.compare("Chemotherapy", ties="exact").precision(ratio=".4f")
 
 ### `method=`: the method of the interval
 
-Your study plan may ask for another method. If you write nothing it is `"newcombe"` for a
-difference, `"log"` for a ratio, and with `strata=` it is `"mantel-haenszel"`. One table with the
+Use `method` if your analysis plan specifies another method. The defaults are `"newcombe"` for a
+difference, `"log"` for a ratio, and `"mantel-haenszel"` with `strata`. This table uses the
 exact method:
 
 ```python
 response.compare("Chemotherapy", method="exact")
 ```
 
-These are all methods for the difference of two percents. `try_all` makes one table for each and
-takes the last cell of its first row:
+All methods for the difference of two percentages. The helper function `try_all` creates a table
+for each method and returns the last cell of its first row:
 
 ```python
 def try_all(methods, measure, **more):
@@ -576,7 +546,6 @@ def try_all(methods, measure, **more):
         table = response.compare("Chemotherapy", measure, method=name, **more)
         cells.append(table.frame.iloc[0, -1])
     return pd.DataFrame({"method=": methods, measure: cells})
-
 
 methods = ["newcombe", "newcombe corrected", "miettinen-nurminen", "mee"]
 methods += ["wald", "wald corrected", "agresti-caffo", "hauck-anderson"]
@@ -596,7 +565,7 @@ For an odds ratio:
 try_all(["log", "exact", "mid-p", "miettinen-nurminen"], "odds ratio (ci)")
 ```
 
-With `strata=` the difference has methods of its own:
+With `strata`, the difference has its own methods:
 
 ```python
 methods = ["mantel-haenszel", "miettinen-nurminen", "miettinen-nurminen cmh weights"]
@@ -604,14 +573,13 @@ methods += ["newcombe", "minimum risk", "minimum risk uncorrected", "summary sco
 try_all(methods, "difference (ci)", strata=["STAGE"])
 ```
 
-And the odds ratio has two:
+The odds ratio has two:
 
 ```python
 try_all(["mantel-haenszel", "exact"], "odds ratio (ci)", strata=["STAGE"])
 ```
 
-The median difference has `"asymptotic"`, which you get without the word, and `"exact"`. The second
-is for small groups:
+For the median difference: `"asymptotic"`, the default, and `"exact"` for small groups:
 
 ```python
 site = ts.summary(
@@ -623,7 +591,7 @@ site = ts.summary(
 site.compare("Placebo", method="exact")
 ```
 
-A rate ratio has four methods. Without the word it is `"log"`:
+For a rate ratio, there are four methods. The default is `"log"`:
 
 ```python
 methods = ["log", "exact", "exact by likelihood", "mid-p"]
@@ -636,7 +604,7 @@ for name in methods:
 pd.DataFrame({"method=": methods, "rate ratio (ci)": cells})
 ```
 
-A rate difference has `"miettinen-nurminen"` (without the word) and `"normal"`:
+For a rate difference: `"miettinen-nurminen"`, the default, and `"normal"`:
 
 ```python
 rates.compare("Placebo", "rate difference (ci)", groups=["High Dose"], method="normal")
@@ -652,10 +620,10 @@ response.compare(
 )
 ```
 
-### `method=ts.mmrm()`: one model over all visits
+### `method=ts.mmrm()`: a mixed model for all visits
 
-The model uses all visits of a patient together (mixed model for repeated measures, MMRM).
-`BASE*AVISIT` means that the score at the start may count differently at each visit:
+A mixed model for repeated measures (MMRM) uses all visits of a subject together. `BASE*AVISIT`
+allows a different effect of the baseline score at each visit:
 
 ```python
 visits = efficacy.over_time(
@@ -670,8 +638,8 @@ visits.compare(
 )
 ```
 
-`covariance=` says how the visits of one patient go together, and `df=` how the degrees of freedom
-are calculated. Without the words they are `"unstructured"` and `"kenward-roger"`:
+`covariance` is the covariance structure of the visits, and `df` the method for the degrees of
+freedom. The defaults are `"unstructured"` and `"kenward-roger"`:
 
 ```python
 visits.compare(
@@ -682,7 +650,7 @@ visits.compare(
 )
 ```
 
-All values of `covariance=`, with the difference at week 24:
+All values of `covariance`, with the difference at week 24:
 
 ```python
 def week_24(**settings):
@@ -693,7 +661,6 @@ def week_24(**settings):
         groups=["High Dose"],
     )
     return table.frame.iloc[-1, -1]
-
 
 shapes = ["unstructured", "toeplitz", "heterogeneous toeplitz"]
 shapes += ["ar(1)", "heterogeneous ar(1)"]
@@ -706,7 +673,7 @@ pd.DataFrame(
 )
 ```
 
-And all values of `df=`:
+All values of `df`:
 
 ```python
 ways = ["kenward-roger", "satterthwaite", "between-within"]
@@ -715,9 +682,9 @@ pd.DataFrame(
 )
 ```
 
-### Joined groups
+### Combined groups
 
-A joined group of `pool=` is compared too, by its name:
+A combined group from `pool` is compared too. Use its label:
 
 ```python
 pooled = ts.subject_data(
@@ -728,9 +695,9 @@ pooled.summary({"AGE": "Age (years)"}).stats("mean (sd)").compare(
 )
 ```
 
-### Two columns in `by=`
+### The treatment as the first column of `by=`
 
-The comparison stays inside each part of the other column:
+The groups are compared within each category of the other column:
 
 ```python
 ts.subject_data(
@@ -741,15 +708,16 @@ ts.subject_data(
 ).summary({"AGE": "Age (years)"}).stats("mean (sd)").compare("Placebo")
 ```
 
-### When something is wrong
+### Errors
 
-The name of a group must be one of yours. The message shows them:
+The reference must be one of your groups. The message lists them:
 
 ```{.python .error}
 response.compare("Placebo")
 ```
 
-A measure must fit the table. A hazard ratio needs a table of [`ts.survival`](survival.md):
+The measure must match the table. A hazard ratio requires a table of
+[`ts.survival`](survival.md):
 
 ```{.python .error}
 response.compare("Chemotherapy", "hazard ratio (ci)")

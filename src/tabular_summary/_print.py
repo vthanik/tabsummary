@@ -71,8 +71,10 @@ def _decimals(value: float) -> int:
 
 
 def _exact(value: float, decimals: int) -> Decimal:
-    """The decimal value that is meant: 0.285, not 0.28499999999999998. Twelve digits,
-    and more only if so many are printed."""
+    """The decimal value that is meant: 0.285, not 0.28499999999999998.
+
+    Twelve digits, and more only if so many are printed.
+    """
     whole = math.floor(math.log10(abs(value))) + 1 if value else 1
     if whole > 15:
         return Decimal(repr(value))

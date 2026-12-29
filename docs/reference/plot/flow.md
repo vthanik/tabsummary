@@ -4,101 +4,89 @@
 
 | | |
 |---|---|
-| [`summary`](../summary.md) | A table of who completed and who stopped, and why |
-| [`plot.sankey`](sankey.md) | Who moves from one category to the next, visit by visit |
-| [Flow, sets and gaps](../../guide/figures/flow.md) | The guide to it |
+| [`summary`](../summary.md) | Descriptive statistics of the subjects |
+| [`plot.sankey`](sankey.md) | Changes between categories from visit to visit |
+| [Flow, sets and gaps](../../guide/figures/flow.md) | User guide |
 
 ## Parameters
 
 `data`
-:   The table of the patients, from pandas or Polars, with one row for each patient. `by=` names the
-    column with the groups. A patient with an empty group was not randomized, and counts as
-    excluded.
-
-    With [`ts.subject_data`](../subject_data.md) you leave `data`, `id=` and `by=` out.
-
-`assessed`
-:   How many people were asked or examined before the groups were made, `assessed=306`. You need it
-    only if they are not all in your table. If you also write `excluded=`, the numbers must add up.
+:   Data frame with one row for each subject. `by` names the column with the groups. A subject
+    without a group was not randomized and counts as excluded. After
+    [`ts.subject_data`](../subject_data.md), leave out `data`, `id` and `by`.
 
 `excluded`
-:   Why people were not randomized.
+:   Why subjects were not randomized.
 
-    - Numbers, if your table holds only randomized patients:
-      `excluded={"Declined": 16, "Too ill": 5}`.
-    - A column with the reason, if the others are in your table too: `excluded="why_excluded"`.
-      Every form of `stopped=` works as well.
+    - `excluded={"Declined": 16, "Too ill": 5}`: numbers, if the data contain only randomized
+      subjects.
+    - `excluded="why_excluded"`: a column with the reason, or any other form of `stopped`, if the
+      data contain the others too.
 
-    If you leave out `assessed=` and `excluded=`, and everybody has a group, the figure starts with
-    the groups.
+    If you leave out `assessed` and `excluded`, and every subject has a group, the figure starts
+    with the groups.
+
+`assessed`
+:   Number of subjects assessed for eligibility: `assessed=306`. Needed only if the data do not
+    contain all of them. Together with `excluded`, the numbers must add up.
 
 `received`
-:   Who got the treatment, as a condition: `received={"SAFFL": "Y"}`. The box of each group then has
-    two more lines: who received it, and who did not. If you leave it out, the box has only the
-    number of the group.
+:   Condition for the subjects who received the treatment: `received={"SAFFL": "Y"}`. The box of
+    each group then shows how many received it and how many did not.
 
 `not_received`
-:   Why some did not get the treatment. It is written in the same ways as `stopped=`, for example
-    `not_received="why_not"`.
-
-    Without `received=`, everybody else counts as treated. With both, the reasons must be for those
-    who did not get it.
+:   Why subjects did not receive the treatment, written in the forms of `stopped`:
+    `not_received="why_not"`. Without `received`, all other subjects count as treated. With both,
+    the two must agree.
 
 `lost`
-:   Who was lost to follow-up. These are patients who did not come back, and nobody knows why.
-    Usually it is a condition: `lost={"DCSREAS": "Lost to follow-up"}`. Every form of `stopped=`
-    works.
-
-    A patient who is in `lost=` and in `stopped=` is counted once, in `lost=`.
+:   Subjects lost to follow-up, usually a condition: `lost={"DCSREAS": "Lost to follow-up"}`. All
+    forms of `stopped` work. A subject in both `lost` and `stopped` is counted in `lost`.
 
 `stopped`
-:   Who stopped the treatment, and why. There are five ways to write it. They also work for
-    `excluded=`, `not_received=`, `lost=` and `left_out=`.
+:   Subjects who discontinued, and why. `excluded`, `not_received`, `lost` and `left_out` accept the
+    same forms.
 
-    - A column with the reason, empty for all others: `stopped="DCSREAS"`.
-    - A condition, if you have no reason: `stopped={"EOSSTT": "DISCONTINUED"}`.
-    - Your own text for each reason, then its condition:
-      `stopped={"Own wish": {"DCSREAS": "Withdrawal by subject"}}`.
-    - A column and a choice of rows:
-      `stopped={"value": "DCSREAS", "where": {"EOSSTT": "DISCONTINUED"}}`. If a chosen patient has
-      an empty reason, the line is "Reason not recorded".
-    - A column of another table: `stopped={"data": ends, "value": "reason"}`. `"where"` chooses its
-      rows. `"id"` names the patient there, if that column has another name.
+    - `stopped="DCSREAS"`: a column with the reason, empty for all others.
+    - `stopped={"EOSSTT": "DISCONTINUED"}`: a condition, without a reason.
+    - `stopped={"Withdrew consent": {"DCSREAS": "Withdrawal by subject"}}`: your own text for each
+      reason, with its condition.
+    - `stopped={"value": "DCSREAS", "where": {"EOSSTT": "DISCONTINUED"}}`: a column and a condition
+      that selects rows. An empty reason is shown as "Reason not recorded".
+    - `stopped={"data": ends, "value": "reason"}`: a column of another data frame. `"where"` selects
+      its rows, and `"id"` names its subject column if it differs.
 
-    The most frequent reason stands first, and "Other" last. A patient can have one reason only. Two
-    reasons stop the figure with a message.
+    The most frequent reason comes first, "Other" last. Two reasons for one subject raise an error.
 
 `analyzed`
-:   Who is in the analysis.
+:   Condition for the subjects in the analysis. The box also counts those who were excluded.
 
-    - One analysis, as a condition: `analyzed={"EFFFL": "Y"}`.
-    - Several, each with its name:
-      `analyzed={"Efficacy": {"EFFFL": "Y"}, "Safety": {"SAFFL": "Y"}}`.
+    - `analyzed={"EFFFL": "Y"}`: one analysis.
+    - `analyzed={"Efficacy": {"EFFFL": "Y"}, "Safety": {"SAFFL": "Y"}}`: several, each with a name.
 
-    The box also counts those who were left out. If you leave out `analyzed=` and `left_out=`, there
-    is no such box.
+    If you leave out `analyzed` and `left_out`, there is no such box.
 
 `left_out`
-:   Why some are not in the analysis. It is written in the same ways as `stopped=`. It works only
-    with one analysis. Without `analyzed=`, everybody else counts as analyzed.
+:   Why subjects are not in the analysis, written in the forms of `stopped`. Only for a single
+    analysis. Without `analyzed`, all other subjects count as analyzed.
 
 `texts`
-:   Your own words for the texts of the figure. The text of the figure stands first and yours
-    second: `texts={"Randomized": "Randomised"}`. These texts can be changed:
+:   Replaces texts of the figure: `texts={"Randomized": "Randomised"}`. The key is the original
+    text, one of:
 
-    - The names of the stages at the left: `"Enrollment"`, `"Allocation"`, `"Follow-up"`,
-      `"Analysis"`.
-    - Before the groups: `"Assessed for eligibility"`, `"Excluded"`, `"Randomized"`.
-    - In the boxes of the groups: `"Allocated to"`, `"Received it"`, `"Did not receive it"`,
-      `"Lost to follow-up"`, `"Stopped treatment"`, `"Analyzed"`, `"Left out of the analysis"`,
-      `"Reason not recorded"`.
+    - Stages at the left: `"Enrollment"`, `"Allocation"`, `"Follow-up"`, `"Analysis"`.
+    - Before randomization: `"Assessed for eligibility"`, `"Excluded"`, `"Randomized"`.
+    - In the boxes of the groups: `"Allocated to"`, `"Received it"`, `"Did not receive it"`, `"Lost
+      to follow-up"`, `"Stopped treatment"`, `"Analyzed"`, `"Left out of the analysis"`, `"Reason
+      not recorded"`.
 
-    The names of groups and reasons come from your data. Change them with `levels=`.
+    To rename groups and reasons, use `levels`.
 
 ## Examples
 
-CONSORT is the rule for reports of randomized trials, and it asks for this figure. `adsl` is from a
-public CDISC study and has one row for each patient. `TRT01P` is the planned treatment.
+CONSORT is the guideline for reports of randomized trials, and it requires this figure. `adsl`
+comes from a public CDISC study and has one row for each subject. `TRT01P` is the planned
+treatment.
 
 ```python
 import pandas as pd
@@ -113,15 +101,15 @@ trial = ts.subject_data(
 )
 ```
 
-### Only the groups
+### Allocation only
 
-Every patient of `adsl` was randomized, and stands in one box:
+All subjects of `adsl` were randomized. Each one is counted in one group:
 
 ```python
 trial.plot.flow()
 ```
 
-Without `ts.subject_data`, name the table and its columns in the call:
+Without `ts.subject_data`, pass the data frame and its columns:
 
 ```python
 ts.plot.flow(
@@ -132,16 +120,16 @@ ts.plot.flow(
 )
 ```
 
-### `assessed=`, `excluded=`: before the groups
+### `assessed=`, `excluded=`: enrollment
 
-`adsl` holds only randomized patients. So write how many were assessed, and why the others were
+`adsl` contains only randomized subjects. State how many were assessed, and why the others were
 excluded:
 
 ```python
 trial.plot.flow(assessed=306, excluded={"Did not pass the screening": 52})
 ```
 
-If you know only the first number, leave the reasons out:
+The number assessed is enough. The reasons are optional:
 
 ```python
 trial.plot.flow(assessed=306)
@@ -149,7 +137,8 @@ trial.plot.flow(assessed=306)
 
 ### `excluded=`: a column with the reason
 
-This small made-up table also holds the people who were not randomized. Their `group` is empty:
+This small simulated data frame also contains the subjects who were not randomized. Their
+`group` is empty:
 
 ```python
 small = pd.DataFrame({
@@ -163,15 +152,15 @@ order = {"group": ["Placebo", "New drug"]}
 ts.plot.flow(small, id="patient", by="group", levels=order, excluded="why_excluded")
 ```
 
-### `received=`, `not_received=`: who got the treatment
+### `received=`, `not_received=`: treatment received
 
-In this study everybody got at least one dose. `SAFFL` is "Y" for them:
+In this study, all subjects received at least one dose. `SAFFL` is "Y" for them:
 
 ```python
 trial.plot.flow(received={"SAFFL": "Y"})
 ```
 
-`not_received=` tells why some did not get it:
+`not_received` shows the reasons why some subjects did not receive the treatment:
 
 ```python
 ts.plot.flow(
@@ -184,21 +173,21 @@ ts.plot.flow(
 )
 ```
 
-### `stopped=`: who stopped, and why
+### `stopped=`: discontinuation
 
-A column with the reason. It is empty for patients who did not stop:
+A column with the reason. It is empty for subjects who did not stop:
 
 ```python
 trial.plot.flow(stopped="DCSREAS")
 ```
 
-Only who it was, without a reason:
+A condition counts the subjects, without a reason:
 
 ```python
 trial.plot.flow(stopped={"EOSSTT": "DISCONTINUED"})
 ```
 
-A text of your own for each reason. A list joins several values:
+A dictionary sets your own text for each reason. A list combines several values:
 
 ```python
 trial.plot.flow(
@@ -218,7 +207,7 @@ trial.plot.flow(
 )
 ```
 
-A column of another table. `"where"` chooses its rows:
+A column of another data frame. `"where"` selects its rows:
 
 ```python
 ends = pd.DataFrame({
@@ -237,21 +226,21 @@ ts.plot.flow(
 
 ### `lost=`: lost to follow-up
 
-These patients get their own line. They are then not counted again under "Stopped treatment":
+These subjects have their own line and are not counted again under "Stopped treatment":
 
 ```python
 trial.plot.flow(lost={"DCSREAS": "Lost to follow-up"}, stopped="DCSREAS")
 ```
 
-### `analyzed=`, `left_out=`: who is in the analysis
+### `analyzed=`, `left_out=`: the analysis set
 
-`EFFFL` is "Y" for the patients in the analysis of efficacy:
+`EFFFL` is "Y" for the subjects in the efficacy analysis:
 
 ```python
 trial.plot.flow(analyzed={"EFFFL": "Y"})
 ```
 
-`left_out=` gives the reason. It is written in the same ways as `stopped=`:
+`left_out` shows the reasons. It accepts the same values as `stopped`:
 
 ```python
 trial.plot.flow(
@@ -268,7 +257,7 @@ trial.plot.flow(analyzed={"Efficacy": {"EFFFL": "Y"}, "Safety": {"SAFFL": "Y"}})
 
 ### The whole figure
 
-All stages together, as a report of a trial shows them:
+All stages together, as in the report of a trial:
 
 ```python
 trial.plot.flow(
@@ -282,9 +271,10 @@ trial.plot.flow(
 )
 ```
 
-### `texts=`: your own words
+### `texts=`: change the texts
 
-The text of the figure stands first, and yours second. This also works for another language:
+The keys are the texts of the figure, and the values are your own. You can also use this to
+translate the figure:
 
 ```python
 trial.plot.flow(
@@ -300,15 +290,15 @@ trial.plot.flow(
 )
 ```
 
-### `size=`: wider or higher
+### `size=`: the size of the figure
 
-A higher figure gets longer arrows. Width and height are in inches:
+The arrows become longer in a taller figure. Width and height are in inches:
 
 ```python
 trial.plot.flow(received={"SAFFL": "Y"}, size=(7.2, 3))
 ```
 
-### The numbers in the boxes
+### Get the numbers
 
 `.numbers` has one row for each line of text in the figure:
 
@@ -317,17 +307,18 @@ figure = trial.plot.flow(stopped="DCSREAS")
 figure.numbers.head(8)
 ```
 
-[All words that figures share](index.md#words-of-all-figures)
+[Shared parameters of all figures](index.md#shared-parameters)
 
-### When something is wrong
+### Errors
 
-The counts must add up. Here 306 were assessed and 254 randomized, so 52 were excluded and not 50:
+The numbers must add up. Here, 306 subjects were assessed and 254 randomized, so 52 were
+excluded, not 50:
 
 ```{.python .error}
 trial.plot.flow(assessed=306, excluded={"Did not pass the screening": 50})
 ```
 
-Without groups there is nothing to divide:
+The figure requires groups:
 
 ```{.python .error}
 ts.plot.flow(adsl, id="USUBJID")

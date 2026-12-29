@@ -6,9 +6,10 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from functools import cached_property, partial
 from itertools import product
-from typing import Any
+from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 from numpy.typing import NDArray
 
 from . import _print
@@ -35,62 +36,114 @@ from ._summary import (
 )
 from ._words import CUMULATIVE, Pattern, read_times
 
+if TYPE_CHECKING:
+    from ._subject_data import SubjectData
+
 ACROSS = ("stats", "values", "levels")
 Index = NDArray[np.intp]
 
 
 def over_time(
-    data: Any,
-    columns: Any,
+    data: IntoDataFrame,
+    columns: str | Sequence[str] | Mapping[str, str],
     *,
     time: str | Sequence[str],
     by: str | Sequence[str] | None = None,
     id: str | None = None,
-    out_of: Any = None,
+    out_of: IntoDataFrame | SubjectData | None = None,
     within: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
     levels: Mapping[str, Any] | None = None,
-    at: Any = None,
-    across: str | None = None,
-    percent_of: str = "known",
+    at: str | float | Sequence[str] | Sequence[float] | None = None,
+    across: Literal["values", "stats", "levels"] | None = None,
+    percent_of: Literal["known", "group", "row"] = "known",
     pool: Mapping[str, Sequence[str]] | None = None,
     total: bool | str = False,
     missing: bool | str = "Missing",
     labels: Mapping[str, str] | None = None,
     confidence: float = 0.95,
 ) -> Result:
-    """Describe values at each visit: laboratory tests, vital signs, scores.
+    """Summarize values at each visit, such as vital signs, laboratory values or scores.
+
+    Use it for data with one row for each subject and visit. A numeric column shows its
+    statistics at each visit, and a category shows counts and percentages. If a subject
+    has two rows at the same visit, an error is raised that names the column in which
+    they differ.
 
     Args:
-        data: One row for each subject and visit.
-        columns: What to describe: ``"AVAL"``, ``["AVAL", "CHG"]``, or with your own
-            text, ``{"AVAL": "Value", "CHG": "Change"}``. Numbers get statistics,
-            text gets n (%) of each value.
-        time: The column with the visit or the week. ``["AVISIT", "ATPT"]`` for time
-            points inside a visit.
-        by: The column with the groups.
-        id: The column that names the subject.
-        out_of: The table with all subjects. The N in the headings comes from it.
-        within: A block for each value, for example each laboratory test.
-        where: Which rows: ``{"ANL01FL": "Y"}``.
-        levels: Order, names and joined values:
-            ``{"AVISIT": ["Baseline", "Week 8"]}``. Other visits are not shown.
-        at: Only these times: ``"every 3"``, ``"0 to 24 by 3"`` or ``[3, 6, 9]``.
-        across: What stands beside each other in a group. ``"values"``: the columns,
-            such as value and change. ``"stats"``: the statistics. ``"levels"``: the
-            values of a text column. If you write nothing, all below each other.
-        percent_of: What 100% is for text. ``"known"``: the subjects with a value at
-            that visit. ``"group"``: everybody in the group. ``"row"``: the line.
-        pool: More columns of joined groups.
-        total: ``True`` adds a column with everybody.
-        missing: The name of the line that counts the subjects of the group without a
-            value at the visit, for text. ``False``: none.
-        labels: Names of the columns, if your table has none.
-        confidence: For all intervals.
+        data: Data frame with one row for each subject and visit. If it contains several
+            tests or scores, select one with ``where``, or use ``within`` for one block
+            each.
+        columns: Columns to describe at each visit. A change from baseline is not
+            calculated; it must be a column of the data.
+            - ``"AVAL"``: one column.
+            - ``["AVAL", "CHG"]``: a list. The label is the label of the column, or its
+              name.
+            - ``{"AVAL": "Value", "CHG": "Change"}``: a dictionary with your own labels.
+        time: Column with the visits or times: ``time="AVISIT"``. Each value becomes a
+            block of the table. A list of two columns is the visit and the time point
+            within it: ``time=["AVISIT", "ATPT"]``.
+        by: Column that defines the groups, for example the treatment. Each of its
+            values becomes a column of the table, with N in the heading. A list of two
+            columns gives two levels of headings. Default: one column with all subjects.
+        id: Column that identifies the subject: ``id="USUBJID"``. Required, because each
+            subject has several rows.
+        out_of: Data frame with all subjects, one row each. Use it if ``data`` does not
+            contain every subject, or does not contain the groups. N and the groups are
+            then taken from this data frame.
+        within: Column that splits the table into blocks, one below the other, for
+            example one for each laboratory test: ``within="PARAM"``. A list nests the
+            blocks.
+        where: Selects rows of ``data``: ``where={"PARAMCD": "SYSBP"}``. If you name
+            several columns, all conditions must be true. Default: all rows.
+        levels: Order and names of the values of a column, for the visits, the
+            categories, the groups and the blocks. A value that you do not list is
+            excluded, and a note counts it.
+            - ``{"AVISIT": ["Baseline", "Week 24"]}``: a list sets the order.
+            - ``{"ANRIND": {"Low": "LOW", "High": "HIGH"}}``: a dictionary also renames.
+              The new name comes first, then the value in the data.
+            - ``{"ANRIND": {"High": "HIGH", "Not high": ["LOW", "NORMAL"]}}``: a list on
+              the right combines values.
+        at: Times to show. Default: all times.
+            - ``[0, 10, 20]``, or a single number, ``10``.
+            - ``"0 to 12 by 4"``: a sequence, here 0, 4, 8 and 12.
+            - ``"every 6"``: equal steps up to the last time, starting with 6.
+            - ``["Baseline", "Week 24"]``: names of visits.
+        across: Places values, statistics or categories in columns of their own below
+            each group. Default: everything is in rows.
+            - ``"values"``: one column for each of the ``columns``, such as the value
+              and its change. All must be numeric.
+            - ``"stats"``: one column for each statistic, such as n, mean and SD.
+            - ``"levels"``: one column for each category, such as low, normal and high.
+              All ``columns`` must be categories.
+        percent_of: Denominator of the percentages of a category.
+            - ``"known"``: the subjects of the group with a value at this visit.
+            - ``"group"``: all subjects of the group, also those who left the study.
+            - ``"row"``: all subjects of the row, so that the groups of a row add up to
+              100%.
+        pool: Adds a column that combines groups: ``pool={"Any dose": ["Low Dose", "High
+            Dose"]}``. The original groups stay in the table. To replace them, use
+            ``levels``.
+        total: Adds a column with all subjects at the right. ``True`` labels it "Total";
+            a string is your own heading.
+        missing: Label of the row that counts, for a category, the subjects of the group
+            without a value at the visit. The row appears only if values are missing.
+            ``False``: no such row; a note then says that these subjects are not
+            counted.
+        labels: Labels for your columns: ``labels={"AVAL": "Blood pressure (mmHg)"}``.
+            Names that the table does not use are ignored. Not needed if the data frame
+            has its labels in ``data.attrs["labels"]``.
+        confidence: Confidence level of the intervals, between 0 and 1:
+            ``confidence=0.90`` gives 90% intervals. It has an effect only if the table
+            shows an interval, for example with ``.stats("mean (ci)")``.
 
-    A subject has one row at a visit. If there are two, the call stops and shows which
-    column tells them apart. A change from the start prints with the decimals of the
-    value, if the value is the first column.
+    Returns:
+        A `Result`, the table. ``.stats()`` and ``.precision()`` change its cells, and
+        ``.compare()`` and ``.p_values()`` compare the groups at each visit.
+
+    Raises:
+        InputError: A column, a group or a visit does not exist, a subject has two rows
+            at the same visit, or two parameters do not fit together.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts

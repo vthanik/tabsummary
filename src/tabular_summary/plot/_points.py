@@ -311,8 +311,10 @@ def log_unless_said(draft: Draft, *which: str) -> None:
 def set_axis(
     draft: Draft, ax: Any, which: str, values: Floats, label: str, most: int = 8
 ) -> None:
-    """The axis for these values. A log axis from power to power is half empty, so it
-    ends near the last value."""
+    """The axis for these values.
+
+    A log axis from power to power is half empty, so it ends near the last value.
+    """
     low, high = (float(values.min()), float(values.max())) if len(values) else (1, 10)
     log = getattr(draft, which).log
     if log:
@@ -382,7 +384,9 @@ def small_table(
     draft: Draft, entries: Sequence[Entry], heads: Sequence[str], label: str
 ) -> float:
     """The groups in the legend with numbers beside them, or only their names.
-    ``label``: what they are. Gives the width that the page needs, in inches."""
+
+    ``label``: what they are. Gives the width that the page needs, in inches.
+    """
     if not heads:
         draft.legend(entries, label)
         return (max(wide(e.label) for e in entries) + 90) / 72

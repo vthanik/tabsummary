@@ -9,11 +9,14 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from helpers import crossed, limits, p
+from helpers import crossed, limits, one_by_one, p
 
 import tabular_summary as ts
 
 NOT_COMPARED = {
+    "run_heart_cholesterol": {
+        "*orrected SS": "This package does not print the sum of squares",
+    },
     "run_shares": {
         "* likelihood ratio *": "This package does not offer this interval",
         "* wald modified *": "This package does not offer this interval",
@@ -204,3 +207,49 @@ def run_mmrm(d: Any) -> dict[str, float]:
                 out |= {f"{name}: between-within, {where} se": x.std_error}
                 out |= {f"{name}: between-within, {where} df": x.df}
     return out
+
+
+def run_heart_tables(d: Any) -> dict[str, float]:
+    """One column in full, and every cell of a cross table with its margins."""
+    d = one_by_one(d)
+    out: dict[str, float] = {"missing": d.status.isna().sum()}
+    for x in ts.describe(d, "status").tables["value counts"].dropna().itertuples():
+        out |= {f"{x.level}: n": x.n, f"{x.level}: percent": x.percent}
+        out |= {f"{x.level}: cumulative n": x.cumulative_n}
+        out |= {f"{x.level}: cumulative percent": x.cumulative_percent}
+    table = ts.crosstab(d, "sex", "status", percent_of="known", missing=False)
+    for x in table.tables["cells"].itertuples():
+        cell = f"{x.sex}, {x.status}"
+        out |= {f"{cell}: n": x.n, f"{cell}: percent": x.percent}
+        out |= {f"{cell}: row percent": x.row_percent}
+        out |= {f"{cell}: column percent": x.column_percent}
+    known = d.dropna()
+    for column, name in (("sex", "{}, all"), ("status", "all, {}")):
+        for x in ts.describe(known, column).tables["value counts"].itertuples():
+            row = name.format(x.level)
+            out |= {f"{row}: n": x.n, f"{row}: percent": x.percent}
+    return out | {"all, all: n": len(known), "all, all: percent": 100.0}
+
+
+def run_heart_cholesterol(d: Any) -> dict[str, float]:
+    """Every number of PROC UNIVARIATE that ts.describe has."""
+    d = one_by_one(d)
+    tables = ts.describe(d, "cholesterol").tables
+    x = tables["numbers"].iloc[0]
+    out = {
+        "N": x.n, "Sum Weights": x.n, "Mean": x["mean"], "Sum Observations": x["sum"],
+        "Std Deviation": x.sd, "Variance": x.variance, "Skewness": x.skewness,
+        "Kurtosis": x["kurtosis"], "Coeff Variation": x.cv, "Std Error Mean": x.se,
+        "Median": x["median"], "Interquartile Range": x.q3 - x.q1,
+        "missing": x.missing, "missing percent": x.missing_percent,
+        "quantile 0": x["min"], "quantile 100": x["max"],
+    }  # fmt: skip
+    for q in tables["percentiles"].itertuples():
+        out[f"quantile {q.percent}"] = q.value
+    for end, rows in tables["extremes"].groupby("end"):
+        out |= {f"{end} {i}": v for i, v in enumerate(rows.value, 1)}
+    s, values = ts.stat, d.cholesterol
+    out |= {"Mode": s.mode(values), "Range": s.value_range(values)}
+    out["Student's t statistic"] = s.t_test(values).statistic
+    out["Sign statistic"] = s.sign_test(values).statistic
+    return out | {"Signed Rank statistic": s.signed_rank(values).statistic}

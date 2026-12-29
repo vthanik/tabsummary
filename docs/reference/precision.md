@@ -1,80 +1,75 @@
 {{signature}}
 
-## How you write a precision
+## Precision formats
 
-These texts work in `what` and behind `=`:
+Use these strings in `what`, or for a single statistic:
 
-| You write | You get | An example |
+| Format | Meaning | Example |
 |---|---|---|
-| `".1f"` | One decimal. `".0f"` is none | 61.6 |
-| `".1%"` | The same with the percent sign. For a mean the call stops | 61.6% |
+| `".1f"` | One decimal. `".0f"` means none | 61.6 |
+| `".1%"` | One decimal and a percent sign. Only for percentages | 61.6% |
 | `".3g"` | Three significant figures | 1230, 12.3, 0.0123 |
-| `"data"` | As many decimals as your data have, for measured numbers only | 75 |
-| `"data+1"`, `"data+2"` | One or two more than your data have | 75.2, 75.21 |
-| `"xx.x"` | One decimal, written as in a paper plan. `"xx.x%"` has the sign | 61.6 |
+| `"data"` | As many decimals as the data have. Only for measured statistics | 75 |
+| `"data+1"`, `"data+2"` | One or two decimals more than the data have | 75.2, 75.21 |
+| `"xx.x"` | One decimal, written as in a table shell. `"xx.x%"` adds the percent sign | 61.6 |
 
 ## See also
 
 | | |
 |---|---|
-| [`Result.stats`](stats.md) | What stands in the cell |
-| [All words and their defaults](../guide/precision.md#every-word-its-formula-and-its-default) | How many decimals each statistic gets |
-| [Say how exact a number prints](../guide/precision.md) | The guide to it |
+| [`Result.stats`](stats.md) | Choose the statistics |
+| [All words and their defaults](../guide/precision.md#every-word-its-formula-and-its-default) | All statistics with their formulas and default decimals |
+| [Say how exact a number prints](../guide/precision.md) | User guide |
 
 ## Parameters
 
 `what`
-:   Changes many statistics at once. [How you write a precision](#how-you-write-a-precision).
+:   Precision for many statistics at once, in one of the [formats](#precision-formats) above.
 
-    - One text, `.precision(".1f")`: all measured numbers of the table, such as means, SDs and
-      medians. Counts, percents, ratios and p-values stay.
-    - A dictionary, `.precision({"WEIGHTBL": ".2f"})`: only this column of your data. Its name
-      stands left, the precision right. For a category it changes the percents.
-    - A dictionary in a dictionary, `.precision({"PARAMCD": {"K": ".2f"}})`: only the rows where the
-      column has this value, for example one laboratory test.
+    - `".1f"`: all measured statistics of the table, such as means, SDs and medians. Counts,
+      percentages, ratios and p-values do not change.
+    - `{"WEIGHTBL": ".2f"}`: a dictionary with the precision of each column. For a category, it
+      applies to the percentages.
+    - `{"PARAMCD": {"K": ".2f"}}`: a nested dictionary for one value of a column, such as one
+      laboratory test.
 
-    `".2f"` for a column is for all its measured numbers, the mean and the SD too. If the SD must
-    have one more, use `data=`.
+    A precision for a column applies to all its measured statistics alike. To give the SD one more
+    decimal than the mean, use `data`.
 
 `data`
-:   How many decimals your data have. The package finds it by itself, by looking at the values. Say
-    it yourself if it cannot see it, for example when the values were converted to another unit.
-    The mean then gets one decimal more, the SD two more, and the smallest and largest value as
-    many as the data.
+:   Number of decimals in the data. The mean is then shown with one more, the SD with two more, and
+    minimum and maximum with the same number. By default, it is detected from the values. Set it if
+    that is not possible, for example after a conversion of units.
 
-    - A number, `data=1`: for all columns.
-    - A dictionary, `data={"PARAMCD": {"ALT": 0, "K": 2}}`, or `data={"WEIGHTBL": 1}`: for one test
-      or one column.
-    - A text, `data="DECIMALS"`: the name of a column of your data that holds the number, a whole
-      number from 0 to 12. Another number, for example an age, stops the call.
-
-    This is the only place for a number without a point and `f`.
+    - `data=1`: for all columns.
+    - `data={"WEIGHTBL": 1}` or `data={"PARAMCD": {"ALT": 0, "K": 2}}`: for one column or one test.
+    - `data="DECIMALS"`: a column of the data with the number of decimals, a whole number from 0 to
+      12.
 
 `statistics`
-:   The name of a statistic, then `=` and the precision: `.precision(mean=".2f", sd=".3f")`. You
-    can write several. What you do not name stays as it was. A space or a hyphen in the name
-    becomes `_`, as in `geometric_mean=`.
+:   Precision of single statistics, passed by name: `.precision(mean=".2f", sd=".3f")`. Statistics
+    that you do not name keep their precision. In a name with a space or a hyphen, use `_`:
+    `geometric_mean`.
 
-    - `mean=`, `sd=`, `se=`, `median=`, `q1=`, `min=` and all other [names of
+    - `mean`, `sd`, `se`, `median`, `q1`, `min` and all other [statistics of
       `.stats()`](../guide/precision.md#every-word-its-formula-and-its-default).
       [Example](#statistics-one-statistic-for-example-mean).
-    - `ci=`: only the limits of the intervals. [Example](#ci-only-the-limits-of-an-interval).
-    - `percent=`: percents. A difference of two percents follows it. [Example](#percent-percents).
-    - `difference=`: the differences of `.compare()`. Without it they have the decimals of the
-      numbers beside them. [Example](#difference-p-comparisons-and-p-values).
-    - `ratio=`: every ratio, or only one kind with `risk_ratio=`, `odds_ratio=`, `hazard_ratio=`,
-      `rate_ratio=` and `mean_ratio=`. Two decimals without it. [Example](#ratio-every-ratio).
-    - `p=`: p-values. Three decimals without it, and a very small one prints as `<0.001`.
-    - `event_free=`: the percent without the event at a time.
-      [Example](#event_free-time-to-an-event).
+    - `ci`: limits of the confidence intervals. [Example](#ci-only-the-limits-of-an-interval).
+    - `percent`: percentages, and differences of percentages. [Example](#percent-compare-percents).
+    - `difference`: differences of `.compare()`. Default: the decimals of the compared numbers.
+      [Example](#difference-p-comparisons-and-p-values).
+    - `ratio`: all ratios, or one type with `risk_ratio`, `odds_ratio`, `hazard_ratio`, `rate_ratio`
+      or `mean_ratio`. Default: two decimals. [Example](#ratio-every-ratio).
+    - `p`: p-values. Default: three decimals, with `<0.001` for smaller values.
+    - `event_free`: percent without the event at a time. [Example](#event_free-time-to-an-event).
 
-    `n=` stops, because a count has no decimals. In one step you write a dictionary or names, not
-    both. Make [two steps](#two-steps-the-rule-then-the-exception) of it.
+    Counts have no decimals, so `n` raises an error. You cannot combine `what` as a dictionary with
+    names in one call. Use [two calls](#two-calls-a-rule-and-an-exception).
 
 ## Examples
 
-The data are from a public CDISC study: `adsl` has one row for each patient, `adlb` one row for each
-laboratory result.
+The data come from a public CDISC study. `adsl` has one row for each subject, and `adlb` one row
+for each laboratory result.
 
 ```python
 import pandas as pd
@@ -92,17 +87,18 @@ safety = ts.subject_data(
 )
 ```
 
-### Without this step
+### The default
 
-The package looks at your data and picks the decimals of a usual trial table. A percent gets one
-decimal. [How it picks](../guide/precision.md#what-happens-if-you-write-nothing)
+By default, the number of decimals follows the usual rules for clinical trials and depends on
+the data. Percentages have one decimal. See [the default
+rules](../guide/precision.md#what-happens-if-you-write-nothing).
 
 ```python
 table = safety.summary(["WEIGHTBL", "SEX"]).stats(["mean (sd)", "min, max"])
 table
 ```
 
-ALT has no decimals in the data and potassium has one, so their means differ:
+ALT has no decimals in the data and potassium has one, so their means have one and two:
 
 ```python
 week_8 = {"AVISIT": "Week 8", "PARAMCD": ["ALT", "K"]}
@@ -113,7 +109,8 @@ labs
 
 ### `statistics`: one statistic, for example `mean=`
 
-A word before `=` is a statistic. `.2f` means two decimals. What you do not name stays as it was.
+The parameter name is the statistic, and `.2f` means two decimals. Statistics that you do not
+name keep their format.
 
 ```python
 table.precision(mean=".2f", sd=".2f")
@@ -121,19 +118,20 @@ table.precision(mean=".2f", sd=".2f")
 
 ### `"data"`, `"data+1"`, `"data+2"`: from your data
 
-`"data"` prints as many decimals as the data have, and `"data+1"` one more. Each test gets its own:
+`"data"` means as many decimals as the data have, and `"data+1"` one more. This is applied to
+each test separately:
 
 ```python
 labs.precision(mean="data", sd="data+1")
 ```
 
-`"data+2"` is two more. What you write yourself is never cut:
+`"data+2"` means two more. Formats that you set are never shortened:
 
 ```python
 labs.precision(mean="data+2", sd="data+2")
 ```
 
-### `percent=`: percents
+### `percent=`: compare percents
 
 Without decimals:
 
@@ -141,19 +139,19 @@ Without decimals:
 table.precision(percent=".0f")
 ```
 
-With the percent sign and one decimal:
+With a percent sign and one decimal:
 
 ```python
 table.precision(percent=".1%")
 ```
 
-With the sign and no decimals:
+With a percent sign and no decimals:
 
 ```python
 table.precision(percent=".0%")
 ```
 
-`cumulative percent` follows `percent=`. Give it another number of decimals with its own name:
+`cumulative percent` uses the format of `percent`. Set its own format by its name:
 
 ```python
 safety.summary(["RACE"]).stats(categories="n (%) cumulative %").precision(
@@ -163,15 +161,16 @@ safety.summary(["RACE"]).stats(categories="n (%) cumulative %").precision(
 
 ### `"xx.x"`: as in a table shell
 
-A paper plan often shows `xx.x` for one decimal. Copy it:
+Table shells often use `xx.x` for one decimal. You can copy it:
 
 ```python
 table.precision(mean="xx.xx", sd="xx.xxx", percent="xx%")
 ```
 
-### `what` as one text: all measured numbers
+### `what` as a string: one format for all statistics
 
-It changes means, SDs, medians and the like. Counts and percents stay as they are.
+This changes measured statistics such as means, SDs and medians. Counts and percentages keep
+their format.
 
 ```python
 table.precision(".1f")
@@ -179,8 +178,8 @@ table.precision(".1f")
 
 ### `".3g"`: three significant figures
 
-Significant figures are the digits that count, wherever the point is. Use them for drug
-concentrations, or when large and small numbers stand in one table:
+Use significant figures for drug concentrations, or if a table contains both large and small
+numbers:
 
 ```python
 adpp = pd.read_csv("data/adpp.csv")
@@ -193,13 +192,13 @@ drug = treated.summary(
 drug.stats(["mean", "sd", "geometric mean"]).precision(".3g")
 ```
 
-### `what` as a dictionary: one column of your data
+### `what` as a dictionary: different decimals for each column
 
 ```python
 table.precision({"WEIGHTBL": ".2f"})
 ```
 
-It works for a category too:
+It also works for a category:
 
 ```python
 table.precision({"SEX": ".0f"})
@@ -207,16 +206,16 @@ table.precision({"SEX": ".0f"})
 
 ### A dictionary in a dictionary: one laboratory test
 
-Name the column that says which test it is, and then the test:
+Name the column with the test, and then the test:
 
 ```python
 labs.precision({"PARAMCD": {"K": ".2f"}})
 ```
 
-### `data=`: how many decimals your data have
+### `data=`: set the decimals of the data
 
-Say it yourself if the package cannot see it. The mean still gets one more, and the SD two more. One
-number for all columns:
+Set the number of decimals in the data if it cannot be detected. The mean still has one more,
+and the SD two more. One number for all columns:
 
 ```python
 labs.precision(data=1)
@@ -228,7 +227,7 @@ A dictionary for single tests:
 labs.precision(data={"PARAMCD": {"ALT": 0, "K": 2}})
 ```
 
-Or the name of a column of your data that holds the number:
+Or the name of a column with the number of decimals:
 
 ```python
 adlb["DECIMALS"] = adlb["PARAMCD"].map({"ALT": 0, "K": 1})
@@ -243,9 +242,9 @@ safety.summary(adlb, "AVAL", within="PARAM", where=week_8).stats("mean (sd)").pr
 safety.summary("AGE").stats("mean (ci)").precision(ci=".2f")
 ```
 
-### `geometric_mean=`: a statistic of two words
+### `geometric_mean=`: a statistic with two words
 
-Write an underscore for the space:
+Use an underscore for the space:
 
 ```python
 drug.stats("geometric mean (geometric cv)").precision(
@@ -262,7 +261,7 @@ compared.precision(difference=".2f", p=".4f")
 
 ### `ratio=`: every ratio
 
-It is for risk ratios, odds ratios, hazard ratios and the like:
+This applies to risk ratios, odds ratios, hazard ratios and all other ratios:
 
 ```python
 ratios = safety.summary("SEX").compare(
@@ -271,7 +270,7 @@ ratios = safety.summary("SEX").compare(
 ratios.precision(ratio=".3f")
 ```
 
-Only one kind of ratio:
+Only one type of ratio:
 
 ```python
 ratios.precision(risk_ratio=".1f")
@@ -279,7 +278,8 @@ ratios.precision(risk_ratio=".1f")
 
 ### `event_free=`: time to an event
 
-`event-free` is the percent without the event at a time. A hyphen becomes an underscore too:
+`event-free` is the percent without an event at a given time. Use an underscore for the hyphen
+too:
 
 ```python
 lung = pd.read_csv("data/lung.csv")
@@ -289,38 +289,38 @@ survival = ts.survival(
 survival.compare("Men").precision(event_free=".0%", hazard_ratio=".3f")
 ```
 
-### Two steps: the rule, then the exception
+### Two calls: a rule and an exception
 
-The last step wins, so write the general rule first:
+A later call overrides an earlier one, so start with the general rule:
 
 ```python
 labs.precision(".1f").precision({"PARAMCD": {"K": ".2f"}})
 ```
 
-### For all tables at once
+### One precision for all tables
 
-After [`ts.subject_data`](subject_data.md) the step changes every table that comes from it:
+After [`ts.subject_data`](subject_data.md), the method applies to every table created from it:
 
 ```python
 short = safety.precision(sd="data+1", percent=".0%")
 short.summary(["WEIGHTBL", "SEX"])
 ```
 
-### When something is wrong
+### Errors
 
-A word before `=` is a statistic. A column of your data needs a dictionary:
+The parameter names are statistics. For a column of your data, use a dictionary:
 
 ```{.python .error}
 safety.summary("AGE").precision(AGE=".2f")
 ```
 
-A number alone is not clear, because it can mean the table or the data:
+A number alone is ambiguous, because it could refer to the table or to the data:
 
 ```{.python .error}
 table.precision({"WEIGHTBL": 2})
 ```
 
-Digits in the curly brackets of `.stats()` are final:
+Formats in the braces of `.stats()` have precedence:
 
 ```{.python .error}
 table.stats("{mean:.1f} ({sd:.2f})").precision(mean=".2f")

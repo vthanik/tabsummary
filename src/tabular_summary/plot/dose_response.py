@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._ask import Ask, event_of
 from .._data import Codes, Floats, Mask, text_of
@@ -59,40 +60,63 @@ class Series:
 
 @figure("marks", "per_page", also=("line_types", "symbols"))
 def dose_response(
-    data: Any = None,
+    data: IntoDataFrame | None = None,
     value: str | None = None,
     *,
     dose: str | None = None,
     event: Mapping[str, Any] | None = None,
-    empty: str | None = None,
-    fit: str | None = None,
+    empty: Literal["no"] | None = None,
+    fit: Literal["emax", "sigmoid emax"] | None = None,
     subjects: bool = False,
     apart: Mapping[str, Any] | None = None,
     confidence: float = 0.95,
-    legend_numbers: Any = True,
+    legend_numbers: bool | str | Sequence[str] | Mapping[str, str] = True,
     **words: Any,
 ) -> Figure:
-    """The mean of each dose with its interval, or the percent with an event.
+    """Draw the response at each dose, with an optional Emax curve.
+
+    Each point is a mean with its confidence interval, or the percent with an event. On
+    a log axis, dose 0 is placed at the left end.
 
     Args:
-        data: A table with one row for each subject. ``where=`` chooses the visit.
-        value: The column with the numbers, ``"CHG"``. Leave it out with ``event=``.
-        dose: The column with the dose, a number. Placebo is 0.
-        event: Percents instead of means: who responded, ``{"AVALC": "Y"}``.
-        empty: ``"no"``: an empty cell of ``event=`` means that it did not happen.
-        fit: ``"emax"`` draws a curve that levels off, with the interval of the mean.
-            ``"sigmoid emax"`` lets its steepness free. It uses every single value.
-        subjects: ``True`` also draws the value of each subject, small and grey.
-        apart: Who stands at the right behind a line, and not in the curve, such as an
-            active drug: ``{"TRT01A": "Metformin"}``.
-        confidence: For all intervals.
-        legend_numbers: What stands beside the names of the groups, with ``fit=``:
-            ``"ed50"``, a text with braces such as
-            ``"{ed50:.1f} ({low:.1f} to {high:.1f})"``, or a dictionary with your
-            heading. ``False``: only the names.
+        data: Data frame with one row for each subject. If a subject has several rows,
+            select one with ``where={"AVISIT": "Week 24"}``.
+        value: Numeric column, for example ``"CHG"``. The figure shows its mean at each
+            dose. Leave it out if you use ``event``.
+        dose: Numeric column with the dose, drawn to scale: ``0.5``, not ``"0.5 mg"``.
+            Placebo is 0. Required.
+        event: Condition that defines a response: ``event={"AVALC": "Y"}`` or
+            ``{"CHG": "<=-4"}``. The figure then shows the percent with a response at
+            each dose instead of a mean. The conditions are written as in ``where``. Not
+            available with ``value``, ``fit`` or ``subjects``.
+        empty: Meaning of an empty cell in the column of ``event``. ``"no"``: no
+            response, and the subject stays in the denominator. Left out: unknown, and
+            the subject is excluded.
+        fit: Dose-response model, fitted to the individual values. Default: none, with
+            straight lines between the means. One of ``"emax"`` or ``"sigmoid emax"``.
+        subjects: If ``True``, also draws the individual values as small gray points.
+        apart: Condition for subjects without a place on the dose axis, such as an
+            active control: ``apart={"drug": "Metformin"}``. They are drawn at the
+            right, behind a line, and are not part of the fit. Their dose may be empty.
+        confidence: Confidence level, between 0 and 1: ``confidence=0.90`` gives 90%
+            intervals. It applies to the points and to the band of the curve. Means use
+            the t distribution, percentages the Wilson method.
+        legend_numbers: Results of the fit in the legend. Requires ``fit``.
+            - ``True``: all available results.
+            - ``"ed50"``: the dose with half of the maximum effect, with its interval.
+            - ``"{ed50:.1f} ({low:.1f} to {high:.1f})"``: a Python format.
+            - A dictionary with your own headings. Each value is a name or a format.
+            - ``False``: names only.
+        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
+            and ``colors``. ``help()`` lists those that this figure accepts.
 
-    On a log axis, dose 0 stands at the left end. Means have the interval of the t
-    distribution, percents that of Wilson.
+    Returns:
+        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
+        drawn.
+
+    Raises:
+        InputError: A column, a group or a value does not exist, a parameter does not
+            apply to this figure, or the data do not have the required rows.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts

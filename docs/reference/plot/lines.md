@@ -4,70 +4,57 @@
 
 | | |
 |---|---|
-| [`plot.means`](means.md) | The mean of each group, with bars for its interval |
-| [`plot.spider`](spider.md) | The same for a change from the start, for cancer trials |
-| [`plot.profile`](profile.md) | One patient, with values and events |
-| [Values over time](../../guide/figures/over-time.md) | The guide to these figures |
+| [`plot.means`](means.md) | Mean of each group over time |
+| [`plot.spider`](spider.md) | Change from baseline, one line for each subject |
+| [`plot.profile`](profile.md) | Values, doses and events of one subject |
+| [Values over time](../../guide/figures/over-time.md) | User guide |
 
 ## Parameters
 
 `data`
-:   The table with one row for each patient and visit. Two values of a patient at the same visit
-    stop the figure. Choose one with `where=`, or make a small figure for each measurement with
-    `panels=`.
+:   Data frame with one row for each subject and visit. Two values of a subject at the same visit
+    raise an error. Select one with `where`, or use `panels` for one panel for each measurement.
 
 `value`
-:   The column with the numbers. They are drawn as they are: the figure does not calculate a change.
+:   Numeric column to draw. A change from baseline is not calculated.
 
 `time`
-:   The column with the visit.
+:   Column with the visit.
 
-    - Text, such as `"Week 8"`: the visits stand at equal distances. Put them in order with
-      `levels=`.
-    - Numbers, such as the day or the week: the distances on the axis are true.
-
-    The real day of each patient is possible here, if you do not use `stats=`.
+    - Names, such as `"Week 8"`: equally spaced, in the order of `levels`.
+    - Numbers, such as the day or the week: drawn to scale. The actual day of each subject is
+      possible, unless you use `stats`.
 
 `highlight`
-:   The patients that you want to talk about. Their lines are strong and have the id at the end. All
-    others are grey.
-
-    - A list of ids: `highlight=[24, 35]`.
-    - One id: `highlight=24`.
-
-    Write each id as it is in your data. If you leave it out, all lines are the same.
+:   Subjects to emphasize, with their ids as in the data: `highlight=[24, 35]`, or a single id.
+    Their lines are bold and labelled, all others are gray.
 
 `stats`
-:   A thick line on top for the middle of each group. The thin lines get lighter, so that you see
-    both.
+:   Summary of each group, drawn as a thick line over the individual lines. Default: none.
 
-    - `"mean"`: the mean at each visit.
-    - `"median"`: the value in the middle. A few very high values hardly move it.
-    - `"geometric mean"`: for values above 0 with a few very high ones, often together with a log
-      axis. At a visit with a value of 0 or below in a group, the group gets none, and a note says
-      so.
+    - `"mean"`: mean at each visit.
+    - `"median"`: median at each visit, not sensitive to extreme values.
+    - `"geometric mean"`: for positive, skewed values. A group with a value of 0 or below has none
+      at that visit, and a note says so.
 
-    If you leave it out, there is no thick line. The thick line has no bars. For bars use
-    [`ts.plot.means`](means.md).
-
-    At each visit only the patients with a value count. If the ill patients leave early, the thick
-    line can rise although no patient gets better.
+    Each visit includes only the subjects with a value, so the line can change because subjects drop
+    out. For error bars, use [`ts.plot.means`](means.md).
 
 `apart`
-:   Visits that are not a step in time, such as the highest value of each patient. They stand at the
-    right, behind a dotted line. The lines stop before them, and each value there is a point.
+:   Visits that are not a point in time, such as the last value of each subject. They are placed at
+    the right, separated by a line, and not connected to the other visits. At least one visit must
+    remain on the axis.
 
-    - One visit: `apart="Highest"`.
-    - Several: `apart=["Lowest", "Highest"]`.
-    - A dictionary gives a new name. Your text stands first, the value in your data second:
-      `apart={"Highest value": "Highest"}`.
+    - `apart="Highest"`: one visit, or a list of visits, `["Lowest", "Highest"]`.
+    - `apart={"Highest value": "Highest"}`: a dictionary to rename. The new name comes first.
 
-    Write the names as `levels=` gives them. At least one visit must stay on the axis.
+    Use the names as set in `levels`.
 
 ## Examples
 
-`chicks` has the weights of 50 chicks on four diets, from day 0 to day 21. The other data are from a
-public CDISC study: `adsl` has one row for each patient, `adlb` the laboratory values at each visit.
+`chicks` contains the weights of 50 chicks on four diets, from day 0 to day 21. The other data
+come from a public CDISC study: `adsl` has one row for each subject, and `adlb` contains the
+laboratory values at each visit.
 
 ```python
 import pandas as pd
@@ -79,9 +66,9 @@ adlb = pd.read_csv("data/adlb.csv")
 names = {"weight": "Weight (g)", "day": "Day", "diet": "Diet"}
 ```
 
-### `value` and `time`: one line for each person or animal
+### `value` and `time`: one line for each subject
 
-`day` is a number, so the distances on the axis are true:
+`day` is a number, so the axis is a true time scale:
 
 ```python
 ts.plot.lines(chicks, value="weight", time="day", id="chick", labels=names)
@@ -96,9 +83,9 @@ ts.plot.lines(
 )
 ```
 
-### `highlight=`: a few that you want to talk about
+### `highlight=`: emphasize subjects
 
-Write their ids. Their lines are strong and have a name. The others are grey:
+Pass the IDs. The highlighted lines are strong and labeled, and the others are grey:
 
 ```python
 ts.plot.lines(
@@ -106,7 +93,7 @@ ts.plot.lines(
 )
 ```
 
-### `stats=`: the middle of each group as a thick line
+### `stats=`: add the mean of each group
 
 `"mean"`:
 
@@ -123,7 +110,7 @@ ts.plot.lines(
 )
 ```
 
-`"median"`, the value in the middle. One very heavy chick hardly moves it:
+`"median"` is hardly affected by single extreme values:
 
 ```python
 ts.plot.lines(
@@ -137,7 +124,7 @@ ts.plot.lines(
 )
 ```
 
-`"geometric mean"`, for values above 0 with a few very high ones. It goes well with a log axis:
+`"geometric mean"` suits skewed positive values, usually on a log axis:
 
 ```python
 ts.plot.lines(
@@ -152,7 +139,7 @@ ts.plot.lines(
 )
 ```
 
-### `panels=`: a small figure for each group
+### `panels=`: one panel for each group
 
 ```python
 ts.plot.lines(
@@ -166,7 +153,7 @@ ts.plot.lines(
 )
 ```
 
-`panels=` can also be the subject itself. Then each one has its own figure:
+`panels` can also be the subject column, for one panel for each subject:
 
 ```python
 ts.plot.lines(
@@ -180,11 +167,11 @@ ts.plot.lines(
 )
 ```
 
-### Laboratory values of patients
+### Laboratory values
 
-With `ts.subject_data` the patients and their groups are known. Text such as "Week 8" stands at
-equal distances, and `levels=` gives the order. These are the patients who had a high ALT, a liver
-value:
+With `ts.subject_data`, the subjects and their groups are known. Visits with a name such as
+"Week 8" are evenly spaced, and `levels` sets their order. These are the subjects with a high
+ALT, a liver enzyme:
 
 ```python
 high = adlb[(adlb["PARAMCD"] == "ALT") & (adlb["AVAL"] > 50)]["USUBJID"]
@@ -205,10 +192,10 @@ few.plot.lines(
 )
 ```
 
-### `apart=`: visits that stand alone
+### `apart=`: separate visits
 
-"Highest" is the highest value of each patient, whenever that was. It is not a step after Week 24,
-so it stands behind a line:
+"Highest" is the highest value of each subject at any visit. It does not follow week 24 in time,
+so it is separated by a line:
 
 ```python
 alt = adlb[adlb["PARAMCD"] == "ALT"]
@@ -223,7 +210,7 @@ few.plot.lines(
 )
 ```
 
-A list names several visits:
+A list separates several visits:
 
 ```python
 lowest = alt.groupby("USUBJID", as_index=False)["AVAL"].min()
@@ -236,10 +223,10 @@ few.plot.lines(
 )
 ```
 
-### `numbers_below=`: numbers under the axis
+### `numbers_below=`: numbers below the axis
 
-`"n"` counts the values at each visit. A list gives several rows, as in
-[`means`](means.md#numbers_below-rows-of-numbers-under-the-axis):
+`"n"` is the number of values at each visit. A list shows several rows, as in
+[`means`](means.md#numbers_below-numbers-below-the-axis):
 
 ```python
 few.plot.lines(
@@ -252,9 +239,9 @@ few.plot.lines(
 )
 ```
 
-### `line_types=`, `symbols=` and `colors=`: how the groups look
+### `line_types=`, `symbols=` and `colors=`: the style of the groups
 
-Write a dictionary for some groups, or one word for all:
+A dictionary applies to some groups, a string to all:
 
 ```python
 few.plot.lines(
@@ -285,17 +272,17 @@ ts.plot.lines(
 )
 ```
 
-[All words that figures share](index.md#words-of-all-figures)
+[Shared parameters of all figures](index.md#shared-parameters)
 
-### When something is wrong
+### Errors
 
-Here the thick line has no bars, so `stats=` takes only the middle:
+The thick line has no bars, so `stats` accepts only the mean, the median or the geometric mean:
 
 ```{.python .error}
 ts.plot.lines(chicks, "weight", time="day", id="chick", stats="mean (sd)")
 ```
 
-An id that is not in your data stops, and the message shows the nearest one:
+An ID that is not in your data. The message suggests the closest one:
 
 ```{.python .error}
 ts.plot.lines(chicks, "weight", time="day", id="chick", highlight=[240])

@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from typing import Any
+from typing import Any, Literal
+
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from .. import _survival as tables
 from .._data import Floats
@@ -51,50 +53,83 @@ class Line:
 
 @figure("marks", "per_page", also=("line_types", "symbols"))
 def survival(
-    data: Any = None,
+    data: IntoDataFrame | Result | None = None,
     *,
     time: str | None = None,
     event: Mapping[str, Any] | None = None,
-    empty: str | None = None,
+    empty: Literal["no"] | None = None,
     compare: str | bool | None = None,
     groups: Sequence[str] | None = None,
     bands: bool = False,
     medians: bool = True,
     censored: bool = True,
-    legend_numbers: Sequence[str] | str | bool = True,
+    legend_numbers: bool | str | Sequence[str] | Mapping[str, str] = True,
     one_minus: bool = False,
-    time_unit: str | None = None,
-    show_in: str | None = None,
-    method: str | None = None,
+    time_unit: Literal["days", "weeks", "months", "years"] | None = None,
+    show_in: Literal["days", "weeks", "months", "years"] | None = None,
+    method: Literal["log-log", "log", "plain"] | None = None,
     confidence: float | None = None,
     **words: Any,
 ) -> Figure:
-    """The share without the event over time (Kaplan-Meier), with numbers at risk.
+    """Draw Kaplan-Meier curves with the numbers at risk.
+
+    The curve is the percent of subjects without the event over time. The legend can
+    show the median, the hazard ratio and the p-value of the log-rank test. Set the rows
+    below the axis with ``numbers_below=["at risk", "events", "censored"]``.
 
     Args:
-        data: A table with one row for each subject, or a table that `ts.survival`
-            made. ``table.plot()`` does the same.
-        time: The column with the time until the event, or until the subject was last
-            seen.
-        event: The column and value that mean it happened: ``{"CNSR": 0}``.
-        empty: ``"no"``: an empty cell of ``event=`` means that it did not happen.
-        compare: A group. Adds the hazard ratio against it, and the log-rank test.
-        groups: Draw only these groups, and the one to compare with.
-        bands: ``True`` draws the confidence interval around each curve.
-        medians: Dotted lines to the time when half of the subjects had the event.
-        censored: Small marks where a subject was last seen without the event.
-        legend_numbers: What stands beside the names, in your order:
-            ``["events", "median", "hazard ratio", "p"]``. ``False``: only the names.
-        one_minus: ``True`` draws the share with the event, from below.
-        time_unit: The unit of your data: ``"days"``, ``"weeks"``, ``"months"`` or
-            ``"years"``.
-        show_in: The unit of the axis. A month has 30.4375 days.
-        method: How the interval is made: ``"log-log"`` if you write nothing,
-            ``"log"`` or ``"plain"``.
-        confidence: ``0.90`` for 90%. If you write nothing: 95%.
+        data: Data frame with one row for each subject, or a table of ``ts.survival``,
+            so that the figure shows the same numbers as the table. ``table.plot()`` is
+            a shorter way to write the latter.
+        time: Column with the time to the event, or to the last contact for subjects
+            without the event. A subject without a time is excluded, and a note counts
+            them. For example ``time="days"``.
+        event: Condition that defines the event: ``event={"died": 1}``. All other
+            subjects are censored. Compare the number of events with your data: if the
+            values are the wrong way round, the curve is wrong, but no error is raised.
+        empty: Meaning of an empty cell in the column of ``event``. ``"no"``: the event
+            did not occur, for example an empty reason for discontinuation. Left out:
+            unknown. The subject is excluded, and a note counts them.
+        compare: Reference group for the comparison: ``compare="Chemotherapy"``.
+            ``True`` uses the first group. The legend then also shows the hazard ratio
+            with its interval and the p-value of the log-rank test. Requires ``by``.
+        groups: Curves to draw: ``groups=["0", "1"]``. Default: all groups. The
+            selection does not change the estimates. With ``compare``, the reference
+            group is always drawn: ``compare="0", groups=["2"]`` shows two curves.
+        bands: If ``True``, draws the confidence interval of each curve as a band. With
+            more than two or three groups the bands overlap. When a curve reaches 0%,
+            the band continues with the limits of the step before, as in R.
+        medians: If ``True``, a dotted line marks the median survival time. A curve that
+            stays above 50% has no median.
+        censored: If ``True``, marks each censored subject on the curve. Choose the mark
+            with ``symbols``.
+        legend_numbers: Results in the legend, beside the name of each group. One of
+            ``"median"``, ``True`` or ``False``.
+        one_minus: If ``True``, draws the percent with the event, which rises from 0%.
+            This is easier to read for rare events. If another event can occur first,
+            use ``ts.plot.cumulative_incidence``, because this curve would be too high.
+        time_unit: Unit of the time in the data: ``"days"``, ``"weeks"``, ``"months"``
+            or ``"years"``. It labels the axis and sets suitable ticks, such as every 6
+            months. Default: the axis shows the label of the column.
+        show_in: Unit to convert the times to, for example
+            ``time_unit="days", show_in="months"``. Requires ``time_unit``. A month has
+            30.4375 days, a year 365.25 days. The median in the legend is converted too.
+        method: Transformation used for the confidence intervals of the curve and the
+            median. The curve does not change. One of ``"log-log"``, ``"log"`` or
+            ``"plain"``.
+        confidence: Confidence level, between 0 and 1: ``confidence=0.90`` gives 90%
+            intervals. It applies to the band, the median and the hazard ratio. Default:
+            0.95.
+        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
+            and ``colors``. ``help()`` lists those that this figure accepts.
 
-    ``numbers_below=["at risk", "events", "censored"]`` chooses the rows below.
-    ``symbols=`` are the marks of the censored: ``{"Placebo": "circle"}``.
+    Returns:
+        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
+        drawn.
+
+    Raises:
+        InputError: A column, a group or a value does not exist, a parameter does not
+            apply to this figure, or the data do not have the required rows.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts
@@ -331,8 +366,10 @@ class _Chart:
 
 
 def held(limit: Floats) -> Floats:
-    """A curve has no limits where it ends at 0% or 100%. The last ones hold until
-    then, as in R and SAS."""
+    """A curve has no limits where it ends at 0% or 100%.
+
+    The last ones hold until then, as in R and SAS.
+    """
     out = limit.copy()
     if len(out) > 1 and out[-1] != out[-1]:
         out[-1] = out[-2]
@@ -340,6 +377,7 @@ def held(limit: Floats) -> Floats:
 
 
 def censor_look(color: str, sign: str = "|") -> dict[str, Any]:
+    """Return the look of the marks for censored subjects."""
     sign = {"P": "+", "X": "x"}.get(sign, sign)  # thin, so that the curve stays whole
     look = point_look(sign, color)
     if sign in STROKES:

@@ -99,8 +99,10 @@ def beside_names(
 
 
 def prints(said: Any, word: str, *, limits: bool = False) -> bool:
-    """Do the numbers of this word stand in the legend? A note about them is needed only
-    then. ``limits``: does the interval stand there?"""
+    """Do the numbers of this word stand in the legend?
+
+    A note about them is needed only then. ``limits``: does the interval stand there?
+    """
     if said is None or isinstance(said, bool):
         return said is not False
     texts = [said] if isinstance(said, str) else said

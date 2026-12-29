@@ -69,8 +69,10 @@ class Line:
     bold: bool = False
 
     def rows(self, width: float) -> list[tuple[float, str]]:
-        """The indent and the text of each printed row. The first letter of a word
-        never leaves the box, however long the word is."""
+        """The indent and the text of each printed row.
+
+        The first letter of a word never leaves the box, however long the word is.
+        """
         have = max(width - self.indent, 10.0)
         text = _own_texts.printed(self.text)
         if measured(text, self.bold) <= have:

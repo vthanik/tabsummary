@@ -11,12 +11,13 @@ the papers named at each function.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from math import exp, inf, isnan, nan, sqrt
 from typing import Any
 
 import numpy as np
+from numpy.typing import ArrayLike
 from scipy import stats
 from scipy.special import ndtr
 
@@ -198,15 +199,15 @@ def _own(values: Any, size: int, name: str) -> Floats | None:
 
 
 def cmh(
-    tables: Any,
-    out_of: Any = None,
+    tables: ArrayLike,
+    out_of: ArrayLike | None = None,
     kind: str = "any difference",
     scores: str = "table",
     *,
-    row_scores: Any = None,
-    column_scores: Any = None,
+    row_scores: ArrayLike | None = None,
+    column_scores: ArrayLike | None = None,
 ) -> Answer:
-    """Do the groups differ, when they are compared inside strata?
+    """Compare groups within strata with the Cochran-Mantel-Haenszel test.
 
     ``cmh(tables)``: a list of tables, one for each stratum, any size. One row for
     each group. Or ``cmh(events, out_of)`` for yes and no.
@@ -274,12 +275,12 @@ _COMMON_ODDS = {"mantel-haenszel": "Mantel-Haenszel", "exact": "exact conditiona
 
 
 def common_odds_ratio(
-    tables: Any,
-    out_of: Any = None,
+    tables: ArrayLike,
+    out_of: ArrayLike | None = None,
     method: str = "mantel-haenszel",
     confidence: float = 0.95,
 ) -> Answer:
-    """One odds ratio for all strata, first group against second.
+    """Estimate one odds ratio for all strata, first group against second.
 
     ``method``: ``"mantel-haenszel"`` with the variance of Robins, Breslow and
     Greenland 1986, Biometrics 42:311 (SAS: ``TABLES / CMH``; the p-value is the
@@ -348,9 +349,9 @@ def _log_limits(out: Answer, ratio: float, v: float, z: float) -> Answer:
 
 
 def common_risk_ratio(
-    tables: Any, out_of: Any = None, confidence: float = 0.95
+    tables: ArrayLike, out_of: ArrayLike | None = None, confidence: float = 0.95
 ) -> Answer:
-    """One risk ratio for all strata, first group divided by second.
+    """Estimate one risk ratio for all strata, first group divided by second.
 
     Mantel-Haenszel with the variance of Greenland and Robins 1985, Biometrics
     41:55. The p-value is the CMH test. SAS: ``TABLES / CMH``, relative risk.
@@ -410,16 +411,18 @@ _COMMON = {
 
 
 def common_risk_difference(
-    tables: Any,
-    out_of: Any = None,
+    tables: ArrayLike,
+    out_of: ArrayLike | None = None,
     method: str = "mantel-haenszel",
     confidence: float | None = None,
     *,
     not_worse_by: float | None = None,
     higher_is_better: bool | None = None,
-    equal_within: Any = None,
+    equal_within: float | Sequence[float] | None = None,
 ) -> Answer:
-    """One difference of two shares for all strata, first group minus second.
+    """Estimate one difference of two proportions for all strata.
+
+    First group minus second.
 
     ``common_risk_difference([[16, 5], [12, 7]], out_of=[[27, 25], [28, 26]])``.
 
@@ -650,9 +653,12 @@ _HOW_COMMON: dict[str, Callable[[_Two, float], _Common | None]] = {
 
 
 def stratified_proportion(
-    events: Any, out_of: Any, weights: Any = None, confidence: float = 0.95
+    events: ArrayLike,
+    out_of: ArrayLike,
+    weights: ArrayLike | None = None,
+    confidence: float = 0.95,
 ) -> Answer:
-    """One share over strata, with the stratified Wilson interval.
+    """Estimate one proportion over strata, with a stratified Wilson interval.
 
     ``stratified_proportion([20, 35, 12], out_of=[50, 60, 20])``, one number for
     each stratum. Without ``weights`` they are those of Yan and Su 2010, Stat
@@ -711,8 +717,10 @@ def _yan_su(p: Floats, n: Floats, z: float) -> Floats:
 # ---- is the effect equal in all strata -----------------------------------
 
 
-def breslow_day(tables: Any, out_of: Any = None, tarone: bool = True) -> Answer:
-    """Is the odds ratio equal in all strata?
+def breslow_day(
+    tables: ArrayLike, out_of: ArrayLike | None = None, tarone: bool = True
+) -> Answer:
+    """Test whether the odds ratio is the same in all strata (Breslow-Day).
 
     ``breslow_day(tables)``. ``tarone=True`` is the adjusted statistic (SAS:
     ``TABLES / CMH(BDT)``), ``tarone=False`` the one that ``TABLES / CMH`` prints.
@@ -754,8 +762,10 @@ def breslow_day(tables: Any, out_of: Any = None, tarone: bool = True) -> Answer:
     )
 
 
-def zelen(tables: Any, out_of: Any = None, limit: int = 30_000_000) -> Answer:
-    """Is the odds ratio equal in all strata? The exact test.
+def zelen(
+    tables: ArrayLike, out_of: ArrayLike | None = None, limit: int = 30_000_000
+) -> Answer:
+    """Test exactly whether the odds ratio is the same in all strata (Zelen).
 
     The chance of all sets of tables that are not more likely than yours, with all
     margins and the total number of events in the first group fixed. SAS: ``EXACT
@@ -800,13 +810,15 @@ def zelen(tables: Any, out_of: Any = None, limit: int = 30_000_000) -> Answer:
 
 
 def gail_simon(
-    tables: Any = None,
-    out_of: Any = None,
+    tables: ArrayLike | None = None,
+    out_of: ArrayLike | None = None,
     *,
-    estimates: Any = None,
-    std_errors: Any = None,
+    estimates: ArrayLike | None = None,
+    std_errors: ArrayLike | None = None,
 ) -> Answer:
-    """Is one group better in some strata and worse in others?
+    """Test whether the direction of an effect differs between strata (Gail-Simon).
+
+    Is one group better in some strata and worse in others?
 
     ``gail_simon(tables)`` uses the difference of shares in each stratum. For any
     other effect give ``estimates=`` and ``std_errors=``, one for each stratum. A
@@ -861,8 +873,8 @@ def gail_simon(
     return out.with_(statistic=q, p_value=p(q, k - 1) if q else 1.0, more=more)
 
 
-def mantel_fleiss(tables: Any, out_of: Any = None) -> Answer:
-    """Can the CMH test be trusted with these numbers?
+def mantel_fleiss(tables: ArrayLike, out_of: ArrayLike | None = None) -> Answer:
+    """Check whether the counts are large enough for the CMH test (Mantel-Fleiss).
 
     The statistic is the criterion of Mantel and Fleiss 1980, Am J Epidemiol
     112:129: how far the expected events of the first group are from the smallest
@@ -898,8 +910,12 @@ def _labels(values: Any, size: int, name: str) -> list[Any]:
     return [None if v is None or v != v else v for v in out]
 
 
-def van_elteren(x: Any, y: Any, x_strata: Any, y_strata: Any) -> Answer:
-    """The Wilcoxon rank sum test inside strata.
+def van_elteren(
+    x: ArrayLike, y: ArrayLike, x_strata: ArrayLike, y_strata: ArrayLike
+) -> Answer:
+    """Compare two groups within strata with the van Elteren test.
+
+    This is the Wilcoxon rank sum test within strata.
 
     ``van_elteren(high, placebo, high_site, placebo_site)``: the values of both
     groups, and the stratum of each value. The rank sums of the strata are

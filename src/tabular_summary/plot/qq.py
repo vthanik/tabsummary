@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._ask import Ask
 from .._data import Codes, Floats
@@ -19,26 +20,39 @@ from ._base import WIDE, Draft, Entry, Figure, figure, wide
     also=("line_types", "symbols"),
 )  # fmt: skip
 def qq(
-    data: Any = None,
+    data: IntoDataFrame | None = None,
     value: str | None = None,
     *,
     band: bool = False,
     confidence: float = 0.95,
     **words: Any,
 ) -> Figure:
-    """One point for each value. If the shape is normal, they lie near the line.
+    """Draw a normal quantile-quantile plot of a numeric column.
 
-    A bend at one end means a long tail there. Use it for changes, or for the residuals
-    of a model.
+    If the values follow a normal distribution, the points lie close to the line. A bend
+    at one end indicates a long tail. Each group has its own line, based on its mean and
+    SD.
 
     Args:
-        data: A table with one row for each value.
-        value: The column with the numbers.
-        band: ``True`` adds limits: where each single value lies with a confidence of
-            95% if the shape is normal.
-        confidence: For the band.
+        data: Data frame with one row for each value.
+        value: Numeric column, often a change or the residuals of a model. The
+            horizontal axis shows the expected value of a normal distribution, in SDs
+            from the mean.
+        band: If ``True``, draws a pointwise confidence band around the line. If the
+            data are normal, a few of many points still lie outside. Look for a
+            systematic bend, not for single points.
+        confidence: Confidence level of the band, between 0 and 1. It applies only to
+            ``band=True``.
+        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
+            and ``colors``. ``help()`` lists those that this figure accepts.
 
-    Each group has its own line: its mean and SD.
+    Returns:
+        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
+        drawn.
+
+    Raises:
+        InputError: A column, a group or a value does not exist, a parameter does not
+            apply to this figure, or the data do not have the required rows.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts

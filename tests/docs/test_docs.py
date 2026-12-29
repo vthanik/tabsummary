@@ -165,21 +165,24 @@ def test_every_word_of_a_cell_is_explained() -> None:
     assert not missing
 
 
-def test_the_table_of_calls_in_the_reference_runs() -> None:
+@pytest.mark.parametrize("page, least", [("index", 8), ("subject_data", 6)])
+def test_the_table_of_calls_in_the_reference_runs(page: str, least: int) -> None:
     import pandas as pd
 
     import tabular_summary as ts
 
     data = DOCS / "examples/data"
-    said = {f: pd.read_csv(data / f"{f}.csv") for f in ("adsl", "adae", "adcm", "adlb")}
+    files = ("adsl", "adae", "adcm", "adlb", "advs")
+    said = {f: pd.read_csv(data / f"{f}.csv") for f in files}
     said["safety"] = ts.subject_data(said["adsl"], id="USUBJID", by="TRT01A")
     said["terms"] = {"AEBODSYS": "Class", "AEDECOD": "Term"}
     said["severity"] = {"AESEV": ["MILD", "MODERATE", "SEVERE"]}
-    text = (DOCS / "reference/index.md").read_text("utf-8")
+    text = (DOCS / f"reference/{page}.md").read_text("utf-8")
     calls = re.findall(r"^\| .* \| `(safety\..*)` \|$", text, re.M)
-    assert len(calls) >= 8
+    assert len(calls) >= least
     for call in calls:
-        if "adtte" not in call:  # These data have no time to an event.
+        # These data have no time to an event, and no tumors.
+        if "adtte" not in call and "adtr" not in call:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore", ts.SummaryWarning)
                 assert len(eval(call, dict(said)).frame)

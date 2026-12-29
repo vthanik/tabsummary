@@ -4,107 +4,90 @@
 
 | | |
 |---|---|
-| [`Result.subgroups`](../subgroups.md) | The effect in each group of patients, as a table |
-| [`Result.compare`](../compare.md) | The comparison behind the figure |
-| [`model`](../model.md) | A model, with its estimates |
-| [`plot.dots`](dots.md) | The same idea for adverse events |
-| [How large is the difference?](../../guide/figures/effects.md) | The guide to it |
+| [`Result.subgroups`](../subgroups.md) | Repeat a comparison in subgroups |
+| [`Result.compare`](../compare.md) | Compare the groups: differences and ratios |
+| [`model`](../model.md) | Regression models, with odds ratios, hazard ratios or adjusted means |
+| [`plot.dots`](dots.md) | Percents of the groups, with the difference between them |
+| [How large is the difference?](../../guide/figures/effects.md) | User guide |
 
 ## Parameters
 
 `data`
-:   What is drawn. There are two ways:
+:   The estimates, in one of two forms:
 
-    - A table of this package that has estimates: after [`.compare()`](../compare.md), after
+    - A table of this package with estimates: after [`.compare()`](../compare.md) or
       [`.subgroups()`](../subgroups.md), or from [`ts.model`](../model.md). `table.plot()` does the
-      same. The rows, the numbers beside them and the heading come from the table. You can still
-      write `measure=`, `line=`, `favors=` and the words of all figures. The other parameters on this
-      page are for the second way, and with a finished table they stop with a message.
-    - Your own table of finished numbers, with one row for each estimate. Then name its columns with
-      `label=`, `estimate=`, `low=` and `high=`.
+      same. Rows, numbers and headings come from the table. You can still use `measure`, `line`,
+      `favors` and the parameters shared by all figures. The other parameters of this page raise an
+      error.
+    - A data frame with one row for each estimate. Name its columns in `label`, `estimate`, `low`
+      and `high`.
 
 `label`
-:   The column with the name of each row, such as "Women". It stands at the left. You can leave it
-    out if the column is called `label`, `level` or `group`.
-
-    Two rows with the same name need `heading=` or `panels=`, which tell them apart.
+:   Column with the row labels, such as "Women". Default: the column `label`, `level` or `group`. If
+    a label occurs twice, `heading` or `panels` must tell the rows apart.
 
 `estimate`
-:   The column with the estimate, for example the hazard ratio. It must be a number, not a text such
-    as "0.42 (0.25, 0.70)". An empty cell prints "NE" (not estimable) and draws nothing. You can
-    leave it out if the column is called `estimate`.
+:   Column with the estimate, such as the hazard ratio, as a number and not as text. An empty cell
+    is shown as "NE" (not estimable). Default: the column `estimate`.
 
 `low`
-:   The column with the lower end of the interval. You can leave it out if the column is called
-    `conf_low`.
+:   Column with the lower confidence limit. Default: the column `conf_low`.
 
 `high`
-:   The column with the upper end of the interval. You can leave it out if the column is called
-    `conf_high`. The estimate must lie between the two ends, or a message names the row.
+:   Column with the upper confidence limit. Default: the column `conf_high`. An estimate outside its
+    limits raises an error that names the row.
 
 `heading`
-:   A column with the part that a row belongs to, such as "Sex" for "Women" and "Men":
-    `heading="part"`. Each new value becomes a bold line, and its rows stand below it, a little to
-    the right. A row with an empty cell gets no heading. That is right for the row with all
-    patients.
+:   Column that groups the rows, such as "Sex" for "Women" and "Men": `heading="part"`. Each new
+    value is shown as a bold heading with its rows indented below it. A row with an empty cell has
+    no heading, for example the row with all subjects.
 
 `overall`
-:   The name of the row with all patients: `overall="All patients"`. It gets a diamond and a bold
-    name. All other rows have a square. For several such rows write a list. A table with
-    `.subgroups()` has its diamond already.
+:   Label of the row with the overall estimate, or a list of labels: `overall="All patients"`. It is
+    drawn as a diamond with a bold label, other rows as squares. A table with `.subgroups()` has its
+    diamond already.
 
 `left_columns`
-:   More columns of your table between the names and the plot.
+:   Further columns of your data between the labels and the plot, printed as they are.
 
-    - A dictionary: `{"patients": "Patients"}`. The column stands first, then your heading.
-    - A list, `["patients"]`, or one name: the heading is the label of the column, or its name.
-
-    The cells print as they are in your data.
+    - `{"patients": "Patients"}`: a dictionary with the column and its heading.
+    - `["patients"]`, or a single name: the heading is the label of the column, or its name.
 
 `right_columns`
-:   More columns at the right of the printed estimates, written in the same way: `{"p": "p value"}`.
-    Round the numbers in your table before.
+:   Further columns at the right of the printed estimates, written in the same way: `{"p":
+    "p-value"}`. Format the values in your data first.
 
 `weight`
-:   A column with an amount, such as the number of patients or of events: `weight="patients"`. A row
-    with a larger amount gets a larger square, so the eye goes to the estimates that are based on
-    more data. If you leave it out, all squares have the same size. A table with `.subgroups()`
-    takes its number of patients.
+:   Column that sets the size of the squares, such as the number of subjects or events:
+    `weight="patients"`. Default: squares of equal size. A table with `.subgroups()` uses the number
+    of subjects.
 
 `measure`
-:   What the estimates are, as a text: `measure="Hazard ratio"`. It stands under the axis and above
-    the printed numbers. If you leave it out, it says "Estimate", or the name that your table knows.
-
-    The word also sets the axis. A text with "difference" puts the line at 0. A text with "ratio"
-    puts it at 1 on a log axis.
+:   Name of the estimate: `measure="Hazard ratio"`. It labels the axis and the printed numbers.
+    Default: the measure of the table, or "Estimate". A name with "difference" places the reference
+    line at 0, a name with "ratio" at 1 on a log axis.
 
 `line`
-:   Where the vertical line stands: the value that means "no effect". This is 1 for a ratio, because
-    one group divided by the same is 1. It is 0 for a difference.
-
-    If you leave it out, it is 1, or 0 if `measure=` contains "difference". So write `line=0` if you
-    call a difference something else. With 1 the axis is a log axis, where 0.5 and 2 are equally far
-    from 1.
+:   Position of the reference line for no effect: 1 for a ratio, 0 for a difference. Default: 0 if
+    `measure` contains "difference", otherwise 1. With 1, the axis is logarithmic.
 
 `favors`
-:   Two texts under the axis with arrows, for the left and the right side of the line:
-    `favors=["New drug", "Chemotherapy"]` prints "Favors New drug" at the left. Think about what a
-    small number means. A hazard ratio of death below 1 is good for the new drug. For a ratio of
-    patients who got better, it is the other way round.
+:   Two labels with arrows below the axis, for the left and the right of the line: `favors=["New
+    drug", "Chemotherapy"]` prints "Favors New drug" at the left. Check the direction: a hazard
+    ratio of death below 1 favors the new drug, a response ratio below 1 does not.
 
 `decimals`
-:   With how many decimals the estimates and limits print at the right. You get 2. It changes the
-    text and not the picture. A table of this package prints as the table does: change it there,
-    with [`.precision()`](../precision.md).
+:   Number of decimals of the printed estimates and limits. Default: 2. A table of this package
+    keeps its own format, set with [`.precision()`](../precision.md).
 
 `confidence`
-:   Which interval your limits are, for the heading: `confidence=0.90` prints "90% CI". Nothing is
-    calculated, your limits stay as they are. For a table of this package write it when you make the
-    table.
+:   Confidence level of your limits, for the heading only: `confidence=0.90` prints "90% CI".
+    Nothing is calculated. For a table of this package, set it when you make the table.
 
 ## Examples
 
-`adsl` and `adtte` come from a cancer trial with two treatments. Its patients are made up.
+`adsl` and `adtte` come from a simulated cancer trial with two treatments.
 
 ```python
 import pandas as pd
@@ -122,10 +105,11 @@ efficacy = ts.subject_data(
 )
 ```
 
-### From a table: subgroups
+### From a subgroup table
 
-A table with `.compare()` and `.subgroups()` draws itself with `.plot()`. Each square is an
-estimate, and its line is the 95% interval. A line that crosses 1 also fits "no difference":
+A table with `.compare()` and `.subgroups()` has the method `.plot()`. Each square is an
+estimate, and the line its 95% confidence interval. An interval that includes 1 is compatible
+with no difference:
 
 ```python
 overall = efficacy.survival(
@@ -138,13 +122,13 @@ effect = overall.compare("Chemotherapy", "hazard ratio (ci)")
 effect.subgroups(["SEX", "STAGE"]).plot()
 ```
 
-`ts.plot.forest` with the table does the same. One column is enough:
+`ts.plot.forest` creates the same figure from the table. A single column is enough:
 
 ```python
 ts.plot.forest(effect.subgroups("SEX"))
 ```
 
-### From a table: a model
+### From a model table
 
 ```python
 births = pd.read_csv("data/births.csv")
@@ -158,9 +142,10 @@ ts.model(
 ).plot()
 ```
 
-### From a table: groups against placebo
+### From a comparison table
 
-Each group gets its own small figure. Here the numbers are differences, so the line stands at 0:
+Each comparison has its own panel. The effects here are differences, so the reference line is at
+0:
 
 ```python
 trial = ts.subject_data(
@@ -181,8 +166,8 @@ memory.compare("Placebo").plot()
 
 ### Finished numbers: `label=`, `estimate=`, `low=`, `high=`
 
-If the numbers come from another program, give a table with one row for each estimate. Name the
-columns with the name, the estimate and its two limits:
+For results of another program, pass a data frame with one row for each estimate. Name the
+columns with the label, the estimate and its limits:
 
 ```python
 numbers = pd.DataFrame({
@@ -204,14 +189,14 @@ ts.plot.forest(numbers, **columns)
 ts.plot.forest(numbers, **columns, measure="Hazard ratio")
 ```
 
-### `heading=`: the parts of the table
+### `heading=`: group the rows
 
 ```python
 columns = {**columns, "heading": "part", "measure": "Hazard ratio"}
 ts.plot.forest(numbers, **columns)
 ```
 
-### `overall=`: a diamond for all patients
+### `overall=`: the overall estimate
 
 ```python
 ts.plot.forest(numbers, **columns, overall="All patients")
@@ -228,30 +213,30 @@ ts.plot.forest(
 )
 ```
 
-### `weight=`: a larger square for more patients
+### `weight=`: the size of the squares
 
 ```python
 ts.plot.forest(numbers, **columns, weight="patients")
 ```
 
-### `favors=`: what left and right mean
+### `favors=`: direction labels
 
-It works for a table with `.plot()` too:
+The parameter also applies to `.plot()`:
 
 ```python
 ts.plot.forest(numbers, **columns, favors=["New drug", "Chemotherapy"])
 ```
 
-### `decimals=`: the printed estimates
+### `decimals=`: decimals of the estimates
 
 ```python
 ts.plot.forest(numbers, **columns, decimals=1)
 ```
 
-### `line=`: where there is no effect
+### `line=`: the line of no effect
 
-A ratio of 1 means no effect, and a difference of 0. The figure reads this from `measure=`. For
-another name of a difference, say it yourself:
+The reference line is at 1 for a ratio and at 0 for a difference. The figure recognizes the
+usual measures. For any other name, set the position:
 
 ```python
 pressure = pd.DataFrame({
@@ -272,10 +257,10 @@ ts.plot.forest(
 )
 ```
 
-### `confidence=`: what your limits are
+### `confidence=`: the confidence level
 
-Your numbers do not change. Only the heading says 90%. Two forms of a drug count as equal if the
-whole interval lies between 0.80 and 1.25:
+`ci_level` changes only the heading, not your numbers. Two formulations of a drug are considered
+equivalent if the whole interval lies between 0.80 and 1.25:
 
 ```python
 equal = pd.DataFrame({
@@ -297,9 +282,9 @@ ts.plot.forest(
 )
 ```
 
-### `x_axis=`: cut a very long interval
+### `x_axis=`: clip long intervals
 
-An arrow says that the interval goes on:
+An arrow shows that the interval continues beyond the axis:
 
 ```python
 effect.subgroups(["SEX", "STAGE", "ECOG"]).plot(
@@ -307,7 +292,7 @@ effect.subgroups(["SEX", "STAGE", "ECOG"]).plot(
 )
 ```
 
-### `panels=`: two results side by side
+### `panels=`: two estimates side by side
 
 ```python
 both = pd.DataFrame({
@@ -328,15 +313,15 @@ ts.plot.forest(
 )
 ```
 
-### When something is wrong
+### Errors
 
-A table without a comparison has nothing to draw:
+A table without a comparison:
 
 ```{.python .error}
 ts.plot.forest(efficacy.summary("AGE"))
 ```
 
-An estimate must lie between its limits. Often two columns are mixed up:
+The estimate must lie between its limits. Here, two columns are swapped:
 
 ```{.python .error}
 ts.plot.forest(numbers, label="who", estimate="ratio", low="to", high="from")

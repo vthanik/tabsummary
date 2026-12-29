@@ -7,6 +7,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 import numpy as np
+from numpy.typing import ArrayLike
 from scipy import stats
 
 from .._errors import InputError, nearest, one_of
@@ -44,13 +45,13 @@ _HAZARD = Scale("log hazard ratio", "log hazard ratio", "", "hazard ratio")
 
 
 def cox(
-    time: Any,
-    event: Any,
+    time: ArrayLike,
+    event: ArrayLike,
     data: Mapping[str, Any],
     predictors: Iterable[str] | None = None,
     *,
-    start: Any = None,
-    strata: Any = None,
+    start: ArrayLike | None = None,
+    strata: ArrayLike | None = None,
     ties: str = "efron",
     reference: Mapping[str, Any] | None = None,
     levels: Mapping[str, Sequence[Any]] | None = None,
@@ -59,10 +60,12 @@ def cox(
     test: str = "wald",
     robust: bool = False,
     means: str | None = None,
-    id: Any = None,
+    id: ArrayLike | None = None,
     confidence: float = 0.95,
 ) -> Fit:
-    """What makes the event come earlier: hazard ratios.
+    """Fit a Cox model and estimate hazard ratios.
+
+    What makes the event come earlier?
 
     ``cox(days, event, {"TRT01A": arm, "AGE": age}, reference={"TRT01A": "Placebo"})``.
 
@@ -274,9 +277,11 @@ def _strata(strata: Any, data: Mapping[str, Any], n: int) -> Ints | None:
 
 
 def _ways(inner: Floats, free: Floats) -> Floats:
-    """The directions of ``free`` in steps of one standard deviation of the linear
-    predictor: a year near 2000 and its product with a treatment need tiny steps, a
-    share needs large ones."""
+    """The directions of ``free`` in steps of one SD of the linear predictor.
+
+    A year near 2000 and its product with a treatment need tiny steps, a share needs
+    large ones.
+    """
     _, s, vt = np.linalg.svd(inner @ free, full_matrices=False)
     good = s > 1e-11 * s.max(initial=0.0)
     return np.asarray(free @ (vt[good].T / s[good]) * math.sqrt(len(inner)))
@@ -285,8 +290,10 @@ def _ways(inner: Floats, free: Floats) -> Floats:
 def _run_away(
     ways: Floats, before: Floats, after: Floats
 ) -> tuple[Floats, Floats, Floats]:
-    """The directions in which the information of the start is gone, because the
-    likelihood rises for ever there. Then the others, and the covariance along them."""
+    """Directions without information, because the likelihood rises for ever there.
+
+    Then the others, and the covariance along them.
+    """
     before, after = ways.T @ before @ ways, ways.T @ after @ ways
     values, vectors = np.linalg.eigh(after)
     gone = values <= 1e-8 * np.einsum("ij,ik,kj->j", vectors, before, vectors)

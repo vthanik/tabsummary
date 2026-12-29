@@ -11,6 +11,7 @@ from collections.abc import Callable, Iterable, Sequence
 from typing import Any
 
 import numpy as np
+from numpy.typing import ArrayLike
 from scipy import special
 
 from .._errors import InputError, one_of
@@ -81,8 +82,9 @@ def _too_much(sizes: str, other: str) -> InputError:
 
 
 def _rank_sum_distribution(scores: Any, pick: int) -> tuple[Any, Floats]:
-    """All sums that ``pick`` of the whole-number ``scores`` can have, with their
-    probability when every choice is equally likely.
+    """All sums that ``pick`` of the whole-number ``scores`` can have.
+
+    With their probability when every choice is equally likely.
 
     The shift algorithm of Streitberg and Roehmel (1986): one score after the other
     either joins the sum or not.
@@ -118,8 +120,12 @@ def _rank_sum(a: Floats, b: Floats) -> dict[str, float]:
     }
 
 
-def wilcoxon(x: Any, y: Any, method: str = "normal", correction: bool = True) -> Answer:
-    """Are the values of one group higher than those of the other? Wilcoxon rank sum.
+def wilcoxon(
+    x: ArrayLike, y: ArrayLike, method: str = "normal", correction: bool = True
+) -> Answer:
+    """Compare two groups with the Wilcoxon rank sum test.
+
+    Are the values of one group higher than those of the other?
 
     The same test is called Mann-Whitney U. As ``WILCOXON`` in PROC NPAR1WAY:
 
@@ -209,9 +215,11 @@ def _kth_differences(a: Floats, b: Floats, places: Sequence[int]) -> list[float]
 
 
 def hodges_lehmann(
-    x: Any, y: Any, method: str = "asymptotic", confidence: float = 0.95
+    x: ArrayLike, y: ArrayLike, method: str = "asymptotic", confidence: float = 0.95
 ) -> Answer:
-    """How far one group is shifted, first minus second: the median difference.
+    """Estimate the shift between two groups (Hodges-Lehmann).
+
+    First group minus second.
 
     The median of all differences between a value of the first group and one of the
     second. ``HL`` of PROC NPAR1WAY, which takes the larger group as reference; here
@@ -306,14 +314,16 @@ _SIGNED = ("sas", "exact", "t", "normal")
 
 
 def signed_rank(
-    x: Any,
-    y: Any = None,
+    x: ArrayLike,
+    y: ArrayLike | None = None,
     *,
     center: float = 0.0,
     method: str = "sas",
     correction: bool = True,
 ) -> Answer:
-    """Did the values change, or are they off ``center``? Wilcoxon signed rank.
+    """Test paired values for a change with the Wilcoxon signed rank test.
+
+    It can also compare one group with the value ``center``.
 
     ``signed_rank(after, before)`` for the same subjects twice, ``signed_rank(x,
     center=66)`` for one group. Changes of 0 are left out. As PROC UNIVARIATE:
@@ -383,8 +393,12 @@ def _exact_signed(ranks: Floats, positive: Any) -> float:
     return min(1.0, float(share[apart >= seen].sum()))
 
 
-def sign_test(x: Any, y: Any = None, *, center: float = 0.0) -> Answer:
-    """Did more subjects go up than down? The sign test, always exact.
+def sign_test(
+    x: ArrayLike, y: ArrayLike | None = None, *, center: float = 0.0
+) -> Answer:
+    """Test paired values for a change with the sign test.
+
+    Did more subjects go up than down? The p-value is always exact.
 
     ``sign_test(after, before)``, or ``sign_test(x, center=66)``. Changes of 0 are
     left out. ``statistic`` is M of PROC UNIVARIATE: half of (ups minus downs).
@@ -434,7 +448,9 @@ def _score_test(
 
 
 def kruskal_wallis(groups: Groups) -> Answer:
-    """Is one of several groups higher than another? The Wilcoxon test for many.
+    """Compare several groups with the Kruskal-Wallis test.
+
+    The Wilcoxon test for more than two groups.
 
     ``kruskal_wallis({"Placebo": [...], "Low": [...], "High": [...]})``.
     ``WILCOXON`` in PROC NPAR1WAY.
@@ -443,7 +459,7 @@ def kruskal_wallis(groups: Groups) -> Answer:
 
 
 def median_test(groups: Groups) -> Answer:
-    """Have the groups the same share of values above the common median?
+    """Compare groups by the proportion of values above the common median.
 
     ``MEDIAN`` in PROC NPAR1WAY, for two groups or more (Brown-Mood).
     """
@@ -453,7 +469,9 @@ def median_test(groups: Groups) -> Answer:
 
 
 def van_der_waerden(groups: Groups) -> Answer:
-    """As Kruskal-Wallis, with normal scores: strong if the shape is nearly normal.
+    """Compare several groups with the van der Waerden test.
+
+    As Kruskal-Wallis, with normal scores: strong if the shape is nearly normal.
 
     ``VW`` in PROC NPAR1WAY.
     """
@@ -466,7 +484,9 @@ def van_der_waerden(groups: Groups) -> Answer:
 
 
 def jonckheere(groups: Groups) -> Answer:
-    """Do the values rise (or fall) from group to group? For ordered doses.
+    """Test for a trend over ordered groups, such as doses (Jonckheere-Terpstra).
+
+    Do the values rise or fall from group to group?
 
     Give the groups in their order: ``jonckheere([placebo, low, high])``. ``JT`` in
     PROC FREQ. ``statistic`` is z: positive if the values rise with the dose.
@@ -517,8 +537,8 @@ def _jonckheere_variance(size: float, sizes: Floats, ties: Floats) -> float:
     return out + two(sizes) * two(ties) / (8 * size * (size - 1))
 
 
-def friedman(blocks: Any) -> Answer:
-    """Do several treatments differ, when every subject had all of them?
+def friedman(blocks: ArrayLike) -> Answer:
+    """Compare several treatments in the same subjects with the Friedman test.
 
     One row for each subject, one column for each treatment:
     ``friedman([[23.1, 22.7, 22.5], [57.6, 53.2, 53.7], ...])``. A subject with a
@@ -531,7 +551,7 @@ def friedman(blocks: Any) -> Answer:
     several = isinstance(blocks, Iterable)
     rows = [
         numbers(row, "Each row", keep_missing=True)
-        for row in (blocks if several else [])
+        for row in (blocks if several else [])  # type: ignore[union-attr]
     ]
     widths = {len(r) for r in rows}
     if not several or len(widths) > 1 or (widths and max(widths) < 2):
@@ -563,8 +583,8 @@ def friedman(blocks: Any) -> Answer:
 # ---- Two groups: shape and spread -------------------------------------------
 
 
-def ks_test(x: Any, y: Any, method: str = "asymptotic") -> Answer:
-    """Do two groups have the same distribution? Kolmogorov-Smirnov, two samples.
+def ks_test(x: ArrayLike, y: ArrayLike, method: str = "asymptotic") -> Answer:
+    """Compare the distributions of two groups with the Kolmogorov-Smirnov test.
 
     ``statistic`` is D, the largest distance between the two cumulative curves.
     ``EDF`` in PROC NPAR1WAY; ``method="exact"`` is ``EXACT KS``, also with equal
@@ -638,8 +658,10 @@ def _spread_test(
     )  # fmt: skip
 
 
-def ansari_bradley(x: Any, y: Any) -> Answer:
-    """Do two groups spread equally, with the same middle? Ansari-Bradley.
+def ansari_bradley(x: ArrayLike, y: ArrayLike) -> Answer:
+    """Compare the spread of two groups with the Ansari-Bradley test.
+
+    The test assumes that both groups have the same middle.
 
     ``AB`` in PROC NPAR1WAY. ``statistic`` is z. Values at the ends have low scores, so
     z is negative if the first group spreads more.
@@ -651,8 +673,10 @@ def ansari_bradley(x: Any, y: Any) -> Answer:
     return _spread_test(x, y, score, "Ansari-Bradley test")
 
 
-def mood_test(x: Any, y: Any) -> Answer:
-    """Do two groups spread equally, with the same middle? Mood.
+def mood_test(x: ArrayLike, y: ArrayLike) -> Answer:
+    """Compare the spread of two groups with Mood's test.
+
+    The test assumes that both groups have the same middle.
 
     ``MOOD`` in PROC NPAR1WAY. ``statistic`` is z, positive if the first group spreads
     more.

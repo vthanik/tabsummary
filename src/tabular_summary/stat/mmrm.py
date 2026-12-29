@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
+from numpy.typing import ArrayLike
 from scipy import linalg, stats
 
 from .._errors import InputError, SummaryError, one_of
@@ -62,11 +63,11 @@ METHODS = ("kenward-roger", "satterthwaite", "between-within")
 
 
 def mmrm(
-    value: Any,
+    value: ArrayLike,
     data: Mapping[str, Any],
     predictors: Iterable[str],
     *,
-    id: Any,
+    id: ArrayLike,
     time: str,
     covariance: str = "unstructured",
     group: str | None = None,
@@ -78,7 +79,9 @@ def mmrm(
     weights: str = "equal",
     confidence: float = 0.95,
 ) -> Fit:
-    """Differences at each visit, from all visits together.
+    """Fit a mixed model for repeated measures (MMRM).
+
+    Estimates the differences at each visit from all visits together.
 
     ``mmrm(change, data, ["TRT01A*AVISIT", "BASE*AVISIT"], id="USUBJID",
     time="AVISIT", means="TRT01A", reference={"TRT01A": "Placebo"})``. The model holds
@@ -720,8 +723,11 @@ class _KenwardRoger(_Satterthwaite):
 
 
 class _BetweenWithin(Solution):
-    """What compares subjects gets the degrees of freedom of subjects, what changes
-    within them those of the visits. Unstructured always takes the first, as SAS."""
+    """Degrees of freedom between and within subjects.
+
+    What compares subjects gets those of subjects, what changes within them those of the
+    visits. Unstructured always takes the first, as SAS.
+    """
 
     test_name = "F test, type 3"
 

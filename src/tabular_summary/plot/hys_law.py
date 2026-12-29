@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._ask import Ask
 from .._data import Floats, Mask, text_of
@@ -36,12 +37,13 @@ class Person:
 
     @property
     def possible(self) -> bool:
+        """Is this a possible case of Hy's law?"""
         return self.high_liver and self.high_bilirubin and self.in_time
 
 
 @figure("total", "pool", "numbers_below", "per_page", also=("symbols",))
 def hys_law(
-    data: Any = None,
+    data: IntoDataFrame | None = None,
     value: str | None = None,
     *,
     test: str | None = None,
@@ -51,35 +53,57 @@ def hys_law(
     time: str | None = None,
     within_days: float = 30,
     limits: tuple[float, float] = (3, 2),
-    legend_numbers: Any = True,
+    legend_numbers: bool | str | Sequence[str] | Mapping[str, str] = True,
     **words: Any,
 ) -> Figure:
-    """One point for each subject: is there a sign of a severe liver injury?
+    """Draw a Hy's law plot (eDISH) to screen for severe drug-induced liver injury.
 
-    Across: the highest value of ALT or AST. Up: the highest total bilirubin. Both as
-    multiples of the upper limit of normal, on log axes. Subjects in the upper right
-    part need a closer look (Hy's law). The numbers in the corners count subjects.
+    Each point is a subject: the highest ALT or AST against the highest total bilirubin,
+    both as multiples of the upper limit of normal, on log axes. The numbers in the
+    corners count the subjects in each quadrant.
+
+    Subjects in the upper right quadrant need a medical review. The plot is not a
+    diagnosis: rule out other causes, such as cholestasis or viral hepatitis.
 
     Args:
-        data: A table with one row for each subject, test and visit. Leave out the rows
-            before treatment with ``where=``.
-        value: The column with the values.
-        test: The column that names the test, such as ``"PARAMCD"``.
-        liver: The names of the liver tests in it: ``["ALT", "AST"]``.
-        bilirubin: The name of total bilirubin: ``"BILI"``.
-        upper: The column with the upper limit of normal. ``1`` if the values are
-            multiples already.
-        time: The column with the day. Then both must be high within ``within_days``.
-        within_days: The largest distance between a high liver value and a high
-            bilirubin. The note says it.
-        limits: At least 3 times the upper limit for the liver test, and more than
-            2 times for bilirubin.
-        legend_numbers: What stands beside the names of the groups: words such as
-            ``["n", "possible"]``, a text with braces such as ``"{possible}/{n}"``, or
-            a dictionary with your headings. ``False``: only the names.
+        data: Data frame with one row for each subject, test and visit. It may contain
+            other tests. Exclude visits before treatment with ``where``, for example
+            ``where={"AVISITN": ">1"}``.
+        value: Numeric column with the measured values: ``value="AVAL"``. The highest
+            value of each subject is used.
+        test: Column with the name of the test: ``test="PARAMCD"``. ``liver`` and
+            ``bilirubin`` refer to its values.
+        liver: Liver enzyme, as named in the column of ``test``.
+        bilirubin: Name of total bilirubin in the column of ``test``:
+            ``bilirubin="BILI"``. Do not use direct bilirubin.
+        upper: Upper limit of normal, by which all values are divided. For example
+            ``upper="ANRHI"``.
+        time: Numeric column with the day: ``time="ADY"``. The two elevations must then
+            occur within ``within_days``. A subject with both, but further apart, is
+            marked with a cross and counted in parentheses, such as "(+1)". Default: at
+            any time.
+        within_days: Maximum number of days between the two elevations. Requires
+            ``time``. A note gives the number.
+        limits: Thresholds as multiples of the upper limit of normal, for the liver
+            enzyme (greater than or equal) and for bilirubin (greater than). The
+            default, ``(3, 2)``, is the usual definition of Hy's law.
+        legend_numbers: Results in the legend, beside the name of each group.
+            - ``True``: all available results.
+            - ``["n", "possible"]``: a list, or a single name. ``"n"`` is the number of
+              subjects, ``"possible"`` the number in the upper right quadrant.
+            - ``"{possible}/{n}"``: a Python format.
+            - A dictionary with your own headings. Each value is a name or a format.
+            - ``False``: names only.
+        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
+            and ``colors``. ``help()`` lists those that this figure accepts.
 
-    The figure is a screen, not a diagnosis: other causes, such as a high alkaline
-    phosphatase or hepatitis, must be looked at for each subject.
+    Returns:
+        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
+        drawn.
+
+    Raises:
+        InputError: A column, a group or a value does not exist, a parameter does not
+            apply to this figure, or the data do not have the required rows.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts

@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._ask import Ask
 from .._errors import InputError, nearest
@@ -55,34 +56,49 @@ SIGNS = {"above": "^", "below": "v", "": "o"}
     "marks",
 )  # fmt: skip
 def profile(
-    data: Any = None,
-    subject: Any = None,
+    data: IntoDataFrame | None = None,
+    subject: str | int | Sequence[str | int] | None = None,
     *,
     panels: Mapping[str, Mapping[str, Any]] | None = None,
-    time_unit: str | None = "days",
-    show_in: str | None = None,
+    time_unit: Literal["days", "weeks", "months", "years"] | None = "days",
+    show_in: Literal["days", "weeks", "months", "years"] | None = None,
     **words: Any,
 ) -> Figure:
-    """One subject: doses, laboratory values, events and response, day by day.
+    """Draw a patient profile: all data of one subject over time.
 
-    Each panel has a name and says which columns to use. The columns decide what is
-    drawn:
-
-    - ``"value"`` and ``"day"``: a line with points. ``"low"`` and ``"high"``, columns
-      or numbers, are the normal range. Values beyond it get another symbol.
-    - ``"value"``, ``"start"`` and ``"end"``: bars as high as the value, for doses.
-    - ``"start"`` and ``"end"``: bars with a name, ``"text"``, for adverse events.
-    - ``"day"``: symbols, for visits or a response.
+    It can combine doses, laboratory values, events and responses. Each panel shows one
+    type of data below a common time axis. The keys in ``panels`` determine what is
+    drawn.
 
     Args:
-        data: The table with the subjects, or the table that the panels use.
-        subject: The id of the subject. A list of ids makes one page for each.
-        panels: ``{"ALT (U/L)": {"data": adlb, "value": "AVAL", "day": "ADY", "where":
-            {"PARAMCD": "ALT"}, "low": "ANRLO", "high": "ANRHI"}}``. More words are
-            ``"color"`` (a column), ``"y_axis"``, ``"y_lines"`` and ``"id"``.
-        time_unit: The unit of your data: ``"days"``, ``"weeks"``, ``"months"``,
-            ``"years"``.
-        show_in: The unit of the axis. A month has 30.4375 days.
+        data: Data frame with the subjects, or the one that the panels use. After
+            ``ts.subject_data``, you can leave it out and name the data frames in
+            ``panels``.
+        subject: Id of the subject, as in the data: ``subject="01-701-1239"``. A list,
+            ``["01-701-1239", "01-709-1102"]``, draws a page for each. The group of the
+            subject is shown in the heading. You can leave it out only if the data
+            contain a single subject.
+        panels: Panels of the figure, from top to bottom. The key is the heading, the
+            value a dictionary with the columns:
+            ``panels={"ALT (U/L)": {"data": adlb, "value": "AVAL", "day": "ADY"}}``. In
+            other figures, ``panels`` is a single column.
+        time_unit: Unit of the time in the data: ``"days"``, ``"weeks"``, ``"months"``
+            or ``"years"``. With days, a bar includes its last day, and there is no day
+            0. ``None`` leaves the times as they are and labels the axis "Time".
+        show_in: Unit to convert the times to, for example
+            ``time_unit="days", show_in="months"``. Requires ``time_unit``. A month has
+            30.4375 days, a year 365.25 days. All panels share this axis. Numbers in
+            ``x_axis`` and ``x_lines`` are in the converted unit.
+        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
+            and ``colors``. ``help()`` lists those that this figure accepts.
+
+    Returns:
+        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
+        drawn.
+
+    Raises:
+        InputError: A column, a group or a value does not exist, a parameter does not
+            apply to this figure, or the data do not have the required rows.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts

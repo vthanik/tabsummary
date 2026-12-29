@@ -4,45 +4,37 @@
 
 | | |
 |---|---|
-| [`summary`](../summary.md) | A table that also counts the missing values of each column |
-| [`plot.upset`](upset.md) | The same idea for sets, such as adverse events |
-| [Flow, sets and gaps](../../guide/figures/flow.md) | The guide to it |
+| [`summary`](../summary.md) | Descriptive statistics of the subjects |
+| [`plot.upset`](upset.md) | Overlap of many sets |
+| [Flow, sets and gaps](../../guide/figures/flow.md) | User guide |
 
 ## Parameters
 
 `data`
-:   The table to look at, from pandas or Polars. Without `time=` it has one row for each patient,
-    and with `time=` one row for each patient and visit. `id=` names the patient.
-
-    With [`ts.subject_data`](../subject_data.md), a patient without any row counts as missing.
+:   Data frame with one row for each subject or, with `time`, one row for each subject and visit.
+    After [`ts.subject_data`](../subject_data.md), a subject without any row counts as missing.
 
 `value`
-:   Which values you want to look at.
+:   Columns to check. Only empty cells are missing, not codes such as 999 or "Unknown".
 
-    - Nothing: all columns of the table that have a gap. The others are left out, and a note counts
-      them.
-    - A list of columns: `value=["cholesterol", "triglycerides"]`. These are shown even without a
-      gap.
-    - One column, `value="AVAL"`, together with `time=`.
-
-    Only empty cells are missing. A code such as 999 or a text "Unknown" is a value for the figure.
-    Make such cells empty first.
+    - `value=["cholesterol", "triglycerides"]`: these columns, even if no value is missing.
+    - `value="AVAL"`: one column, together with `time`.
+    - Left out: all columns with missing values. A note counts the others.
 
 `time`
-:   The column with the visit, `time="AVISIT"`. The visits stand side by side, and each one is dark
-    if the patient has no value there. A visit without a row counts as missing too.
-
-    `value=` must then name one column. Choose the visits with `levels=`. The notes also say how
-    many patients have no value from some visit on, which usually means that they left the study.
+:   Column with the visit: `time="AVISIT"`. The figure then shows at which visits the value is
+    missing; a visit without a row counts as missing. Requires a single column in `value`. Select
+    the visits with `levels`. A note counts the subjects without any value from some visit on, who
+    usually left the study.
 
 `most`
-:   How many patterns get their own row. The most common pattern stands first. All rarer ones share
-    the last row, which says how many they are: `most=3`.
+:   Number of patterns with a row of their own, the most common first: `most=3`. The others share
+    the last row, which gives their number.
 
 ## Examples
 
-`liver` has one row for each of 312 patients with a liver disease. `advs` has the blood pressure of
-a public CDISC study, with one row for each patient and visit.
+`liver` has one row for each of 312 subjects with a liver disease. `advs` contains the blood
+pressure of a public CDISC study, with one row for each subject and visit.
 
 ```python
 import pandas as pd
@@ -55,17 +47,17 @@ advs = pd.read_csv("data/advs.csv")
 
 ### All columns of a table
 
-Each row is a pattern: a dark cell says that these patients have no value. At the right stands how
-many patients share the pattern, and below stands how many percent have no value in the column.
-Columns without a gap are left out.
+Each row is a pattern. A dark cell means that the value is missing. The number of subjects with
+the pattern is on the right, and the percent of missing values of each column is below. Columns
+without missing values are left out.
 
 ```python
 ts.plot.missing(liver, id="patient")
 ```
 
-### `value=`: only some columns
+### `value=`: select columns
 
-The same two values are often missing together:
+`value` selects the columns. The values of these two are often missing together:
 
 ```python
 ts.plot.missing(liver, value=["cholesterol", "triglycerides"], id="patient")
@@ -73,8 +65,8 @@ ts.plot.missing(liver, value=["cholesterol", "triglycerides"], id="patient")
 
 ### `time=`: one value at each visit
 
-Name one column in `value=`, and the column with the visits in `time=`. A patient without a row at a
-visit counts as missing:
+Set one column in `value`, and the column with the visits in `time`. A subject without a row at
+a visit counts as missing:
 
 ```python
 everybody = ts.subject_data(adsl, id="USUBJID", where={"SAFFL": "Y"})
@@ -87,9 +79,9 @@ everybody.plot.missing(
 )
 ```
 
-### `by=`: count the groups separately
+### `by=`: count within each group
 
-A question for every trial: do more patients leave in one group than in the other?
+The curves show whether more subjects drop out in one group than in the other:
 
 ```python
 safety = ts.subject_data(
@@ -108,7 +100,7 @@ safety.plot.missing(
 )
 ```
 
-`total=True` and `pool=` add a column for joined groups:
+`total=True` and `pool` add columns for combined groups:
 
 ```python
 safety.plot.missing(
@@ -123,7 +115,7 @@ safety.plot.missing(
 
 ### `levels=`: choose the visits
 
-Your name stands first, and the value of the data second:
+The key is the new name, and the value the one in the data:
 
 ```python
 safety.plot.missing(
@@ -135,17 +127,17 @@ safety.plot.missing(
 )
 ```
 
-### `most=`: only the common patterns
+### `most=`: frequent patterns only
 
-Without it, 15 patterns get a row. The rarer ones share the last row:
+By default, 15 patterns have their own row. The rarer ones are combined in the last row:
 
 ```python
 ts.plot.missing(liver, id="patient", most=3)
 ```
 
-### `labels=`: names of the columns
+### `labels=`: label the columns
 
-`by=` works here too, with a column of the same table:
+`by` accepts a column of the same data frame:
 
 ```python
 ts.plot.missing(
@@ -162,26 +154,26 @@ ts.plot.missing(
 )
 ```
 
-[All words that figures share](index.md#words-of-all-figures)
+[Shared parameters of all figures](index.md#shared-parameters)
 
-### The numbers
+### Get the numbers
 
-`missing` names the columns without a value:
+`missing` lists the columns without a value:
 
 ```python
 figure = ts.plot.missing(liver, id="patient")
 figure.numbers.head(5)
 ```
 
-### When something is wrong
+### Errors
 
-A patient with several rows needs `time=`:
+A subject with several rows requires `time`:
 
 ```{.python .error}
 ts.plot.missing(advs, "AVAL", id="USUBJID", where={"PARAMCD": "SYSBP"})
 ```
 
-If nothing is missing, there is nothing to draw:
+Data without missing values:
 
 ```{.python .error}
 ts.plot.missing(liver[["patient", "age", "sex"]], id="patient")

@@ -1,0 +1,13 @@
+sex,status,count
+Female,Heavy (16-25),339
+Female,Light (1-5),422
+Female,Moderate (6-15),340
+Female,Non-smoker,1682
+Female,Very Heavy (> 25),73
+Male,Heavy (16-25),707
+Male,Light (1-5),157
+Male,Moderate (6-15),236
+Male,Non-smoker,819
+Male,Very Heavy (> 25),398
+Female,,17
+Male,,19

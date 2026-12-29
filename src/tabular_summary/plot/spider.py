@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._ask import Ask
 from .._data import Floats, Mask, text_of
@@ -33,35 +34,57 @@ QUIET = "#C3C8CF"
 
 @figure("per_page", also=("line_types", "symbols"))
 def spider(
-    data: Any = None,
+    data: IntoDataFrame | None = None,
     value: str | None = None,
     time: str | None = None,
     *,
-    color: Any = None,
-    highlight: Sequence[Any] | None = None,
+    color: str | Mapping[str, Any] | None = None,
+    highlight: str | int | Sequence[str | int] | None = None,
     from_zero: bool = True,
-    time_unit: str | None = None,
-    show_in: str | None = None,
+    time_unit: Literal["days", "weeks", "months", "years"] | None = None,
+    show_in: Literal["days", "weeks", "months", "years"] | None = None,
     **words: Any,
 ) -> Figure:
-    """One line for each subject, for example the change of the tumor size.
+    """Draw a spider plot: the change from baseline of each subject over time.
+
+    It usually shows the percent change in tumor size. If there are too many lines, use
+    ``panels`` for one panel for each group. A mark without ``"day"`` is placed at the
+    end of the line.
 
     Args:
-        data: A table with one row for each subject and time.
-        value: The column with the change from the start.
-        time: The column with the time, a number.
-        color: The column with the recorded response, or where to find it, as in
-            `waterfall`. If you leave it out: the groups of ``by=``.
-        highlight: The ids of a few subjects. Their lines are strong and named, the
-            others grey.
-        from_zero: Each line starts at time 0 with a change of 0. Write ``False`` if
-            the value is not a change.
-        time_unit: The unit of your data: ``"days"``, ``"weeks"``, ``"months"``,
-            ``"years"``.
-        show_in: The unit of the axis. A month has 30.4375 days.
+        data: Data frame with one row for each subject and time. Two values of a subject
+            at the same time raise an error. Select one with ``where``.
+        value: Numeric column with the change from baseline, for example the percent
+            change in tumor size. For values that are not a change, set
+            ``from_zero=False``.
+        time: Numeric column with the time, such as days or months, drawn to scale. For
+            visits with names, such as "Week 8", use ``ts.plot.lines``.
+        color: What the color of the lines shows. Default: the groups in ``by``.
+        highlight: Subjects to emphasize, with their ids as in the data:
+            ``highlight=["C-028", "C-114"]``, or a single id. Their lines are bold and
+            labelled, all others are gray. Without groups, each of them has its own
+            color and symbol.
+        from_zero: If ``True``, each line starts at time 0 with a change of 0, which is
+            added if the data start after baseline. A note says so. A line with a value
+            at time 0 or before is not changed. Use ``False`` for values that are not a
+            change, such as a weight.
+        time_unit: Unit of the time in the data: ``"days"``, ``"weeks"``, ``"months"``
+            or ``"years"``. It labels the axis and sets suitable ticks, such as every 6
+            months. Default: the axis shows the label of the column.
+        show_in: Unit to convert the times to, for example
+            ``time_unit="days", show_in="months"``. Requires ``time_unit``. A month has
+            30.4375 days, a year 365.25 days. It also converts ``marks``. Numbers in
+            ``x_axis`` and ``x_lines`` are in the converted unit.
+        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
+            and ``colors``. ``help()`` lists those that this figure accepts.
 
-    ``panels=`` makes a small figure for each group, when the lines are too many. A
-    mark without ``"day"`` stands at the end of the line.
+    Returns:
+        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
+        drawn.
+
+    Raises:
+        InputError: A column, a group or a value does not exist, a parameter does not
+            apply to this figure, or the data do not have the required rows.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts

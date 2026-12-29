@@ -1,86 +1,73 @@
-A p-value says how often chance alone would give a difference at least as large as the one in your
-data. A small p-value means: chance alone is not a good explanation. It does not say how large the
-difference is. For that use [`.compare()`](compare.md).
-
 {{signature}}
 
 ## Names of the tests
 
 | The table shows | Names |
 |---|---|
-| Numbers | [`"t test"`](#t-test-two-means), [`"anova"`](#anova-the-means-of-several-groups), [`"wilcoxon"`](#wilcoxon-ranks-of-two-groups), [`"kruskal-wallis"`](#kruskal-wallis-ranks-of-several-groups) |
-| Categories and events | [`"chi-square"`](#chi-square-percents), [`"fisher"`](#fisher-percents-with-small-counts), [`"trend"`](#trend-groups-with-an-order), [`"row means"`](#row-means-answers-with-an-order) |
-| Time to an event | [`"log-rank"`](#log-rank-two-survival-curves), [`"wilcoxon"`](#more-weight-for-early-events), [`"tarone-ware"`](#more-weight-for-early-events), [`"peto"`](#more-weight-for-early-events), [`"fleming-harrington"`](#fleming-harrington-your-own-weights), [`"wald"`](#wald-the-test-of-the-hazard-ratio) |
-| Rates | [`"exact"`](#exact-two-rates) |
+| Numbers | [`"t test"`](#t-test-compare-two-means), [`"anova"`](#anova-compare-several-means), [`"wilcoxon"`](#wilcoxon-compare-two-groups-by-ranks), [`"kruskal-wallis"`](#kruskal-wallis-compare-several-groups-by-ranks) |
+| Categories and events | [`"chi-square"`](#chi-square-compare-percents), [`"fisher"`](#fisher-compare-percents-with-small-counts), [`"trend"`](#trend-ordered-groups), [`"row means"`](#row-means-ordered-categories) |
+| Time to an event | [`"log-rank"`](#log-rank-compare-survival-curves), [`"wilcoxon"`](#more-weight-for-early-events), [`"tarone-ware"`](#more-weight-for-early-events), [`"peto"`](#more-weight-for-early-events), [`"fleming-harrington"`](#fleming-harrington-choose-the-weights), [`"wald"`](#wald-the-test-of-the-hazard-ratio) |
+| Rates | [`"exact"`](#exact-compare-two-rates) |
 
 ## See also
 
 | | |
 |---|---|
-| [`Result.compare`](compare.md) | How large the difference is |
-| [`Result.precision`](precision.md) | The decimals of a p-value: `p=".4f"` |
-| [One test without a table](../guide/compare.md#one-test-alone-without-a-table) | `ts.stat` |
-| [Compare groups, and p-values](../guide/compare.md) | The guide to it |
+| [`Result.compare`](compare.md) | Compare the groups: differences and ratios |
+| [`Result.precision`](precision.md) | Set the number of decimals |
+| [One test without a table](../guide/compare.md#one-test-alone-without-a-table) | `ts.stat`: a test that returns numbers |
+| [Compare groups, and p-values](../guide/compare.md) | User guide |
 
 ## Parameters
 
 `tests`
-:   Which test is used.
+:   Test to use.
 
-    - Nothing: the test that fits the cell. A mean gets the t test, or the analysis of variance if
-      there are three groups or more. A median alone gets the Wilcoxon test, or Kruskal-Wallis.
-      Percents get the chi-square test, times the log-rank test, and rates an exact test,
-      which needs `.compare()` first.
-    - One name, `.p_values("fisher")`: this test for the whole table. It must fit something in it.
-      [All names](#names-of-the-tests).
-    - A dictionary, `.p_values({"AGE": "wilcoxon", "SEX": "fisher"})`: your column stands left, the
-      test right. The other columns keep the test that fits.
-    - A function of your own. It gets a list with the values of each group and gives back the
-      p-value. It can stand in a dictionary too. [Example](#your-own-test).
+    - Left out: the test that fits the cell. Means: t test, or analysis of variance for three or
+      more groups. Medians alone: Wilcoxon, or Kruskal-Wallis. Percentages: chi-square. Times:
+      log-rank. Rates: an exact test, which requires `.compare()`.
+    - `"fisher"`: one test for the whole table. [All names](#names-of-the-tests).
+    - `{"AGE": "wilcoxon", "SEX": "fisher"}`: a dictionary with a test for each column. Other
+      columns keep the default.
+    - A function that receives a list with the values of each group and returns the p-value. It can
+      also be a value of the dictionary. [Example](#your-own-test).
 
-    Without `.compare()` there is one p-value for all groups together. After `.compare()` there is
-    one for each comparison, and it follows the comparison: same groups, same strata, same model.
-    It also follows the words that you wrote there, such as `equal_variances=True`, `not_worse_by=`
-    or a `method=` that has a test of its own. What you write here wins.
-    [Example](#it-follows-the-words-of-compare).
+    Without `.compare()`, there is one overall p-value for all groups. After `.compare()`, there is
+    one for each comparison, with the same groups, strata, model and options, such as
+    `equal_variances=True`. What you pass here takes precedence.
+    [Example](#the-test-that-matches-compare).
 
-    If you write this step twice, the second one replaces the first.
-
-    Choose the test before you see the data. If you try several and take the smallest p-value, it no
-    longer means what it says.
+    A second `.p_values()` replaces the first.
 
 `options`
-:   More words. You write them like all others: `strata=["STAGE"]`.
+:   Further options, passed by name.
 
-    - `strata=`: columns that split the people into parts. The test compares people of the same
-      part. It becomes the Cochran-Mantel-Haenszel test for percents, van Elteren for ranks, a
-      stratified log-rank test for times, and a linear model for means.
-      [Example](#strata-test-inside-each-stratum).
-    - `adjust=`: columns that a model holds equal, for example the value at the start. The p-value
-      is the one of the model. [Example](#adjust-the-test-of-a-model).
-    - `correct_for=`: makes the p-values larger, because with many tests one is small by chance.
-      `"bonferroni"`, `"holm"`, `"hochberg"`, `"hommel"` and `"sidak"` keep the risk of even one
-      wrong finding low. `"holm"` is never worse than `"bonferroni"`. `"fdr"` and `"by"` allow some
-      wrong findings, but only a small part of all findings. `"dunnett"` (all groups against one)
-      and `"tukey"` (all pairs) are for means. [Example](#correct_for-and-family-many-tests).
-    - `family=`: which p-values belong together. You must write it with `correct_for=`, but not with
-      `"dunnett"` and `"tukey"`. `"groups"`: the comparisons in one row. `"rows"`: all rows of one
-      comparison. `"all"`: all p-values of the table.
-    - `method=`: another form of the test. For `"wilcoxon"` it is `"normal"` (without the word),
-      `"t"` or `"exact"`. For `"chi-square"` it is `"pearson"` (without the word), `"corrected"` or
-      `"likelihood ratio"`. [Example](#wilcoxon-ranks-of-two-groups).
-    - `correction=False`: the Wilcoxon test without its continuity correction.
-    - `equal_variances=True`: the classical t test with one common SD. It is for two groups. Without
-      it, each group has its own SD (Welch). [Example](#t-test-two-means).
-    - `rho=` and `gamma=`: the weights of `"fleming-harrington"`. It needs at least one of them. The
-      other one is 0. [Example](#fleming-harrington-your-own-weights).
+    - `strata=["STAGE"]`: stratified test. Percentages: Cochran-Mantel-Haenszel. Ranks: van Elteren.
+      Times: stratified log-rank. Means: linear model. [Example](#strata-a-stratified-test).
+    - `adjust=["BASE"]`: covariates. The p-value is the one of the model.
+      [Example](#adjust-the-test-of-a-model).
+    - `correct_for`: correction for multiple tests. `"bonferroni"`, `"holm"`, `"hochberg"`,
+      `"hommel"` and `"sidak"` control the family-wise error rate, `"fdr"` and `"by"` the false
+      discovery rate. `"dunnett"` (all groups against one) and `"tukey"` (all pairs) are for means.
+      [Example](#correct_for-and-family-adjust-for-multiple-testing).
+    - `family`: p-values that are corrected together. `"groups"`: the comparisons of a row.
+      `"rows"`: all rows of a comparison. `"all"`: all p-values of the table. Required with
+      `correct_for`, except for `"dunnett"` and `"tukey"`.
+    - `method`: variant of the test. For `"wilcoxon"`: `"normal"` (default), `"t"` or `"exact"`. For
+      `"chi-square"`: `"pearson"` (default), `"corrected"` or `"likelihood ratio"`.
+      [Example](#wilcoxon-compare-two-groups-by-ranks).
+    - `correction=False`: Wilcoxon test without continuity correction.
+    - `equal_variances=True`: t test with a pooled variance, for two groups. Default: separate
+      variances (Welch). [Example](#t-test-compare-two-means).
+    - `rho` and `gamma`: weights of `"fleming-harrington"`. At least one is required. The
+      default of the other is 0. [Example](#fleming-harrington-choose-the-weights).
 
-    The number of decimals is not here. Write `.precision(p=".4f")`.
+    For the number of decimals, use `.precision(p=".4f")`.
 
 ## Examples
 
-The data are from two trials. `adsl` and `adae` are a public CDISC study with three groups. `cancer`
-is a made-up trial with two groups.
+The examples use two trials. `adsl` and `adae` come from a public CDISC study with three groups.
+`cancer` is a simulated trial with two groups.
 
 ```python
 import pandas as pd
@@ -106,17 +93,17 @@ cancer = ts.subject_data(
 )
 ```
 
-### `tests`: without it, the package chooses
+### `tests`: the default test
 
-The package takes the test that fits the cell, and a note names it. There is one p-value for all
-groups together:
+By default, the test depends on the content of the cells, and a note names it. There is one
+p-value for all groups together:
 
 ```python
 table = safety.summary(["WEIGHTBL", "SEX"]).stats("mean (sd)")
 table.p_values()
 ```
 
-If the table shows only a median, the test uses ranks and not means:
+If the table shows only a median, a rank test is used:
 
 ```python
 safety.summary("WEIGHTBL").stats("median (q1, q3)").p_values()
@@ -128,54 +115,54 @@ safety.summary("WEIGHTBL").stats("median (q1, q3)").p_values()
 table.compare("Placebo").p_values()
 ```
 
-### It follows the words of `.compare()`
+### The test that matches `.compare()`
 
-Here the interval is the one of the classical t test, and so is the p-value:
+The test matches the confidence interval of the comparison. Here, both come from the classical t
+test:
 
 ```python
 age = cancer.summary("AGE").stats("mean (sd)")
 age.compare("Chemotherapy", equal_variances=True).p_values()
 ```
 
-A method of the interval that has its own test gives this test:
+If the method of the interval has its own test, this test is used:
 
 ```python
 response = cancer.summary(flags={"Response": {"BOR": ["CR", "PR"]}})
 response.compare("Chemotherapy", method="miettinen-nurminen").p_values()
 ```
 
-A test that you name here wins:
+A test that you name has precedence:
 
 ```python
 response.compare("Chemotherapy", method="miettinen-nurminen").p_values("chi-square")
 ```
 
-### `"t test"`: two means
+### `"t test"`: compare two means
 
 ```python
 age.p_values("t test")
 ```
 
-The groups may have different SDs (Welch). With three groups or more this name gives the analysis of
-variance. `equal_variances=True` takes one common SD:
+The groups may have different variances (Welch). For three or more groups, this is an analysis
+of variance. `equal_variances=True` assumes equal variances:
 
 ```python
 age.p_values("t test", equal_variances=True)
 ```
 
-### `"anova"`: the means of several groups
+### `"anova"`: compare several means
 
-Analysis of variance asks: are all means equal?
+The analysis of variance tests whether all means are equal:
 
 ```python
 safety.summary("WEIGHTBL").stats("mean (sd)").p_values("anova")
 ```
 
-### `"wilcoxon"`: ranks of two groups
+### `"wilcoxon"`: compare two groups by ranks
 
-The values are put in order, and the test compares their places. Use it for values with a long tail.
-It is also called Mann-Whitney U test. With three groups or more this name gives the Kruskal-Wallis
-test.
+The Wilcoxon rank-sum test, also called Mann-Whitney U test, compares the ranks of the values.
+It is suitable for skewed data. For three or more groups, it becomes the Kruskal-Wallis test.
 
 ```python
 age.p_values("wilcoxon")
@@ -187,8 +174,7 @@ age.p_values("wilcoxon")
 age.p_values("wilcoxon", method="exact")
 ```
 
-`method="t"` reads the p-value from the t distribution, and `correction=False` leaves out the
-continuity correction:
+`method="t"` uses the t distribution, and `correction=False` omits the continuity correction:
 
 ```python
 age.p_values("wilcoxon", method="t")
@@ -198,21 +184,21 @@ age.p_values("wilcoxon", method="t")
 age.p_values("wilcoxon", correction=False)
 ```
 
-### `"kruskal-wallis"`: ranks of several groups
+### `"kruskal-wallis"`: compare several groups by ranks
 
 ```python
 safety.summary("WEIGHTBL").stats("median (q1, q3)").p_values("kruskal-wallis")
 ```
 
-### `"chi-square"`: percents
+### `"chi-square"`: compare percents
 
 ```python
 sex = safety.summary("SEX")
 sex.p_values("chi-square")
 ```
 
-Two more forms of it. `"corrected"` has a continuity correction and is only for two groups and yes
-or no:
+The test has two variants. `"corrected"` applies a continuity correction, for two groups and yes
+or no only:
 
 ```python
 sex.p_values("chi-square", method="likelihood ratio")
@@ -222,28 +208,28 @@ sex.p_values("chi-square", method="likelihood ratio")
 response.p_values("chi-square", method="corrected")
 ```
 
-### `"fisher"`: percents with small counts
+### `"fisher"`: compare percents with small counts
 
-Fisher's exact test counts all possible tables. Use it when some counts are below 5:
+Fisher's exact test is recommended if expected counts are below 5:
 
 ```python
 events = safety.counts(adae, {"AEDECOD": "Adverse event"}, at_least="20%")
 events.p_values("fisher")
 ```
 
-### `"trend"`: groups with an order
+### `"trend"`: ordered groups
 
-Does the percent rise with the dose? The test (Cochran-Armitage) takes the groups in the order of
-the table:
+The Cochran-Armitage test asks whether the percent increases or decreases with the dose. It uses
+the order of the groups in the table:
 
 ```python
 events.p_values("trend")
 ```
 
-### `"row means"`: answers with an order
+### `"row means"`: ordered categories
 
-The stage of a disease has an order: 1 is better than 4. This test compares the mean stage of the
-groups, and `"chi-square"` would not use the order:
+The stage of a disease is ordered: 1 is better than 4. This test compares the mean scores of the
+groups, while `"chi-square"` ignores the order:
 
 ```python
 liver = pd.read_csv("data/liver.csv")
@@ -256,9 +242,9 @@ stage = ts.summary(
 stage.p_values("row means")
 ```
 
-### `"log-rank"`: two survival curves
+### `"log-rank"`: compare survival curves
 
-The p-values have five decimals here, so that you can compare the tests:
+The p-values are shown with five decimals to make the tests comparable:
 
 ```python
 adtte = pd.read_csv("data/cancer_adtte.csv")
@@ -274,8 +260,8 @@ survival.p_values("log-rank")
 
 ### More weight for early events
 
-The log-rank test counts every event in the same way. These three give early events more weight, the
-first one most (Gehan-Breslow-Wilcoxon):
+The log-rank test gives all events the same weight. These three give more weight to early
+events, the first one the most (Gehan-Breslow-Wilcoxon):
 
 ```python
 survival.p_values("wilcoxon")
@@ -289,9 +275,10 @@ survival.p_values("tarone-ware")
 survival.p_values("peto")
 ```
 
-### `"fleming-harrington"`: your own weights
+### `"fleming-harrington"`: choose the weights
 
-`rho=` above 0 gives early events more weight, and `gamma=` late events. Write at least one of them:
+A positive `rho` gives more weight to early events, a positive `gamma` to late ones. At least
+one of them is required:
 
 ```python
 survival.p_values("fleming-harrington", rho=1)
@@ -303,15 +290,16 @@ survival.p_values("fleming-harrington", rho=0, gamma=1)
 
 ### `"wald"`: the test of the hazard ratio
 
-It belongs to the interval of the hazard ratio, so it needs `.compare()` first:
+The Wald test corresponds to the confidence interval of the hazard ratio, so it requires
+`.compare()`:
 
 ```python
 survival.compare("Chemotherapy").p_values("wald")
 ```
 
-### `"exact"`: two rates
+### `"exact"`: compare two rates
 
-A rate counts the events for 100 years of treatment. The test needs `.compare()` first:
+A rate is the number of events per 100 years of treatment. The test requires `.compare()`:
 
 ```python
 rates = safety.counts(
@@ -323,16 +311,17 @@ rates = safety.counts(
 rates.compare("Placebo").p_values("exact")
 ```
 
-The interval of `.compare()` is not exact if you write nothing there, and a note says so. With
-`method="exact"` both are:
+By default, the confidence interval of `.compare()` is not exact, and a note says so. With
+`method="exact"`, both are:
 
 ```python
 rates.compare("Placebo", method="exact").p_values()
 ```
 
-### A dictionary: a test for each column
+### A dictionary: choose a test for each column
 
-The other columns keep their usual test. You can leave out `tests=`, as in all other examples:
+The other columns keep their default test. As in all examples, you can leave out the name
+`tests`:
 
 ```python
 table.p_values(tests={"WEIGHTBL": "wilcoxon", "SEX": "fisher"})
@@ -340,29 +329,28 @@ table.p_values(tests={"WEIGHTBL": "wilcoxon", "SEX": "fisher"})
 
 ### Your own test
 
-Give a function that returns the p-value. It gets a list with the values of each group:
+Pass a function that returns the p-value. It receives a list with the values of each group:
 
 ```python
 from scipy import stats
 
-
 def levene_test(groups):
     return stats.levene(*groups).pvalue
-
 
 safety.summary("WEIGHTBL").stats("mean (sd)").p_values(levene_test)
 ```
 
-### `strata=`: test inside each stratum
+### `strata=`: a stratified test
 
-Patients are compared with others of the same stage. For percents this is the
+The groups are compared within each stratum. For percentages, this is the
 Cochran-Mantel-Haenszel test:
 
 ```python
 response.p_values(strata=["STAGE"])
 ```
 
-For ranks it is the van Elteren test, and for time to an event the stratified log-rank test:
+For ranks, it is the van Elteren test, and for the time to an event the stratified log-rank
+test:
 
 ```python
 age.p_values("wilcoxon", strata=["STAGE"])
@@ -372,7 +360,7 @@ age.p_values("wilcoxon", strata=["STAGE"])
 survival.p_values(strata=["STAGE"])
 ```
 
-After `.compare(..., strata=[...])` the test takes the strata by itself:
+After `.compare(..., strata=[...])`, the test uses the same strata:
 
 ```python
 response.compare("Chemotherapy", "odds ratio (ci)", strata=["STAGE"]).p_values()
@@ -380,8 +368,7 @@ response.compare("Chemotherapy", "odds ratio (ci)", strata=["STAGE"]).p_values()
 
 ### `adjust=`: the test of a model
 
-The model holds the other columns equal, for example the score at the start (analysis of
-covariance):
+The model adjusts for other columns, for example the baseline score (analysis of covariance):
 
 ```python
 adqs = pd.read_csv("data/adqs.csv")
@@ -402,45 +389,45 @@ change = efficacy.over_time(
 change.p_values(adjust=["BASE"])
 ```
 
-After `.compare()` it takes the model of the comparison:
+After `.compare()`, the test uses the model of the comparison:
 
 ```python
 change.compare("Placebo", adjust=["BASE"]).p_values()
 ```
 
-### `correct_for=` and `family=`: many tests
+### `correct_for=` and `family=`: adjust for multiple testing
 
-With many tests one of them is small by chance. `correct_for=` makes the p-values larger to allow
-for that, and `family=` says which of them belong together. Each comparison in one line:
+If you run many tests, some p-values are small by chance. `correct_for` adjusts the p-values for
+this, and `family` defines which tests belong together. For all comparisons within a row:
 
 ```python
 compared = events.compare("Placebo").precision(p=".4f")
 compared.p_values("fisher", correct_for="holm", family="groups")
 ```
 
-All lines of one comparison:
+For all rows of a comparison:
 
 ```python
 compared.p_values("fisher", correct_for="holm", family="rows")
 ```
 
-All p-values of the table:
+For all p-values of the table:
 
 ```python
 compared.p_values("fisher", correct_for="holm", family="all")
 ```
 
-Without `.compare()` there is one p-value in each line, so the family is `"rows"`:
+Without `.compare()`, there is one p-value in each row, so the family is `"rows"`:
 
 ```python
 events.p_values("fisher", correct_for="holm", family="rows")
 ```
 
-`"fdr"` is the false discovery rate of Benjamini and Hochberg, and `"by"` the one of Benjamini and
-Yekutieli.
+`"fdr"` controls the false discovery rate by the method of Benjamini and Hochberg, and `"by"` by
+the method of Benjamini and Yekutieli.
 
-These methods work in the same way. The table shows the corrected p-values of the comparison with
-the high dose:
+The other methods work in the same way. The table shows the adjusted p-values of the comparison
+with the high dose:
 
 ```python
 corrected = {}
@@ -464,15 +451,15 @@ weight.compare("Placebo").p_values(correct_for="dunnett")
 weight.compare("all pairs").p_values(correct_for="tukey")
 ```
 
-### When something is wrong
+### Errors
 
-A test must fit the table. The message shows what fits:
+The test must match the table. The message lists the possible ones:
 
 ```{.python .error}
 sex.p_values("t test")
 ```
 
-`correct_for=` needs `family=`, because the package cannot know which tests belong together:
+`correct_for` requires `family`:
 
 ```{.python .error}
 compared.p_values("fisher", correct_for="holm")

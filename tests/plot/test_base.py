@@ -196,7 +196,7 @@ def test_help_shows_all_words():
     shown = inspect.signature(ts.plot.waterfall).parameters
     assert {"y_axis", "colors", "marks", "legend", "size", "pair"} <= set(shown)
     assert "numbers_below" not in shown
-    assert "decimal comma" in ts.plot.waterfall.__doc__
+    assert "Decimal separator" in ts.plot.waterfall.__doc__
 
 
 def test_subject_plots_know_all_figures():

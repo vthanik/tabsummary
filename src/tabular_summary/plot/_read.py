@@ -162,8 +162,10 @@ class Split:
     """For groups: ``People.places``."""
 
     def in_legend(self, seen: Container[str | None]) -> list[str]:
-        """The levels that the legend lists: those in the figure. A level that the user
-        wrote in ``levels=`` is listed also when nobody has it."""
+        """The levels that the legend lists: those in the figure.
+
+        A level that the user wrote in ``levels=`` is listed also when nobody has it.
+        """
         return [v for v in self.levels if self.named or v in seen]
 
     def of(self, subject: int) -> str | None:
@@ -354,7 +356,7 @@ def people_text(count: int) -> str:
 
 
 def not_shown(total: int, reasons: Mapping[str, int]) -> str:
-    """``"4 of 30 subjects are not shown: 3 without a scan, 1 without a value."``"""
+    """Return ``"4 of 30 subjects are not shown: 3 without a scan, 1 without ..."``."""
     gone = {k: n for k, n in reasons.items() if n}
     count = sum(gone.values())
     if not count:

@@ -65,7 +65,7 @@ _ADJUST: dict[str, Callable[[Floats, Floats, int], Floats]] = {
 
 
 def adjust_p(p_values: Iterable[Any], method: str = "holm") -> list[float]:
-    """The p-values of one family, adjusted so that they can be read one by one.
+    """Adjust the p-values of several tests for multiple comparisons.
 
     - ``"bonferroni"``, ``"holm"``, ``"hochberg"``, ``"hommel"``, ``"sidak"``: the
       chance of any false finding stays below the limit. Holm needs no assumption and
@@ -156,8 +156,10 @@ def largest_t_tail(t: float, df: float, loadings: Sequence[float]) -> float:
 
 
 def range_tail(q: float, count: int, df: float) -> float:
-    """P(the studentized range of ``count`` means is above ``q``). ``PROBMC`` of SAS
-    with ``"RANGE"``, ``ptukey`` of R."""
+    """P(the studentized range of ``count`` means is above ``q``).
+
+    ``PROBMC`` of SAS with ``"RANGE"``, ``ptukey`` of R.
+    """
     if math.isnan(q) or math.isnan(df):
         return NAN
     if q <= 0:
@@ -236,7 +238,9 @@ def _comparison(
 
 
 def dunnett(groups: Groups, control: Any, confidence: float = 0.95) -> list[Answer]:
-    """Every group against one control, with p-values and intervals for all at once.
+    """Compare every group with one control group (Dunnett).
+
+    The p-values and intervals are adjusted for all comparisons together.
 
     ``dunnett({"Placebo": [...], "Low": [...], "High": [...]}, "Placebo")`` gives low
     minus placebo and high minus placebo. ``more`` holds the names. All groups share
@@ -272,7 +276,9 @@ def dunnett(groups: Groups, control: Any, confidence: float = 0.95) -> list[Answ
 
 
 def tukey(groups: Groups, confidence: float = 0.95) -> list[Answer]:
-    """All pairs of groups, with p-values and intervals for all at once.
+    """Compare all pairs of groups (Tukey).
+
+    The p-values and intervals are adjusted for all comparisons together.
 
     First minus second, in the order of the groups. ``more`` holds the names. Tukey's
     studentized range, for groups of different size in the form of Kramer:

@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._data import Mask
 from .._errors import InputError
@@ -48,24 +49,34 @@ Kind = tuple[bool, ...]
     "pool", "total",
 )  # fmt: skip
 def upset(
-    data: Any = None, sets: Any = None, *, most: int = 20, **words: Any
+    data: IntoDataFrame | None = None,
+    sets: str | Sequence[str] | Mapping[str, Any] | None = None,
+    *,
+    most: int = 20,
+    **words: Any,
 ) -> Figure:
-    """Which combinations of many sets are common, and how large each set is.
+    """Draw an UpSet plot of the combinations of several sets of subjects.
 
-    Each subject is counted in one column only: the one with a dot for every set that
-    it belongs to. The largest combination comes first. ``by=`` divides the bars into
-    colors. For two or three sets, `venn` is easier to read.
+    Each subject is counted in one column, the one with a dot for each of its sets. The
+    largest combination comes first. With ``by``, the bars are divided by group. For two
+    or three sets, `venn` is easier to read.
 
     Args:
-        data: The table. ``id=`` names the subject if it has several rows.
-        sets: One of these:
+        data: Data frame with one row for each subject, or several, such as one for each
+            adverse event. With several rows, ``id`` is required.
+        sets: The sets, from 2 to 40. For example ``sets="AEDECOD"``.
+        most: Number of combinations to show, from 1 to 60, the largest first:
+            ``most=6``. A note counts the others and their subjects.
+        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
+            and ``colors``. ``help()`` lists those that this figure accepts.
 
-            - A column whose values are the sets: ``"AEBODSYS"``. ``levels=`` chooses
-              some of them.
-            - Columns with yes and no: ``["SMOKER", "DIABETES", "ASTHMA"]``.
-            - Conditions, also from another table: ``{"Serious": {"AESER": "Y"},
-              "Treated": {"data": adcm, "where": {"CMTRT": "ASPIRIN"}}}``.
-        most: At most so many combinations. A note counts the others.
+    Returns:
+        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
+        drawn.
+
+    Raises:
+        InputError: A column, a group or a value does not exist, a parameter does not
+            apply to this figure, or the data do not have the required rows.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts

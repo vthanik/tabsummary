@@ -12,10 +12,11 @@ import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from functools import partial
-from typing import Any, NoReturn, Self
+from typing import Any, Literal, NoReturn, Self
 
 import narwhals.stable.v2 as nw
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from . import _print
 from ._adjust import Mmrm
@@ -28,6 +29,12 @@ from ._result import Result
 from ._steps import Look
 from ._words import Pattern
 
+FittedModel = Any
+"""A model of ``statsmodels``, ``lifelines`` or ``ts.stat`` that is already fitted.
+
+The type is open, because these packages are optional and are not loaded here.
+"""
+
 Term = tuple[str, ...]
 
 
@@ -36,8 +43,10 @@ Term = tuple[str, ...]
 
 @dataclass(frozen=True)
 class Kind:
-    """A kind of model with its special options: ``ts.cox(ties="exact")``. The one of
-    an MMRM is `ts.mmrm`, which ``.compare()`` takes too."""
+    """A kind of model with its special options: ``ts.cox(ties="exact")``.
+
+    The one of an MMRM is `ts.mmrm`, which ``.compare()`` takes too.
+    """
 
     name: str
     options: Mapping[str, Any] = field(default_factory=dict)
@@ -77,16 +86,25 @@ OUTCOME = ("value", "event", "time", "strata", "exposure", "empty")
 
 def logistic(
     *,
-    method: str = "maximum likelihood",
-    ci: str = "wald",
-    test: str = "wald",
-    weights: str = "equal",
+    method: Literal["maximum likelihood", "firth"] = "maximum likelihood",
+    ci: Literal["wald", "profile"] = "wald",
+    test: Literal["wald", "likelihood ratio"] = "wald",
+    weights: Literal["equal", "observed"] = "equal",
 ) -> Kind:
-    """Options of ``kind="logistic"``: ``kind=ts.logistic(method="firth")``.
+    """Set options of a logistic model: ``kind=ts.logistic(method="firth")``.
 
-    ``method="firth"`` for rare events, ``ci="profile"`` for limits from the
-    likelihood, ``test="likelihood ratio"`` for the test of each predictor,
-    ``weights="observed"`` for adjusted percents as in the data.
+    Args:
+        method: Estimation method. ``"firth"`` is a penalized likelihood, suitable for
+            rare events or a group without any event.
+        ci: Method of the confidence intervals. ``"profile"`` uses the profile
+            likelihood, which is more accurate in small samples.
+        test: Test of each predictor, which ``.p_values()`` shows.
+        weights: Weight of the categories of the other predictors in adjusted
+            percentages. ``"equal"``: the same weight for each category.
+            ``"observed"``: the frequency of the category in the data.
+
+    Returns:
+        A value for the ``kind`` parameter of `ts.model`.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts
@@ -105,16 +123,23 @@ def logistic(
 
 def cox(
     *,
-    ties: str = "efron",
-    ci: str = "wald",
-    test: str = "wald",
+    ties: Literal["efron", "breslow", "exact"] = "efron",
+    ci: Literal["wald", "profile"] = "wald",
+    test: Literal["wald", "likelihood ratio"] = "wald",
     robust: bool = False,
 ) -> Kind:
-    """Options of ``kind="cox"``: ``kind=ts.cox(ties="breslow")``.
+    """Set options of a Cox model: ``kind=ts.cox(ties="breslow")``.
 
-    ``ties``: ``"efron"``, ``"breslow"`` (what SAS takes) or ``"exact"``.
-    ``ci="profile"``, ``test="likelihood ratio"``, and ``robust=True`` for several
-    rows of a subject, which needs ``id=``.
+    Args:
+        ties: Handling of tied event times. The default of SAS is ``"breslow"``.
+        ci: Method of the confidence intervals. ``"profile"`` uses the profile
+            likelihood, which is more accurate in small samples.
+        test: Test of each predictor, which ``.p_values()`` shows.
+        robust: If ``True``, uses robust standard errors for data with several rows for
+            a subject. Requires ``id`` in `ts.model`.
+
+    Returns:
+        A value for the ``kind`` parameter of `ts.model`.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts
@@ -131,9 +156,16 @@ def cox(
     return Kind("cox", {"ties": ties, "ci": ci, "test": test, "robust": robust})
 
 
-def linear(*, weights: str = "equal") -> Kind:
-    """Options of ``kind="linear"``. ``weights="observed"``: in an adjusted mean the
-    other categories weigh as in the data.
+def linear(*, weights: Literal["equal", "observed"] = "equal") -> Kind:
+    """Set options of a linear model: ``kind=ts.linear(weights="observed")``.
+
+    Args:
+        weights: Weight of the categories of the other predictors in adjusted
+            means. ``"equal"``: the same weight for each category.
+            ``"observed"``: the frequency of the category in the data.
+
+    Returns:
+        A value for the ``kind`` parameter of `ts.model`.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts
@@ -152,8 +184,20 @@ def linear(*, weights: str = "equal") -> Kind:
     return Kind("linear", {"weights": weights})
 
 
-def ordinal(*, ci: str = "wald", test: str = "wald") -> Kind:
-    """Options of ``kind="ordinal"``: ``ci="profile"``, ``test="likelihood ratio"``.
+def ordinal(
+    *,
+    ci: Literal["wald", "profile"] = "wald",
+    test: Literal["wald", "likelihood ratio"] = "wald",
+) -> Kind:
+    """Set options of an ordinal logistic model: ``kind=ts.ordinal(ci="profile")``.
+
+    Args:
+        ci: Method of the confidence intervals. ``"profile"`` uses the profile
+            likelihood, which is more accurate in small samples.
+        test: Test of each predictor, which ``.p_values()`` shows.
+
+    Returns:
+        A value for the ``kind`` parameter of `ts.model`.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts
@@ -169,10 +213,24 @@ def ordinal(*, ci: str = "wald", test: str = "wald") -> Kind:
 
 
 def poisson(
-    *, scale: str | None = None, test: str = "wald", weights: str = "equal"
+    *,
+    scale: Literal["pearson", "deviance"] | None = None,
+    test: Literal["wald", "likelihood ratio"] = "wald",
+    weights: Literal["equal", "observed"] = "equal",
 ) -> Kind:
-    """Options of ``kind="poisson"``. ``scale="pearson"`` or ``"deviance"`` widens the
-    limits if the counts vary more than Poisson allows.
+    """Set options of a Poisson model: ``kind=ts.poisson(scale="pearson")``.
+
+    Args:
+        scale: Statistic that estimates how much more the counts vary than a Poisson
+            model allows (overdispersion). The intervals then become wider. Default: no
+            correction.
+        test: Test of each predictor, which ``.p_values()`` shows.
+        weights: Weight of the categories of the other predictors in adjusted
+            rates. ``"equal"``: the same weight for each category.
+            ``"observed"``: the frequency of the category in the data.
+
+    Returns:
+        A value for the ``kind`` parameter of `ts.model`.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts
@@ -187,8 +245,23 @@ def poisson(
     return Kind("poisson", {"scale": scale, "test": test, "weights": weights})
 
 
-def negative_binomial(*, test: str = "wald", weights: str = "equal") -> Kind:
-    """Options of ``kind="negative binomial"``: ``test="likelihood ratio"``.
+def negative_binomial(
+    *,
+    test: Literal["wald", "likelihood ratio"] = "wald",
+    weights: Literal["equal", "observed"] = "equal",
+) -> Kind:
+    """Set options of a negative binomial model.
+
+    For example ``kind=ts.negative_binomial(test="likelihood ratio")``.
+
+    Args:
+        test: Test of each predictor, which ``.p_values()`` shows.
+        weights: Weight of the categories of the other predictors in adjusted
+            rates. ``"equal"``: the same weight for each category.
+            ``"observed"``: the frequency of the category in the data.
+
+    Returns:
+        A value for the ``kind`` parameter of `ts.model`.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts
@@ -213,10 +286,10 @@ WORDS: dict[str, Any] = {
 
 
 def model(
-    data: Any,
+    data: IntoDataFrame | FittedModel,
     *,
     kind: str | Kind | Mmrm | None = None,
-    value: Any = None,
+    value: str | None = None,
     event: Mapping[str, Any] | None = None,
     time: str | None = None,
     predictors: Sequence[str] | Mapping[str, str] | None = None,
@@ -229,45 +302,94 @@ def model(
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
     levels: Mapping[str, Any] | None = None,
-    empty: str | None = None,
+    empty: Literal["no"] | None = None,
     labels: Mapping[str, str] | None = None,
     confidence: float | None = None,
     fitted: bool = False,
 ) -> ModelResult:
-    """What does each predictor do, with all of them together?
+    """Fit a regression model and show the effect of each predictor.
+
+    Fits logistic, Cox, linear, ordinal, Poisson, negative binomial and repeated
+    measures (MMRM) models. It can also show a model that you fitted with
+    ``statsmodels`` or ``lifelines``.
 
     Args:
-        data: A table of pandas or Polars. Or a model that you fitted yourself with
-            ``statsmodels``, ``lifelines`` or ``ts.stat``: then only ``labels``,
-            ``per``, ``reference`` and ``confidence`` belong here.
-        kind: ``"logistic"`` (needs ``event=``), ``"cox"`` (``time=``, ``event=``),
-            ``"linear"`` (``value=``), ``"mmrm"`` (``value=``, ``time=``, ``id=``),
-            ``"ordinal"``, ``"poisson"`` or ``"negative binomial"`` (``value=``).
-            With options: ``ts.mmrm(covariance="toeplitz")``.
-        value: The column with the outcome.
-        event: What happened: ``{"RESP": "Yes"}``, ``{"CNSR": 0}``.
-        time: The time to the event, or the visit of an MMRM.
-        predictors: What may explain it: ``["AGE", "SEX"]``, or with your own text,
-            ``{"AGE": "Age"}``. ``"ARM*SEX"``: does the effect differ?
-        reference: What the others are compared with: ``{"ARM": "Placebo"}``. A
-            number that is named here is a category.
-        per: ``{"AGE": 10}`` gives the effect of 10 years.
-        alone: ``True`` puts each predictor alone beside all together.
-        means: The category that also gets adjusted means. ``"cox"`` and ``"ordinal"``
-            have none: there it only puts every pair into ``.tables["differences"]``.
-        strata: For Cox: each stratum has a hazard of its own.
-        exposure: For counts of events: the time that each subject was watched.
-        id: The column that names the subject.
-        where: Which rows of the data: ``{"SAFFL": "Y"}``.
-        levels: Order, names and joined values: ``{"SEX": {"Women": "F"}}``.
-        empty: ``"no"``: an empty cell of ``event=`` means that it did not happen.
-        labels: Names of the columns, if your table has none.
-        confidence: For all intervals: 0.95 if nothing is written.
-        fitted: ``True`` keeps the expected value of every row in ``.tables``.
+        data: Either the data for the model, or a model that is already fitted.
+            - A data frame with one row for each subject. For ``kind="mmrm"`` it has one
+              row for each visit of a subject. Rows with a missing outcome or predictor
+              are left out, and a note counts them.
+            - A fitted model from ``statsmodels``, ``lifelines`` or ``ts.stat``. The
+              table shows its results. For the first two you can also pass ``labels``,
+              ``per``, ``reference``, ``confidence`` and ``kind``; for ``ts.stat``,
+              ``labels`` and ``means``.
+        kind: Type of model: ``"logistic"``, ``"cox"``, ``"linear"``, ``"mmrm"``,
+            ``"ordinal"``, ``"poisson"`` or ``"negative binomial"``. For options, use
+            the function of the model, such as ``ts.logistic(method="firth")``.
+        value: Column with the outcome, for ``"linear"``, ``"mmrm"``, ``"ordinal"``,
+            ``"poisson"`` and ``"negative binomial"``.
+        event: Condition that defines the event, for ``"logistic"`` and ``"cox"``:
+            ``event={"died": 1}``. All other rows have no event.
+        time: Depends on the type of model:
+            - ``"cox"``: column with the time to the event or to the last contact. Any
+              unit, but not negative.
+            - ``"mmrm"``: column with the visit, ``time="AVISIT"``.
+        predictors: Columns that explain the outcome. All of them enter the model
+            together, so each effect is adjusted for the others.
+            - ``["age", "smokes"]``: a list.
+            - ``{"age": "Age (years)"}``: a dictionary with your own labels.
+            - ``["smokes*race"]``: both predictors and their interaction.
+              ``"smokes:race"`` is the interaction without the main effects, which is
+              seldom useful.
+        reference: Reference category of each predictor:
+            ``reference={"race": "White"}``. Default: the first category in the table,
+            and ``False`` for a column of ``True`` and ``False``. A numeric column that
+            you name here becomes a category: ``{"ecog": 0}``.
+        per: Size of the increase to which the effect of a numeric predictor refers:
+            ``per={"age": 10}`` shows the effect of 10 years. Default: 1. The p-value
+            does not change.
+        alone: If ``True``, shows two sets of columns: "Alone" with one model for each
+            predictor (univariable), and "Together" with all predictors in one model
+            (multivariable). Both use the same rows. Not available for ``"mmrm"`` or
+            with an interaction.
+        means: Predictor for which adjusted means (least squares means) are added:
+            ``means="TRT01P"``.
+        strata: Strata of a Cox model: one column, ``strata="ecog"``, or several,
+            ``strata=["sex", "stage"]``. Subjects are compared only within the same
+            stratum, and the table shows no effect for these columns. Use it for the
+            stratification factors of the randomization, or for a predictor with
+            non-proportional hazards.
+        exposure: Column with the time under observation, for ``"poisson"`` and
+            ``"negative binomial"``. The model then compares rates, not counts. Its unit
+            is the unit of the rate: years give events per year. It must be greater than
+            0 in every row. Leave it out only if all subjects were observed for the same
+            time.
+        id: Column that identifies the subject: ``id="USUBJID"``. Required for
+            ``"mmrm"`` and for ``ts.cox(robust=True)``. Not needed after
+            ``ts.subject_data``.
+        where: Selects rows of the data. Default: all rows. For example
+            ``{"SEX": "F"}``.
+        levels: Order and names of the categories of a column. For example
+            ``{"race": ["White", "Black", "Other"]}``.
+        empty: Meaning of an empty cell in the column of ``event``.
+        labels: Labels for your columns, in the table and in the notes:
+            ``labels={"age": "Age (years)"}``. A label in ``predictors`` takes
+            precedence. Not needed if the data frame has its labels in
+            ``data.attrs["labels"]``.
+        confidence: Confidence level of the intervals, between 0 and 1:
+            ``confidence=0.90`` gives 90% intervals. Default: 0.95. For a model of
+            ``ts.stat``, set it there.
+        fitted: If ``True``, also computes the fitted value of each row, with its
+            interval and the residual, in ``.tables["fitted"]``. The table itself does
+            not change. Not available for ``"cox"`` and ``"ordinal"``.
 
     Returns:
-        A table. ``.tables`` lists everything inside, ``.tables["odds ratios"]``
-        takes one, not rounded.
+        A `Result` with the effect of each predictor and its confidence interval.
+        ``.p_values()`` adds a test for each predictor, ``.plot()`` draws a forest plot,
+        and ``.tables`` lists all other results, such as ``.tables["odds ratios"]``.
+
+    Raises:
+        InputError: A column does not exist, a parameter that the model requires is
+            missing, or a parameter does not apply to this type of model.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts
@@ -287,7 +409,7 @@ def model(
         >>> answer.cell("A", "Odds ratio")
         '9.00 (0.37, 220.93)'
     """
-    said = {
+    said: dict[str, Any] = {
         "kind": kind, "value": value, "event": event, "time": time,
         "predictors": predictors, "reference": reference, "per": per, "alone": alone,
         "means": means, "strata": strata, "exposure": exposure, "empty": empty,
@@ -309,8 +431,11 @@ def model(
 
 
 def of_subjects(question: Ask, id: str | None, look: Look) -> ModelResult:
-    """For ``subject_data(...).model(...)``: only its subjects, and what is known of
-    them is added to the rows of another table."""
+    """The model of ``subject_data(...).model(...)``.
+
+    It has only these subjects, and what is known of them is added to the rows of
+    another table.
+    """
     people = question.people
     inside = question.rows.subject >= 0
     if people.by:
@@ -1569,8 +1694,11 @@ def _write(
 
 
 def _own_lines(board: Board, one: Known, keys: Sequence[str]) -> None:
-    """A slope with more decimals than the differences lines up only with those that
-    have as many. Else the others print with holes: ``-0.5   (-2.2  , 1.1)``."""
+    """Let a slope line up only with rows that have as many decimals.
+
+    It often has more than the differences. Else the others print with holes:
+    ``-0.5   (-2.2  , 1.1)``.
+    """
 
     def decimals(row: Row) -> tuple[int, ...]:
         found = (re.search(r"\.(\d+)", row.cells.get(key, "")) for key in keys)
@@ -1685,7 +1813,7 @@ def _more_notes(board: Board, one: Known, labels: Mapping[str, str]) -> None:
 
 
 class ModelResult(Result):
-    """The table of a model. ``.tables`` holds everything that was calculated."""
+    """The table of a regression model, created by `ts.model`."""
 
     def _build(self) -> Board:
         one = known(self._ask)
@@ -1694,12 +1822,18 @@ class ModelResult(Result):
         return make(self._ask, self._look, self._after)
 
     def stats(self, rows: Any = None, **more: Any) -> Self:
-        """Say which columns stand there: ``["n", "odds ratio (ci)", "p"]``.
+        """Choose the columns of the table: ``.stats(["n", "odds ratio (ci)", "p"])``.
 
-        One text for each column. A model knows ``n``, ``events``, ``events (%)``,
-        its effect (``odds ratio``, ``hazard ratio``, ``rate ratio``,
-        ``difference``) with ``ci``, ``p``, ``statistic``, and ``mean`` if you
-        asked for ``means=``. ``no_value``: the text for what is not estimable.
+        Args:
+            rows: List with one string for each column. Available are ``n``, ``events``,
+                ``events (%)``, the effect of the model (``odds ratio``,
+                ``hazard ratio``, ``rate ratio`` or ``difference``), also with ``(ci)``,
+                ``p``, ``statistic``, and ``mean`` if you set ``means`` in `ts.model`.
+            **more: ``no_value``, the text for an effect that cannot be estimated.
+
+        Raises:
+            InputError: The model does not have the statistic, or ``rows`` is a
+                dictionary.
         """
         if isinstance(rows, Mapping) or more.get("categories") is not None:
             raise InputError(
@@ -1709,8 +1843,16 @@ class ModelResult(Result):
         return super().stats(rows, **more)
 
     def precision(self, what: Any = None, **more: Any) -> Self:
-        """Say how exact the numbers print: ``.precision(odds_ratio=".3g")``,
-        ``.precision(p=".4f")``."""
+        """Set the number of decimals: ``.precision(odds_ratio=".3g", p=".4f")``.
+
+        Args:
+            what: One format for the estimates of a linear model or an MMRM. A model
+                with ratios requires the name of the statistic.
+            **more: Format of single statistics, by name.
+
+        Raises:
+            InputError: The format or the statistic does not exist.
+        """
         measure = known(self._ask).measure
         if what is not None and measure != "difference":
             word = measure.replace(" ", "_")
@@ -1721,7 +1863,7 @@ class ModelResult(Result):
         return super().precision(what, **more)
 
     def compare(self, to: str | None = None, *args: Any, **options: Any) -> NoReturn:
-        """A model compares already: say with what in ``reference=``."""
+        """Not available: set the reference level in `ts.model`."""
         raise InputError(
             ".compare(): a model compares already. Say with what in the call: "
             f'reference={{"column": {to or "value"!r}}}. For every pair add means=, '
@@ -1729,8 +1871,16 @@ class ModelResult(Result):
         )
 
     def p_values(self, tests: Any = None, **options: Any) -> Self:
-        """Add one p-value for each predictor (type 3), for all its categories
-        together. ``.p_values("likelihood ratio")`` tests with the likelihood."""
+        """Add one p-value for each predictor, which tests all its categories together.
+
+        Args:
+            tests: ``"wald"`` or ``"likelihood ratio"``. Default: the test of the model.
+            **options: Not available for a model.
+
+        Raises:
+            InputError: The test does not exist, or the model was fitted by another
+                package.
+        """
         if options or not (tests is None or isinstance(tests, str)):
             raise InputError(
                 '.p_values(): write nothing, "wald" or "likelihood ratio".'

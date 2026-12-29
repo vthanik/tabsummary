@@ -4,41 +4,40 @@
 
 | | |
 |---|---|
-| [`summary`](summary.md), [`counts`](counts.md), [`model`](model.md) | The tables that you can combine |
-| [`from_numbers`](from_numbers.md) | A table from finished numbers |
-| [Several tables in one](../guide/combine.md) | The guide to it |
+| [`summary`](summary.md), [`counts`](counts.md), [`model`](model.md) | Make the tables to combine |
+| [`from_numbers`](from_numbers.md) | Table from numbers that are already calculated |
+| [Several tables in one](../guide/combine.md) | User guide |
 
 ## Parameters
 
 `tables`
-:   The tables, in the order that you want to see them. It is a dictionary. Your heading stands
-    left, the table right: `{"At the start": start, "During the study": events}`.
+:   Dictionary with a heading for each table, in the order in which they appear: `{"At baseline":
+    baseline, "During the study": events}`.
 
-    - Each table comes from a question of this package, such as `ts.summary`, `ts.counts`,
-      `ts.model` or `ts.from_numbers`. A step like `.stats()` may follow it already.
-    - A table can also be the result of another `ts.combine`.
-    - A table after `.gt()` does not fit. Combine first, and style after it.
-    - An empty heading, `""`, gives no line, and the rows of its table are not indented. It does not
-      work with `beside=True`, where the headings tell the columns apart.
+    Each table is a `Result`, from `ts.summary`, `ts.counts`, `ts.model`, `ts.from_numbers` or
+    another `ts.combine`, also after steps such as `.stats()`. A table after `.gt()` is not
+    accepted. Combine first and style the result.
 
-    Notes that all tables share stand once below the table. A note of one table gets your heading in
-    front.
+    An empty heading, `""`, is not shown, and the rows of its table are not indented. It cannot be
+    used with `beside=True`. [Example](#tables-an-empty-heading).
+
+    Notes that all tables share are shown once. Any other note is preceded by the heading of its
+    table.
 
 `beside`
-:   Where the tables stand.
+:   Position of the tables.
 
-    - `False`: below each other. Your headings become rows. All tables must have the same groups, so
-      give them the same `by=`, `levels=` and `total=`. If the groups have the same N in every
-      table, N stands in the heading. If not, each part gets a row `N`. In a table of
-      `ts.from_numbers` a group may be missing, and its cells stay blank.
-    - `True`: beside each other. Your headings stand above the columns. The groups may differ, but
-      at least one row must have the same name in both tables. A row that only one table has stays
-      blank in the other one. A table without groups has one column, and your heading is its name.
+    - `False`: one below the other, with the headings as rows. All tables need the same groups, so
+      pass the same `by`, `levels` and `total`. N is in the heading if it is the same in all tables,
+      otherwise in a row of each part. A table of `ts.from_numbers` may lack a group.
+    - `True`: side by side, with the headings above the columns. The groups may differ, but the
+      tables need at least one row label in common. Cells without a counterpart stay empty. A table
+      without groups has a single column with the heading as its name.
 
 ## Examples
 
-`adsl` has one row for each patient of a public CDISC study, `adae` one row for each adverse event,
-and `adqs` one row for each visit with a memory score.
+The data come from a public CDISC study. `adsl` has one row for each subject, `adae` one row for
+each adverse event, and `adqs` one row for each visit with a cognitive score.
 
 ```python
 import pandas as pd
@@ -58,9 +57,9 @@ safety = ts.subject_data(
 start = safety.summary({"AGE": "Age (years)", "SEX": "Sex"}).stats("mean (sd)")
 ```
 
-### `tables=`: your headings, and the tables
+### `tables=`: headings and tables
 
-They stand below each other. All tables must have the same groups.
+The tables are placed one below the other. They must have the same groups.
 
 ```python
 events = safety.counts(
@@ -73,15 +72,18 @@ both = ts.combine({"At the start": start, "During the study": events})
 both
 ```
 
-An empty heading gives no line. Here the first table needs none, because its rows say what they are:
+### `tables=`: an empty heading
+
+The first table needs no heading, because its rows are clear without one:
 
 ```python
 ts.combine({"": start, "Adverse events": events})
 ```
 
-### `beside=`: next to each other
+### `beside=`: place tables side by side
 
-Rows with the same name stand in one line, and the groups may differ.
+The tables are placed side by side. Rows with the same label are aligned, and the groups may
+differ.
 
 ```python
 rows = {"AGE": "Age (years)", "WEIGHTBL": "Weight (kg)"}
@@ -93,7 +95,7 @@ ts.combine({"By sex": by_sex, "All patients": everybody}, beside=True).stats(
 )
 ```
 
-Two models side by side show if the result stays the same with other predictors:
+Two models side by side show whether an estimate changes with other predictors:
 
 ```python
 births = pd.read_csv("data/births.csv")
@@ -105,18 +107,18 @@ models = ts.combine({"Smoking": small, "With age and race": large}, beside=True)
 models.stats(["odds ratio (ci)", "p"])
 ```
 
-### Tables with other people
+### Tables with different subjects
 
-If the numbers of patients differ, each part gets a row `N` of its own:
+If the numbers of subjects differ, each part has its own row `N`:
 
 ```python
 older = safety.summary({"SEX": "Sex"}, where={"AGE": ">=75"})
 ts.combine({"All patients": safety.summary({"SEX": "Sex"}), "75 or older": older})
 ```
 
-### A step for all tables
+### Change all tables
 
-A step after `ts.combine` changes every table:
+A method that you call on the result applies to all tables:
 
 ```python
 both.precision(mean=".0f", sd=".1f", percent=".0%")
@@ -141,25 +143,27 @@ week = {
 ts.combine(week).stats("mean (sd)").compare("Placebo").p_values()
 ```
 
-A dictionary with a column goes only to the tables that have this column:
+A dictionary applies only to the tables that contain the column:
 
 ```python
 both.precision({"AGE": ".2f"})
 ```
 
-### A step for one table only
+### Change one table
 
-Write it before `ts.combine`. Only the first table gets p-values here:
+To change one table, call the method before `ts.combine`. Here, only the first table has
+p-values:
 
 ```python
 ts.combine({"At the start": start.p_values(), "During the study": events})
 ```
 
-### Tables of finished numbers
+### Combine tables of finished numbers
 
-Tables of [`ts.from_numbers`](from_numbers.md) work too. They stand below another table if their
-columns have the same names as its groups. Here pandas has the means of the highest concentration of
-the drug. Nobody measured it on placebo, so that cell stays blank:
+Tables of [`ts.from_numbers`](from_numbers.md) can be combined too. To place them below another
+table, their columns must have the names of its groups. In this example, pandas calculates the
+mean maximum concentration of the drug. It was not measured in the placebo group, so this cell
+stays empty:
 
 ```python
 adpp = pd.read_csv("data/adpp.csv").merge(adsl)
@@ -171,7 +175,7 @@ peak = ts.from_numbers(
 ts.combine({"At the start": start, "In the blood, mean (SD)": peak})
 ```
 
-Beside each other, the rows must have the same names:
+Side by side, the row labels must match:
 
 ```python
 people = adsl[adsl["SAFFL"] == "Y"]
@@ -184,7 +188,7 @@ ts.combine({"Age (years)": ages, "Days of treatment": days}, beside=True)
 
 ### Combine a combined table
 
-First beside, then below:
+First side by side, then one below the other:
 
 ```python
 age = {
@@ -205,42 +209,43 @@ ts.combine({
 })
 ```
 
-### Look inside
+### Get one of the tables
 
-`.cell()` finds one cell. Write your heading first, because a name can come twice:
+`.cell()` returns one cell. Put the heading of the part in front, because labels can occur in
+several parts:
 
 ```python
 both.cell("At the start > Sex, n (%) > F", "Placebo")
 ```
 
-`.rows_behind()` gives the rows of your data that a cell counts:
+`.rows_behind()` returns the rows of your data that a cell counts:
 
 ```python
 both.rows_behind("At the start > Sex, n (%) > F", "Placebo")[["USUBJID", "SEX"]].head(3)
 ```
 
-`.tables` holds the tables of all parts, with your heading in front of the name:
+`.tables` contains the data frames of all parts. Their names start with the heading of the part:
 
 ```python
 odds = models.tables["With age and race: odds ratios"]
 odds[["column", "level", "reference", "estimate", "p_value"]]
 ```
 
-### When something is wrong
+### Errors
 
-Below each other, the groups must be the same:
+For tables one below the other, the groups must be the same:
 
 ```{.python .error}
 ts.combine({"By treatment": start, "By sex": by_sex})
 ```
 
-Beside each other, at least one row must have the same name:
+For tables side by side, at least one row label must match:
 
 ```{.python .error}
 ts.combine({"At the start": start, "During the study": events}, beside=True)
 ```
 
-Combine first, and style after it. A table that is already styled does not fit:
+Combine the tables first and format them afterwards. A formatted table cannot be combined:
 
 ```{.python .error}
 ts.combine({"At the start": start.gt()})

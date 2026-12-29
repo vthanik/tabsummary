@@ -4,176 +4,166 @@
 
 | | |
 |---|---|
-| [`over_time`](over_time.md) | Counts at each visit, not from one to another |
-| [`summary`](summary.md) | One category in each group |
-| [`describe`](describe.md) | One column alone, every value with its count |
-| [`Result.p_values`](p_values.md) | Do the groups differ after the start? |
-| [`plot.shift`](plot/shift.md) | The start and the highest value of each patient as a figure |
-| [From one category to another](../guide/shift.md) | The guide to it |
+| [`over_time`](over_time.md) | Statistics at each visit |
+| [`summary`](summary.md) | Descriptive statistics of the subjects |
+| [`describe`](describe.md) | Overview of all columns, or one column in detail |
+| [`Result.p_values`](p_values.md) | Add p-values |
+| [`plot.shift`](plot/shift.md) | Laboratory values after baseline against baseline |
+| [From one category to another](../guide/shift.md) | User guide |
 
 ## Parameters
 
 `data`
-:   The table with both categories, from pandas or Polars. Usually it has one row for each person.
+:   Data frame with both categories, usually with one row for each subject.
 
-    If a person has several rows, write `id=` and say which one counts: with `where=` for one visit,
-    or with `highest=` or `lowest=` for the worst one. Without `id=` each row counts as another
-    person.
+    If a subject has several rows, pass `id` and select the row that counts: with `where` for one
+    visit, or with `highest` or `lowest` for the most extreme value. Without `id`, each row counts
+    as a subject.
 
 `rows`
-:   The column whose values stand below each other. In a laboratory shift this is the value at
-    baseline.
+:   Column whose values are the rows. In a laboratory shift table this is the value at baseline.
 
-    - A name, `rows="BNRIND"`: the text in the table is the label of the column, or its name.
-    - A dictionary, `rows={"BNRIND": "Baseline"}`: the name in your data stands first, your text
-      second.
-
-    It is one column only, with texts or with numbers such as a stage.
+    - `rows="BNRIND"`: the heading is the label of the column, or its name.
+    - `rows={"BNRIND": "Baseline"}`: a dictionary with your own heading.
 
 `columns`
-:   The column whose values stand beside each other. In a laboratory shift this is the value after
-    baseline. You write it in the same way as `rows`: `columns={"ANRIND": "Week 8"}`. It must be
-    another column than the one in `rows`.
+:   Column whose values are the columns. In a laboratory shift table this is the value after
+    baseline. Written as in `rows`: `columns={"ANRIND": "Week 8"}`. It must differ from `rows`.
 
 `by`
-:   The column that holds the groups, for example the treatment. Each group gets its own small
-    table, with N in its heading. They stand side by side, or below each other with `place="below"`.
+:   Column that defines the groups, for example the treatment. Each group gets its own table, with N
+    in the heading. `place` sets where they stand.
 
-    - One name: `by="TRT01A"`.
-    - Two names, `by=["TRT01A", "SEX"]`: two headings, the first one above the second.
+    - `by="TRT01A"`: one column.
+    - `by=["TRT01A", "SEX"]`: two columns. The headings of the first stand above those of the
+      second.
 
-    If you leave it out, there is one table with everybody, or the groups that you named in
-    [`ts.subject_data`](subject_data.md).
+    Default: one table with all subjects, or the groups of [`ts.subject_data`](subject_data.md).
 
 `id`
-:   The column that names the person. You need it in two cases:
+:   Column that identifies the subject. Required in two cases:
 
-    - One person has several rows. The table then counts people and not rows.
-    - You use `out_of=`.
+    - A subject has several rows. The table then counts subjects, not rows.
+    - You use `out_of`.
 
 `out_of`
-:   The table with all people, one row for each. Take it if `data` does not hold everybody, or does
-    not know the group. N and the groups in `by=` come from this table. Both tables must have the
-    column that you name in `id=`.
+:   Data frame with all subjects, one row each. Use it if `data` does not contain every subject, or
+    does not contain the groups. N and the groups are then taken from this data frame. Both data
+    frames need the `id` column.
+
+    For several tables of the same study, define the subjects once with
+    [`ts.subject_data`](subject_data.md).
 
 `within`
-:   Repeats the table for each value of this column, with the value as a heading.
+:   Column that splits the table into blocks, one below the other. A list nests the blocks. A
+    subject is counted once in each block.
 
-    - A column of this table: `within="PARAM"` makes a block for each laboratory test.
-    - A column of the people: `within="SEX"` makes a block for women and one for men. 100% then
-      counts only the people of the block.
-    - A list makes blocks inside blocks.
-
-    A person counts once in each block.
+    - `within="PARAM"`, a column of `data`: one block for each laboratory test.
+    - `within="SEX"`, a column of the subjects: one block for women and one for men. The denominator
+      is then the subjects of the block.
 
 `where`
-:   Which rows of `data` are used. The column stands first, then what must be true:
+:   Selects rows of `data`. Default: all rows.
 
-    - One value: `{"AVISIT": "Week 8"}`.
-    - One of several values: `{"PARAMCD": ["ALT", "BILI"]}`.
-    - A rule for numbers with `>`, `>=`, `<` or `<=`: `{"AVISITN": ">1"}`. Two rules together:
-      `{"AVISITN": ">1, <4"}`.
-    - An empty cell: `{"ANRIND": None}`.
+    - `{"AVISIT": "Week 8"}`: the column has this value.
+    - `{"PARAMCD": ["ALT", "BILI"]}`: the column has one of these values.
+    - `{"AVISITN": ">1, <4"}`: a numeric comparison with `>`, `>=`, `<` or `<=`. A comma joins two
+      of them.
+    - `{"ANRIND": None}`: the cell is empty.
 
-    With two columns, both must be true. After `ts.subject_data`, a column of the people such as the
-    sex does not belong here. Write it in the `where=` of `ts.subject_data`.
+    If you name several columns, all conditions must be true. To select subjects, use the `where` of
+    `ts.subject_data`.
 
 `levels`
-:   The order and the names of values, for `rows`, `columns`, `by=` and `within=`. The name of the
-    column stands first, then one of these:
+:   Order and names of the values of a column, for `rows`, `columns`, `by` and `within`.
 
-    - A list gives the order: `{"ANRIND": ["LOW", "NORMAL", "HIGH"]}`.
-    - A dictionary also gives new names. Your text stands first, the value in your data second:
-      `{"ANRIND": {"Low": "LOW", "Normal": "NORMAL", "High": "HIGH"}}`.
-    - A list as the value joins values:
-      `{"ANRIND": {"Not high": ["LOW", "NORMAL"], "High": "HIGH"}}`.
+    - `{"ANRIND": ["LOW", "NORMAL", "HIGH"]}`: a list sets the order.
+    - `{"ANRIND": {"Low": "LOW", "Normal": "NORMAL", "High": "HIGH"}}`: a dictionary also renames.
+      The new name comes first, then the value in the data.
+    - `{"ANRIND": {"Not high": ["LOW", "NORMAL"], "High": "HIGH"}}`: a list on the right combines
+      values.
 
-    A value that you name always prints, with 0 if nobody has it. A value that you do not name is
-    left out, and a note counts it. If you write nothing, the order comes from the data, for texts
-    often from A to Z: HIGH, LOW, NORMAL. So write it for each laboratory shift.
+    A value that you list is always shown, with 0 if nobody has it. A value that you do not list is
+    excluded, and a note counts it. By default, text is often sorted alphabetically, as HIGH, LOW,
+    NORMAL, so set the order for a laboratory shift table.
 
 `highest`
-:   For several rows of a person: count the one with the highest value of this column.
+:   For subjects with several rows: uses the row with the highest value of this column.
 
-    - The column of `columns`: `highest="ANRIND"` takes the highest answer. The package must know
-      what is high. For text write the order in `levels=`, from the lowest to the highest.
-    - Another column, such as the number itself: `highest="AVAL"` takes the row with the highest
-      result.
+    - `highest="ANRIND"`, the column in `columns`: the highest category. For text, set the order in
+      `levels`, from the lowest to the highest.
+    - `highest="AVAL"`, another column: the row with the highest result.
 
-    With `within=` this is done in each block. Take the baseline out before, with `where=`, because
-    it is a row of the person too. A note below the table says which value counts.
+    With `within`, this applies to each block. Exclude the baseline visit with `where`, because it
+    is a row of the subject too. A note states which value is used.
 
 `lowest`
-:   The same with the lowest value: `lowest="ANRIND"`. Take it if a low value is the dangerous one,
-    such as for calcium. The order in `levels=` still goes from the lowest to the highest. You can
-    write only one of `highest=` and `lowest=`.
+:   Same as `highest`, but with the lowest value, for tests where low values are critical, such as
+    calcium. The order in `levels` still goes from the lowest to the highest. You can use only one
+    of the two.
 
 `total`
-:   The sums: one more line below, and one more column at the right.
+:   Adds a row and a column with the sums.
 
-    - `True`: both have the name "Total".
-    - A text: your own name, `total="All mothers"`. Take it if one of your values is called "Total"
-      already.
+    - `True`: both are labelled "Total".
+    - A string: your own label, `total="All mothers"`.
     - `False`: no sums.
 
-    A sum counts what the table shows. A value that you leave out in `levels=` is not part of it.
-
-    This is not a group with everybody, as in the other tables. For that, write `total=True` in
-    `ts.subject_data`, or join all groups with `pool=`.
+    The sums include only what the table shows, not the values excluded by `levels`. For a group
+    with all subjects, use `total=True` in `ts.subject_data`, or `pool`.
 
 `percent_of`
-:   Who counts as 100%. This changes the question that the table answers.
+:   Denominator of the percentages.
 
-    - `"group"`: everybody in the group, also those without a value. This is the N in the heading,
-      and the default.
-    - `"known"`: everybody that the table shows. All cells of a group add up to 100%.
-    - `"row"`: everybody of the group in the same line. Of those who were normal at baseline, how
-      many are high now? The name of the column in `rows` means the same: `percent_of="BNRIND"`.
-    - The column in `columns`, `percent_of="ANRIND"`: everybody below the same heading. Of those who
+    - `"group"`: all subjects of the group, also those without a value. This is the N in the
+      heading.
+    - `"known"`: all subjects shown in the table, so that the cells of a group add up to 100%.
+    - `"row"`, or the name of the column in `rows`: the subjects of the same row. Of those who were
+      normal at baseline, how many are high now?
+    - The name of the column in `columns`, `"ANRIND"`: the subjects of the same column. Of those who
       are high now, how many were normal at baseline?
-    - A column in `within=`, `percent_of="PARAM"`: everybody with a row in the same block, for
+    - The name of a column in `within`, `"PARAM"`: the subjects with a row in the same block, for
       example with this laboratory test.
 
-    A note below the table says which one it is.
+    A note names the denominator.
 
 `missing`
-:   Empty values get a line and a column of their own. They appear only if there are empty values.
+:   Label of the row and the column for missing values. They appear only if values are missing.
 
-    - A text is their name: `missing="Not known"`.
-    - `False`: neither line nor column. A note below the table then counts the empty values. With
-      `percent_of="known"` these people are then not part of the 100%.
+    - A string: your own label, `missing="Not known"`.
+    - `False`: neither row nor column. A note then counts the missing values, and with
+      `percent_of="known"` they are not part of the denominator.
 
-    A person without any row in `data`, for example without this visit, is not in this line. Such
-    people count only in N.
+    Subjects without any row in `data`, for example without this visit, count only in N.
 
 `place`
-:   Where the groups of `by=` stand.
+:   Position of the groups in `by`.
 
-    - `"beside"`: side by side. Good for two or three groups with few values.
-    - `"below"`: below each other, each with its name and N as a heading. The table is then narrow
-      enough for an upright page.
+    - `"beside"`: side by side, for two or three groups with few values.
+    - `"below"`: one below the other, each with its name and N. The table then fits a portrait page.
 
 `pool`
-:   One more group that joins others: `pool={"Any dose": ["Low Dose", "High Dose"]}`. Your text
-    stands first, then the groups as the table shows them. The single groups stay. Use `levels=` if
-    you want the joined group only.
+:   Adds a group that combines others: `pool={"Any dose": ["Low Dose", "High Dose"]}`. The key is
+    the name of the new group. The original groups stay in the table. To replace them, use `levels`.
 
 `labels`
-:   The names of your columns as the reader sees them: `labels={"race": "Race of the mother"}`. One
-    dictionary can serve all your tables, because each table takes only what it needs. A text in
-    `rows` or `columns` wins over it.
+:   Labels for your columns: `labels={"race": "Race of the mother"}`. One dictionary can serve all
+    tables, because names that a table does not use are ignored. A label in `rows` or `columns`
+    takes precedence.
 
-    You do not need it if your table has labels already, in `data.attrs["labels"]`. [Where they come
-    from](../guide/names.md).
+    You do not need `labels` if the data frame has its labels in `data.attrs["labels"]`. [Where
+    labels come from](../guide/names.md).
 
 `confidence`
-:   How sure the intervals are, as a number between 0 and 1. `0.90` gives a 90% interval. It has an
-    effect only if the cells show an interval, for example with `.stats(categories="% (ci)")`.
+:   Confidence level of the intervals, between 0 and 1: `confidence=0.90` gives 90% intervals. It
+    has an effect only if the cells show an interval, for example with `.stats(categories="%
+    (ci)")`.
 
 ## Examples
 
-`births` is a published study of 189 births, one row for each mother. `adsl` and `adlb` are from a
-public CDISC study: one row for each patient, and one for each patient, laboratory test and visit.
+`births` is a published study with 189 births, one row for each mother. `adsl` and `adlb` come
+from a public CDISC study, with one row for each subject, and one for each subject, laboratory
+test and visit.
 
 ```python
 import pandas as pd
@@ -186,14 +176,14 @@ adlb = pd.read_csv("data/adlb.csv")
 
 ### `rows=` and `columns=`: two categories
 
-Name the column whose values stand below each other, and the one whose values stand beside each
-other:
+`rows` is the column whose categories become the rows, and `columns` the one whose categories
+become the columns:
 
 ```python
 ts.crosstab(births, rows="smokes", columns="low_weight")
 ```
 
-A dictionary gives your own text:
+A dictionary sets the labels:
 
 ```python
 ts.crosstab(
@@ -203,10 +193,10 @@ ts.crosstab(
 )
 ```
 
-### A laboratory shift
+### A laboratory shift table
 
-A shift table compares two times. `BNRIND` says if the value was low, normal or high at baseline,
-and `ANRIND` says it at the visit:
+A shift table compares two time points. `BNRIND` contains the category at baseline (low, normal
+or high), and `ANRIND` the category at the visit:
 
 ```python
 safety = ts.subject_data(
@@ -222,9 +212,9 @@ safety.crosstab(
 )
 ```
 
-### `levels=`: order, names and joined values
+### `levels=`: order, names and combined values
 
-The new name stands first, the value of your data second. A value that nobody has prints too:
+The new name comes first, then the value in the data. A value that no subject has is shown too:
 
 ```python
 order = {"Low": "LOW", "Normal": "NORMAL", "High": "HIGH"}
@@ -236,7 +226,7 @@ safety.crosstab(
 )
 ```
 
-A list joins values:
+A list on the right combines values:
 
 ```python
 high_or_not = {"Not high": ["LOW", "NORMAL"], "High": "HIGH"}
@@ -248,7 +238,7 @@ safety.crosstab(
 )
 ```
 
-### `where=`: only some rows
+### `where=`: select rows
 
 ```python
 safety.crosstab(
@@ -260,9 +250,10 @@ safety.crosstab(
 )
 ```
 
-### `highest=` and `lowest=`: one value of several visits
+### `highest=` and `lowest=`: one of several values
 
-A patient has several visits, but counts once. `highest=` takes the highest value after baseline:
+A subject has several visits but is counted once. `highest` uses the highest value after
+baseline:
 
 ```python
 later = adlb[adlb["AVISITN"] > 1]
@@ -276,7 +267,7 @@ safety.crosstab(
 )
 ```
 
-For calcium a low value is the worse one, so `lowest=` fits:
+For calcium, low values are the concern, so `lowest` is appropriate:
 
 ```python
 safety.crosstab(
@@ -289,7 +280,7 @@ safety.crosstab(
 )
 ```
 
-### `within=`: a block for each test
+### `within=`: one block for each test
 
 ```python
 safety.crosstab(
@@ -303,23 +294,24 @@ safety.crosstab(
 )
 ```
 
-### `total=`: the sums
+### `total=`: add totals
 
-`True` adds a line and a column with the name "Total":
+`True` adds a row and a column labelled "Total":
 
 ```python
 ts.crosstab(births, rows="race", columns="low_weight", total=True)
 ```
 
-A text gives them your own name:
+A string sets another label:
 
 ```python
 ts.crosstab(births, rows="race", columns="low_weight", total="All mothers")
 ```
 
-### `percent_of=`: what 100% is
+### `percent_of=`: choose the denominator
 
-Without it, or with `"group"`, 100% is everybody in the group, also those without a value:
+By default, or with `"group"`, the denominator is the number of subjects in the group, including
+those without a value:
 
 ```python
 safety.crosstab(
@@ -331,7 +323,7 @@ safety.crosstab(
 )
 ```
 
-`"known"` takes everybody in the table, here those with a value at week 8:
+With `"known"`, it is the number of subjects in the table, here those with a value at week 8:
 
 ```python
 safety.crosstab(
@@ -343,8 +335,8 @@ safety.crosstab(
 )
 ```
 
-`"row"` takes everybody in the same line. Of the mothers who smoked, how many had a
-child with a low weight?
+With `"row"`, it is the number of subjects in the row. This table shows how many of the mothers
+who smoked had a child with a low birth weight:
 
 ```python
 ts.crosstab(
@@ -352,8 +344,8 @@ ts.crosstab(
 )
 ```
 
-The column of the columns takes everybody below the same heading. Of the children with a low weight,
-how many had a mother who smoked?
+With the column of `columns`, it is the number of subjects below the same heading. This table
+shows how many of the children with a low birth weight had a mother who smoked:
 
 ```python
 ts.crosstab(
@@ -361,7 +353,7 @@ ts.crosstab(
 )
 ```
 
-A column of `within=` takes everybody with a row in the block:
+With a column of `within`, it is the number of subjects in the block:
 
 ```python
 safety.crosstab(
@@ -376,10 +368,10 @@ safety.crosstab(
 )
 ```
 
-### `missing=`: the line and the column of empty values
+### `missing=`: show missing values
 
-Three patients have no result for bilirubin at week 24. They get a column of their own, and you can
-name it:
+Three subjects have no bilirubin result at week 24. They are counted in a separate column. Set
+its label:
 
 ```python
 safety.crosstab(
@@ -392,7 +384,7 @@ safety.crosstab(
 )
 ```
 
-`missing=False` leaves it out, and a note says so:
+`missing=False` removes it, and a note says so:
 
 ```python
 safety.crosstab(
@@ -405,9 +397,9 @@ safety.crosstab(
 )
 ```
 
-### `place=`: where the groups stand
+### `place=`: the position of the groups
 
-Without it the groups stand `"beside"` each other. `"below"` makes a narrow table:
+By default, the groups are placed side by side (`"beside"`). `"below"` gives a narrower table:
 
 ```python
 safety.crosstab(
@@ -431,7 +423,7 @@ ts.crosstab(
 )
 ```
 
-### `pool=`: one more group that joins others
+### `pool=`: add a combined group
 
 ```python
 safety.crosstab(
@@ -445,8 +437,8 @@ safety.crosstab(
 
 ### `id` and `out_of=`: without `ts.subject_data`
 
-`id=` names the subject. `out_of=` is the table with all subjects, and the N of the headings comes
-from it:
+`id` is the subject column. `out_of` is the data frame with all subjects, which gives the N in
+the headings:
 
 ```python
 ts.crosstab(
@@ -464,7 +456,7 @@ ts.crosstab(
 )
 ```
 
-### `labels=`: names for your columns
+### `labels=`: label the columns
 
 ```python
 ts.crosstab(
@@ -475,15 +467,15 @@ ts.crosstab(
 )
 ```
 
-### `.stats()` and `confidence=`: what stands in a cell
+### `.stats()` and `confidence=`: the statistics in the cells
 
-Only the count:
+Counts only:
 
 ```python
 ts.crosstab(births, rows="race", columns="low_weight").stats("n")
 ```
 
-The percent with its 90% interval:
+Percentages with their 90% confidence intervals:
 
 ```python
 ts.crosstab(
@@ -491,8 +483,8 @@ ts.crosstab(
 ).stats(categories="% (ci)")
 ```
 
-All four numbers that PROC FREQ of SAS prints in each cell: the count, and its percent of the whole
-table, of its line and of its column:
+These are the four numbers of each cell in PROC FREQ of SAS: the count, and the percent of the whole
+table, of the row and of the column:
 
 ```python
 ts.crosstab(births, rows="smokes", columns="low_weight", total=True).stats(
@@ -500,23 +492,10 @@ ts.crosstab(births, rows="smokes", columns="low_weight", total=True).stats(
 )
 ```
 
-`row %` and `column %` always mean the line and the column. `percent_of=` changes only `%`.
+`row %` and `column %` do not depend on `percent_of`, which changes only `%`.
 
-### `.tables["cells"]`: the cells as a data frame
-
-For a check of your own numbers, or to go on calculating. It has a line for each cell, without the
-sums, and nothing is rounded:
-
-```python
-ts.crosstab(births, "smokes", "low_weight", percent_of="known").tables["cells"]
-```
-
-The numbers are those of `pandas.crosstab`, which needs four calls for them. An empty value is a line
-or a column of its own and part of the 100%. With `missing=False` it is left out, as PROC FREQ of SAS
-does.
-
-`cumulative n` and `cumulative %` add up the lines of each column, from the top. For a percent that
-ends at 100, the 100% must be the column:
+`cumulative n` and `cumulative %` add up the rows of each column from the top. The percent
+reaches 100 only if the denominator is the column:
 
 ```python
 ts.crosstab(
@@ -524,10 +503,22 @@ ts.crosstab(
 ).stats(["n (%)", "cumulative n (cumulative %)"])
 ```
 
-### `.p_values()`: do the groups differ?
+### `.tables["cells"]`: the cells as a data frame
 
-The test compares the values after baseline between the groups. `strata=` compares only patients
-with the same value at baseline:
+Use it to compare the table with your own numbers or for further calculations. It has one row for each
+cell, without the totals, and the numbers are not rounded:
+
+```python
+ts.crosstab(births, "smokes", "low_weight", percent_of="known").tables["cells"]
+```
+
+`pandas.crosstab` gives the same numbers in four calls. An empty value has its own row or column and is
+part of the denominator. `missing=False` excludes it, as PROC FREQ of SAS does.
+
+### `.p_values()`: test the groups
+
+The test compares the values after baseline between the groups. With `strata`, subjects are
+compared only with subjects of the same baseline category:
 
 ```python
 safety.crosstab(
@@ -539,15 +530,16 @@ safety.crosstab(
 ).p_values(strata=["BNRIND"])
 ```
 
-### When something is wrong
+### Errors
 
-A patient with several visits would stand in several cells. The message says how to choose one:
+A subject with several visits would be counted in several cells. The message shows how to select
+one visit:
 
 ```{.python .error}
 safety.crosstab(later, rows="BNRIND", columns="ANRIND", where={"PARAMCD": "CREAT"})
 ```
 
-A word that `percent_of=` does not know:
+A value that `percent_of` does not accept:
 
 ```{.python .error}
 ts.crosstab(births, rows="smokes", columns="low_weight", percent_of="column")

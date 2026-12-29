@@ -4,281 +4,256 @@
 
 | | |
 |---|---|
-| [`Result.stats`](stats.md) | Choose what stands in a cell |
+| [`Result.stats`](stats.md) | Choose the statistics |
 | [`Result.compare`](compare.md), [`Result.p_values`](p_values.md) | Compare the groups |
-| [`subject_data`](subject_data.md) | Say once who the subjects are, for many tables |
-| [`summary`](summary.md) | Describe the subjects, one row for each |
-| [Adverse events and other events](../guide/events.md) | The guide to it |
+| [`subject_data`](subject_data.md) | Define the subjects once, for many tables |
+| [`summary`](summary.md) | Descriptive statistics of the subjects |
+| [Adverse events and other events](../guide/events.md) | User guide |
 
 ## Parameters
 
 `data`
-:   The table of the events, from pandas or Polars, with one row for each event. It can also hold
-    medicines, diagnoses, injuries or laboratory results. One person can have many rows, and people
-    without an event are not in it.
+:   Data frame with one row for each event, such as an adverse event, a medication, a diagnosis or a
+    laboratory result. A subject can have many rows. Subjects without an event are not in it.
 
 `columns`
-:   What stands in the lines, from the wide word to the narrow one.
+:   Columns that define the rows of the table, from the broadest to the most detailed.
 
-    - One column, `{"AEDECOD": "Adverse event"}`: one line for each term. The name in your data
-      stands first, your text for the heading second.
-    - Two or more, `{"AEBODSYS": "Class", "AEDECOD": "Adverse event"}`: the terms stand below their
-      class. Each line counts a person once, so a class is not the sum of its terms.
-    - A list, `["AEBODSYS", "AEDECOD"]`: the heading is the label of the column, or its name.
+    - `{"AEDECOD": "Adverse event"}`: one row for each term. The value is the heading.
+    - `{"AEBODSYS": "Class", "AEDECOD": "Adverse event"}`: the terms are nested in their class. Each
+      row counts a subject once, so a class is not the sum of its terms.
+    - `["AEBODSYS", "AEDECOD"]`: a list. The heading is the label of the column, or its name.
 
-    You can leave it out if you write `flags=`.
+    You can leave it out if you use `flags`.
 
 `by`
-:   The column that holds the groups, for example the treatment. It is a column of the people, and
-    not of the events, so that somebody without an event is also in a group.
+:   Column that defines the groups, for example the treatment. It is a column of the subjects, not
+    of the events, so that subjects without an event also have a group.
 
-    - One name: `by="TRT01A"`.
-    - Two names, `by=["TRT01A", "SEX"]`: two headings, the first one above the second.
+    - `by="TRT01A"`: one column.
+    - `by=["TRT01A", "SEX"]`: two columns. The headings of the first stand above those of the
+      second.
 
-    If you leave it out, the table has one column with everybody. After `ts.subject_data` the groups
-    are known, and `by=` in the call changes them for this table only.
+    Default: one column with all subjects. After `ts.subject_data` the groups are known, and `by`
+    changes them for this table only.
 
 `id`
-:   The column that names the person. Both tables must have it. With it, a person who has the same
-    event three times counts once.
+:   Column that identifies the subject, in both data frames. A subject with the same event three
+    times is then counted once.
 
-    After `ts.subject_data` you need it only if the table of the events has another name for the
-    person.
+    After `ts.subject_data` you need it only if the events use another name for this column.
 
 `out_of`
-:   The table with all people, also those without an event. N, the groups and the 100% come from it.
-    If a person has several rows in your data and you forget it, the call stops, because nobody can
-    know the 100%.
+:   Data frame with all subjects, also those without an event. N, the groups and the percentages are
+    based on it. Without it, data with several rows for a subject raise an error, because the
+    denominator is unknown.
 
-    After `ts.subject_data` you do not need it.
+    Not needed after `ts.subject_data`.
 
 `flags`
-:   A line for each question. Your text stands first, then what must be true for the event:
-    `flags={"Serious": {"AESER": "Y"}}`.
+:   Rows that count the subjects with an event that meets a condition: `flags={"Serious": {"AESER":
+    "Y"}}`. The key is the label of the row.
 
-    What you can write as a condition:
+    - `{}`: any event.
+    - `{"AESEV": "SEVERE"}`: the column has this value.
+    - `{"AEREL": ["POSSIBLE", "PROBABLE"]}`: the column has one of these values.
+    - `{"ASTDY": ">=1, <=28"}`: a numeric comparison with `>`, `>=`, `<` or `<=`. A comma joins two
+      of them.
+    - `{"AEREL": None}`: the cell is empty. In a list, `["PROBABLE", None]`, empty cells count as a
+      match, and a note counts them.
 
-    - Nothing, `{}`: any event.
-    - One value: `{"AESEV": "SEVERE"}`.
-    - One of several values: `{"AEREL": ["POSSIBLE", "PROBABLE"]}`.
-    - A rule for numbers with `>`, `>=`, `<` or `<=`: `{"ASTDY": "<=28"}`. Two rules together:
-      `{"ASTDY": ">=1, <=28"}`.
-    - An empty cell: `{"AEREL": None}`. In a list, `["PROBABLE", None]`, it counts beside the
-      others, and a note says how many rows were empty.
-
-    With two columns in one condition, the same event must fulfil both. With `columns`, the terms
-    stand below each question.
+    If you name several columns, the same event must meet all conditions. If you also pass
+    `columns`, the terms are listed below each flag.
 
 `where`
-:   Which events are used: `where={"TRTEMFL": "Y"}`. The conditions are those of `flags=`. The
-    people stay the same, so N and the 100% do not change.
+:   Selects events: `where={"TRTEMFL": "Y"}`. The conditions are written as in `flags`. N and the
+    denominator do not change.
 
-    It looks only at the table of the events. To pick people, write `where=` in
-    [`ts.subject_data`](subject_data.md).
+    To select subjects, use the `where` of [`ts.subject_data`](subject_data.md).
 
 `within`
-:   Repeats all lines for each value of this column, with the value as a heading. A list makes
-    blocks inside blocks. What 100% is depends on the column:
+:   Column that splits the table into blocks, one below the other. A list nests the blocks. The
+    denominator depends on the column:
 
-    - A column of the people, `within="SEX"`: the women of the group in the block of the women.
-    - A column of the events, `within="AESEV"`: everybody in the group, in each block.
+    - A column of the subjects, `within="SEX"`: the subjects of the group in this block, for example
+      the women.
+    - A column of the events, `within="AESEV"`: all subjects of the group, in each block.
 
 `highest`
-:   Counts each person once, at the highest value of this column, for example the worst severity:
-    `highest="AESEV"`. Somebody with a mild and a severe rash is then only in the line "Severe", and
-    the lines below a term add up to the term.
+:   Counts each subject once, at the highest value of this column, for example the worst severity:
+    `highest="AESEV"`. A subject with a mild and a severe rash is then counted only as severe, and
+    the rows below a term add up to the term.
 
-    - Make it the last of the columns, `{"AEDECOD": "Adverse event", "AESEV": "Severity"}`: the
-      severities stand below each term, and each person counts once for each term.
-    - Make it the only column: each person counts once in the whole table.
-    - Or use it in the conditions of `flags=`: each person counts there with the worst event only.
+    - As the last of the `columns`, `{"AEDECOD": "Adverse event", "AESEV": "Severity"}`: each
+      subject is counted once for each term.
+    - As the only column: each subject is counted once in the whole table.
+    - In the conditions of `flags`: each subject is counted with the worst event only.
 
-    The package must know the order. Numbers such as grades 1 to 5 have one. For words write it in
-    `levels=`, from the lowest to the highest. Do the same for numbers below and above 0, such as a
-    change from the first visit: `{"CHG": {"30 or less": "<=30", "Above 30": ">30"}}`.
+    The order must be known. Numbers, such as grades 1 to 5, have one. For text, set it in `levels`,
+    from the lowest to the highest. Do the same for numbers below and above 0, such as a change from
+    baseline: `{"CHG": {"30 or less": "<=30", "Above 30": ">30"}}`.
 
 `lowest`
-:   The same with the lowest value, for example to find who had a low laboratory result at any
-    visit: `lowest="ANRIND"`. The order in `levels=` also goes from the lowest to the highest. Write
-    `highest=` or `lowest=`, not both.
+:   Same as `highest`, but at the lowest value, for example the lowest laboratory result of any
+    visit: `lowest="ANRIND"`. The order in `levels` still goes from the lowest to the highest. You
+    can use only one of the two.
 
 `top_rows`
-:   Lines above the list. Your text stands first, then one of these words:
+:   Rows above the list. The key is the label, the value is one of:
 
-    - `"any"`: people with one event or more.
-    - `"events"`: the number of all events, also the second and third of a person.
-    - `"none"`: people without an event.
-    - `"n"`: the number of people alone, without a percent and without grades below it. In a block of
-      `within=` it is the N of the block, for example of one laboratory test.
-    - `{"SITEID": "distinct"}`: the number of distinct values of a column: a value that comes ten
-      times counts once. It looks in your data
-      first, then in the table of the people.
+    - `"any"`: subjects with at least one event.
+    - `"events"`: number of events, including repeated events of a subject.
+    - `"none"`: subjects without an event.
+    - `"n"`: number of subjects without a percent. With `within`, it is the N of the block, for
+      example of one laboratory test.
+    - `{"SITEID": "distinct"}`: number of distinct values of a column. The column can be in `data` or
+      in the data frame of the subjects.
 
-    `{"Any adverse event": "any", "Number of events": "events"}` gives two lines. `where=` changes
-    them, but `at_least=` and `keep=` do not: they count all events, also those of lines that are
-    not shown.
+    For example, `{"Any adverse event": "any", "Number of events": "events"}`. These rows follow
+    `where`, but not `at_least` or `keep`: they include events of rows that are not shown.
 
 `sort`
-:   The order of the lines. If you write nothing, the line with the most people stands first,
-    counted over all groups.
+:   Order of the rows. By default, the row with the most subjects over all groups comes first.
 
-    - The name of a group, `"High Dose"`: most people in this group first.
+    - `"High Dose"`, the name of a group: most subjects in this group first.
     - `"events"`: most events first.
-    - `"alphabet"`: from A to Z.
-    - The name of a column with numbers, such as the usual order of the classes: the smallest first.
-    - A list, `["High Dose", "events"]`: the second word decides if two lines are equal in the
+    - `"alphabet"`: alphabetical.
+    - The name of a numeric column, such as the standard order of the classes: the smallest value
       first.
-    - A dictionary, `{"AEBODSYS": "alphabet", "AEDECOD": "High Dose"}`: a rule for each column.
+    - `["High Dose", "events"]`: a list. The second rule breaks ties of the first.
+    - `{"AEBODSYS": "alphabet", "AEDECOD": "High Dose"}`: a dictionary with a rule for each column.
 
-    Lines that are still equal stand from A to Z, and the line for empty values is always the last.
-    A column in `levels=` keeps the order that you wrote there, unless the dictionary names it.
+    Remaining ties are sorted alphabetically, and the row for missing values is always last. A
+    column in `levels` keeps the order given there, unless the dictionary names it.
 
 `at_least`
-:   Shows only the lines that are frequent enough in one group or more.
+:   Shows only rows that reach this frequency in at least one group.
 
-    - A text with a percent: `at_least="5%"`. It takes the percent that the table shows, so
-      `percent_of=` and `at_risk=` count.
-    - A whole number of people: `at_least=10`.
+    - `at_least="5%"`: a percent, as shown in the table, so `percent_of` and `at_risk` apply.
+    - `at_least=10`: a number of subjects.
 
-    Only the single groups count, not the columns of `total=` and `pool=`.
-
-    The rule looks at the last column, the terms. A class stays if one of its terms stays, and it
-    still counts everybody, also those with a rare term. The lines of `flags=` always stay if there
-    are columns below them. A note below the table says the limit.
+    The columns of `total` and `pool` are not considered. The rule applies to the last column, the
+    terms. A class is shown if one of its terms is, and still counts all its subjects. Rows of
+    `flags` are always shown if `columns` are listed below them. A note states the limit.
 
 `others`
-:   One line for all lines that `at_least=` or `keep=` leaves out: `others="Other"`. A person with
-    two of them counts once in it. If there are classes, each class gets its own such line, and one line at the end joins the
-    classes that are rare themselves.
+:   Label of a row that combines the rows excluded by `at_least` or `keep`: `others="Other"`. A
+    subject with two of them is counted once. If there are classes, each class gets such a row, and
+    one more at the end combines the classes that are excluded.
 
 `keep`
-:   Your own rule for the lines, if `at_least=` is not enough. It is a small function that gets a
-    line and says yes or no: `keep=lambda row: row.n["Placebo"] > 0`.
+:   Function that decides which rows are shown. It receives a row and returns `True` or `False`:
+    `keep=lambda row: row.n["Placebo"] > 0`. A row has these attributes:
 
-    What a line has:
+    - `row.n["Placebo"]`: number of subjects in this group.
+    - `row.percent["Placebo"]`: percent of subjects, from 0 to 100.
+    - `row.events["Placebo"]`: number of events.
+    - `row.label`: label of the row.
 
-    - `row.n["Placebo"]`: people in this group.
-    - `row.percent["Placebo"]`: their percent, as a number from 0 to 100.
-    - `row.events["Placebo"]`: events in this group.
-    - `row.label`: the text of the line.
-
-    Between the brackets stands the heading of the group. With `at_least=`, a line needs both. A
-    note names the lines that your rule took away.
+    The key is the heading of the group. If you also use `at_least`, a row must pass both. A note
+    names the excluded rows.
 
 `percent_of`
-:   Who counts as 100%.
+:   Denominator of the percentages.
 
-    - `"group"`: everybody in the group, also without an event. This is the N in the heading. For
-      adverse events this is the usual choice.
-    - `"any event"`: everybody in the group with one event or more.
-    - `"row"`: everybody in the line, so the groups of one line add up to 100%.
-    - The name of a column, `"PARAM"`: everybody in the group with the same value there. For
-      laboratory results these are the people who had the test. Each line must belong to one value
-      of this column. So make it one of the columns or write it in `within=`.
+    - `"group"`: all subjects of the group, also those without an event. This is the N in the
+      heading and the usual choice for adverse events.
+    - `"any event"`: the subjects of the group with at least one event.
+    - `"row"`: all subjects of the row, so that the groups of a row add up to 100%.
+    - The name of a column, `"PARAM"`: the subjects of the group with the same value in this column,
+      for example everybody with this laboratory test. The column must be one of `columns` or
+      `within`.
 
-    An example: a group has 100 people, 80 had an event and 20 had a rash. The rash is 20% with
-    `"group"` and 25% with `"any event"`. The lines of `top_rows=` always take the whole group.
+    For example, a group has 100 subjects, 80 had an event and 20 had a rash. The rash is 20% with
+    `"group"` and 25% with `"any event"`. The rows of `top_rows` always use the whole group.
 
 `at_risk`
-:   For events that only some people can have, such as a disease of the prostate. The text of the
-    line stands first, then who can have it:
-    `at_risk={"Benign prostatic hyperplasia": {"SEX": "M"}}`. The 100% of this line is then only the
-    men, and a note says so. The other lines do not change.
-
-    The conditions are those of `flags=`. They look first in the table of the people, because it
-    also has the men without an event.
-
-    Write the line as it stands in your data, or with its new name from `levels=`. If you joined
-    several values there, write the name of the joined line.
+:   Restricts the denominator of single rows to the subjects who can have the event:
+    `at_risk={"Benign prostatic hyperplasia": {"SEX": "M"}}`. The key is the label of the row, as in
+    the data or as renamed in `levels`. The conditions are written as in `flags`, and apply to
+    columns of the subjects first. A note names the restriction.
 
 `time_at_risk`
-:   For rates: the column with the time that each person was watched, such as the days on treatment.
-    It is a column of the people, one number for each: `time_at_risk="TRTDURD"`.
+:   Column of the subjects with the time under observation, one number for each subject:
+    `time_at_risk="TRTDURD"`. It is the denominator of a rate, which is a fair comparison if the
+    groups were observed for different lengths of time.
 
-    A rate divides the number of events by the time of all people together. It is fair if one group
-    was watched for longer than the other. Three things belong together:
-
-    - `time_at_risk=` for the time.
-    - `time_unit=` for what it counts.
-    - `.stats("event rate (ci)")`, or another cell with a rate. Without it the table does not show
-      one.
-
-    The event rate counts all events, also the second and third of a person. For the time until the
-    first event, add `until=`. People without a time are left out of the rates, and a note counts
-    them.
+    Also set `time_unit`, and ask for a rate in the cell, for example `.stats("event rate (ci)")`.
+    The event rate counts all events. For the time to the first event, add `until`. Subjects without
+    a time are left out of the rates, and a note counts them.
 
 `until`
-:   The column of the events with the day of each one, counted from the start of the time:
-    `until="ASTDY"`. Then `.stats("rate (ci)")` works. It counts people, not events, and takes the
-    time of each person only until the first event. Somebody without the event gives all the time.
+:   Column of the events with the day of the event, counted from the start of the observation:
+    `until="ASTDY"`. With it, `.stats("rate (ci)")` gives the incidence rate: subjects with an
+    event, divided by the time to the first event. Subjects without an event contribute their full
+    time.
 
-    It needs `time_at_risk=`, and both must count the same, for example days. An event before the
-    start, with a day below 0, stops the call. An event after the end, or without a day, counts with
-    the whole time, and a note says so.
+    Requires `time_at_risk` in the same unit. A negative day raises an error. An event after the
+    end, or without a day, counts with the full time, and a note says so.
 
 `time_unit`
-:   What the numbers in `time_at_risk=` and `until=` count: `"days"`, `"weeks"`, `"months"` or
-    `"years"`. You must write it if you use `time_at_risk=`. A year has 365.25 days or 12 months.
+:   Unit of `time_at_risk` and `until`: `"days"`, `"weeks"`, `"months"` or `"years"`. Required with
+    `time_at_risk`. A year has 365.25 days or 12 months.
 
 `per`
-:   For how many years the rate is. `per=100` means events for 100 years, for example 50 people who
-    were each watched for two years. Take a larger number for rare events, so that you do not print
-    0.02.
+:   Number of years that a rate refers to: `per=100` gives events per 100 years. A larger number
+    avoids rates such as 0.02 for rare events.
 
 `levels`
-:   The order and the names of values. It works for the lines, for the groups in `by=` and for the
-    blocks in `within=`. The name of the column stands first, then one of these:
+:   Order and names of the values of a column. It applies to the rows, to the groups in `by` and to
+    the blocks in `within`.
 
-    - A list gives the order: `{"AESEV": ["MILD", "MODERATE", "SEVERE"]}`.
-    - A dictionary also gives new names. Your text stands first, the value in your data second:
-      `{"AESEV": {"Mild": "MILD", "Severe": "SEVERE"}}`.
-    - A list as the value joins values:
-      `{"AEDECOD": {"Itching": ["Pruritus", "Pruritus generalised"]}}`. Somebody with both counts
-      once.
+    - `{"AESEV": ["MILD", "MODERATE", "SEVERE"]}`: a list sets the order.
+    - `{"AESEV": {"Mild": "MILD", "Severe": "SEVERE"}}`: a dictionary also renames. The new name
+      comes first, then the value in the data.
+    - `{"AEDECOD": {"Itching": ["Pruritus", "Pruritus generalised"]}}`: a list on the right combines
+      values. A subject with both is counted once.
 
-    A value that you name prints with 0 if nobody has it, but `at_least=` and `keep=` can still take
-    it away. A value that you do not name is left out, and a note counts it.
+    A value that you list is shown with 0 if nobody has it, unless `at_least` or `keep` excludes it.
+    A value that you do not list is excluded, and a note counts it.
 
 `pool`
-:   One more column for groups that you join: `pool={"Any dose": ["Low Dose", "High Dose"]}`. The
-    single groups stay. Use `levels=` if you want the joined column only.
+:   Adds a column that combines groups: `pool={"Any dose": ["Low Dose", "High Dose"]}`. The key is
+    the heading of the new column. The original groups stay in the table. To replace them, use
+    `levels`.
 
 `total`
-:   One more column with everybody, at the right side.
+:   Adds a column with all subjects at the right.
 
-    - `True`: the heading is "Total".
-    - A text: your own heading, `total="All patients"`.
+    - `True`: with the heading "Total".
+    - A string: with your own heading, `total="All patients"`.
     - `False`: no such column.
 
 `missing`
-:   Empty cells in `columns` are counted in a line of their own, below the others. It appears only
-    if there are empty cells.
+:   Label of the row that counts events with an empty cell in `columns`. The row appears only if
+    there are empty cells.
 
-    - A text is the name of the line: `missing="No answer"`.
-    - `False`: no line. A note below the table then counts the rows.
+    - A string: your own label, `missing="No answer"`.
+    - `False`: no such row. A note then counts the events.
 
 `across`
-:   What stands side by side below each group. If you leave it out, everything stands below each
-    other.
+:   Places statistics or categories in columns of their own below each group. By default, everything
+    is in rows.
 
-    - `"stats"`: each statistic has its own column, such as people and events. Choose them with
+    - `"stats"`: one column for each statistic, such as subjects and events. Choose them with
       [`.stats()`](stats.md): `.stats(["n (%)", "events"])`.
-    - `"levels"`: each value of the last column has its own column, such as the severities. You need
-      one more column for the lines. With `highest=`, each person counts in one of them only.
+    - `"levels"`: one column for each value of the last of the `columns`, such as the severities. At
+      least one other column is needed for the rows. With `highest`, each subject is in one of them
+      only.
 
 `labels`
-:   The names of your columns as the reader sees them: `labels={"AEDECOD": "Adverse event"}`. A list
-    in `columns` is then enough. You do not need it if your table has labels already, in
-    `data.attrs["labels"]`. [Where they come from](../guide/names.md).
+:   Labels for your columns: `labels={"AEDECOD": "Adverse event"}`. A list in `columns` is then
+    enough. Not needed if the data frame has its labels in `data.attrs["labels"]`. [Where labels
+    come from](../guide/names.md).
 
 `confidence`
-:   How sure the intervals are, as a number between 0 and 1. `0.90` gives a 90% interval. It has an
-    effect only if the table shows an interval, for example with `.stats("n (%) (ci)")`.
+:   Confidence level of the intervals, between 0 and 1: `confidence=0.90` gives 90% intervals. It
+    has an effect only if the table shows an interval, for example with `.stats("n (%) (ci)")`.
 
 ## Examples
 
-The data are from a public CDISC study. `adsl` has one row for each patient, `adae` one row for each
-adverse event. We keep the events that began after the first dose.
+The data come from a public CDISC study. `adsl` has one row for each subject, and `adae` one row
+for each adverse event. The examples use treatment-emergent events only.
 
 ```python
 import pandas as pd
@@ -289,11 +264,11 @@ adae = pd.read_csv("data/adae.csv")
 adae = adae[adae["TRTEMFL"] == "Y"]
 ```
 
-### Count patients with an event
+### Count subjects with an event
 
-A patient with three rashes counts once in the line "Rash". `out_of=` names the table with all
-patients, because those without an event also belong to the 100%. `id=` is the column that both
-tables have. `by=` makes the groups.
+A subject with three rashes is counted once in the row "Rash". `out_of` is the data frame with
+all subjects, because subjects without an event belong to the denominator too. `id` is the
+column that both data frames have, and `by` defines the groups.
 
 ```python
 ts.counts(
@@ -306,8 +281,8 @@ ts.counts(
 )
 ```
 
-With [`ts.subject_data`](subject_data.md) you write these three words only once. Most examples below
-start from `safety`:
+With [`ts.subject_data`](subject_data.md), you set these three parameters only once. Most of the
+examples below use `safety`:
 
 ```python
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
@@ -317,7 +292,8 @@ safety.counts(adae, term, at_least="15%")
 
 ### Two columns: a class and its terms
 
-The wider column stands first. A class counts each patient once, so it is not the sum of its terms.
+The broader category comes first. A class counts each subject once, so its count is not the sum
+of its terms.
 
 ```python
 terms = {"AEBODSYS": "Class", "AEDECOD": "Adverse event"}
@@ -326,27 +302,27 @@ safety.counts(adae, terms, at_least="12%")
 
 ### `by=`: one column, two, or none
 
-A question can have its own groups:
+A single table can have other groups:
 
 ```python
 safety.counts(adae, term, by="SEX", at_least="15%")
 ```
 
-Two columns give two headings, one above the other:
+Two columns give two levels of headings:
 
 ```python
 safety.counts(adae, term, by=["TRT01A", "SEX"], at_least="25%")
 ```
 
-Without groups there is one column:
+Without groups, the table has a single column:
 
 ```python
 ts.counts(adae, term, id="USUBJID", out_of=adsl, at_least="15%")
 ```
 
-### `flags=`: a line for each question
+### `flags=`: count conditions
 
-Your text stands first, then what must be true. An empty `{}` means any event:
+The key is the row label, the value the condition. An empty dictionary, `{}`, means any event:
 
 ```python
 safety.counts(
@@ -362,7 +338,7 @@ safety.counts(
 )
 ```
 
-`None` means an empty cell. Here an event without an answer counts as related:
+`None` means an empty cell. Here, events without a causality assessment count as related:
 
 ```python
 safety.counts(
@@ -370,41 +346,42 @@ safety.counts(
 )
 ```
 
-With columns, the terms stand below each question:
+With `columns`, the terms are listed below each flag:
 
 ```python
 safety.counts(adae, term, flags={"Serious": {"AESER": "Y"}})
 ```
 
-### `where=`: only some events
+### `where=`: select events
 
-The patients stay the same, so the 100% does not change:
+`where` selects events, not subjects, so the denominator does not change:
 
 ```python
 safety.counts(adae, term, where={"AESEV": ["MODERATE", "SEVERE"]}, at_least="8%")
 ```
 
-### `top_rows=`: lines above the list
+### `top_rows=`: add rows at the top
 
-`"any"` counts the patients with an event:
+`"any"` counts the subjects with at least one event:
 
 ```python
 safety.counts(adae, term, top_rows={"Any adverse event": "any"}, at_least="15%")
 ```
 
-`"events"` counts all events, also the second and third of a patient:
+`"events"` counts all events, including repeated events of a subject:
 
 ```python
 safety.counts(adae, term, top_rows={"Number of events": "events"}, at_least="15%")
 ```
 
-`"none"` counts the patients without an event:
+`"none"` counts the subjects without an event:
 
 ```python
 safety.counts(adae, term, top_rows={"No adverse event": "none"}, at_least="15%")
 ```
 
-`"n"` is only the number. Here it is the N of each test, and 100% of its grades:
+`"n"` shows only the number of subjects. Here, it is the N of each laboratory test, which is the
+denominator of the grades:
 
 ```python
 grades = pd.read_csv("data/adlbgr.csv")
@@ -418,8 +395,8 @@ safety.counts(
 )
 ```
 
-A column and `"distinct"` give the number of its distinct values. A site with patients in all
-groups counts once in each group:
+A column with `"distinct"` shows the number of its distinct values. A site with subjects in all
+groups is counted once in each group:
 
 ```python
 safety.counts(
@@ -430,32 +407,33 @@ safety.counts(
 )
 ```
 
-### `at_least=`: only the frequent ones
+### `at_least=`: show frequent terms only
 
-A line stays if one group or more reaches this percent:
+A row is shown if at least one group reaches this percent:
 
 ```python
 safety.counts(adae, term, at_least="20%")
 ```
 
-A whole number means patients:
+A whole number is a number of subjects:
 
 ```python
 safety.counts(adae, term, at_least=18)
 ```
 
-### `others=`: one line for the rare ones
+### `others=`: combine rare terms
 
 ```python
 safety.counts(adae, term, at_least="20%", others="Any other event")
 ```
 
-A patient with two rare events counts once in this line.
+A subject with two rare events is counted once in this row.
 
-### `keep=`: your own rule
+### `keep=`: filter with your own function
 
-`keep=` is a small function that says yes or no to a line. `row.percent` has the percent of each
-group. Here: more frequent with the high dose than with placebo, by 10 percentage points or more.
+`keep` is a function that returns `True` for the rows to show. `row.percent` contains the
+percent of each group. This example shows the events that are more frequent with the high dose
+than with placebo, by at least 10 percentage points:
 
 ```python
 safety.counts(
@@ -465,7 +443,8 @@ safety.counts(
 )
 ```
 
-`row.n` has the number of patients. With `at_least=`, a line needs both:
+`row.n` contains the number of subjects. If you also set `at_least`, a row must meet both
+conditions:
 
 ```python
 safety.counts(
@@ -476,13 +455,13 @@ safety.counts(
 )
 ```
 
-`row.events` has the number of events:
+`row.events` contains the number of events:
 
 ```python
 safety.counts(adae, term, keep=lambda row: sum(row.events.values()) >= 45)
 ```
 
-`row.label` is the name of the line:
+`row.label` is the row label:
 
 ```python
 safety.counts(
@@ -493,10 +472,10 @@ safety.counts(
 )
 ```
 
-### `sort=`: the order of the lines
+### `sort=`: sort the rows
 
-If you write nothing, the most frequent line stands first, counted over all groups. The name of a
-group sorts by this group:
+By default, the rows are sorted by the number of subjects in all groups, the most frequent
+first. The name of a group sorts by this group:
 
 ```python
 safety.counts(adae, term, at_least="12%", sort="Placebo")
@@ -510,19 +489,19 @@ safety.counts(adae, term, at_least="12%", sort="events").stats(
 )
 ```
 
-`"alphabet"` sorts from A to Z:
+`"alphabet"` sorts alphabetically:
 
 ```python
 safety.counts(adae, term, at_least="12%", sort="alphabet")
 ```
 
-A list has a second rule for lines that are equal in the first:
+A list adds a second criterion for ties:
 
 ```python
 safety.counts(adae, term, at_least="12%", sort=["Placebo", "High Dose"])
 ```
 
-A dictionary has a rule for each column:
+A dictionary sets the order of each column separately:
 
 ```python
 safety.counts(
@@ -533,7 +512,7 @@ safety.counts(
 )
 ```
 
-A column of numbers in your data gives your own order. Here the skin comes first:
+A numeric column of the data can set the order. Here, skin disorders come first:
 
 ```python
 first = {
@@ -544,10 +523,10 @@ ordered = adae.assign(CLASSN=adae["AEBODSYS"].map(first).fillna(3))
 safety.counts(ordered, terms, at_least="12%", sort={"AEBODSYS": "CLASSN"})
 ```
 
-### `highest=`: each patient once, at the worst level
+### `highest=`: count each subject once, at the worst level
 
-A patient with a mild and a severe rash counts only as severe. The package cannot know the order of
-the words, so write it in `levels=`, from the lowest to the highest:
+A subject with a mild and a severe rash is counted as severe only. Set the order of the
+severities in `levels`, from the lowest to the highest:
 
 ```python
 severity = {"AESEV": {"Mild": "MILD", "Moderate": "MODERATE", "Severe": "SEVERE"}}
@@ -560,14 +539,14 @@ safety.counts(
 )
 ```
 
-With the severity alone, each patient counts once in the whole table:
+With severity as the only column, each subject is counted once in the table:
 
 ```python
 safety.counts(adae, {"AESEV": "Worst severity"}, highest="AESEV", levels=severity)
 ```
 
-As each patient counts once, the lines can be added up. `cumulative n` and `cumulative %` count a
-line together with all lines above it. Here they say how many had "at most this severity":
+The counts can then be added up. `cumulative n` and `cumulative %` count a row together with all
+rows above it, here the subjects with at most this severity:
 
 ```python
 safety.counts(
@@ -575,12 +554,12 @@ safety.counts(
 ).stats(["n (%)", "cumulative n (cumulative %)"])
 ```
 
-Without `highest=` or `lowest=` a patient can stand in several lines, and a sum would count this
-patient twice. The package then stops and says so.
+Without `highest` or `lowest`, a subject can be counted in several rows, and a cumulative count
+would count this subject twice. This raises an error.
 
-A change from the first visit can be below or above 0. The order of your lines in `levels=` then
-says what is higher. `adlb` has the laboratory values. Each patient counts with the highest change
-of all visits:
+A change from baseline can be positive or negative. The order in `levels` defines what counts as
+higher. In `adlb`, the laboratory data, each subject is counted with the highest change of all
+visits:
 
 ```python
 adlb = pd.read_csv("data/adlb.csv")
@@ -593,7 +572,7 @@ safety.counts(
 )
 ```
 
-The lines of `flags=` can follow the same rule. Each patient then counts in one of the three:
+The rows of `flags` can follow the same rule. Each subject is then counted in one of the three:
 
 ```python
 safety.counts(
@@ -608,10 +587,10 @@ safety.counts(
 )
 ```
 
-### `lowest=`: each patient once, at the lowest level
+### `lowest=`: count each subject once, at the lowest level
 
-`adlb` has the laboratory values, with "LOW", "NORMAL" or "HIGH" for each visit. Who was low at one
-visit or more counts as low:
+`adlb` contains the category "LOW", "NORMAL" or "HIGH" for each visit. A subject with at least
+one low value counts as low:
 
 ```python
 adlb = pd.read_csv("data/adlb.csv")
@@ -625,28 +604,29 @@ safety.counts(
 )
 ```
 
-### `percent_of=`: what 100% is
+### `percent_of=`: choose the denominator
 
-With `"group"`, 100% is everybody in the group. This is also what you get if you write nothing.
+With `"group"`, the default, the denominator is the number of subjects in the group:
 
 ```python
 safety.counts(adae, term, at_least="15%", percent_of="group")
 ```
 
-With `"any event"`, 100% is everybody with an event:
+With `"any event"`, it is the number of subjects with at least one event:
 
 ```python
 safety.counts(adae, term, at_least="20%", percent_of="any event")
 ```
 
-With `"row"`, 100% is everybody in the line. The groups of a line add up to 100%:
+With `"row"`, it is the number of subjects in the row, so the groups of a row add up to 100%:
 
 ```python
 safety.counts(adae, term, at_least=15, percent_of="row")
 ```
 
-The name of a column means everybody with the same value there. At Week 24 many patients had left
-the study. With `"PARAM"`, 100% is those who had the test:
+With the name of a column, the denominator is the number of subjects with the same value in this
+column. At Week 24, many subjects had left the study. With `"PARAM"`, the denominator is the
+number of subjects with this test:
 
 ```python
 safety.counts(
@@ -658,7 +638,8 @@ safety.counts(
 ).stats("n/N (%)")
 ```
 
-It can be a column of the patients. Here 100% is all women, or all men, of the group:
+It can also be a column of the subjects. Here, the percentages refer to all women or all men of
+the group:
 
 ```python
 with_sex = adae.merge(adsl[["USUBJID", "SEX"]], on="USUBJID")
@@ -670,10 +651,9 @@ safety.counts(
 ).stats("n/N (%)")
 ```
 
-### `at_risk=`: who can have it
+### `at_risk=`: restrict the denominator
 
-Only men can have a disease of the prostate. `at_risk=` names, for one line, who belongs to the
-100%:
+Only men can have a disorder of the prostate. `at_risk` sets the denominator of a single row:
 
 ```python
 safety.counts(
@@ -684,7 +664,7 @@ safety.counts(
 ).stats("n/N (%)")
 ```
 
-Several lines, each with its own rule:
+Several rows, each with its own condition:
 
 ```python
 safety.counts(
@@ -698,7 +678,7 @@ safety.counts(
 ).stats("n/N (%)")
 ```
 
-If the line has a new name in `levels=`, write either name:
+If `levels` renames the row, you can use either name:
 
 ```python
 safety.counts(
@@ -709,11 +689,11 @@ safety.counts(
 ).stats("n/N (%)")
 ```
 
-### `time_at_risk=`, `time_unit=`: all events for the time
+### `time_at_risk=`, `time_unit=`: event rates
 
-A patient who took the drug for longer had more time for an event. A rate divides the events by the
-time. `time_at_risk=` is the column of `adsl` with the days of each patient, and `time_unit=` says
-that it counts days. The rate is for 100 years, the time of all patients together.
+Subjects who were treated for longer had more time for an event. A rate divides the number of
+events by the total time. `time_at_risk` is the column of `adsl` with the time of each subject,
+and `time_unit` its unit. The rate is given per 100 years:
 
 ```python
 safety.counts(
@@ -725,7 +705,7 @@ safety.counts(
 ).stats(["events", "event rate (ci)"])
 ```
 
-The time can be in weeks, months or years too. The rates stay the same:
+The time can also be in weeks, months or years. The rates do not change:
 
 ```python
 adsl["WEEKS"] = adsl["TRTDURD"] / 7
@@ -751,11 +731,11 @@ years.counts(adae, term, time_at_risk="YEARS", time_unit="years", at_least="20%"
 )
 ```
 
-### `until=`: only the time until the first event
+### `until=`: time at risk until the first event
 
-After the first rash, a patient is no longer waiting for a first rash. `until=` is the column of the
-events with the day of each one, counted from the first dose. `"rate"` then counts patients, not
-events, and `"at risk"` is the number of patients with a known time:
+After the first rash, a subject is no longer at risk of a first rash. `until` is the column with
+the day of each event, counted from the first dose. `"rate"` then counts subjects instead of
+events, and `"at risk"` is the number of subjects with a known time:
 
 ```python
 safety.counts(
@@ -768,9 +748,9 @@ safety.counts(
 ).stats(["n", "at risk", "rate (ci)"])
 ```
 
-### `per=`: for how many years
+### `per=`: the unit of the rate
 
-`per=1` gives the events for one year. Write 1000 for something rare.
+`per=1` gives the number of events per year. For rare events, use 1000.
 
 ```python
 safety.counts(
@@ -783,7 +763,7 @@ safety.counts(
 ).stats("event rate")
 ```
 
-### `across=`: what stands beside the groups
+### `across=`: compare columns side by side
 
 With `"stats"`, each statistic has its own column:
 
@@ -793,8 +773,8 @@ safety.counts(adae, term, across="stats", at_least="15%").stats(
 )
 ```
 
-With `"levels"`, each value of the last column has its own column. With `highest=`, each patient
-counts only in one of them. An empty answer (`None`) counts as related here:
+With `"levels"`, each value of the last column has its own column. With `highest`, a subject is
+counted in only one of them. An empty value (`None`) counts as related here:
 
 ```python
 related = {
@@ -811,7 +791,7 @@ safety.counts(
 )
 ```
 
-Without `highest=`, a patient with both answers counts in both columns:
+Without `highest`, a subject with both values is counted in both columns:
 
 ```python
 safety.counts(
@@ -823,23 +803,24 @@ safety.counts(
 )
 ```
 
-### `within=`: a block for each value
+### `within=`: one block for each value
 
-For a column of the patients, 100% is the patients of the block:
+If `within` is a column of the subjects, the denominator is the number of subjects in the block:
 
 ```python
 safety.counts(adae, term, within="SEX", at_least="20%")
 ```
 
-For a column of the events, 100% stays everybody in the group:
+If it is a column of the events, the denominator stays the number of subjects in the group:
 
 ```python
 safety.counts(adae, term, within="AESEV", at_least="10%")
 ```
 
-### `levels=`: order, names and joined values
+### `levels=`: order, names and combined values
 
-What you name always prints, in your order, also if nobody has it. A list as the value joins terms:
+The values that you name are always shown, in your order, also with a count of 0. A list on the
+right combines terms:
 
 ```python
 special = {
@@ -850,59 +831,58 @@ special = {
 safety.counts(adae, {"AEDECOD": "Special event"}, levels={"AEDECOD": special})
 ```
 
-It also gives the order and the names of the groups:
+`levels` also sets the order and the names of the groups:
 
 ```python
 doses = {"TRT01A": {"81 mg": "High Dose", "54 mg": "Low Dose", "Placebo": "Placebo"}}
 safety.counts(adae, term, levels=doses, at_least="15%")
 ```
 
-### `missing=`: the line for empty values
+### `missing=`: show missing values
 
-For four events nobody wrote if they came from the drug. A line with the name "Missing" counts these
-patients. Give the line another name:
+The causality is missing for four events. A row labelled "Missing" counts these subjects. Set
+another label:
 
 ```python
 safety.counts(adae, {"AEREL": "Related to the drug"}, missing="No answer")
 ```
 
-Or leave it out. A note then counts the rows:
+`False` removes the row. A note then gives the number of events:
 
 ```python
 safety.counts(adae, {"AEREL": "Related to the drug"}, missing=False)
 ```
 
-### `pool=`: one more column for joined groups
+### `pool=`: add a combined group
 
 ```python
 safety.counts(adae, term, pool={"Any dose": ["Low Dose", "High Dose"]}, at_least="15%")
 ```
 
-### `total=`: a column with everybody
+### `total=`: add a total column
 
 ```python
 safety.counts(adae, term, total=True, at_least="15%")
 ```
 
-With your own heading:
+With your own label:
 
 ```python
 safety.counts(adae, term, total="All patients", at_least="15%")
 ```
 
-### `labels=`: names for your columns
+### `labels=`: label the columns
 
-Then a plain list of columns is enough:
+The columns can then be a simple list:
 
 ```python
 names = {"AEBODSYS": "Class", "AEDECOD": "Adverse event"}
 safety.counts(adae, ["AEBODSYS", "AEDECOD"], labels=names, at_least="15%")
 ```
 
-### `confidence=`: how sure an interval is
+### `confidence=`: the confidence level
 
-A confidence interval (CI) is the range where the true percent probably lies. It is a 95% interval
-if you write nothing.
+By default, confidence intervals have a confidence level of 95%:
 
 ```python
 safety.counts(adae, term, confidence=0.90, at_least="15%").stats(
@@ -910,10 +890,10 @@ safety.counts(adae, term, confidence=0.90, at_least="15%").stats(
 )
 ```
 
-### Other events, and Polars
+### Other events and Polars
 
-The same words work for medicines, injuries or diagnoses. A table of Polars works too. Here 220
-injuries of 240 players:
+The function works for all kinds of events, such as medications, injuries or diagnoses, and with
+Polars data frames. This example counts 220 injuries of 240 players:
 
 ```python
 import polars as pl
@@ -928,16 +908,16 @@ ts.counts(
 )
 ```
 
-### When something is wrong
+### Errors
 
-Patients without an event are not in the table of the events. Without `out_of=`, the 100% is not
-known:
+Subjects without an event are not in the data frame of the events. Without `out_of`, the
+denominator is unknown:
 
 ```{.python .error}
 ts.counts(adae, term, id="USUBJID")
 ```
 
-The order of words such as "MILD" and "SEVERE" is not known either. The message shows what to write:
+The order of values such as "MILD" and "SEVERE" is unknown too. The message shows how to set it:
 
 ```{.python .error}
 safety.counts(adae, {"AEDECOD": "Adverse event", "AESEV": "Severity"}, highest="AESEV")

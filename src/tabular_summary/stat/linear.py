@@ -7,6 +7,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 import numpy as np
+from numpy.typing import ArrayLike
 
 from .._errors import one_of
 from ._catalogue import Entry
@@ -35,7 +36,7 @@ class _F(Solution):
 
 
 def linear(
-    value: Any,
+    value: ArrayLike,
     data: Mapping[str, Any],
     predictors: Iterable[str] | None = None,
     *,
@@ -44,10 +45,10 @@ def linear(
     per: Mapping[str, float] | None = None,
     means: str | None = None,
     weights: str = "equal",
-    id: Any = None,
+    id: ArrayLike | None = None,
     confidence: float = 0.95,
 ) -> Fit:
-    """What moves a number: slopes, adjusted means and their differences.
+    """Fit a linear model and estimate slopes, adjusted means and differences.
 
     ``linear(change, {"TRT01A": arm, "BASE": base}, means="TRT01A",
     reference={"TRT01A": "Placebo"})`` is an analysis of covariance.

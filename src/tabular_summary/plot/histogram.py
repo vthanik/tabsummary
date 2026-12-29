@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._data import Floats
 from .._errors import InputError, one_of
@@ -25,26 +26,39 @@ MOST = 200
 
 @figure("legend", "marks", "numbers_below", "per_page")
 def histogram(
-    data: Any = None,
+    data: IntoDataFrame | None = None,
     value: str | None = None,
     *,
     width: float | None = None,
-    curve: str | None = None,
-    stats: str = "percent",
+    curve: Literal["normal", "kernel"] | None = None,
+    stats: Literal["percent", "n"] = "percent",
     **words: Any,
 ) -> Figure:
-    """How many subjects have which values. The groups stand below each other.
+    """Draw a histogram of a numeric column, with one panel for each group.
 
-    All small figures have the same bars and the same axes.
+    All panels have the same bar width and the same axes.
 
     Args:
-        data: One row for each subject.
-        value: The column with the numbers.
-        width: How wide a bar is, in the unit of the values: ``5``. If you write
-            nothing, the spread of the values and the number of subjects decide.
-        curve: ``"normal"`` draws the normal curve with the same mean and SD,
-            ``"kernel"`` a smooth line through the values.
-        stats: ``"percent"`` of the subjects with a value, or ``"n"``.
+        data: Data frame with one row for each subject. If a subject has several rows,
+            select one with ``where={"AVISIT": "Week 24"}``.
+        value: Numeric column, for example ``"birth_weight"``. Missing values are
+            excluded, and a note counts them.
+        width: Width of the bars, in the unit of the data: ``width=10`` places ages 60
+            to 69 in one bar. A value on a boundary belongs to the bar at its right.
+            Default: chosen from the spread and the number of values.
+        curve: Curve drawn over the bars. Default: none. A group with fewer than 2
+            different values has no curve. One of ``"normal"`` or ``"kernel"``.
+        stats: Height of the bars. One of ``"percent"`` or ``"n"``.
+        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
+            and ``colors``. ``help()`` lists those that this figure accepts.
+
+    Returns:
+        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
+        drawn.
+
+    Raises:
+        InputError: A column, a group or a value does not exist, a parameter does not
+            apply to this figure, or the data do not have the required rows.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts

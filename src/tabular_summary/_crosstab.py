@@ -5,10 +5,11 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from functools import partial
-from typing import Any
+from typing import TYPE_CHECKING, Any, Literal
 
 import narwhals.stable.v2 as nw
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from ._ask import Ask, Block, ask, missing_line, named, one_table
 from ._board import Board, Column, Have, Row
@@ -23,17 +24,20 @@ from ._steps import Look
 from ._summary import add_up, no_same_whole, only_counts, share_of
 from ._words import BOTH_WAYS, CUMULATIVE, Pattern, shown
 
+if TYPE_CHECKING:
+    from ._subject_data import SubjectData
+
 BASES = ("group", "known", "row")
 
 
 def crosstab(
-    data: Any,
+    data: IntoDataFrame,
     rows: str | Mapping[str, str],
     columns: str | Mapping[str, str],
     *,
     by: str | Sequence[str] | None = None,
     id: str | None = None,
-    out_of: Any = None,
+    out_of: IntoDataFrame | SubjectData | None = None,
     within: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
     levels: Mapping[str, Any] | None = None,
@@ -42,40 +46,84 @@ def crosstab(
     total: bool | str = False,
     percent_of: str = "group",
     missing: bool | str = "Missing",
-    place: str = "beside",
+    place: Literal["beside", "below"] = "beside",
     pool: Mapping[str, Sequence[str]] | None = None,
     labels: Mapping[str, str] | None = None,
     confidence: float = 0.95,
 ) -> Result:
-    """Count two categories against each other, such as a laboratory shift.
+    """Cross-tabulate two categories, such as the laboratory range at two visits.
+
+    Each cell shows the number and percent of subjects. Each subject is counted in one
+    cell. If a subject has several rows, select one with ``where``, ``highest`` or
+    ``lowest``, otherwise an error is raised.
 
     Args:
-        data: The table. Several rows for a subject are fine with ``highest=``.
-        rows: The column whose values stand below each other: ``"BNRIND"``, or with
-            your own text ``{"BNRIND": "At the start"}``.
-        columns: The column whose values stand beside each other.
-        by: The column with the groups.
-        id: The column that names the subject.
-        out_of: The table with all subjects. The N in the headings comes from it.
-        within: A block for each value, for example each laboratory test.
-        where: Which rows: ``{"AVISIT": "Week 8"}``.
-        levels: Order, names and joined values. What you write always prints.
-        highest: Count each subject once in a block, at the highest value of this
-            column: ``highest="ANRIND"`` for the worst value after the start.
-        lowest: The same with the lowest value.
-        total: ``True`` adds a line and a column with the sum. A text is its name.
-        percent_of: What 100% is. ``"group"``: everybody in the group. ``"known"``:
-            everybody in the table. ``"row"``: those in the same line. Or a column:
-            ``"ANRIND"``, those in the same column of the table, or a ``within=``
-            column, those with a row in the block.
-        missing: The name of the line and the column for empty values. ``False``: none.
-        place: ``"beside"`` or ``"below"``: where the groups stand.
-        pool: More groups that join others: ``{"All": ["A", "B"]}``.
-        labels: Names of the columns, if your table has none.
-        confidence: For all intervals.
+        data: Data frame with both categories, usually with one row for each subject. If
+            a subject has several rows, also pass ``id``.
+        rows: Column whose values are the rows: ``rows="BNRIND"``. A dictionary sets
+            your own heading: ``rows={"BNRIND": "Baseline"}``.
+        columns: Column whose values are the columns. Written as in ``rows``:
+            ``columns={"ANRIND": "Week 8"}``.
+        by: Column that defines the groups, for example the treatment. Each group gets
+            its own table, with N in the heading. A list of two columns gives two levels
+            of headings. Default: one table with all subjects.
+        id: Column that identifies the subject. Required if a subject has several rows,
+            or if you use ``out_of``. The table then counts subjects, not rows.
+        out_of: Data frame with all subjects, one row each. Use it if ``data`` does not
+            contain every subject, or does not contain the groups. N and the groups are
+            then taken from this data frame.
+        within: Column that splits the table into blocks, one below the other, for
+            example one for each laboratory test: ``within="PARAM"``. A list nests the
+            blocks.
+        where: Selects rows of ``data``: ``where={"AVISIT": "Week 8"}``. If you name
+            several columns, all conditions must be true. Default: all rows.
+        levels: Order and names of the values of a column, for ``rows``, ``columns``,
+            ``by`` and ``within``. A value that you list is always shown, with 0 if
+            nobody has it. A value that you do not list is excluded, and a note counts
+            it.
+            - ``{"ANRIND": ["LOW", "NORMAL", "HIGH"]}``: a list sets the order.
+            - ``{"ANRIND": {"Low": "LOW", "High": "HIGH"}}``: a dictionary also renames.
+              The new name comes first, then the value in the data.
+            - ``{"ANRIND": {"Not high": ["LOW", "NORMAL"], "High": "HIGH"}}``: a list on
+              the right combines values.
+        highest: For subjects with several rows: uses the row with the highest value of
+            this column, for example the worst value after baseline:
+            ``highest="ANRIND"``. For text, set the order in ``levels``, from the lowest
+            to the highest.
+        lowest: Same as ``highest``, but with the lowest value. You can use only one of
+            the two.
+        total: Adds a row and a column with the sums. ``True`` labels both "Total"; a
+            string is your own label.
+        percent_of: Denominator of the percentages.
+            - ``"group"``: all subjects of the group, also those without a value.
+            - ``"known"``: all subjects shown in the table, so that the cells of a group
+              add up to 100%.
+            - ``"row"``, or the name of the column in ``rows``: the subjects of the same
+              row.
+            - The name of the column in ``columns``: the subjects of the same column.
+            - The name of a column in ``within``: the subjects with a row in the same
+              block.
+        missing: Label of the row and the column for missing values. They appear only if
+            values are missing. ``False``: neither row nor column; a note then counts
+            them.
+        place: Position of the groups in ``by``: ``"beside"`` or ``"below"`` each other.
+        pool: Adds a group that combines others: ``pool={"Any dose": ["Low Dose", "High
+            Dose"]}``. The original groups stay in the table. To replace them, use
+            ``levels``.
+        labels: Labels for your columns: ``labels={"race": "Race of the mother"}``.
+            Names that the table does not use are ignored. Not needed if the data frame
+            has its labels in ``data.attrs["labels"]``.
+        confidence: Confidence level of the intervals, between 0 and 1:
+            ``confidence=0.90`` gives 90% intervals. It has an effect only if the cells
+            show an interval, for example with ``.stats(categories="% (ci)")``.
 
-    A subject stands in one cell of a block. If a subject has several rows and neither
-    ``highest=`` nor ``lowest=`` says which one counts, the call stops.
+    Returns:
+        A `Result`, the table. ``.stats()`` and ``.precision()`` change its cells, and
+        ``.p_values()`` adds p-values.
+
+    Raises:
+        InputError: A column, a group or a value does not exist, a subject has several
+            rows and none is selected, or two parameters do not fit together.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts

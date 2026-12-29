@@ -4,29 +4,28 @@
 
 | | |
 |---|---|
-| [`Result.blank_lines`](blank_lines.md) | An empty line between the groups |
-| [`Result.texts`](texts.md) | Other words for a heading or a row |
-| [Vital signs as a listing](../examples/vital-listing.md) | A whole example, with the files |
+| [`Result.blank_lines`](blank_lines.md) | Add empty rows between blocks |
+| [`Result.texts`](texts.md) | Replace labels, headings and notes |
+| [Vital signs as a listing](../examples/vital-listing.md) | Complete example with its files |
 
 ## Parameters
 
 `display`
-:   Where the names of the tests, the visits and the classes stand.
+:   Position of the labels of tests, visits and classes.
 
-    - `"row"`: above their rows, and the rows are indented. Every table starts like this.
-    - `"column"`: in columns of their own on the left. Each name is printed once, at its first row.
-    - `"repeat"`: the same columns, with the name in every row. Use it for a check, for a filter
-      or for an export.
+    - `"row"`: in rows of their own above the results, which are indented. This is how every table
+      starts.
+    - `"column"`: in separate columns at the left. Each label is printed once, in its first row.
+    - `"repeat"`: in separate columns, with the label in every row, for filtering or export.
 
 `names`
-:   The titles of these columns, from the left: `["Parameter", "Visit", "Statistic"]`. If you
-    write nothing, they are the names of your columns or their labels. `"row"` has no such
-    columns, so it takes no `names`.
+:   Headings of these columns, from left to right: `["Parameter", "Visit", "Statistic"]`. Default:
+    the labels of your columns. Not available for `"row"`, which has no such columns.
 
 ## Examples
 
-The data are from a public CDISC study: one row for each patient in `adsl`, one row for each
-measurement in `advs`.
+The data come from a public CDISC study. `adsl` has one row for each subject, and `advs` one row
+for each measurement.
 
 ```python
 import pandas as pd
@@ -50,45 +49,45 @@ vitals = safety.over_time(
 ).stats(["n", "mean (sd)"])
 ```
 
-### `"row"`: above the rows
+### `"row"`: headings above the rows
 
-You get this without the step:
+This is the default:
 
 ```python
 vitals
 ```
 
-### `"column"`: beside the rows
+### `"column"`: labels in columns
 
-Each name stands once. This is the usual look of a listing:
+Each label is shown once. This is the usual layout of a listing:
 
 ```python
 vitals.headings("column", names=["Parameter", "Visit", "Statistic"])
 ```
 
-### `"repeat"`: in every row
+### `"repeat"`: labels repeated in every row
 
 ```python
 vitals.headings("repeat", names=["Parameter", "Visit", "Statistic"])
 ```
 
-`.frame` gives the same rows as a data frame, so that you can filter them:
+`.frame` contains the same rows as a data frame, for example to filter them:
 
 ```python
 rows = vitals.headings("repeat").frame
 print(rows[rows["label_2"] == "Week 8"].to_string(index=False))
 ```
 
-### All tables of a study
+### Apply it to all tables of a study
 
-Written after `ts.subject_data`, it holds for every table:
+After `ts.subject_data`, the method applies to every table created from it:
 
 ```python
 listings = safety.headings("column")
 listings.summary(["AGE", "SEX"])
 ```
 
-### When something is wrong
+### Errors
 
 ```{.python .error}
 vitals.headings("row", names=["Parameter", "Visit"])

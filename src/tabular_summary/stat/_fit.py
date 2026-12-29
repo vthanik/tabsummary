@@ -177,8 +177,11 @@ coefficients and the log likelihood."""
 
 
 class Likelihood(Solution):
-    """A model fitted by maximum likelihood, which can be fitted again under a
-    hypothesis: for likelihood ratio tests and profile limits."""
+    """A model fitted by maximum likelihood.
+
+    It can be fitted again under a hypothesis, for likelihood ratio tests and profile
+    limits.
+    """
 
     def __init__(
         self,
@@ -904,8 +907,11 @@ def wald_tests_on_part(
     tests: tuple[TestRow, ...],
     test: str,
 ) -> tuple[TestRow, ...]:
-    """A Wald test asks the question of all rows, and has no value where a coefficient
-    in it has none. The likelihood ratio test has one, from all rows."""
+    """Tests of the terms if some coefficients could not be estimated.
+
+    A Wald test asks the question of all rows, and has no value where a coefficient in
+    it has none. The likelihood ratio test has one, from all rows.
+    """
     if test == "likelihood ratio":
         start, free = np.zeros(design.rank), np.eye(design.rank)
         whole = Likelihood(start, free, loglik, maximise, solution.scale)

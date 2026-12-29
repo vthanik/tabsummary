@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._ask import Ask
 from .._data import Floats, Mask, text_of
@@ -48,6 +49,8 @@ class Piece:
 
 @dataclass(frozen=True)
 class Bars:
+    """The bars of a figure, and what their colors mean."""
+
     pieces: list[Piece]
     split: _read.Split | None
     look: dict[str, Style]
@@ -59,36 +62,57 @@ class Bars:
 
 @figure("numbers_below", "y_lines")
 def swimmer(
-    data: Any = None,
-    bars: Any = None,
+    data: IntoDataFrame | None = None,
+    bars: str | Mapping[str, Any] | None = None,
     *,
-    color: Any = None,
-    inner_bars: Any = None,
+    color: str | Mapping[str, Any] | None = None,
+    inner_bars: str | Mapping[str, Any] | None = None,
     end_text: str | None = None,
-    left_columns: Any = None,
-    time_unit: str | None = None,
-    show_in: str | None = None,
+    left_columns: str
+    | Sequence[str]
+    | Mapping[str, str]
+    | Literal[False]
+    | None = None,
+    time_unit: Literal["days", "weeks", "months", "years"] | None = None,
+    show_in: Literal["days", "weeks", "months", "years"] | None = None,
     **words: Any,
 ) -> Figure:
-    """One lane for each subject, the longest first.
+    """Draw a swimmer plot: one lane for each subject, the longest first.
+
+    The lanes usually show the time on treatment. Add events such as a response or a
+    death with ``marks``.
 
     Args:
-        data: The table with one row for each subject.
-        bars: The column with the length: ``"TRTDURD"``. Or several bars in a lane:
-            ``{"data": adex, "start": "ASTDY", "end": "AENDY", "color": "DOSEA"}``.
-        color: The color of the lanes: a column, or where to find it, as in
-            `waterfall`. If you leave it out: the groups of ``by=``.
-        inner_bars: Thinner bars inside the first, written as ``bars=``.
-        end_text: A column with a text to print at the end of the lane.
-        left_columns: Columns beside the lanes: ``{"SUBJID": "Subject"}``. ``False``
-            shows none. If you leave it out: the id.
-        time_unit: The unit of your data: ``"days"``, ``"weeks"``, ``"months"``,
-            ``"years"``.
-        show_in: The unit of the axis. A month has 30.4375 days.
+        data: Data frame with one row for each subject. After ``ts.subject_data``, you
+            can leave it out: ``patients.plot.swimmer("TRTDURM")``.
+        bars: Length of the lanes. The longest is at the top. Keys of a dictionary:
+            ``"end"``, ``"start"``, ``"color"``, ``"data"``, ``"where"`` and ``"id"``.
+        color: Color of the lanes, if ``bars`` is a column. Default: the groups in
+            ``by``.
+        inner_bars: Thinner bars inside the lanes, such as the time in response, in the
+            same unit of time as ``bars``.
+        end_text: Column whose text is printed at the end of each lane:
+            ``end_text="BOR"``. Default: no text.
+        left_columns: Columns printed at the left of the lanes. Default: the id of the
+            subject. For example ``{"USUBJID": "Patient", "AGE": "Age"}``.
+        time_unit: Unit of the time in the data: ``"days"``, ``"weeks"``, ``"months"``
+            or ``"years"``. It labels the axis and sets suitable ticks, such as 28 days
+            or 12 weeks. Default: the axis shows the label of the column in ``bars``, or
+            "Time".
+        show_in: Unit to convert the times to, for example
+            ``time_unit="days", show_in="months"``. Requires ``time_unit``. A month has
+            30.4375 days, a year 365.25 days. It also converts ``inner_bars`` and
+            ``marks``. Numbers in ``x_axis`` and ``x_lines`` are in the converted unit.
+        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
+            and ``colors``. ``help()`` lists those that this figure accepts.
 
-    ``marks=`` puts events into the lanes. Two on the same day stand above each other,
-    and never move sideways. A page holds up to 20 lanes, or
-    ``per_page=``.
+    Returns:
+        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
+        drawn.
+
+    Raises:
+        InputError: A column, a group or a value does not exist, a parameter does not
+            apply to this figure, or the data do not have the required rows.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts

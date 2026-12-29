@@ -16,8 +16,11 @@ FONTS = ["Arial", "Helvetica", "sans-serif"]
 
 
 def _section(row: Row) -> str:
-    """Rows with the same text line up. An interval alone, "(1.1, 9.3)", has no number
-    in front of its bracket, so it stands apart from "3 (3.3)"."""
+    """Rows with the same text line up.
+
+    An interval alone, "(1.1, 9.3)", has no number in front of its bracket, so it stands
+    apart from "3 (3.3)".
+    """
     cells = [c for c in row.cells.values() if c]
     alone = bool(cells) and all(c.startswith(("(", "[")) for c in cells)
     return row.line or ("(" if alone else "")
@@ -162,7 +165,7 @@ def _unbroken(label: str, short: int = SHORT) -> str:
 
 
 def _whole(label: str) -> str:
-    """ "(95% CI)" never breaks into two lines."""
+    """Keep "(95% CI)" on one line."""
     return _BRACKET.sub(lambda found: found[0].replace(" ", NBSP), label)
 
 

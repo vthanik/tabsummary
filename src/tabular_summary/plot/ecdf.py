@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from .. import _print
 from .._ask import Ask
@@ -19,28 +20,45 @@ from ._legend_numbers import Column, beside_names, counts
 
 @figure("marks", "numbers_below", "per_page", also=("line_types",))
 def ecdf(
-    data: Any = None,
+    data: IntoDataFrame | None = None,
     value: str | None = None,
     *,
-    count: str = "at or below",
-    legend_numbers: Any = True,
+    count: Literal["at or below", "at or above"] = "at or below",
+    legend_numbers: bool | str | Sequence[str] | Mapping[str, str] = True,
     **words: Any,
 ) -> Figure:
-    """The percent of subjects at or below each value, one line for each group.
+    """Draw the empirical cumulative distribution of a numeric column.
 
-    It shows the whole distribution, for example of the change of a score, so nobody
-    has to believe in one cut point. ``x_lines={-4: "Responder"}`` adds a line, and the
-    legend says how many subjects of each group reach it.
+    The curve shows the percent of subjects at or below each value, so it does not
+    depend on a single cutoff. ``x_lines={-4: "Responder"}`` adds a reference line, and
+    the legend then shows how many subjects of each group reach it.
 
     Args:
-        data: A table with one row for each subject. ``where=`` chooses the visit.
-        value: The column with the numbers, for example the change from the start.
-        count: ``"at or below"``, or ``"at or above"`` if more is better.
-        legend_numbers: What stands beside the names of the groups: words such as
-            ``["n", "x_lines"]``, a text with braces such as ``"{count}/{n}"``,
-            or a dictionary with your headings. ``False``: only the names.
+        data: Data frame with one row for each subject. If a subject has several rows,
+            select one with ``where={"AVISIT": "Week 24"}``, or draw a panel for each
+            visit with ``panels="AVISIT"``.
+        value: Numeric column, for example ``"CHG"``. The percentages are based on the
+            subjects with a value. A note counts the others.
+        count: Direction of the cumulative percent. The numbers that ``x_lines`` adds to
+            the legend use the same direction. One of ``"at or below"`` or
+            ``"at or above"``.
+        legend_numbers: Results in the legend, beside the name of each group.
+            - ``True``: all available results.
+            - ``["n", "x_lines"]``: a list, or a single name. ``"n"`` is the number of
+              subjects, ``"x_lines"`` the number that reach each line of ``x_lines``.
+            - ``"{count}/{n} ({percent:.0f}%)"``: a Python format.
+            - A dictionary with your own headings. Each value is a name or a format.
+            - ``False``: names only.
+        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
+            and ``colors``. ``help()`` lists those that this figure accepts.
 
-    Percents are of the subjects with a value. The note counts the others.
+    Returns:
+        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
+        drawn.
+
+    Raises:
+        InputError: A column, a group or a value does not exist, a parameter does not
+            apply to this figure, or the data do not have the required rows.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts

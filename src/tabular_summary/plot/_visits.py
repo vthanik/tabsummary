@@ -391,6 +391,7 @@ def _places_of(
     draft: Draft,
 ) -> tuple[list[Visit], bool, str]:  # fmt: skip
     """Numbers stand true to scale, and so do names with a time, such as ``Week 4``.
+
     Other names stand at equal distances.
 
     ``names``: the visits apart with their new names. They come last in ``levels``.

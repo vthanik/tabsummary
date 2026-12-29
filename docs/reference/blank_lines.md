@@ -4,26 +4,24 @@
 
 | | |
 |---|---|
-| [`Result.headings`](headings.md) | The names in columns of their own |
-| [The look of a table](../guide/style.md) | Fonts, lines and colors |
+| [`Result.headings`](headings.md) | Set where the labels of parameters and visits are placed |
+| [The look of a table](../guide/style.md) | User guide: fonts, lines and colors |
 
 ## Parameters
 
 `levels`
-:   How many levels of headings get an empty line.
+:   Number of heading levels after which an empty row is added.
 
-    - `1`: between the outer groups, for example between two laboratory tests.
-    - `2`: also between the groups inside them, for example between two visits of one test.
-    - `0`: none. Every table starts like this. Write it to take back an earlier
-      `.blank_lines()`.
+    - `1`: after each outer block, for example each laboratory test.
+    - `2`: also after each block within it, for example each visit.
+    - `0`: none. This is how every table starts. Use it to undo an earlier `.blank_lines()`.
 
-    The empty lines are only in what you see and in the files. `.frame` and `.numbers` do not
-    have them.
+    The empty rows appear in the printed table and in files, not in `.frame` and `.numbers`.
 
 ## Examples
 
-The data are from a public CDISC study: one row for each patient in `adsl`, one row for each
-measurement in `advs`.
+The data come from a public CDISC study. `adsl` has one row for each subject, and `advs` one row
+for each measurement.
 
 ```python
 import pandas as pd
@@ -47,25 +45,25 @@ vitals = safety.over_time(
 ).stats(["n", "mean (sd)"])
 ```
 
-### After each test
+### One empty row after each parameter
 
 ```python
 vitals.blank_lines()
 ```
 
-### After each visit too
+### One empty row after each visit
 
 ```python
 vitals.blank_lines(2)
 ```
 
-### With the names in columns
+### With labels in columns
 
 ```python
 vitals.headings("column", names=["Parameter", "Visit", "Statistic"]).blank_lines()
 ```
 
-### All tables of a study, but not this one
+### All tables of a study except one
 
 ```python
 study = safety.blank_lines()
@@ -76,7 +74,7 @@ study.summary(["AGE", "SEX"])
 study.summary(["AGE", "SEX"]).blank_lines(0)
 ```
 
-### When something is wrong
+### Errors
 
 ```{.python .error}
 vitals.blank_lines("AVISIT")

@@ -4,72 +4,60 @@
 
 | | |
 |---|---|
-| [`plot.waterfall`](waterfall.md) | Only the best change, one bar for each patient |
-| [`plot.swimmer`](swimmer.md) | How long each patient was treated, and what happened |
-| [`plot.lines`](lines.md) | One line for each person, for laboratory values and weights |
-| [Figures for cancer trials](../../guide/figures/cancer.md) | The guide to these figures |
+| [`plot.waterfall`](waterfall.md) | One bar for each subject, sorted by height |
+| [`plot.swimmer`](swimmer.md) | One lane for each subject, with treatment and events |
+| [`plot.lines`](lines.md) | One line for each subject |
+| [Figures for cancer trials](../../guide/figures/cancer.md) | User guide |
 
 ## Parameters
 
 `data`
-:   The table with one row for each patient and time. Two values of a patient at the same time stop
-    the figure. Choose one of them with `where=`.
+:   Data frame with one row for each subject and time. Two values of a subject at the same time
+    raise an error. Select one with `where`.
 
 `value`
-:   The column with the change from the start, for example of the tumor size in percent. It gives
-    the height of the line. For values that are not a change, also write `from_zero=False`.
+:   Numeric column with the change from baseline, for example the percent change in tumor size. For
+    values that are not a change, set `from_zero=False`.
 
 `time`
-:   The column with the time. It must hold numbers, such as days or months, because the distances on
-    the axis are true. For visits with a text, such as "Week 8", use [`ts.plot.lines`](lines.md).
+:   Numeric column with the time, such as days or months, drawn to scale. For visits with names,
+    such as "Week 8", use [`ts.plot.lines`](lines.md).
 
 `color`
-:   What the color of a line means.
+:   What the color of the lines shows. Default: the groups in `by`.
 
-    - A column of the patients: `color="BOR"`.
-    - A dictionary, if the value is in another table: `color={"data": adrs, "value": "AVALC"}`. It
-      can also have `"where"` to choose rows, and `"id"` if the patient has another name there.
+    - `color="BOR"`: a column of the subjects.
+    - `color={"data": adrs, "value": "AVALC"}`: a dictionary for a value in another data frame. It
+      can also contain `"where"` to select rows, and `"id"` if the subject column has another name
+      there.
 
-    Each patient can have only one value. A patient without one gets a dark line with
-    crosses. If you leave it
-    out, the groups of `by=` give the colors. Without groups all lines have one color.
+    A subject can have only one value. Without a value, the line is dark with crosses.
 
 `highlight`
-:   The patients that you want to talk about. Their lines are strong and have the id at the end. All
-    others are grey. Without groups each of these lines has its own color and symbol.
-
-    - A list of ids: `highlight=["C-028", "C-114"]`.
-    - One id: `highlight="C-028"`.
-
-    Write each id as it is in your data. If you leave it out, all lines are the same.
+:   Subjects to emphasize, with their ids as in the data: `highlight=["C-028", "C-114"]`, or a
+    single id. Their lines are bold and labelled, all others are gray. Without groups, each of them
+    has its own color and symbol.
 
 `from_zero`
-:   Where a line begins.
-
-    - `True`: at time 0 with a change of 0. Often the table has only the scans after the start, so
-      this point is added, and a note says so. A line that already has a value at time 0 or before
-      stays as it is.
-    - `False`: at the first value in your data. Write this if the value is not a change, for example
-      a weight.
+:   If `True`, each line starts at time 0 with a change of 0, which is added if the data start after
+    baseline. A note says so. A line with a value at time 0 or before is not changed. Use `False`
+    for values that are not a change, such as a weight.
 
 `time_unit`
-:   The unit of the time in your data: `"days"`, `"weeks"`, `"months"` or `"years"`. The axis then
-    has this name, and its steps fit the unit.
-
-    If you leave it out, the axis gets the label of the column, and nothing is changed.
+:   Unit of the time in the data: `"days"`, `"weeks"`, `"months"` or `"years"`. It labels the axis
+    and sets suitable ticks, such as every 6 months. Default: the axis shows the label of the
+    column.
 
 `show_in`
-:   The unit that the reader sees, if it is another one: `time_unit="months", show_in="weeks"`. It
-    takes the same four words. A month has 30.4375 days and a year 365.25 days. The days of `marks=`
-    are changed too. It needs `time_unit=`.
-
-    Numbers in `x_axis=` and `x_lines=` are in the unit that the reader sees.
+:   Unit to convert the times to, for example `time_unit="days", show_in="months"`. Requires
+    `time_unit`. A month has 30.4375 days, a year 365.25 days. It also converts `marks`. Numbers in
+    `x_axis` and `x_lines` are in the converted unit.
 
 ## Examples
 
-A made-up cancer trial. `adsl` has one row for each patient. `adtr` has one row for each scan:
-`PCHG` is the change of the tumor size in percent, `MONTH` the time. The first examples show 28
-patients: stage III, on the new drug.
+The data come from a simulated cancer trial. `adsl` has one row for each subject. `adtr` has one
+row for each scan: `PCHG` is the percent change of the tumor size, and `MONTH` the time. The
+first examples show 28 subjects: stage III, on the new drug.
 
 ```python
 import pandas as pd
@@ -89,14 +77,14 @@ stage3 = ts.subject_data(
 )
 ```
 
-### `value` and `time`: one line for each patient
+### `value` and `time`: one line for each subject
 
 ```python
 stage3.plot.spider(adtr, "PCHG", "MONTH")
 ```
 
-Without `ts.subject_data`, name the column with the patient and the groups. These are the 10
-patients with a complete response:
+Without `ts.subject_data`, set the columns of the subject and the groups. These are the 10
+subjects with a complete response:
 
 ```python
 ts.plot.spider(
@@ -116,8 +104,8 @@ ts.plot.spider(
 stage3.plot.spider(adtr, "PCHG", "MONTH", color="BOR")
 ```
 
-The response can be in another table. A patient without a row there gets a dark line
-with crosses:
+The response can be in another data frame. A subject without a row there has a dark line with
+crosses:
 
 ```python
 stage3.plot.spider(
@@ -128,18 +116,18 @@ stage3.plot.spider(
 )
 ```
 
-### `highlight=`: a few patients that you want to talk about
+### `highlight=`: emphasize subjects
 
-Their lines are strong and have a name. Without `color=`, each has its own color and symbol. The
-others are grey:
+The highlighted lines are strong and labeled, and the others are grey. Without `color`, each one
+has its own color and symbol:
 
 ```python
 stage3.plot.spider(adtr, "PCHG", "MONTH", highlight=["C-028", "C-114"])
 ```
 
-### `panels=`: a small figure for each group
+### `panels=`: one panel for each group
 
-160 lines in one figure cannot be read:
+A single panel with 160 lines is not readable, so each group has its own:
 
 ```python
 patients = ts.subject_data(
@@ -152,7 +140,7 @@ patients = ts.subject_data(
 patients.plot.spider(adtr, "PCHG", "MONTH", panels="TRT01P", color="BOR")
 ```
 
-### `y_lines=` and `x_lines=`: lines with a text
+### `y_lines=` and `x_lines=`: reference lines
 
 ```python
 stage3.plot.spider(
@@ -166,9 +154,9 @@ stage3.plot.spider(
 
 ### `marks=`: events on the lines
 
-The name that you write is the name in the legend, with the number of patients. `"day"` is the
-column with the time, and the symbol stands on the line at this time. A mark without `"day"` stands
-at the end of the line:
+The key of the dictionary is the name in the legend, with the number of subjects. `"day"` is the
+column with the time, and the symbol is placed on the line at this time. Without `"day"`, it is
+placed at the end of the line:
 
 ```python
 stage3.plot.spider(
@@ -182,8 +170,8 @@ stage3.plot.spider(
 )
 ```
 
-`"split"` gives each value of a column its own symbol. `"fill": False` gives an empty one. `"keep"`
-takes only the `"first"` or the `"last"` time of each patient:
+`"split"` shows each value of a column with its own symbol. `"fill": False` draws an open
+symbol. `"keep"` selects the `"first"` or `"last"` event of each subject:
 
 ```python
 grown = {"data": adtr, "day": "MONTH", "where": {"PCHG": ">=20"}, "keep": "first"}
@@ -198,12 +186,13 @@ stage3.plot.spider(
 )
 ```
 
-[All words of `marks=`](swimmer.md#marks-day-an-event-on-its-day)
+[All keys of `marks`](swimmer.md#marks-day-an-event-on-its-day)
 
-### `from_zero=`: values that are not a change
+### `from_zero=`: start at the measured value
 
-Each line starts at time 0 with a change of 0, also when your data begin with the first scan. For
-the weight of a chick this would be wrong, so write `False`:
+By default, each line starts at time 0 with a change of 0, even if your data begin with the
+first scan. This would be wrong for values that are not changes, such as the weight of a chick,
+so use `False`:
 
 ```python
 chicks = pd.read_csv("data/chicks.csv")
@@ -218,18 +207,18 @@ ts.plot.spider(
 )
 ```
 
-### `time_unit=` and `show_in=`: from months to weeks
+### `time_unit=` and `show_in=`: convert months to weeks
 
-`time_unit=` is the unit of your data. `show_in=` is the unit that you want to see. Both can be
-`"days"`, `"weeks"`, `"months"` or `"years"`:
+`time_unit` is the unit of your data, and `show_in` the unit of the axis. Both can be `"days"`,
+`"weeks"`, `"months"` or `"years"`:
 
 ```python
 stage3.plot.spider(adtr, "PCHG", "MONTH", time_unit="months", show_in="weeks")
 ```
 
-### `numbers_below=`: how many patients are left?
+### `numbers_below=`: the number of subjects below the axis
 
-`"n"` counts the patients whose line reaches each mark of the axis:
+`"n"` is the number of subjects whose line reaches the time of the tick mark:
 
 ```python
 stage3.plot.spider(adtr, "PCHG", "MONTH", numbers_below="n")
@@ -237,7 +226,7 @@ stage3.plot.spider(adtr, "PCHG", "MONTH", numbers_below="n")
 
 ### `x_axis=` and `y_axis=`: the axes
 
-A line that goes beyond the axis is cut there. The note counts the values that cannot be seen:
+Lines are cut at the limits of the axis. The note states how many values are not visible:
 
 ```python
 stage3.plot.spider(
@@ -249,9 +238,9 @@ stage3.plot.spider(
 )
 ```
 
-### `symbols=`, `colors=` and `levels=`: how the groups look
+### `symbols=`, `colors=` and `levels=`: the style of the groups
 
-`symbols=` takes one word for all groups, or a dictionary:
+`symbols` takes a string for all groups, or a dictionary:
 
 ```python
 stage3.plot.spider(
@@ -266,18 +255,18 @@ stage3.plot.spider(
 )
 ```
 
-[All words that figures share](index.md#words-of-all-figures)
+[Shared parameters of all figures](index.md#shared-parameters)
 
-### When something is wrong
+### Errors
 
-Two values of one patient at the same time stop the figure:
+Two values of one subject at the same time:
 
 ```{.python .error}
 twice = pd.concat([adtr, adtr.assign(PCHG=adtr["PCHG"] + 1)])
 stage3.plot.spider(twice, "PCHG", "MONTH")
 ```
 
-An id that is not in the figure stops too:
+An ID that is not in the figure:
 
 ```{.python .error}
 stage3.plot.spider(adtr, "PCHG", "MONTH", highlight=["C-28"])

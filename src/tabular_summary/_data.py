@@ -188,8 +188,11 @@ class Data:
         return bool(values) and all(isinstance(v, dt.date) for v in values)
 
     def declared(self, name: str) -> Sequence[Any] | None:
-        """The order that the column itself brings. ``.astype("category")`` sorts from
-        A to Z, and that is an order only if the column says so."""
+        """The order that the column itself brings.
+
+        ``.astype("category")`` sorts from A to Z, and that is an order only if the
+        column says so.
+        """
         found = self.categories(name)
         if found is None or isinstance(self.frame[name].dtype, nw.Enum):
             return found
@@ -211,8 +214,10 @@ class Data:
         return None
 
     def partner(self, name: str) -> dict[Any, Any] | None:
-        """The numbers of ``AVISITN`` for the texts of ``AVISIT``, if each text has
-        exactly one number."""
+        """The numbers of ``AVISITN`` for the texts of ``AVISIT``.
+
+        Only if each text has exactly one number.
+        """
         other = f"{name}N"
         if other not in self.names or not self.is_number(other):
             return None
@@ -345,8 +350,10 @@ def _with_names(native: Any) -> Any:
 
 
 def _other_kind(values: Sequence[Any], want: Any) -> bool:
-    """True and False in the data, and ``want`` is a number or a text, or the reverse:
-    nobody who writes this means "count nobody"."""
+    """Are the data True and False and ``want`` a number or a text, or the reverse?
+
+    Nobody who writes this means "count nobody".
+    """
     if values and all(isinstance(v, bool) for v in values):
         words = {"yes", "no", "true", "false", "y", "n", "1", "0"}
         return not isinstance(want, bool) and text_of(want).lower() in words

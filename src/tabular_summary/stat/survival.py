@@ -6,12 +6,12 @@ censored, meaning still without the event when last seen.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
-from numpy.typing import NDArray
+from numpy.typing import ArrayLike, NDArray
 from scipy import stats
 
 from .._errors import InputError, one_of
@@ -185,10 +185,12 @@ class Curve:
 
     @property
     def n(self) -> int:
+        """Number of subjects."""
         return int(self.at_risk[0])
 
     @property
     def total_events(self) -> int:
+        """Number of events."""
         return int(self.events.sum())
 
     def quantile(self, p: float) -> Answer:
@@ -344,13 +346,13 @@ def _table(t: Floats, d: Floats) -> tuple[Floats, Floats, Floats, Floats]:
 
 
 def kaplan_meier(
-    time: Any,
-    event: Any,
+    time: ArrayLike,
+    event: ArrayLike,
     *,
     conf_type: str = "log-log",
     confidence: float = 0.95,
 ) -> Curve:
-    """The Kaplan-Meier curve with its limits at each time.
+    """Estimate the Kaplan-Meier curve with its confidence limits.
 
     As SAS ``PROC LIFETEST`` with ``CONFTYPE=LOGLOG`` (the default there),
     ``LOG`` or ``LINEAR``. Limits that pass 0 or 1 are cut there.
@@ -400,9 +402,13 @@ def _curve(t: Floats, d: Floats, conf_type: str, level: float) -> Curve:
 
 
 def follow_up(
-    time: Any, event: Any, *, conf_type: str = "log-log", confidence: float = 0.95
+    time: ArrayLike,
+    event: ArrayLike,
+    *,
+    conf_type: str = "log-log",
+    confidence: float = 0.95,
 ) -> Answer:
-    """The median follow-up time, by the reverse Kaplan-Meier method.
+    """Estimate the median follow-up time with the reverse Kaplan-Meier method.
 
     Events and censoring change places: a subject with an event could have been
     followed longer. Schemper and Smith (1996), Controlled Clinical Trials 17.
@@ -438,11 +444,11 @@ _TITLES = {
 
 
 def log_rank(
-    time: Any,
-    event: Any,
-    group: Any,
+    time: ArrayLike,
+    event: ArrayLike,
+    group: ArrayLike,
     *,
-    strata: Any = None,
+    strata: ArrayLike | None = None,
     method: str = "log-rank",
     rho: float = 0,
     gamma: float = 0,
@@ -451,7 +457,7 @@ def log_rank(
     reference: Any = None,
     alternative: str = "two-sided",
 ) -> Answer:
-    """Do the curves of two or more groups differ?
+    """Compare survival curves with the log-rank test and related tests.
 
     As SAS ``STRATA group / TEST=`` or, with strata,
     ``STRATA strata / GROUP=group TEST=``. The weights are those of the SAS
@@ -560,7 +566,7 @@ def _weight(d: Floats, y: Floats, method: str, rho: float, gamma: float) -> Floa
 
 
 def _rank_quadratic(u: Floats, v: Floats) -> tuple[float, int]:
-    """u' V^- u and the rank of V."""
+    """U' V^- u and the rank of V."""
     size = np.sqrt(np.diag(v))
     use = size > 1e-9 * max(size.max(initial=0), 1e-300)
     if use.sum() < 2:
@@ -603,14 +609,14 @@ def _trend(
 
 
 def log_rank_one_sample(
-    time: Any,
-    event: Any,
+    time: ArrayLike,
+    event: ArrayLike,
     *,
     median: float | None = None,
     cumulative_hazard: Callable[[Floats], Any] | None = None,
     alternative: str = "two-sided",
 ) -> Answer:
-    """One group against a known curve.
+    """Compare the survival of one group with a known curve.
 
     ``median=`` stands for an exponential curve with that median. For another curve
     give ``cumulative_hazard=``, a function of time: minus the log of the survival.
@@ -652,18 +658,20 @@ _TESTS = ("wald", "score", "likelihood ratio")
 
 
 def hazard_ratio(
-    time: Any,
-    event: Any,
-    treated: Any,
+    time: ArrayLike,
+    event: ArrayLike,
+    treated: ArrayLike,
     *,
-    strata: Any = None,
+    strata: ArrayLike | None = None,
     ties: str = "efron",
-    covariates: Any = None,
+    covariates: ArrayLike | Mapping[str, ArrayLike] | None = None,
     test: str = "wald",
     reference: Any = None,
     confidence: float = 0.95,
 ) -> Answer:
-    """The hazard in the treated group divided by that in the other group.
+    """Estimate the hazard ratio of two groups with a Cox model.
+
+    The hazard in the treated group divided by that in the other group.
 
     ``treated`` is 1 or 0, or labels with ``reference=`` for the group to divide by.
     From a Cox model, as SAS ``PROC PHREG`` with ``TIES=EFRON``. The SAS default is
@@ -757,16 +765,18 @@ def _two_curves(
 
 
 def rmst(
-    time: Any,
-    event: Any,
-    group: Any,
+    time: ArrayLike,
+    event: ArrayLike,
+    group: ArrayLike,
     until: float,
     *,
     measure: str = "difference",
     reference: Any = None,
     confidence: float = 0.95,
 ) -> Answer:
-    """Compare the mean time without the event until ``until`` (RMST).
+    """Compare the restricted mean survival time of two groups (RMST).
+
+    This is the mean time without the event until ``until``.
 
     The group with 1 minus the group with 0, or with ``measure="ratio"`` divided by
     it. ``group`` can hold labels, with ``reference=`` for the second group. As SAS
@@ -812,15 +822,17 @@ def rmst(
 
 
 def survival_difference(
-    time: Any,
-    event: Any,
-    group: Any,
+    time: ArrayLike,
+    event: ArrayLike,
+    group: ArrayLike,
     at: float,
     *,
     reference: Any = None,
     confidence: float = 0.95,
 ) -> Answer:
-    """The share without the event at one time: first group minus the second.
+    """Compare the survival of two groups at one time.
+
+    The proportion without the event, first group minus the second.
 
     Kaplan-Meier with the variance of Greenwood in each group, and a Wald interval.
     """
@@ -848,15 +860,17 @@ _TRANSFORMS = ("km", "rank", "identity", "log")
 
 
 def proportional_hazards(
-    time: Any,
-    event: Any,
-    covariates: Any,
+    time: ArrayLike,
+    event: ArrayLike,
+    covariates: ArrayLike | Mapping[str, ArrayLike],
     *,
-    strata: Any = None,
+    strata: ArrayLike | None = None,
     ties: str = "efron",
     transform: str = "km",
 ) -> list[Answer]:
-    """Does a hazard ratio change over time? One test for each column, and all.
+    """Test whether a hazard ratio changes over time.
+
+    One test for each column, and one for all together.
 
     The score test for covariate times g(time), Grambsch and Therneau (1994),
     Biometrika 81, as R ``cox.zph``. ``transform`` is g: ``"km"`` is 1 minus the
@@ -950,9 +964,15 @@ class LifeTable:
 
 
 def life_table(
-    time: Any, event: Any, breaks: Sequence[float], *, counts: Any = None
+    time: ArrayLike,
+    event: ArrayLike,
+    breaks: Sequence[float],
+    *,
+    counts: ArrayLike | None = None,
 ) -> LifeTable:
-    """Survival in intervals, as SAS ``PROC LIFETEST METHOD=LT INTERVALS=``.
+    """Estimate survival in intervals of time (life table).
+
+    As SAS ``PROC LIFETEST METHOD=LT INTERVALS=``.
 
     ``breaks`` are the starts of the intervals: ``range(0, 16)``. 0 is added in
     front, and the last interval has no end. ``counts=`` says how many subjects each
@@ -1080,9 +1100,16 @@ def _intervals(
 
 
 def mean_events(
-    start: Any, stop: Any, event: Any, subject: Any, *, confidence: float = 0.95
+    start: ArrayLike,
+    stop: ArrayLike,
+    event: ArrayLike,
+    subject: ArrayLike,
+    *,
+    confidence: float = 0.95,
 ) -> MeanCurve:
-    """The mean number of events for each subject over time (mean cumulative function).
+    """Estimate the mean number of events for each subject over time.
+
+    This is the mean cumulative function.
 
     One row for each stretch of time of a subject: after ``start`` up to ``stop``,
     ``event`` is 1 if an event ends it. The Nelson-Aalen estimate with the robust
@@ -1130,20 +1157,22 @@ def mean_events(
 
 
 def recurrent_ratio(
-    start: Any,
-    stop: Any,
-    event: Any,
-    treated: Any,
-    subject: Any,
+    start: ArrayLike,
+    stop: ArrayLike,
+    event: ArrayLike,
+    treated: ArrayLike,
+    subject: ArrayLike,
     *,
-    covariates: Any = None,
-    strata: Any = None,
+    covariates: ArrayLike | Mapping[str, ArrayLike] | None = None,
+    strata: ArrayLike | None = None,
     ties: str = "efron",
     method: str = "lwyy",
     reference: Any = None,
     confidence: float = 0.95,
 ) -> Answer:
-    """The rate of repeated events in the treated group divided by the other.
+    """Compare the rate of repeated events in two groups by their ratio.
+
+    The rate in the treated group divided by that in the other group.
 
     ``method="lwyy"`` has the robust variance of Lin, Wei, Yang and Ying (2000),
     JRSS B 62, as SAS ``PROC PHREG COVS(AGGREGATE)`` with ``ID``.
@@ -1190,14 +1219,16 @@ _WIN = ("ratio", "odds", "net benefit")
 
 
 def win_ratio(
-    treated: Any,
+    treated: ArrayLike,
     outcomes: Sequence[Any],
     *,
     measure: str = "ratio",
     reference: Any = None,
     confidence: float = 0.95,
 ) -> Answer:
-    """Compare every treated subject with every other one, on several outcomes.
+    """Compare two groups on several outcomes by the win ratio.
+
+    Every treated subject is compared with every other one.
 
     ``outcomes`` go from the most to the least important. Each is a pair
     ``(time, event)``, where later is better, or one column of numbers, where higher

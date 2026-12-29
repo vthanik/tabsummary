@@ -7,6 +7,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._board import Board, Column, Row
 from .._data import Data, Floats, is_frame, text_of
@@ -76,7 +77,7 @@ class Sheet:
     "per_page", "legend", "y_axis", "y_lines",
 )  # fmt: skip
 def forest(
-    data: Any = None,
+    data: IntoDataFrame | Result | None = None,
     *,
     label: str | None = None,
     estimate: str | None = None,
@@ -84,8 +85,8 @@ def forest(
     high: str | None = None,
     heading: str | None = None,
     overall: str | Sequence[str] | None = None,
-    left_columns: Any = None,
-    right_columns: Any = None,
+    left_columns: str | Sequence[str] | Mapping[str, str] | None = None,
+    right_columns: str | Sequence[str] | Mapping[str, str] | None = None,
     weight: str | None = None,
     measure: str | None = None,
     line: float | None = None,
@@ -94,35 +95,71 @@ def forest(
     confidence: float | None = None,
     **words: Any,
 ) -> Figure:
-    """Estimates with their intervals, one in each row, and the numbers beside them.
+    """Draw a forest plot of estimates and their confidence intervals.
+
+    Each row shows an estimate, its interval and the printed numbers. An arrow marks an
+    interval that extends beyond the axis. To shorten very long intervals, set
+    ``x_axis={"min": 0.1, "max": 10}``.
 
     Args:
-        data: A table with one row for each estimate. Or a table of this package with
-            ``.compare()``, ``.subgroups()`` or a model: ``table.plot()`` does the
-            same, and the words for columns are not needed.
-        label: The column with the name of the row.
-        estimate: The column with the estimate, such as a hazard ratio.
-        low: The column with the lower limit.
-        high: The column with the upper limit.
-        heading: A column with the part of the table, such as ``"Sex"``. Each new
-            value gets a bold line, and its rows are indented.
-        overall: The name of the row with all subjects. It gets a diamond, the
-            others a square.
-        left_columns: More columns, left of the plot: ``{"n": "Subjects"}``.
-        right_columns: More columns right of the estimate: ``{"p": "p-value"}``.
-        weight: A column with an amount, such as the number of subjects. A larger
-            amount gives a larger square.
-        measure: What the estimate is: ``"Hazard ratio"``.
-        line: Where there is no effect. If you leave it out: 1, and 0 for a
-            difference. With 1 the axis is a log axis.
-        favors: What a value left and right of the line means:
-            ``["Drug", "Placebo"]``.
-        decimals: Decimals of the printed estimates, 2 if you write nothing.
-        confidence: What your limits are, for the heading. ``0.90`` for 90%. If you
-            write nothing: 95%.
+        data: The estimates, in one of two forms:
+            - A table of this package with estimates: after ``.compare()`` or
+              ``.subgroups()``, or from ``ts.model``. ``table.plot()`` does the same.
+              Rows, numbers and headings come from the table. You can still use
+              ``measure``, ``line``, ``favors`` and the parameters shared by all
+              figures. The other parameters of this page raise an error.
+            - A data frame with one row for each estimate. Name its columns in
+              ``label``, ``estimate``, ``low`` and ``high``.
+        label: Column with the row labels, such as "Women". Default: the column
+            ``label``, ``level`` or ``group``. If a label occurs twice, ``heading`` or
+            ``panels`` must tell the rows apart.
+        estimate: Column with the estimate, such as the hazard ratio, as a number and
+            not as text. An empty cell is shown as "NE" (not estimable). Default: the
+            column ``estimate``.
+        low: Column with the lower confidence limit. Default: the column ``conf_low``.
+        high: Column with the upper confidence limit. Default: the column ``conf_high``.
+            An estimate outside its limits raises an error that names the row.
+        heading: Column that groups the rows, such as "Sex" for "Women" and "Men":
+            ``heading="part"``. Each new value is shown as a bold heading with its rows
+            indented below it. A row with an empty cell has no heading, for example the
+            row with all subjects.
+        overall: Label of the row with the overall estimate, or a list of labels:
+            ``overall="All patients"``. It is drawn as a diamond with a bold label,
+            other rows as squares. A table with ``.subgroups()`` has its diamond
+            already.
+        left_columns: Further columns of your data between the labels and the plot,
+            printed as they are. For example ``{"patients": "Patients"}``.
+        right_columns: Further columns at the right of the printed estimates, written in
+            the same way: ``{"p": "p-value"}``. Format the values in your data first.
+        weight: Column that sets the size of the squares, such as the number of subjects
+            or events: ``weight="patients"``. Default: squares of equal size. A table
+            with ``.subgroups()`` uses the number of subjects.
+        measure: Name of the estimate: ``measure="Hazard ratio"``. It labels the axis
+            and the printed numbers. Default: the measure of the table, or "Estimate". A
+            name with "difference" places the reference line at 0, a name with "ratio"
+            at 1 on a log axis.
+        line: Position of the reference line for no effect: 1 for a ratio, 0 for a
+            difference. Default: 0 if ``measure`` contains "difference", otherwise 1.
+            With 1, the axis is logarithmic.
+        favors: Two labels with arrows below the axis, for the left and the right of the
+            line: ``favors=["New drug", "Chemotherapy"]`` prints "Favors New drug" at
+            the left. Check the direction: a hazard ratio of death below 1 favors the
+            new drug, a response ratio below 1 does not.
+        decimals: Number of decimals of the printed estimates and limits. Default: 2. A
+            table of this package keeps its own format, set with ``.precision()``.
+        confidence: Confidence level of your limits, for the heading only:
+            ``confidence=0.90`` prints "90% CI". Nothing is calculated. For a table of
+            this package, set it when you make the table.
+        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
+            and ``colors``. ``help()`` lists those that this figure accepts.
 
-    An arrow means that the interval goes on beyond the axis. ``x_axis={"min": 0.1,
-    "max": 10}`` cuts very long intervals.
+    Returns:
+        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
+        drawn.
+
+    Raises:
+        InputError: ``data`` lacks a column, an estimate lies outside its limits, or a
+            parameter does not apply to a finished table.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts
@@ -426,8 +463,10 @@ def _of_levels(rows: Sequence[Mapping[str, Any]]) -> Lookup:
 
 
 def _of_model(board: Board) -> Lookup:
-    """The rows of numbers come in threes: the estimate and its limits. The group is
-    the part of the table: ``"Alone"``, ``"Together"``."""
+    """The rows of numbers come in threes: the estimate and its limits.
+
+    The group is the part of the table: ``"Alone"``, ``"Together"``.
+    """
     parts: dict[tuple[Key, str], dict[str, float]] = {}
     for r in board.numbers:
         if r.get("table") == "effects":

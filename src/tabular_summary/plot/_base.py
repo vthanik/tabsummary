@@ -13,22 +13,27 @@ import functools
 import html
 import inspect
 import io
+import os
 import re
 import warnings
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, TypedDict, TypeVar, cast
+from typing import TYPE_CHECKING, Any, Literal, TypedDict, TypeVar, cast
 
 import narwhals.stable.v2 as nw
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._data import Data
 from .._errors import InputError, SummaryError, nearest, one_of
 from .._print import rounded
 from . import _axes, _own_texts
 from ._colors import EDGE, GRID, INK, SCALE, SOFT, Style, hatch_color
+
+if TYPE_CHECKING:
+    from .._subject_data import SubjectData
 
 SIZE = 8.0
 """Letters of all texts, in points."""
@@ -41,11 +46,11 @@ STEP = 1.55 * SIZE
 
 
 class Words(TypedDict, total=False):
-    """The words that every figure understands."""
+    """The parameters that every figure has."""
 
     id: str
     by: str | Sequence[str]
-    out_of: Any
+    out_of: IntoDataFrame | SubjectData
     where: Mapping[str, Any]
     levels: Mapping[str, Any]
     pool: Mapping[str, Sequence[str]]
@@ -56,57 +61,91 @@ class Words(TypedDict, total=False):
     symbols: Mapping[str, str] | str
     x_axis: Mapping[str, Any] | str
     y_axis: Mapping[str, Any] | str
-    x_lines: Mapping[float, str] | Sequence[float]
-    y_lines: Mapping[float, str] | Sequence[float]
+    x_lines: Mapping[float, str] | Sequence[float] | float
+    y_lines: Mapping[float, str] | Sequence[float] | float
     panels: str
     marks: Mapping[str, Mapping[str, Any]]
     numbers_below: Sequence[str] | str | bool
-    legend: str | bool
+    legend: Literal["bottom", "right", "top"] | bool
     texts: Mapping[str, str | None]
     size: tuple[float, float]
-    decimal_mark: str
+    decimal_mark: Literal[".", ","]
     per_page: int
 
 
 SAYS = {
-    "id": "The column that names the subject.",
-    "by": "The column with the groups.",
-    "out_of": "The table with all subjects, or what `ts.subject_data` gave.",
-    "where": 'Which rows: ``{"visit": "Week 24"}``.',
-    "levels": 'Order and names of values: ``{"sex": {"Women": "F", "Men": "M"}}``.',
-    "pool": 'Joined groups: ``{"Any dose": ["Low", "High"]}``.',
-    "total": "``True`` adds a group with everybody.",
-    "labels": "Names of the columns.",
-    "colors": 'Colors by name: ``{"CR": "#1b7f5a"}``.',
-    "x_axis": '``{"ticks": "every 3", "label": "Months", "min": 0, "max": 24, '
-    '"scale": "log"}``. All words may be left out. ``"steps"`` as the scale puts all '
-    "visits at the same distance.",
-    "y_axis": "The same for the other axis.",
-    "x_lines": 'Lines with a text: ``{12: "End of dosing"}``.',
-    "y_lines": 'The same across: ``{20: "+20%", -30: "-30%"}``.',
-    "panels": "A column. Each of its values gets a small figure.",
-    "marks": 'Events with a symbol: ``{"Death": {"day": "day_of_death", '
-    '"symbol": "square"}}``. Words: data, day, where, keep, symbol, color, fill, '
-    "split, id.",
-    "numbers_below": "Rows of numbers under the time axis. ``False`` hides them.",
-    "legend": '``"bottom"``, below the figure and above the notes, if you write '
-    'nothing. Or ``"top"``, ``"right"``, ``False``.',
-    "texts": 'Your own words for any text that you see: ``{"Placebo": "Control"}``. '
-    "An empty text takes a note away.",
-    "size": "Width and height in inches: ``(7.2, 3.9)``.",
-    "decimal_mark": '``","`` for a decimal comma.',
-    "per_page": "So many subjects on each page.",
+    "id": 'Column that identifies the subject: ``id="USUBJID"``. Required if a '
+    "subject has several rows, if you use ``out_of``, or if the figure draws a "
+    "line for each subject. Not needed after ``ts.subject_data``.",
+    "by": "Column that defines the groups, for example the treatment. Each group"
+    " has its own color, and in many figures its own line type and symbol. "
+    "Default: one group with all subjects, or the groups of ``ts.subject_data``.",
+    "out_of": "Data frame with all subjects, one row each: ``out_of=adsl``. Use "
+    "it if ``data`` does not contain the groups, or lacks the subjects without an"
+    " event. The two are joined on the ``id`` column. Not needed after "
+    "``ts.subject_data``.",
+    "where": "Selects rows of the data. Default: all rows. For example "
+    '``{"PARAMCD": "SYSBP"}``.',
+    "levels": "Order and names of the values of a column: groups, visits, the "
+    "values of ``panels`` and those in ``marks``.",
+    "pool": 'Adds a group that combines others: ``pool={"Any dose": ["Low Dose",'
+    ' "High Dose"]}``. The original groups stay in the figure. To replace them, '
+    "use ``levels``.",
+    "total": 'Adds a group with all subjects. ``True`` labels it "Total"; a '
+    'string is your own label: ``total="All patients"``.',
+    "labels": "Labels for your columns on axes, in the legend and in headings: "
+    '``labels={"AVAL": "Systolic blood pressure (mmHg)"}``. One dictionary can '
+    "serve all figures. Not needed if the data frame has its labels, as a SAS "
+    'data set does. To label a single axis, use ``"label"`` in ``x_axis`` or '
+    "``y_axis``.",
+    "colors": "Color of each group, or of each part of a bar: "
+    '``colors={"Placebo": "#8A8F98", "High Dose": "firebrick"}``. The key is the '
+    "name in the legend. The value is a hexadecimal code or any color name of "
+    "matplotlib. Groups that you do not name keep their color. The default colors"
+    " can be distinguished by color-blind readers and in grayscale.",
+    "x_axis": 'Settings of the horizontal axis: ``{"label": "Week", "max": 24}``. '
+    'Keys: ``"label"``, ``"ticks"``, ``"min"``, ``"max"``, ``"scale"``, ``"base"``,'
+    ' ``"show"``, ``"reverse"``. ``"log"`` is short for ``{"scale": "log"}``.',
+    "y_axis": "Settings of the vertical axis, with the same keys as ``x_axis``: "
+    '``{"label": "Change (mmHg)", "min": -20, "max": 10}``.',
+    "x_lines": 'Vertical reference lines. For example ``{24: "End of treatment"}``.',
+    "y_lines": 'Horizontal reference lines, written as in ``x_lines``: ``{0: "No'
+    ' change"}``.',
+    "panels": "Column that splits the figure into panels, one for each value: "
+    '``panels="SEX"``. All panels share the same axes, with up to three in a row.'
+    " Their order and names come from ``levels``.",
+    "marks": "Symbols for events, in figures with a lane, a bar or a line for "
+    "each subject. The key is the name in the legend, the value a dictionary: "
+    '``{"Death": {"day": "DTHMONTH", "symbol": "square"}}``. The legend also '
+    'shows the number of subjects. Keys: ``"day"``, ``"data"``, ``"where"``, '
+    '``"keep"``, ``"split"``, ``"symbol"``, ``"color"``, ``"fill"``, ``"id"``.',
+    "numbers_below": "Rows of numbers below the time axis, one row for each "
+    "group. ``False`` removes them.",
+    "legend": 'Position of the legend: ``"bottom"`` (default), ``"right"`` or '
+    '``"top"``. ``False`` removes it. The legend never covers the data.',
+    "texts": 'Replaces any text of the figure: ``texts={"Placebo": "Control"}``.'
+    " The key is the text as printed, the value the new text. An empty string "
+    "removes a note.",
+    "size": "Width and height in inches: ``size=(7.2, 3.9)``, which is the "
+    "default of most figures and fits the page of a report. The font size does "
+    "not change, so a larger figure has more room.",
+    "decimal_mark": 'Decimal separator of all printed numbers: ``","`` shows 1,5'
+    " instead of 1.5.",
+    "per_page": "Maximum number of rows or subjects on a page: ``per_page=10``. "
+    "The others continue on the next page with the same axes. Default: 20.",
 }
 
 SOME = {
-    "line_types": 'The line of each group: ``{"Placebo": "solid", "Drug": "dotted"}``, '
-    'or one word for all. Words: ``"solid"``, ``"dashed"``, ``"dotted"``, '
-    '``"dash-dot"``, ``"long dash"``.',
-    "symbols": 'The symbol of each group: ``{"Placebo": "circle", "Drug": "square"}``, '
-    "or one word for all. Words: circle, square, triangle, down, diamond, star, plus, "
-    "cross, line.",
+    "line_types": 'Line type of each group: ``"solid"``, ``"dashed"``, '
+    '``"dotted"``, ``"dash-dot"`` or ``"long dash"``. Default: a different one '
+    "for each group.",
+    "symbols": 'Marker of each group: ``"circle"``, ``"square"``, '
+    '``"triangle"``, ``"down"`` (a triangle that points down), ``"diamond"``, '
+    '``"star"``, ``"plus"``, ``"cross"`` or ``"line"`` (a short vertical line). '
+    "Default: a different one for each group. On survival curves, the symbols "
+    "mark censored subjects.",
 }
-"""Words that only some figures understand."""
+"""Parameters that only some figures have."""
 
 F = TypeVar("F", bound=Callable[..., Any])
 
@@ -167,7 +206,8 @@ def figure(*without: str, also: Sequence[str] = ()) -> Callable[[F], F]:
         )
         lines = [f"    {w}: {says[w]}" for w in shared]
         doc = inspect.cleandoc(function.__doc__ or "")
-        call.__doc__ = "\n".join([doc, "", "Words of all figures:", *lines])
+        doc = re.sub(r"\n    \*\*words: .*(?:\n        .*)*", "", doc)
+        call.__doc__ = "\n".join([doc, "", "Shared parameters:", *lines])
         return cast(F, call)
 
     return wrap
@@ -456,8 +496,10 @@ def _page_class() -> Any:
         closer = CLOSER
 
         def savefig(self, fname: Any, *, dpi: Any = "figure", **more: Any) -> None:
-            """A report can print a page smaller than it is. Then the texts get
-            smaller too, else the rows would run into each other."""
+            """A report can print a page smaller than it is.
+
+            Then the texts get smaller too, else the rows would run into each other.
+            """
             now = self.get_size_inches().tolist()
             texts = [
                 float(t.get_fontsize())
@@ -1209,7 +1251,7 @@ def columns_beside(
 
 
 class Figure:
-    """A figure that you can look at, change, save, and take numbers from."""
+    """A figure, with methods to save it and to get its numbers."""
 
     def __init__(
         self, draft: Draft, rows: Sequence[Mapping[str, Any]], alt: str
@@ -1220,26 +1262,26 @@ class Figure:
 
     @property
     def pages(self) -> tuple[Any, ...]:
-        """The figures of matplotlib, one for each page."""
+        """The pages as ``matplotlib`` figures."""
         return tuple(self._draft.pages)
 
     @property
     def figure(self) -> Any:
-        """The first page as a normal ``matplotlib`` figure."""
+        """The first page as a ``matplotlib`` figure."""
         return self._draft.pages[0]
 
     @property
     def axes(self) -> Any:
-        """The normal ``matplotlib`` object, to change anything else.
+        """The ``matplotlib`` axes, for further changes.
 
-        With several small figures or pages: a list of them.
+        A list, if the figure has several panels or pages.
         """
         found = [a for page in self.pages for a in page.axes]
         return found[0] if len(found) == 1 else found
 
     @property
     def numbers(self) -> Any:
-        """Every number that is drawn, as a data frame, not rounded."""
+        """All numbers in the figure as a data frame, not rounded."""
         rows = self._rows
         names = list(dict.fromkeys(k for r in rows for k in r))
         columns = {k: [_plain(r.get(k)) for r in rows] for k in names}
@@ -1256,17 +1298,29 @@ class Figure:
 
     @property
     def notes(self) -> tuple[str, ...]:
-        """What the reader must know: who is not shown, and which methods."""
+        """The notes below the figure, such as excluded subjects and methods."""
         return tuple(self._draft.notes)
 
     # ---- files
 
-    def save(self, path: Any, *, dpi: float = 300, notes: bool = True) -> Any:
-        """Write a PNG, PDF, SVG or HTML file.
+    def save(
+        self, path: str | os.PathLike[str], *, dpi: float = 300, notes: bool = True
+    ) -> Path:
+        """Save the figure as a PNG, PDF, SVG or HTML file.
 
-        The notes stand below the figure. ``notes=False`` leaves them out, if you
-        write them elsewhere. Several pages: one PDF or HTML file with all, or
-        ``fig_1.png``, ``fig_2.png``. In a HTML file, the mouse shows the values.
+        Several pages are saved as one PDF or HTML file, or as ``fig_1.png``,
+        ``fig_2.png``. In an HTML file, the values appear when you point at them.
+
+        Args:
+            path: Path of the file. The extension sets the format.
+            dpi: Resolution of a PNG file, in dots per inch.
+            notes: If ``False``, the notes below the figure are left out.
+
+        Returns:
+            The path as a ``pathlib.Path``.
+
+        Raises:
+            InputError: The extension is not one of these.
         """
         path = Path(path).expanduser()
         kind = path.suffix.lower()

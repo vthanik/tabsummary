@@ -9,15 +9,15 @@ from difflib import get_close_matches
 
 
 class SummaryError(Exception):
-    """Every error of this package."""
+    """Base class of all errors of this package."""
 
 
 class InputError(SummaryError, ValueError):
-    """Something that was given does not fit. The text says what to write."""
+    """An argument is not valid. The message says what to write instead."""
 
 
 class SummaryWarning(UserWarning):
-    """A hint. The result is there, but look at it."""
+    """The result was created, but it needs your attention."""
 
 
 def warn(text: str) -> None:

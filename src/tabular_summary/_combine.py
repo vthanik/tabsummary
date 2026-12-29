@@ -6,7 +6,7 @@ import re
 import warnings
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
-from typing import Any, NoReturn
+from typing import Any, Literal, NoReturn
 
 from . import _texts
 from ._board import Board, Column, Row
@@ -16,17 +16,31 @@ from ._result import Result, _column
 
 
 def combine(tables: Mapping[str, Result], *, beside: bool = False) -> Combined:
-    """Put several tables into one.
+    """Combine several tables into one, one below the other or side by side.
+
+    A step after ``ts.combine``, such as ``.precision(mean=".1f")`` or
+    ``.compare("Placebo")``, applies to all tables. For a step that applies to one table
+    only, call it before you combine.
 
     Args:
-        tables: Your heading first, then the table:
-            ``{"At the start": baseline, "Response": response}``. An empty heading,
-            ``""``, gives no line, and its table is not indented.
-        beside: ``False``: below each other, and all tables must have the same groups.
-            ``True``: beside each other. Rows with the same name stand in one line.
+        tables: Dictionary with a heading for each table, in the order in which they
+            appear: ``{"At baseline": baseline, "During the study": events}``. An
+            empty heading, ``""``, is not shown, and its table is not indented.
+        beside: Position of the tables.
+            - ``False``: one below the other, with the headings as rows. All tables need
+              the same groups, so pass the same ``by``, ``levels`` and ``total``. N is
+              in the heading if it is the same in all tables, otherwise in a row of each
+              part. A table of ``ts.from_numbers`` may lack a group.
+            - ``True``: side by side, with the headings above the columns. The groups
+              may differ, but the tables need at least one row label in common. Cells
+              without a counterpart stay empty.
 
-    A step that follows, such as ``.precision(mean=".1f")`` or ``.compare("Placebo")``,
-    reaches every table. A step for one table only belongs before ``ts.combine``.
+    Returns:
+        A `Result` with the combined table.
+
+    Raises:
+        InputError: The tables do not have the same groups (``beside=False``) or have no
+            row in common (``beside=True``), or a value is not a table of this package.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts
@@ -64,7 +78,7 @@ def combine(tables: Mapping[str, Result], *, beside: bool = False) -> Combined:
 
 
 class Combined(Result):
-    """Several tables in one. Steps reach all of them."""
+    """Several tables in one: see `ts.combine`. Each method changes all of them."""
 
     def __init__(
         self,
@@ -102,9 +116,11 @@ class Combined(Result):
     def _take(
         self, part: Result, row: Row, new: Row, keys: Mapping[str, str], left: str = ""
     ) -> None:
-        """Copy the cells of a row, and what is behind them. A group with statistics or
-        levels beside each other has no column of its own: ``left`` is then the start
-        of its name."""
+        """Copy the cells of a row and the numbers behind them.
+
+        A group with statistics or levels side by side has no column of its own. In
+        this case, ``left`` is the start of its name.
+        """
         for key, text in row.cells.items():
             new.cells[keys[key]] = text
         for key, rows in row.behind.items():
@@ -157,51 +173,58 @@ class Combined(Result):
         return Combined(parts, self._beside, self._said)
 
     def stats(self, rows: Any = None, **options: Any) -> Combined:
-        """As in every table: ``.stats("mean (sd)")``. A dictionary with columns goes to
-        the tables that have them."""
+        """Choose the statistics in all tables: ``.stats("mean (sd)")``.
+
+        A dictionary applies to the tables that have the column. See `Result.stats`.
+        """
         return self._each("stats", rows, options)
 
     def precision(self, what: Any = None, **options: Any) -> Combined:
-        """As in every table: ``.precision(mean=".1f")``."""
+        """Set the number of decimals in all tables. See `Result.precision`."""
         return self._each("precision", what, options)
 
     def headings(
-        self, display: str = "column", *, names: Sequence[str] | None = None
+        self,
+        display: Literal["row", "column", "repeat"] = "column",
+        *,
+        names: Sequence[str] | None = None,
     ) -> Combined:
-        """As in one table: ``.headings("column")``."""
+        """Set where the labels of all tables are placed. See `Result.headings`."""
         parts = {k: v.headings(display, names=names) for k, v in self._parts.items()}
         return Combined(parts, self._beside, self._said)
 
     def blank_lines(self, levels: int = 1) -> Combined:
-        """As in one table: ``.blank_lines()``."""
+        """Add empty rows between the blocks of all tables. See `Result.blank_lines`."""
         parts = {k: v.blank_lines(levels) for k, v in self._parts.items()}
         return Combined(parts, self._beside, self._said)
 
     def texts(self, texts: Mapping[str, str | None]) -> Combined:
-        """As in one table: ``.texts({"reference": "Ref."})``."""
+        """Replace texts of the combined table. See `Result.texts`."""
         said = (*self._said, _texts.check(texts, ".texts()"))
         return Combined(self._parts, self._beside, said)
 
     def compare(self, to: Any = None, measure: Any = None, **options: Any) -> Combined:
-        """As in every table: ``.compare("Placebo")``."""
+        """Compare the groups in all tables. See `Result.compare`."""
         if measure is not None:
             options["measure"] = measure
         return self._each("compare", to, options)
 
     def p_values(self, tests: Any = None, **options: Any) -> Combined:
-        """As in every table: ``.p_values()``, or ``.p_values({"AGE": "t test"})``."""
+        """Add p-values to all tables. See `Result.p_values`."""
         return self._each("p_values", tests, options)
 
     def subgroups(self, *_: Any, **__: Any) -> NoReturn:
+        """Not available here: call it on one table before `ts.combine`."""
         raise InputError(
             ".subgroups(): write it behind one table, before ts.combine()."
         )
 
     def plot(self, **_: Any) -> NoReturn:
+        """Not available here: draw one table before `ts.combine`."""
         raise InputError(".plot(): draw one table, before ts.combine().")
 
     def rows_behind(self, label: str, group: str | None = None) -> Any:
-        """The rows of your data that a cell counts. Names as in ``cell``."""
+        """Return the rows of your data that a cell counts. See `Result.rows_behind`."""
         word = "rows_behind()"
         row = self._row(label, word, [r for r in self._board.rows if r.behind])
         key = _column(group, [*row.behind], word)
@@ -292,8 +315,10 @@ def _is_group(c: Column) -> bool:
 
 
 def _same_groups(parts: Mapping[str, Result]) -> None:
-    """Numbers below each other must be about the same people. Finished numbers may
-    lack a group, such as Placebo in a table of concentrations."""
+    """Numbers below each other must be about the same people.
+
+    Finished numbers may lack a group, such as Placebo in a table of concentrations.
+    """
     known: list[tuple[str, list[str]]] = []
     finished: list[tuple[str, list[str]]] = []
     for heading, part in parts.items():

@@ -459,6 +459,12 @@ def test_messages_use_words_of_everyday():
     for path in root.rglob("*.py"):
         nodes = [*ast.walk(ast.parse(path.read_text()))]
         help_texts = {id(n.value) for n in nodes if isinstance(n, ast.Expr)}
+        # The help of the parameters that all figures share is written once, here.
+        for n in nodes:
+            if isinstance(n, ast.AnnAssign | ast.Assign) and n.value:
+                names = n.targets if isinstance(n, ast.Assign) else [n.target]
+                if {getattr(one, "id", "") for one in names} & {"SAYS", "SOME"}:
+                    help_texts |= {id(one) for one in ast.walk(n.value)}
         found += [
             f"{path.relative_to(root)}:{n.lineno}: {n.value}"
             for n in nodes

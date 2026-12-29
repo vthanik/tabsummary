@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 from numpy.typing import NDArray
 
 from .._ask import Ask
@@ -59,46 +60,74 @@ class Grid:
 
 @figure("marks", "numbers_below", "x_lines", "y_lines", "colors")
 def heatmap(
-    data: Any = None,
+    data: IntoDataFrame | None = None,
     value: str | Sequence[str] | None = None,
     *,
     rows: str | None = None,
     columns: str | None = None,
-    stat: str | None = None,
-    method: str | None = None,
-    sort: Any = None,
-    at_least: Any = None,
+    stat: Literal["mean", "median"] | None = None,
+    method: Literal["pearson", "spearman", "kendall"] | None = None,
+    sort: str | Sequence[str] | Mapping[str, str | Sequence[str]] | None = None,
+    at_least: int | str | None = None,
     limits: tuple[float, float] | None = None,
     per_page: int | None = None,
     **words: Any,
 ) -> Figure:
-    """Numbers in a table, where a stronger color means a larger number.
+    """Draw a heat map of means, percentages or correlations.
 
-    There are three kinds:
+    The arguments set the type:
 
     - ``heatmap(labs, "CHG", rows="PARAM", columns="AVISIT")``: the mean in each cell.
-      Without ``columns=``, the groups of ``by=`` are the columns.
     - ``heatmap(events, "AEBODSYS", by="TRT01A")``: the percent of subjects of each
-      group who have it.
-    - ``heatmap(labs, ["ALT", "AST", "BILI"])``: how strongly the columns go together.
+      group.
+    - ``heatmap(labs, ["ALT", "AST", "BILI"])``: the correlation of each pair of
+      columns.
 
     Args:
-        data: The table.
-        value: One column, or a list of them for correlations.
-        rows: The column that makes the rows.
-        columns: The column that makes the columns.
-        stat: For means: ``"mean"`` (what you get if you write nothing) or
-            ``"median"``, if a cell has several values.
-        method: For correlations: ``"pearson"`` (what you get if you write nothing),
-            ``"spearman"`` or ``"kendall"``.
-        sort: For percents: ``"subjects"`` (what you get if you write nothing),
-            ``"alphabet"`` or a group.
-        at_least: For percents: only rows with ``"5%"`` or ``10`` subjects in a group.
-        limits: Where the colors end, ``(-20, 20)``. Then several figures compare.
-        per_page: So many rows on each page. If you say nothing: at most 20, because
-            more cannot be read when a report prints the page smaller.
+        data: Data frame. Its rows depend on the type of heat map:
+            - Means: one row for each measured value,
+              ``heatmap(adlb, "CHG", rows="PARAM")``.
+            - Percentages: one row for each event or subject,
+              ``heatmap(adae, "AEBODSYS")``. For events, all subjects are also needed,
+              from ``ts.subject_data`` or ``out_of``.
+            - Correlations: one row for each subject, one column for each measurement.
+        value: What the cells show. It sets the type of heat map.
+            - A numeric column, together with ``rows``: its mean in each cell.
+            - A column without ``rows``: the percent of subjects with each of its
+              values.
+            - A list of columns, ``["AGE", "WEIGHT", "BMI"]``: their pairwise
+              correlations.
+        rows: Column that defines the rows of a heat map of means: ``rows="PARAM"``. The
+            order comes from the data or from ``levels``.
+        columns: Column that defines the columns of a heat map of means:
+            ``columns="AVISIT"``. Default: the groups in ``by``.
+        stat: Statistic of a heat map of means, ``"mean"`` (default) or ``"median"``.
+            Requires ``rows``.
+        method: Correlation coefficient. One of ``"pearson"``, ``"spearman"`` or
+            ``"kendall"``.
+        sort: Order of the rows of a heat map of percentages. For means, use ``levels``,
+            which always takes precedence. One of ``"subjects"``, ``"events"`` or
+            ``"alphabet"``.
+        at_least: Shows only rows that reach this frequency in at least one group: a
+            percent, ``at_least="5%"``, or a number of subjects, ``at_least=10``. For
+            percentages only.
+        limits: Values at the two ends of the color scale, the lower one first:
+            ``limits=(-20, 20)``. Values beyond them have the color of the end; the
+            printed number does not change. Use the same limits in figures that are
+            compared. Default: from the data, or -1 and 1 for correlations. If there are
+            negative values, the scale has two hues and 0 is white.
+        per_page: Maximum number of rows on a page: ``per_page=15``. The others continue
+            on the next page. Default: 20.
+        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
+            and ``colors``. ``help()`` lists those that this figure accepts.
 
-    If there are values below 0, the colors have two hues that meet at 0.
+    Returns:
+        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
+        drawn.
+
+    Raises:
+        InputError: A column, a group or a value does not exist, a parameter does not
+            apply to this figure, or the data do not have the required rows.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts
@@ -275,6 +304,8 @@ def _classes(
 
 @dataclass(frozen=True)
 class Scale:
+    """From a value to its color."""
+
     low: float
     high: float
     steps: list[float]
@@ -282,6 +313,7 @@ class Scale:
     """Two hues that meet at 0?"""
 
     def color(self, value: float) -> str:
+        """Return the color of a value."""
         value = min(max(value, self.low), self.high)
         if self.two:
             end, dark = (self.low, BLUE) if value < 0 else (self.high, RED)

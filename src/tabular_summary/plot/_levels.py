@@ -1,5 +1,8 @@
-"""Colors for the levels of a column: the same value has the same color in each figure
-that asks here. Severity and amounts go from light to dark."""
+"""Colors for the levels of a column.
+
+The same value has the same color in each figure that asks here. Severity and amounts
+go from light to dark.
+"""
 
 from __future__ import annotations
 

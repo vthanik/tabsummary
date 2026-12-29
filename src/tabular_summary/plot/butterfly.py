@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
-from typing import Any
+from typing import Any, Literal
+
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._errors import InputError, one_of
 from .._groups import Group, many
@@ -41,37 +43,57 @@ ROW = 15.0
 
 @figure("panels", "marks", "numbers_below", "y_axis", "y_lines")
 def butterfly(
-    data: Any = None,
+    data: IntoDataFrame | None = None,
     column: str | None = None,
     *,
     stack: str | None = None,
-    stats: str = "percent",
+    stats: Literal["percent", "n"] = "percent",
     numbers: bool = True,
     at_least: int | str | None = None,
-    sort: Any = None,
+    sort: str | Sequence[str] | Mapping[str, str | Sequence[str]] | None = None,
     at_risk: Mapping[str, Mapping[str, Any]] | None = None,
     per_page: int | None = None,
     **words: Any,
 ) -> Figure:
-    """Two groups back to back, with the names of the events between them.
+    """Draw mirrored bars that compare the events of two groups.
 
-    Both sides have the same scale, so you can compare the lengths.
+    The bars of one group extend to the left, those of the other to the right, on the
+    same scale. The names of the events are between them.
 
     Args:
-        data: One row for each event, or for each subject. A subject counts once.
-        column: What is counted, ``"AEDECOD"``.
-        stack: A column that says how bad each event was, ``"severity"``. Each subject
-            counts at its worst, and the bars get parts. The order of mild, moderate,
-            severe and of grades is known. For others write it: ``levels=``.
-        stats: ``"percent"`` or ``"n"``.
-        numbers: ``False`` leaves out the numbers at the bars.
-        at_least: Only what ``"5%"`` or ``10`` subjects of one group have.
-        sort: ``"subjects"``, ``"events"``, ``"alphabet"`` or a group. If you write
-            nothing: the most frequent first. With ``levels=`` your own order. A
-            list, ``["Placebo", "alphabet"]``: the second decides where the first is
-            equal. A dictionary has one for each column.
-        at_risk: Who can have it: ``{"PROSTATITIS": {"SEX": "M"}}``.
-        per_page: So many events on each page. If you say nothing: at most 20.
+        data: Data frame with one row for each event. A subject with several rows is
+            counted once. Subjects without an event are not in it, so the figure also
+            needs all subjects, from ``ts.subject_data`` or ``out_of``.
+        column: Column to count: ``"AEDECOD"``, or a column of the subjects such as
+            ``"AGEGR1"``. Each value becomes a row.
+        stack: Column with the severity of the event: ``stack="AESEV"``. Each bar is
+            divided from mild, in the middle, to severe, at the end. A subject with
+            several events of the same kind is counted once, at the worst, so the length
+            of the bar does not change.
+        stats: Length of the bars. One of ``"percent"`` or ``"n"``.
+        numbers: If ``True``, prints the percent or the number at the end of each bar.
+        at_least: Shows only events that reach this frequency in at least one group: a
+            percent, ``at_least="5%"``, or a number of subjects, ``at_least=10``.
+            Default: all events. A note states the limit.
+        sort: Order of the events, from top to bottom. One of ``"subjects"``,
+            ``"events"`` or ``"alphabet"``.
+        at_risk: Restricts the denominator of single events to the subjects who can have
+            them: ``at_risk={"Prostate cancer": {"SEX": "M"}}``. The key is the name of
+            the event, the value a condition on columns of the subjects, written as in
+            ``where``. Other events keep all subjects as the denominator.
+        per_page: Maximum number of events on a page: ``per_page=15``. The others
+            continue on the next page with the same axes. Default: 20. The events are
+            distributed evenly over the pages.
+        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
+            and ``colors``. ``help()`` lists those that this figure accepts.
+
+    Returns:
+        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
+        drawn.
+
+    Raises:
+        InputError: A column, a group or a value does not exist, a parameter does not
+            apply to this figure, or the data do not have the required rows.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts

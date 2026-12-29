@@ -1,5 +1,8 @@
-"""Colors, symbols and line styles that stay apart, also in grey and for color-blind
-readers. ``tests/plot/test_colors.py`` measures that."""
+"""Colors, symbols and line styles that can be told apart.
+
+This holds in grayscale and for color-blind readers too.
+``tests/plot/test_colors.py`` measures it.
+"""
 
 from __future__ import annotations
 

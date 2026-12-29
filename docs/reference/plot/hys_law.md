@@ -4,81 +4,69 @@
 
 | | |
 |---|---|
-| [`plot.shift`](shift.md) | One laboratory value before and after the start |
-| [`plot.profile`](profile.md) | All values and events of one patient, day by day |
-| [`counts`](../counts.md) | A table that counts patients with high values |
-| [Laboratory values](../../guide/figures/laboratory.md) | The guide to it |
+| [`plot.shift`](shift.md) | Laboratory values after baseline against baseline |
+| [`plot.profile`](profile.md) | Values, doses and events of one subject |
+| [`counts`](../counts.md) | Number of subjects with an event |
+| [Laboratory values](../../guide/figures/laboratory.md) | User guide |
 
 ## Parameters
 
 `data`
-:   The table with the values, from pandas or Polars. It has one row for each patient, test and
-    visit, so ALT and bilirubin stand below each other and not side by side. It may hold other tests
-    too. Leave out the visits before treatment with `where=`, for example `where={"AVISITN": ">1"}`.
+:   Data frame with one row for each subject, test and visit. It may contain other tests. Exclude
+    visits before treatment with `where`, for example `where={"AVISITN": ">1"}`.
 
 `value`
-:   The column with the measured values, `value="AVAL"`. The figure takes the highest one of each
-    patient.
+:   Numeric column with the measured values: `value="AVAL"`. The highest value of each subject is
+    used.
 
 `test`
-:   The column that names the test, `test="PARAMCD"`. The names in `liver=` and `bilirubin=` are
-    looked up in this column.
+:   Column with the name of the test: `test="PARAMCD"`. `liver` and `bilirubin` refer to its values.
 
 `liver`
-:   Which test is the liver value. Write the name as it stands in the column of `test=`.
+:   Liver enzyme, as named in the column of `test`.
 
-    - One test: `liver="ALT"`.
-    - Several tests: `liver=["ALT", "AST"]`. The highest value of all of them counts. This is the
-      usual way for a report, because the rule says "ALT or AST".
+    - `liver=["ALT", "AST"]`: a list. The highest value of all of them is used, as in the usual
+      definition.
+    - `liver="ALT"`: a single test.
 
 `bilirubin`
-:   The name of total bilirubin in the column of `test=`, `bilirubin="BILI"`. Direct bilirubin is
-    another test and does not belong here.
+:   Name of total bilirubin in the column of `test`: `bilirubin="BILI"`. Do not use direct
+    bilirubin.
 
 `upper`
-:   The upper limit of normal. All values are divided by it, so `3` means "three times the upper
-    limit".
+:   Upper limit of normal, by which all values are divided.
 
-    - A column: `upper="ANRHI"`. Each row is divided by its own limit.
-    - `upper=1`, if your values are divided already.
+    - `upper="ANRHI"`: a column with the limit of each row.
+    - `upper=1`: if the values are multiples of the limit already.
 
 `time`
-:   The column with the day, `time="ADY"`. It must hold numbers.
-
-    With it, the high liver value and the high bilirubin must lie close together. How close, says
-    `within_days=`. A patient with both, but too far apart, gets a cross and is counted in brackets,
-    such as "(+1)".
-
-    If you leave it out, both may be high at any time.
+:   Numeric column with the day: `time="ADY"`. The two elevations must then occur within
+    `within_days`. A subject with both, but further apart, is marked with a cross and counted in
+    parentheses, such as "(+1)". Default: at any time.
 
 `within_days`
-:   The largest number of days between a high liver value and a high bilirubin. It works only
-    together with `time=`. A note below the figure says the number.
+:   Maximum number of days between the two elevations. Requires `time`. A note gives the number.
 
 `limits`
-:   From where on a value is high, as two multiples of the upper limit: `limits=(3, 2)`.
-
-    - The first number is for the liver value. A value that is **equal** to it is high already.
-    - The second number is for bilirubin. A value must be **above** it.
-
-    These are the usual borders of Hy's law. Lower ones, such as `(1.5, 1)`, show patients who come
-    near.
+:   Thresholds as multiples of the upper limit of normal, for the liver enzyme (greater than or
+    equal) and for bilirubin (greater than). The default, `(3, 2)`, is the usual definition of Hy's
+    law.
 
 `legend_numbers`
-:   What stands beside the names in the legend.
+:   Results in the legend, beside the name of each group.
 
-    - `True`: everything that is known. This is what you get.
-    - A word, or a list in your order: `legend_numbers=["n", "possible"]`. The words are `"n"` (how
-      many patients) and `"possible"` (how many are in the upper right part).
-    - A text with your digits: `"{possible}/{n}"`.
-    - A dictionary with your own headings. The value is a word or such a text.
-    - `False`: only the names.
+    - `True`: all available results.
+    - `["n", "possible"]`: a list, or a single name. `"n"` is the number of subjects, `"possible"`
+      the number in the upper right quadrant.
+    - `"{possible}/{n}"`: a Python format.
+    - A dictionary with your own headings. Each value is a name or a format.
+    - `False`: names only.
 
 ## Examples
 
-The data are from a public CDISC study: `adsl` has one row for each patient, `adlb` one row for each
-patient, laboratory test and visit. ALT and AST are liver values, and `ANRHI` is the upper limit of
-normal.
+The data come from a public CDISC study. `adsl` has one row for each subject, and `adlb` one row
+for each subject, laboratory test and visit. ALT and AST are liver enzymes, and `ANRHI` is the
+upper limit of normal.
 
 ```python
 import pandas as pd
@@ -97,11 +85,11 @@ safety = ts.subject_data(
 after = {"AVISITN": ">1"}
 ```
 
-### `test=`, `bilirubin=`: which test is which
+### `test=`, `bilirubin=`: identify the tests
 
-Say which column names the test (`test=`), which test is the liver value (`liver=`), which one is
-total bilirubin (`bilirubin=`), and where the upper limit stands (`upper=`). `where=` leaves out the
-visit before treatment.
+`test` is the column with the name of the test. `liver` and `bilirubin` are its values for the
+liver enzyme and total bilirubin, and `upper` is the column with the upper limit of normal.
+`where` excludes the visit before treatment.
 
 ```python
 safety.plot.hys_law(
@@ -115,10 +103,10 @@ safety.plot.hys_law(
 )
 ```
 
-### Any table, without `ts.subject_data`
+### Without `ts.subject_data`
 
-This small made-up table has four patients. Patients 1 and 2 are in the upper right part and need a
-closer look:
+This small simulated data frame has four subjects. Subjects 1 and 2 are in the upper right
+quadrant and require a closer review:
 
 ```python
 labs = pd.DataFrame({
@@ -141,8 +129,8 @@ ts.plot.hys_law(
 
 ### `liver=`: ALT, AST or both
 
-With a list, the higher one of the two counts. Patient 3 has a normal ALT, but a high AST, and moves
-to the right:
+With a list, the higher value of the two is used. Subject 3 has a normal ALT but a high AST, and
+moves to the right:
 
 ```python
 ts.plot.hys_law(
@@ -156,10 +144,10 @@ ts.plot.hys_law(
 )
 ```
 
-### `time=`: both high at about the same time
+### `time=`: elevations close in time
 
-Name the column with the day. Both values must then be high within 30 days. Patient 2 had the high
-bilirubin three months after the high ALT, and gets a cross:
+Set the column with the day. Both values must then be high within 30 days. Subject 2 had the
+high bilirubin three months after the high ALT and is drawn as a cross:
 
 ```python
 ts.plot.hys_law(
@@ -174,9 +162,9 @@ ts.plot.hys_law(
 )
 ```
 
-### `within_days=`: another number of days
+### `within_days=`: the time window
 
-With 100 days, both patients count:
+With 100 days, both subjects are possible cases:
 
 ```python
 ts.plot.hys_law(
@@ -192,9 +180,9 @@ ts.plot.hys_law(
 )
 ```
 
-### `upper=`: a column, or values that are divided already
+### `upper=`: the upper limit of normal
 
-If your column holds multiples of the upper limit, write `upper=1`:
+If your column contains multiples of the upper limit, use `upper=1`:
 
 ```python
 labs["times"] = labs["value"] / labs["limit"]
@@ -209,10 +197,10 @@ ts.plot.hys_law(
 )
 ```
 
-### `limits=`: other borders
+### `limits=`: change the thresholds
 
-The first number is for the liver test, the second one for bilirubin. Without it they are 3 and 2.
-Lower borders find patients earlier:
+The first number applies to the liver test, the second to bilirubin. The defaults are 3 and 2.
+Lower limits detect more subjects:
 
 ```python
 safety.plot.hys_law(
@@ -228,9 +216,9 @@ safety.plot.hys_law(
 )
 ```
 
-### `panels=`: a small figure for each value of a column
+### `panels=`: one panel for each value of a column
 
-The numbers in the corners then have no text, and a note explains them:
+The numbers in the quadrants then have no text, and a note explains them:
 
 ```python
 safety.plot.hys_law(
@@ -246,10 +234,10 @@ safety.plot.hys_law(
 )
 ```
 
-### `marks=`: show some patients
+### `marks=`: highlight subjects
 
-A symbol stands on the point of each patient for whom the condition is true. Here it shows whose ALT
-was high before the first dose already:
+A symbol marks the subjects that fulfill the condition. Here, these are the subjects with a high
+ALT before the first dose:
 
 ```python
 safety.plot.hys_law(
@@ -274,7 +262,7 @@ safety.plot.hys_law(
 
 ### `x_axis=`, `y_axis=`, `colors=`
 
-Both axes are log axes: each step multiplies the value. `"linear"` gives normal axes:
+Both axes are logarithmic by default. `"linear"` changes this:
 
 ```python
 safety.plot.hys_law(
@@ -291,11 +279,11 @@ safety.plot.hys_law(
 )
 ```
 
-[All words that figures share](index.md#words-of-all-figures)
+[Shared parameters of all figures](index.md#shared-parameters)
 
-### Who is in the upper right part?
+### List the possible cases
 
-`.numbers` has one row for each patient. `possible` is true for those who need a closer look:
+`.numbers` has one row for each subject. `possible` is true for the possible cases:
 
 ```python
 figure = ts.plot.hys_law(
@@ -311,9 +299,9 @@ figure = ts.plot.hys_law(
 figure.numbers[["subject", "liver", "bilirubin", "possible"]]
 ```
 
-### `legend_numbers=`: what stands beside the names
+### `legend_numbers=`: statistics in the legend
 
-`"n"` is the number of patients, `"possible"` how many are in the upper right part:
+`"n"` is the number of subjects, and `"possible"` the number in the upper right quadrant:
 
 ```python
 safety.plot.hys_law(
@@ -328,15 +316,15 @@ safety.plot.hys_law(
 )
 ```
 
-### When something is wrong
+### Errors
 
-The figure cannot guess the names of the tests:
+The names of the tests are required:
 
 ```{.python .error}
 safety.plot.hys_law(adlb, "AVAL", where=after)
 ```
 
-A name that the column does not hold stops the figure:
+A value that is not in the column:
 
 ```{.python .error}
 safety.plot.hys_law(
@@ -350,7 +338,7 @@ safety.plot.hys_law(
 )
 ```
 
-A test cannot be the liver value and the bilirubin at once:
+The liver test and bilirubin must be different tests:
 
 ```{.python .error}
 safety.plot.hys_law(

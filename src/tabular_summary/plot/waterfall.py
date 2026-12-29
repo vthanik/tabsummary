@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._ask import Ask
 from .._data import Mask
@@ -32,6 +34,8 @@ STEP_OF_MARKS = 7.5
 
 @dataclass(frozen=True)
 class Bar:
+    """One bar of the figure."""
+
     subject: int
     value: float
     part: int = 0
@@ -40,28 +44,44 @@ class Bar:
 
 @figure("x_lines", "numbers_below")
 def waterfall(
-    data: Any = None,
+    data: IntoDataFrame | None = None,
     value: str | None = None,
     *,
-    color: Any = None,
+    color: str | Mapping[str, Any] | None = None,
     pair: str | None = None,
     **words: Any,
 ) -> Figure:
-    """One bar for each subject, for example the best change of the tumor size.
+    """Draw a waterfall plot: one bar for each subject, sorted by height.
 
-    The highest bar stands left. The notes count the subjects that are not shown.
+    It usually shows the best percent change in tumor size. To cut long bars and print
+    their value instead, set ``y_axis={"max": 100}``.
 
     Args:
-        data: A table with one row for each subject. ``where=`` chooses the rows.
-        value: The column with the change.
-        color: The column with the recorded response, or where to find it:
-            ``{"data": adrs, "value": "AVALC", "where": {"PARAMCD": "BOR"}}``. The
-            color never comes from the height of the bar. If you leave it out: the
-            groups of ``by=``.
-        pair: A column with two or more kinds for one subject, such as the period.
-            Their bars stand side by side.
+        data: Data frame with one row for each subject, or several if you select one
+            with ``where`` or tell them apart with ``pair``. After ``ts.subject_data``,
+            you can leave it out if the column is in the data frame of the subjects:
+            ``patients.plot.waterfall("BESTCHG")``.
+        value: Numeric column with the height of the bars, for example the best percent
+            change in tumor size. The bars are sorted from the highest to the lowest.
+            Subjects without a value have no bar, and a note counts them.
+        color: What the color of the bars shows, usually the recorded response. It is
+            never derived from the height of the bar, because a new lesion or a
+            confirmation scan can change the response. Default: the groups in ``by``.
+        pair: Column that tells the bars of a subject apart, such as the visit or the
+            period: ``pair="MONTH"``. They are drawn side by side; the first is plain,
+            the others are hatched. Select the bars with ``where``, and set their order
+            and names in ``levels``. The higher bar determines the position of the
+            subject. Without ``pair``, a second value of a subject raises an error.
+        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
+            and ``colors``. ``help()`` lists those that this figure accepts.
 
-    ``y_axis={"max": 100}`` cuts a longer bar and prints its real value.
+    Returns:
+        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
+        drawn.
+
+    Raises:
+        InputError: A column, a group or a value does not exist, a parameter does not
+            apply to this figure, or the data do not have the required rows.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts

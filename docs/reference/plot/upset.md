@@ -4,48 +4,41 @@
 
 | | |
 |---|---|
-| [`plot.venn`](venn.md) | Circles for two or three sets |
-| [`plot.heatmap`](heatmap.md) | How often each adverse event is, in each group |
-| [`plot.missing`](missing.md) | The same idea for values that are missing |
-| [Flow, sets and gaps](../../guide/figures/flow.md) | The guide to it |
+| [`plot.venn`](venn.md) | Overlap of two or three sets |
+| [`plot.heatmap`](heatmap.md) | Percents, means or correlations as colors |
+| [`plot.missing`](missing.md) | Pattern of the missing values |
+| [Flow, sets and gaps](../../guide/figures/flow.md) | User guide |
 
 ## Parameters
 
 `data`
-:   The table, from pandas or Polars. It has one row for each patient, or several rows, such as one
-    for each adverse event. With several rows, write `id=`, so that each patient is counted once.
+:   Data frame with one row for each subject, or several, such as one for each adverse event. With
+    several rows, `id` is required.
 
 `sets`
-:   What the sets are. There are three ways to write it.
+:   The sets, from 2 to 40.
 
-    - One column whose values are the sets: `sets="AEDECOD"`. A patient has several rows, one for
-      each value, so you need `id=`. Choose some of the values with `levels=`, or the figure takes
-      all.
-    - A list of columns with yes and no: `sets=["smokes", "low_weight"]`. The columns may hold yes
-      and no, Y and N, True and False, or 1 and 0. An empty cell counts as no, and a note says so.
-    - A dictionary. Your text stands first, then the condition:
-      `sets={"Itching": {"AEDECOD": "Pruritus"}}`. A patient is in the set if at least one row fits.
+    - `sets="AEDECOD"`: a column whose values are the sets, with a row for each value of a subject.
+      Requires `id`. The largest set comes first. Select values with `levels`.
+    - `sets=["smokes", "low_weight"]`: a list of columns with yes and no, Y and N, True and False,
+      or 1 and 0. An empty cell counts as no, and a note says so.
+    - `sets={"Itching": {"AEDECOD": "Pruritus"}}`: a dictionary with a name and a condition for each
+      set. A subject belongs to the set if at least one row meets the condition.
 
-    What you can write as a condition in the dictionary:
-
-    - One value, `{"AESER": "Y"}`, or one of several, `{"AEDECOD": ["Rash", "Pruritus"]}`.
-    - A rule for numbers: `{"AGE": ">=80"}`. With `ts.subject_data`, columns of the patients work
-      too.
-    - Rows of another table: `{"data": adcm, "where": {"CMDECOD": "Acetylsalicylic acid"}}`. Add
-      `"id"` if the patient has another column name there.
-
-    You need 2 to 40 sets. With one column, the largest set stands first. With a list, a dictionary
-    or `levels=`, your own order is used.
+    Conditions are written as in `where`: `{"AEDECOD": ["Rash", "Pruritus"]}` or `{"AGE": ">=80"}`.
+    They can also refer to another data frame: `{"data": adcm, "where": {"CMDECOD": "Acetylsalicylic
+    acid"}}`, with `"id"` if its subject column has another name. With a list, a dictionary or
+    `levels`, the sets keep your order.
 
 `most`
-:   How many combinations get a bar, from 1 to 60. The largest ones are kept, and a note counts the
-    others with their patients: `most=6`.
+:   Number of combinations to show, from 1 to 60, the largest first: `most=6`. A note counts the
+    others and their subjects.
 
 ## Examples
 
-A set is a group of patients who have something in common, such as an adverse event. `adsl`, `adae`
-and `adcm` are the patients, adverse events and medicines of a public CDISC study. `births` has one
-row for each of 189 mothers.
+A set is a group of subjects with a common property, such as an adverse event. `adsl`, `adae`
+and `adcm` contain the subjects, adverse events and medicines of a public CDISC study. `births`
+has one row for each of 189 mothers.
 
 ```python
 import pandas as pd
@@ -60,9 +53,9 @@ everybody = ts.subject_data(adsl, id="USUBJID", where={"SAFFL": "Y"})
 
 ### `sets=`: a column whose values are the sets
 
-A patient has several rows, one for each adverse event. `levels=` chooses some of them. Each column
-of the figure is one combination, with a dot for each adverse event in it. The bar above counts the
-patients who had exactly this combination.
+A subject has one row for each adverse event. `levels` selects some of the events. Each column
+of the figure is a combination, with a dot for each event in it. The bar above is the number of
+subjects with exactly this combination.
 
 ```python
 events = ["Pruritus", "Erythema", "Rash", "Dizziness"]
@@ -73,7 +66,7 @@ everybody.plot.upset(
 
 ### `sets=`: a condition for each set
 
-Your text stands first, and the condition second. A list means "one of these":
+The key is the name of the set, and the value its condition. A list selects any of its values:
 
 ```python
 sets = {
@@ -86,8 +79,8 @@ sets = {
 everybody.plot.upset(adae, sets, where={"TRTEMFL": "Y"})
 ```
 
-A condition can also be about the patients, or about another table. `"data"` names the table, and
-`"where"` its rows:
+A condition can also apply to the subjects or to another data frame. `"data"` is the data frame,
+and `"where"` selects its rows:
 
 ```python
 everybody.plot.upset(
@@ -102,9 +95,9 @@ everybody.plot.upset(
 )
 ```
 
-### `sets=`: conditions with one row for each person
+### `sets=`: conditions on one row for each subject
 
-The same conditions work in a table with one row for each person:
+The same conditions work in a data frame with one row for each subject:
 
 ```python
 risks = {
@@ -116,9 +109,9 @@ risks = {
 ts.plot.upset(births, risks, id="mother")
 ```
 
-### `sets=`: columns with yes and no
+### `sets=`: yes/no columns
 
-True and false work too:
+Columns with true and false work too:
 
 ```python
 births["young"] = births["age"] < 20
@@ -136,17 +129,17 @@ ts.plot.upset(
 )
 ```
 
-### `most=`: only the largest combinations
+### `most=`: the largest combinations
 
-Without it there are at most 20. A note counts the others:
+By default, at most 20 combinations are shown. A note counts the others:
 
 ```python
 everybody.plot.upset(adae, sets, where={"TRTEMFL": "Y"}, most=6)
 ```
 
-### `by=`, `colors=`: the groups in each bar
+### `by=`, `colors=`: split the bars by group
 
-The groups have different sizes, and the legend says how large they are:
+The groups have different sizes, which are shown in the legend:
 
 ```python
 safety = ts.subject_data(
@@ -167,7 +160,7 @@ safety.plot.upset(
 
 ### `y_axis=`, `size=`
 
-The text and the marks of the axis, and the width and height in inches:
+The label and tick marks of the axis, and the width and height in inches:
 
 ```python
 ts.plot.upset(
@@ -179,26 +172,26 @@ ts.plot.upset(
 )
 ```
 
-[All words that figures share](index.md#words-of-all-figures)
+[Shared parameters of all figures](index.md#shared-parameters)
 
-### The numbers of the bars
+### Get the numbers
 
-"Only Smokes" are the mothers with this one risk and no other:
+"Only Smokes" is the number of mothers with this risk and no other:
 
 ```python
 figure = ts.plot.upset(births, risks, id="mother")
 figure.numbers.head(5)
 ```
 
-### When something is wrong
+### Errors
 
-One set cannot overlap with anything:
+The figure requires at least two sets:
 
 ```{.python .error}
 ts.plot.upset(births, {"Smokes": {"smokes": "yes"}}, id="mother")
 ```
 
-With one row for each mother, the values of one column never overlap:
+With one row for each mother, the values of a single column cannot overlap:
 
 ```{.python .error}
 ts.plot.upset(births, "race")

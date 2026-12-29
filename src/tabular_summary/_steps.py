@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Protocol, Self
+from typing import Any, Literal, Protocol, Self
 
 from ._errors import OTHER_NAMES, InputError, nearest, one_of, warn
 from ._print import Places, is_precision
@@ -148,8 +148,10 @@ class Look:
         )
 
     def paths(self) -> Iterator[tuple[int, str, Path]]:
-        """Every end of every dictionary, with the number of its step and the word
-        that the user wrote."""
+        """Every end of every dictionary.
+
+        With the number of its step and the word that the user wrote.
+        """
         for i, step in enumerate(self.steps):
             if step.kind != "precision" and isinstance(step.what, Mapping):
                 for path, _ in _paths(step.what):
@@ -331,7 +333,7 @@ HEADINGS = ("row", "column", "repeat")
 
 
 class Steps:
-    """What has a chain of steps. Every step gives a new object."""
+    """The methods that change a table. Each returns a new table."""
 
     _look: Look
     _all_counts = False
@@ -346,30 +348,43 @@ class Steps:
 
     def stats(
         self,
-        rows: Any = None,
+        rows: str
+        | Callable[..., Any]
+        | Sequence[Any]
+        | Mapping[str, Any]
+        | None = None,
         *,
-        categories: Any = None,
+        categories: str | Sequence[str] | Mapping[str, Any] | None = None,
         zero: str | None = None,
         no_value: str | None = None,
         percent_ci: str | None = None,
     ) -> Self:
-        """Say what stands in the cells.
+        """Set the statistics in the cells and their format.
+
+        Write a cell as it should read. ``"Average (SD): mean (sd)"`` also sets the
+        label of the row, and ``"{mean:.1f} ({sd:.2f})"`` the number of decimals.
 
         Args:
-            rows: For all columns of numbers, one text for each row:
-                ``["n", "mean (sd)"]``. Or a dictionary with your columns:
-                ``{"AGE": "mean (sd)", "PARAMCD": {"K": "median (q1, q3)"}}``.
-            categories: The cell of categories and counts, ``"n (%)"`` if you write
-                nothing.
-            zero: The cell when there is nobody, ``"0"`` if you write nothing.
-            no_value: The text for what cannot be calculated, ``"NE"`` if you write
-                nothing.
-            percent_ci: The interval of a percent: ``"wilson"`` if you write nothing,
-                ``"exact"`` (Clopper-Pearson), ``"jeffreys"``, ``"wald"`` or another
-                one that ``ts.stat.proportion`` knows.
+            rows: Cells of a numeric column, written as they should read:
+                ``"mean (sd)"`` prints ``75.2 (8.59)``. Default: ``n``, ``mean (sd)``,
+                ``median`` and ``min, max``.
+            categories: Cells of a category, such as sex, of the rows of ``flags``, and
+                of ``ts.counts``.
+            zero: Text of a cell with a count of 0, printed as written:
+                ``zero="0 (0.0)"`` or ``zero="-"``. Default: ``0``.
+            no_value: Text for a statistic that cannot be calculated, such as the SD of
+                one subject: ``no_value="-"``. Default: ``NE`` (not estimable), with a
+                note that explains it. ``no_value=""`` leaves the cell empty.
+            percent_ci: Method for the confidence interval of a percent. It has an
+                effect only if a cell shows the interval, for example with
+                ``categories="% (ci)"``. A note names the method. One of ``"wilson"``,
+                ``"exact"``, ``"wald"``, ``"jeffreys"``, ``"agresti-coull"``,
+                ``"mid-p"``, ``"blaker"``, ``"wilson corrected"`` or
+                ``"wald corrected"``.
 
-        Own name for a row: ``"Average (SD): mean (sd)"``. Own digits:
-        ``"{mean:.1f} ({sd:.2f})"``.
+        Raises:
+            InputError: A statistic does not exist, or does not apply to categories or
+                to numbers.
         """
         steps: list[Step] = []
         if rows is not None:
@@ -398,17 +413,23 @@ class Steps:
         return self._add(*steps)
 
     def headings(
-        self, display: str = "column", *, names: Sequence[str] | None = None
+        self,
+        display: Literal["row", "column", "repeat"] = "column",
+        *,
+        names: Sequence[str] | None = None,
     ) -> Self:
-        """Say where the names of parameters, visits and classes stand.
+        """Set where the labels of parameters, visits and classes are placed.
 
         Args:
-            display: ``"row"``: a heading above its rows. This is what you get if you
-                do not use this step. ``"column"``: a column for each kind of
-                heading, and each name is printed once. ``"repeat"``: the same, with
-                the name in every row, for a check or an export.
-            names: The titles of these columns, from the left:
-                ``["Parameter", "Visit", "Statistic"]``.
+            display: Position of the labels of tests, visits and classes. One of
+                ``"row"``, ``"column"`` or ``"repeat"``.
+            names: Headings of these columns, from left to right:
+                ``["Parameter", "Visit", "Statistic"]``. Default: the labels of your
+                columns. Not available for ``"row"``, which has no such columns.
+
+        Raises:
+            InputError: ``display`` is not one of these, or the number of ``names`` does
+                not match the number of columns.
         """
         one_of(display, HEADINGS, ".headings(): display")
         if isinstance(names, str) or not all(isinstance(n, str) for n in names or ()):
@@ -423,12 +444,17 @@ class Steps:
         return self._add(Step("headings", (display, tuple(names or ()))))
 
     def blank_lines(self, levels: int = 1) -> Self:
-        """Put an empty line between the groups of rows.
+        """Add empty rows between blocks of the table.
 
         Args:
-            levels: ``1``: between the headings that stand furthest to the left.
-                ``2``: also between the headings below them, for example between two
-                visits of one parameter. ``0``: no empty lines.
+            levels: Number of heading levels after which an empty row is added.
+                - ``1``: after each outer block, for example each laboratory test.
+                - ``2``: also after each block within it, for example each visit.
+                - ``0``: none. This is how every table starts. Use it to undo an earlier
+                  ``.blank_lines()``.
+
+        Raises:
+            InputError: ``levels`` is negative or not a whole number.
         """
         if not isinstance(levels, int) or levels < 0:
             raise InputError(
@@ -438,19 +464,18 @@ class Steps:
         return self._add(Step("blank lines", int(levels)))
 
     def texts(self, texts: Mapping[str, str | None]) -> Self:
-        """Write your own words for any text of the table.
+        """Replace texts of the table: labels, headings and notes.
+
+        Use it as the last step, because it needs the final texts. After
+        `ts.subject_data`, it applies to all tables and figures, and texts that one of
+        them does not contain are ignored.
 
         Args:
-            texts: The text that you see, then yours:
-                ``{"reference": "Ref.", "Mean (SD)": "Average (SD)"}``. It works for
-                row names, headings, notes, and cells that hold only a word. A text
-                that the table shows as a whole changes only there. Any other changes
-                inside the longer texts. ``""`` takes a note away. The number of
-                subjects in a heading is ``"N = {n}"``.
+            texts: Dictionary with the text to replace and the new text:
+                ``{"Mean (SD)": "Average (SD)"}``.
 
-        Write it as the last step, because it needs the texts that print. After
-        ``ts.subject_data`` it is for all tables and figures, and a text that one of
-        them does not have changes nothing there.
+        Raises:
+            InputError: The table does not contain the text.
         """
         from ._texts import check
 
@@ -479,19 +504,37 @@ class Steps:
         return Step("numbers", rows)
 
     def precision(
-        self, what: Any = None, *, data: Any = None, **statistics: Any
+        self,
+        what: str | Mapping[str, Any] | None = None,
+        *,
+        data: int | str | Mapping[str, Any] | None = None,
+        **statistics: str,
     ) -> Self:
-        """Say how exact the numbers print.
+        """Set the number of decimals.
+
+        Use ``".1f"`` for one decimal, ``".0%"`` for a percent sign, ``".3g"`` for three
+        significant figures, and ``"data+1"`` for one decimal more than the data have.
 
         Args:
-            what: One text for all measured numbers, ``".3g"``, or a dictionary with
-                your columns, ``{"weight": ".2f"}``, ``{"PARAMCD": {"K": ".2f"}}``.
-            data: How many decimals your data have. A number, a dictionary, or the
-                name of a column that holds it.
-            statistics: A word before ``=`` is a statistic: ``mean=".1f"``.
+            what: Precision for many statistics at once, in one of the formats above.
+                - ``".1f"``: all measured statistics of the table, such as means, SDs
+                  and medians. Counts, percentages, ratios and p-values do not change.
+                - ``{"WEIGHTBL": ".2f"}``: a dictionary with the precision of each
+                  column. For a category, it applies to the percentages.
+                - ``{"PARAMCD": {"K": ".2f"}}``: a nested dictionary for one value of a
+                  column, such as one laboratory test.
+            data: Number of decimals in the data. The mean is then shown with one more,
+                the SD with two more, and minimum and maximum with the same number. By
+                default, it is detected from the values. Set it if that is not possible,
+                for example after a conversion of units.
+            **statistics: Precision of single statistics, passed by name:
+                ``.precision(mean=".2f", sd=".3f")``. Statistics that you do not name
+                keep their precision. In a name with a space or a hyphen, use ``_``:
+                ``geometric_mean``.
 
-        ``".1f"`` is one decimal, ``".0%"`` has the sign, ``".3g"`` is three
-        significant figures, ``"data+1"`` is one decimal more than the data have.
+        Raises:
+            InputError: The precision or the statistic does not exist, or it does not
+                apply, such as decimals for a count.
         """
         named = {k.replace("_", " "): v for k, v in statistics.items()}
         spelled = {"%": "percent", "event free": "event-free", "follow up": "follow-up"}
@@ -556,12 +599,21 @@ class Steps:
                 _stop_at_digits(*measured[0])
 
     def pipe(self, function: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
-        """Give this to your own function: ``.pipe(house_style)``.
+        """Pass the table to a function: ``.pipe(house_style)``.
+
+        ``table.pipe(f)`` is the same as ``f(table)``, but can be part of a chain of
+        methods.
 
         Args:
-            function: It gets this object first, and gives one back.
-            args: More for your function.
-            kwargs: More for your function, with names.
+            function: Function that receives the table as its first argument.
+                ``.pipe()`` returns what the function returns.
+            *args: Positional arguments, passed after the table:
+                ``.pipe(show, "n", "median")`` is ``show(table, "n", "median")``.
+            **kwargs: Keyword arguments: ``.pipe(decimals, mean=2)`` is
+                ``decimals(table, mean=2)``.
+
+        Returns:
+            The return value of the function.
         """
         return function(self, *args, **kwargs)
 

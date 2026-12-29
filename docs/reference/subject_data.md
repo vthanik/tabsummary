@@ -1,118 +1,146 @@
 {{signature}}
 
+## Methods
+
+`subject_data` returns a `SubjectData` object. It has a method for each type of table, with the same
+name and the same parameters as the function. Each link leads to the function. The subjects, `id` and
+`by` are known already, so you do not pass them again.
+
+<div class="functions" markdown>
+
+| Name | Example |
+|---|---|
+| [`.summary()`](summary.md) | `safety.summary(["AGE", "SEX"])` |
+| [`.describe()`](describe.md) | `safety.describe()` |
+| [`.counts()`](counts.md) | `safety.counts(adae, {"AEDECOD": "Term"})` |
+| [`.over_time()`](over_time.md) | `safety.over_time(advs, "AVAL", time="AVISIT", within="PARAM")` |
+| [`.crosstab()`](crosstab.md) | `safety.crosstab(adlb, rows="BNRIND", columns="ANRIND", within="PARAM", where={"AVISIT": "Week 24"})` |
+| [`.survival()`](survival.md) | `safety.survival(adtte, time="AVAL", event={"CNSR": 0})` |
+| [`.model()`](model.md) | `safety.model(kind="linear", value="WEIGHTBL", predictors=["AGE", "SEX"])` |
+| [`.plot`](plot/index.md) | `safety.plot.waterfall(adtr, "PCHG")` |
+
+</div>
+
+The data frame is the first argument. Without it, the method uses the data of the subjects. You can
+override `by`, `levels`, `pool`, `total` and `labels` for a single table. A model has no `by`, `pool`
+and `total`: its groups are one of the `predictors`.
+
+[`.stats()`](stats.md), [`.precision()`](precision.md), [`.headings()`](headings.md),
+[`.texts()`](texts.md) and [`.blank_lines()`](blank_lines.md) set the style of all tables that you
+create from the object.
+
 ## See also
 
 | | |
 |---|---|
-| [`summary`](summary.md) | Describe the subjects |
-| [`counts`](counts.md) | Count subjects with an event |
-| [`Result.stats`](stats.md), [`Result.precision`](precision.md) | Change the numbers of all tables at once |
-| [One population for all tables](../guide/subjects.md) | The guide to it |
+| [`summary`](summary.md) | Descriptive statistics of the subjects |
+| [`counts`](counts.md) | Number of subjects with an event |
+| [`Result.stats`](stats.md), [`Result.precision`](precision.md) | Set the statistics and decimals of all tables |
+| [One population for all tables](../guide/subjects.md) | User guide |
 
 ## Parameters
 
 `data`
-:   The table of the people, from pandas or Polars, with one row for each person. In a trial this is
-    `adsl`. It must hold everybody who belongs to the study, also those without an event or a visit,
-    because N and the 100% come from it.
+:   Data frame with one row for each subject, such as `adsl`. It must contain every subject of the
+    study, also those without an event or a visit, because N and the percentages are based on it.
+    Two rows for the same subject raise an error.
 
-    Two rows for one person stop the call. Tables with many rows for a person, such as events or
-    visits, do not come here. You give them later: `safety.counts(adae, ...)`.
+    Data with several rows for a subject, such as events or visits, are passed later:
+    `safety.counts(adae, ...)`.
 
 `id`
-:   The column that names the person: `id="USUBJID"`. You must write it. Each other table is joined
-    through this column, so it needs the same column with the same values.
+:   Column that identifies the subject: `id="USUBJID"`. The other data frames are joined on this
+    column.
 
-    If another table calls it differently, write `id=` in the call too:
-    `safety.counts(other, ..., id="patient_no")`. A person who is only in the other table stops the
-    call, because nobody knows the group.
+    If a data frame uses another name for it, pass that name in the call: `safety.counts(other, ...,
+    id="patient_no")`. A subject that is only in the other data frame raises an error, because the
+    group is unknown.
 
 `by`
-:   The column that holds the groups, for example the treatment. Each of its values becomes one
-    column of the tables, with N above it.
+:   Column that defines the groups, for example the treatment. Each of its values becomes a column
+    of the table, with N in the heading.
 
-    - One name: `by="TRT01A"`.
-    - Two names, `by=["TRT01A", "SEX"]`: two headings, the first one above the second.
+    - `by="TRT01A"`: one column.
+    - `by=["TRT01A", "SEX"]`: two columns. The headings of the first stand above those of the
+      second.
 
-    If you leave it out, the tables have one column with everybody. The other tables do not need the
-    treatment. People without a group are left out, and a note counts them.
+    Default: one column with all subjects. The other data frames do not need this column. Subjects
+    without a group are excluded, and a note counts them.
 
-    In one call you can write `by=` again: `safety.summary("AGE", by="SEX")`. It then wins, for this
-    table only. The same is true for `levels=`, `pool=`, `total=` and `labels=`.
+    You can override `by`, `levels`, `pool`, `total` and `labels` for one table:
+    `safety.summary("AGE", by="SEX")`.
 
 `where`
-:   Which people belong to the tables, for example the safety population: `where={"SAFFL": "Y"}`. N
-    counts only them. The rows of the others are also left out of events and visits.
+:   Selects the subjects, for example the safety population: `where={"SAFFL": "Y"}`. Only these
+    subjects count in N, and only their events and visits are used.
 
-    What you can write as a condition:
+    - `{"SEX": "F"}`: the column has this value.
+    - `{"RACE": ["White", "Black"]}`: the column has one of these values.
+    - `{"AGE": ">=65, <75"}`: a numeric comparison with `>`, `>=`, `<` or `<=`. A comma joins two of
+      them.
+    - `{"WEIGHT": None}`: the cell is empty.
 
-    - One value: `{"SEX": "F"}`.
-    - One of several values: `{"RACE": ["White", "Black"]}`.
-    - A rule for numbers with `>`, `>=`, `<` or `<=`: `{"AGE": ">=65"}`. Two rules together:
-      `{"AGE": ">=65, <75"}`.
-    - An empty cell: `{"DCSREAS": None}`.
+    If you name several columns, all conditions must be true.
 
-    With two columns, both must be true. This `where=` picks people. The `where=` in a call with
-    another table picks rows of that table, such as one visit.
+    This `where` selects subjects. The `where` of a table with other data selects rows of those
+    data, such as one visit.
 
 `levels`
-:   The order and the names of values, for the groups and for any other column of the people. The
-    name of the column stands first, then one of these:
+:   Order and names of the values of a column, for the groups and for every other column of the
+    subjects.
 
-    - A list gives the order: `{"TRT01A": ["Placebo", "Low Dose", "High Dose"]}`.
-    - A dictionary also gives new names. Your text stands first, the value in your data second:
-      `{"SEX": {"Women": "F", "Men": "M"}}`.
-    - A list as the value joins values: `{"TRT01A": {"Any dose": ["Low Dose", "High Dose"]}}`.
+    - `{"TRT01A": ["Placebo", "Low Dose", "High Dose"]}`: a list sets the order.
+    - `{"SEX": {"Women": "F", "Men": "M"}}`: a dictionary also renames. The new name comes first,
+      then the value in the data.
+    - `{"TRT01A": {"Any dose": ["Low Dose", "High Dose"]}}`: a list on the right combines values.
 
-    A value that you do not name is left out, and a note counts it. If you write nothing, the order
-    comes from the data. [How it is found](../guide/order.md#put-the-values-in-your-order).
+    A value that you do not list is excluded, and a note counts it. By default, the order [comes
+    from the data](../guide/order.md#put-the-values-in-your-order).
 
 `pool`
-:   One more column for groups that you join: `pool={"Any dose": ["Low Dose", "High Dose"]}`. Your
-    heading stands first, then the groups. The single groups stay. Use `levels=` if you want the
-    joined column only.
+:   Adds a column that combines groups: `pool={"Any dose": ["Low Dose", "High Dose"]}`. The key is
+    the heading of the new column. The original groups stay in the table. To replace them, use
+    `levels`.
 
-    If you give the groups new names in `levels=`, write the new names here.
+    If you rename the groups in `levels`, use the new names here.
 
 `total`
-:   One more column with everybody, at the right side.
+:   Adds a column with all subjects at the right.
 
-    - `True`: the heading is "Total".
-    - A text: your own heading, `total="All patients"`.
+    - `True`: with the heading "Total".
+    - A string: with your own heading, `total="All patients"`.
     - `False`: no such column.
 
 `labels`
-:   The names of your columns as the reader sees them: `labels={"AGE": "Age (years)"}`. One
-    dictionary serves all tables, also for columns of events or visits: each table takes only what
-    it needs. A text that you write in a call, `{"AGE": "Age"}`, wins over it.
+:   Labels for your columns: `labels={"AGE": "Age (years)"}`. They apply to all tables, also to
+    columns of events and visits. Names that a table does not use are ignored. A label in the call
+    of a table takes precedence.
 
-    You do not need it if your table has labels already, in `data.attrs["labels"]`. [Where they come
-    from](../guide/names.md).
+    You do not need `labels` if the data frame has its labels in `data.attrs["labels"]`. [Where
+    labels come from](../guide/names.md).
 
 `weights`
-:   Only for a survey, where one row stands for many people. Name the column that says for how many:
-    `weights="stands_for"`. The numbers are then for the whole country and not for those who were
-    asked.
+:   Column with the survey weight of each row, that is, how many people it represents:
+    `weights="stands_for"`. The results then estimate the whole population.
 
-    It works for `.summary()`, with `.compare()` and `.p_values()`, if everything stands in this one
-    table. Other questions, such as `.counts()`, stop with a message. Pick people with `where=` and
-    do not cut the data before, because the intervals need to know everybody who was asked.
+    Weights work with `.summary()`, `.compare()` and `.p_values()` if all columns are in this data
+    frame. Other tables, such as `.counts()`, raise an error. Select subjects with `where` instead
+    of filtering the data frame first, because the standard errors need the full sample.
 
 `strata`
-:   Only for a survey, together with `weights=`: the column with the parts of the country, or other
-    groups, from which people were drawn separately. It changes the intervals and p-values, not the
-    mean.
+:   Column with the survey strata: the parts of the population that were sampled separately. Used
+    together with `weights`. It affects intervals and p-values, not the estimates.
 
-    For the strata of a trial write `.compare(strata=...)`.
+    For the strata of a randomized trial, use `.compare(strata=...)`.
 
 `clusters`
-:   Only for a survey, together with `weights=`: the column with what was drawn first, such as
-    schools or towns. People of one town are often alike, so the intervals get wider.
+:   Column with the primary sampling units of a survey, such as schools or towns. Used together with
+    `weights`. People of one cluster are often alike, so the intervals usually become wider.
 
 ## Examples
 
-The data are from a public CDISC study: `adsl` has one row for each patient, `adae` one row for each
-adverse event.
+The data come from a public CDISC study. `adsl` has one row for each subject, and `adae` one row
+for each adverse event.
 
 ```python
 import pandas as pd
@@ -122,23 +150,24 @@ adsl = pd.read_csv("data/adsl.csv")
 adae = pd.read_csv("data/adae.csv")
 ```
 
-### Say it once, then ask
+### Define the subjects once
 
-`safety` is not a table yet. It remembers who the subjects are, and every question starts from it.
+`safety` is not a table. It stores the subjects and their groups, and has a method for each type
+of table:
 
 ```python
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A")
 safety.summary(["AGE", "SEX"])
 ```
 
-The events are in another table. `safety` finds the treatment of each patient through `USUBJID`. A
-patient with no event still belongs to the 100%.
+The adverse events are in another data frame. They are joined on `USUBJID`, so the treatment of
+each subject is known, and subjects without an event count in the denominator:
 
 ```python
 safety.counts(adae, {"AEDECOD": "Adverse event"}, at_least="15%")
 ```
 
-### `where=`: only some subjects
+### `where=`: select subjects
 
 One condition:
 
@@ -146,17 +175,17 @@ One condition:
 ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SEX": "F"}).summary("AGE")
 ```
 
-Several conditions must all be true. A list means "one of these", and a text such as `">=75"`
-compares:
+Several conditions must all be true. A list means "one of these values", and a string such as
+`">=75"` is a comparison:
 
 ```python
 older = {"AGE": ">=75", "RACE": ["White", "Black"]}
 ts.subject_data(adsl, id="USUBJID", by="TRT01A", where=older).summary("SEX")
 ```
 
-### Two populations, planned and actual treatment
+### Two populations with planned and actual treatment
 
-Safety tables take the treatment that a patient really got. Efficacy tables take the planned one.
+Safety tables usually use the actual treatment, efficacy tables the planned one:
 
 ```python
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
@@ -170,16 +199,16 @@ efficacy = ts.subject_data(
 efficacy.summary("AGE")
 ```
 
-### `levels=`: order, names and joined values
+### `levels=`: order, names and combined values
 
-A list gives the order:
+A list sets the order:
 
 ```python
 order = {"TRT01A": ["Placebo", "Low Dose", "High Dose"]}
 ts.subject_data(adsl, id="USUBJID", by="TRT01A", levels=order).summary("AGE")
 ```
 
-A dictionary also gives new names. The new name stands first, the value of your data second:
+A dictionary also renames the values. The new name comes first, then the value in the data:
 
 ```python
 names = {
@@ -189,16 +218,16 @@ names = {
 ts.subject_data(adsl, id="USUBJID", by="TRT01A", levels=names).summary("SEX")
 ```
 
-A list as the value joins groups:
+A list on the right combines several values:
 
 ```python
 joined = {"TRT01A": {"Placebo": "Placebo", "Any dose": ["Low Dose", "High Dose"]}}
 ts.subject_data(adsl, id="USUBJID", by="TRT01A", levels=joined).summary("AGE")
 ```
 
-### `pool=`: one more column for joined groups
+### `pool=`: add a combined group
 
-The single groups stay, and the joined one stands beside them:
+The original groups stay, and the combined group is added:
 
 ```python
 ts.subject_data(
@@ -206,13 +235,13 @@ ts.subject_data(
 ).summary("AGE")
 ```
 
-### `total=`: a column with everybody
+### `total=`: add a total column
 
 ```python
 ts.subject_data(adsl, id="USUBJID", by="TRT01A", total=True).summary("AGE")
 ```
 
-With your own heading:
+With your own label:
 
 ```python
 ts.subject_data(adsl, id="USUBJID", by="TRT01A", total="All patients").summary("AGE")
@@ -220,19 +249,19 @@ ts.subject_data(adsl, id="USUBJID", by="TRT01A", total="All patients").summary("
 
 ### `by=`: two columns, or none
 
-Two columns give two headings, one above the other:
+Two columns give two levels of headings:
 
 ```python
 ts.subject_data(adsl, id="USUBJID", by=["TRT01A", "SEX"]).summary("AGE")
 ```
 
-Without `by=` there is one column:
+Without `by`, the table has a single column:
 
 ```python
 ts.subject_data(adsl, id="USUBJID").summary(["AGE", "SEX"])
 ```
 
-### `labels=`: names for your columns
+### `labels=`: label the columns
 
 ```python
 named = ts.subject_data(
@@ -244,7 +273,7 @@ named = ts.subject_data(
 named.summary(["AGE", "WEIGHTBL"])
 ```
 
-A SAS file has the names already. Give them to the table, and leave `labels=` out:
+A SAS data set contains its labels. Pass them on, and leave out `labels`:
 
 ```python
 import pyreadstat
@@ -254,9 +283,9 @@ sas.attrs["labels"] = info.column_names_to_labels
 ts.subject_data(sas, id="USUBJID", by="TRT01A").summary(["AGE", "WEIGHTBL"])
 ```
 
-### A first look at the people
+### Describe the subjects
 
-[`.describe()`](describe.md) gives one line for each column, or for those that you name:
+[`.describe()`](describe.md) has one row for each column of the data frame:
 
 ```python
 safety.describe(["AGE", "WEIGHTBL", "RACE"])
@@ -264,7 +293,8 @@ safety.describe(["AGE", "WEIGHTBL", "RACE"])
 
 ### One style for all tables
 
-A step after `ts.subject_data` changes every table that comes from it:
+A method that you call on the result of `ts.subject_data` applies to every table created from
+it:
 
 ```python
 short = (
@@ -275,27 +305,29 @@ short = (
 short.summary(["AGE", "SEX"])
 ```
 
-### Another table, with other names
+### Data with other column names
 
-Each question can have its own groups. `by=` in the call is a column of the subjects:
+A single table can have other groups. Set `by` in its call:
 
 ```python
 safety.counts(adae, {"AEDECOD": "Adverse event"}, by="SEX", at_least="15%")
 ```
 
-If the other table calls the subject something else, say it with `id=` in the call:
+If the subject column has another name in the second data frame, set `id` in the call:
 
 ```python
 other = adae.rename(columns={"USUBJID": "patient_no"})
 safety.counts(other, {"AEDECOD": "Adverse event"}, id="patient_no", at_least="15%")
 ```
 
-[More cases](../guide/subjects.md#change-the-columns-the-groups-or-the-names)
+[More examples](../guide/subjects.md#change-the-columns-the-groups-or-the-names) in the user
+guide.
 
-### `weights=`, `strata=`, `clusters=`: a survey
+### `weights=`, `strata=`, `clusters=`: survey data
 
-In a survey each row stands for many people. The sample was drawn in parts (`strata=`), and in each
-part whole schools or counties were drawn first (`clusters=`).
+In survey data, each row represents many people. `strata` and `clusters` describe the sampling
+design: the sample was drawn separately in each stratum, and within a stratum whole clusters,
+such as schools or counties, were drawn first:
 
 ```python
 survey = pd.DataFrame({
@@ -312,7 +344,7 @@ ts.subject_data(
 
 ### Polars
 
-A table of Polars works in the same way:
+A Polars data frame works in the same way:
 
 ```python
 import polars as pl
@@ -321,15 +353,15 @@ people = ts.subject_data(pl.read_csv("data/adsl.csv"), id="USUBJID", by="TRT01A"
 people.summary("AGE")
 ```
 
-### When something is wrong
+### Errors
 
-A name that is not in your data stops, and the message shows the nearest one:
+A column that does not exist. The message suggests the closest name:
 
 ```{.python .error}
 ts.subject_data(adsl, id="USUBJID", by="TRT01")
 ```
 
-Two rows for one subject stop too, because one patient would count twice:
+Two rows for the same subject, who would be counted twice:
 
 ```{.python .error}
 twice = pd.concat([adsl, adsl.head(2)])

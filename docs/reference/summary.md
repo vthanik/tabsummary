@@ -5,201 +5,191 @@
 | | |
 |---|---|
 | [`Result.stats`](stats.md) | Choose the statistics |
-| [`Result.precision`](precision.md) | Choose the decimals |
+| [`Result.precision`](precision.md) | Set the number of decimals |
 | [`Result.compare`](compare.md), [`Result.p_values`](p_values.md) | Compare the groups |
-| [`subject_data`](subject_data.md) | Say once who the subjects are, for many tables |
-| [Describe groups](../guide/describe.md) | The guide to it |
+| [`subject_data`](subject_data.md) | Define the subjects once, for many tables |
+| [Describe groups](../guide/describe.md) | User guide |
 
 ## Parameters
 
 `data`
-:   The table that you want to describe, from pandas or Polars. It has one row for each person. If a
-    person has several rows, also write `id=`.
+:   Data frame to describe, with one row for each subject. If a subject has several rows, also pass
+    `id`.
 
 `columns`
-:   The columns to describe. Each one gets its own rows, in the order that you write.
+:   Columns to describe. Each one becomes a block of rows, in the given order.
 
-    - A list, `["AGE", "SEX"]`: the text in the table is the label of the column, or its name if
-      there is no label.
-    - A dictionary, `{"AGE": "Age (years)"}`: the name in your data stands first, your text second.
-    - Nothing: every column. The number of the person, and a text that differs in nearly every row,
-      are left out, and a note says so.
+    - `["AGE", "SEX"]`: a list. The row label is the label of the column, or its name.
+    - `{"AGE": "Age (years)"}`: a dictionary with your own labels.
+    - Left out: every column, except identifiers and free text, which a note names.
 
-    Numbers get n, mean (SD), median, and min and max. Texts are counted with a percent. Change this
-    with [`.stats()`](stats.md). A number becomes a category if you name its values in `levels=`.
+    A numeric column shows n, mean (SD), median, and min and max. Any other column shows the count
+    and percent of each value. Change this with [`.stats()`](stats.md). A numeric column is treated
+    as a category if you list its values in `levels`.
 
 `by`
-:   The column that holds the groups, for example the treatment. Each of its values becomes one
-    column of the table, with N above it.
+:   Column that defines the groups, for example the treatment. Each of its values becomes a column
+    of the table, with N in the heading.
 
-    - One name: `by="TRT01A"`.
-    - Two names, `by=["TRT01A", "SEX"]`: two headings, the first one above the second.
+    - `by="TRT01A"`: one column.
+    - `by=["TRT01A", "SEX"]`: two columns. The headings of the first stand above those of the
+      second.
 
-    If you leave it out, the table has one column with everybody.
+    Default: one column with all subjects.
 
 `flags`
-:   Lines that count how many people fulfil a condition. Your text stands first, then the condition:
-    `flags={"Older than 75": {"AGE": ">75"}}`.
+:   Rows that count the subjects who meet a condition: `flags={"Older than 75": {"AGE": ">75"}}`.
+    The key is the label of the row.
 
-    What you can write as a condition:
+    - `{"SEX": "F"}`: the column has this value.
+    - `{"RACE": ["White", "Black"]}`: the column has one of these values.
+    - `{"AGE": ">=65, <75"}`: a numeric comparison with `>`, `>=`, `<` or `<=`. A comma joins two of
+      them.
+    - `{"WEIGHT": None}`: the cell is empty.
 
-    - One value: `{"SEX": "F"}`.
-    - One of several values: `{"RACE": ["Black", "Asian"]}`.
-    - A rule for numbers with `>`, `>=`, `<` or `<=`: `{"AGE": ">=65"}`. Two rules together:
-      `{"AGE": ">=65, <75"}`.
-    - An empty cell: `{"WEIGHT": None}`.
-
-    With two columns in one condition, both must be true.
+    If you name several columns, all conditions must be true.
 
 `where`
-:   Which rows of your data are used, for example only one population: `where={"EFFFL": "Y"}`. The
-    conditions are those of `flags=`. N in the heading counts only these people. If you leave it
-    out, all rows are used.
+:   Selects rows of `data`, for example one population: `where={"EFFFL": "Y"}`. The conditions are
+    written as in `flags`. N counts only the selected subjects. Default: all rows.
 
-    With `out_of=` it picks only the rows of `data`, for example one visit. N then stays everybody
-    in the other table.
+    If you use `out_of`, `where` selects rows of `data` only, for example one visit, and N stays the
+    number of all subjects.
 
 `within`
-:   Repeats all rows for each value of this column, with the value as a heading. `within="SEX"`
-    makes a block for women and one for men. A list, `["COUNTRY", "SEX"]`, makes blocks inside
-    blocks.
-
-    The difference to `by=`: the values of `by=` stand beside each other, those of `within=` below
-    each other.
+:   Column that splits the table into blocks, one below the other. `within="SEX"` repeats all rows
+    for women and for men. A list, `["COUNTRY", "SEX"]`, nests the blocks.
 
 `levels`
-:   The order and the names of values. It works for the rows, for the groups in `by=` and for the
-    blocks in `within=`. The name of the column stands first, then one of these:
+:   Order and names of the values of a column. It applies to the rows, to the groups in `by` and to
+    the blocks in `within`.
 
-    - A list gives the order: `{"SEX": ["M", "F"]}`.
-    - A dictionary also gives new names. Your text stands first, the value in your data second:
-      `{"SEX": {"Women": "F", "Men": "M"}}`.
-    - A list as the value joins values:
-      `{"RACE": {"White": "White", "Another": ["Black", "Asian"]}}`.
+    - `{"SEX": ["M", "F"]}`: a list sets the order.
+    - `{"SEX": {"Women": "F", "Men": "M"}}`: a dictionary also renames. The new name comes first,
+      then the value in the data.
+    - `{"RACE": {"White": "White", "Another": ["Black", "Asian"]}}`: a list on the right combines
+      values.
 
-    A value that you name always prints, with 0 if nobody has it. A value that you do not name is
-    left out, and a note counts it. If you write nothing, the order comes from the data. [How it is
-    found](../guide/order.md#put-the-values-in-your-order).
+    A value that you list is always shown, with 0 if nobody has it. A value that you do not list is
+    excluded, and a note counts it. By default, the order [comes from the
+    data](../guide/order.md#put-the-values-in-your-order).
 
 `pool`
-:   One more column for groups that you join: `pool={"Any dose": ["Low Dose", "High Dose"]}`. The
-    single groups stay. Use `levels=` if you want the joined column only.
+:   Adds a column that combines groups: `pool={"Any dose": ["Low Dose", "High Dose"]}`. The key is
+    the heading of the new column. The original groups stay in the table. To replace them, use
+    `levels`.
 
 `total`
-:   One more column with everybody, at the right side.
+:   Adds a column with all subjects at the right.
 
-    - `True`: the heading is "Total".
-    - A text: your own heading, `total="All patients"`.
+    - `True`: with the heading "Total".
+    - A string: with your own heading, `total="All patients"`.
     - `False`: no such column.
 
 `percent_of`
-:   Who counts as 100%.
+:   Denominator of the percentages.
 
-    - `"known"`: everybody in the group with a value. Empty values are not part of it.
-    - `"group"`: everybody in the group. This is the N in the heading.
-    - `"row"`: everybody in the line, so the groups of one line add up to 100%.
+    - `"known"`: the subjects of the group with a value.
+    - `"group"`: all subjects of the group, which is the N in the heading.
+    - `"row"`: all subjects of the row, so that the groups of a row add up to 100%.
 
-    An example: 80 of 100 people answered, and 40 said yes. That is 50% with `"known"` and 40% with
-    `"group"`. A note below the table says so for `"row"`, and for `"known"` if there are empty
-    values.
+    For example, 80 of 100 subjects answered and 40 said yes. That is 50% with `"known"` and 40%
+    with `"group"`. A note names the denominator for `"row"`, and for `"known"` if values are
+    missing.
 
 `missing`
-:   Empty values are counted in a line of their own below the other lines. It appears only if there
-    are empty values.
+:   Label of the row that counts the missing values of a category. The row appears only if values
+    are missing.
 
-    - A text is the name of the line: `missing="Not known"`.
-    - `False`: no line. A note below the table then counts the empty values.
+    - A string: your own label, `missing="Not known"`.
+    - `False`: no such row. A note then counts the missing values.
 
-    The line has a percent if the empty values belong to the 100%: with `percent_of="group"` and
-    `"row"`.
-
-    A column of numbers has this line only if the table does not show n, because n already tells it.
-    The lines of `flags=` never have one.
+    The row has a percent only if missing values are part of the denominator, that is, with
+    `percent_of="group"` or `"row"`. A numeric column has this row only if the table does not show
+    `n`. Rows of `flags` never have one.
 
 `sort`
-:   The order of the lines of a category. If you write nothing, it is [the order of the
+:   Order of the categories. By default, it is [the order of the
     values](../guide/order.md#put-the-values-in-your-order).
 
-    - `"subjects"`: the line with the most people first, counted over all groups.
-    - The name of a group, `"Placebo"`: most people in this group first.
-    - `"alphabet"`: from A to Z.
-    - `"events"`: most rows of the data first, if a person can have several.
-    - `"sum"`: the largest sum first. It needs `sum_of=`.
-    - The name of a column with numbers: the smallest first.
-    - A dictionary, `{"RACE": "subjects"}`: a rule for each column.
+    - `"subjects"`: most subjects first, over all groups.
+    - `"Placebo"`, the name of a group: most subjects in this group first.
+    - `"events"`: most rows of the data first, if a subject can have several.
+    - `"alphabet"`: alphabetical.
+    - `"sum"`: the largest sum first. Requires `sum_of`.
+    - The name of a numeric column: the smallest value first.
+    - `{"RACE": "subjects"}`: a dictionary with a rule for each column.
 
-    A column in `levels=` keeps the order that you wrote there, unless the dictionary names it.
+    A column in `levels` keeps the order given there, unless the dictionary names it.
 
 `at_least`
-:   Shows only the lines of a category that are frequent enough in one group or more:
-    `at_least="5%"`, or a whole number of people, `at_least=10`. A note below the table says the
-    limit. The percent of the other lines does not change.
+:   Shows only categories that reach this frequency in at least one group: a percent,
+    `at_least="5%"`, or a number of subjects, `at_least=10`. The other percentages do not change. A
+    note states the limit.
 
 `others`
-:   One line for everything that `at_least=` leaves out: `others="Other"`. Your text is the name of
-    the line. So the lines still add up to 100%. It needs `at_least=`.
+:   Label of a row that combines the categories excluded by `at_least`, so that the rows still add
+    up to 100%: `others="Other"`. Requires `at_least`.
 
 `sum_of`
-:   A column with an amount, such as a cost or a number of days: `sum_of="cost"`. Each line then
-    shows the sum of this column, and its part of the whole sum. Use `"sum"` and `"percent of sum"`
-    in [`.stats()`](stats.md) to choose the cell. Rows without an amount are not in the sums, and a
-    note counts them. It does not work with `weights=`.
+:   Column to add up, such as a cost or a number of days: `sum_of="cost"`. Each row then shows the
+    sum of this column and its percent of the total. To choose the cell, use `"sum"` and `"percent
+    of sum"` in [`.stats()`](stats.md). Rows without an amount are left out of the sums, and a note
+    counts them. Not available together with `weights`.
 
 `across`
-:   What stands side by side below each group. If you leave it out, everything stands below each
-    other.
+:   Places statistics or categories in columns of their own below each group. By default, everything
+    is in rows.
 
-    - `"stats"`: each statistic has its own column, such as n, mean and SD. Choose them with
+    - `"stats"`: one column for each statistic, such as n, mean and SD. Choose them with
       [`.stats()`](stats.md).
-    - `"levels"`: each value of a category has its own column, such as women and men. It works only
-      for categories, not for numbers.
+    - `"levels"`: one column for each category, such as women and men. All `columns` must be
+      categories.
 
 `labels`
-:   The names of your columns as the reader sees them: `labels={"AGE": "Age (years)"}`. One
-    dictionary can serve all your tables, because each table takes only what it needs. A text in
-    `columns` wins over it.
+:   Labels for your columns: `labels={"AGE": "Age (years)"}`. One dictionary can serve all tables,
+    because names that a table does not use are ignored. A label in `columns` takes precedence.
 
-    You do not need it if your table has labels already, in `data.attrs["labels"]`. [Where they come
-    from](../guide/names.md).
+    You do not need `labels` if the data frame has its labels in `data.attrs["labels"]`. [Where
+    labels come from](../guide/names.md).
 
 `id`
-:   The column that names the person. You need it in two cases:
+:   Column that identifies the subject. Required in two cases:
 
-    - One person has several rows. N then counts people and not rows.
-    - You use `out_of=`.
+    - A subject has several rows. The table then counts subjects, not rows.
+    - You use `out_of`.
 
 `out_of`
-:   The table with all people, if `data` holds only some of them or does not know their group. N and
-    the groups in `by=` come from this table. Both tables must have the column that you name in
-    `id=`.
+:   Data frame with all subjects, one row each. Use it if `data` does not contain every subject, or
+    does not contain the groups. N and the groups are then taken from this data frame. Both data
+    frames need the `id` column.
 
-    If you make several tables of the same study, write this once with
+    For several tables of the same study, define the subjects once with
     [`ts.subject_data`](subject_data.md).
 
 `weights`
-:   Only for a survey, where one row stands for many people. Name the column that says for how many.
-    All numbers of the table are then for the whole country and not for those who were asked.
-    `n_unweighted` in `.stats()` counts the rows.
+:   Column with the survey weight of each row, that is, how many people it represents. The results
+    then estimate the whole population. `n_unweighted` in `.stats()` gives the number of rows.
 
-    Pick rows with `where=` and do not cut the data before. The intervals need to know everybody who
-    was asked.
+    Select rows with `where` instead of filtering the data frame first, because the standard errors
+    need the full sample.
 
 `strata`
-:   Only for a survey: the column with the parts of the country, or other groups, from which people
-    were drawn separately. It changes the intervals and p-values, not the mean.
+:   Column with the survey strata: the parts of the population that were sampled separately. It
+    affects intervals and p-values, not the estimates.
 
 `clusters`
-:   Only for a survey: the column with what was drawn first, such as schools or towns. People of one
-    town are often alike, so the intervals get wider.
+:   Column with the primary sampling units of a survey, such as schools or towns. People of one
+    cluster are often alike, so the intervals usually become wider.
 
 `confidence`
-:   How sure the intervals are, as a number between 0 and 1. `0.90` gives a 90% interval. It has an
-    effect only if the table shows an interval, for example with `.stats("mean (ci)")`.
+:   Confidence level of the intervals, between 0 and 1: `confidence=0.90` gives 90% intervals. It
+    has an effect only if the table shows an interval, for example with `.stats("mean (ci)")`.
 
 ## Examples
 
-`adsl` has one row for each patient of a public CDISC study. `lung` has one row for each patient of
-a published study in lung cancer.
+`adsl` contains the subjects of a public CDISC study. `lung` contains the patients of a
+published study in lung cancer. Both have one row for each subject.
 
 ```python
 import pandas as pd
@@ -209,28 +199,29 @@ adsl = pd.read_csv("data/adsl.csv")
 lung = pd.read_csv("data/lung.csv")
 ```
 
-### Name the columns
+### Choose the columns
 
-Numbers get a mean and a median. Categories are counted, with a percent.
+A numeric column shows its mean and median. A category shows the number and percent of subjects.
 
 ```python
 ts.summary(adsl, ["AGE", "SEX"])
 ```
 
-With a dictionary you write the text for the reader:
+A dictionary sets the row labels:
 
 ```python
 ts.summary(adsl, {"AGE": "Age (years)", "SEX": "Sex"})
 ```
 
-Without names, you get all columns. A text that differs in nearly every row, such as the number of
-the patient here, is left out, and the note says so.
+By default, all columns are used. A column in which nearly every value is different, such as the
+subject id, is left out, and a note says so.
 
 ```python
 ts.summary(adsl[["USUBJID", "AGE", "RACE"]])
 ```
 
-A column with only `True` and `False` gives one line. Dates get the first and the last one:
+A column with only `True` and `False` gives a single row. A date shows the first and the last
+value:
 
 ```python
 visits = pd.DataFrame({
@@ -248,15 +239,15 @@ ts.summary(visits, ["allergy", "first visit"])
 ts.summary(adsl, {"AGE": "Age (years)", "SEX": "Sex"}, by="TRT01A")
 ```
 
-Two columns give two headings, one above the other:
+Two columns give two levels of headings:
 
 ```python
 ts.summary(adsl, {"AGE": "Age (years)"}, by=["TRT01A", "SEX"])
 ```
 
-### `flags=`: count a condition
+### `flags=`: count conditions
 
-Your text stands first, then what must be true:
+The key is the row label, the value the condition:
 
 ```python
 ts.summary(
@@ -264,9 +255,9 @@ ts.summary(
 )
 ```
 
-A table can also have only such lines.
+A table can also consist of flags only:
 
-A list means "one of these". With two columns, both must be true:
+A list means "one of these values". If you name two columns, both conditions must be true:
 
 ```python
 ts.summary(
@@ -285,13 +276,13 @@ ts.summary(
 ts.summary(lung, by="sex", flags={"Weight loss not known": {"weight_loss": None}})
 ```
 
-### `where=`: only some rows
+### `where=`: select rows
 
 ```python
 ts.summary(adsl, {"AGE": "Age (years)"}, by="TRT01A", where={"EFFFL": "Y"})
 ```
 
-The rules are those of `flags=`:
+Conditions are written as in `flags`:
 
 ```python
 ts.summary(
@@ -302,15 +293,15 @@ ts.summary(
 )
 ```
 
-### `levels=`: order, names and joined values
+### `levels=`: order, names and combined values
 
-A list gives the order:
+A list sets the order:
 
 ```python
 ts.summary(adsl, {"SEX": "Sex"}, by="TRT01A", levels={"SEX": ["M", "F"]})
 ```
 
-A dictionary also gives new names. The new name stands first, the value of your data second:
+A dictionary also renames the values. The new name comes first, then the value in the data:
 
 ```python
 ts.summary(
@@ -318,59 +309,59 @@ ts.summary(
 )
 ```
 
-A list as the value joins values:
+A list on the right combines several values:
 
 ```python
 race = {"RACE": {"White": "White", "Another": ["Black", "American Indian"]}}
 ts.summary(adsl, {"RACE": "Race"}, by="TRT01A", levels=race)
 ```
 
-A value that nobody has prints with 0:
+A value that no subject has is shown with a count of 0:
 
 ```python
 race = {"RACE": ["White", "Black", "American Indian", "Asian"]}
 ts.summary(adsl, {"RACE": "Race"}, by="TRT01A", levels=race)
 ```
 
-It works for the groups too:
+`levels` also applies to the groups:
 
 ```python
 doses = {"TRT01A": {"81 mg": "High Dose", "54 mg": "Low Dose", "Placebo": "Placebo"}}
 ts.summary(adsl, {"AGE": "Age (years)"}, by="TRT01A", levels=doses)
 ```
 
-A number becomes a category if you name its values. The ECOG score says how well a patient can live
-the daily life, from 0 (no problems) to 4 (always in bed):
+A numeric column becomes a category if you name its values. The ECOG score describes how well a
+patient can carry out daily activities, from 0 (fully active) to 4 (bedridden):
 
 ```python
 ecog = {"ecog": [0, 1, 2, 3]}
 ts.summary(lung, {"ecog": "ECOG score"}, by="sex", levels=ecog)
 ```
 
-### `percent_of=`: what 100% is
+### `percent_of=`: choose the denominator
 
-`DCSREAS` is the reason why a patient left the study. It is empty for those who stayed to the end.
-With `"known"`, 100% is everybody with a value. This is also what you get if you write nothing.
+`DCSREAS` is the reason for discontinuation, and is empty for subjects who completed the study.
+With `"known"`, the default, the denominator is the number of subjects with a value:
 
 ```python
 ts.summary(adsl, {"DCSREAS": "Reason to stop"}, by="TRT01A", percent_of="known")
 ```
 
-With `"group"`, 100% is everybody in the group:
+With `"group"`, the denominator is the number of subjects in the group:
 
 ```python
 ts.summary(adsl, {"DCSREAS": "Reason to stop"}, by="TRT01A", percent_of="group")
 ```
 
-With `"row"`, 100% is everybody in the line. The groups of a line add up to 100%:
+With `"row"`, it is the number of subjects in the row, so the groups of a row add up to 100%:
 
 ```python
 ts.summary(lung, {"ecog": "ECOG score"}, by="sex", levels=ecog, percent_of="row")
 ```
 
-### `missing=`: the line for empty values
+### `missing=`: show missing values
 
-If a value is empty, a line with the name "Missing" counts it. Give the line another name:
+Subjects without a value are counted in a row labelled "Missing". Set another label:
 
 ```python
 ts.summary(
@@ -381,19 +372,19 @@ ts.summary(
 )
 ```
 
-Or leave it out. A note then counts the empty values:
+`False` removes the row. A note then gives the number of missing values:
 
 ```python
 ts.summary(lung, {"ecog": "ECOG score"}, by="sex", levels=ecog, missing=False)
 ```
 
-### `sort=`: the most frequent first
+### `sort=`: sort the categories
 
 ```python
 ts.summary(adsl, {"RACE": "Race"}, by="TRT01A", sort="subjects")
 ```
 
-A dictionary gives each column its own rule:
+A dictionary sets the order of each column separately:
 
 ```python
 ts.summary(
@@ -404,10 +395,10 @@ ts.summary(
 )
 ```
 
-### `at_least=` and `others=`: only the frequent lines
+### `at_least=` and `others=`: combine rare categories
 
-`at_least="10%"` leaves out the lines with less than 10% in every group. `others=` puts them
-together into one line, so nobody is lost:
+`at_least="10%"` hides the categories below 10% in all groups. `others` adds a row that combines
+them, so that no subject is lost:
 
 ```python
 ts.summary(
@@ -420,11 +411,11 @@ ts.summary(
 )
 ```
 
-### `cumulative n` and `cumulative percent`: the numbers added up
+### `cumulative n` and `cumulative percent`: cumulative counts
 
-`cumulative n` is the count of a line and of all lines above it. `cumulative percent` is the same
-for the percent, so the last line has 100%. You can also write `cumulative %`. With
-`across="stats"` each number has its own column. This is the table that PROC FREQ of SAS prints:
+`cumulative n` is the count of a row and of all rows above it, and `cumulative percent` is the
+corresponding percent. `cumulative %` means the same. With `across="stats"`, each statistic has
+its own column, as in the output of PROC FREQ in SAS:
 
 ```python
 ts.summary(lung, {"ecog": "ECOG score"}, levels=ecog, across="stats").stats(
@@ -432,12 +423,12 @@ ts.summary(lung, {"ecog": "ECOG score"}, levels=ecog, across="stats").stats(
 )
 ```
 
-Here the column says how many patients have an ECOG score of 1 or less, or of 2 or less. If the
-values have no order of their own, `sort="subjects"` puts the most frequent first, and the column
-says how much the first two or three cover.
+For an ordered category, the cumulative count is the number of subjects with at most this value,
+here an ECOG score of 1 or less, or of 2 or less. For other categories, use `sort="subjects"`,
+so that the most frequent ones come first:
 
-The line "Missing" stays outside. `percent_of="group"` takes it in. It is the option `MISSING` of
-PROC FREQ:
+The row "Missing" is not included. With `percent_of="group"` it is, as with the option `MISSING`
+in PROC FREQ:
 
 ```python
 ts.summary(
@@ -447,7 +438,8 @@ ts.summary(
 
 ### `sum_of=`: add up an amount
 
-`sum` is the total of a column in this line, and `percent of sum` its part of the whole:
+`sum` is the total of the column in `sum_of` for this row, and `percent of sum` its share of the
+overall total:
 
 ```python
 visits = pd.DataFrame({
@@ -459,13 +451,13 @@ ts.summary(
 ).stats(categories=["n", "sum", "percent of sum"])
 ```
 
-### `within=`: a block for each value
+### `within=`: one block for each value
 
 ```python
 ts.summary(adsl, {"AGE": "Age (years)"}, by="TRT01A", within="SEX")
 ```
 
-Two columns make blocks inside blocks:
+Two columns give nested blocks:
 
 ```python
 ts.summary(
@@ -476,7 +468,7 @@ ts.summary(
 ).stats("mean (sd)")
 ```
 
-### `across=`: what stands beside the groups
+### `across=`: compare columns side by side
 
 With `"stats"`, each statistic has its own column:
 
@@ -489,7 +481,7 @@ ts.summary(
 ).stats(["n", "mean", "sd"])
 ```
 
-With `within=` you get a line for each value:
+With `within`, there is one row for each value:
 
 ```python
 ts.summary(adsl, {"AGE": "Age (years)"}, within="TRT01A", across="stats").stats(
@@ -497,7 +489,7 @@ ts.summary(adsl, {"AGE": "Age (years)"}, within="TRT01A", across="stats").stats(
 )
 ```
 
-With `"levels"`, each value of a category has its own column:
+With `"levels"`, each category has its own column:
 
 ```python
 ts.summary(
@@ -509,7 +501,7 @@ ts.summary(
 )
 ```
 
-### `pool=`: one more column for joined groups
+### `pool=`: add a combined group
 
 ```python
 ts.summary(
@@ -520,31 +512,30 @@ ts.summary(
 )
 ```
 
-### `total=`: a column with everybody
+### `total=`: add a total column
 
 ```python
 ts.summary(adsl, {"AGE": "Age (years)"}, by="TRT01A", total=True)
 ```
 
-With your own heading:
+With your own label:
 
 ```python
 ts.summary(adsl, {"AGE": "Age (years)"}, by="TRT01A", total="All patients")
 ```
 
-### `labels=`: names for your columns
+### `labels=`: label the columns
 
-One dictionary can hold the names for all your tables. A table takes what it needs:
+One dictionary can serve all of your tables. Each table uses the labels it needs:
 
 ```python
 names = {"AGE": "Age (years)", "SEX": "Sex", "WEIGHTBL": "Weight (kg)"}
 ts.summary(adsl, ["AGE", "SEX"], by="TRT01A", labels=names)
 ```
 
-### `confidence=`: how sure an interval is
+### `confidence=`: the confidence level
 
-A confidence interval (CI) is the range where the true mean probably lies. It is a 95% interval if
-you write nothing.
+By default, confidence intervals have a confidence level of 95%:
 
 ```python
 ts.summary(adsl, {"AGE": "Age (years)"}, by="TRT01A", confidence=0.90).stats(
@@ -552,10 +543,10 @@ ts.summary(adsl, {"AGE": "Age (years)"}, by="TRT01A", confidence=0.90).stats(
 )
 ```
 
-### `id`: several rows for one subject
+### `id`: several rows for each subject
 
-`chicks` has the weight of each chick on many days, so one chick has many rows. With `id=` the N in
-the heading counts chicks and not rows:
+`chicks` contains the weight of each chick on several days, so a chick has several rows. With
+`id`, the N in the heading is the number of chicks, not of rows:
 
 ```python
 chicks = pd.read_csv("data/chicks.csv")
@@ -569,11 +560,11 @@ ts.summary(
 ).stats(["n", "mean (sd)"])
 ```
 
-### `out_of=`: the subjects are in another table
+### `out_of=`: subjects from another data frame
 
-`advs` has the blood pressure at each visit, but not the treatment. `out_of=` names the table with
-all subjects, and `id=` the column that both tables have. N counts all of them, and n those with a
-value at Week 24:
+`advs` contains the blood pressure at each visit, but not the treatment. `out_of` is the data
+frame with all subjects, and `id` the column that both data frames have. N is the number of all
+subjects, and n the number with a value at Week 24:
 
 ```python
 advs = pd.read_csv("data/advs.csv")
@@ -587,9 +578,9 @@ ts.summary(
 )
 ```
 
-### `weights=`, `strata=`, `clusters=`: a survey
+### `weights=`, `strata=`, `clusters=`: survey data
 
-In a survey each row stands for many people. `weights=` names the column that says for how many:
+In survey data, each row represents many people. `weights` is the column with their number:
 
 ```python
 survey = pd.DataFrame({
@@ -602,14 +593,14 @@ sleep = {"sleep": "Hours of sleep"}
 ts.summary(survey, sleep, weights="stands_for").stats(["mean (ci)", "n_unweighted"])
 ```
 
-`strata=` names the parts of the country from which people were drawn separately. It changes the
+`strata` is the column with the strata of the sampling design. It changes the confidence
 interval, not the mean:
 
 ```python
 ts.summary(survey, sleep, weights="stands_for", strata="region").stats("mean (ci)")
 ```
 
-`clusters=` names what was drawn first, here the towns:
+`clusters` is the column with the units that were sampled first, here the towns:
 
 ```python
 ts.summary(survey, sleep, weights="stands_for", strata="region", clusters="town").stats(
@@ -619,7 +610,7 @@ ts.summary(survey, sleep, weights="stands_for", strata="region", clusters="town"
 
 ### Polars
 
-A table of Polars works in the same way:
+A Polars data frame works in the same way:
 
 ```python
 import polars as pl
@@ -627,15 +618,15 @@ import polars as pl
 ts.summary(pl.read_csv("data/adsl.csv"), {"AGE": "Age (years)"}, by="TRT01A")
 ```
 
-### When something is wrong
+### Errors
 
-A name that is not in your data stops, and the message shows the nearest one:
+A column that does not exist. The message suggests the closest name:
 
 ```{.python .error}
 ts.summary(adsl, ["WEIGHT"], by="TRT01A")
 ```
 
-In `levels=` your text stands first. The other way round stops too:
+In `levels`, the new name comes first. The reverse order raises an error:
 
 ```{.python .error}
 ts.summary(adsl, ["SEX"], levels={"SEX": {"F": "Women", "M": "Men"}})

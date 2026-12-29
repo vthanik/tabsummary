@@ -391,9 +391,12 @@ def legend(draft: Draft, sections: Sequence[Section], bars: Bars) -> None:
 
 
 def looks(sections: Sequence[Section], said: Any) -> dict[str, Style]:
-    """A look for every level. The same values look the same in every figure of one
-    subject. Severity and amounts go from light to dark, each in its own hue. Parts
-    without a color of their own are grey. ``said``: the colors of the user."""
+    """A look for every level.
+
+    The same values look the same in every figure of one subject. Severity and amounts
+    go from light to dark, each in its own hue. Parts without a color of their own are
+    grey. ``said``: the colors of the user.
+    """
     kinds: dict[str, list[str]] = {}
     levels: list[str] = []
     for one in sections:

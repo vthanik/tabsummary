@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from typing import Any
 
 import numpy as np
+from numpy.typing import ArrayLike
 from scipy import optimize, special, stats
 
 from .._errors import InputError, warn
@@ -33,9 +34,15 @@ __all__ = ["crossover", "emax", "pool_imputations"]
 
 
 def emax(
-    response: Any, dose: Any, *, hill: bool = False, confidence: float = 0.95
+    response: ArrayLike,
+    dose: ArrayLike,
+    *,
+    hill: bool = False,
+    confidence: float = 0.95,
 ) -> Fit:
-    """How the response rises with the dose, and where it levels off (Emax model).
+    """Fit an Emax model, the response as a function of the dose.
+
+    How does the response rise with the dose, and where does it level off?
 
     ``emax(change, dose)`` fits ``E0 + Emax * dose / (ED50 + dose)``: the response
     without drug, the largest effect, and the dose with half of it. ``hill=True``
@@ -226,16 +233,18 @@ def emax(
 
 
 def crossover(
-    value: Any,
-    treatment: Any,
+    value: ArrayLike,
+    treatment: ArrayLike,
     *,
-    id: Any,
-    period: Any,
+    id: ArrayLike,
+    period: ArrayLike,
     reference: Any,
     log: bool = True,
     confidence: float = 0.90,
 ) -> Fit:
-    """Two treatments, one after the other, in the same subjects (2x2 crossover).
+    """Compare two treatments in a crossover study with two periods.
+
+    Every subject receives both treatments, one after the other (2x2 crossover).
 
     ``crossover(auc, product, id=subject, period=period, reference="R")`` gives the
     ratio of geometric means, test to reference, with the 90% interval that
@@ -450,14 +459,16 @@ def _p(row: Row) -> float:
 
 def pool_imputations(
     estimates: Any,
-    std_errors: Any = None,
+    std_errors: ArrayLike | None = None,
     *,
     complete_df: float | None = None,
     ratio: bool = False,
     measure: str | None = None,
     confidence: float = 0.95,
 ) -> Answer:
-    """One result from the same analysis of many imputed data sets (Rubin).
+    """Combine the results of several imputed data sets (Rubin).
+
+    Each result comes from the same analysis of another imputed data set.
 
     ``pool_imputations([-1.2, -0.9, -1.4], [0.5, 0.5, 0.6], complete_df=80)``. Or give
     the rows themselves: ``pool_imputations([fit.differences[0] for fit in fits])``.

@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+run_heart_cholesterol,UNIVARIATE,"Cholesterol of 5209 people of sashelp.heart, as counts of each value: one number in full",validation/sas/programs/run_heart_cholesterol.sas,"run in SAS 9.4 M9 (9.04.01M9P060525), SAS/STAT 15.4, 29 December 2026"

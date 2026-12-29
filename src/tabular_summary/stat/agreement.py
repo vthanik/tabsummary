@@ -12,6 +12,7 @@ from math import inf, nan, sqrt
 from typing import Any
 
 import numpy as np
+from numpy.typing import ArrayLike
 from scipy import stats
 
 from .._errors import InputError, one_of
@@ -57,8 +58,12 @@ def _around(out: Answer, z: float) -> Answer:
 _WEIGHTS = ("linear", "quadratic")
 
 
-def kappa(table: Any, weights: str | None = None, confidence: float = 0.95) -> Answer:
-    """How well do two raters agree, beyond chance?
+def kappa(
+    table: ArrayLike, weights: str | None = None, confidence: float = 0.95
+) -> Answer:
+    """Measure the agreement of two raters with Cohen's kappa.
+
+    How well do they agree, beyond chance?
 
     ``kappa([[10, 4, 1], [5, 10, 12], [2, 4, 12]])``: one row for each category of
     the first rater, one column for each of the second, in the same order.
@@ -159,9 +164,11 @@ def _left_out(missing: int, what: str) -> str | None:
 
 
 def icc(
-    ratings: Any, model: int = 2, average: bool = False, confidence: float = 0.95
+    ratings: ArrayLike, model: int = 2, average: bool = False, confidence: float = 0.95
 ) -> Answer:
-    """Intraclass correlation: how alike are the ratings of one subject?
+    """Calculate the intraclass correlation of several ratings (ICC).
+
+    How alike are the ratings of one subject?
 
     ``icc([[9, 2, 5, 8], [6, 1, 3, 2], [8, 4, 6, 8]])``: one row for each subject, one
     column for each rater.
@@ -262,9 +269,9 @@ def _pairs(*columns: tuple[Any, str]) -> tuple[list[Floats], int]:
 
 
 def bland_altman(
-    x: Any, y: Any, confidence: float = 0.95, coverage: float = 0.95
+    x: ArrayLike, y: ArrayLike, confidence: float = 0.95, coverage: float = 0.95
 ) -> Answer:
-    """How far apart are two methods of measurement on the same subjects?
+    """Compare two methods of measurement on the same subjects (Bland-Altman).
 
     ``bland_altman(new, old)``. The estimate is the mean difference, first minus
     second, with its t interval and the paired t test. ``more["lower"]`` and
@@ -338,8 +345,10 @@ _RANK = (
 _CHI_BASED = ("phi", "contingency coefficient", "Cramer's V")
 
 
-def association(table: Any, confidence: float = 0.95) -> list[Answer]:
-    """How strongly do rows and columns go together? All measures of PROC FREQ.
+def association(table: ArrayLike, confidence: float = 0.95) -> list[Answer]:
+    """Measure how strongly the rows and columns of a table are related.
+
+    Gives all measures of PROC FREQ.
 
     ``association([[26, 26, 23, 18, 9], [6, 7, 9, 14, 23]])`` gives eight answers.
     For ordered rows and columns: gamma, tau-b (Kendall), tau-c (Stuart), Somers'
@@ -438,7 +447,7 @@ def diagnostic(
     method: str = "wilson",
     confidence: float = 0.95,
 ) -> list[Answer]:
-    """How good is a test that says yes or no?
+    """Calculate sensitivity, specificity and other measures of a diagnostic test.
 
     ``diagnostic(tp=231, fp=32, fn=27, tn=54)``: sick with a positive test, healthy
     with a positive test, sick with a negative test, healthy with a negative test.
@@ -518,8 +527,10 @@ def _no_groups(yes: Any) -> str | None:
     return None
 
 
-def roc(truth: Any, score: Any, confidence: float = 0.95) -> Answer:
-    """How well does a score tell subjects with an event from those without?
+def roc(truth: ArrayLike, score: ArrayLike, confidence: float = 0.95) -> Answer:
+    """Calculate the ROC curve of a score and the area under it.
+
+    How well does the score tell subjects with an event from those without?
 
     ``roc(truth, score)``: ``truth`` is 1 or 0, a higher ``score`` speaks for the
     event. If a low score speaks for it, give ``-score``.
@@ -591,9 +602,9 @@ def roc(truth: Any, score: Any, confidence: float = 0.95) -> Answer:
 
 
 def compare_roc(
-    truth: Any, score_1: Any, score_2: Any, confidence: float = 0.95
+    truth: ArrayLike, score_1: ArrayLike, score_2: ArrayLike, confidence: float = 0.95
 ) -> Answer:
-    """Is one score better than another, on the same subjects?
+    """Compare two scores on the same subjects by the area under the ROC curve.
 
     ``compare_roc(truth, new_marker, old_marker)``: the difference of the two areas
     under the curve, first minus second, with the test and the interval of DeLong,

@@ -278,8 +278,11 @@ class Design:
         return replace(self, **changes)
 
     def independent(self) -> tuple[list[int], Floats]:
-        """Columns of the matrix that say everything, and no more, as SAS takes
-        them: the reference levels go first. With the matrix in its own units."""
+        """Columns of the matrix that say everything, and no more.
+
+        As SAS takes them: the reference levels go first. With the matrix in its own
+        units.
+        """
         size = np.ones(self.width)
         late = np.zeros(self.width, dtype=bool)
         for term, place in self.places.items():

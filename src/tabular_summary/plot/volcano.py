@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._errors import InputError, nearest, one_of
 from .._groups import Group, many
@@ -35,36 +36,57 @@ LONG = 105.0
 
 @figure("marks", "numbers_below", "per_page", also=("symbols",))
 def volcano(
-    data: Any = None,
+    data: IntoDataFrame | None = None,
     column: str | None = None,
     *,
     compare: str | None = None,
-    measure: str = "difference",
-    test: str = "fisher",
+    measure: Literal["difference", "risk ratio", "odds ratio"] = "difference",
+    test: Literal["fisher", "chi-square"] = "fisher",
     p_line: float | None = 0.05,
     named: int | Sequence[str] = 10,
     at_least: int | str | None = None,
     at_risk: Mapping[str, Mapping[str, Any]] | None = None,
     **words: Any,
 ) -> Figure:
-    """Difference and p value of each adverse event. The rare finds stand on top.
+    """Draw a volcano plot of adverse events: effect against p-value.
 
-    A point for each event. At the right: more often than in the group that you
-    compare with. The higher, the smaller is the p value.
+    Each point is an event. Events at the right are more frequent than in the reference
+    group, and events at the top have the smallest p-values.
 
     Args:
-        data: The events, one row for each. Several rows for a subject are fine.
-        column: The column with the event, ``"AEDECOD"``.
-        compare: The group that the others are compared with: ``"Placebo"``.
-        measure: ``"difference"`` of the percents, ``"risk ratio"`` or
-            ``"odds ratio"``.
-        test: ``"fisher"`` or ``"chi-square"``, as in ``.compare()``.
-        p_line: Where the dashed line stands. Points above it are full. ``None``
-            leaves it out.
-        named: So many events above the line get their name, those with the smallest
-            p value first. Or the names of the events that you want to see.
-        at_least: Only events with ``"5%"`` or ``10`` subjects in one group.
-        at_risk: Who can have it: ``{"PROSTATITIS": {"SEX": "M"}}``.
+        data: Data frame with one row for each event. A subject with several rows is
+            counted once. Subjects without an event are not in it, so the figure also
+            needs all subjects, from ``ts.subject_data`` or ``out_of``.
+        column: Column with the name of the event: ``"AEDECOD"``. Each value becomes a
+            point.
+        compare: Reference group: ``compare="Placebo"``. Required. Points at the right
+            are events that were more frequent than in this group. If there are several
+            other groups, each has its own color and symbol.
+        measure: How two groups are compared. One of ``"difference"``, ``"risk ratio"``
+            or ``"odds ratio"``.
+        test: Test for the p-values, which are not corrected for multiple testing. One
+            of ``"fisher"`` or ``"chi-square"``.
+        p_line: P-value at which a dashed line is drawn: ``p_line=0.01``. Points above
+            it are filled, points below it are open. ``None`` removes the line and fills
+            all points.
+        named: Points to label with the name of the event. For example ``named=5``.
+        at_least: Shows only events that reach this frequency in at least one group: a
+            percent, ``at_least="5%"``, or a number of subjects, ``at_least=10``.
+            Default: all events. A note states the limit.
+        at_risk: Restricts the denominator of single events to the subjects who can have
+            them: ``at_risk={"Prostate cancer": {"SEX": "M"}}``. The key is the name of
+            the event, the value a condition on columns of the subjects, written as in
+            ``where``. Other events keep all subjects as the denominator.
+        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
+            and ``colors``. ``help()`` lists those that this figure accepts.
+
+    Returns:
+        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
+        drawn.
+
+    Raises:
+        InputError: A column, a group or a value does not exist, a parameter does not
+            apply to this figure, or the data do not have the required rows.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts

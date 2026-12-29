@@ -4,77 +4,65 @@
 
 | | |
 |---|---|
-| [`plot.timeline`](timeline.md) | One patient, only what lasted some time |
-| [`plot.lines`](lines.md) | The values of many patients, one line for each |
-| [`plot.hys_law`](hys_law.md) | Is there a sign of liver injury in the whole study? |
-| [One patient](../../guide/figures/one-subject.md) | The guide to these figures |
+| [`plot.timeline`](timeline.md) | Events of one subject over time |
+| [`plot.lines`](lines.md) | One line for each subject |
+| [`plot.hys_law`](hys_law.md) | ALT or AST against bilirubin, to detect liver injury |
+| [One patient](../../guide/figures/one-subject.md) | User guide |
 
 ## Parameters
 
 `data`
-:   The table with the patients, or the table that the panels use. After `ts.subject_data` you can
-    leave it out, and name the tables in `panels=`.
+:   Data frame with the subjects, or the one that the panels use. After `ts.subject_data`, you can
+    leave it out and name the data frames in `panels`.
 
 `subject`
-:   Which patient to show.
-
-    - One id: `subject="01-701-1239"`.
-    - A list, `subject=["01-701-1239", "01-709-1102"]`: one page for each patient.
-
-    Write the id as it is in your data. The group of the patient stands beside it in the heading.
-    You can leave `subject=` out only if there is one patient in the data.
-
-`panels`
-:   The parts of the figure, from top to bottom. Write a name, then a dictionary with the columns:
-    `panels={"ALT (U/L)": {"data": adlb, "value": "AVAL", "day": "ADY"}}`. The name stands above the
-    part.
-
-    The columns that you name decide what is drawn:
-
-    - `"value"` and `"day"`: a line with points, for a laboratory value.
-    - `"value"`, `"start"` and `"end"`: bars that are as high as the value, for doses.
-    - `"start"` and `"end"`: bars in lines, for adverse events. `"text"` is the column with the name
-      above each bar.
-    - `"day"` alone: a symbol on each day, for visits or a response.
-
-    Words for all kinds:
-
-    - `"data"`: the table, if it is another one than `data`.
-    - `"where"`: which of its rows, `{"PARAMCD": "ALT"}`.
-    - `"id"`: the column with the patient, if this table calls it something else.
-    - `"color"`: a column. Each of its values gets a color. In a part with lines, each value gets
-      its own line.
-
-    Words for a part with a value:
-
-    - `"low"` and `"high"`: the ends of the normal range, only together with `"day"`. Each is a
-      column or a number. A value above gets a triangle up, a value below a triangle down.
-    - `"y_axis"` and `"y_lines"`: the axis of this part, written as
-      [for all figures](index.md#words-of-all-figures). They stand here because each part has its
-      own axis.
-
-    An empty end of a bar gives an arrow to the right. A row without a day or a value is not drawn,
-    and a note counts it. This `panels=` is not the one of the other figures, where it names one
-    column.
+:   Id of the subject, as in the data: `subject="01-701-1239"`. A list, `["01-701-1239",
+    "01-709-1102"]`, draws a page for each. The group of the subject is shown in the heading. You
+    can leave it out only if the data contain a single subject.
 
 `time_unit`
-:   The unit of the time in your data: `"days"`, `"weeks"`, `"months"` or `"years"`. If you leave it
-    out: `"days"`.
-
-    With days, a bar goes from the start of its first day to the end of its last day. Day 1 is the
-    first day, and there is no day 0. `None` changes nothing and calls the axis "Time".
+:   Unit of the time in the data: `"days"`, `"weeks"`, `"months"` or `"years"`. With days, a bar
+    includes its last day, and there is no day 0. `None` leaves the times as they are and labels the
+    axis "Time".
 
 `show_in`
-:   The unit that the reader sees, if it is another one: `show_in="weeks"`. It takes the same four
-    words. A month has 30.4375 days and a year 365.25 days. All parts share this axis.
+:   Unit to convert the times to, for example `time_unit="days", show_in="months"`. Requires
+    `time_unit`. A month has 30.4375 days, a year 365.25 days. All panels share this axis. Numbers
+    in `x_axis` and `x_lines` are in the converted unit.
 
-    Numbers in `x_axis=` and `x_lines=` are in the unit that the reader sees.
+`panels`
+:   Panels of the figure, from top to bottom. The key is the heading, the value a dictionary with
+    the columns: `panels={"ALT (U/L)": {"data": adlb, "value": "AVAL", "day": "ADY"}}`. In other
+    figures, `panels` is a single column.
+
+    The columns determine what is drawn:
+
+    - `"value"` and `"day"`: a line with points, for a laboratory value.
+    - `"value"`, `"start"` and `"end"`: bars with the height of the value, for doses.
+    - `"start"` and `"end"`: horizontal bars, for adverse events. `"text"` is the column with their
+      names.
+    - `"day"` alone: a symbol on each day, for visits or a response.
+
+    Optional keys:
+
+    - `"data"`: data frame of the panel. Default: `data`.
+    - `"where"`: condition that selects rows, `{"PARAMCD": "ALT"}`.
+    - `"id"`: the subject column of `"data"`, if it has another name there.
+    - `"color"`: column whose values set the color. In a panel with lines, each value has its own
+      line.
+    - `"low"` and `"high"`: limits of the normal range, each a column or a number. Requires `"day"`.
+      Values above or below are drawn as triangles.
+    - `"y_axis"` and `"y_lines"`: the vertical axis and the reference lines of the panel, written as
+      [in all figures](index.md#shared-parameters).
+
+    A bar without an end is drawn as an arrow. A row without a day or a value is not drawn, and a
+    note counts it.
 
 ## Examples
 
-The data are from a public CDISC study. `adsl` has one row for each patient, `adlb` one row for each
-laboratory value, and `adae` one row for each adverse event. The days count from the first dose. The
-patient of the examples had a high ALT, a liver value, and a high bilirubin.
+The data come from a public CDISC study. `adsl` has one row for each subject, `adlb` one row for
+each laboratory value, and `adae` one row for each adverse event. The days are counted from the
+first dose. The subject in the examples had a high ALT, a liver enzyme, and a high bilirubin.
 
 ```python
 import pandas as pd
@@ -94,16 +82,16 @@ safety = ts.subject_data(
 
 ### `subject=` and `panels=`: a value over time
 
-Each panel has a name and says which columns to use. `"value"` and `"day"` together give a line with
-points:
+Each panel has a name and defines the columns to use. `"value"` and `"day"` together draw a line
+with points:
 
 ```python
 alt = {"data": adlb, "where": {"PARAMCD": "ALT"}, "value": "AVAL", "day": "ADY"}
 safety.plot.profile("01-701-1239", panels={"ALT (U/L)": alt})
 ```
 
-Without `ts.subject_data`, name the column with the patient. If the values are in the same table,
-leave `"data"` out:
+Without `ts.subject_data`, set `id` to the column that identifies the subject. If the values are
+in the same data frame, leave out `"data"`:
 
 ```python
 ts.plot.profile(
@@ -116,7 +104,7 @@ ts.plot.profile(
 
 ### `"low"` and `"high"`: the normal range
 
-Each of them is a column or a number. The normal range is shaded, and a value beyond it gets another
+Each limit is a column or a number. The normal range is shaded, and values outside have another
 symbol:
 
 ```python
@@ -130,9 +118,10 @@ safety.plot.profile(
 )
 ```
 
-### `"start"` and `"end"`: events that lasted some time
+### `"start"` and `"end"`: periods
 
-They give bars, and `"text"` is the name above each. An arrow says that no end is recorded:
+They draw bars, and `"text"` is the label above each bar. An arrow means that no end is
+recorded:
 
 ```python
 events = {"data": adae, "start": "ASTDY", "end": "AENDY", "text": "AEDECOD"}
@@ -144,8 +133,8 @@ safety.plot.profile(
 
 ### `"value"` with `"start"` and `"end"`: doses
 
-They give bars that are as high as the value. The study data have no doses, so these are made up.
-`"id"` names the patient in a table that calls it something else:
+They draw bars with the height of the value. The study data contain no doses, so these are
+simulated. `"id"` is the subject column if it has another name:
 
 ```python
 doses = pd.DataFrame({
@@ -167,9 +156,9 @@ safety.plot.profile(
 )
 ```
 
-### `"day"` alone: something that happened on one day
+### `"day"` alone: single-day events
 
-It gives a symbol on each day:
+It draws a symbol on each day:
 
 ```python
 visits = {"data": adlb, "day": "ADY"}
@@ -180,7 +169,7 @@ safety.plot.profile(
 
 ### `"color"`: a color for each value of a column
 
-It works in every kind of panel. Bars:
+`"color"` works in every kind of panel. For bars:
 
 ```python
 safety.plot.profile(
@@ -188,7 +177,7 @@ safety.plot.profile(
 )
 ```
 
-Symbols:
+For symbols:
 
 ```python
 result = {"data": adlb, "where": {"PARAMCD": "ALT"}, "day": "ADY", "color": "ANRIND"}
@@ -197,8 +186,8 @@ safety.plot.profile(
 )
 ```
 
-Lines. Here two tests share one axis, because each value is divided by the upper end of its normal
-range:
+For lines. Here, two tests share an axis, because each value is divided by its upper limit of
+normal:
 
 ```python
 adlb["TIMES"] = adlb["AVAL"] / adlb["ANRHI"]
@@ -218,7 +207,7 @@ safety.plot.profile(
 
 ### `"y_axis"` and `"y_lines"`: the axis of one panel
 
-These two words belong inside the panel:
+Both keys belong inside the panel:
 
 ```python
 scale = {"y_axis": {"min": 0, "max": 3}, "y_lines": {1: "Upper limit"}}
@@ -229,7 +218,7 @@ safety.plot.profile(
 )
 ```
 
-### `x_axis=` and `x_lines=`: the days, for all panels
+### `x_axis=` and `x_lines=`: the shared time axis
 
 ```python
 safety.plot.profile(
@@ -242,8 +231,8 @@ safety.plot.profile(
 
 ### `time_unit=` and `show_in=`: weeks instead of days
 
-`time_unit=` is the unit of your data, and `"days"` if you leave it out. `show_in=` is the unit that
-you want to see. Both can be `"days"`, `"weeks"`, `"months"` or `"years"`:
+`time_unit` is the unit of your data, by default `"days"`, and `show_in` the unit of the axis.
+Both can be `"days"`, `"weeks"`, `"months"` or `"years"`:
 
 ```python
 safety.plot.profile(
@@ -254,9 +243,9 @@ safety.plot.profile(
 )
 ```
 
-### `colors=` and `levels=`: your own colors, order and names
+### `colors=` and `levels=`: colors, order and names
 
-`colors=` takes the name of a value, or the name of a panel without `"color"`:
+The keys of `colors` are values, or the name of a panel without `"color"`:
 
 ```python
 safety.plot.profile(
@@ -276,7 +265,7 @@ safety.plot.profile(
 )
 ```
 
-### A list in `subject=`: one page for each patient
+### A list in `subject=`: one page for each subject
 
 ```python
 safety.plot.profile(
@@ -285,11 +274,11 @@ safety.plot.profile(
 )
 ```
 
-[All words that figures share](index.md#words-of-all-figures)
+[Shared parameters of all figures](index.md#shared-parameters)
 
-### When something is wrong
+### Errors
 
-A panel must say when something happened:
+A panel requires the time:
 
 ```{.python .error}
 safety.plot.profile(
@@ -297,7 +286,7 @@ safety.plot.profile(
 )
 ```
 
-A normal range belongs to a value, so it has no meaning for the adverse events:
+The normal range requires `"value"`, so it does not apply to adverse events:
 
 ```{.python .error}
 safety.plot.profile(

@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._errors import InputError
 from . import _one_subject as one
@@ -20,31 +21,47 @@ from ._marks import Drawn, Mark, read_marks, stack
     "panels", "numbers_below", "y_axis", "y_lines", "total", "pool", "per_page",
 )  # fmt: skip
 def timeline(
-    data: Any = None,
-    subject: Any = None,
+    data: IntoDataFrame | None = None,
+    subject: str | int | Sequence[str | int] | None = None,
     *,
     bars: Mapping[str, Any] | None = None,
-    time_unit: str | None = "days",
-    show_in: str | None = None,
+    time_unit: Literal["days", "weeks", "months", "years"] | None = "days",
+    show_in: Literal["days", "weeks", "months", "years"] | None = None,
     **words: Any,
 ) -> Figure:
-    """One subject: everything that lasted some time, as bars over the days.
+    """Draw the adverse events, medications and other periods of one subject over time.
 
-    An end that is not recorded, and a start before day 1, are drawn as arrows.
+    Each period is a bar. An arrow marks a period without a recorded end, or one that
+    started before day 1. Use ``marks`` for events of a single day, and
+    ``x_axis={"min": -30}`` to include the time before day 1.
 
     Args:
-        data: The table with the subjects, or the table with the bars.
-        subject: The id of the subject. A list of ids makes one page for each.
-        bars: What to draw. For each part a name, then the table and its columns:
-            ``{"Adverse events": {"data": adae, "start": "ASTDY", "end": "AENDY",
-            "text": "AEDECOD", "color": "AESEV"}, "Medicines": {...}}``. For one part
-            only the inner dictionary. More words are ``"where"`` and ``"id"``.
-        time_unit: The unit of your data: ``"days"``, ``"weeks"``, ``"months"``,
-            ``"years"``.
-        show_in: The unit of the axis. A month has 30.4375 days.
+        data: Data frame with the subjects, or with the bars. After ``ts.subject_data``,
+            you can leave it out and name the data frames in ``bars``.
+        subject: Id of the subject, as in the data: ``subject="01-701-1211"``. A list,
+            ``["01-718-1170", "01-717-1174"]``, draws a page for each, with the same
+            colors. The group of the subject is shown in the heading. You can leave it
+            out only if the data contain a single subject.
+        bars: What to draw. Each row of the data frame is a bar. Keys of a dictionary:
+            ``"start"``, ``"end"``, ``"text"``, ``"color"``, ``"data"``, ``"where"`` and
+            ``"id"``.
+        time_unit: Unit of the time in the data: ``"days"``, ``"weeks"``, ``"months"``
+            or ``"years"``. With days, a bar includes its last day, and there is no day
+            0. ``None`` leaves the times as they are and labels the axis "Time".
+        show_in: Unit to convert the times to, for example
+            ``time_unit="days", show_in="months"``. Requires ``time_unit``. A month has
+            30.4375 days, a year 365.25 days. It also converts ``marks``. Numbers in
+            ``x_axis`` and ``x_lines`` are in the converted unit.
+        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
+            and ``colors``. ``help()`` lists those that this figure accepts.
 
-    ``marks=`` puts events of one day into a lane at the top. ``x_axis={"min": -30}``
-    also shows the time before day 1.
+    Returns:
+        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
+        drawn.
+
+    Raises:
+        InputError: A column, a group or a value does not exist, a parameter does not
+            apply to this figure, or the data do not have the required rows.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts

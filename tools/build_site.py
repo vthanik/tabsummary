@@ -27,6 +27,7 @@ import warnings
 import zipfile
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
+from functools import partial
 from html import escape
 from pathlib import Path
 from typing import Any
@@ -95,74 +96,80 @@ then the figures."""
 REFERENCE = {
     "Tables": {
         "making": (
-            "Make a table",
-            "One function for each question. Start with `subject_data` if several "
-            "tables are about the same people.",
+            "Create a table",
+            "One function for each type of table. If you create several tables of the "
+            "same study, start with `subject_data`.",
             "subject_data describe summary counts over_time survival crosstab model "
             "combine from_numbers",
         ),
+        "model_options": (
+            "Options of a model",
+            "",
+            "logistic cox linear mmrm ordinal poisson negative_binomial",
+        ),
         "cells": (
-            "Change what the table shows",
-            "Steps that you write behind the table: other statistics, other digits, "
-            "other words.",
+            "Change a table",
+            "Methods of a table. They set its statistics, decimals and labels. Each "
+            "returns a new table, so you can chain them.",
             "stats precision headings texts blank_lines pipe",
         ),
         "comparing": (
-            "Compare the groups",
-            "Differences, ratios and p-values, for everybody or for parts of the "
-            "people.",
+            "Compare groups",
+            "Methods of a table that add differences, ratios and p-values, for all "
+            "subjects or for subgroups.",
             "compare p_values subgroups",
         ),
         "using": (
-            "Take it out",
-            "The table for a report or a notebook, and every number behind it.",
-            "results",
+            "Use the results",
+            "How to print, save and export a table, how to get the numbers behind it, "
+            "and what the errors mean.",
+            "results errors",
         ),
     },
     "Figures": {
         "plot/time-to-event": (
             "Time to event",
-            "How long until it happened?",
+            "Curves of the time to an event, such as death or progression.",
             "survival cumulative_incidence",
         ),
         "plot/effects": (
             "Effects",
-            "How large is the difference between the groups?",
+            "Differences and ratios between groups.",
             "forest dots volcano butterfly",
         ),
         "plot/tumor": (
             "Cancer trials",
-            "Tumor size, response and time on treatment, person by person.",
+            "Tumor size, response and time on treatment of each subject.",
             "waterfall swimmer spider",
         ),
         "plot/over-time": (
             "Over time",
-            "Values from visit to visit.",
+            "Values at each visit, for groups or for single subjects.",
             "means lines concentration",
         ),
         "plot/counts": (
-            "Counts and shapes",
-            "How many people, and how the values are spread.",
+            "Counts and distributions",
+            "Frequencies of categories, distributions of numbers, and missing values.",
             "bars histogram boxplot ecdf heatmap missing",
         ),
         "plot/two-numbers": (
-            "Two numbers",
-            "One number against another.",
+            "Two numeric columns",
+            "Relations between two columns, and diagnostic plots.",
             "scatter bland_altman dose_response roc qq",
         ),
         "plot/laboratory": (
             "Laboratory",
-            "Laboratory values against their limits.",
+            "Laboratory values with their normal limits.",
             "shift hys_law",
         ),
         "plot/one-patient": (
-            "One patient",
-            "What happened to one person, day by day.",
+            "One subject",
+            "All data of a single subject over time.",
             "timeline profile",
         ),
         "plot/flow-and-sets": (
             "Flow and sets",
-            "Where people go, and which groups they belong to.",
+            "Numbers of subjects in the stages of a trial, and overlaps of categories.",
             "flow sankey sunburst venn upset",
         ),
     },
@@ -400,6 +407,43 @@ def _row(name: str, title: str, report: tr.Report) -> list[str]:
     return [f"[{says[0]}]({name}.md)", kind[1], says[1] if len(says) > 1 else ""]
 
 
+OPTIONS = REFERENCE["Tables"]["model_options"][2].split()
+"""The functions with the options of a model. They stand on one page."""
+
+STATISTICS = {
+    "Descriptive statistics": "n missing mean median mode smallest largest total "
+    "value_range q1 q3 quantile iqr sd variance se cv mad trimmed_mean skewness "
+    "kurtosis geometric_mean geometric_sd geometric_se geometric_cv describe "
+    "frequencies",
+    "Means": "t_test mean_ci median_ci sd_ci geometric_mean_ci geometric_mean_ratio "
+    "anova welch_anova equal_variances effect_size standardized_difference normality",
+    "Rank tests": "wilcoxon signed_rank sign_test hodges_lehmann kruskal_wallis "
+    "van_der_waerden median_test jonckheere friedman ks_test ansari_bradley mood_test",
+    "Percentages": "proportion binomial_test risk_difference risk_ratio odds_ratio "
+    "number_needed chi_square fisher barnard boschloo cochran_armitage "
+    "goodness_of_fit mcnemar bowker cochran_q standardized_difference_shares",
+    "Stratified analyses": "cmh common_risk_difference common_risk_ratio "
+    "common_odds_ratio stratified_proportion breslow_day zelen gail_simon "
+    "mantel_fleiss van_elteren",
+    "Event rates": "rate rate_difference rate_ratio stratified_rate_ratio "
+    "poisson_test time_at_risk",
+    "Survival": "kaplan_meier life_table log_rank log_rank_one_sample hazard_ratio "
+    "survival_difference rmst proportional_hazards follow_up mean_events "
+    "recurrent_ratio win_ratio cumulative_incidence gray_test fine_gray",
+    "Models": "linear logistic ordinal poisson negative_binomial cox mmrm crossover "
+    "emax pool_imputations",
+    "Multiple comparisons": "adjust_p dunnett tukey",
+    "Correlation and agreement": "correlation association kappa icc bland_altman",
+    "Diagnostic tests": "diagnostic roc compare_roc",
+    "Curves": "cumulative normal_plot smooth",
+    "Surveys": "survey_design survey_mean survey_total survey_sd survey_quantile "
+    "survey_proportion survey_risk_difference survey_t_test survey_anova "
+    "survey_chi_square survey_rank_test",
+    "Search": "find",
+}
+"""The functions of ``ts.stat``, by subject."""
+
+
 def outputs(made: dict[str, Any]) -> str:
     """All examples, as the list of outputs in an analysis plan."""
     out = []
@@ -431,13 +475,17 @@ def menu(made: dict[str, Any]) -> str:
         first = "index.md" if part_ == "Tables" else "plot/index.md"
         out.append(f"      - {part_}:\n          - reference/{first}\n")
         for file, (group, _, names) in groups.items():
+            if file in SINGLE:
+                out.append(f"          - reference/{file}.md\n")
+                continue
             out.append(f"          - {group}:\n")
             out.append(f"              - reference/{file}/index.md\n")
             for name in names.split():
                 link = f"reference/{Path(file).parent / name}.md"
                 label = _called(name, part_ == "Figures")
                 out.append(f'              - "{label}": {link}\n')
-    out.append("      - Single statistics:\n          - guide/names.md\n")
+    out.append("      - Single statistics:\n          - reference/stat.md\n")
+    out.append("          - guide/names.md\n")
     out.append("      - Releases:\n          - changelog.md\n")
     return "".join(out)
 
@@ -448,21 +496,29 @@ def menu(made: dict[str, Any]) -> str:
 def _called(name: str, drawn: bool = False) -> str:
     """``summary`` for a function, ``Result.stats`` for a step, ``plot.survival`` for a
     figure: the path without the name of the package, which only the title has."""
-    if name == "results":
-        return "Result.gt, .frame, .numbers"
+    if name in _PAGES:
+        return _PAGES[name][0]
     if drawn:
         return f"plot.{name}"
     return name if hasattr(ts, name) else f"Result.{name}"
 
 
+_PAGES = {
+    "results": ("Result", "Show, export and read a table."),
+    "errors": ("InputError", "Errors and warnings of the package."),
+}
+"""Pages of the reference that are not about one function."""
+SINGLE = ("model_options",)
+"""Groups whose functions stand together on one page, which `DOCS` has."""
+
+
 def _first(name: str, drawn: bool = False) -> str:
     """The first sentence of what a function says about itself."""
-    if name == "results":
-        return "The finished table, its texts, its numbers and its notes."
+    if name in _PAGES:
+        return _PAGES[name][1]
     home = ts.plot if drawn else ts if hasattr(ts, name) else ts.Result
-    says = " ".join(
-        (inspect.getdoc(getattr(home, name)) or "").split("\n\n")[0].split()
-    )
+    says = inspect.getdoc(getattr(home, name)) or ""
+    says = " ".join(says.split("\n\n")[0].split())
     return re.split(r"(?<=[.?]) ", says)[0].replace("``", "`")
 
 
@@ -475,6 +531,11 @@ def reference() -> dict[str, str]:
         boxes = []
         for file, (group, about, names) in groups.items():
             box = file.removeprefix("plot/")
+            if file in SINGLE:
+                boxes.append(f"- [{group}]({file}.md)\n")
+                for name in names.split():
+                    boxes.append(f"    - [`{name}`]({file}.md#{name})\n")
+                continue
             boxes.append(f"- [{group}]({box}/index.md)\n")
             rows = ""
             for name in names.split():
@@ -487,6 +548,10 @@ def reference() -> dict[str, str]:
                 "|---|---|\n"
                 f"{rows}\n</div>\n"
             )
+        if not drawn:
+            boxes.append("- [Single statistics](stat.md)\n")
+            for group in STATISTICS:
+                boxes.append(f"    - [{group}](stat.md#{slug(group)})\n")
         inside = "".join(boxes)
         pages["plot/index" if drawn else "index"] = (
             f'<div class="boxes" markdown>\n\n{inside}\n</div>'
@@ -538,6 +603,8 @@ def page(path: Path) -> tuple[Made, list[str]]:
         text_ = _BLOCK.sub(run, text_)
     if path.parts[0] == "reference":
         text_ = _PARAMETERS.sub("", text_)  # They stand below the call.
+        # So does the text before it.
+        text_ = re.sub(r"\A.*?(?=\{\{signature\}\})", "", text_, flags=re.S)
     names = "|".join(LISTS)
     text_ = re.sub(rf"\{{\{{({names})\}}\}}", lambda m: LISTS[m[1]](path), text_)
     (OUT / path).write_text(text_, "utf-8")
@@ -588,96 +655,53 @@ def _run(code: str, said: dict[str, object], where: str) -> tuple[object, str]:
 
 # ---- lists that the package itself knows -------------------------------------
 
-_WORDS = (
-    (r"Literal\[(.*?)\]", lambda m: re.sub(r"'(.*?)'", r'`"\1"`', m[1])),
-    (r"Callable\[.*\]", "function"),
-    (r"Mapping\[.*\]", "dictionary"),
-    (r"Sequence\[.*\]", "list"),
-    (r"\bstr\b", "text"),
-    (r"\bfloat\b", "number"),
-    (r"\bint\b", "whole number"),
-    (r"\bbool\b", "`True` or `False`"),
-    (r" \| None\b", ""),
-    (r" \| ", ", "),
+_KINDS = (
+    ("IntoDataFrame", "`DataFrame`"),
+    (r"Literal\[False\]", "`False`"),
+    ("Mapping", "`dict`"),
+    ("Sequence", "`list`"),
+    ("Callable", "function"),
+    ("tuple", "`tuple`"),
+    ("Kind", "result of a function such as `ts.logistic()`"),
+    ("Mmrm", "`ts.mmrm()`"),
+    ("FittedModel", "fitted model"),
+    ("Any", "any value"),
 )
-_KINDS = {
-    "data": "data frame",
-    "columns": "list or dictionary",
-    "by": "column name, or a list",
-    "id": "column name",
-    "out_of": "data frame",
-    "flags": "dictionary",
-    "where": "dictionary",
-    "within": "column name",
-    "levels": "dictionary",
-    "pool": "dictionary",
-    "labels": "dictionary",
-    "total": "`True`, `False` or text",
-    "missing": "`False` or text",
-    "sort": "text, list or dictionary",
-    "at_least": "text or whole number",
-    "at_risk": "dictionary",
-    "sum_of": "column name",
-    "top_rows": "dictionary",
-}
-_KINDS_OF = {
-    "precision": {
-        "data": "whole number, dictionary or column name",
-        "what": "text or dictionary",
-    },
-    "compare": {"method": "text or dictionary"},
-    "describe": {
-        "columns": "column name, list or dictionary",
-        "sort": "text",
-    },
-    "model": {
-        "kind": "text, or a kind with options such as `ts.mmrm()`",
-        "value": "column name",
-    },
-    "hys_law": {"limits": "two numbers"},
-    "p_values": {"tests": "text or dictionary"},
-    "stats": {"rows": "text, list or dictionary", "categories": "text"},
-    "from_numbers": {
-        "columns": "column name, or a list",
-        "rows": "column name, or a list",
-    },
-    "sankey": {"value": "column name, or a list"},
-}
-# Words whose kind the function itself does not say.
-_KINDS_ELSE = {
-    "apart": "text or list",
-    "at": "text or list",
-    "bars": "column name or dictionary",
-    "color": "column name or dictionary",
-    "colors": "dictionary",
-    "decimal_mark": "text",
-    "effect_axis": "dictionary",
-    "excluded": "column name or dictionary",
-    "inner_bars": "column name or dictionary",
-    "left_columns": "dictionary or `False`",
-    "left_out": "column name or dictionary",
-    "legend": "text or `False`",
-    "legend_numbers": "text, list or `False`",
-    "line_types": "text or dictionary",
-    "lost": "column name or dictionary",
-    "marks": "dictionary",
-    "not_received": "column name or dictionary",
-    "numbers_below": "text, list or `False`",
-    "panels": "column name",
-    "per_page": "whole number",
-    "right_columns": "dictionary",
-    "sets": "column name, list or dictionary",
-    "size": "two numbers",
-    "start": "column name or dictionary",
-    "stopped": "column name or dictionary",
-    "subject": "one id, or a list",
-    "symbols": "text or dictionary",
-    "time": "column name or dictionary",
-    "x_axis": "dictionary",
-    "x_lines": "dictionary",
-    "y_axis": "dictionary",
-    "y_lines": "dictionary",
-}
+"""A type of the code, and the word for it in the list of the parameters.
+
+The call above the list has the exact types, as a type checker reads them. The list
+says what you write: ``dict`` and not ``Mapping``. These are the names that Python
+itself uses, so they are the same in an error message and in other documentation.
+"""
+
+
+def kind(said: str, needed: bool) -> str:
+    """``str or list[str]``, from the type of a parameter."""
+    if not needed:  # The default says it already.
+        said = said.replace(" | None", "")
+    words = []
+    for one in _split(said):
+        if one.startswith("Literal[") and one != "Literal[False]":
+            words += [f"`{json.dumps(word)}`" for word in ast.literal_eval(one[7:])]
+            continue
+        words.append(next((w for pattern, w in _KINDS if re.match(pattern, one)), ""))
+        words[-1] = words[-1] or f"`{one}`"
+        if found := re.fullmatch(r"Sequence\[(str|int|float)\]", one):
+            words[-1] = f"`list[{found[1]}]`"
+    *some, last = dict.fromkeys(words)
+    return f"{', '.join(some)} or {last}" if some else last
+
+
+def _split(said: str) -> list[str]:
+    """``A | B[C | D]`` as ``A`` and ``B[C | D]``."""
+    out, deep = [""], 0
+    for one in said:
+        deep += (one == "[") - (one == "]")
+        if one == "|" and not deep:
+            out.append("")
+        else:
+            out[-1] += one
+    return [one.strip() for one in out]
 
 
 def call(path: str, what: Any, code: str = "") -> str:
@@ -732,9 +756,8 @@ def signature(path: Path) -> str:
     what = getattr(ts.plot if drawn else ts.Result if step else ts, name)
     path_ = _called(name, drawn)
     title = f"# `tabular_summary.{path_}`\n\n"
-    if isinstance(what, property):
-        return f"{title}{call(path_, what)}\n\n{_prose(what.fget)[0]}\n"
-    text_, args, gives = _prose(what)
+    text_, args, gives, fails = _prose(what)
+    text_ = _linked(text_, path)
     own = own_words(path)
     says = {k: own.pop(k, _ticks(v)) for k, v in _says(args).items()}
     shared = _shared(what)
@@ -747,45 +770,114 @@ def signature(path: Path) -> str:
         star = {one.VAR_POSITIONAL: "*", one.VAR_KEYWORD: "**"}.get(one.kind, "")
         if key not in says:
             sys.exit(f"{name}: the parameter {key} is not explained")
-        about = _about(says.pop(key), path, key)
-        rows.append(
-            f"`{star}{key}`{_kind(name, key, one)}{_default(one)}\n:   {about}\n"
-        )
+        about, default = _default(says.pop(key), one)
+        about = _about(about, path, key)
+        rows.append(f"`{star}{key}`{_kind(one)}{default}\n:   {about}\n")
     # Words that many functions share, and that stand only in the text.
     if own:
         sys.exit(f"{path}: no such parameter: {', '.join(own)}")
     for key, about in says.items():
+        about, default = _default(about, None)
         about = _about(about, path, key)
-        rows.append(f"`{key}`{_kind(name, key, None)}\n:   {about}\n")
+        rows.append(f"`{key}`{default}\n:   {about}\n")
     line = call(path_ if step else f"tabular_summary.{path_}", what)
     if step and hasattr(ts.SubjectData, name):
         text_ += (
-            "\n\n[`subject_data`](subject_data.md) has this step too. Written there, "
-            "it "
-            "holds for all tables that you make from it."
+            "\n\nYou can also call it on the result of "
+            "[`subject_data`](subject_data.md). It then applies to all tables that you "
+            "create from it."
         )
     out = f"{title}{line}\n\n{text_}\n"
     if rows:
         out += '\n## Parameters\n\n<div class="parameters" markdown>\n\n'
         out += "\n".join(rows) + "\n</div>\n"
     if shared:
-        every = ", ".join(f"`{word}=`" for word in shared)
+        *some, last = [f"`{word}`" for word in shared]
         out += (
-            "\n## Words of all figures\n\nThese work here too: "
-            f"{every}. [What they mean](index.md#words-of-all-figures).\n"
+            f"\n## Shared parameters\n\n{', '.join(some)} and {last} are "
+            "[the same in all figures](index.md#shared-parameters).\n"
         )
-    back = _ticks(gives) or _BACK["figure" if drawn else "step" if step else "table"]
-    return f"{out}\n## Returns\n\n{back}\n"
+    back = _linked(gives, path) or (
+        "A new table with this change. The original table does not change."
+    )
+    errors = "../errors.md" if drawn else "errors.md"
+    about = "\n\n".join(
+        f"[`{error}`]({errors})\n:   {' '.join(why.split())}\n"
+        for error, why in re.findall(
+            r"^(\w+): (.*(?:\n +.*)*)", _linked(fails, path), re.M
+        )
+    )
+    out += f"\n## Returns\n\n{back}\n"
+    if about:
+        out += '\n## Raises\n\n<div class="parameters" markdown>\n\n'
+        out += f"{about}\n</div>\n"
+    return out
 
 
-_BACK = {
-    "table": "A table. In a notebook it shows itself. Write steps such as "
-    "[`.stats()`](stats.md) behind it, or [take out](results.md) what you need.",
-    "step": "The table with this change. Write the next step behind it. The table that "
-    "you had before stays as it was.",
-    "figure": "A figure. In a notebook it shows itself. `.save()` makes a "
-    "file, and `.numbers` gives [what is drawn](index.md#what-comes-out).",
-}
+def _linked(words: str, path: Path) -> str:
+    """Markdown, where the name of a function leads to its page."""
+    drawn = path.parent.name == "plot"
+    pages = {n: "" for g in REFERENCE["Tables"].values() for n in g[2].split()}
+    plots = {n: "" for g in REFERENCE["Figures"].values() for n in g[2].split()}
+
+    def link(found: re.Match[str]) -> str:
+        before, name = found[1], found[2]
+        if before == "ts." and name in OPTIONS:
+            return f"[{found[0]}]({'../' * drawn}model_options.md#{name})"
+        figure = before == "ts.plot." or (drawn and not before)
+        if name not in (plots if figure else pages) or name in (path.stem, "errors"):
+            return found[0]
+        up = ("" if drawn else "plot/") if figure else "../" * drawn
+        return f"[{found[0]}]({up}{name}.md)"
+
+    parts = [" ".join(one.split()) for one in words.replace("``", "`").split("\n\n")]
+    words = "\n\n".join(parts)
+    if "](" in words:
+        return words
+    words = re.sub(r"`(ts\.plot\.|ts\.|Result\.|\.|)(\w+)(?:\(\))?`", link, words)
+    return words.replace("`Result`", "[`Result`](" + "../" * drawn + "results.md)")
+
+
+def options(name: str, path: Path) -> str:
+    """One of the functions with the options of a model: its call and parameters."""
+    what = getattr(ts, name)
+    text_, args, _, _ = _prose(what)
+    rows = []
+    for key, about in _says(args).items():
+        one = inspect.signature(what).parameters[key]
+        about, default = _default(_ticks(about), one)
+        rows.append(f"`{key}`{_kind(one)}{default}\n:   {about}\n")
+    lines = "\n".join(rows)
+    return (
+        f"{call(f'tabular_summary.{name}', what)}\n\n{_linked(text_, path)}\n\n"
+        f'<div class="parameters" markdown>\n\n{lines}\n</div>'
+    )
+
+
+def statistics(_: Path) -> str:
+    """Every function of ``ts.stat``: how it is called, and what it does."""
+    grouped = [name for names in STATISTICS.values() for name in names.split()]
+    there = {n for n in ts.stat.__all__ if inspect.isfunction(getattr(ts.stat, n))}
+    if wrong := there.symmetric_difference(grouped):
+        sys.exit(f"STATISTICS and ts.stat differ: {', '.join(sorted(wrong))}")
+    out = []
+    for group, names in STATISTICS.items():
+        out.append(f'## {group}\n\n<div class="statistics" markdown>\n')
+        for name in names.split():
+            what = getattr(ts.stat, name)
+            here = inspect.signature(what)
+            plain = [
+                one.replace(annotation=one.empty) for one in here.parameters.values()
+            ]
+            words = str(inspect.Signature(plain)).replace("'", '"')
+            back = re.sub(r"\b(Floats)\b", "NDArray", str(here.return_annotation))
+            says = _ticks((inspect.getdoc(what) or "").split("\n\n")[0])
+            out.append(
+                f"<code><b>{name}</b>{escape(words, quote=False)} \u2192 "
+                f"<i>{escape(back, quote=False)}</i></code>\n:   {says}\n"
+            )
+        out.append("</div>\n")
+    return "\n".join(out)
 
 
 _PARAMETERS = re.compile(r"^## Parameters\n(.*?)(?=^## )", re.M | re.S)
@@ -837,20 +929,23 @@ def _says(args: str) -> dict[str, str]:
 def _shared(what: Any) -> list[str]:
     """The words of all figures that this one takes."""
     doc = inspect.getdoc(what) or ""
-    return re.findall(r"^    (\w+): ", doc.partition("Words of all figures:")[2], re.M)
+    return re.findall(r"^    (\w+): ", doc.partition("Shared parameters:")[2], re.M)
 
 
 def figure_words(path: Path) -> str:
-    """The words of all figures."""
-    says = {}
+    """The parameters that all figures share."""
+    says, kinds = {}, {}
     for name in ts.plot.__all__:
-        doc = inspect.getdoc(getattr(ts.plot, name)) or ""
-        says |= _says(doc.partition("Words of all figures:")[2])
+        what = getattr(ts.plot, name)
+        found = _says((inspect.getdoc(what) or "").partition("Shared parameters:")[2])
+        kinds |= {k: inspect.signature(what).parameters[k] for k in found}
+        says |= found
     says = {k: _ticks(v) for k, v in says.items()} | own_words(path)
-    rows = [
-        f"`{key}`{_kind('plot', key, None)}\n:   {_about(about, path, key)}\n"
-        for key, about in says.items()
-    ]
+    rows = []
+    for key, about in says.items():
+        about, default = _default(about, None)
+        about = _about(about, path, key)
+        rows.append(f"`{key}`{_kind(kinds[key])}{default}\n:   {about}\n")
     lines = "\n".join(rows)
     return f'<div class="parameters" markdown>\n\n{lines}\n</div>'
 
@@ -859,38 +954,40 @@ def _ticks(words: str) -> str:
     return " ".join(words.split()).replace("``", "`")
 
 
-def _prose(what: Any) -> tuple[str, str, str]:
-    """The text of a docstring, its parameters and what comes back, in Markdown."""
+def _prose(what: Any) -> tuple[str, str, str, str]:
+    """A docstring: its text, its parameters, what comes back, and the errors."""
     doc = inspect.getdoc(what) or ""
-    doc = re.split(r"\n(?:Examples|Words of all figures):\n", doc)[0]
-    before, _, after = doc.partition("\nArgs:\n")
-    after, _, gives = after.partition("\nReturns:\n")
-    args, *more = re.split(r"\n(?=\S)", after, maxsplit=1)
-    before = "\n\n".join([before.strip(), *more])
-    before = before.replace("``", "`").replace("::\n", ":\n").strip()
-    return before, args, gives
+    doc = re.split(r"\n(?:Examples|Shared parameters):\n", doc)[0]
+    parts = re.split(r"\n(Args|Returns|Raises):\n", doc)
+    found = dict(zip(parts[1::2], parts[2::2], strict=True))
+    args = re.split(r"\n(?=\S)", found.get("Args", ""), maxsplit=1)[0]
+    gives, fails = (
+        textwrap.dedent(found.get(k, "")).strip() for k in ("Returns", "Raises")
+    )
+    return parts[0].strip(), args, gives, fails
 
 
-def _kind(name: str, key: str, one: Any) -> str:
-    kind = _KINDS_OF.get(name, {}).get(key) or _KINDS.get(key)
-    if kind is None and one is not None:
-        kind = str(one.annotation)
-        for pattern, plain in _WORDS:
-            kind = re.sub(pattern, plain, kind)
-        if re.search(r"\b(Any|empty)\b", kind):
-            kind = ""
-    kind = kind or _KINDS_ELSE.get(key)
-    return f' <span class="kind">{kind}</span>' if kind else ""
+def _kind(one: Any) -> str:
+    said = kind(str(one.annotation), one.default is one.empty)
+    return f' <span class="kind">{said}</span>'
 
 
-def _default(one: Any) -> str:
-    if one.default in (one.empty, None):
-        return ""
-    default = repr(one.default)
-    if not isinstance(one.default, tuple):
-        default = json.dumps(one.default)
-    default = {"false": "False", "true": "True"}.get(default, default)
-    return f' <span class="default">Default: `{default}`</span>'
+def _default(about: str, one: Any) -> tuple[str, str]:
+    """The text without its ``Default: ...``, and the default beside the name."""
+    default = ""
+    if one is not None and one.default not in (one.empty, None):
+        default = repr(one.default)
+        if isinstance(one.default, str):
+            default = json.dumps(one.default)
+        default = f"`{default}`"
+    first, _, rest = about.partition("\n\n")
+    if found := re.search(r"(?:^|\s)Default:\s([^\n]+(?:\n    \S[^\n]*)*)$", first):
+        words = " ".join(found[1].split())
+        if not re.search(r"[.:;] \S", words) and len(words) < 60:
+            default = words.removesuffix(".")
+            first = first[: found.start()].rstrip()
+            about = first + ("\n\n" + rest if rest else "")
+    return about, f' <span class="default">Default: {default}</span>' if default else ""
 
 
 def _entries() -> dict[str, tuple[Any, ...]]:
@@ -1057,6 +1154,8 @@ def files(_: Path) -> str:
 LISTS = {
     "signature": signature,
     "figure_words": figure_words,
+    "statistics": statistics,
+    **{name: partial(options, name) for name in OPTIONS},
     "catalogue": catalogue,
     "checked": checked,
     "files": files,

@@ -15,6 +15,7 @@ from math import exp, inf, log, nan, sqrt
 from typing import Any
 
 import numpy as np
+from numpy.typing import ArrayLike
 from scipy import stats
 from scipy.optimize import brentq
 
@@ -116,7 +117,9 @@ def rate(
     method: str = "exact",
     confidence: float = 0.95,
 ) -> Answer:
-    """Events per person-time: ``rate(28, 310)`` is 9.03 per 100 years.
+    """Calculate an event rate with its confidence interval.
+
+    Events per person-time: ``rate(28, 310)`` is 9.03 per 100 years.
 
     ``method``: ``"exact"`` (SAS ``PROC STDRATE``: ``CL=POISSON``), ``"byar"`` (very
     close to it), ``"normal"`` (``CL=NORMAL``), ``"log"`` (``CL=LOGNORMAL``). The
@@ -170,7 +173,9 @@ def poisson_test(
     alternative: str = "two-sided",
     confidence: float = 0.95,
 ) -> Answer:
-    """Is a rate different from a fixed one? ``poisson_test(28, 310, rate=5)``.
+    """Compare an event rate with a fixed value.
+
+    For example ``poisson_test(28, 310, rate=5)``.
 
     ``rate`` is per 100, or per ``per=``. ``method``: ``"exact"`` is twice the smaller
     tail and agrees with the exact interval, ``"exact by likelihood"`` adds all results
@@ -220,13 +225,13 @@ _DIFFERENCE = {
 
 
 def rate_difference(
-    events: Any,
-    person_time: Any,
+    events: ArrayLike,
+    person_time: ArrayLike,
     per: float = 100,
     method: str = "miettinen-nurminen",
     confidence: float = 0.95,
 ) -> Answer:
-    """Difference of two rates, first minus second.
+    """Calculate the difference of two event rates, first minus second.
 
     ``rate_difference([28, 12], [310, 295])`` is 9.03 minus 4.07 per 100 years.
 
@@ -319,9 +324,12 @@ _RATIO = {
 
 
 def rate_ratio(
-    events: Any, person_time: Any, method: str = "log", confidence: float = 0.95
+    events: ArrayLike,
+    person_time: ArrayLike,
+    method: str = "log",
+    confidence: float = 0.95,
 ) -> Answer:
-    """Ratio of two rates, first divided by second.
+    """Calculate the ratio of two event rates, first divided by second.
 
     ``rate_ratio([28, 12], [310, 295])`` is 28/310 divided by 12/295.
 
@@ -410,9 +418,9 @@ def _part_limits(x: float, n: float, z: float, middle: bool) -> Limits:
 
 
 def stratified_rate_ratio(
-    events: Any, person_time: Any, confidence: float = 0.95
+    events: ArrayLike, person_time: ArrayLike, confidence: float = 0.95
 ) -> Answer:
-    """One rate ratio over several strata, by Mantel and Haenszel.
+    """Estimate one rate ratio over several strata (Mantel-Haenszel).
 
     One row for each stratum, first group first:
     ``stratified_rate_ratio([[8, 3], [20, 9]], [[90, 85], [220, 210]])``. The variance
@@ -486,9 +494,9 @@ class TimeAtRisk:
 
 
 def time_at_risk(
-    first_event: Any, follow_up: Any, group: Any = None
+    first_event: ArrayLike, follow_up: ArrayLike, group: ArrayLike | None = None
 ) -> TimeAtRisk | dict[Any, TimeAtRisk]:
-    """Time until the first event, for an exposure-adjusted rate.
+    """Calculate the time until the first event, for an exposure-adjusted rate.
 
     ``first_event`` is the time of the first event, missing for subjects without one.
     ``follow_up`` is how long the subject was watched. Who has the event stops to be at

@@ -4,92 +4,78 @@
 
 | | |
 |---|---|
-| [`over_time`](../over_time.md) | The same numbers as a table |
-| [`plot.lines`](lines.md) | One line for each person |
-| [`plot.concentration`](concentration.md) | Means of a drug in the blood, on a normal and a log axis |
-| [`plot.boxplot`](boxplot.md) | The spread of the values, not only the mean |
-| [Values over time](../../guide/figures/over-time.md) | The guide to these figures |
+| [`over_time`](../over_time.md) | Statistics at each visit |
+| [`plot.lines`](lines.md) | One line for each subject |
+| [`plot.concentration`](concentration.md) | Mean drug concentration, on a linear and a log scale |
+| [`plot.boxplot`](boxplot.md) | Median, quartiles and outliers |
+| [Values over time](../../guide/figures/over-time.md) | User guide |
 
 ## Parameters
 
 `data`
-:   The table with one row for each patient and visit. Often it has several measurements, such as
-    systolic and diastolic blood pressure. Then choose one with `where=`, or make a small figure for
-    each with `panels=`.
+:   Data frame with one row for each subject and visit. If it contains several measurements, such as
+    systolic and diastolic blood pressure, select one with `where`, or use `panels` for one panel
+    each.
 
 `value`
-:   The column with the numbers: the value itself, `"AVAL"`, or the change from baseline, `"CHG"`.
-    The figure does not calculate the change. Its label stands at the axis.
+:   Numeric column: the value, `"AVAL"`, or the change from baseline, `"CHG"`, which is not
+    calculated for you. Its label is shown at the axis.
 
 `time`
-:   The column with the visit.
+:   Column with the planned visit. Do not use the actual day, because each point would then be the
+    mean of very few subjects. More than 60 different values raise an error.
 
-    - Text, such as `"Week 8"`: the visits stand at equal distances. Put them in order with
-      `levels=`.
-    - Numbers, such as the week or the day: the distances on the axis are true.
-
-    Use the planned visit and not the real day. With the real day each point would be the mean of
-    two or three patients. More than 60 different values stop the figure.
+    - Names, such as `"Week 8"`: equally spaced, in the order of `levels`.
+    - Numbers, such as the week: drawn to scale.
 
 `stats`
-:   What the point is, and what the vertical bar through it means. Write the middle first, then the
-    bar in brackets.
+:   Estimate and error bar, written as the estimate followed by the bar in parentheses. A note names
+    the bar.
 
-    - `"mean (ci)"`: the mean and its confidence interval. It shows how exactly the mean is known.
-      This is what you get if you leave `stats=` out.
-    - `"mean (se)"`: one standard error up and down. It also shows how exactly the mean is known,
-      but the bar is only about half as long as a 95% interval.
-    - `"mean (sd)"`: one standard deviation up and down. It shows how much the patients differ.
-    - `"median (q1, q3)"`: the value in the middle, and the range of the middle half of the
-      patients. Good if a few values are very high or very low.
-    - `"median (ci)"`: the median and its confidence interval.
-    - `"geometric mean (ci)"`: for values above 0 with a few very high ones, such as liver values.
-      It is the mean of the logarithms, turned back into the normal unit. A group with a value of 0
-      or below at a visit gets no point there, and a note says so.
-    - `"mean"`, `"median"` or `"geometric mean"` alone: no bar.
-
-    The bar can also go from the smallest to the largest value, `"median (min, max)"`, or between
-    two percentiles, `"median (p10, p90)"`. A note below the figure says what the bar is.
+    - `"mean (ci)"`: mean and confidence interval.
+    - `"mean (se)"`: mean and standard error.
+    - `"mean (sd)"`: mean and standard deviation, the spread of the values.
+    - `"median (q1, q3)"`: median and quartiles. Also `"median (min, max)"`, or percentiles,
+      `"median (p10, p90)"`.
+    - `"median (ci)"`: median and confidence interval.
+    - `"geometric mean (ci)"`: for positive, skewed values such as liver enzymes. A group with a
+      value of 0 or below has no point at that visit, and a note says so.
+    - `"mean"`, `"median"` or `"geometric mean"`: no error bar.
 
 `compare`
-:   The name of a group: `compare="Placebo"`. The figure then shows how far each other group is from
-    it at each visit, with the confidence interval of this difference. The group itself has no line.
+:   Reference group: `compare="Placebo"`. The figure then shows the comparison of each other group
+    with it at each visit, always with a confidence interval. The measure depends on `stats`:
 
-    What is compared depends on `stats=`:
+    - Mean: difference of the means, with an interval from Welch's t test.
+    - Median: Hodges-Lehmann estimate of the difference.
+    - Geometric mean: ratio of the geometric means.
 
-    - A mean: the difference of the two means. The interval comes from a t test that does not need
-      the same spread in both groups.
-    - A median: the Hodges-Lehmann estimate. It is the median of all differences between a patient
-      of one group and a patient of the other.
-    - A geometric mean: the ratio of the two. Then 1 means no difference.
-
-    The bar is always a confidence interval, also with `"mean (sd)"`. Each visit is compared alone,
-    without baseline or other columns. For an adjusted difference use [`ts.model`](../model.md).
+    Each visit is analyzed separately and without covariates. For adjusted differences, use
+    [`ts.model`](../model.md).
 
 `line`
-:   `True` joins the points of a group with a line. `False` draws only the points and their bars,
-    for example if the places on the axis are not steps in time.
+:   If `True`, connects the points of a group. `False` draws only points and error bars, for example
+    if the categories are not times.
 
 `apart`
-:   Visits that are not a step in time, such as "End of treatment". They stand at the right, behind
-    a dotted line, and no line leads to them.
+:   Visits that are not a point in time, such as the last value of each subject. They are placed at
+    the right, separated by a line, and not connected to the other visits. At least one visit must
+    remain on the axis.
 
-    - One visit: `apart="End of treatment"`.
-    - Several: `apart=["End of treatment", "Follow-up"]`.
-    - A dictionary gives a new name. Your text stands first, the value in your data second:
-      `apart={"Last value": "End of treatment"}`.
+    - `apart="End of treatment"`: one visit, or a list of visits.
+    - `apart={"Last value": "End of treatment"}`: a dictionary to rename. The new name comes first.
 
-    Write the names as `levels=` gives them. At least one visit must stay on the axis.
+    Use the names as set in `levels`.
 
 `confidence`
-:   How sure the intervals are, as a number between 0 and 1. `0.9` gives a 90% interval, and its
-    bars are shorter. It has an effect only with `(ci)` in `stats=` and with `compare=`.
+:   Confidence level, between 0 and 1: `confidence=0.90` gives 90% intervals. It applies to `(ci)`
+    in `stats` and to `compare`.
 
 ## Examples
 
-The data are from a public CDISC study. `advs` has the blood pressure of each patient at each visit:
-`AVAL` is the value, `CHG` the change from baseline. Baseline is the last visit before the
-treatment. `adlb` has laboratory values.
+The data come from a public CDISC study. `advs` contains the blood pressure of each subject at
+each visit: `AVAL` is the value, and `CHG` the change from baseline. Baseline is the last visit
+before the treatment. `adlb` contains laboratory values.
 
 ```python
 import pandas as pd
@@ -110,11 +96,11 @@ visits = {"AVISIT": ["Baseline", "Week 8", "Week 16", "Week 24"]}
 systolic = {"PARAMCD": "SYSBP"}
 ```
 
-### `value` and `time`: the mean of each group at each visit
+### `value` and `time`: the mean at each visit
 
-The vertical bars are 95% confidence intervals: they show how exactly the mean is known. The numbers
-below count the patients. `levels=` puts the visits in their order. Text such as "Week 8" stands at
-equal distances:
+The vertical bars are 95% confidence intervals of the means. The numbers below are the numbers
+of subjects. `levels` sets the order of the visits. Visits with a name such as "Week 8" are
+evenly spaced:
 
 ```python
 safety.plot.means(
@@ -129,7 +115,7 @@ safety.plot.means(
 
 ### Without `ts.subject_data`, and with a number as time
 
-The weight of 50 chicks. `day` is a number, so the distances on the axis are true:
+The weights of 50 chicks. `day` is a number, so the axis is a true time scale:
 
 ```python
 chicks = pd.read_csv("data/chicks.csv")
@@ -144,9 +130,9 @@ ts.plot.means(
 )
 ```
 
-### `stats=`: what the point and its bar mean
+### `stats=`: choose estimate and error bar
 
-The next figures show the change of the blood pressure, so they start at Week 8.
+The next figures show the change of the blood pressure, so they start at week 8.
 
 ```python
 change = {
@@ -158,20 +144,19 @@ change = {
 }
 ```
 
-`"mean (se)"`: the standard error is another way to say how exactly the mean is known.
+`"mean (se)"`: the standard error measures the precision of the mean.
 
 ```python
 safety.plot.means(advs, **change, stats="mean (se)")
 ```
 
-`"mean (sd)"`: the standard deviation says how much the patients differ from each other.
+`"mean (sd)"`: the standard deviation measures the variation between subjects.
 
 ```python
 safety.plot.means(advs, **change, stats="mean (sd)")
 ```
 
-`"median (q1, q3)"`: the median is the value in the middle. About half of the patients lie inside
-the bar.
+`"median (q1, q3)"`: the bar contains the middle half of the subjects.
 
 ```python
 safety.plot.means(advs, **change, stats="median (q1, q3)")
@@ -189,7 +174,7 @@ safety.plot.means(advs, **change, stats="median (ci)")
 safety.plot.means(advs, **change, stats="mean")
 ```
 
-`"geometric mean (ci)"` is for values above 0 with a few very high ones, such as liver values:
+`"geometric mean (ci)"` suits skewed positive values such as liver enzymes:
 
 ```python
 safety.plot.means(
@@ -203,22 +188,22 @@ safety.plot.means(
 )
 ```
 
-### `confidence=`: 90% instead of 95%
+### `confidence=`: the confidence level
 
 ```python
 safety.plot.means(advs, **change, confidence=0.9)
 ```
 
-### `compare=`: the difference to a group
+### `compare=`: the difference from a reference group
 
-The figure shows how far each dose is from placebo. If the bar crosses 0, the study does not show a
-difference at this visit.
+The figure shows the difference between each dose and placebo. If the bar includes 0, the
+difference at this visit is not significant:
 
 ```python
 safety.plot.means(advs, **change, compare="Placebo")
 ```
 
-`stats=` decides what is compared. With a geometric mean it is a ratio, and 1 means no difference:
+`stats` determines the measure. For a geometric mean, it is a ratio, and 1 means no difference:
 
 ```python
 safety.plot.means(
@@ -233,18 +218,18 @@ safety.plot.means(
 )
 ```
 
-### `line=`: only the points
+### `line=`: points without lines
 
-`False` leaves the line out:
+`False` omits the line:
 
 ```python
 safety.plot.means(advs, **change, line=False)
 ```
 
-### `apart=`: a visit that stands alone
+### `apart=`: separate a visit
 
-"End of treatment" is the last value of each patient, whenever that was. It is not a step after
-Week 24, so it stands behind a line:
+"End of treatment" is the last value of each subject at any visit. It does not follow week 24 in
+time, so it is separated by a line:
 
 ```python
 last = advs[advs["AVISIT"] != "Baseline"].sort_values("AVISITN")
@@ -262,7 +247,7 @@ safety.plot.means(
 )
 ```
 
-A list names several visits. A dictionary gives a new name:
+A list separates several visits. A dictionary also sets a new name:
 
 ```python
 safety.plot.means(
@@ -276,21 +261,21 @@ safety.plot.means(
 )
 ```
 
-### `numbers_below=`: rows of numbers under the axis
+### `numbers_below=`: numbers below the axis
 
-Without it, the number of patients stands there. A list gives several rows:
+By default, the number of subjects is shown. A list shows several rows:
 
 ```python
 safety.plot.means(advs, **change, numbers_below=["n", "mean (sd)"])
 ```
 
-`False` hides them:
+`False` omits the numbers:
 
 ```python
 safety.plot.means(advs, **change, numbers_below=False)
 ```
 
-### `panels=`: a small figure for each measurement
+### `panels=`: one panel for each measurement
 
 ```python
 safety.plot.means(
@@ -306,9 +291,9 @@ safety.plot.means(
 )
 ```
 
-### `total=` and `pool=`: more groups
+### `total=` and `pool=`: add groups
 
-`total=` adds a line for everybody, `pool=` one for joined groups:
+`total` adds a line for all subjects, and `pool` a line for combined groups:
 
 ```python
 safety.plot.means(
@@ -316,10 +301,10 @@ safety.plot.means(
 )
 ```
 
-### `line_types=`, `symbols=` and `colors=`: how the groups look
+### `line_types=`, `symbols=` and `colors=`: the style of the groups
 
-Write a dictionary for some groups, or one word for all. `line_types=` knows `"solid"`, `"dashed"`,
-`"dotted"`, `"dash-dot"` and `"long dash"`:
+A dictionary applies to some groups, a string to all. The values of `line_types` are `"solid"`,
+`"dashed"`, `"dotted"`, `"dash-dot"` and `"long dash"`:
 
 ```python
 safety.plot.means(
@@ -346,18 +331,18 @@ ts.plot.means(
 )
 ```
 
-[All words that figures share](index.md#words-of-all-figures)
+[Shared parameters of all figures](index.md#shared-parameters)
 
-### When something is wrong
+### Errors
 
-Without `where=` each patient has three values at a visit: systolic, diastolic and pulse. The
-message says what to do:
+Without `where`, each subject has three values at a visit: systolic, diastolic and pulse. The
+message shows how to select one:
 
 ```{.python .error}
 safety.plot.means(advs, "CHG", time="AVISIT")
 ```
 
-A bar that `stats=` does not know:
+A statistic that this figure does not support:
 
 ```{.python .error}
 safety.plot.means(advs, **change, stats="median (sd)")

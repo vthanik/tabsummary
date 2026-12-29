@@ -4,44 +4,36 @@
 
 | | |
 |---|---|
-| [`plot.upset`](upset.md) | The same for four sets or more |
-| [`crosstab`](../crosstab.md) | Two columns against each other, as a table |
-| [Flow, sets and gaps](../../guide/figures/flow.md) | The guide to it |
+| [`plot.upset`](upset.md) | Overlap of many sets |
+| [`crosstab`](../crosstab.md) | Table of two categories, such as a laboratory shift |
+| [Flow, sets and gaps](../../guide/figures/flow.md) | User guide |
 
 ## Parameters
 
 `data`
-:   The table, from pandas or Polars. It has one row for each patient, or several rows, such as one
-    for each adverse event. With several rows, write `id=`, so that each patient is counted once.
-
-    Patients in none of the sets are counted too. If your table holds only patients with an event,
-    the others are unknown. [`ts.subject_data`](../subject_data.md) knows them.
+:   Data frame with one row for each subject, or several, such as one for each adverse event. With
+    several rows, `id` is required. Subjects in none of the sets are counted too, if the data or
+    [`ts.subject_data`](../subject_data.md) contain them.
 
 `sets`
-:   What the sets are. There are three ways to write it.
+:   Two or three sets. For more, use [`ts.plot.upset`](upset.md).
 
-    - One column whose values are the sets: `sets="AEDECOD"`. A patient has several rows, one for
-      each value, so you need `id=`. Choose two or three values with `levels=`.
-    - A list of columns with yes and no: `sets=["smokes", "low_weight"]`. The columns may hold yes
-      and no, Y and N, True and False, or 1 and 0. An empty cell counts as no, and a note says so.
-    - A dictionary. Your text stands first, then the condition:
-      `sets={"Itching": {"AEDECOD": "Pruritus"}}`. A patient is in the set if at least one row fits.
+    - `sets="AEDECOD"`: a column whose values are the sets, with a row for each value of a subject.
+      Requires `id`. Select two or three values with `levels`.
+    - `sets=["smokes", "low_weight"]`: a list of columns with yes and no, Y and N, True and False,
+      or 1 and 0. An empty cell counts as no, and a note says so.
+    - `sets={"Itching": {"AEDECOD": "Pruritus"}}`: a dictionary with a name and a condition for each
+      set. A subject belongs to the set if at least one row meets the condition.
 
-    What you can write as a condition in the dictionary:
-
-    - One value, `{"AESER": "Y"}`, or one of several, `{"AEDECOD": ["Rash", "Pruritus"]}`.
-    - A rule for numbers: `{"AGE": ">=80"}`. With `ts.subject_data`, columns of the patients work
-      too.
-    - Rows of another table: `{"data": adcm, "where": {"CMDECOD": "Acetylsalicylic acid"}}`. Add
-      `"id"` if the patient has another column name there.
-
-    You need two or three sets. For more, use [`ts.plot.upset`](upset.md).
+    Conditions are written as in `where`: `{"AEDECOD": ["Rash", "Pruritus"]}` or `{"AGE": ">=80"}`.
+    They can also refer to another data frame: `{"data": adcm, "where": {"CMDECOD": "Acetylsalicylic
+    acid"}}`, with `"id"` if its subject column has another name.
 
 ## Examples
 
-A set is a group of patients who have something in common, such as an adverse event. `adsl`, `adae`
-and `adcm` are the patients, adverse events and medicines of a public CDISC study. `births` has one
-row for each of 189 mothers.
+A set is a group of subjects with a common property, such as an adverse event. `adsl`, `adae`
+and `adcm` contain the subjects, adverse events and medicines of a public CDISC study. `births`
+has one row for each of 189 mothers.
 
 ```python
 import pandas as pd
@@ -53,9 +45,9 @@ adcm = pd.read_csv("data/adcm.csv")
 births = pd.read_csv("data/births.csv")
 ```
 
-### `sets=`: columns with yes and no
+### `sets=`: yes/no columns
 
-One row for each person, and a column for each set:
+One row for each subject, and one column for each set:
 
 ```python
 ts.plot.venn(
@@ -68,7 +60,7 @@ ts.plot.venn(
 
 ### `sets=`: a column whose values are the sets
 
-A patient has several rows, one for each adverse event. `levels=` chooses two or three of them:
+A subject has one row for each adverse event. `levels` selects two or three of the events:
 
 ```python
 ts.plot.venn(
@@ -80,8 +72,8 @@ ts.plot.venn(
 )
 ```
 
-`adae` holds only patients with an adverse event. `ts.subject_data` knows all patients, so those
-without one are counted below the circles too:
+`adae` contains only subjects with an adverse event. `ts.subject_data` contains all subjects, so
+those without one are counted below the circles:
 
 ```python
 everybody = ts.subject_data(adsl, id="USUBJID", where={"SAFFL": "Y"})
@@ -95,7 +87,7 @@ everybody.plot.venn(
 
 ### `sets=`: a condition for each set
 
-Your text stands first, and the condition second. A list means "one of these":
+The key is the name of the set, and the value its condition. A list selects any of its values:
 
 ```python
 itching = {"AEDECOD": ["Pruritus", "Application site pruritus"]}
@@ -105,7 +97,7 @@ everybody.plot.venn(
 )
 ```
 
-A condition can also be about the patients themselves, such as their age:
+A condition can also apply to the subjects themselves, such as their age:
 
 ```python
 everybody.plot.venn(
@@ -115,9 +107,10 @@ everybody.plot.venn(
 )
 ```
 
-### `sets=`: from another table
+### `sets=`: sets from another data frame
 
-`"data"` names the table, and `"where"` its rows. How many patients with dizziness took aspirin?
+`"data"` is the data frame, and `"where"` selects its rows. This figure shows how many subjects
+with dizziness took aspirin:
 
 ```python
 everybody.plot.venn(
@@ -132,7 +125,7 @@ everybody.plot.venn(
 
 ### `by=`: circles for each group
 
-Name the groups once in `ts.subject_data`:
+Set the groups once in `ts.subject_data`:
 
 ```python
 safety = ts.subject_data(
@@ -159,11 +152,11 @@ everybody.plot.venn(
 )
 ```
 
-[All words that figures share](index.md#words-of-all-figures)
+[Shared parameters of all figures](index.md#shared-parameters)
 
-### The numbers in the circles
+### Get the numbers
 
-`of` is the number of patients in the group:
+`of` is the number of subjects in the group:
 
 ```python
 figure = safety.plot.venn(
@@ -172,9 +165,9 @@ figure = safety.plot.venn(
 figure.numbers.head(4)
 ```
 
-### When something is wrong
+### Errors
 
-Four circles cannot show every combination:
+Four sets are too many for this figure:
 
 ```{.python .error}
 everybody.plot.venn(
@@ -184,7 +177,7 @@ everybody.plot.venn(
 )
 ```
 
-A list needs columns with yes and no:
+A list requires columns with yes and no:
 
 ```{.python .error}
 ts.plot.venn(births, ["smokes", "race"], id="mother")

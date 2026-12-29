@@ -94,8 +94,10 @@ class Exposure:
         self, board: Board, words: set[str], rows: Mask, interval: bool = True,
         years: Collection[str] = (),
     ) -> None:  # fmt: skip
-        """Which rate, which time, and what was not plain. ``rows``: the counted.
-        ``years``: the rates whose years print."""
+        """Note the rate, its time, and what was not obvious.
+
+        ``rows``: the counted rows. ``years``: the rates whose years are printed.
+        """
         per, ask = f"{self.per:g} year{'' if self.per == 1 else 's'}", self.ask
         if "rate" in words:
             board.note(
@@ -138,8 +140,11 @@ class Exposure:
 
 
 def years_of(cell: Pattern, cells: Sequence[Pattern], time: Exposure) -> str:
-    """The rate whose time ``"years"`` prints: the one in its cell, or the only one of
-    the line. Without a rate, ``until=`` decides."""
+    """Find the rate whose time ``"years"`` prints.
+
+    It is the one in the same cell, or the only one of the row. Without a rate,
+    ``until`` decides.
+    """
     known = rate_words([cell]) & RATES or rate_words(cells) & RATES
     if len(known) > 1:
         raise InputError(

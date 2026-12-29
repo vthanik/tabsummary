@@ -6,6 +6,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._data import Floats
 from .._errors import InputError
@@ -39,30 +40,48 @@ FEW = 12
 
 @figure("marks", "per_page", "total", "pool", also=("line_types", "symbols"))
 def lines(
-    data: Any = None,
+    data: IntoDataFrame | None = None,
     value: str | None = None,
     *,
     time: str | None = None,
-    highlight: Sequence[Any] | None = None,
+    highlight: str | int | Sequence[str | int] | None = None,
     stats: str | None = None,
-    apart: Any = None,
+    apart: str | Sequence[str] | Mapping[str, str] | None = None,
     **words: Any,
 ) -> Figure:
-    """The values of each subject over time, one line for each.
+    """Draw a line for each subject over time (spaghetti plot).
+
+    If there are too many lines, use ``panels`` for one panel for each group, or
+    ``highlight`` to emphasize some subjects.
 
     Args:
-        data: One row for each subject and visit. ``where=`` chooses the rows.
-        value: The column with the numbers.
-        time: The column with the visit, the day or the week. Numbers and names such
-            as ``"Week 4"`` stand true to scale, other names at equal distances.
-        highlight: The ids of a few subjects. Their lines are strong and named, the
-            others grey.
-        stats: ``"mean"``, ``"median"`` or ``"geometric mean"`` of each group as a
-            thick line on top.
-        apart: Visits that stand at the right, behind a line: ``"End of treatment"``.
+        data: Data frame with one row for each subject and visit. Two values of a
+            subject at the same visit raise an error. Select one with ``where``, or use
+            ``panels`` for one panel for each measurement.
+        value: Numeric column to draw. A change from baseline is not calculated.
+        time: Column with the visit.
+            - Names, such as ``"Week 8"``: equally spaced, in the order of ``levels``.
+            - Numbers, such as the day or the week: drawn to scale. The actual day of
+              each subject is possible, unless you use ``stats``.
+        highlight: Subjects to emphasize, with their ids as in the data:
+            ``highlight=[24, 35]``, or a single id. Their lines are bold and labelled,
+            all others are gray.
+        stats: Summary of each group, drawn as a thick line over the individual lines.
+            Default: none. One of ``"mean"``, ``"median"`` or ``"geometric mean"``.
+        apart: Visits that are not a point in time, such as the last value of each
+            subject. They are placed at the right, separated by a line, and not
+            connected to the other visits. At least one visit must remain on the axis.
+            For example ``apart="Highest"``.
+        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
+            and ``colors``. ``help()`` lists those that this figure accepts.
 
-    ``panels=`` makes a small figure for each group, each test or each subject, when
-    the lines are too many. ``numbers_below="n"`` counts the values at each visit.
+    Returns:
+        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
+        drawn.
+
+    Raises:
+        InputError: A column, a group or a value does not exist, a parameter does not
+            apply to this figure, or the data do not have the required rows.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts

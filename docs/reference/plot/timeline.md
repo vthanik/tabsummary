@@ -4,67 +4,57 @@
 
 | | |
 |---|---|
-| [`plot.profile`](profile.md) | One patient with laboratory values, doses and events |
-| [`plot.swimmer`](swimmer.md) | One lane for each patient of a group |
-| [`counts`](../counts.md) | How many patients had each adverse event |
-| [One patient](../../guide/figures/one-subject.md) | The guide to these figures |
+| [`plot.profile`](profile.md) | Values, doses and events of one subject |
+| [`plot.swimmer`](swimmer.md) | One lane for each subject, with treatment and events |
+| [`counts`](../counts.md) | Number of subjects with an event |
+| [One patient](../../guide/figures/one-subject.md) | User guide |
 
 ## Parameters
 
 `data`
-:   The table with the patients, or the table with the bars. After `ts.subject_data` you can leave
-    it out, and name the tables in `bars=`.
+:   Data frame with the subjects, or with the bars. After `ts.subject_data`, you can leave it out
+    and name the data frames in `bars`.
 
 `subject`
-:   Which patient to show.
-
-    - One id: `subject="01-701-1211"`.
-    - A list, `subject=["01-718-1170", "01-717-1174"]`: one page for each patient. Colors mean the
-      same on all pages.
-
-    Write the id as it is in your data. The group of the patient stands beside it in the heading.
-    You can leave `subject=` out only if there is one patient in the data.
+:   Id of the subject, as in the data: `subject="01-701-1211"`. A list, `["01-718-1170",
+    "01-717-1174"]`, draws a page for each, with the same colors. The group of the subject is shown
+    in the heading. You can leave it out only if the data contain a single subject.
 
 `bars`
-:   What to draw. Each row of the table is one bar.
+:   What to draw. Each row of the data frame is a bar.
 
-    - One kind of bar: `bars={"data": adae, "start": "ASTDY", "end": "AENDY", "text": "AEDECOD"}`.
-    - Several kinds: give each a name, `bars={"Adverse events": {...}, "Medicines": {...}}`. The
-      name stands above its bars.
+    - `bars={"data": adae, "start": "ASTDY", "end": "AENDY", "text": "AEDECOD"}`: one type of bar.
+    - `bars={"Adverse events": {...}, "Medications": {...}}`: several types, each with a heading.
 
-    The words of a dictionary:
+    The keys of a dictionary:
 
-    - `"start"` and `"end"`: the columns with the first and the last day. At least one must be
-      there. An empty end gives an arrow to the right, an empty start an arrow to the left.
-    - `"text"`: the column with the name beside the bar. Bars with the same name share a line, if
-      they do not cover each other.
-    - `"color"`: a column. Each of its values gets a color. Severity goes from light to dark.
-    - `"data"`: the table with the bars, if it is another one than `data`.
-    - `"where"`: which of its rows, `{"AESER": "Y"}`.
-    - `"id"`: the column with the patient, if this table calls it something else.
+    - `"start"` and `"end"`: columns with the first and the last day. At least one is required. An
+      empty end or start is drawn as an arrow.
+    - `"text"`: column with the name beside the bar. Bars with the same name share a line if they do
+      not overlap.
+    - `"color"`: column whose values set the color. Severity is drawn from light to dark. Default:
+      gray.
+    - `"data"`: data frame with the bars. Default: `data`.
+    - `"where"`: condition that selects rows, `{"AESER": "Y"}`.
+    - `"id"`: the subject column of `"data"`, if it has another name there.
 
-    Without `"color"` the bars are grey. The same bar in several rows is drawn once. A row without
-    start and end is not drawn, and a note counts it.
+    Duplicate bars are drawn once. A row without start and end is not drawn, and a note counts it.
 
 `time_unit`
-:   The unit of the time in your data: `"days"`, `"weeks"`, `"months"` or `"years"`. If you leave it
-    out: `"days"`.
-
-    With days, a bar goes from the start of its first day to the end of its last day, so an event of
-    one day has a length too. Day 1 is the first day, and there is no day 0. `None` changes nothing
-    and calls the axis "Time".
+:   Unit of the time in the data: `"days"`, `"weeks"`, `"months"` or `"years"`. With days, a bar
+    includes its last day, and there is no day 0. `None` leaves the times as they are and labels the
+    axis "Time".
 
 `show_in`
-:   The unit that the reader sees, if it is another one: `show_in="weeks"`. It takes the same four
-    words. A month has 30.4375 days and a year 365.25 days. The days of `marks=` are changed too.
-
-    Numbers in `x_axis=` and `x_lines=` are in the unit that the reader sees.
+:   Unit to convert the times to, for example `time_unit="days", show_in="months"`. Requires
+    `time_unit`. A month has 30.4375 days, a year 365.25 days. It also converts `marks`. Numbers in
+    `x_axis` and `x_lines` are in the converted unit.
 
 ## Examples
 
-The data are from a public CDISC study. `adsl` has one row for each patient. `adae` has one row for
-each adverse event, with its first day in `ASTDY` and its last day in `AENDY`. Day 1 is the first
-day of the treatment. `adlb` has the laboratory values.
+The data come from a public CDISC study. `adsl` has one row for each subject. `adae` has one row
+for each adverse event, with its first day in `ASTDY` and its last day in `AENDY`. Day 1 is the
+first day of treatment. `adlb` contains the laboratory values.
 
 ```python
 import pandas as pd
@@ -82,18 +72,18 @@ safety = ts.subject_data(
 )
 ```
 
-### `subject=` and `bars=`: the adverse events of one patient
+### `subject=` and `bars=`: the adverse events of one subject
 
-`bars=` names the table and its columns. `"text"` is the name beside the bar. An arrow at the right
-says that no end is recorded:
+`bars` defines the data frame and its columns. `"text"` is the name beside the bar. An arrow on
+the right means that no end is recorded:
 
 ```python
 events = {"data": adae, "start": "ASTDY", "end": "AENDY", "text": "AEDECOD"}
 safety.plot.timeline("01-701-1211", bars=events)
 ```
 
-Without `ts.subject_data`, name the column with the patient. If the bars are in the same table,
-leave `"data"` out:
+Without `ts.subject_data`, set `id` to the column that identifies the subject. If the bars are
+in the same data frame, leave out `"data"`:
 
 ```python
 ts.plot.timeline(
@@ -106,13 +96,13 @@ ts.plot.timeline(
 
 ### `bars=`, `"color"`: a color for each value
 
-Mild, moderate and severe have their own colors, from light to dark:
+Mild, moderate and severe have their own colors from light to dark:
 
 ```python
 safety.plot.timeline(subject="01-701-1211", bars=events | {"color": "AESEV"})
 ```
 
-### `colors=` and `levels=`: your own colors, order and names
+### `colors=` and `levels=`: colors, order and names
 
 ```python
 safety.plot.timeline(
@@ -123,7 +113,7 @@ safety.plot.timeline(
 )
 ```
 
-### `bars=`, `"where"`: only some of the bars
+### `bars=`, `"where"`: select bars
 
 ```python
 safety.plot.timeline(
@@ -134,8 +124,8 @@ safety.plot.timeline(
 
 ### `bars=` with several parts
 
-Give each part a name. The study has no days for the medicines, so these three are made up. `"id"`
-names the patient in a table that calls it something else:
+Set a name for each section. The study contains no days for the medicines, so these three are
+simulated. `"id"` is the subject column if it has another name:
 
 ```python
 medicines = pd.DataFrame({
@@ -159,7 +149,7 @@ safety.plot.timeline(
 )
 ```
 
-### A list in `subject=`: one page for each patient
+### A list in `subject=`: one page for each subject
 
 ```python
 safety.plot.timeline(
@@ -167,10 +157,11 @@ safety.plot.timeline(
 )
 ```
 
-### `marks=`: events of one day
+### `marks=`: single-day events
 
-They stand in a lane at the top. The name that you write is the name in the legend. `"day"` is the
-column with the day. A mark without `"day"` stands on the last day of the figure:
+Marks are drawn in a lane at the top. The key of the dictionary is the name in the legend.
+`"day"` is the column with the day. Without it, the mark is placed on the last day of the
+figure:
 
 ```python
 safety.plot.timeline(
@@ -183,8 +174,8 @@ safety.plot.timeline(
 )
 ```
 
-`"where"` chooses the rows, and `"keep"` only the `"first"` or the `"last"` day. `"split"` gives
-each value of a column its own symbol. `"fill": False` gives an empty symbol:
+`"where"` selects the rows, and `"keep"` only the `"first"` or `"last"` day. `"split"` shows
+each value of a column with its own symbol. `"fill": False` draws an open symbol:
 
 ```python
 safety.plot.timeline(
@@ -210,18 +201,18 @@ safety.plot.timeline(
 )
 ```
 
-[All words of `marks=`](swimmer.md#marks-day-an-event-on-its-day)
+[All keys of `marks`](swimmer.md#marks-day-an-event-on-its-day)
 
 ### `x_axis=`: the time before day 1
 
-The figure begins at day 1. What started before gets an arrow at the left, and what ended before is
-not shown:
+By default, the figure starts at day 1. A bar that began earlier has an arrow on the left, and
+one that ended earlier is not shown:
 
 ```python
 safety.plot.timeline(subject="01-702-1082", bars=events)
 ```
 
-`"min"` shows the days before too:
+`"min"` also shows the days before:
 
 ```python
 safety.plot.timeline(
@@ -229,7 +220,7 @@ safety.plot.timeline(
 )
 ```
 
-### `x_lines=`: a line with a text
+### `x_lines=`: a reference line
 
 ```python
 safety.plot.timeline(
@@ -239,8 +230,8 @@ safety.plot.timeline(
 
 ### `time_unit=` and `show_in=`: weeks instead of days
 
-`time_unit=` is the unit of your data, and `"days"` if you leave it out. `show_in=` is the unit that
-you want to see. Both can be `"days"`, `"weeks"`, `"months"` or `"years"`:
+`time_unit` is the unit of your data, by default `"days"`, and `show_in` the unit of the axis.
+Both can be `"days"`, `"weeks"`, `"months"` or `"years"`:
 
 ```python
 safety.plot.timeline(
@@ -248,17 +239,17 @@ safety.plot.timeline(
 )
 ```
 
-[All words that figures share](index.md#words-of-all-figures)
+[Shared parameters of all figures](index.md#shared-parameters)
 
-### When something is wrong
+### Errors
 
-An id that is not in the data stops, and the message shows the nearest one:
+An ID that is not in the data. The message suggests the closest one:
 
 ```{.python .error}
 safety.plot.timeline(subject="01-701-1212", bars=events)
 ```
 
-The figure cannot guess which columns are the days:
+The columns with the days are required:
 
 ```{.python .error}
 safety.plot.timeline(subject="01-701-1211", bars={"data": adae, "text": "AEDECOD"})

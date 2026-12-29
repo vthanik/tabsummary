@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
 from numpy.typing import NDArray
@@ -35,19 +35,36 @@ class Mmrm:
     df: str = "kenward-roger"
 
 
-def mmrm(covariance: str = "unstructured", df: str = "kenward-roger") -> Mmrm:
-    """One model over all visits, for ``method=`` of ``.compare()``.
+def mmrm(
+    covariance: Literal[
+        "unstructured",
+        "heterogeneous toeplitz",
+        "toeplitz",
+        "heterogeneous ar(1)",
+        "ar(1)",
+        "heterogeneous compound symmetry",
+        "compound symmetry",
+    ] = "unstructured",
+    df: Literal["kenward-roger", "satterthwaite", "between-within"] = "kenward-roger",
+) -> Mmrm:
+    """Set options of a mixed model for repeated measures (MMRM).
 
-    ``table.compare("Placebo", adjust=["BASE*AVISIT"], method=ts.mmrm())``, where
-    ``table`` comes from `ts.over_time`. The groups may differ at each visit. Nothing
-    else is in the model but what ``adjust=`` and ``strata=`` name.
+    Use it for the ``method`` of ``.compare()`` after `ts.over_time`, for example
+    ``.compare("Placebo", adjust=["BASE*AVISIT"], method=ts.mmrm())``, or for the
+    ``kind`` of `ts.model`. The model contains the group, the visit and their
+    interaction, and the columns in ``adjust`` and ``strata``.
 
     Args:
-        covariance: How the visits of a subject go together: ``"unstructured"``,
-            ``"heterogeneous toeplitz"``, ``"toeplitz"``, ``"heterogeneous ar(1)"``,
-            ``"ar(1)"``, ``"heterogeneous compound symmetry"`` or
-            ``"compound symmetry"``. It never changes by itself.
-        df: ``"kenward-roger"``, ``"satterthwaite"`` or ``"between-within"``.
+        covariance: Covariance structure of the visits of a subject.
+            ``"unstructured"`` makes no assumption, the others need fewer parameters.
+            It is never replaced by another one, even if the model does not converge.
+        df: Method for the degrees of freedom.
+
+    Returns:
+        The options, for ``method`` or ``kind``.
+
+    Raises:
+        InputError: ``covariance`` or ``df`` is not one of these names.
 
     Examples:
         >>> import tabular_summary as ts
@@ -161,8 +178,7 @@ class Units:
         return [found.get(int(s)) for s in self.subject]
 
     def strata(self, names: Sequence[str]) -> tuple[Units, Index, int]:
-        """Without the units that lack a stratum; the stratum of each; how many
-        strata."""
+        """Units that have a stratum, the stratum of each, and the number of strata."""
         if not names:
             return self, np.zeros(len(self.y), np.intp), 1
         columns = [self.column(n, "strata=", category=True) for n in names]

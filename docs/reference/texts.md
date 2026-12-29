@@ -4,31 +4,29 @@
 
 | | |
 |---|---|
-| [`Result.stats`](stats.md) | Other statistics, and your own name for a row |
-| [`texts=` in a figure](plot/index.md#words-of-all-figures) | The same for every text of a figure |
-| [Order and names](../guide/order.md) | Other names for the groups, everywhere at once |
+| [`Result.stats`](stats.md) | Choose the statistics |
+| [`texts` in a figure](plot/index.md#shared-parameters) | Replace the texts of a figure |
+| [Order and names](../guide/order.md) | User guide |
 
 ## Parameters
 
 `texts`
-:   A dictionary. On the left the text that you see in the table, on the right the text that you
-    want.
+:   Dictionary with the text to replace and the new text: `{"Mean (SD)": "Average (SD)"}`.
 
-    - **A whole text**, such as the row `"n"`, changes only where it stands alone. The `n` in
-      `Sex, n (%)` stays.
-    - **A part of longer texts**, such as `"Odds ratio"`, changes in all of them, also in the
-      headings and the notes. The numbers in the cells never change.
-    - **The number of subjects** in the headings is `"N = {n}"`: `{"N = {n}": "(N={n})"}`.
-    - **Nothing**, `""`, takes a note away.
-    - A line break is `\n`.
+    - A complete text, such as the row label `"n"`, is replaced only where it is the whole text. The
+      `n` in `Sex, n (%)` does not change.
+    - A part of longer texts, such as `"Odds ratio"`, is replaced everywhere, also in headings and
+      notes. Numbers in the cells never change.
+    - `"N = {n}"` is the number of subjects in the headings: `{"N = {n}": "(N={n})"}`.
+    - An empty string removes a note.
+    - `\n` starts a new line.
 
-    A text that is not in the table stops, and the message names the nearest one. Only after
-    `ts.subject_data` this is different: there the same dictionary serves many tables, and not
-    each of them has every text.
+    A text that is not in the table raises an error that suggests the closest one. With
+    `ts.subject_data(...).texts()` it does not, because the dictionary applies to many tables.
 
 ## Examples
 
-The data are from a public CDISC study: one row for each patient.
+The data come from a public CDISC study, with one row for each subject.
 
 ```python
 import pandas as pd
@@ -45,7 +43,7 @@ safety = ts.subject_data(
 )
 ```
 
-### Rows and headings
+### Change row labels and headings
 
 ```python
 safety.summary(["AGE", "SEX"]).texts(
@@ -58,9 +56,9 @@ safety.summary(["AGE", "SEX"]).texts(
 )
 ```
 
-### A word in a cell
+### Change text in a cell
 
-The table of a model writes `reference` beside the group that the others are compared with:
+The table of a model shows `reference` beside the reference category:
 
 ```python
 model = safety.model(
@@ -72,9 +70,9 @@ model = safety.model(
 model.texts({"reference": "Ref.", "Odds ratio": "OR"})
 ```
 
-### Another note, or none
+### Change or remove a note
 
-Copy the note from the table, as a whole. `.notes` lists them:
+The key must be the complete note. `.notes` lists the notes of the table:
 
 ```python
 table = safety.summary("AGE").stats("mean (ci)")
@@ -90,18 +88,17 @@ table.texts({"95% CI of a mean: t interval.": "CI: confidence interval."})
 table.texts({"95% CI of a mean: t interval.": ""})
 ```
 
-### All tables of a study
+### Apply it to all tables of a study
 
 ```python
 study = safety.texts({"Mean (SD)": "Average (SD)", "Median": "Middle value"})
 study.summary("AGE")
 ```
 
-!!! tip "Write it as the last step"
-    `.texts()` looks for the texts that the table prints at the end. A step behind it can change
-    them again.
+!!! tip "Use it as the last step"
+    `.texts()` replaces the texts as they are at this point. A later method can change them again.
 
-### When something is wrong
+### Errors
 
 ```{.python .error}
 model.texts({"refrence": "Ref."})

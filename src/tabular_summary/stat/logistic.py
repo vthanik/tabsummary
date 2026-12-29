@@ -7,6 +7,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 import numpy as np
+from numpy.typing import ArrayLike
 from scipy import special, stats
 
 from .._errors import InputError, one_of
@@ -56,7 +57,7 @@ _HIGHER = Scale("log odds ratio", "log odds ratio", "", "odds ratio")
 
 
 def logistic(
-    event: Any,
+    event: ArrayLike,
     data: Mapping[str, Any],
     predictors: Iterable[str] | None = None,
     *,
@@ -68,10 +69,12 @@ def logistic(
     test: str = "wald",
     means: str | None = None,
     weights: str = "equal",
-    id: Any = None,
+    id: ArrayLike | None = None,
     confidence: float = 0.95,
 ) -> Fit:
-    """What makes an event more likely: odds ratios.
+    """Fit a logistic model and estimate odds ratios.
+
+    What makes an event more likely?
 
     ``logistic(responder, {"TRT01A": arm, "AGE": age}, per={"AGE": 10})``.
 
@@ -264,7 +267,7 @@ def _separation_notes(design: Design, shown: Design, y: Floats) -> list[str]:
 
 
 def ordinal(
-    value: Any,
+    value: ArrayLike,
     data: Mapping[str, Any],
     predictors: Iterable[str] | None = None,
     *,
@@ -275,10 +278,12 @@ def ordinal(
     ci: str = "wald",
     test: str = "wald",
     means: str | None = None,
-    id: Any = None,
+    id: ArrayLike | None = None,
     confidence: float = 0.95,
 ) -> Fit:
-    """What moves an ordered answer: the odds of a higher category.
+    """Fit an ordinal logistic model and estimate odds ratios.
+
+    What raises the odds of a higher category?
 
     ``ordinal(severity, {"TRT01A": arm}, order=["Mild", "Moderate", "Severe"])``.
     One odds ratio holds for every cut of the scale (proportional odds). An odds
@@ -458,8 +463,10 @@ def _between(below: Floats, above: Floats) -> Floats:
 
 
 class _Ordered:
-    """The likelihood of an ordered answer. First the cuts, then the slopes:
-    ``logit P(answer <= k) = cut[k] - x @ slope``."""
+    """The likelihood of an ordered answer.
+
+    First the cuts, then the slopes: ``logit P(answer <= k) = cut[k] - x @ slope``.
+    """
 
     def __init__(self, x: Floats, codes: Any, size: int) -> None:
         self.x, self.codes, self.cuts = x, codes, size - 1

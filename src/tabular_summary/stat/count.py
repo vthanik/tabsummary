@@ -7,6 +7,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 import numpy as np
+from numpy.typing import ArrayLike
 from scipy import optimize, special, stats
 
 from .._errors import InputError, one_of
@@ -53,11 +54,11 @@ def _rates(mean: str) -> Scale:
 
 
 def poisson(
-    events: Any,
+    events: ArrayLike,
     data: Mapping[str, Any],
     predictors: Iterable[str] | None = None,
     *,
-    exposure: Any = None,
+    exposure: ArrayLike | None = None,
     scale: str | None = None,
     reference: Mapping[str, Any] | None = None,
     levels: Mapping[str, Sequence[Any]] | None = None,
@@ -65,10 +66,12 @@ def poisson(
     test: str = "wald",
     means: str | None = None,
     weights: str = "equal",
-    id: Any = None,
+    id: ArrayLike | None = None,
     confidence: float = 0.95,
 ) -> Fit:
-    """What changes a rate of events: rate ratios.
+    """Fit a Poisson model and estimate rate ratios.
+
+    What changes a rate of events?
 
     ``poisson(falls, {"TRT01A": arm}, exposure=years)``.
 
@@ -110,21 +113,23 @@ def poisson(
 
 
 def negative_binomial(
-    events: Any,
+    events: ArrayLike,
     data: Mapping[str, Any],
     predictors: Iterable[str] | None = None,
     *,
-    exposure: Any = None,
+    exposure: ArrayLike | None = None,
     reference: Mapping[str, Any] | None = None,
     levels: Mapping[str, Sequence[Any]] | None = None,
     per: Mapping[str, float] | None = None,
     test: str = "wald",
     means: str | None = None,
     weights: str = "equal",
-    id: Any = None,
+    id: ArrayLike | None = None,
     confidence: float = 0.95,
 ) -> Fit:
-    """Rate ratios when subjects differ more than Poisson allows.
+    """Fit a negative binomial model and estimate rate ratios.
+
+    For counts that differ more between subjects than a Poisson model allows.
 
     ``negative_binomial(exacerbations, {"TRT01A": arm}, exposure=years)``.
 

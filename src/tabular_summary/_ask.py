@@ -281,8 +281,10 @@ def note_empty(ask: Ask, board: Board, flags: Mapping[str, Conditions]) -> None:
 
 
 def block_levels(ask: Ask, block: Block, levels: list[Level]) -> list[Level]:
-    """A laboratory test prints only the levels that it has. Parts of the subjects,
-    such as women and men, print all."""
+    """A laboratory test prints only the levels that it has.
+
+    Parts of the subjects, such as women and men, print all.
+    """
     if all(ask.of_subject(name) for name in block.names):
         return levels
     return [one for one in levels if (one.mask & block.mask).any()]
@@ -318,8 +320,10 @@ def check_flags(flags: Any) -> dict[str, Conditions]:
 def event_of(
     data: Data, event: Any, empty: str | None = None
 ) -> tuple[Mask, Mask, dict[str, int]]:
-    """Where it happened, where the data say if it did, and how many cells of each
-    column do not say it."""
+    """Return where the event happened and where it is known.
+
+    The last value is the number of cells of each column without this information.
+    """
     if not isinstance(event, Mapping) or not event:
         name = event if isinstance(event, str) else "died"
         raise InputError(

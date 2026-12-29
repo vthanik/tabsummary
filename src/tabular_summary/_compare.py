@@ -877,8 +877,11 @@ def _beside(ask: Any, board: Board, plan: Plan, homes: Homes) -> None:
 
 
 def put_column(board: Board, column: Column) -> None:
-    """Behind the last column, or behind its own block if two groups of the same block
-    are compared. A heading would stand twice otherwise."""
+    """Put a column behind the last one, or behind its own block.
+
+    The block is used if two groups of the same block are compared. A heading would
+    stand twice otherwise.
+    """
     g, ref, place = column.group, column.ref, len(board.columns)
     if g and ref and len(g.names) > 1 and g.names[0] == ref.names[0]:
         mine = [i for i, c in enumerate(board.columns) if c.spanners[:1] == g.names[:1]]
@@ -1415,8 +1418,10 @@ MARGINS = {"not_worse_by", "equal_within"}
 
 
 def _of_interval(t: Trial) -> Answer | None:
-    """The p-value that belongs to the interval, if somebody named the way it is made
-    and this way has a test."""
+    """The p-value that belongs to the interval.
+
+    Only if somebody named the way it is made, and this way has a test.
+    """
     plan = t.plan
     said = {**plan.heard, **plan.more}
     if t.pair is None or plan.method is not None:
@@ -1620,8 +1625,11 @@ def _model_p(t: Trial) -> Answer:
 
 
 def _on_logs(t: Trial) -> bool:
-    """Does the test take logarithms? As the ratio of geometric means does, or if the
-    geometric mean is the only middle that the table shows."""
+    """Does the test take logarithms?
+
+    As the ratio of geometric means does, or if the geometric mean is the only middle
+    that the table shows.
+    """
     if t.source.kind != "numbers":
         return False
     if asked := {name for name, _ in _asked(t.plan, t.source)}:

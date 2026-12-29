@@ -5,9 +5,10 @@ from __future__ import annotations
 import warnings
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._ask import Ask
 from .._data import Codes, Data, Floats, Mask
@@ -34,36 +35,60 @@ class Curve:
     "marks", "numbers_below", "per_page", "x_lines", "y_lines", also=("line_types",)
 )
 def roc(
-    data: Any = None,
+    data: IntoDataFrame | None = None,
     score: str | Sequence[str] | None = None,
     *,
     event: Mapping[str, Any] | None = None,
-    event_when: str = "high",
+    event_when: Literal["high", "low"] = "high",
     best_cut: bool = False,
     confidence: float = 0.95,
-    legend_numbers: Any = True,
+    legend_numbers: bool | str | Sequence[str] | Mapping[str, str] = True,
     **words: Any,
 ) -> Figure:
-    """The ROC curve: sensitivity against the false positive rate, for every cut.
+    """Draw receiver operating characteristic (ROC) curves.
 
-    The legend has the area under the curve with its interval (DeLong). 1 is perfect,
-    0.5 is chance.
+    The legend shows the area under the curve with its confidence interval (DeLong). An
+    area of 1 is a perfect classifier, 0.5 is no better than chance.
 
     Args:
-        data: A table with one row for each subject.
-        score: The column with the score. Several columns, ``["CRP", "PCT"]``, give one
-            line for each, all from the same subjects. Then ``by=`` has no place, but
-            ``panels=`` has.
-        event: Which rows have the event: ``{"AVALC": "Y"}``.
-        event_when: ``"high"`` if a high score speaks for the event, or ``"low"``.
-        best_cut: ``True`` marks the cut with the largest sensitivity + specificity.
-            It fits these data best and will do worse in new ones.
-        confidence: For the intervals.
-        legend_numbers: What stands beside the names of the lines: words such as
-            ``["n", "events", "area"]`` and, with ``best_cut=True``, ``"best cut"``,
-            ``"sensitivity"`` and ``"specificity"``, a text with braces such as
-            ``"{area:.3f} ({low:.3f} to {high:.3f})"``, or a dictionary with your
-            headings. ``False``: only the names.
+        data: Data frame with one row for each subject.
+        score: Column with the score that predicts the event, such as a laboratory
+            value.
+            - ``"bilirubin"``: one column. With ``by``, there is a curve for each group.
+            - ``["bilirubin", "copper"]``: a list, with a curve for each. All curves use
+              the subjects with all scores. For two scores, a note gives the DeLong test
+              of the difference between the areas. For groups, use ``panels`` instead of
+              ``by``.
+        event: Condition that defines who has the event: ``event={"outcome": "died"}``.
+            Required, written as in ``where``. All other subjects have no event.
+            Subjects with an empty cell are excluded. A value that does not occur in the
+            data raises an error.
+        event_when: Direction of the score. With the wrong direction, the area is below
+            0.5 and a warning is raised. One of ``"high"`` or ``"low"``.
+        best_cut: If ``True``, marks the cutoff with the largest sum of sensitivity and
+            specificity (Youden index) and shows it in the legend, for example ``≥ 2``.
+            The cutoff is chosen from these data, so it will perform worse in new data.
+            It treats false positives and false negatives as equally serious.
+        confidence: Confidence level of the interval of the area, between 0 and 1. The
+            method is DeLong.
+        legend_numbers: Results in the legend, beside the name of each curve.
+            - ``True``: all available results.
+            - ``["n", "area"]``: a list, or a single name: ``"n"``, ``"events"`` and
+              ``"area"``, and with ``best_cut=True`` also ``"best cut"``,
+              ``"sensitivity"`` and ``"specificity"``.
+            - ``"{area:.3f} ({low:.3f} to {high:.3f})"``: a Python format.
+            - A dictionary with your own headings. Each value is a name or a format.
+            - ``False``: names only.
+        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
+            and ``colors``. ``help()`` lists those that this figure accepts.
+
+    Returns:
+        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
+        drawn.
+
+    Raises:
+        InputError: A column, a group or a value does not exist, a parameter does not
+            apply to this figure, or the data do not have the required rows.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts

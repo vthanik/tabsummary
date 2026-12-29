@@ -153,7 +153,9 @@ class Board:
 
     def unfold(self) -> None:
         """Give each visit a heading of its own, and its row the name of the statistic.
-        Needed as soon as a second row stands below a visit."""
+
+        Needed as soon as a second row stands below a visit.
+        """
         rows: list[Row] = []
         for row in self.rows:
             if row.kind == "outer" and row.said:
@@ -402,8 +404,10 @@ def _before_percent(pattern: Pattern, texts: dict[Slot, str]) -> str:
 
 
 def _decimals_column(name: str, context: Any) -> int | None:
-    """What the column says about these rows. A table without the column decides by
-    its values."""
+    """What the column says about these rows.
+
+    A table without the column decides by its values.
+    """
     data: Data = context.data
     if name not in data.names:
         return None

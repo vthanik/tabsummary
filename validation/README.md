@@ -2,10 +2,10 @@
 
 This folder shows that the package calculates right. It takes examples whose results other people have
 already published, calculates each one again, and puts the numbers side by side: SAS, R, Python
-packages, and this package. We also ran 2701 of the numbers in SAS ourselves, to see all their digits.
+packages, and this package. We also ran 2818 of the numbers in SAS ourselves, to see all their digits.
 You need no SAS and no R to run the check.
 
-On 29 December 2026 it compared 4760 numbers from 134 examples. We know the reason of every
+On 29 December 2026 it compared 4879 numbers from 136 examples. We know the reason of every
 difference (see "Why some numbers differ").
 
 ## Words you will meet
@@ -92,8 +92,8 @@ that stands twice.
 | Published SAS output | 88 | 2107 equal, 108 different | 1855 equal, 281 different | 2214 equal | 1472 equal, 31 different |
 | Help pages of R | 26 | SAS did not publish these | 181 equal, 34 different | 229 equal | 212 equal |
 | Report of the CDISC pilot study | 9 | 1826 equal, 19 different | 12 equal, 59 different | 1845 equal | 1709 equal |
-| Our own examples, for what no manual prints | 11 | none | 254 equal, 25 different | 4 equal | none |
-| Together | 134 | 3933 equal, 127 different | 2302 equal, 399 different | 4292 equal | 3393 equal, 31 different |
+| Our own examples, for what no manual prints | 13 | none | 371 equal, 25 different | 4 equal | none |
+| Together | 136 | 3933 equal, 127 different | 2419 equal, 399 different | 4292 equal | 3393 equal, 31 different |
 
 Of the 399 numbers that differ from our SAS run, 383 are equal as soon as SAS gets stricter limits for
 the end of its steps.
@@ -133,7 +133,7 @@ are the ones to know:
   likelihood. For some it uses another formula on purpose. The report lists every one.
 - scipy is not independent of us. We use it for the normal, t, F and chi-square distributions and to
   search for the best fit, so an error there would be in both columns. SAS and R are independent.
-- 1333 of the 4760 Python cells are empty. No Python package here has the model of repeated visits
+- 1452 of the 4879 Python cells are empty. No Python package here has the model of repeated visits
   (MMRM), or the exact test of Fisher for more than two groups. Each empty cell gives its reason.
 - From the study report we left out the tables of laboratory means (14-6.01), of shifts (14-6.05), of
   vital signs, and the survival figure. For the laboratory ranges we begin with the counts that the

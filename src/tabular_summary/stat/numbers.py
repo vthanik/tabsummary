@@ -15,6 +15,7 @@ from functools import cached_property
 from typing import Any
 
 import numpy as np
+from numpy.typing import ArrayLike
 from scipy import optimize, special, stats
 
 from .._errors import InputError, nearest, one_of
@@ -67,7 +68,7 @@ __all__ = [
 
 NAN = math.nan
 Pair = tuple[float, float]
-Groups = Mapping[Any, Any] | Sequence[Any]
+Groups = Mapping[Any, ArrayLike] | Sequence[ArrayLike]
 
 
 # ---- One column -------------------------------------------------------------
@@ -100,8 +101,11 @@ class _Column:
 
     @cached_property
     def constant(self) -> bool:
-        """All values equal. Asked of the values, because a spread that is only
-        rounding error must not become a test."""
+        """All values equal.
+
+        Asked of the values, because a spread that is only rounding error must not
+        become a test.
+        """
         return self.n > 0 and self.min == self.max
 
     @cached_property
@@ -411,8 +415,10 @@ def _percentile(word: str) -> float | None:
 
 
 def label_of(word: str) -> str:
-    """The short label of a word: ``"sd"`` to ``"SD"``, ``"p2.5"`` to
-    ``"2.5th percentile"``."""
+    """The short label of a word: ``"sd"`` to ``"SD"``.
+
+    Percentiles become ``"2.5th percentile"``.
+    """
     if word in WORDS:
         return WORDS[word]
     if _percentile(word) is None:
@@ -455,56 +461,70 @@ def calculate(
     return out
 
 
-def describe(x: Any, confidence: float = 0.95) -> dict[str, float | Pair]:
-    """Every number of one column, by the words of ``WORDS``."""
+def describe(x: ArrayLike, confidence: float = 0.95) -> dict[str, float | Pair]:
+    """Calculate all descriptive statistics of a column.
+
+    The keys are the words of ``WORDS``.
+    """
     return calculate(x, WORDS, confidence)
 
 
 # ---- One function for each number -------------------------------------------
 
 
-def n(x: Any) -> float:
-    """How many values there are, without the missing ones."""
+def n(x: ArrayLike) -> float:
+    """Count the values that are not missing."""
     return _Column(x).n
 
 
-def missing(x: Any) -> float:
-    """How many values are missing."""
+def missing(x: ArrayLike) -> float:
+    """Count the missing values."""
     return _Column(x).missing
 
 
-def mean(x: Any) -> float:
-    """The mean."""
+def mean(x: ArrayLike) -> float:
+    """Calculate the mean."""
     return _Column(x).mean
 
 
-def sd(x: Any) -> float:
-    """The standard deviation, with n - 1."""
+def sd(x: ArrayLike) -> float:
+    """Calculate the standard deviation.
+
+    The divisor is n - 1.
+    """
     return _Column(x).sd
 
 
-def se(x: Any) -> float:
-    """The standard error of the mean."""
+def se(x: ArrayLike) -> float:
+    """Calculate the standard error of the mean."""
     return _Column(x).se
 
 
-def variance(x: Any) -> float:
-    """The variance, with n - 1."""
+def variance(x: ArrayLike) -> float:
+    """Calculate the variance.
+
+    The divisor is n - 1.
+    """
     return _Column(x).variance
 
 
-def total(x: Any) -> float:
-    """The sum. ``nan`` for an empty column, as in SAS."""
+def total(x: ArrayLike) -> float:
+    """Calculate the sum.
+
+    ``nan`` for an empty column, as in SAS.
+    """
     return _Column(x).sum
 
 
-def median(x: Any) -> float:
-    """The median."""
+def median(x: ArrayLike) -> float:
+    """Calculate the median."""
     return _Column(x).median
 
 
-def quantile(x: Any, p: float) -> float:
-    """The value below which the share ``p`` lies. ``quantile(x, 0.9)``.
+def quantile(x: ArrayLike, p: float) -> float:
+    """Calculate a quantile, the value below which the share ``p`` lies.
+
+    For example ``quantile(x, 0.9)``.
 
     Rule 5 of SAS (``PCTLDEF=5``), type 2 in R.
     """
@@ -524,43 +544,52 @@ def _share(value: Any, name: str, example: str, top: float = 1.0) -> float:
     return float(value)
 
 
-def q1(x: Any) -> float:
-    """The first quartile, rule 5 of SAS."""
+def q1(x: ArrayLike) -> float:
+    """Calculate the first quartile.
+
+    Rule 5 of SAS.
+    """
     return _Column(x).quantile(0.25)
 
 
-def q3(x: Any) -> float:
-    """The third quartile, rule 5 of SAS."""
+def q3(x: ArrayLike) -> float:
+    """Calculate the third quartile.
+
+    Rule 5 of SAS.
+    """
     return _Column(x).quantile(0.75)
 
 
-def iqr(x: Any) -> float:
-    """The third quartile minus the first."""
+def iqr(x: ArrayLike) -> float:
+    """Calculate the interquartile range, the third quartile minus the first."""
     return _Column(x).iqr
 
 
-def smallest(x: Any) -> float:
-    """The smallest value."""
+def smallest(x: ArrayLike) -> float:
+    """Find the smallest value."""
     return _Column(x).min
 
 
-def largest(x: Any) -> float:
-    """The largest value."""
+def largest(x: ArrayLike) -> float:
+    """Find the largest value."""
     return _Column(x).max
 
 
-def value_range(x: Any) -> float:
-    """The largest value minus the smallest."""
+def value_range(x: ArrayLike) -> float:
+    """Calculate the range, the largest value minus the smallest."""
     return _Column(x).range
 
 
-def cv(x: Any) -> float:
-    """The standard deviation in percent of the mean. ``nan`` if the mean is 0."""
+def cv(x: ArrayLike) -> float:
+    """Calculate the coefficient of variation, the SD in percent of the mean.
+
+    ``nan`` if the mean is 0.
+    """
     return _Column(x).cv
 
 
-def mad(x: Any, scaled: bool = False) -> float:
-    """The median distance from the median.
+def mad(x: ArrayLike, scaled: bool = False) -> float:
+    """Calculate the median absolute deviation, the median distance from the median.
 
     This is ``MAD`` of UNIVARIATE ``ROBUSTSCALE``. ``scaled=True`` multiplies it by
     1.4826, so that it estimates the SD: "Estimate of Sigma" in SAS, ``mad()`` in R.
@@ -568,8 +597,8 @@ def mad(x: Any, scaled: bool = False) -> float:
     return _Column(x).mad * (1.4826 if scaled else 1.0)
 
 
-def mode(x: Any) -> float:
-    """The value that comes most often.
+def mode(x: ArrayLike) -> float:
+    """Find the most frequent value.
 
     The smallest one if there are several, and ``nan`` if no value comes twice, as
     in SAS.
@@ -577,8 +606,10 @@ def mode(x: Any) -> float:
     return _Column(x).mode
 
 
-def trimmed_mean(x: Any, share: float = 0.1) -> float:
-    """The mean without the ``share`` smallest and the ``share`` largest values.
+def trimmed_mean(x: ArrayLike, share: float = 0.1) -> float:
+    """Calculate the mean without the smallest and the largest values.
+
+    ``share`` is the part that is left out at each end.
 
     ``TRIMMED=`` of UNIVARIATE: a part of a value is rounded up, so 10% of 22 values
     cuts 3 at each end. R rounds down.
@@ -586,28 +617,42 @@ def trimmed_mean(x: Any, share: float = 0.1) -> float:
     return _Column(x).trimmed(_share(share, "share", "0.1", 0.5))
 
 
-def skewness(x: Any) -> float:
-    """How far the shape leans to one side: 0 is even. As SAS, type 2 in R."""
+def skewness(x: ArrayLike) -> float:
+    """Calculate the skewness, a measure of how far the shape leans to one side.
+
+    0 is even. As SAS, type 2 in R.
+    """
     return _Column(x).skewness
 
 
-def kurtosis(x: Any) -> float:
-    """How heavy the tails are: 0 is normal. As SAS, type 2 in R."""
+def kurtosis(x: ArrayLike) -> float:
+    """Calculate the kurtosis, a measure of how heavy the tails are.
+
+    0 is normal. As SAS, type 2 in R.
+    """
     return _Column(x).kurtosis
 
 
-def geometric_mean(x: Any) -> float:
-    """The mean on the log scale, taken back. ``nan`` if a value is 0 or below."""
+def geometric_mean(x: ArrayLike) -> float:
+    """Calculate the geometric mean.
+
+    The mean on the log scale, transformed back. ``nan`` if a value is 0 or below.
+    """
     return _Column(x).geometric_mean
 
 
-def geometric_sd(x: Any) -> float:
-    """The SD of the logs, taken back: a factor, without a unit."""
+def geometric_sd(x: ArrayLike) -> float:
+    """Calculate the geometric standard deviation.
+
+    The SD of the logs, transformed back: a factor, without a unit.
+    """
     return _Column(x).geometric_sd
 
 
-def geometric_se(x: Any) -> float:
-    """The standard error of the geometric mean, in the unit of the data.
+def geometric_se(x: ArrayLike) -> float:
+    """Calculate the standard error of the geometric mean.
+
+    It has the unit of the data.
 
     Geometric mean times the standard error of the logs (delta method). It is what
     ``GMEAN`` of PROC SURVEYMEANS prints and what stands behind "geometric mean (SE)"
@@ -617,8 +662,10 @@ def geometric_se(x: Any) -> float:
     return _Column(x).geometric_se
 
 
-def geometric_cv(x: Any) -> float:
-    """The coefficient of variation in percent, for data that are normal after a log.
+def geometric_cv(x: ArrayLike) -> float:
+    """Calculate the geometric coefficient of variation in percent.
+
+    For data that follow a normal distribution after taking the logarithm.
 
     ``100 * sqrt(exp(s**2) - 1)``, with ``s`` the SD of the natural logs.
     """
@@ -628,8 +675,11 @@ def geometric_cv(x: Any) -> float:
 # ---- Intervals for one column -----------------------------------------------
 
 
-def mean_ci(x: Any, confidence: float = 0.95) -> Answer:
-    """The mean with its interval, from the t distribution. ``CLM`` of MEANS."""
+def mean_ci(x: ArrayLike, confidence: float = 0.95) -> Answer:
+    """Calculate the mean with its confidence interval.
+
+    From the t distribution, as ``CLM`` of MEANS.
+    """
     level, c = confidence_level(confidence), _Column(x)
     low, high = c.mean_ci(level)
     return Answer(
@@ -638,8 +688,10 @@ def mean_ci(x: Any, confidence: float = 0.95) -> Answer:
     )  # fmt: skip
 
 
-def median_ci(x: Any, confidence: float = 0.95) -> Answer:
-    """The median with an interval that needs no assumption on the shape.
+def median_ci(x: ArrayLike, confidence: float = 0.95) -> Answer:
+    """Calculate the median with its confidence interval.
+
+    The interval needs no assumption on the shape of the distribution.
 
     ``CIPCTLDF`` of UNIVARIATE: two of the sorted values. ``more`` holds their ranks
     and the real coverage, which is at least the one asked for. ``nan`` if there are
@@ -658,8 +710,11 @@ def median_ci(x: Any, confidence: float = 0.95) -> Answer:
     )  # fmt: skip
 
 
-def geometric_mean_ci(x: Any, confidence: float = 0.95) -> Answer:
-    """The geometric mean with its interval: a t interval on the log scale."""
+def geometric_mean_ci(x: ArrayLike, confidence: float = 0.95) -> Answer:
+    """Calculate the geometric mean with its confidence interval.
+
+    The interval is a t interval on the log scale.
+    """
     level, c = confidence_level(confidence), _Column(x)
     low, high = c.geometric_mean_ci(level)
     return Answer(
@@ -675,8 +730,10 @@ def _not_positive(*columns: _Column) -> str | None:
     return None
 
 
-def sd_ci(x: Any, confidence: float = 0.95) -> Answer:
-    """The standard deviation with its interval, from the chi-square distribution.
+def sd_ci(x: ArrayLike, confidence: float = 0.95) -> Answer:
+    """Calculate the standard deviation with its confidence interval.
+
+    From the chi-square distribution.
 
     Equal tails: ``CI=EQUAL`` of TTEST, ``CIBASIC`` of UNIVARIATE.
     """
@@ -715,15 +772,17 @@ def read_pairs(x: Any, y: Any) -> tuple[Floats, Floats]:
 
 
 def t_test(
-    x: Any,
-    y: Any = None,
+    x: ArrayLike,
+    y: ArrayLike | None = None,
     *,
     paired: bool = False,
     equal_variances: bool = False,
     mean: float = 0.0,
     confidence: float = 0.95,
 ) -> Answer:
-    """The difference of two means, first minus second, with interval and p-value.
+    """Compare two means with a t test.
+
+    Gives the difference, first minus second, with its interval and p-value.
 
     - ``t_test(high, placebo)``: unequal variances, "Satterthwaite" in PROC TTEST.
       ``equal_variances=True`` gives "Pooled".
@@ -799,15 +858,15 @@ def _two_means(
 
 
 def geometric_mean_ratio(
-    x: Any,
-    y: Any,
+    x: ArrayLike,
+    y: ArrayLike,
     *,
     paired: bool = False,
     equal_variances: bool = False,
     ratio: float = 1.0,
     confidence: float = 0.95,
 ) -> Answer:
-    """The ratio of two geometric means, first divided by second.
+    """Compare two geometric means by their ratio, first divided by second.
 
     A t test on the logs, taken back: ``DIST=LOGNORMAL`` of PROC TTEST. For
     bioequivalence write ``confidence=0.90``. ``ratio=`` is the value to test against.
@@ -901,7 +960,7 @@ def _one_way(columns: Sequence[_Column]) -> dict[str, float]:
 
 
 def anova(groups: Groups) -> Answer:
-    """Are the means of several groups equal? One-way analysis of variance.
+    """Compare the means of several groups with a one-way analysis of variance.
 
     ``anova({"Placebo": [...], "Low": [...], "High": [...]})``. PROC GLM or ANOVA.
     ``more`` holds the sums of squares, ``r_squared`` and the means.
@@ -921,7 +980,7 @@ def anova(groups: Groups) -> Answer:
 
 
 def welch_anova(groups: Groups) -> Answer:
-    """Are the means of several groups equal, if their variances differ?
+    """Compare the means of several groups with unequal variances (Welch).
 
     Welch (1951), ``MEANS / WELCH`` of PROC GLM.
     """
@@ -952,7 +1011,7 @@ _SPREAD = ("folded f", "levene", "levene absolute", "brown-forsythe", "bartlett"
 
 
 def equal_variances(groups: Groups, method: str = "folded f") -> Answer:
-    """Do the groups have the same variance?
+    """Test whether several groups have the same variance.
 
     - ``"folded f"``: two groups, the larger variance divided by the smaller. PROC
       TTEST.
@@ -1059,8 +1118,10 @@ _NORMAL = (
 )
 
 
-def normality(x: Any, method: str = "shapiro-wilk") -> Answer:
-    """Is the shape normal? A small p-value says no.
+def normality(x: ArrayLike, method: str = "shapiro-wilk") -> Answer:
+    """Test whether the values follow a normal distribution.
+
+    A small p-value says that they do not.
 
     The four tests of ``NORMAL`` in PROC UNIVARIATE: ``"shapiro-wilk"``,
     ``"anderson-darling"``, ``"kolmogorov-smirnov"``, ``"cramer-von mises"``. The last
@@ -1127,9 +1188,11 @@ _EFFECT = ("cohen", "hedges", "glass")
 
 
 def effect_size(
-    x: Any, y: Any, method: str = "cohen", confidence: float = 0.95
+    x: ArrayLike, y: ArrayLike, method: str = "cohen", confidence: float = 0.95
 ) -> Answer:
-    """The difference of two means in units of the SD, first minus second.
+    """Calculate the difference of two means in units of the SD.
+
+    First group minus second.
 
     - ``"cohen"``: Cohen's d, with the pooled SD.
     - ``"hedges"``: Hedges' g, d with the correction for small groups.
@@ -1166,8 +1229,12 @@ def effect_size(
                   df=df, n=a.n + b.n)  # fmt: skip
 
 
-def standardized_difference(x: Any, y: Any, confidence: float = 0.95) -> Answer:
-    """How far two groups are apart at baseline, in units of the SD.
+def standardized_difference(
+    x: ArrayLike, y: ArrayLike, confidence: float = 0.95
+) -> Answer:
+    """Calculate the standardized difference of two means at baseline.
+
+    How far are the groups apart, in units of the SD?
 
     The difference of the means divided by the root of the mean of the two variances
     (Austin 2009). Values below 0.1 count as balanced. The interval is that of Yang
@@ -1180,8 +1247,12 @@ def standardized_difference(x: Any, y: Any, confidence: float = 0.95) -> Answer:
     return _standardized(d, a.n, b.n, level)
 
 
-def standardized_difference_shares(x: Any, y: Any, confidence: float = 0.95) -> Answer:
-    """The same for categories. Give the counts of every category in both groups.
+def standardized_difference_shares(
+    x: ArrayLike, y: ArrayLike, confidence: float = 0.95
+) -> Answer:
+    """Calculate the standardized difference of two groups for a category.
+
+    Give the counts of every category in both groups.
 
     ``standardized_difference_shares([20, 55], [35, 35])`` for 20 yes and 55 no
     against 35 yes and 35 no. Two categories: the first share minus the second. More
@@ -1253,8 +1324,11 @@ def smaller_before(values: Floats, equal: bool = False) -> Floats:
 
 
 def _agreement(a: Floats, b: Floats) -> tuple[Floats, Floats, Floats]:
-    """Both columns in a new order, and for each subject the number of others that
-    differ in the same direction minus the number that differ in the opposite one."""
+    """Both columns in a new order, and the agreement of each subject.
+
+    This is the number of others that differ in the same direction minus the number that
+    differ in the opposite one.
+    """
     size = len(a)
     order = np.lexsort((b, a))
     x, y = a[order], b[order]
@@ -1285,14 +1359,16 @@ _CORRELATION = ("pearson", "spearman", "kendall")
 
 
 def correlation(
-    x: Any,
-    y: Any,
+    x: ArrayLike,
+    y: ArrayLike,
     method: str = "pearson",
     *,
     bias_adjusted: bool = True,
     confidence: float = 0.95,
 ) -> Answer:
-    """How strongly two columns go together, from -1 to 1, with interval and p-value.
+    """Calculate the correlation of two columns, with interval and p-value.
+
+    From -1 to 1: how strongly two columns go together.
 
     ``"pearson"`` for a straight line, ``"spearman"`` for the ranks, ``"kendall"`` for
     tau-b. The p-value is that of PROC CORR.

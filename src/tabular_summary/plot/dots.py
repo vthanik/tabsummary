@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._errors import InputError, one_of
 from .._groups import Group, many
@@ -58,48 +59,73 @@ LABEL = 150.0
     also=("symbols",),
 )  # fmt: skip
 def dots(
-    data: Any = None,
+    data: IntoDataFrame | None = None,
     column: str | None = None,
     *,
     compare: str | None = None,
-    measure: str = "difference",
+    measure: Literal["difference", "risk ratio", "odds ratio"] = "difference",
     heading: str | None = None,
     at_least: int | str | None = None,
-    sort: Any = None,
+    sort: str | Sequence[str] | Mapping[str, str | Sequence[str]] | None = None,
     at_risk: Mapping[str, Mapping[str, Any]] | None = None,
     numbers_beside: bool = True,
-    effect_axis: Any = None,
+    effect_axis: Mapping[str, Any] | None = None,
     method: str | None = None,
     confidence: float = 0.95,
     per_page: int | None = None,
     **words: Any,
 ) -> Figure:
-    """Percent of subjects with each adverse event, and the difference between groups.
+    """Draw the percent of subjects with each adverse event as dots.
 
-    A symbol for each group at the left. At the right the difference to one group with
-    its interval, the largest on top.
+    Dots at the left show the percent in each group. With ``compare``, the right side
+    shows the difference to the reference group with its confidence interval.
 
     Args:
-        data: The events, one row for each. Several rows for a subject are fine.
-        column: The column with the event, ``"AEDECOD"``.
-        compare: The group that the others are compared with: ``"Placebo"``. Without
-            it only the percents are drawn.
-        measure: ``"difference"`` of the percents, ``"risk ratio"`` or
-            ``"odds ratio"``.
-        heading: A column with the class, ``"AEBODSYS"``. The events stand below it.
-        at_least: Only events with ``"5%"`` or ``10`` subjects in one group.
-        sort: ``"effect"``, ``"subjects"``, ``"events"``, ``"alphabet"`` or a group.
-            If you write nothing: the largest effect on top. With ``levels=`` your
-            own order. A list, ``["Placebo", "alphabet"]``: the second decides where
-            the first is equal. A dictionary has one for each column.
-        at_risk: Who can have it: ``{"PROSTATITIS": {"SEX": "M"}}``.
-        numbers_beside: ``False`` leaves out the printed effects.
-        effect_axis: The axis at the right, with the same words as ``x_axis=``.
-        method: Of the interval, as in ``.compare()``. For a difference it is
-            Newcombe's if you write nothing.
-        confidence: For all intervals.
-        per_page: So many events on each page. If you say nothing: at most 20, because
-            more cannot be read when a report prints the page smaller.
+        data: Data frame with one row for each event. A subject with several rows is
+            counted once. Subjects without an event are not in it, so the figure also
+            needs all subjects, from ``ts.subject_data`` or ``out_of``.
+        column: Column with the name of the event: ``"AEDECOD"``. Each value becomes a
+            row of the figure.
+        compare: Reference group: ``compare="Placebo"``. The figure then has a second
+            part at the right with the comparison of each other group and its interval.
+            ``measure``, ``numbers_beside``, ``effect_axis``, ``method`` and
+            ``confidence`` apply only to this part.
+        measure: How two groups are compared. One of ``"difference"``, ``"risk ratio"``
+            or ``"odds ratio"``.
+        heading: Column with the class of the event: ``heading="AEBODSYS"``. Each class
+            is shown as a bold heading with its events below it, and ``sort`` applies
+            within each class. Default: one list.
+        at_least: Shows only events that reach this frequency in at least one group: a
+            percent, ``at_least="5%"``, or a number of subjects, ``at_least=10``.
+            Default: all events. A note states the limit.
+        sort: Order of the events, from top to bottom. One of ``"effect"``,
+            ``"subjects"``, ``"events"`` or ``"alphabet"``.
+        at_risk: Restricts the denominator of single events to the subjects who can have
+            them: ``at_risk={"Prostate cancer": {"SEX": "M"}}``. The key is the name of
+            the event, the value a condition on columns of the subjects, written as in
+            ``where``. Other events keep all subjects as the denominator.
+        numbers_beside: If ``True``, prints the effects and their intervals at the
+            right. ``False`` makes the figure narrower.
+        effect_axis: Settings of the axis of the comparisons, with the same keys as
+            ``x_axis``: ``{"ticks": "every 20", "min": -20, "max": 40, "label": "High
+            dose minus placebo"}``. ``x_axis`` is the axis of the percentages.
+        method: Method for the confidence interval of the comparison. The first one of
+            each line is the default.
+        confidence: Confidence level, between 0 and 1: ``confidence=0.90`` gives 90%
+            intervals.
+        per_page: Maximum number of events on a page: ``per_page=15``. The others
+            continue on the next page with the same axes. Default: 20, or fewer with
+            three or more groups. The events are distributed evenly over the pages.
+        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
+            and ``colors``. ``help()`` lists those that this figure accepts.
+
+    Returns:
+        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
+        drawn.
+
+    Raises:
+        InputError: A column, a group or a value does not exist, a parameter does not
+            apply to this figure, or the data do not have the required rows.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts

@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._ask import Ask
 from .._data import Data, Mask
@@ -37,27 +38,42 @@ TURNS = 24
     "per_page",
 )  # fmt: skip
 def sunburst(
-    data: Any = None,
+    data: IntoDataFrame | None = None,
     rings: Sequence[str] | None = None,
     *,
     smallest: float | None = None,
     unit: str | None = None,
     **words: Any,
 ) -> Figure:
-    """How a whole is divided into parts, and each part again: one ring for each level.
+    """Draw a sunburst chart: nested categories as rings.
 
-    Every row of the table is counted once, so all parts add up. With adverse events
-    these are events, not subjects. ``by=`` makes one page for each group.
-
-    The first part begins at the top. If many names crowd there, the rings are turned,
-    so that no line to a name runs over them.
+    Each row of the data counts once, so the segments add up to the whole. For adverse
+    events, these are events, not subjects. With ``by``, each group has its own page.
 
     Args:
-        data: The table.
-        rings: Two or three columns, the inner ring first: ``["AEBODSYS", "AEDECOD"]``.
-        smallest: Parts below this share of the whole are joined to "Other" within
-            their part: 0.01 with two rings and 0.02 with three. ``0`` shows all.
-        unit: What a row is: ``unit="events"``.
+        data: Data frame to divide. **Every row counts once**, so a subject with several
+            rows counts several times. Select rows with ``where``.
+        rings: Two or three columns, from the innermost to the outermost ring:
+            ``rings=["AEBODSYS", "AEDECOD"]``. The first is the broadest category. The
+            inner ring shows up to 8 categories; the others are combined into "Other".
+            Empty cells are shown as "Not recorded".
+        smallest: Share of the whole below which segments are combined into "Other",
+            from 0 to 0.5: ``smallest=0.02`` is 2%. Default: 1% for two rings, 2% for
+            three. ``0`` combines nothing in the outer rings. A note gives the number of
+            combined segments.
+        unit: What a row represents: ``unit="events"``. The word is shown in the center
+            and in the notes. Default: "subjects" if each subject has one row, otherwise
+            "rows".
+        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
+            and ``colors``. ``help()`` lists those that this figure accepts.
+
+    Returns:
+        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
+        drawn.
+
+    Raises:
+        InputError: A column, a group or a value does not exist, a parameter does not
+            apply to this figure, or the data do not have the required rows.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts
@@ -246,8 +262,11 @@ class _Picture:
         """Pieces without a name or number."""
 
     def draw(self, parts: Sequence[tuple[str, list[_Part]]], size: Any) -> None:
-        """A page for each group. The first piece begins at the top. If then a line to
-        a name would run over the rings, all of them begin a little further on."""
+        """A page for each group.
+
+        The first piece begins at the top. If then a line to a name would run over the
+        rings, all of them begin a little further on.
+        """
         plans = []
         for group, top in parts:
             labels: list[_Label] = []
@@ -281,8 +300,7 @@ class _Picture:
     def _sides(
         self, labels: list[_Label], turn: float, half: float = 0.0
     ) -> tuple[list[list[_Label]], float]:
-        """The names at the right and at the left with their places, and how high they
-        are."""
+        """The names at both sides with their places, and their height."""
         turned = [
             _Label(v.text, v.count, (v.angle + turn) % (2 * np.pi)) for v in labels
         ]

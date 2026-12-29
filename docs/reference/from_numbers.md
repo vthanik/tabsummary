@@ -4,66 +4,62 @@
 
 | | |
 |---|---|
-| [`combine`](combine.md) | Put two tables into one |
-| [`stat`](../guide/names.md) | Calculate one number, for a table of your own |
-| [Finished numbers](../guide/combine.md#use-numbers-that-are-finished) | The guide to it |
+| [`combine`](combine.md) | Combine several tables into one |
+| [`stat`](../guide/names.md) | Statistical functions that return numbers |
+| [Finished numbers](../guide/combine.md#use-numbers-that-are-finished) | User guide |
 
 ## Parameters
 
 `data`
-:   Your finished numbers, as a table of pandas or Polars. It has one row for each cell of the table
-    that you want, and one column for each number: `quartile`, `arm`, `months`, `low`, `high`. If
-    two rows belong to the same cell, it stops and says which column tells them apart.
+:   Data frame with your results: one row for each cell of the table, and one column for each
+    number, such as `mean` and `sd`. Two rows for the same cell raise an error that names the column
+    which tells them apart.
 
 `rows`
-:   The column with the names of the rows.
+:   Column with the row labels.
 
-    - One name: `rows="PARAM"`.
-    - Two or more names, `rows=["PARAM", "AVISIT"]`: the second stands under the first. If the
-      second is empty in a row of your data, the numbers stand in the line of the first, as in
-      "Stopped" and the reasons below it.
+    - `rows="PARAM"`: one column.
+    - `rows=["PARAM", "AVISIT"]`: a list. The second column is nested in the first. If it is empty,
+      the numbers are shown in the row of the first, as in "Stopped" with the reasons below it.
 
 `columns`
-:   The column with the groups. Each of its values becomes one column of the table.
+:   Column with the groups. Each of its values becomes a column of the table.
 
-    - One name: `columns="TRT01A"`.
-    - Two names, `columns=["AVISIT", "TRT01A"]`: two headings, the first one above the second.
+    - `columns="TRT01A"`: one column.
+    - `columns=["AVISIT", "TRT01A"]`: a list. The headings of the first stand above those of the
+      second.
 
-    If you leave it out, each text of `.stats()` becomes a column. Use this for the results of a
-    model, with the ratio in one column and p in the next.
+    If you leave it out, each cell of `.stats()` becomes a column, for example the hazard ratio and
+    the p-value of a model.
 
 `within`
-:   Repeats all rows for each value of this column, with the value as a heading: `within="PARAM"`. A
-    list, `["SEX", "PARAM"]`, makes blocks inside blocks.
+:   Column that splits the table into blocks, one below the other: `within="PARAM"`. A list,
+    `["SEX", "PARAM"]`, nests the blocks.
 
 `levels`
-:   The order and the names of values in `rows=`, `columns=` and `within=`. The name of the column
-    stands first, then one of these:
+:   Order and names of the values in `rows`, `columns` and `within`. Default: the order of the data.
 
-    - A list gives the order: `{"arm": ["Placebo", "Low Dose"]}`.
-    - A dictionary also gives new names. Your text stands first, the value in your data second:
-      `{"arm": {"Low Dose": 1, "High Dose": 2}}`.
+    - `{"arm": ["Placebo", "Low Dose"]}`: a list sets the order.
+    - `{"arm": {"Low Dose": 1, "High Dose": 2}}`: a dictionary also renames. The new name comes
+      first, then the value in the data.
 
-    A value that you do not name is left out, and a note counts its rows. Values cannot be joined
-    here, because nothing is calculated. If you leave it out, the order is that of your data.
+    Rows with a value that you do not list are left out, and a note counts them. Values cannot be
+    combined, because nothing is calculated.
 
 `labels`
-:   Names for the columns with numbers, as the reader sees them: `labels={"sd": "SD"}`. The name in
-    your data stands first. You see them if a text of `.stats()` has no name of its own, or if you
-    do not use `.stats()`. In `"Mean: {mean:.1f}"` the name is already there.
+:   Labels for the columns with numbers: `labels={"sd": "SD"}`. They are used where a cell of
+    `.stats()` has no label of its own.
 
 `group_n`
-:   How many people each group has. It prints as `N = 86` in the heading. The name of the group
-    stands first, then the number: `group_n={"Placebo": 86, "High Dose": 72}`. You can use the value
-    in your data or the new name from `levels=`.
-
-    It needs `columns=`. With two columns the names are those of the first one. A group that you
-    leave out has no N. The number is only printed, and no percent is calculated from it.
+:   Number of subjects in each group, shown as `N = 86` in the heading: `group_n={"Placebo": 86,
+    "High Dose": 72}`. The key is the value in the data or the new name from `levels`. Requires
+    `columns`; with two columns, it refers to the first. The number is only printed, not used in a
+    calculation.
 
 ## Examples
 
-The numbers can come from SAS, from R or from a paper. Here pandas makes them from the vital signs
-of a public CDISC study: one row for each measurement, visit and treatment.
+The numbers can come from SAS, R or a publication. In this example, pandas calculates them from
+the vital signs of a public CDISC study, with one row for each measurement, visit and treatment.
 
 ```python
 import pandas as pd
@@ -82,10 +78,10 @@ numbers = values.groupby(["PARAM", "AVISIT", "TRT01A"], sort=False, as_index=Fal
 numbers.head(4)
 ```
 
-### `rows=` and `columns=`: where each number stands
+### `rows=` and `columns=`: the position of each number
 
-`.stats()` says what stands in a cell. The words in braces are the names of your columns, and `:.1f`
-asks for one digit after the point.
+`.stats()` defines the content of the cells. The names in braces are columns of your data, and
+`:.1f` means one decimal.
 
 ```python
 late = numbers[numbers["AVISIT"] == "Week 24"]
@@ -95,7 +91,7 @@ table.stats("{mean:.1f} ({sd:.1f})")
 
 ### `rows=`: two columns
 
-The second one stands under the first:
+The second column is nested in the first:
 
 ```python
 ts.from_numbers(numbers, rows=["PARAM", "AVISIT"], columns="TRT01A").stats(
@@ -103,8 +99,8 @@ ts.from_numbers(numbers, rows=["PARAM", "AVISIT"], columns="TRT01A").stats(
 )
 ```
 
-If the second one is empty, the numbers stand in the row of the first. That is the usual table of
-who left a study:
+If the second column is empty, the numbers are shown in the row of the first. This is the usual
+layout of a disposition table:
 
 ```python
 left = pd.DataFrame({
@@ -122,14 +118,14 @@ ts.from_numbers(
 
 ### `columns=`: two columns, or none
 
-The first one stands above the second:
+The headings of the first column are placed above those of the second:
 
 ```python
 ts.from_numbers(numbers, rows="PARAM", columns=["AVISIT", "TRT01A"]).stats("{mean:.1f}")
 ```
 
-Without `columns=` every text of `.stats()` is a column. This fits the results of a model. A column
-with the name `p` prints `<0.001` and never `0.000`.
+Without `columns`, each string of `.stats()` becomes a column. This is useful for the results of
+a model. A column named `p` is shown as `<0.001`, never as `0.000`.
 
 ```python
 effects = pd.DataFrame({
@@ -144,9 +140,9 @@ ts.from_numbers(effects, rows="predictor").stats(
 )
 ```
 
-### `within=`: the table once for each value
+### `within=`: one block for each value
 
-Here once for each measurement, and in it one part for each visit:
+One block for each measurement, with the visits nested in it:
 
 ```python
 ts.from_numbers(numbers, rows="AVISIT", columns="TRT01A", within="PARAM").stats(
@@ -156,8 +152,8 @@ ts.from_numbers(numbers, rows="AVISIT", columns="TRT01A", within="PARAM").stats(
 
 ### `levels=`: order and names
 
-A list gives only the order, and a dictionary also new names. The new name stands first, the value of
-your data second:
+A list sets the order. A dictionary also renames the values: the new name comes first, then the
+value in the data:
 
 ```python
 ts.from_numbers(
@@ -176,7 +172,7 @@ ts.from_numbers(
 
 ### `group_n=`: the N of each group
 
-It stands in the heading of the group:
+The number is shown in the heading of the group:
 
 ```python
 ts.from_numbers(
@@ -187,9 +183,9 @@ ts.from_numbers(
 ).stats("{mean:.1f} ({sd:.1f})")
 ```
 
-### `labels=`: names for your columns
+### `labels=`: label the columns
 
-Without `.stats()` the table shows every column that is left. `labels=` gives them better names:
+Without `.stats()`, the table shows all remaining columns. `labels` gives them better headings:
 
 ```python
 ts.from_numbers(
@@ -202,16 +198,16 @@ ts.from_numbers(
 
 ### `.stats()`: several rows in each cell
 
-A list gives several rows. The text before the colon is the name of the row:
+A list gives several rows. The text before the colon is the row label:
 
 ```python
 table.stats(["Patients: {n}", "Mean: {mean:.1f}", "SD: {sd:.2f}"])
 ```
 
-### `.stats()`: other cells for one row
+### `.stats()`: different cells for one row
 
-A dictionary changes single rows. First the column with the names of the rows, then the row. This is
-usual for drug concentrations, with a mean for one row and a median for the next:
+A dictionary changes single rows: first the column with the row labels, then the row. This is
+common for pharmacokinetic parameters, with means for some and medians for others:
 
 ```python
 drug = pd.read_csv("data/adpp.csv").merge(adsl).sort_values("TRT01AN")
@@ -227,10 +223,10 @@ ts.from_numbers(drug, rows="PARAM", columns="TRT01A").stats({
 })
 ```
 
-### `.stats(no_value=)`: an empty number
+### `.stats(no_value=)`: the text for an empty cell
 
-An empty number prints `NE`, "not estimable". In survival tables this is usual for the third
-quartile, the time until 75% of the patients have died:
+An empty number is shown as `NE`, "not estimable". This is common for the third quartile in
+survival tables, if fewer than 75% of the subjects had the event:
 
 ```python
 months = pd.DataFrame({
@@ -242,15 +238,15 @@ survival = ts.from_numbers(months, rows="quartile", columns="arm")
 survival.stats("{months:.1f}")
 ```
 
-`no_value=` takes another text, or `""` for a blank cell:
+`no_value` sets another text. `""` leaves the cell empty:
 
 ```python
 survival.stats("{months:.1f}", no_value="not reached")
 ```
 
-### `.stats(zero=)`: nobody
+### `.stats(zero=)`: the text for a count of 0
 
-A count of 0 prints `0`, without the percent. `zero=` changes the text:
+A count of 0 is shown as `0`, without the percent. `zero` changes the text:
 
 ```python
 fainted = pd.DataFrame({
@@ -267,9 +263,10 @@ faint.stats("{n} ({percent:.1f})")
 faint.stats("{n} ({percent:.1f})", zero="0 (0.0)")
 ```
 
-### `.precision()`: how exact
+### `.precision()`: set the decimals
 
-It is for columns that have no `:.1f` in `.stats()`. One text for all columns, or one for each:
+It applies to columns without a format in `.stats()`. Set one format for all columns, or one for
+each:
 
 ```python
 table.stats("{mean} ({sd})").precision(".2f")
@@ -281,8 +278,8 @@ table.stats("{mean} ({sd})").precision(mean=".0f", sd=".1f")
 
 ### Numbers of `ts.stat`
 
-`ts.stat` has a function for one number at a time. This is a rate of injuries for 1,000 hours of
-sport, with its interval:
+The functions of `ts.stat` return a single result each. This example calculates injury rates per
+1,000 hours with their intervals:
 
 ```python
 players = pd.read_csv("data/players.csv")
@@ -300,21 +297,22 @@ ts.from_numbers(rates, rows="sport").stats(
 )
 ```
 
-### When something is wrong
+### Errors
 
-A cell takes one row of your data. If there are two, the message says which column tells them apart:
+Each cell takes one row of your data. If there are two, the message names the column in which
+they differ:
 
 ```{.python .error}
 ts.from_numbers(numbers, rows="PARAM", columns="TRT01A").stats("{mean:.1f}")
 ```
 
-A name that is not in your data stops:
+A column that does not exist:
 
 ```{.python .error}
 table.stats("{means:.1f}")
 ```
 
-Nothing is calculated here, so there is no comparison:
+Finished numbers cannot be compared, because the data behind them are missing:
 
 ```{.python .error}
 table.compare("Placebo")

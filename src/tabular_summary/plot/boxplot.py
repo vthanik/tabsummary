@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._data import Floats
 from .._errors import InputError, one_of
@@ -56,36 +57,52 @@ THIN = 3.0
 
 @figure("marks", "per_page")
 def boxplot(
-    data: Any = None,
+    data: IntoDataFrame | None = None,
     value: str | None = None,
     *,
     time: str | None = None,
     whiskers: str = "1.5 iqr",
-    points: str | bool = "outliers",
+    points: Literal["outliers", "all"] | bool = "outliers",
     mean: bool = True,
     notches: bool = False,
-    apart: Any = None,
+    apart: str | Sequence[str] | Mapping[str, str] | None = None,
     **words: Any,
 ) -> Figure:
-    """A box for each group: quartiles, median, and how far the values go.
+    """Draw a box plot for each group, optionally at each visit.
 
-    The numbers of subjects stand below. A group with fewer than five values at a
-    visit is drawn as points.
+    The box shows the quartiles and the median. The number of subjects is printed below
+    the axis.
 
     Args:
-        data: One row for each subject, or one for each subject and visit.
-        value: The column with the numbers.
-        time: The column with the visit. Numbers and names such as ``"Week 4"`` stand
-            true to scale, if the boxes have room. Without ``time=`` there is one box
-            for each group.
-        whiskers: How far the lines go: ``"1.5 iqr"`` to the last value within 1.5
-            times the length of the box, ``"min, max"``, or ``"p5, p95"``.
-        points: ``"outliers"`` draws the values beyond the lines, ``"all"`` every
-            value, ``False`` none.
-        mean: ``False`` leaves out the mark of the mean.
-        notches: ``True`` cuts a notch around the median. If two notches do not
-            overlap, the medians probably differ.
-        apart: Visits that stand at the right, behind a line: ``"End of treatment"``.
+        data: Data frame with one row for each subject or, with ``time``, one row for
+            each subject and visit.
+        value: Numeric column, for example ``"AVAL"`` or ``"AGE"``. The box shows the
+            quartiles and the median. A group with fewer than 5 values is drawn as
+            points instead of a box.
+        time: Column with the visits: ``time="AVISIT"``. Each visit then has a box for
+            each group. Default: one box for each group.
+        whiskers: End of the whiskers. One of ``"1.5 iqr"``, ``"min, max"`` or
+            ``"p5, p95"``.
+        points: Individual values to draw. One of ``"outliers"``, ``"all"`` or
+            ``False``.
+        mean: If ``True``, marks the mean with a diamond.
+        notches: If ``True``, draws a notch around the median. If the notches of two
+            boxes do not overlap, the medians probably differ. This is a visual guide,
+            not a test. In small groups the notch can be longer than the box.
+        apart: Visits that are not a point in time, such as the last value of each
+            subject. They are placed at the right, separated by a line, and not
+            connected to the other visits. At least one visit must remain on the axis.
+            Requires ``time``.
+        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
+            and ``colors``. ``help()`` lists those that this figure accepts.
+
+    Returns:
+        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
+        drawn.
+
+    Raises:
+        InputError: A column, a group or a value does not exist, a parameter does not
+            apply to this figure, or the data do not have the required rows.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts

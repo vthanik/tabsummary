@@ -4,60 +4,51 @@
 
 | | |
 |---|---|
-| [`plot.spider`](spider.md) | The same patients over time, one line for each |
-| [`plot.swimmer`](swimmer.md) | How long each patient was treated, and what happened |
-| [`subject_data`](../subject_data.md) | Say once who the patients are |
-| [Figures for cancer trials](../../guide/figures/cancer.md) | The guide to these three figures |
+| [`plot.spider`](spider.md) | Change from baseline, one line for each subject |
+| [`plot.swimmer`](swimmer.md) | One lane for each subject, with treatment and events |
+| [`subject_data`](../subject_data.md) | Define the subjects once, for many tables |
+| [Figures for cancer trials](../../guide/figures/cancer.md) | User guide |
 
 ## Parameters
 
 `data`
-:   The table with the change. It has one row for each patient, or several if you choose one of them
-    with `where=` or name the column that tells them apart with `pair=`.
-
-    After `ts.subject_data` you can leave it out: `patients.plot.waterfall("BESTCHG")` takes the
-    column from the table of the patients.
+:   Data frame with one row for each subject, or several if you select one with `where` or tell them
+    apart with `pair`. After `ts.subject_data`, you can leave it out if the column is in the data
+    frame of the subjects: `patients.plot.waterfall("BESTCHG")`.
 
 `value`
-:   The column with the number that gives the height of the bar, for example the best change of the
-    tumor size in percent. The highest bar stands left, the lowest right. A patient without a value
-    has no bar, and a note counts these patients.
+:   Numeric column with the height of the bars, for example the best percent change in tumor size.
+    The bars are sorted from the highest to the lowest. Subjects without a value have no bar, and a
+    note counts them.
 
-    The figure does not search for the best change. If your table has one row for each scan,
-    calculate the best change first.
+    The best change is not derived. If your data have a row for each scan, calculate it first.
 
 `color`
-:   What the color of a bar means. It is always a recorded value, never the height of the bar. A bar
-    of -40% is no proof of a response, because a new tumor or a second scan can change the answer.
+:   What the color of the bars shows, usually the recorded response. It is never derived from the
+    height of the bar, because a new lesion or a confirmation scan can change the response. Default:
+    the groups in `by`.
 
-    - A column: `color="BOR"`. It is in the table of the patients or in `data`.
-    - A dictionary, if the value is in another table: `color={"data": adrs, "value": "AVALC"}`.
+    - `color="BOR"`: a column of the subjects or of `data`.
+    - `color={"data": adrs, "value": "AVALC", "where": {"PARAMCD": "BOR"}}`: a dictionary for a
+      value in another data frame. `"value"` is required. `"where"` selects rows, and `"id"` names
+      the subject column if it differs there.
 
-    The words of the dictionary:
-
-    - `"value"`: the column with the response. This word must be there.
-    - `"data"`: the table that has it.
-    - `"where"`: which of its rows, as in `where=`: `{"PARAMCD": "BOR"}`.
-    - `"id"`: the column with the patient, if this table calls it something else.
-
-    Each patient can have only one value. Two different ones stop the figure, so choose with
-    `"where"`. A patient without a value gets a white bar. CR, PR, SD, PD and NE have fixed colors
-    and a fixed order. The legend lists the values that occur. Name all of them in `levels=` to see
-    also those that nobody has. If you leave `color=` out, the groups of `by=` give the colors.
+    A subject can have only one value; two raise an error. A subject without a value has a white
+    bar. CR, PR, SD, PD and NE have fixed colors and a fixed order. The legend shows the values that
+    occur. To include others, list them in `levels`.
 
 `pair`
-:   Two or more bars for each patient, side by side. Name the column that says which bar is which,
-    such as the month or the period: `pair="MONTH"`.
-
-    The first bar is plain, the others have a pattern, and the legend explains it. Choose the bars
-    with `where=`, and give them names and an order with `levels=`. The higher bar of a patient
-    decides the place. If you leave it out, a second value of a patient stops the figure.
+:   Column that tells the bars of a subject apart, such as the visit or the period: `pair="MONTH"`.
+    They are drawn side by side; the first is plain, the others are hatched. Select the bars with
+    `where`, and set their order and names in `levels`. The higher bar determines the position of
+    the subject. Without `pair`, a second value of a subject raises an error.
 
 ## Examples
 
-A made-up cancer trial with 160 patients. `adsl` has one row for each patient. `BESTCHG` is the best
-change of the tumor size in percent, and `BOR` is the best response that the doctor recorded. `adtr`
-has one row for each scan, and `adrs` one row for each response.
+The data come from a simulated cancer trial with 160 subjects. `adsl` has one row for each
+subject: `BESTCHG` is the best percent change of the tumor size, and `BOR` the best response
+recorded by the investigator. `adtr` has one row for each scan, and `adrs` one row for each
+response.
 
 ```python
 import pandas as pd
@@ -76,10 +67,10 @@ patients = ts.subject_data(
 )
 ```
 
-### `value`: one bar for each patient
+### `value`: one bar for each subject
 
-The highest bar stands left. The colors are the groups of `by=`. The note below counts the patients
-who have no bar.
+The bars are sorted from the largest increase to the largest decrease. The colors show the
+groups of `by`. The note states how many subjects have no bar.
 
 ```python
 patients.plot.waterfall("BESTCHG")
@@ -87,8 +78,8 @@ patients.plot.waterfall("BESTCHG")
 
 ### Without `ts.subject_data`
 
-Any data frame works. Name the column with the patient in the call. Without groups all bars have one
-color:
+Any data frame works. Set `id` to the column that identifies the subject. Without groups, all
+bars have the same color:
 
 ```python
 ts.plot.waterfall(
@@ -96,7 +87,7 @@ ts.plot.waterfall(
 )
 ```
 
-The next examples use these 28 patients: stage III, on the new drug.
+The next examples use a subset of 28 subjects: stage III, on the new drug.
 
 ```python
 stage3 = ts.subject_data(
@@ -109,9 +100,9 @@ stage3 = ts.subject_data(
 
 ### `color=`: the recorded response
 
-The color comes from the response that the doctor recorded, never from the height of the bar. CR is
-a complete response, PR a partial response, SD a stable disease, and PD a disease that got worse. NE
-means that the response could not be judged. It is grey.
+The color shows the recorded response, not the height of the bar. CR is a complete response, PR
+a partial response, SD stable disease, PD progressive disease, and NE not evaluable, shown in
+grey.
 
 ```python
 stage3.plot.waterfall("BESTCHG", color="BOR")
@@ -119,8 +110,8 @@ stage3.plot.waterfall("BESTCHG", color="BOR")
 
 ### `color=` from another table
 
-If the response is in another table, say where to find it. A patient without a row there gets a
-white bar:
+If the response is in another data frame, pass the data frame and the column. A subject without
+a row there has a white bar:
 
 ```python
 stage3.plot.waterfall(
@@ -130,7 +121,7 @@ stage3.plot.waterfall(
 )
 ```
 
-If that table calls the patient something else, add `"id"`:
+If the subject column has another name there, add `"id"`:
 
 ```python
 other = adrs.rename(columns={"USUBJID": "patient_no"})
@@ -141,10 +132,10 @@ stage3.plot.waterfall(
 )
 ```
 
-### `pair=`: two bars for each patient
+### `pair=`: two bars for each subject
 
-Here the values come from `adtr`, with one row for each scan. `pair="MONTH"` puts the scans of a
-patient side by side. The second one has a pattern:
+The values here come from `adtr`, with one row for each scan. `pair="MONTH"` places the scans of
+a subject side by side. The second one has a pattern:
 
 ```python
 stage3.plot.waterfall(
@@ -159,15 +150,17 @@ stage3.plot.waterfall(
 
 ### `y_lines=`: lines at +20% and -30%
 
-These lines are drawn only if you ask. Write the place first, then the text:
+By default, no lines are drawn. The keys of the dictionary are the positions, the values are the
+labels:
 
 ```python
 stage3.plot.waterfall("BESTCHG", color="BOR", y_lines={20: "+20%", -30: "-30%"})
 ```
 
-### `y_axis=`: the axis, and a bar that is too long
+### `y_axis=`: limit the axis
 
-One very long bar makes all others small. `"max"` cuts it, and its real value stands above:
+One very long bar makes the others small. `"max"` cuts the bar, and its value is written above
+it:
 
 ```python
 stage3.plot.waterfall(
@@ -179,8 +172,8 @@ stage3.plot.waterfall(
 
 ### `marks=`: a symbol at the end of a bar
 
-The name that you write is the name in the legend, with the number of patients. `"where"` chooses
-them:
+The key of the dictionary is the name in the legend, with the number of subjects. `"where"`
+selects them:
 
 ```python
 stage3.plot.waterfall(
@@ -193,22 +186,23 @@ stage3.plot.waterfall(
 )
 ```
 
-| Word in `marks=` | What it says | If you leave it out |
+| Key in `marks` | Description | Default |
 |---|---|---|
-| `"data"` | The table with the event | The table of the patients |
-| `"where"` | Which rows | All rows |
-| `"split"` | A column. Each of its values gets its own symbol | One symbol |
-| `"symbol"` | `circle` `triangle` `down` `diamond` `square` `cross` `star` `plus` `line` `arrow` | Chosen for you |
-| `"color"` | A name or `"#c8553d"` | Chosen for you |
-| `"fill"` | `False` gives an empty symbol | Full, or empty if another mark looks the same |
-| `"id"` | The column with the patient, if `"data"` calls it something else | The `id=` of the patients |
+| `"data"` | Data frame with the event | The data frame of the subjects |
+| `"where"` | Rows to use | All rows |
+| `"split"` | Column whose values have their own symbols | One symbol |
+| `"symbol"` | `circle` `triangle` `down` `diamond` `square` `cross` `star` `plus` `line` `arrow` | Automatic |
+| `"color"` | Name or code such as `"#c8553d"` | Automatic |
+| `"fill"` | `False` for an open symbol | Filled, or open if another mark looks the same |
+| `"id"` | Subject column, if it has another name in `"data"` | The value of `id` |
 
-This figure has no axis of time, so `"day"` and `"keep"` have no meaning here.
-[They work in `swimmer`](swimmer.md#marks-day-an-event-on-its-day).
+This figure has no time axis, so `"day"` and `"keep"` do not apply. They are described in
+[`swimmer`](swimmer.md#marks-day-an-event-on-its-day).
 
 ### `marks=` with `"data"`, `"split"` and `"fill"`
 
-`"data"` takes the event from another table. `"split"` gives each value of a column its own symbol:
+`"data"` takes the event from another data frame. `"split"` shows each value of a column with
+its own symbol:
 
 ```python
 stage3.plot.waterfall(
@@ -220,9 +214,9 @@ stage3.plot.waterfall(
 )
 ```
 
-### `colors=` and `levels=`: your own colors, order and names
+### `colors=` and `levels=`: colors, order and names
 
-`levels=` gives the order and the names. `colors=` uses these names:
+`levels` sets the order and the names. `colors` uses the new names:
 
 ```python
 stage3.plot.waterfall(
@@ -240,13 +234,13 @@ stage3.plot.waterfall(
 )
 ```
 
-### `panels=`: a small figure for each group
+### `panels=`: one panel for each group
 
 ```python
 patients.plot.waterfall("BESTCHG", color="BOR", panels="TRT01P")
 ```
 
-### `per_page=`: so many bars on each page
+### `per_page=`: several pages
 
 ```python
 stage3.plot.waterfall("BESTCHG", color="BOR", per_page=14)
@@ -264,18 +258,17 @@ stage3.plot.waterfall(
 )
 ```
 
-[All words that figures share](index.md#words-of-all-figures)
+[Shared parameters of all figures](index.md#shared-parameters)
 
-### When something is wrong
+### Errors
 
-A patient with two values stops, because the figure would have to guess. The message says what to
-do:
+A subject with two values. The message shows how to select one:
 
 ```{.python .error}
 stage3.plot.waterfall(adtr, "PCHG", where={"MONTH": [2, 12]})
 ```
 
-A response that `levels=` does not name stops too:
+A response that is missing in `levels`:
 
 ```{.python .error}
 stage3.plot.waterfall("BESTCHG", color="BOR", levels={"BOR": ["CR", "PR"]})

@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._ask import Ask
 from .._data import Codes, Floats, Mask
@@ -35,40 +36,63 @@ class Pair:
 
 @figure("total", "pool", "numbers_below", "per_page", also=("symbols",))
 def shift(
-    data: Any = None,
+    data: IntoDataFrame | None = None,
     value: str | None = None,
     *,
-    start: Any = None,
-    take: str = "highest",
+    start: str | Mapping[str, Any] | None = None,
+    take: Literal["highest", "lowest", "last"] = "highest",
     time: str | None = None,
     low: str | float | None = None,
     high: str | float | None = None,
     multiples: bool = False,
-    legend_numbers: Any = True,
+    legend_numbers: bool | str | Sequence[str] | Mapping[str, str] = True,
     **words: Any,
 ) -> Figure:
-    """One point for each subject: the value at the start against a later one.
+    """Draw the value at baseline against a later value of each subject.
 
-    Points above the diagonal line went up. The legend counts who became high or low.
+    Points above the diagonal are increases. With ``low`` and ``high``, the legend
+    counts the subjects who became low or high. Both axes have the same range.
+    ``y_axis="log"`` makes both logarithmic.
 
     Args:
-        data: A table with one or more rows for each subject. ``where=`` chooses the
-            test: ``{"PARAMCD": "ALT"}``.
-        value: The column with the values.
-        start: The column with the value at the start, or which rows hold it:
-            ``{"ABLFL": "Y"}``. Those rows are then no later values.
-        take: ``"highest"``, ``"lowest"`` or ``"last"`` of the later values.
-        time: The column with the day or visit number, needed for ``"last"``.
-        low: The lower limit of normal: a column or a number.
-        high: The upper limit of normal, the same way. If the limits differ between
-            subjects, each one is judged by its own, and a band shows them all.
-        multiples: ``True`` divides both values by the upper limit.
-        legend_numbers: What stands beside the names of the groups: words such as
-            ``["n", "high", "low"]``, a text with braces such as
-            ``"{high}/{high_of}"`` or ``"{low}/{low_of}"``, or a dictionary with your
-            headings. ``False``: only the names.
+        data: Data frame with one row for each subject, test and visit. Select a test
+            with ``where={"PARAMCD": "ALT"}``, or use ``panels`` for one panel each.
+        value: Numeric column with the measured values: ``value="AVAL"``. Its label is
+            used for both axes, so include the unit in ``labels``:
+            ``labels={"AVAL": "ALT (U/L)"}``.
+        start: Baseline value of each subject. Required. For example
+            ``start={"AVISIT": "Baseline"}``.
+        take: Later value to show. One of ``"highest"``, ``"lowest"`` or ``"last"``.
+        time: Numeric column with the day or the number of the visit: ``time="ADY"``.
+            Required for ``take="last"``. For the other choices it is optional: if
+            ``start`` is a condition, only values after baseline are then used.
+        low: Lower limit of normal, drawn as a dashed line. The legend then shows how
+            many of the subjects who were not low at baseline became low. For example
+            ``low=2.1``.
+        high: Upper limit of normal, written as in ``low``: ``high=21`` or
+            ``high="ANRHI"``. The legend then shows how many became high. If the limit
+            differs between subjects, a band covers the range of the limits.
+        multiples: If ``True``, divides the values of each subject by their upper limit
+            of normal, so that 2 means twice the limit. Requires ``high``. Use it if the
+            limits differ a lot, or for tests with different units in ``panels``.
+        legend_numbers: Results in the legend, beside the name of each group.
+            - ``True``: all available results.
+            - ``["n", "high"]``: a list, or a single name. ``"n"`` is the number of
+              subjects, ``"high"`` and ``"low"`` the number who became high or low. They
+              require ``high`` and ``low``.
+            - ``"{high} of {high_of}"``: a Python format.
+            - A dictionary with your own headings. Each value is a name or a format.
+            - ``False``: names only.
+        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
+            and ``colors``. ``help()`` lists those that this figure accepts.
 
-    Both axes always have the same range. ``y_axis="log"`` makes both logarithmic.
+    Returns:
+        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
+        drawn.
+
+    Raises:
+        InputError: A column, a group or a value does not exist, a parameter does not
+            apply to this figure, or the data do not have the required rows.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts

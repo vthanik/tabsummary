@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
+
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._errors import InputError, one_of
 from .._groups import Group, many
@@ -40,40 +42,67 @@ FULL = 610.0
 
 @figure("marks", "numbers_below", "per_page")
 def bars(
-    data: Any = None,
+    data: IntoDataFrame | None = None,
     column: str | None = None,
     *,
     stack: str | bool = False,
-    stats: str = "percent",
+    stats: Literal["percent", "percent (ci)", "n"] = "percent",
     lying: bool | None = None,
     numbers: bool = True,
     at_least: int | str | None = None,
-    sort: Any = None,
+    sort: str | Sequence[str] | Mapping[str, str | Sequence[str]] | None = None,
     at_risk: Mapping[str, Mapping[str, Any]] | None = None,
     percent_of: str = "group",
     confidence: float = 0.95,
     **words: Any,
 ) -> Figure:
-    """Percent of subjects in each group, as bars.
+    """Draw the percent of subjects in each category as bars, for each group.
 
     Args:
-        data: One row for each subject, or for each event. A subject counts once.
-        column: What is counted: ``"AVALC"`` for the response, ``"AEDECOD"`` for adverse
-            events.
-        stack: ``True`` puts the parts of a group in one bar, up to 100%. A column,
-            ``"AETOXGR"``, shows for each event how bad it was, each subject at its
-            worst. Then each group is a small figure.
-        stats: ``"percent"``, ``"percent (ci)"`` with an interval, or ``"n"``.
-        lying: ``True`` draws the bars from left to right, ``False`` upright. If you
-            write nothing, long names decide it.
-        numbers: ``False`` leaves out the numbers at the bars.
-        at_least: Only what ``"5%"`` or ``10`` subjects of one group have.
-        sort: ``"subjects"``, ``"events"``, ``"alphabet"`` or a group. If you write
-            nothing: the most frequent first. With ``levels=`` your own order.
-        at_risk: Who can have it: ``{"PROSTATITIS": {"SEX": "M"}}``.
-        percent_of: What 100% is: ``"group"``, or ``"any event"`` for the subjects
-            that have a value.
-        confidence: For the intervals, by Wilson.
+        data: Data frame with one row for each subject, such as the best response, or
+            one row for each event, such as an adverse event. A subject with the same
+            event several times is counted once. For events, the figure also needs all
+            subjects, from ``ts.subject_data`` or with ``id`` and ``out_of``.
+        column: Column to count, ``"response"`` or ``"AEDECOD"``. Each value has a bar
+            for each group in ``by``. Order and names come from ``levels``.
+        stack: Stacks the bars.
+            - ``False``: bars side by side.
+            - ``True``: one bar for each group, with all categories up to 100%. Each
+              subject must have one value. Not available with ``at_least``.
+            - ``"AESEV"``, a column: divides each bar by severity, with a panel for each
+              group. A subject is counted once, at the worst event. Set the order in
+              ``levels``, from mild to severe.
+        stats: What the bars and their numbers show. One of ``"percent"``,
+            ``"percent (ci)"`` or ``"n"``.
+        lying: Direction of the bars. ``True``: horizontal, for long names. ``False``:
+            vertical. Default: vertical if all names fit, and horizontal if ``stack`` is
+            a column.
+        numbers: If ``True``, prints the number at each bar.
+        at_least: Shows only events that reach this frequency in at least one group: a
+            percent, ``at_least="5%"``, or a number of subjects, ``at_least=10``.
+            Default: all events. A note states the limit.
+        sort: Order of the bars. If you list the values of the column in ``levels``,
+            that order is used and ``sort`` has no effect. One of ``"subjects"``,
+            ``"events"`` or ``"alphabet"``.
+        at_risk: Restricts the denominator of single events to the subjects who can have
+            them: ``at_risk={"Prostate cancer": {"SEX": "M"}}``. The key is the name of
+            the event, the value a condition on columns of the subjects, written as in
+            ``where``. Other events keep all subjects as the denominator.
+        percent_of: Denominator of the percentages. One of ``"group"`` or
+            ``"any event"``.
+        confidence: Confidence level, between 0 and 1: ``confidence=0.90`` gives 90%
+            intervals. It applies to ``stats="percent (ci)"``, which uses the Wilson
+            method.
+        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
+            and ``colors``. ``help()`` lists those that this figure accepts.
+
+    Returns:
+        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
+        drawn.
+
+    Raises:
+        InputError: A column, a group or a value does not exist, a parameter does not
+            apply to this figure, or the data do not have the required rows.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts
@@ -94,8 +123,13 @@ def bars(
     if stack is True and at_least is not None:
         raise InputError("at_least=: with stack=True all parts must be there.")
     by_level = stack if isinstance(stack, str) else None
-    said = {"sort": sort, "at_risk": at_risk, "percent_of": percent_of,
-            "confidence": confidence, "stack": by_level}  # fmt: skip
+    said: dict[str, Any] = {
+        "sort": sort,
+        "at_risk": at_risk,
+        "percent_of": percent_of,
+        "confidence": confidence,
+        "stack": by_level,
+    }
     try:
         terms, draft = read_terms(
             "bars", data, column, words, line="bar", at_least=at_least, **said
@@ -621,8 +655,11 @@ def _percent(part: _Part) -> float:
 def part_styles(
     levels: list[str], colors: Mapping[str, str] | None, ordered: bool = False
 ) -> dict[str, Style]:
-    """Colors of the parts. From light to dark, if they have an order. Severity has the
-    same colors as in the other figures."""
+    """Colors of the parts.
+
+    From light to dark, if they have an order. Severity has the same colors as in the
+    other figures.
+    """
     known = [n for n in levels if n != "Missing"]
     said = {k: v for k, v in (colors or {}).items() if k != "Missing"}
     look = styles(known, said or None, number=ordered)

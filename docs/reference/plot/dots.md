@@ -4,114 +4,99 @@
 
 | | |
 |---|---|
-| [`counts`](../counts.md) | The same numbers as a table |
-| [`plot.volcano`](volcano.md) | All adverse events at once |
-| [`plot.butterfly`](butterfly.md) | Two groups back to back |
-| [`plot.forest`](forest.md) | Estimates of any kind with their intervals |
-| [How large is the difference?](../../guide/figures/effects.md) | The guide to it |
+| [`counts`](../counts.md) | Number of subjects with an event |
+| [`plot.volcano`](volcano.md) | Effect and p-value of every event |
+| [`plot.butterfly`](butterfly.md) | Bars of two groups back to back |
+| [`plot.forest`](forest.md) | Forest plot: estimates with their intervals |
+| [How large is the difference?](../../guide/figures/effects.md) | User guide |
 
 ## Parameters
 
 `data`
-:   The adverse events, from pandas or Polars, with one row for each event. A patient with several
-    rows counts once. Patients with no event are not in this table. That is why the figure also
-    needs the table of all patients: from `ts.subject_data`, or with `out_of=`.
+:   Data frame with one row for each event. A subject with several rows is counted once. Subjects
+    without an event are not in it, so the figure also needs all subjects, from `ts.subject_data` or
+    `out_of`.
 
 `column`
-:   The column with the name of the event: `"AEDECOD"`. Each of its values becomes one row of the
-    figure.
+:   Column with the name of the event: `"AEDECOD"`. Each value becomes a row of the figure.
 
 `compare`
-:   The group that the others are compared with: `compare="Placebo"`. The figure then gets a second
-    part at the right, with the difference of each other group and its interval. If you leave it
-    out, only the percents are drawn. `measure=`, `effect_axis=`, `method=` and `confidence=` need
-    `compare=`, and `numbers_beside=` has an effect only with it.
+:   Reference group: `compare="Placebo"`. The figure then has a second part at the right with the
+    comparison of each other group and its interval. `measure`, `numbers_beside`, `effect_axis`,
+    `method` and `confidence` apply only to this part.
 
 `measure`
 :   How two groups are compared.
 
-    - `"difference"`: one percent minus the other. 30% against 10% is 20 percentage points. This is
-      what you get.
-    - `"risk ratio"`: one percent divided by the other. 30% against 10% is 3.
-    - `"odds ratio"`: the odds are the patients with the event divided by those without it, and the
-      ratio divides the odds of the two groups. 30% against 10% is 3.9. For rare events it is close
-      to the risk ratio.
+    - `"difference"`: difference of the percentages. 30% against 10% is 20 percentage points.
+    - `"risk ratio"`: ratio of the percentages. 30% against 10% is 3.
+    - `"odds ratio"`: ratio of the odds. 30% against 10% is 3.9. For rare events it is close to the
+      risk ratio.
 
-    A ratio has a log axis. If nobody in one group had the event, there is no ratio, and a
-    difference is the better choice.
+    Ratios are drawn on a log axis. If nobody in a group had the event, there is no ratio.
 
 `heading`
-:   A column with the class of the event: `heading="AEBODSYS"`. Each class is a bold line with its
-    events below it. The order of `sort=` then holds inside each class. If you leave it out, all
-    events stand in one list.
+:   Column with the class of the event: `heading="AEBODSYS"`. Each class is shown as a bold heading
+    with its events below it, and `sort` applies within each class. Default: one list.
 
 `at_least`
-:   Leaves out the rare events.
-
-    - A percent as a text: `at_least="5%"`. An event stays if at least 5% of one group had it.
-    - A whole number: `at_least=10`. It stays if at least 10 patients of one group had it.
-
-    One group is enough, so an event that is frequent only with the new drug is shown. If you leave
-    it out, all events are shown. A note below the figure says what you chose.
+:   Shows only events that reach this frequency in at least one group: a percent, `at_least="5%"`,
+    or a number of subjects, `at_least=10`. Default: all events. A note states the limit.
 
 `sort`
-:   Which event stands on top.
+:   Order of the events, from top to bottom.
 
-    - `"effect"`: the largest difference or ratio. You get it if you write `compare=`.
-    - `"subjects"`: the event that most patients had. You get it without `compare=`.
-    - `"events"`: the event with the most rows. A patient with three headaches counts three times.
-    - `"alphabet"`: by name.
-    - The name of a group, `sort="High Dose"`: by the percent in this group.
-    - A list, `sort=["High Dose", "alphabet"]`: where the first gives the same number, the second
-      decides. `"effect"` stands alone, without a list.
-    - A dictionary, if you have `heading=`: `{"AEBODSYS": "alphabet", "AEDECOD": "subjects"}` sorts
-      the classes by name and the events by number.
+    - `"effect"`: the largest difference or ratio first. Default with `compare`.
+    - `"subjects"`: most subjects first. Default without `compare`.
+    - `"events"`: most rows first. A subject can count several times.
+    - `"alphabet"`: alphabetical.
+    - `"High Dose"`, the name of a group: the highest percent in this group first.
+    - `["High Dose", "alphabet"]`: a list. The second rule breaks ties of the first. `"effect"`
+      cannot be part of a list.
+    - `{"AEBODSYS": "alphabet", "AEDECOD": "subjects"}`: a dictionary, with `heading`, for the
+      classes and for the events within them.
 
-    For your own order do not use `sort=`. Name the events in `levels=`,
-    `{"AEDECOD": ["Nausea", "Vomiting"]}`. Only these are then shown.
+    For your own selection and order, list the events in `levels` instead: `{"AEDECOD": ["Nausea",
+    "Vomiting"]}`.
 
 `at_risk`
-:   Who can have the event at all. The name of the event stands first, then the condition:
-    `at_risk={"Prostate cancer": {"SEX": "M"}}`. The percent of this event is then out of the men,
-    not out of all patients. The condition is a column of the patients, written as in `where=`. All
-    other events stay out of everybody.
+:   Restricts the denominator of single events to the subjects who can have them:
+    `at_risk={"Prostate cancer": {"SEX": "M"}}`. The key is the name of the event, the value a
+    condition on columns of the subjects, written as in `where`. Other events keep all subjects as
+    the denominator.
 
 `numbers_beside`
-:   The differences and their intervals also stand as numbers at the right. `False` leaves them out,
-    so that the figure is less wide.
+:   If `True`, prints the effects and their intervals at the right. `False` makes the figure
+    narrower.
 
 `effect_axis`
-:   The axis of the part at the right. It takes the same dictionary as `x_axis=`, for example
-    `{"ticks": "every 20", "min": -20, "max": 40, "label": "High dose minus placebo"}`. [All
-    words](index.md#x_axis-and-y_axis-the-axes). `x_axis=` is the axis of the percents at the left.
-    `effect_axis=` needs `compare=`.
+:   Settings of the axis of the comparisons, with the same keys as
+    [`x_axis`](index.md#x_axis-and-y_axis-the-axes): `{"ticks": "every 20", "min": -20, "max": 40,
+    "label": "High dose minus placebo"}`. `x_axis` is the axis of the percentages.
 
 `method`
-:   How the interval at the right is made. The estimate does not change. Which words you can write
-    depends on `measure=`:
+:   Method for the confidence interval of the comparison. The first one of each line is the default.
 
-    - `"difference"`: `"newcombe"` is what you get, and it works well for rare events. Others are
-      `"newcombe corrected"`, `"miettinen-nurminen"`, `"mee"`, `"wald"`, `"wald corrected"`,
-      `"agresti-caffo"`, `"hauck-anderson"`, `"exact"` and `"exact plain"`.
-    - `"risk ratio"`: `"log"` is what you get. Others are `"miettinen-nurminen"` and `"koopman"`.
-    - `"odds ratio"`: `"log"` is what you get. Others are `"exact"`, `"mid-p"` and
-      `"miettinen-nurminen"`.
+    - `"difference"`: `"newcombe"`, `"newcombe corrected"`, `"miettinen-nurminen"`, `"mee"`,
+      `"wald"`, `"wald corrected"`, `"agresti-caffo"`, `"hauck-anderson"`, `"exact"`, `"exact
+      plain"`.
+    - `"risk ratio"`: `"log"`, `"miettinen-nurminen"`, `"koopman"`.
+    - `"odds ratio"`: `"log"`, `"exact"`, `"mid-p"`, `"miettinen-nurminen"`.
 
-    Take the one that your study plan names. [The same words in a
-    table](../compare.md#method-the-method-of-the-interval).
+    [About these methods](../compare.md#method-the-method-of-the-interval).
 
 `confidence`
-:   How sure the intervals are, as a number between 0 and 1. `0.90` gives 90% intervals.
+:   Confidence level, between 0 and 1: `confidence=0.90` gives 90% intervals.
 
 `per_page`
-:   How many events stand on one page: `per_page=15`. The rest goes on the next page, with the same
-    axes. If you leave it out, a page has at most 20, and fewer if you have three groups or more.
-    The events are then spread evenly, so that no page is nearly empty.
+:   Maximum number of events on a page: `per_page=15`. The others continue on the next page with the
+    same axes. Default: 20, or fewer with three or more groups. The events are distributed evenly
+    over the pages.
 
 ## Examples
 
-The data are from a public CDISC study: `adsl` has one row for each patient, `adae` one row for each
-adverse event. `TRTEMFL` is "Y" for events that began under the treatment.
+The data come from a public CDISC study. `adsl` has one row for each subject, and `adae` one row
+for each adverse event. `TRTEMFL` is "Y" for events that began on treatment.
 
 ```python
 import pandas as pd
@@ -131,8 +116,8 @@ safety = ts.subject_data(
 
 ### The percent in each group
 
-`at_least=` keeps only the events that enough patients had. A patient with several rashes counts
-once:
+`at_least` selects the more frequent events. A subject with several events of the same name is
+counted once:
 
 ```python
 safety.plot.dots(adae, "AEDECOD", where={"TRTEMFL": "Y"}, at_least="12%")
@@ -140,8 +125,7 @@ safety.plot.dots(adae, "AEDECOD", where={"TRTEMFL": "Y"}, at_least="12%")
 
 ### `column=`: another column
 
-`AEBODSYS` is the class of each event, such as all events of the skin. A patient counts once in each
-class:
+`AEBODSYS` is the system organ class of each event. A subject is counted once in each class:
 
 ```python
 safety.plot.dots(
@@ -153,41 +137,42 @@ safety.plot.dots(
 )
 ```
 
-### `compare=`: the difference to one group
+### `compare=`: the difference from a reference group
 
-At the right stands the percent of each group minus the percent with placebo, with its 95% interval.
-The largest difference stands on top:
+The right panel shows the percent of each group minus the percent with placebo, with the 95%
+confidence interval. The largest difference is at the top:
 
 ```python
 frequent = {"where": {"TRTEMFL": "Y"}, "at_least": "12%"}
 safety.plot.dots(adae, "AEDECOD", compare="Placebo", **frequent)
 ```
 
-With two groups the figure is easier to read. `levels=` chooses them:
+A figure of two groups is easier to read. `levels` selects them:
 
 ```python
 two = {**frequent, "levels": {"TRT01A": ["Placebo", "High Dose"]}}
 safety.plot.dots(adae, "AEDECOD", compare="Placebo", **two)
 ```
 
-### `measure=`: a ratio and not a difference
+### `measure=`: choose the measure
 
-`"difference"` is one percent minus the other, and you get it if you write nothing. The risk ratio
-is one percent divided by the other. 2 means twice as many patients:
+The default is `"difference"`. The risk ratio is one percent divided by the other, so 2 means
+twice as many subjects:
 
 ```python
 safety.plot.dots(adae, "AEDECOD", compare="Placebo", measure="risk ratio", **two)
 ```
 
-The odds ratio takes the patients with the event divided by those without it:
+The odds ratio is the ratio of the odds, the number of subjects with the event divided by the
+number without it:
 
 ```python
 safety.plot.dots(adae, "AEDECOD", compare="Placebo", measure="odds ratio", **two)
 ```
 
-### `at_least=`: a percent or a number of patients
+### `at_least=`: frequent events only
 
-A number means so many patients in one group:
+An integer is a number of subjects in at least one group:
 
 ```python
 safety.plot.dots(
@@ -206,16 +191,16 @@ safety.plot.dots(
 safety.plot.dots(adae, "AEDECOD", heading="AEBODSYS", compare="Placebo", **two)
 ```
 
-### `sort=`: another order
+### `sort=`: sort the rows
 
-`"effect"` puts the largest difference on top. You get it with `compare=` if you write nothing.
-`"subjects"` puts the event that most patients had on top:
+`"effect"` places the largest difference at the top. It is the default with `compare`.
+`"subjects"` sorts by the number of subjects:
 
 ```python
 safety.plot.dots(adae, "AEDECOD", compare="Placebo", sort="subjects", **two)
 ```
 
-`"events"` counts every event, also several of one patient:
+`"events"` counts all events, including several of one subject:
 
 ```python
 safety.plot.dots(adae, "AEDECOD", compare="Placebo", sort="events", **two)
@@ -233,8 +218,8 @@ The name of a group sorts by the percent of this group:
 safety.plot.dots(adae, "AEDECOD", compare="Placebo", sort="High Dose", **two)
 ```
 
-A list has a second order for events with the same number. A dictionary has an order for each
-column, here the classes by name and the events by number:
+The second value of a list is used for ties. A dictionary sets the order for each column, here
+the classes by name and the events by number:
 
 ```python
 safety.plot.dots(
@@ -247,7 +232,7 @@ safety.plot.dots(
 )
 ```
 
-Your own order, and only these events, with `levels=`:
+With `levels`, you set the order and select the events:
 
 ```python
 safety.plot.dots(
@@ -262,9 +247,9 @@ safety.plot.dots(
 )
 ```
 
-### `at_risk=`: events that only some patients can have
+### `at_risk=`: restrict the denominator
 
-Only men have a prostate. The percent of this event is then out of the men:
+Only men have a prostate, so the percent of this event is calculated for the men:
 
 ```python
 safety.plot.dots(
@@ -281,15 +266,16 @@ safety.plot.dots(
 )
 ```
 
-### `numbers_beside=`: without the printed effects
+### `numbers_beside=`: remove the printed effects
 
 ```python
 safety.plot.dots(adae, "AEDECOD", compare="Placebo", numbers_beside=False, **two)
 ```
 
-### `effect_axis=`: the axis at the right
+### `effect_axis=`: settings of the effect axis
 
-`x_axis=` is the axis at the left. Both take [the same words](index.md#x_axis-and-y_axis-the-axes):
+`x_axis` changes the axis of the left panel. Both parameters take [the same
+values](index.md#x_axis-and-y_axis-the-axes):
 
 ```python
 safety.plot.dots(
@@ -307,29 +293,30 @@ safety.plot.dots(
 )
 ```
 
-### `method=`: how the interval is made
+### `method=`: the interval method
 
-For a difference you get Newcombe's method. The names are those of [`.compare()`](../compare.md):
+The default for a difference is the method of Newcombe. The names are the same as in
+[`.compare()`](../compare.md):
 
 ```python
 safety.plot.dots(adae, "AEDECOD", compare="Placebo", method="wald", **two)
 ```
 
-### `confidence=`: another width of the interval
+### `confidence=`: the confidence level
 
 ```python
 safety.plot.dots(adae, "AEDECOD", compare="Placebo", confidence=0.90, **two)
 ```
 
-### `per_page=`: so many events on each page
+### `per_page=`: several pages
 
-If you write nothing, a page has at most 20:
+By default, a page has at most 20 rows:
 
 ```python
 safety.plot.dots(adae, "AEDECOD", compare="Placebo", per_page=3, **two)
 ```
 
-### `symbols=` and `colors=`: how the groups look
+### `symbols=` and `colors=`: the style of the groups
 
 ```python
 safety.plot.dots(
@@ -344,8 +331,8 @@ safety.plot.dots(
 
 ### Without `ts.subject_data`
 
-`out_of=` is the table with all patients. It is needed, because a patient without an event is not in
-`adae`:
+`out_of` is the data frame with all subjects. It is required because subjects without an event
+are not in `adae`:
 
 ```python
 ts.plot.dots(
@@ -359,21 +346,21 @@ ts.plot.dots(
 )
 ```
 
-### When something is wrong
+### Errors
 
-A word about the comparison needs one:
+A parameter that requires a comparison:
 
 ```{.python .error}
 safety.plot.dots(adae, "AEDECOD", method="wald", **two)
 ```
 
-Without `out_of=` nobody knows what 100% is:
+Without `out_of`, the denominator is unknown:
 
 ```{.python .error}
 ts.plot.dots(adae.merge(adsl), "AEDECOD", id="USUBJID", by="TRT01A")
 ```
 
-The name after `compare=` must be one of your groups:
+The value of `compare` must be one of your groups:
 
 ```{.python .error}
 safety.plot.dots(adae, "AEDECOD", compare="placebo", **two)

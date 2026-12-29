@@ -85,7 +85,7 @@ def _paragraph(entry: Entry) -> str:
 
 
 def find(text: str = "") -> Found:
-    """Search a statistic by a word, a question, or its name in SAS or R.
+    """Search for a statistic by a word, a question, or its name in SAS or R.
 
     ``find("PROC FREQ")``, ``find("wilcoxon")``, ``find("t.test")``, ``find("compare
     two percents")``. Each answer says what the statistic is for, how to get it in a

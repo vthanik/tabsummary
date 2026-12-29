@@ -4,69 +4,57 @@
 
 | | |
 |---|---|
-| [`plot.bland_altman`](bland_altman.md) | Do two methods measure the same? |
-| [`model`](../model.md) | Several values together, with odds ratios |
-| [Words of all figures](index.md#words-of-all-figures) | Colors, axes, legend and size |
-| [Two numbers against each other](../../guide/figures/two-numbers.md) | The guide to it |
+| [`plot.bland_altman`](bland_altman.md) | Agreement of two methods |
+| [`model`](../model.md) | Regression models, with odds ratios, hazard ratios or adjusted means |
+| [Shared parameters](index.md#shared-parameters) | Colors, axes, legend and size, for all figures |
+| [Two numbers against each other](../../guide/figures/two-numbers.md) | User guide |
 
 ## Parameters
 
 `data`
-:   Your table, from pandas or Polars, with one row for each person.
+:   Data frame with one row for each subject.
 
 `score`
-:   The column with the number that shall tell who has the event, such as a blood value.
+:   Column with the score that predicts the event, such as a laboratory value.
 
-    - One column: `"bilirubin"`. With `by=` you get one line for each group.
-    - A list of columns, `["bilirubin", "copper"]`: one line for each. All lines come from the same
-      people, so a person without one of the values is left out. With exactly two columns, a note
-      also tests if the two areas differ (DeLong). `by=` needs one score. For groups, write
-      `panels=` here.
+    - `"bilirubin"`: one column. With `by`, there is a curve for each group.
+    - `["bilirubin", "copper"]`: a list, with a curve for each. All curves use the subjects with all
+      scores. For two scores, a note gives the DeLong test of the difference between the areas. For
+      groups, use `panels` instead of `by`.
 
 `event`
-:   Who has the event, such as an illness. You always need it. Write the column first and then the
-    value: `event={"outcome": "died"}`. The conditions are those of
-    [`where=`](../summary.md#parameters). Everybody else counts as "no event". An empty cell means
-    "not known", and this person is left out. If nobody in your data has this value, you get an
-    error that shows the values that there are.
+:   Condition that defines who has the event: `event={"outcome": "died"}`. Required, written as in
+    `where`. All other subjects have no event. Subjects with an empty cell are excluded. A value
+    that does not occur in the data raises an error.
 
 `event_when`
-:   Which side of the score speaks for the event.
+:   Direction of the score. With the wrong direction, the area is below 0.5 and a warning is raised.
 
-    - `"high"`: people with the event have high values.
-    - `"low"`: people with the event have low values.
-
-    If you take the wrong side, the line lies below the dashed line and the area is below 0.5. A
-    warning then tells you.
+    - `"high"`: high values indicate the event.
+    - `"low"`: low values indicate the event.
 
 `best_cut`
-:   `True` marks one point on each line and writes the cut in the legend, for example `≥ 2`. It is
-    the cut with the largest sum of sensitivity and specificity (Youden). Sensitivity is the percent
-    of people with the event that the cut finds. Specificity is the percent of people without the
-    event that it leaves alone.
-
-    The cut is chosen from these data, so it will do worse with new people. It also takes both kinds
-    of mistakes as equally bad.
+:   If `True`, marks the cutoff with the largest sum of sensitivity and specificity (Youden index)
+    and shows it in the legend, for example `≥ 2`. The cutoff is chosen from these data, so it will
+    perform worse in new data. It treats false positives and false negatives as equally serious.
 
 `confidence`
-:   How sure the interval of the area is, as a number between 0 and 1. `0.90` gives a shorter one.
-    The method is DeLong.
+:   Confidence level of the interval of the area, between 0 and 1. The method is DeLong.
 
 `legend_numbers`
-:   What stands beside the names in the legend.
+:   Results in the legend, beside the name of each curve.
 
-    - `True`: everything that is known. This is what you get.
-    - A word, or a list in your order: `legend_numbers=["n", "area"]`. The words are `"n"`,
-      `"events"` (how many had the event) and `"area"` (the area under the line, with its interval).
-      With `best_cut=True` there are also `"best cut"`, `"sensitivity"` and `"specificity"`.
-    - A text with your digits: `"{area:.3f} ({low:.3f} to {high:.3f})"`.
-    - A dictionary with your own headings. The value is a word or such a text.
-    - `False`: only the names.
+    - `True`: all available results.
+    - `["n", "area"]`: a list, or a single name: `"n"`, `"events"` and `"area"`, and with
+      `best_cut=True` also `"best cut"`, `"sensitivity"` and `"specificity"`.
+    - `"{area:.3f} ({low:.3f} to {high:.3f})"`: a Python format.
+    - A dictionary with your own headings. Each value is a name or a format.
+    - `False`: names only.
 
 ## Examples
 
-`liver` has one row for each of 312 patients of a trial in a liver disease. Which value at the start
-tells best who died during the study?
+`liver` has one row for each of 312 subjects of a trial in a liver disease. The examples show
+how well a baseline value predicts death during the study.
 
 ```python
 import pandas as pd
@@ -83,10 +71,11 @@ died = {"outcome": "died"}
 
 ### One score
 
-`event=` says who had the event. Every point of the line is one possible cut. Its height is the
-sensitivity: how many of the patients with the event the test finds. A line that goes near the upper
-left corner is good. The area under it is 1 for a perfect test and 0.5 for a coin. You can leave out
-`score=`, as the next examples do.
+`event` defines the event. Each point of the curve is a possible cutoff. Its height is the
+sensitivity, the percent of subjects with the event above the cutoff. The closer the curve is to
+the upper left corner, the better the score. The area under the curve is 1 for a perfect score
+and 0.5 for chance. `score` is the second parameter, so its name can be left out, as in the next
+examples.
 
 ```python
 ts.plot.roc(liver, score="bilirubin", event=died, labels=names)
@@ -94,26 +83,26 @@ ts.plot.roc(liver, score="bilirubin", event=died, labels=names)
 
 ### Two scores
 
-Give a list. Both lines use the same patients. The note compares the two areas.
+Pass a list. Both curves use the same subjects, and the note compares the two areas.
 
 ```python
 ts.plot.roc(liver, ["bilirubin", "copper"], event=died, labels=names)
 ```
 
-### `event_when="low"`: a low value is bad
+### `event_when="low"`: low values indicate the event
 
-`"high"` is what you get if you write nothing. Albumin is the other way round: a **low** value
-speaks for a severe disease.
+The default is `"high"`: higher values indicate the event. For albumin, a **low** value
+indicates a severe disease.
 
 ```python
 ts.plot.roc(liver, "albumin", event=died, event_when="low")
 ```
 
-### `best_cut=True`: mark one cut
+### `best_cut=True`: mark the best cutoff
 
-The symbol marks the cut with the largest sensitivity and specificity together. (Specificity: how
-many of the patients without the event the test leaves alone.) This cut was chosen from these data,
-so it will do worse in new ones.
+The symbol marks the cutoff with the largest sum of sensitivity and specificity. (Specificity is
+the percent of subjects without the event below the cutoff.) The cutoff is chosen from these
+data, so it will perform worse in new data.
 
 ```python
 ts.plot.roc(liver, "bilirubin", event=died, best_cut=True, labels=names)
@@ -125,13 +114,13 @@ ts.plot.roc(liver, "bilirubin", event=died, best_cut=True, labels=names)
 ts.plot.roc(liver, "bilirubin", event=died, by="sex", labels=names)
 ```
 
-### `confidence=`: another interval
+### `confidence=`: the confidence level
 
 ```python
 ts.plot.roc(liver, "bilirubin", event=died, confidence=0.9, labels=names)
 ```
 
-### `panels=`: a small figure for each value
+### `panels=`: one panel for each value
 
 ```python
 ts.plot.roc(
@@ -139,7 +128,7 @@ ts.plot.roc(
 )
 ```
 
-### `line_types=` and `colors=`: the look of each line
+### `line_types=` and `colors=`: the style of the lines
 
 ```python
 ts.plot.roc(
@@ -152,9 +141,10 @@ ts.plot.roc(
 )
 ```
 
-### `legend_numbers=`: what stands beside the names
+### `legend_numbers=`: statistics in the legend
 
-`"area"` is the area under the line, with its interval. You choose the digits, and the heading:
+`"area"` is the area under the curve with its confidence interval. The dictionary sets the
+heading and the number of digits:
 
 ```python
 ts.plot.roc(
@@ -166,27 +156,27 @@ ts.plot.roc(
 )
 ```
 
-### When something is wrong
+### Errors
 
-Without `event=` nobody knows who had the event:
+`event` is required:
 
 ```{.python .error}
 ts.plot.roc(liver, "bilirubin")
 ```
 
-The column has another word for the event. The message shows the right ones:
+A value that is not in the column. The message lists the values in the data:
 
 ```{.python .error}
 ts.plot.roc(liver, "bilirubin", event={"outcome": "dead"})
 ```
 
-Several scores and groups are too many lines for one plot:
+Several scores and several groups cannot be combined:
 
 ```{.python .error}
 ts.plot.roc(liver, ["bilirubin", "copper"], event=died, by="sex")
 ```
 
-`event_when=` knows two words:
+`event_when` has two possible values:
 
 ```{.python .error}
 ts.plot.roc(liver, "albumin", event=died, event_when="below")

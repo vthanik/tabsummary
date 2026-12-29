@@ -4,39 +4,36 @@
 
 | | |
 |---|---|
-| [`crosstab`](../crosstab.md) | The same for two visits, as a table |
-| [`plot.bars`](bars.md) | How many patients are in each category, without the moves |
-| [`plot.flow`](flow.md) | The stages of a whole trial |
-| [Flow, sets and gaps](../../guide/figures/flow.md) | The guide to it |
+| [`crosstab`](../crosstab.md) | Table of two categories, such as a laboratory shift |
+| [`plot.bars`](bars.md) | Percent of subjects in each category, as bars |
+| [`plot.flow`](flow.md) | Flow chart of the subjects in a trial |
+| [Flow, sets and gaps](../../guide/figures/flow.md) | User guide |
 
 ## Parameters
 
 `data`
-:   The table with the categories, from pandas or Polars. It has one row for each patient and visit,
-    or one row for each patient with a column for each visit. `id=` names the patient.
+:   Data frame with the categories: one row for each subject and visit, or one row for each subject
+    with a column for each visit.
 
 `value`
-:   The category of each patient, which can change from visit to visit. There are two forms:
+:   Category of the subject, which can change between visits. At most 10 categories are possible;
+    combine some with `levels` if there are more. A subject without a category is shown as
+    "Missing".
 
-    - One column, `value="AVALC"`, if each visit has its own row. Then you also need `time=`.
-    - A list of 2 to 8 columns, `value=["BNRIND", "ANRIND"]`, if each patient has one row. They
-      stand from left to right in your order. The label of a column is the heading of its bars.
-
-    There can be at most 10 categories. Join some with `levels=` if you
-    have more. A patient can have only one category at a visit. Who has none is "Missing".
+    - `value="AVALC"`: one column, if each visit has its own row. Requires `time`.
+    - `value=["BNRIND", "ANRIND"]`: a list of 2 to 8 columns, one for each visit, from left to
+      right.
 
 `time`
-:   The column with the visit, `time="AVISIT"`. It belongs to the first form of `value=` only.
-
-    The visits stand from left to right, and each one is a column of bars. The figure can hold 2 to
-    8 visits. Choose them, their order and their names with `levels=`:
-    `levels={"MONTH": {"Month 2": 2, "Month 6": 6}}`.
+:   Column with the visit, if `value` is one column: `time="AVISIT"`. The figure shows 2 to 8
+    visits. Set the selection, order and names in `levels`: `levels={"MONTH": {"Month 2": 2, "Month
+    6": 6}}`.
 
 ## Examples
 
-`tumors` has one row for each patient and scan of a made-up cancer trial. `AVALC` says how the tumor
-did: CR is a complete response (the tumor is gone), PR a partial response, SD a stable disease, and
-PD a tumor that grows. `adlb` holds the laboratory values of a public CDISC study.
+`tumors` has one row for each subject and scan of a simulated cancer trial. `AVALC` is the
+response: CR is a complete response, PR a partial response, SD stable disease, and PD
+progressive disease. `adlb` contains the laboratory values of a public CDISC study.
 
 ```python
 import pandas as pd
@@ -47,22 +44,22 @@ tumors = pd.read_csv("data/cancer_adtr.csv")
 adlb = pd.read_csv("data/adlb.csv")
 ```
 
-### `value=`, `time=`: one row for each visit
+### `value=`, `time=`: data with one row for each visit
 
-Name the column with the category, and the column with the visit. `levels=` chooses the visits. A
-bar is a category at a visit, and a band shows the patients who go from one category to the next.
-Who has no scan at a visit is "Missing", so every visit has the same total.
+Set the column with the category and the column with the visit. `levels` selects the visits. A
+bar is a category at a visit, and a band the subjects who change from one category to the next.
+Subjects without a scan at a visit are shown as "Missing", so all visits have the same total.
 
 ```python
 visits = {"MONTH": {"Month 2": 2, "Month 6": 6, "Month 12": 12}}
 ts.plot.sankey(tumors, value="AVALC", id="USUBJID", time="MONTH", levels=visits)
 ```
 
-### `value=`: a list of columns, one row for each patient
+### `value=`: data with one row for each subject
 
-`BNRIND` is low, normal or high at baseline, and `ANRIND` is the same at the visit of the row. Here
-`where=` keeps one row for each patient. `labels=` names the visits, and the order in `levels=` is
-used for both columns:
+`BNRIND` is the category at baseline (low, normal or high), and `ANRIND` the one at the visit of
+the row. `where` keeps one row for each subject. `labels` sets the names of the visits, and the
+order in `levels` applies to both columns:
 
 ```python
 ts.plot.sankey(
@@ -75,9 +72,9 @@ ts.plot.sankey(
 )
 ```
 
-### `by=`: a small figure for each group
+### `by=`: one panel for each group
 
-The full height is then 100% of each group:
+The full height is 100% of each group:
 
 ```python
 ts.plot.sankey(
@@ -93,7 +90,7 @@ ts.plot.sankey(
 )
 ```
 
-With `ts.subject_data`, the patients without any scan are there too, as "Missing":
+With `ts.subject_data`, subjects without any scan are included as "Missing":
 
 ```python
 patients = ts.subject_data(
@@ -104,9 +101,9 @@ patients.plot.sankey(
 )
 ```
 
-### `levels=`, `labels=`: order, names and joined categories
+### `levels=`, `labels=`: order, names and combined categories
 
-The new name stands first. A list joins several values. A text in `labels=` for the category is the
+The key is the new name. A list combines several values. The label of the category column is the
 title of the legend:
 
 ```python
@@ -144,9 +141,9 @@ ts.plot.sankey(
 )
 ```
 
-### `size=`: higher, for more visits
+### `size=`: a taller figure
 
-Up to eight visits can be read. Width and height are in inches:
+Up to eight visits are readable. Width and height are in inches:
 
 ```python
 ts.plot.sankey(
@@ -159,26 +156,26 @@ ts.plot.sankey(
 )
 ```
 
-[All words that figures share](index.md#words-of-all-figures)
+[Shared parameters of all figures](index.md#shared-parameters)
 
-### The numbers of the bars and bands
+### Get the numbers
 
-`percent` is the share of the patients who were in the category before:
+`percent` is the percent of the subjects in the previous category:
 
 ```python
 figure = ts.plot.sankey(tumors, "AVALC", id="USUBJID", time="MONTH", levels=visits)
 figure.numbers.query("part == 'band' and subjects > 0").head(5)
 ```
 
-### When something is wrong
+### Errors
 
-One column has several values for each patient. The figure must know when they were measured:
+A single column with several values for each subject requires the time:
 
 ```{.python .error}
 ts.plot.sankey(tumors, "AVALC", id="USUBJID")
 ```
 
-A patient can have only one category at a visit. Here two laboratory tests are mixed:
+A subject can have only one category at a visit. Here, two laboratory tests are mixed:
 
 ```{.python .error}
 ts.plot.sankey(

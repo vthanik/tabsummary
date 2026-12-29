@@ -6,6 +6,8 @@ from collections.abc import Callable, Mapping, Sequence
 from inspect import signature
 from typing import TYPE_CHECKING, Any, Self
 
+from narwhals.stable.v2.typing import IntoDataFrame
+
 from . import _counts, _crosstab, _describe, _model, _over_time, _summary, _survival
 from ._ask import Ask, ask
 from ._board import Board
@@ -44,7 +46,7 @@ _SURVIVAL = _defaults(_survival.survival)
 
 
 class SubjectData(Steps):
-    """The subjects of a study. Every table of it starts here."""
+    """The subjects of a study, with a method for each table: see `ts.subject_data`."""
 
     def __init__(self, data: Data, options: Mapping[str, Any], look: Look) -> None:
         self._data, self._options, self._look = data, dict(options), look
@@ -178,41 +180,42 @@ class SubjectData(Steps):
                 )
 
     def summary(self, *what: Any, **options: Any) -> Result:
-        """Describe the groups: ``.summary(["AGE", "SEX"])``.
+        """Summarize columns of the subjects: ``.summary(["AGE", "SEX"])``.
 
-        Give a table first if the numbers are in another one:
-        ``.summary(adpp, "AVAL", within="PARAM")``. All words of `ts.summary` work.
+        For columns of another data frame, pass it first:
+        ``.summary(adpp, "AVAL", within="PARAM")``. Takes all parameters of
+        `ts.summary`.
         """
         return self._ask("summary", _summary.make, what, _SUMMARY, options)
 
     def describe(self, *what: Any, **options: Any) -> Result:
-        """Look at a whole table, one line for each column: ``.describe()``.
+        """Give an overview of all columns, one row each: ``.describe()``.
 
-        Give another table first to look at that one: ``.describe(advs)``. Every row
-        counts, also if a subject has several. All words of `ts.describe` work.
+        For another data frame, pass it first: ``.describe(advs)``. Every row counts,
+        even if a subject has several. Takes all parameters of `ts.describe`.
         """
         question = self._question("describe", what, _DESCRIBE, options)
         return Result(_describe.make, question, _describe.look_of(self._look))
 
     def counts(self, *what: Any, **options: Any) -> Result:
-        """Count events: ``.counts(adae, {"AEDECOD": "Term"})``.
+        """Count subjects with events: ``.counts(adae, {"AEDECOD": "Term"})``.
 
-        100% is everybody in the group, also without an event. All words of
-        `ts.counts` work.
+        Takes all parameters of `ts.counts`.
         """
         return self._ask("counts", _counts.make, what, _COUNTS, options)
 
     def over_time(self, *what: Any, **options: Any) -> Result:
-        """Values at each visit: ``.over_time(advs, "AVAL", time="AVISIT")``.
+        """Summarize values at each visit: ``.over_time(advs, "AVAL", time="AVISIT")``.
 
-        All words of `ts.over_time` work.
+        Takes all parameters of `ts.over_time`.
         """
         return self._ask("over_time", _over_time.make, what, _OVER_TIME, options)
 
     def crosstab(self, *what: Any, **options: Any) -> Result:
-        """Two categories: ``.crosstab(adlb, rows="BNRIND", columns="ANRIND")``.
+        """Cross-tabulate two categories, such as a laboratory shift.
 
-        ``total=True`` adds the sums. All words of `ts.crosstab` work.
+        For example ``.crosstab(adlb, rows="BNRIND", columns="ANRIND")``. Takes all
+        parameters of `ts.crosstab`. ``total=True`` adds the sums.
         """
         if len(what) > 1 or (what and not is_frame(what[0])):
             raise InputError(
@@ -223,9 +226,10 @@ class SubjectData(Steps):
         return self._ask("crosstab", _crosstab.make, what, _CROSSTAB, options)
 
     def survival(self, *what: Any, **options: Any) -> Result:
-        """Time to an event: ``.survival(adtte, time="AVAL", event={"CNSR": 0})``.
+        """Summarize the time to an event with the Kaplan-Meier method.
 
-        All words of `ts.survival` work.
+        For example ``.survival(adtte, time="AVAL", event={"CNSR": 0})``. Takes all
+        parameters of `ts.survival`.
         """
         if len(what) > 1 or (what and not is_frame(what[0])):
             raise InputError(
@@ -236,12 +240,11 @@ class SubjectData(Steps):
         return Result(_survival.make, question, _survival.look_of(self._look))
 
     def model(self, *what: Any, **options: Any) -> _model.ModelResult:
-        """What explains the outcome: ``.model(kind="logistic", event=..., ...)``.
+        """Fit a regression model: ``.model(kind="logistic", event=...)``.
 
-        The subjects are those of the groups. If the outcome is in another table, give
-        it first: ``.model(adtte, kind="cox", time="AVAL", ...)``. Age, sex and other
-        columns of the subjects are found without joining the tables yourself. All
-        words of `ts.model` work.
+        If the outcome is in another data frame, pass it first:
+        ``.model(adtte, kind="cox", time="AVAL", ...)``. Columns of the subjects, such
+        as age and sex, are joined automatically. Takes all parameters of `ts.model`.
         """
         if len(what) > 1 or (what and not is_frame(what[0])):
             raise InputError(
@@ -260,7 +263,7 @@ class SubjectData(Steps):
 
     @property
     def plot(self) -> SubjectPlots:
-        """The figures of these subjects: ``safety.plot.waterfall(adtr, "PCHG")``."""
+        """Figures of these subjects: ``safety.plot.waterfall(adtr, "PCHG")``."""
         from .plot._subjects import SubjectPlots
 
         return SubjectPlots(self)
@@ -275,7 +278,7 @@ class SubjectData(Steps):
 
 
 def subject_data(
-    data: Any,
+    data: IntoDataFrame,
     *,
     id: str,
     by: str | Sequence[str] | None = None,
@@ -288,22 +291,57 @@ def subject_data(
     strata: str | None = None,
     clusters: str | None = None,
 ) -> SubjectData:
-    """Say once who the subjects are. All tables made from it follow.
+    """Define the subjects of a study once, for all of its tables and figures.
+
+    The result has a method for each table, such as ``.summary()`` and ``.counts()``,
+    which knows the subjects, the groups and N. Tables of events and visits are joined
+    through ``id``.
 
     Args:
-        data: A table of pandas or Polars with one row for each subject.
-        id: The column that names the subject.
-        by: The column with the groups, for example the treatment.
-        where: Which subjects: ``{"SAFFL": "Y"}``.
-        levels: Order, names and joined values of columns.
-        pool: More columns of joined groups: ``{"Any dose": ["Low", "High"]}``.
-        total: ``True`` adds a column with everybody. A text is its heading.
-        labels: Names of the columns: ``{"AGE": "Age (years)"}``. Not needed if the
-            table has them in ``df.attrs["labels"]``.
-        weights: Only for a survey: the column that says how many people a row stands
-            for. `ts.summary` tells more.
-        strata: The groups from which the sample was drawn separately.
-        clusters: What was drawn first, such as schools or counties.
+        data: Data frame with one row for each subject, such as ``adsl``. It must
+            contain every subject of the study, also those without an event or a visit,
+            because N and the percentages are based on it. Two rows for the same subject
+            raise an error.
+        id: Column that identifies the subject: ``id="USUBJID"``. The other data frames
+            are joined on this column.
+        by: Column that defines the groups, for example the treatment. Each of its
+            values becomes a column of the table, with N in the heading.
+        where: Selects the subjects, for example the safety population:
+            ``where={"SAFFL": "Y"}``. Only these subjects count in N, and only their
+            events and visits are used.
+        levels: Order and names of the values of a column, for the groups and for every
+            other column of the subjects. For example
+            ``{"TRT01A": ["Placebo", "Low Dose", "High Dose"]}``.
+        pool: Adds a column that combines groups:
+            ``pool={"Any dose": ["Low Dose", "High Dose"]}``. The key is the heading of
+            the new column. The original groups stay in the table. To replace them, use
+            ``levels``.
+        total: Adds a column with all subjects at the right.
+            - ``True``: with the heading "Total".
+            - A string: with your own heading, ``total="All patients"``.
+            - ``False``: no such column.
+        labels: Labels for your columns: ``labels={"AGE": "Age (years)"}``. They apply
+            to all tables, also to columns of events and visits. Names that a table does
+            not use are ignored. A label in the call of a table takes precedence.
+        weights: Column with the survey weight of each row, that is, how many people it
+            represents: ``weights="stands_for"``. The results then estimate the whole
+            population.
+        strata: Column with the survey strata: the parts of the population that were
+            sampled separately. Used together with ``weights``. It affects intervals and
+            p-values, not the estimates.
+        clusters: Column with the primary sampling units of a survey, such as schools or
+            towns. Used together with ``weights``. People of one cluster are often
+            alike, so the intervals usually become wider.
+
+    Returns:
+        A `SubjectData` object with the methods ``.summary()``, ``.describe()``,
+        ``.counts()``, ``.over_time()``, ``.crosstab()``, ``.survival()``, ``.model()``
+        and ``.plot``. Steps such as ``.stats()`` apply to all tables that you make from
+        it.
+
+    Raises:
+        InputError: A column does not exist, a subject has two rows, or a group in
+            ``pool`` is unknown.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts

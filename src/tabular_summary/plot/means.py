@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._errors import InputError
 from .._groups import Group
@@ -41,35 +42,61 @@ CAP = 5.0
 
 @figure("marks", "per_page", also=("line_types", "symbols"))
 def means(
-    data: Any = None,
+    data: IntoDataFrame | None = None,
     value: str | None = None,
     *,
     time: str | None = None,
     stats: str = "mean (ci)",
     compare: str | None = None,
     line: bool = True,
-    apart: Any = None,
+    apart: str | Sequence[str] | Mapping[str, str] | None = None,
     confidence: float = 0.95,
     **words: Any,
 ) -> Figure:
-    """The mean of each group at each visit, with bars for its interval.
+    """Draw the mean of each group at each visit, with error bars.
 
-    The numbers of subjects stand below. Groups are moved sideways a little, so that
-    their bars do not cover each other.
+    The number of subjects is printed below the axis. The groups are shifted slightly so
+    that their error bars do not overlap.
 
     Args:
-        data: One row for each subject and visit. ``where=`` chooses the rows.
-        value: The column with the numbers, for example the change from the start.
-        time: The column with the visit. Numbers and names such as ``"Week 4"`` stand
-            true to scale, other names at equal distances.
-        stats: The middle and its bar: ``"mean (ci)"``, ``"mean (se)"``,
+        data: Data frame with one row for each subject and visit. If it contains several
+            measurements, such as systolic and diastolic blood pressure, select one with
+            ``where``, or use ``panels`` for one panel each.
+        value: Numeric column: the value, ``"AVAL"``, or the change from baseline,
+            ``"CHG"``, which is not calculated for you. Its label is shown at the axis.
+        time: Column with the planned visit. Do not use the actual day, because each
+            point would then be the mean of very few subjects. More than 60 different
+            values raise an error.
+            - Names, such as ``"Week 8"``: equally spaced, in the order of ``levels``.
+            - Numbers, such as the week: drawn to scale.
+        stats: Estimate and error bar, written as the estimate followed by the bar in
+            parentheses. A note names the bar. One of ``"mean (ci)"``, ``"mean (se)"``,
             ``"mean (sd)"``, ``"median (q1, q3)"``, ``"median (ci)"``,
-            ``"geometric mean (ci)"``, or ``"mean"`` alone.
-        compare: A group, for example ``"Placebo"``. The figure then shows how far
-            the others are from it, with the interval of the difference.
-        line: ``False`` draws only the points.
-        apart: Visits that stand at the right, behind a line: ``"End of treatment"``.
-        confidence: For all intervals.
+            ``"geometric mean (ci)"``, ``"mean"``, ``"median"`` or ``"geometric mean"``.
+        compare: Reference group: ``compare="Placebo"``. The figure then shows the
+            comparison of each other group with it at each visit, always with a
+            confidence interval. The measure depends on ``stats``:
+            - Mean: difference of the means, with an interval from Welch's t test.
+            - Median: Hodges-Lehmann estimate of the difference.
+            - Geometric mean: ratio of the geometric means.
+        line: If ``True``, connects the points of a group. ``False`` draws only points
+            and error bars, for example if the categories are not times.
+        apart: Visits that are not a point in time, such as the last value of each
+            subject. They are placed at the right, separated by a line, and not
+            connected to the other visits. At least one visit must remain on the axis.
+            For example ``apart="End of treatment"``.
+        confidence: Confidence level, between 0 and 1: ``confidence=0.90`` gives 90%
+            intervals. It applies to ``(ci)`` in ``stats`` and to ``compare``.
+        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
+            and ``colors``. ``help()`` lists those that this figure accepts.
+
+    Returns:
+        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
+        drawn.
+
+    Raises:
+        InputError: A column, a group or a value does not exist, a parameter does not
+            apply to this figure, or the data do not have the required rows.
 
     Examples:
         >>> import pandas as pd, tabular_summary as ts

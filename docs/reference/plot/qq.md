@@ -4,37 +4,32 @@
 
 | | |
 |---|---|
-| [`plot.histogram`](histogram.md) | The shape in bars, with a normal curve |
-| [`p_values`](../p_values.md) | Tests that need a normal shape, and tests that do not |
-| [`model`](../model.md) | The model behind the residuals |
-| [Words of all figures](index.md#words-of-all-figures) | Colors, axes, legend and size |
-| [Two numbers against each other](../../guide/figures/two-numbers.md) | The guide to it |
+| [`plot.histogram`](histogram.md) | Distribution of a numeric column |
+| [`p_values`](../p_values.md) | Add p-values |
+| [`model`](../model.md) | Regression models, with odds ratios, hazard ratios or adjusted means |
+| [Shared parameters](index.md#shared-parameters) | Colors, axes, legend and size, for all figures |
+| [Two numbers against each other](../../guide/figures/two-numbers.md) | User guide |
 
 ## Parameters
 
 `data`
-:   Your table, from pandas or Polars, with one row for each value.
+:   Data frame with one row for each value.
 
 `value`
-:   The column with the numbers. Often it is a change, or the residuals of a model. Each value is
-    one point. The axis across shows where the value would lie if the shape were normal, counted in
-    SDs from the mean.
+:   Numeric column, often a change or the residuals of a model. The horizontal axis shows the
+    expected value of a normal distribution, in SDs from the mean.
 
 `band`
-:   `True` draws a band around the line. Each single point lies in it with 95% certainty if the
-    shape is normal. With many points, some of them lie outside just by chance. Look for a bend, and
-    not for one point outside.
-
-    `False` draws only the line, with the mean and SD of each group.
+:   If `True`, draws a pointwise confidence band around the line. If the data are normal, a few of
+    many points still lie outside. Look for a systematic bend, not for single points.
 
 `confidence`
-:   How sure the band is, as a number between 0 and 1. `0.99` gives a wider band, so fewer points
-    lie outside by chance. It has an effect only with `band=True`.
+:   Confidence level of the band, between 0 and 1. It applies only to `band=True`.
 
 ## Examples
 
-`births` has one row for each of 189 births, `liver` one row for each patient of a trial in a liver
-disease.
+`births` has one row for each of 189 births, and `liver` one row for each subject of a trial in
+a liver disease.
 
 ```python
 import pandas as pd
@@ -49,43 +44,43 @@ names = {
 }
 ```
 
-### Is the shape normal?
+### Check for a normal distribution
 
-Each point is one child. If the shape is normal, the points lie near the line. Here they do. You can
-leave out `value=`, as the next examples do.
+Each point is a child. The points of a normal distribution lie close to the line, as they do
+here. `value` is the second parameter, so its name can be left out, as in the next examples.
 
 ```python
 ts.plot.qq(births, value="birth_weight", labels=names)
 ```
 
-Bilirubin is different. The points bend up at the right, because a few patients have very high
+For bilirubin, the points curve upwards on the right, because a few subjects have very high
 values.
 
 ```python
 ts.plot.qq(liver, "bilirubin", labels=names)
 ```
 
-### `band=True`: how far is too far?
+### `band=True`: a confidence band
 
-Some distance from the line is normal, most of all at both ends. If the shape is normal, a point
-lies inside the band 95 times out of 100.
+Some deviation from the line is expected, mostly at the ends. For a normal distribution, each
+point lies inside the band with a probability of 95%.
 
 ```python
 ts.plot.qq(births, "birth_weight", band=True, labels=names)
 ```
 
-### `confidence=`: another band
+### `confidence=`: the confidence level
 
-A band of 99% is wider:
+A 99% band is wider:
 
 ```python
 ts.plot.qq(births, "birth_weight", band=True, confidence=0.99, labels=names)
 ```
 
-### `y_axis=`: is the logarithm normal?
+### `y_axis=`: check for a log-normal distribution
 
-On a log axis the figure asks this question. The points of bilirubin come closer to the line, but
-many still lie outside the band.
+A log axis shows whether the logarithms are normally distributed. The points of bilirubin are
+closer to the line, but many are still outside the band.
 
 ```python
 ts.plot.qq(liver, "bilirubin", band=True, y_axis={"scale": "log"}, labels=names)
@@ -93,20 +88,20 @@ ts.plot.qq(liver, "bilirubin", band=True, y_axis={"scale": "log"}, labels=names)
 
 ### `by=`: one line for each group
 
-Each group has its own mean and SD, so each has its own line.
+Each group has its own mean and SD, and so its own line.
 
 ```python
 smokers = {"smokes": {"No": "no", "Yes": "yes"}}
 ts.plot.qq(births, "birth_weight", by="smokes", levels=smokers, labels=names)
 ```
 
-### `panels=`: a small figure for each value
+### `panels=`: one panel for each value
 
 ```python
 ts.plot.qq(births, "birth_weight", band=True, panels="race", labels=names)
 ```
 
-### `symbols=` and `line_types=`: the look of each group
+### `symbols=` and `line_types=`: the style of the groups
 
 ```python
 ts.plot.qq(
@@ -122,8 +117,8 @@ ts.plot.qq(
 
 ### The residuals of a model
 
-A residual is the value minus what the model expects. In a linear model the residuals should have a
-normal shape, not the values themselves. `fitted=True` keeps them.
+A residual is the observed value minus the value predicted by the model. A linear model assumes
+that the residuals are normally distributed, not the values. `fitted=True` keeps the residuals.
 
 ```python
 model = ts.model(
@@ -137,16 +132,16 @@ residuals = model.tables["fitted"]
 ts.plot.qq(residuals, "residual", band=True, labels={"residual": "Residual (g)"})
 ```
 
-### When something is wrong
+### Errors
 
-A log axis has no place for 0 or for a value below 0. Some patients gained weight:
+A log axis requires values above 0. The change in weight is negative for some subjects:
 
 ```{.python .error}
 lung = pd.read_csv("data/lung.csv")
 ts.plot.qq(lung, "weight_loss", y_axis={"scale": "log"})
 ```
 
-The band is made with `band=True`. A word that does not exist stops:
+The band is drawn with `band=True`. A parameter that does not exist:
 
 ```{.python .error}
 ts.plot.qq(births, "birth_weight", bands=True)
