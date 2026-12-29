@@ -3176,6 +3176,8 @@
       
         
       
+        
+      
     
     
     
@@ -3289,6 +3291,33 @@
     
   
   Adverse events by system organ class and preferred term
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./examples/adverse-events-descending.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Adverse events by descending frequency
 
     
   </span>
@@ -9999,6 +10028,11 @@
   <a href="examples/figure-hazard.html">the hazard over time</a>, <a href="examples/figure-states.html">subjects on and off treatment</a>,
   <a href="examples/figure-radar.html">a profile of adverse events</a> and <a href="examples/figure-pairs.html">a scatter plot for each
   pair of measurements</a>.</li>
+<li>Example: <a href="examples/adverse-events-descending.html">adverse events by descending frequency</a>. The user guide
+  shows <a href="guide/events.html#sort-the-rows-by-descending-frequency">three common orders</a> of classes and terms.</li>
+<li><code>.texts({"Placebo": "Placebo (N = {n})"})</code> writes the number of subjects into the heading of a group, for
+  example above <a href="reference/texts.html#show-n-above-subgroups">subgroups beside each other</a>.</li>
+<li><code>.texts({"Abbreviations: ...": ""})</code> removes the line of abbreviations of a table.</li>
 <li><code>.precision(".3f")</code> on a table of correlations says that <code>.precision(r=".3f")</code> is the right call.</li>
 <li>The footnote of a box plot, and <code>.tables</code>, name the definition of the quartiles as "empirical distribution
   function with averaging" instead of "SAS percentile definition 5". The numbers are the same.</li>
@@ -10017,6 +10051,11 @@
 <li>MMRM with <code>df="satterthwaite"</code>: the tests of a predictor with several degrees of freedom, such as
   <code>ARM*VISIT</code>, used the first level as reference where SAS uses the last. In our example the p-value was
   0.2003 instead of 0.2021. Means, differences and their intervals were right.</li>
+<li><code>at_least</code> in a table with <code>within</code>: a block without a frequent row is left out with its heading.</li>
+<li><code>missing=False</code> with several columns or blocks: the footnote now gives the right number of missing rows.</li>
+<li><code>ts.combine</code>: the heading above the row labels came from the first part, even if it did not fit the others.</li>
+<li>A response such as <code>No response (SD, PD)</code> no longer adds "SD, standard deviation" to the abbreviations.</li>
+<li>A table of survival times without a percentage no longer says what its percentages are based on.</li>
 <li>The footnote of <code>ts.plot.hazard</code> explained quartiles that the figure does not show.</li>
 <li><code>cumulative_incidence</code>: the standard error was wrong by up to 0.0017 if two types of event occurred at
   the same time. It now agrees with SAS 9.4 and R.</li>

@@ -3178,6 +3178,8 @@
       
         
       
+        
+      
     
     
     
@@ -3291,6 +3293,33 @@
     
   
   Adverse events by system organ class and preferred term
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/adverse-events-descending.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Adverse events by descending frequency
 
     
   </span>
@@ -7430,6 +7459,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#show-n-above-subgroups" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Show N above subgroups
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#change-text-in-a-cell" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -10029,6 +10069,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#show-n-above-subgroups" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Show N above subgroups
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#change-text-in-a-cell" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -10267,6 +10318,8 @@
 <li>A part of longer texts, such as <code>"Odds ratio"</code>, is replaced everywhere, also in headings and
   notes. Numbers in the cells never change.</li>
 <li><code>"N = {n}"</code> is the number of subjects in the headings: <code>{"N = {n}": "(N={n})"}</code>.</li>
+<li><code>{n}</code> in the new text for a group is its number of subjects: <code>{"Placebo": "Placebo (N = {n})"}</code>.
+  Use it for the upper heading of subgroups. <a href="#show-n-above-subgroups">Example</a>.</li>
 <li>An empty string removes a note.</li>
 <li><code>\n</code> starts a new line.</li>
 </ul>
@@ -10333,6 +10386,19 @@
 <span class="p">)</span>
 </code></pre></div>
 <div class="made"><div><div class="tabular-report" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><colgroup><col style="width:1.331in"><col style="width:1.081in"><col style="width:1.081in"><col style="width:1.081in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> </th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Placebo<br>(N=86)</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Low Dose<br>(N=96)</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">High Dose<br>(N=72)</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Age (years)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">           </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">           </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">           </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">n</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">86         </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">96         </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">72         </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Average (SD)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">75.2 (8.59)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">76.0 (8.11)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">73.8 (7.94)</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Median</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">76.0       </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">78.0       </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">75.5       </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Min, Max</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">52, 89     </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">51, 88     </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">56, 88     </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Sex, n (%)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">           </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">           </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">           </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Female</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">53 (61.6)  </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">55 (57.3)  </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">35 (48.6)  </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Male</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">33 (38.4)  </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">41 (42.7)  </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">37 (51.4)  </td></tr></tbody><tfoot><tr style="background:none"><td colspan="4" style="padding:3px 0 0;border:0;text-align:left"><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">Abbreviations: n, number of subjects with a value, or in the category; N, number of subjects in the group; SD, standard deviation.</div></td></tr></tfoot></table></div></div></div>
+<h3 id="show-n-above-subgroups">Show N above subgroups<a class="headerlink" href="#show-n-above-subgroups" title="Permanent link">&para;</a></h3>
+<p>With two columns in <code>by</code>, N stands in the lower heading, below each subgroup. <code>{n}</code> also writes it into the
+upper heading:</p>
+<div class="highlight"><pre><span></span><code><span class="n">both</span> <span class="o">=</span> <span class="n">safety</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="s2">"AGE"</span><span class="p">,</span> <span class="n">by</span><span class="o">=</span><span class="p">[</span><span class="s2">"TRT01A"</span><span class="p">,</span> <span class="s2">"SEX"</span><span class="p">])</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="s2">"mean (sd)"</span><span class="p">)</span>
+<span class="n">both</span><span class="o">.</span><span class="n">texts</span><span class="p">(</span>
+    <span class="p">{</span>
+        <span class="s2">"Placebo"</span><span class="p">:</span> <span class="s2">"Placebo (N = </span><span class="si">{n}</span><span class="s2">)"</span><span class="p">,</span>
+        <span class="s2">"Low Dose"</span><span class="p">:</span> <span class="s2">"Low Dose (N = </span><span class="si">{n}</span><span class="s2">)"</span><span class="p">,</span>
+        <span class="s2">"High Dose"</span><span class="p">:</span> <span class="s2">"High Dose (N = </span><span class="si">{n}</span><span class="s2">)"</span><span class="p">,</span>
+    <span class="p">}</span>
+<span class="p">)</span>
+</code></pre></div>
+<div class="made"><div style="zoom:0.86"><div class="tabular-report" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><colgroup><col style="width:1.997in"><col style="width:1.081in"><col style="width:1.081in"><col style="width:1.081in"><col style="width:1.081in"><col style="width:1.081in"><col style="width:1.081in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);height:1.2em"></th><th colspan="2" scope="colgroup" style="padding:3pt 5.4pt 0pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4)"><div style="border-bottom:0.75pt solid light-dark(#ADB5BD,#5A6570);padding-bottom:3pt">Placebo (N = 86)</div></th><th colspan="2" scope="colgroup" style="padding:3pt 5.4pt 0pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4)"><div style="border-bottom:0.75pt solid light-dark(#ADB5BD,#5A6570);padding-bottom:3pt">Low Dose (N = 96)</div></th><th colspan="2" scope="colgroup" style="padding:3pt 5.4pt 0pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4)"><div style="border-bottom:0.75pt solid light-dark(#ADB5BD,#5A6570);padding-bottom:3pt">High Dose (N = 72)</div></th></tr><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> </th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">F<br>N = 53</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">M<br>N = 33</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">F<br>N = 55</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">M<br>N = 41</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">F<br>N = 35</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">M<br>N = 37</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Age (years), mean (SD)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">76.4 (8.73)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">73.4 (8.15)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">76.2 (7.97)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">75.6 (8.38)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">73.7 (7.58)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">73.9 (8.38)</td></tr></tbody><tfoot><tr style="background:none"><td colspan="7" style="padding:3px 0 0;border:0;text-align:left"><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">Abbreviations: N, number of subjects in the group; SD, standard deviation.</div></td></tr></tfoot></table></div></div></div>
 <h3 id="change-text-in-a-cell">Change text in a cell<a class="headerlink" href="#change-text-in-a-cell" title="Permanent link">&para;</a></h3>
 <p>The table of a model shows <code>reference</code> beside the reference category:</p>
 <div class="highlight"><pre><span></span><code><span class="n">model</span> <span class="o">=</span> <span class="n">safety</span><span class="o">.</span><span class="n">model</span><span class="p">(</span>

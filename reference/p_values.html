@@ -3178,6 +3178,8 @@
       
         
       
+        
+      
     
     
     
@@ -3291,6 +3293,33 @@
     
   
   Adverse events by system organ class and preferred term
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/adverse-events-descending.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Adverse events by descending frequency
 
     
   </span>
@@ -10859,7 +10888,8 @@
   <a href="#wilcoxon-for-ordered-categories">Example</a>.</li>
 <li><code>{"AGE": "wilcoxon", "SEX": "fisher"}</code>: a dictionary with a test for each column. Other
   columns keep the default.</li>
-<li>A function that receives a list with the values of each group and returns the p-value. It can
+<li>A function that returns the p-value. For numbers, it receives a list with the values of each
+  group. For categories and flags, it receives the table of counts, one line for each group. It can
   also be a value of the dictionary. <a href="#your-own-test">Example</a>.</li>
 </ul>
 <p>Without <code>.compare()</code>, there is one overall p-value for all groups. After <code>.compare()</code>, there is
@@ -11223,6 +11253,15 @@ one of them is required:</p>
 <span class="n">safety</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="s2">"WEIGHTBL"</span><span class="p">)</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="s2">"mean (sd)"</span><span class="p">)</span><span class="o">.</span><span class="n">p_values</span><span class="p">(</span><span class="n">levene_test</span><span class="p">)</span>
 </code></pre></div>
 <div class="made"><div><div class="tabular-report" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><colgroup><col style="width:1.997in"><col style="width:1.164in"><col style="width:1.164in"><col style="width:1.164in"><col style="width:0.581in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> </th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Placebo<br>N = 86</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Low Dose<br>N = 96</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">High Dose<br>N = 72</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">p</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Weight (kg), mean (SD)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">62.8 (12.77)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">67.8 (14.49)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">69.5 (14.36)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">0.679</td></tr></tbody><tfoot><tr style="background:none"><td colspan="5" style="padding:3px 0 0;border:0;text-align:left"><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">p-value: levene test.</div><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">Abbreviations: N, number of subjects in the group; SD, standard deviation.</div></td></tr></tfoot></table></div></div></div>
+<p>For a category, the function receives an array of counts: a line for each group, a column for each
+category. This is the chi-square test with the continuity correction:</p>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">corrected</span><span class="p">(</span><span class="n">counts</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">stats</span><span class="o">.</span><span class="n">chi2_contingency</span><span class="p">(</span><span class="n">counts</span><span class="p">,</span> <span class="n">correction</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">pvalue</span>
+
+<span class="n">two</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"TRT01A"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Placebo"</span><span class="p">,</span> <span class="s2">"High Dose"</span><span class="p">]}</span>
+<span class="n">safety</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="s2">"SEX"</span><span class="p">,</span> <span class="n">levels</span><span class="o">=</span><span class="n">two</span><span class="p">)</span><span class="o">.</span><span class="n">p_values</span><span class="p">(</span><span class="n">corrected</span><span class="p">)</span>
+</code></pre></div>
+<div class="made"><div><div class="tabular-report" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:'Courier New',Courier,'Nimbus Mono PS','Liberation Mono',monospace;font-size:10pt"><colgroup><col style="width:0.997in"><col style="width:0.914in"><col style="width:0.914in"><col style="width:0.581in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> </th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Placebo<br>N = 86</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">High Dose<br>N = 72</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">p</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Sex, n (%)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">         </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">         </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.139</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">F</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">53 (61.6)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">35 (48.6)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">     </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 17.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">M</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">33 (38.4)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">37 (51.4)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">     </td></tr></tbody><tfoot><tr style="background:none"><td colspan="4" style="padding:3px 0 0;border:0;text-align:left"><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">Excluded: 96 subjects with another value of TRT01A.</div><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">p-value: corrected.</div><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">Abbreviations: n, number of subjects in the category; N, number of subjects in the group.</div></td></tr></tfoot></table></div></div></div>
 <h3 id="strata-a-stratified-test"><code>strata=</code>: a stratified test<a class="headerlink" href="#strata-a-stratified-test" title="Permanent link">&para;</a></h3>
 <p>The groups are compared within each stratum. For percentages, this is the
 Cochran-Mantel-Haenszel test:</p>
