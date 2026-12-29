@@ -1,0 +1,70 @@
+element,value,decimals,place
+ALL at 0.5 years,0.1842,4,Output 74.4.2
+ALL se at 0.5 years,0.0639,4,Output 74.4.2
+ALL low at 0.5 years,0.0798,4,Output 74.4.2
+ALL high at 0.5 years,0.3224,4,Output 74.4.2
+ALL at 1 years,0.2380,4,Output 74.4.2
+ALL se at 1 years,0.0705,4,Output 74.4.2
+ALL low at 1 years,0.1164,4,Output 74.4.2
+ALL high at 1 years,0.3836,4,Output 74.4.2
+ALL at 1.5 years,0.2654,4,Output 74.4.2
+ALL se at 1.5 years,0.0733,4,Output 74.4.2
+ALL low at 1.5 years,0.1360,4,Output 74.4.2
+ALL high at 1.5 years,0.4140,4,Output 74.4.2
+ALL at 2 years,0.3243,4,Output 74.4.2
+ALL se at 2 years,0.0791,4,Output 74.4.2
+ALL low at 2 years,0.1788,4,Output 74.4.2
+ALL high at 2 years,0.4787,4,Output 74.4.2
+ALL at 4 years,0.3243,4,Output 74.4.2
+ALL se at 4 years,0.0791,4,Output 74.4.2
+ALL low at 4 years,0.1788,4,Output 74.4.2
+ALL high at 4 years,0.4787,4,Output 74.4.2
+low risk at 0.5 years,0,0,Output 74.4.3
+low risk se at 0.5 years,0,0,Output 74.4.3
+low risk at 1 years,0.0741,4,Output 74.4.3
+low risk se at 1 years,0.0360,4,Output 74.4.3
+low risk low at 1 years,0.0234,4,Output 74.4.3
+low risk high at 1 years,0.1646,4,Output 74.4.3
+low risk at 1.5 years,0.1296,4,Output 74.4.3
+low risk se at 1.5 years,0.0463,4,Output 74.4.3
+low risk low at 1.5 years,0.0563,4,Output 74.4.3
+low risk high at 1.5 years,0.2344,4,Output 74.4.3
+low risk at 2 years,0.1481,4,Output 74.4.3
+low risk se at 2 years,0.0489,4,Output 74.4.3
+low risk low at 2 years,0.0685,4,Output 74.4.3
+low risk high at 2 years,0.2565,4,Output 74.4.3
+low risk at 4 years,0.1667,4,Output 74.4.3
+low risk se at 4 years,0.0514,4,Output 74.4.3
+low risk low at 4 years,0.0813,4,Output 74.4.3
+low risk high at 4 years,0.2783,4,Output 74.4.3
+low risk at 6 years,0.1667,4,Output 74.4.3
+low risk se at 6 years,0.0514,4,Output 74.4.3
+low risk low at 6 years,0.0813,4,Output 74.4.3
+low risk high at 6 years,0.2783,4,Output 74.4.3
+high risk at 0.5 years,0.2889,4,Output 74.4.4
+high risk se at 0.5 years,0.0686,4,Output 74.4.4
+high risk low at 0.5 years,0.1642,4,Output 74.4.4
+high risk high at 0.5 years,0.4259,4,Output 74.4.4
+high risk at 1 years,0.3556,4,Output 74.4.4
+high risk se at 1 years,0.0726,4,Output 74.4.4
+high risk low at 1 years,0.2181,4,Output 74.4.4
+high risk high at 1 years,0.4955,4,Output 74.4.4
+high risk at 1.5 years,0.4444,4,Output 74.4.4
+high risk se at 1.5 years,0.0757,4,Output 74.4.4
+high risk low at 1.5 years,0.2940,4,Output 74.4.4
+high risk high at 1.5 years,0.5844,4,Output 74.4.4
+high risk at 2 years,0.4667,4,Output 74.4.4
+high risk se at 2 years,0.0761,4,Output 74.4.4
+high risk low at 2 years,0.3137,4,Output 74.4.4
+high risk high at 2 years,0.6059,4,Output 74.4.4
+high risk at 4 years,0.4667,4,Output 74.4.4
+high risk se at 4 years,0.0761,4,Output 74.4.4
+high risk low at 4 years,0.3137,4,Output 74.4.4
+high risk high at 4 years,0.6059,4,Output 74.4.4
+high risk at 6 years,0.4667,4,Output 74.4.4
+high risk se at 6 years,0.0761,4,Output 74.4.4
+high risk low at 6 years,0.3137,4,Output 74.4.4
+high risk high at 6 years,0.6059,4,Output 74.4.4
+gray,11.9229,4,Output 74.4.5
+gray df,2,0,Output 74.4.5
+gray p,0.0026,4,Output 74.4.5

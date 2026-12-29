@@ -1,0 +1,66 @@
+"""What goes wrong, said in plain words."""
+
+from __future__ import annotations
+
+import sys
+import warnings
+from collections.abc import Iterable
+from difflib import get_close_matches
+
+
+class SummaryError(Exception):
+    """Every error of this package."""
+
+
+class InputError(SummaryError, ValueError):
+    """Something that was given does not fit. The text says what to write."""
+
+
+class SummaryWarning(UserWarning):
+    """A hint. The result is there, but look at it."""
+
+
+def warn(text: str) -> None:
+    """Warn, and point at the line of the user, not at one of this package."""
+    level, frame = 1, sys._getframe()
+    package = __name__.partition(".")[0]
+    while frame.f_back and frame.f_globals.get("__name__", "").startswith(package):
+        level, frame = level + 1, frame.f_back
+    warnings.warn(text, SummaryWarning, stacklevel=level)
+
+
+OTHER_NAMES = {
+    "average": "mean", "avg": "mean", "std": "sd", "stdev": "sd", "stddev": "sd",
+    "count": "n", "pct": "percent", "total": "sum", "mann-whitney": "wilcoxon",
+    "mann whitney": "wilcoxon", "mannwhitney": "wilcoxon", "rank sum": "wilcoxon",
+    "cum": "cumulative n", "nmiss": "missing", "pctsum": "percent of sum",
+    "welch": "t test", "logrank": "log-rank", "chi2": "chi-square",
+}  # fmt: skip
+"""What people write who know another program."""
+
+
+def nearest(word: object, known: Iterable[object], what: str = "Known are") -> str:
+    """``Did you mean 'x'?``, or the list of what is known."""
+    names = [str(k) for k in known]
+    text = str(word).lower()
+    near = [n for n in names if n == OTHER_NAMES.get(text)]
+    near += [n for n in names if len(text) > 3 and n.lower().startswith(f"{text} ")]
+    near = near or get_close_matches(str(word), names, 1, 0.5)
+    if not near:
+        low = {n.lower(): n for n in names}
+        near = [low[m] for m in get_close_matches(str(word).lower(), low, 1, 0.5)]
+    if near:
+        return f"Did you mean {near[0]!r}?"
+    if not names:
+        return ""
+    more = ", ..." if len(names) > 12 else ""
+    return f"{what}: {', '.join(map(repr, names[:12]))}{more}."
+
+
+def one_of(value: object, known: Iterable[str], name: str) -> str:
+    """``value`` if it is known, else an error that helps."""
+    names = list(known)
+    if isinstance(value, str) and value in names:
+        return value
+    listed = ", ".join(map(repr, names))
+    raise InputError(f"{name}= must be one of {listed}, not {value!r}.")

@@ -1,0 +1,16 @@
+element,value,decimals,place
+model F,77.96,2,Output 50.2.1
+model p,0.0006,4,Output 50.2.1
+residual sd,0.846836,6,Output 50.2.1
+R-square,0.974986,6,Output 50.2.1
+intercept,-5.985245902,9,Output 50.2.1
+intercept se,3.18522249,8,Output 50.2.1
+intercept p,0.1334,4,Output 50.2.1
+mph,1.305245902,9,Output 50.2.1
+mph se,0.17259876,8,Output 50.2.1
+mph t,7.56,2,Output 50.2.1
+mph p,0.0016,4,Output 50.2.1
+mph2,-0.013098361,9,Output 50.2.1
+mph2 se,0.00216852,8,Output 50.2.1
+mph2 t,-6.04,2,Output 50.2.1
+mph2 p,0.0038,4,Output 50.2.1

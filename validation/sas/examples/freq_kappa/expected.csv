@@ -1,0 +1,12 @@
+element,value,decimals,place
+kappa,0.3449,4,Figure 44.10
+kappa se,0.0724,4,Figure 44.10
+kappa low,0.2030,4,Figure 44.10
+kappa high,0.4868,4,Figure 44.10
+weighted kappa,0.5082,4,Figure 44.10
+weighted kappa se,0.0655,4,Figure 44.10
+weighted kappa low,0.3798,4,Figure 44.10
+weighted kappa high,0.6366,4,Figure 44.10
+se when kappa is 0,0.0612,4,Figure 44.10
+z,5.6366,4,Figure 44.10
+p,<.0001,4,Figure 44.10

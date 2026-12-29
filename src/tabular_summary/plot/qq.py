@@ -1,0 +1,191 @@
+"""Do the values have a normal shape? Each value against what a normal shape gives."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Any
+
+import numpy as np
+
+from .._ask import Ask
+from .._data import Codes, Floats
+from . import _points, _read
+from ._base import WIDE, Draft, Entry, Figure, figure, wide
+
+
+@figure(
+    "total", "pool", "marks", "numbers_below", "per_page",
+    also=("line_types", "symbols"),
+)  # fmt: skip
+def qq(
+    data: Any = None,
+    value: str | None = None,
+    *,
+    band: bool = False,
+    confidence: float = 0.95,
+    **words: Any,
+) -> Figure:
+    """One point for each value. If the shape is normal, they lie near the line.
+
+    A bend at one end means a long tail there. Use it for changes, or for the residuals
+    of a model.
+
+    Args:
+        data: A table with one row for each value.
+        value: The column with the numbers.
+        band: ``True`` adds limits: where each single value lies with a confidence of
+            95% if the shape is normal.
+        confidence: For the band.
+
+    Each group has its own line: its mean and SD.
+
+    Examples:
+        >>> import pandas as pd, tabular_summary as ts
+        >>> plot = ts.plot.qq(pd.DataFrame({"CHG": [3, 1, 2]}), "CHG")
+        >>> [round(v, 2) for v in plot.numbers["expected"]]
+        [-0.87, 0.0, 0.87]
+    """
+    data, value = _read.split_first(data, value)
+    asked = _read.question("qq", data, words)
+    value = _read.column(asked, value, 'value, such as "weight".')
+    draft = Draft("qq", words, asked.data, notes=asked.people.notes)
+    names, group = _points.single_groups(asked)
+    panels, panel = _points.row_panels(asked, words.get("panels"), draft)
+    y = asked.data.floats(value, "value")
+    use = (asked.rows.subject >= 0) & (group >= 0) & (panel >= 0)
+    label = asked.data.label(value)
+    _points.say_missing(
+        asked, draft, use, {f"without {_read.in_text(label)}": np.isnan(y)}
+    )
+    shown = np.flatnonzero(use & ~np.isnan(y))
+    _points.check_log(draft, "y", y[shown])
+    chart = _Chart(asked, draft, shown, y, names, group, panels, panel, words)
+    chart.confidence = confidence if band else None
+    if words.get("size") is None:
+        down = -(-len(panels) // 3)
+        need = max(wide(f"{name} (n = {len(shown)})") for name in names) / 72 + 0.7
+        one = max(4.9, need), 4.0
+        draft.size = one if len(panels) == 1 else (WIDE, 0.4 + 2.5 * down)
+        draft.grows = True
+    chart.draw(label)
+    alt = f"Normal QQ plot of {label}, {len(shown)} values"
+    return draft.finish(chart.rows, alt)
+
+
+@dataclass
+class _Chart:
+    asked: Ask
+    draft: Draft
+    shown: Codes
+    """The rows of the points."""
+    y: Floats
+    names: list[str]
+    group: Codes
+    panels: list[str]
+    panel: Codes
+    words: Mapping[str, Any]
+    confidence: float | None = None
+    """``None`` for no band."""
+
+    def __post_init__(self) -> None:
+        self.rows: list[dict[str, Any]] = []
+        many, alone = len(self.shown), len(self.names) == 1
+        self.styles = _points.group_looks(self.asked, self.names, self.words)
+        self.looks = [
+            _points.cloud_look(self.styles[n], many, alone) for n in self.names
+        ]
+
+    def _plots(self) -> dict[tuple[int, int], tuple[Codes, Any]]:
+        """For each panel and group its rows, sorted by value, and the numbers."""
+        from ..stat.relation import normal_plot
+
+        out = {}
+        for p in range(len(self.panels)):
+            for g in range(len(self.names)):
+                own = self.shown[
+                    (self.panel[self.shown] == p) & (self.group[self.shown] == g)
+                ]
+                own = own[np.argsort(self.y[own], kind="stable")]
+                values = np.log10(self.y[own]) if self.draft.y.log else self.y[own]
+                out[p, g] = own, normal_plot(values, self.confidence or 0.95)
+        return out
+
+    def draw(self, label: str) -> None:
+        draft, across = self.draft, min(len(self.panels), 3)
+        room = 0.75 * 72 * draft.size[0] / across
+        high = 0.72 * 72 * draft.size[1] / -(-len(self.panels) // 3)
+        plots = self._plots()
+        heads = [_points.broken(p, room) for p in self.panels]
+        if len(heads) > 1:
+            many = np.bincount(self.panel[self.shown], minlength=len(heads))
+            heads = [f"{h} (n = {n})" for h, n in zip(heads, many, strict=True)]
+        axes = draft.page(heads)
+        quantiles = np.concatenate([plot.expected for _, plot in plots.values()])
+        most = 8 if across == 1 else 5
+        beyond = 0
+        for p, ax in enumerate(axes):
+            _points.set_axis(draft, ax, "x", quantiles, "Normal quantile", most)
+            side = _points.broken(label, high)
+            _points.set_axis(draft, ax, "y", self.y[self.shown], side, most)
+            for g in range(len(self.names)):
+                beyond += self._group(ax, p, g, *plots[p, g])
+        draft.note(_points.beyond_text(beyond))
+        self._say()
+        if len(self.names) > 1 and self.names != self.panels:
+            counts = np.bincount(self.group[self.shown], minlength=len(self.names))
+            entries = _points.group_entries(self.names, self.looks, counts)
+            entries = [
+                Entry(e.label, "line", {**e.look, "linestyle": self.styles[n].dash})
+                for e, n in zip(entries, self.names, strict=True)
+            ]
+            draft.legend(entries, _points.by_label(self.asked))
+
+    def _group(self, ax: Any, p: int, g: int, rows: Codes, plot: Any) -> int:
+        if not len(rows):
+            return 0
+        log = self.draft.y.log
+
+        def back(v: Any) -> Any:
+            return 10**v if log else v
+
+        style = self.styles[self.names[g]]
+        line = back(plot.line(plot.expected))
+        if len(rows) > 1:
+            ends = plot.expected[[0, -1]]
+            look: Any = {"color": style.line, "ls": style.dash, "lw": 1.1}
+            ax.plot(ends, back(plot.line(ends)), **look)
+            if self.confidence:
+                ax.fill_between(
+                    plot.expected, back(plot.low), back(plot.high), color=style.line,
+                    alpha=0.14, lw=0,
+                )  # fmt: skip
+        who = [*_read.subject_names(self.asked), ""]
+        subject = [who[s] for s in self.asked.rows.subject[rows]]
+        self.rows += [
+            {
+                "panel": self.panels[p], "group": self.names[g], "subject": subject[i],
+                "expected": plot.expected[i], "value": self.y[r], "line": line[i],
+                **({"low": back(plot.low[i]), "high": back(plot.high[i])}
+                   if self.confidence else {}),
+            }
+            for i, r in enumerate(rows)
+        ]  # fmt: skip
+        tips = [f"{s}: {self.y[r]:g}" for s, r in zip(subject, rows, strict=True)]
+        return _points.draw_cloud(
+            self.draft, ax, "points", plot.expected, self.y[rows],
+            np.full(len(rows), g), self.looks, tips, len(self.shown),
+        )  # fmt: skip
+
+    def _say(self) -> None:
+        draft = self.draft
+        if len(self.names) == 1 and len(self.panels) == 1:
+            draft.note(f"n = {len(self.shown)}.")
+        of = "the logarithms" if draft.y.log else "the values"
+        draft.note(f"Line: a normal shape with the mean and SD of {of}.")
+        if self.confidence:
+            level = f"{100 * self.confidence:g}%"
+            draft.note(f"Band: {level} limits of each single value, if normal.")
+        subject = self.asked.rows.subject[self.shown]
+        if len(np.unique(subject)) < len(subject) and len(self.panels) == 1:
+            draft.note("Some subjects have several values.")

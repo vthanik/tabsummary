@@ -1,0 +1,11 @@
+element,value,decimals,place
+anova F,0.5587,4,Figure 87.8
+anova p,0.4617,4,Figure 87.8
+rank sum 0.04,124.5000,4,Figure 87.9
+z,-1.4341,4,Figure 87.9
+"p, one-sided",0.0758,4,Figure 87.9
+p,0.1515,4,Figure 87.9
+"t p, one-sided",0.0817,4,Figure 87.9
+t p,0.1635,4,Figure 87.9
+kruskal-wallis,2.1282,4,Figure 87.9
+kruskal-wallis p,0.1446,4,Figure 87.9

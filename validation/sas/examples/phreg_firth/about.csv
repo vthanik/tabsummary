@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+phreg_firth,PHREG,65 myeloma patients and a made-up covariate without a finite estimate: Cox by Firth,https://support.sas.com/documentation/onlinedoc/stat/151/phreg.pdf,Output 89.4.2

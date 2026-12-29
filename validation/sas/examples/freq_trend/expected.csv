@@ -1,0 +1,34 @@
+element,value,decimals,place
+trend z,-4.7918,4,Output 44.8.4
+"trend p, one-sided",<.0001,4,Output 44.8.4
+trend p,<.0001,4,Output 44.8.4
+"trend exact p, one-sided",<.0001,4,Output 44.8.4
+trend exact p,<.0001,4,Output 44.8.4
+gamma,0.5313,4,Output 44.8.3
+gamma se,0.0935,4,Output 44.8.3
+gamma low,0.3480,4,Output 44.8.3
+gamma high,0.7146,4,Output 44.8.3
+tau-b,0.3373,4,Output 44.8.3
+tau-b se,0.0642,4,Output 44.8.3
+tau-b low,0.2114,4,Output 44.8.3
+tau-b high,0.4631,4,Output 44.8.3
+tau-c,0.4111,4,Output 44.8.3
+tau-c se,0.0798,4,Output 44.8.3
+tau-c low,0.2547,4,Output 44.8.3
+tau-c high,0.5675,4,Output 44.8.3
+somers C given R,0.4427,4,Output 44.8.3
+somers C given R se,0.0837,4,Output 44.8.3
+somers C given R low,0.2786,4,Output 44.8.3
+somers C given R high,0.6068,4,Output 44.8.3
+somers R given C,0.2569,4,Output 44.8.3
+somers R given C se,0.0499,4,Output 44.8.3
+somers R given C low,0.1592,4,Output 44.8.3
+somers R given C high,0.3547,4,Output 44.8.3
+pearson,0.3776,4,Output 44.8.3
+pearson se,0.0714,4,Output 44.8.3
+pearson low,0.2378,4,Output 44.8.3
+pearson high,0.5175,4,Output 44.8.3
+spearman,0.3771,4,Output 44.8.3
+spearman se,0.0718,4,Output 44.8.3
+spearman low,0.2363,4,Output 44.8.3
+spearman high,0.5178,4,Output 44.8.3

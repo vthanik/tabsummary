@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+camis_birth_weight,NPAR1WAY,"Birth weight of 29 children, mother a smoker or not: Wilcoxon rank sum four ways, Hodges-Lehmann",https://psiaims.github.io/CAMIS/SAS/ranksum.html,page 'rank sum'

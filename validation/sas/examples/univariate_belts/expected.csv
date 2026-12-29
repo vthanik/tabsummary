@@ -1,0 +1,12 @@
+element,value,decimals,place
+strength mean,1205.75,2,Output 4.7.2
+width mean,3.00584,5,Output 4.7.2
+strength sd,48.3290,4,Output 4.7.2
+strength max,1289.59,2,Output 4.7.2
+strength min,1101.73,2,Output 4.7.2
+strength p95,1284.34,2,Output 4.8.1
+strength p5,1126.78,2,Output 4.8.1
+strength p20,1165.91,2,Output 4.8.2
+width p20,2.9595,4,Output 4.8.2
+strength p40,1199.26,2,Output 4.8.2
+width p40,2.995,3,Output 4.8.2

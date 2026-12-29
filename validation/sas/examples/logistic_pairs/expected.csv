@@ -1,0 +1,16 @@
+element,value,decimals,place
+gall,0.9555,4,Output 76.11.1
+gall se,0.5262,4,Output 76.11.1
+gall wald chi-square,3.2970,4,Output 76.11.1
+gall wald p,0.0694,4,Output 76.11.1
+score chi-square,3.5556,4,Output 76.11.1
+score p,0.0593,4,Output 76.11.1
+likelihood ratio chi-square,3.6830,4,Output 76.11.1
+likelihood ratio p,0.0550,4,Output 76.11.1
+gall ratio,2.600,3,Output 76.11.1
+gall ratio low,0.927,3,Output 76.11.1
+gall ratio high,7.293,3,Output 76.11.1
+exact p,0.0963,4,Output 76.11.2
+mid-p,0.0799,4,Output 76.11.2
+exact ratio low,0.870,3,Output 76.11.2
+exact ratio high,9.315,3,Output 76.11.2

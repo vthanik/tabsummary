@@ -1,0 +1,4 @@
+element,value,decimals,place
+chi-square,10.9222,4,page 'Kruskal-Wallis'
+df,2,0,page 'Kruskal-Wallis'
+p,0.0042,4,page 'Kruskal-Wallis'

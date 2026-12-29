@@ -1,0 +1,31 @@
+element,value,decimals,place
+stratum1 difference,-.016883,6,Output 113.2.5
+stratum1 difference se,0.013716,6,Output 113.2.5
+stratum1 difference low,-.043766,6,Output 113.2.5
+stratum1 difference high,0.010001,6,Output 113.2.5
+stratum2 difference,-.015098,6,Output 113.2.5
+stratum2 difference se,0.013912,6,Output 113.2.5
+stratum2 difference low,-.042366,6,Output 113.2.5
+stratum2 difference high,0.012169,6,Output 113.2.5
+stratum3 difference,-.009243,6,Output 113.2.5
+stratum3 difference se,0.013257,6,Output 113.2.5
+stratum3 difference low,-.035225,6,Output 113.2.5
+stratum3 difference high,0.016740,6,Output 113.2.5
+stratum4 difference,-.004574,6,Output 113.2.5
+stratum4 difference se,0.010704,6,Output 113.2.5
+stratum4 difference low,-.025554,6,Output 113.2.5
+stratum4 difference high,0.016405,6,Output 113.2.5
+stratum5 difference,-.006740,6,Output 113.2.5
+stratum5 difference se,0.010527,6,Output 113.2.5
+stratum5 difference low,-.027373,6,Output 113.2.5
+stratum5 difference high,0.013892,6,Output 113.2.5
+stratum6 difference,0.002014,6,Output 113.2.5
+stratum6 difference se,0.009762,6,Output 113.2.5
+stratum6 difference low,-.017120,6,Output 113.2.5
+stratum6 difference high,0.021148,6,Output 113.2.5
+common difference,-0.00698,5,Output 113.2.8
+common difference low,-.016284,6,Output 113.2.8
+common difference high,0.002330,6,Output 113.2.8
+common difference se,0.00475,5,Output 113.2.8
+common difference z,-1.47,2,Output 113.2.8
+common difference p,0.1418,4,Output 113.2.8

@@ -1,0 +1,16 @@
+element,value,decimals,place
+covariance off the diagonal,3.0306,4,Output 81.2.14
+residual variance,1.8746,4,Output 81.2.14
+-2 log likelihood,428.6,1,Output 81.2.15
+AIC,440.6,1,Output 81.2.15
+intercept,16.3406,4,Output 81.2.16
+intercept se,0.9631,4,Output 81.2.16
+girls,1.0321,4,Output 81.2.16
+girls se,1.5089,4,Output 81.2.16
+girls t,0.68,2,Output 81.2.16
+age,0.7844,4,Output 81.2.16
+age se,0.07654,5,Output 81.2.16
+age t,10.25,2,Output 81.2.16
+age*girls,-0.3048,4,Output 81.2.16
+age*girls se,0.1199,4,Output 81.2.16
+age*girls t,-2.54,2,Output 81.2.16

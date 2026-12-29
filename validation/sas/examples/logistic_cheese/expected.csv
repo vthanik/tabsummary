@@ -1,0 +1,30 @@
+element,value,decimals,place
+proportional odds chi-square,17.2866,4,Output 76.3.1
+proportional odds p,0.6936,4,Output 76.3.1
+-2 log likelihood,711.348,3,Output 76.3.1
+type III chi-square additive,115.1504,4,Output 76.3.1
+intercept 1,-7.0801,4,Output 76.3.1
+intercept 1 se,0.5624,4,Output 76.3.1
+intercept 2,-6.0249,4,Output 76.3.1
+intercept 2 se,0.4755,4,Output 76.3.1
+intercept 3,-4.9254,4,Output 76.3.1
+intercept 3 se,0.4272,4,Output 76.3.1
+intercept 4,-3.8568,4,Output 76.3.1
+intercept 4 se,0.3902,4,Output 76.3.1
+intercept 5,-2.5205,4,Output 76.3.1
+intercept 5 se,0.3431,4,Output 76.3.1
+intercept 6,-1.5685,4,Output 76.3.1
+intercept 6 se,0.3086,4,Output 76.3.1
+intercept 7,-0.0669,4,Output 76.3.1
+intercept 7 se,0.2658,4,Output 76.3.1
+intercept 8,1.4930,4,Output 76.3.1
+intercept 8 se,0.3310,4,Output 76.3.1
+additive 1,1.6128,4,Output 76.3.1
+additive 1 se,0.3778,4,Output 76.3.1
+additive 1 chi-square,18.2265,4,Output 76.3.1
+additive 2,4.9645,4,Output 76.3.1
+additive 2 se,0.4741,4,Output 76.3.1
+additive 2 chi-square,109.6427,4,Output 76.3.1
+additive 3,3.3227,4,Output 76.3.1
+additive 3 se,0.4251,4,Output 76.3.1
+additive 3 chi-square,61.0931,4,Output 76.3.1

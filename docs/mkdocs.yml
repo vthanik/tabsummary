@@ -1,0 +1,95 @@
+site_name: tabular-summary
+site_url: https://vthanik.github.io/tabular-summary/
+site_description: Tables and figures for journal articles and clinical trials, calculated as SAS does.
+repo_url: https://github.com/vthanik/tabular-summary
+repo_name: vthanik/tabular-summary
+copyright: MIT licence. Vignesh Thanikachalam.
+docs_dir: pages
+site_dir: _site
+use_directory_urls: false
+strict: true
+
+theme:
+  name: material
+  variant: modern
+  font: { text: Figtree, code: JetBrains Mono }
+  icon: { repo: fontawesome/brands/github }
+  logo: favicon.svg
+  favicon: favicon.svg
+  features:
+    - navigation.tracking
+    - navigation.sections
+    - navigation.instant
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.footer
+    - navigation.indexes
+    - navigation.path
+    - content.tabs.link
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle: { icon: material/brightness-7, name: Switch to dark mode }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle: { icon: material/brightness-4, name: Switch to light mode }
+
+extra_css: [style.css]
+plugins: [search]
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - md_in_html
+  - tables
+  - toc: { permalink: true, toc_depth: 3 }
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+  - pymdownx.tabbed: { alternate_style: true }
+
+nav:
+  - User guide:
+      - User guide:
+          - index.md
+          - start.md
+          - guide/which-table.md
+          - The basics:
+              - guide/subjects.md
+              - guide/stats.md
+              - guide/precision.md
+              - guide/order.md
+          - The questions:
+              - guide/describe.md
+              - guide/events.md
+              - guide/over-time.md
+              - guide/survival.md
+              - guide/shift.md
+              - guide/compare.md
+              - guide/models.md
+              - guide/combine.md
+          - Figures:
+              - guide/figures.md
+              - guide/figures/time-to-event.md
+              - guide/figures/effects.md
+              - guide/figures/cancer.md
+              - guide/figures/over-time.md
+              - guide/figures/counts.md
+              - guide/figures/two-numbers.md
+              - guide/figures/laboratory.md
+              - guide/figures/one-subject.md
+              - guide/figures/flow.md
+          - Files and notebooks:
+              - guide/files.md
+              - guide/style.md
+              - guide/numbers.md
+      - Help:
+          - guide/questions.md
+          - guide/proof.md
+          - data.md
+  # lists

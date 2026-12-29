@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+camis_polyps_negative_binomial,GENMOD,The same polyps: negative binomial,https://psiaims.github.io/CAMIS/SAS/count_data_regression.html,"page 'count data', negative binomial"

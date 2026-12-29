@@ -1,0 +1,38 @@
+"""Figure: Forest plot of subgroups
+
+One line for each part of the patients. An interval that crosses the line at 1 also fits "no
+effect".
+"""
+
+import pandas as pd
+import tabular_report as tr
+
+import tabular_summary as ts
+
+adsl = pd.read_csv("data/cancer_adsl.csv")
+adtte = pd.read_csv("data/cancer_adtte.csv")
+efficacy = ts.subject_data(
+    adsl,
+    id="USUBJID",
+    by="TRT01P",
+    where={"ITTFL": "Y"},
+    levels={"TRT01P": ["Chemotherapy", "New drug"]},
+    labels={"SEX": "Sex", "STAGE": "Stage", "ECOG": "ECOG score"},
+)
+
+table = efficacy.survival(
+    adtte,
+    time={"AVAL": "Overall survival"},
+    event={"CNSR": 0},
+    where={"PARAMCD": "OS"},
+)
+# New drug against Chemotherapy
+effects = table.compare("Chemotherapy", "hazard ratio (ci)").subgroups(
+    ["SEX", "STAGE", "ECOG"]
+)
+figure = effects.plot(favors=("New drug", "Chemotherapy"))
+
+report = tr.figure(figure).title(
+    "Figure 14.2.2", "Overall survival by subgroup", "Full analysis set"
+)
+report.save("figure-forest.pdf", "figure-forest.docx", "figure-forest.rtf")

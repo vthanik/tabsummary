@@ -1,0 +1,27 @@
+element,value,decimals,place
+log likelihood of the counts,-23.7343,4,Output 48.1.3
+intercept,0.2792,4,Output 48.1.4
+intercept se,0.4196,4,Output 48.1.4
+intercept low,-0.5336,4,Output 48.1.4
+intercept high,1.1190,4,Output 48.1.4
+x,1.9794,4,Output 48.1.4
+x se,0.7660,4,Output 48.1.4
+x low,0.5038,4,Output 48.1.4
+x high,3.5206,4,Output 48.1.4
+x p,0.0098,4,Output 48.1.4
+A - E,-2.8955,4,Output 48.1.4
+A - E se,0.6092,4,Output 48.1.4
+A - E low,-4.2280,4,Output 48.1.4
+A - E high,-1.7909,4,Output 48.1.4
+B - E,-2.0162,4,Output 48.1.4
+B - E se,0.4052,4,Output 48.1.4
+B - E low,-2.8375,4,Output 48.1.4
+B - E high,-1.2435,4,Output 48.1.4
+C - E,-3.7952,4,Output 48.1.4
+C - E se,0.6655,4,Output 48.1.4
+C - E low,-5.3111,4,Output 48.1.4
+C - E high,-2.6261,4,Output 48.1.4
+D - E,-0.8548,4,Output 48.1.4
+D - E se,0.4838,4,Output 48.1.4
+D - E low,-1.8072,4,Output 48.1.4
+D - E high,0.1028,4,Output 48.1.4

@@ -1,0 +1,4 @@
+# Published example data and results belong to the validation, so they are kept.
+!*.csv
+# Fetched when needed, licence not clear: never kept.
+cache/

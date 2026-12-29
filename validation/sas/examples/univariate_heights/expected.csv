@@ -1,0 +1,29 @@
+element,value,decimals,place
+mean,64.56667,5,Output 4.9.1
+mean low,64.06302,5,Output 4.9.1
+mean high,65.07031,5,Output 4.9.1
+sd,2.18900,5,Output 4.9.1
+sd low,1.88608,5,Output 4.9.1
+sd high,2.60874,5,Output 4.9.1
+variance,4.79171,5,Output 4.9.1
+mean low 90%,64.14564,5,Output 4.9.2
+mean high 90%,64.98770,5,Output 4.9.2
+sd low 90%,1.93114,5,Output 4.9.2
+sd high 90%,2.53474,5,Output 4.9.2
+median,64.4,1,Output 4.10.2
+median low 90%,64.1,1,Output 4.10.2
+median high 90%,65.1,1,Output 4.10.2
+q1,63.1,1,Output 4.10.2
+q1 low 90%,62.7,1,Output 4.10.2
+q1 high 90%,63.7,1,Output 4.10.2
+q3,66.0,1,Output 4.10.2
+q3 low 90%,65.7,1,Output 4.10.2
+q3 high 90%,66.6,1,Output 4.10.2
+p5,60.6,1,Output 4.10.2
+p95,68.6,1,Output 4.10.2
+t,-5.67065,5,Output 4.12.1
+t p,<.0001,4,Output 4.12.1
+sign M,-20,0,Output 4.12.1
+sign p,<.0001,4,Output 4.12.1
+signed rank S,-849,0,Output 4.12.1
+signed rank p,<.0001,4,Output 4.12.1

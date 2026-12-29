@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+univariate_pressure,UNIVARIATE,"Blood pressure of 22 patients: middle, spread, quantiles, robust estimates",https://support.sas.com/documentation/cdl/en/procstat/67528/PDF/default/procstat.pdf,Output 4.1.1

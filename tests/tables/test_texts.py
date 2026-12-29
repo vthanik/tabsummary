@@ -1,0 +1,274 @@
+"""Own words for every text: ``.texts()``; empty lines: ``.blank_lines()``; and the
+names in columns of their own: ``.headings()``."""
+
+from __future__ import annotations
+
+from itertools import pairwise
+from typing import Any
+
+import pandas as pd
+import pytest
+import tabular_report as tr
+
+import tabular_summary as ts
+
+PEOPLE = pd.DataFrame(
+    {
+        "id": range(1, 9),
+        "arm": ["Placebo", "Drug"] * 4,
+        "age": [61, 70, 58, 66, 72, 49, 55, 63],
+        "sex": list("FMFFMMFM"),
+        "better": [0, 1, 1, 1, 0, 0, 1, 1],
+    }
+)
+VISITS = pd.DataFrame(
+    [
+        {"id": i, "test": test, "visit": visit, "value": 10.0 * k + i + visit}
+        for k, test in enumerate(["ALT", "AST"])
+        for visit in (1, 2)
+        for i in range(1, 9)
+    ]
+)
+
+
+def base() -> Any:
+    return ts.subject_data(PEOPLE, id="id", by="arm", labels={"age": "Age"})
+
+
+def visits() -> Any:
+    out = base().over_time(VISITS, {"value": "Result"}, time="visit", within="test")
+    return out.stats(["n", "mean (sd)"])
+
+
+def model() -> Any:
+    return ts.model(
+        PEOPLE, kind="logistic", event={"better": 1}, predictors=["age", "arm"],
+        reference={"arm": "Placebo"},
+    )  # fmt: skip
+
+
+def labels(table: Any) -> list[str]:
+    return [x.strip() for x in str(table).splitlines()]
+
+
+# ---- .texts()
+
+
+def test_a_word_in_a_cell_can_be_another() -> None:
+    table = model().texts({"reference": "Ref."})
+    assert table.cell("Placebo", "Odds ratio") == "Ref."
+    assert "reference" not in str(table)
+
+
+def test_a_whole_text_changes_only_as_a_whole() -> None:
+    table = base().summary(["age", "sex"]).texts({"n": "Subjects"})
+    assert "Subjects" in [*table.frame["label"]]
+    assert "sex, n (%)" in [*table.frame["label"]]
+
+
+def test_other_words_change_inside_the_longer_texts() -> None:
+    table = model().texts({"Odds ratio": "OR", "Wald": "WALD"})
+    assert "OR (95% CI)" in str(table)
+    assert "Odds ratio" not in str(table)
+    assert "WALD limits, WALD tests" in table.notes[-1]
+
+
+def test_a_part_of_a_word_never_changes() -> None:
+    with pytest.raises(ts.InputError, match="there is no text 'Plac'"):
+        base().summary("sex").texts({"Plac": "x"})
+
+
+def test_the_number_of_subjects_in_a_heading() -> None:
+    table = base().summary("sex").texts({"N = {n}": "(N={n})"})
+    assert str(table).count("(N=4)") == 2
+    assert "N = 4" not in str(table)
+    assert "(N=4)" in table.gt().as_raw_html()
+    assert "(N=4)" in table._repr_html_()
+    beside = base().summary("sex", across="levels")
+    assert str(beside.texts({"N = {n}": "(N={n})"})).count("(N=4)") == 2
+    assert "N = 4" not in str(base().summary("sex").texts({"N = {n}": ""}))
+
+
+def test_an_empty_text_takes_a_note_away() -> None:
+    table = base().summary("age").stats("mean (ci)")
+    note = "95% CI of a mean: t interval."
+    assert note in table.notes
+    assert table.texts({note: ""}).notes == table.texts({note: None}).notes == ()
+
+
+def test_a_text_that_is_not_there_stops_with_help() -> None:
+    with pytest.raises(ts.InputError, match="Did you mean 'reference'"):
+        model().texts({"refrence": "Ref."})
+
+
+@pytest.mark.parametrize("bad", [{}, "Ref.", {"n": 3}, {3: "n"}, {" ": "n"}])
+def test_what_is_no_dictionary_of_texts(bad: Any) -> None:
+    with pytest.raises(ts.InputError, match=r"\.texts\(\)"):
+        base().summary("age").texts(bad)
+
+
+def test_the_sign_for_no_value_has_its_own_word() -> None:
+    with pytest.raises(ts.InputError, match=r"\.stats\(no_value='-'\)"):
+        base().summary("age").texts({"NE": "-"})
+
+
+def test_texts_of_the_subjects_reach_every_table_and_never_stop() -> None:
+    all_ = base().texts({"Mean (SD)": "Average (SD)", "reference": "Ref."})
+    assert "Average (SD)" in [*all_.summary("age").frame["label"]]
+    assert "Average" not in str(all_.summary("sex"))
+    assert "Average (SD)" in str(all_.over_time(VISITS, "value", time="visit",
+                                                where={"test": "ALT"}))  # fmt: skip
+
+
+def test_the_numbers_stay_as_they_are() -> None:
+    table = base().summary(["age", "sex"])
+    changed = table.texts({"Mean (SD)": "Average", "sex, n (%)": "Sex"})
+    pd.testing.assert_frame_equal(changed.numbers, table.numbers)
+
+
+def test_a_step_after_it_keeps_the_texts() -> None:
+    table = base().summary("age").texts({"Mean (SD)": "Average"}).precision(mean=".3f")
+    assert table.cell("Average", "Drug").startswith("62.000")
+
+
+def test_texts_of_a_combined_table() -> None:
+    both = ts.combine({"One": base().summary("age"), "Two": base().summary("sex")})
+    table = both.texts({"One": "First", "Mean (SD)": "Average"}).precision(mean=".3f")
+    assert "First" in [*table.frame["label"]]
+    assert table.cell("Average", "Drug").startswith("62.000")
+    with pytest.raises(ts.InputError, match="no text 'Three'"):
+        both.texts({"Three": "x"})
+
+
+# ---- .blank_lines()
+
+
+def empty_before(table: Any) -> list[str]:
+    """The names that stand below an empty line."""
+    lines = str(table).splitlines()
+    return [b.split()[0] for a, b in pairwise(lines) if not a]
+
+
+def test_an_empty_line_between_the_groups() -> None:
+    assert empty_before(visits()) == []
+    assert empty_before(visits().blank_lines()) == ["AST"]
+    assert empty_before(visits().blank_lines(2)) == ["2", "AST", "2"]
+    assert empty_before(visits().blank_lines().blank_lines(0)) == []
+
+
+def test_rows_without_a_group_stay_together() -> None:
+    counts = base().summary(["age", "sex"], flags={"Better": {"better": 1}})
+    assert empty_before(counts.stats("mean (sd)").blank_lines()) == ["sex,", "Better,"]
+    # An interval in a row of its own makes no group of its mean.
+    table = base().summary("age").stats(["mean", "mean ci", "median"]).blank_lines()
+    assert empty_before(table) == []
+
+
+def test_empty_lines_are_not_rows_of_the_data() -> None:
+    table = visits()
+    pd.testing.assert_frame_equal(table.blank_lines().frame, table.frame)
+
+
+def rows_of(html: str) -> list[str]:
+    import re
+
+    body = html.partition("<tbody")[2]
+    texts = [re.sub(r"<[^>]*>", " ", one) for one in body.split("</tr>")]
+    return [" ".join(one.replace("\u00a0", " ").split()) for one in texts][:-1]
+
+
+@pytest.mark.parametrize("headings", ["row", "column", "repeat"])
+def test_empty_lines_in_the_other_outputs(headings: str) -> None:
+    table = visits().headings(headings)
+    before = rows_of(table.gt().as_raw_html())
+    after = rows_of(table.blank_lines().gt().as_raw_html())
+    assert after.count("") == before.count("") + 1
+    assert [x for x in after if x] == [x for x in before if x]
+    before = rows_of(table._repr_html_())
+    after = rows_of(table.blank_lines()._repr_html_())
+    assert after.count("") == before.count("") + 1
+    assert [x for x in after if x] == [x for x in before if x]
+
+
+def test_two_levels_do_not_print_a_name_twice() -> None:
+    page = visits().headings().blank_lines(2)._repr_html_()
+    assert page.count("ALT") == page.count("AST") == 1
+
+
+@pytest.mark.parametrize("bad", [-1, "test", 1.5])
+def test_blank_lines_takes_a_number_of_levels(bad: Any) -> None:
+    with pytest.raises(ts.InputError, match="is not a number of levels"):
+        visits().blank_lines(bad)
+
+
+# ---- .headings()
+
+
+def test_a_column_for_every_name() -> None:
+    frame = visits().headings().frame
+    assert [*frame["label_1"]] == ["ALT", "", "", "", "AST", "", "", ""]
+    assert [*frame["label_2"]] == ["1", "", "2", "", "1", "", "2", ""]
+    assert [*frame["label_3"]] == ["n", "Mean (SD)"] * 4
+    assert "indent_level" not in frame
+
+
+def test_the_names_in_every_row() -> None:
+    frame = visits().headings("repeat").frame
+    assert [*frame["label_1"]] == ["ALT"] * 4 + ["AST"] * 4
+    assert [*frame["label_2"]] == ["1", "1", "2", "2"] * 2
+
+
+def test_the_numbers_are_the_same_in_every_display() -> None:
+    want = [r for r in visits().frame["Drug"] if r]
+    for display in ("column", "repeat"):
+        assert [*visits().headings(display).frame["Drug"]] == want
+
+
+def test_the_titles_of_the_columns() -> None:
+    assert "test  visit  Result" in " ".join(labels(visits().headings()))
+    table = visits().headings(names=["Parameter", "Visit", "Statistic"])
+    head = next(x for x in labels(table) if x.startswith("Parameter"))
+    assert head.split()[:3] == ["Parameter", "Visit", "Statistic"]
+    for page in (table.gt().as_raw_html(), table._repr_html_()):
+        assert "Parameter" in page
+        assert "Statistic" in page
+
+
+def test_a_count_of_a_class_stands_beside_its_name() -> None:
+    events = pd.DataFrame(
+        {"id": [1, 2, 4], "class": ["Skin", "Skin", "Eye"], "term": ["a", "b", "c"]}
+    )
+    table = base().counts(events, {"class": "Class", "term": "Term"}).headings()
+    frame = table.frame
+    assert [*frame["label_1"]] == ["Skin", "", "", "Eye", ""]
+    assert [*frame["label_2"]] == ["", "a", "b", "", "c"]
+    assert next(iter(frame["Drug"])) == "1 (25.0)"
+
+
+def test_an_interval_stays_below_its_mean() -> None:
+    frame = base().summary(["age"]).stats(["mean", "mean ci"]).headings().frame
+    assert [*frame["label_2"]] == ["Mean", "\u00a0\u00a095% CI"]
+
+
+def test_comparisons_models_and_combined_tables_take_it_too() -> None:
+    table = base().summary("sex").compare("Placebo", place="below").headings()
+    assert "label_1" in table.frame
+    assert [*model().headings().frame["label_1"]] == ["age", "arm", ""]
+    both = ts.combine({"One": base().summary("age"), "Two": base().summary("sex")})
+    assert [x for x in both.headings().frame["label_1"] if x] == ["One", "Two"]
+
+
+def test_a_file_of_every_display(tmp_path: Any) -> None:
+    for display in ("row", "column", "repeat"):
+        table = visits().headings(display).blank_lines()
+        tr.Report(table).save(tmp_path / f"{display}.rtf")
+        assert (tmp_path / f"{display}.rtf").stat().st_size > 1000
+
+
+def test_wrong_words_of_headings() -> None:
+    with pytest.raises(ts.InputError, match="display= must be one of"):
+        visits().headings("side")
+    with pytest.raises(ts.InputError, match="list of texts"):
+        visits().headings(names="Parameter")
+    with pytest.raises(ts.InputError, match="titles of columns"):
+        visits().headings("row", names=["Parameter"])

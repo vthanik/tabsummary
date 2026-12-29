@@ -1,0 +1,60 @@
+element,value,decimals,place
+year 0 at risk,2418.0,1,Output 74.3.1
+year 0 share,0.1886,4,Output 74.3.1
+year 0 survival at start,1.0000,4,Output 74.3.1
+year 1 at risk,1942.5,1,Output 74.3.1
+year 1 share,0.1163,4,Output 74.3.1
+year 1 survival at start,0.8114,4,Output 74.3.1
+year 1 survival se,0.00796,5,Output 74.3.1
+year 2 at risk,1686.0,1,Output 74.3.1
+year 2 share,0.0902,4,Output 74.3.1
+year 2 survival at start,0.7170,4,Output 74.3.1
+year 2 survival se,0.00918,5,Output 74.3.1
+year 3 at risk,1511.5,1,Output 74.3.1
+year 3 share,0.1131,4,Output 74.3.1
+year 3 survival at start,0.6524,4,Output 74.3.1
+year 3 survival se,0.00973,5,Output 74.3.1
+year 4 at risk,1317.0,1,Output 74.3.1
+year 4 share,0.1025,4,Output 74.3.1
+year 4 survival at start,0.5786,4,Output 74.3.1
+year 4 survival se,0.0101,4,Output 74.3.1
+year 5 at risk,1116.5,1,Output 74.3.1
+year 5 share,0.1120,4,Output 74.3.1
+year 5 survival at start,0.5193,4,Output 74.3.1
+year 5 survival se,0.0103,4,Output 74.3.1
+year 6 at risk,871.5,1,Output 74.3.1
+year 6 share,0.0952,4,Output 74.3.1
+year 6 survival at start,0.4611,4,Output 74.3.1
+year 6 survival se,0.0104,4,Output 74.3.1
+year 7 at risk,671.0,1,Output 74.3.1
+year 7 share,0.1103,4,Output 74.3.1
+year 7 survival at start,0.4172,4,Output 74.3.1
+year 7 survival se,0.0105,4,Output 74.3.1
+year 8 at risk,512.0,1,Output 74.3.1
+year 8 share,0.0996,4,Output 74.3.1
+year 8 survival at start,0.3712,4,Output 74.3.1
+year 8 survival se,0.0106,4,Output 74.3.1
+year 9 at risk,395.0,1,Output 74.3.1
+year 9 share,0.1063,4,Output 74.3.1
+year 9 survival at start,0.3342,4,Output 74.3.1
+year 9 survival se,0.0107,4,Output 74.3.1
+year 10 at risk,298.5,1,Output 74.3.1
+year 10 share,0.1441,4,Output 74.3.1
+year 10 survival at start,0.2987,4,Output 74.3.1
+year 10 survival se,0.0109,4,Output 74.3.1
+year 11 at risk,206.5,1,Output 74.3.1
+year 11 share,0.1646,4,Output 74.3.1
+year 11 survival at start,0.2557,4,Output 74.3.1
+year 11 survival se,0.0111,4,Output 74.3.1
+year 12 at risk,129.5,1,Output 74.3.1
+year 12 share,0.1390,4,Output 74.3.1
+year 12 survival at start,0.2136,4,Output 74.3.1
+year 12 survival se,0.0114,4,Output 74.3.1
+year 13 at risk,81.5,1,Output 74.3.1
+year 13 share,0.1104,4,Output 74.3.1
+year 13 survival at start,0.1839,4,Output 74.3.1
+year 13 survival se,0.0118,4,Output 74.3.1
+year 14 at risk,47.5,1,Output 74.3.1
+year 14 share,0.1263,4,Output 74.3.1
+year 14 survival at start,0.1636,4,Output 74.3.1
+year 14 survival se,0.0123,4,Output 74.3.1

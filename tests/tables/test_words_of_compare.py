@@ -1,0 +1,352 @@
+"""Words of ``.compare()`` and ``.p_values()`` that once did nothing, or half of it."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import numpy as np
+import pandas as pd
+import pytest
+import tabular_report as tr
+from reference import LUNG, SEX, line
+from scipy import stats
+
+import tabular_summary as ts
+
+GOOD = {"Good": {"good": 1}}
+DATA = LUNG.assign(
+    good=(LUNG["ecog"] <= 1).astype(int),
+    half=np.where(LUNG.index % 2 == 0, "First", "Second"),
+    arm=np.array(["A", "B", "C"])[LUNG.index % 3],
+)
+MEN, WOMEN = (DATA[DATA["sex"] == k] for k in (1, 2))
+
+
+def age(**options: Any) -> ts.Result:
+    said = {"by": "sex", "levels": SEX} | options
+    return ts.summary(DATA, {"age": "Age"}, **said).stats("mean")
+
+
+def good(**options: Any) -> ts.Result:
+    said = {"by": "sex", "levels": SEX} | options
+    return ts.summary(DATA, flags=GOOD, **said)
+
+
+def shares(function: Any, *args: Any, **options: Any) -> Any:
+    events = [int(d["good"].sum()) for d in (WOMEN, MEN)]
+    return function(events, [len(WOMEN), len(MEN)], *args, **options)
+
+
+def p(table: ts.Result) -> float:
+    return float(table.tables["tests"]["p_value"].iloc[0])
+
+
+def said(table: ts.Result, start: str) -> list[str]:
+    return [n for n in table.notes if n.startswith(start)]
+
+
+# ---- the p-value belongs to the interval
+
+
+def test_equal_variances_reach_the_p_value() -> None:
+    table = age().compare("Men", equal_variances=True)
+    pooled = stats.ttest_ind(WOMEN["age"], MEN["age"]).pvalue
+    welch = stats.ttest_ind(WOMEN["age"], MEN["age"], equal_var=False).pvalue
+    assert p(table.p_values()) == pytest.approx(pooled, rel=1e-10)
+    assert p(table.p_values("t test")) == pytest.approx(pooled, rel=1e-10)
+    assert p(table.p_values(equal_variances=False)) == pytest.approx(welch, rel=1e-10)
+    assert p(age().compare("Men").p_values()) == pytest.approx(welch, rel=1e-10)
+    # a word that the other test does not know is no mistake
+    rank = stats.mannwhitneyu(WOMEN["age"], MEN["age"], method="asymptotic").pvalue
+    assert p(table.p_values("wilcoxon")) == pytest.approx(rank, rel=1e-6)
+
+
+def test_the_note_says_that_the_interval_is_the_pooled_one() -> None:
+    pooled = age().compare("Men", equal_variances=True)
+    assert "Difference of means: t interval, equal variances." in pooled.notes
+    assert "Difference of means: t interval." in age().compare("Men").notes
+
+
+@pytest.mark.parametrize(
+    "words",
+    [{"not_worse_by": 0.1, "higher_is_better": True}, {"equal_within": (-0.1, 0.1)}],
+)
+def test_a_margin_reaches_the_p_value(words: Any) -> None:
+    want = shares(ts.stat.risk_difference, **words)
+    for table in (
+        good().compare("Men", **words).p_values(),
+        good().compare("Men").p_values(**words),
+    ):
+        assert p(table) == pytest.approx(want.p_value, rel=1e-12)
+        assert f"p-value: {want.method}." in table.notes
+    plain = good().compare("Men", **words).p_values("chi-square")
+    assert p(plain) == pytest.approx(shares(ts.stat.chi_square).p_value, rel=1e-12)
+
+
+def test_a_margin_by_hand() -> None:
+    """The Wald test of not worse, written out."""
+    a, b = WOMEN["good"], MEN["good"]
+    x, y = a.mean(), b.mean()
+    error = np.sqrt(x * (1 - x) / len(a) + y * (1 - y) / len(b))
+    said = {"not_worse_by": 0.05, "higher_is_better": False, "method": "wald"}
+    table = good().compare("Men", **said).p_values()
+    want = stats.norm.cdf((x - y - 0.05) / error)
+    assert p(table) == pytest.approx(want, rel=1e-10)
+
+
+def test_a_margin_inside_strata_and_when_everybody_has_it() -> None:
+    words = {"not_worse_by": 0.1, "higher_is_better": True}
+    table = good().compare("Men", strata="half", **words).p_values()
+    parts = [DATA[DATA["half"] == h] for h in ("First", "Second")]
+    events = [[int(d[d["sex"] == s]["good"].sum()) for s in (2, 1)] for d in parts]
+    sizes = [[int((d["sex"] == s).sum()) for s in (2, 1)] for d in parts]
+    want = ts.stat.common_risk_difference(events, sizes, **words)
+    assert p(table) == pytest.approx(want.p_value, rel=1e-12)
+    all_of_them = ts.summary(DATA.assign(good=1), flags=GOOD, by="sex", levels=SEX)
+    assert 0 < p(all_of_them.compare("Men", **words).p_values()) < 0.025
+
+
+def test_a_margin_is_tested_in_every_line_of_a_column() -> None:
+    words = {"not_worse_by": 0.1, "higher_is_better": True}
+    base = ts.summary(DATA, "half", by="sex", levels=SEX)
+    table = base.compare("Men", **words).p_values()
+    assert table.tables["tests"]["level"].tolist() == ["First", "Second"]
+    assert base.compare("Men").p_values().tables["tests"]["level"].tolist() == [None]
+
+
+def test_a_method_with_its_own_test_reaches_the_p_value() -> None:
+    chi = shares(ts.stat.chi_square).p_value
+    score = shares(ts.stat.risk_difference, "miettinen-nurminen")
+    table = good().compare("Men", method="miettinen-nurminen")
+    assert p(table.p_values()) == pytest.approx(score.p_value, rel=1e-12)
+    assert p(table.p_values("chi-square")) == pytest.approx(chi, rel=1e-12)
+    # Newcombe has no test, so nothing changes
+    newcombe = good().compare("Men", method="newcombe").p_values()
+    assert p(newcombe) == pytest.approx(chi, rel=1e-12)
+    # a method of the second measure says nothing about the first
+    both = good().compare(
+        "Men", ["difference (ci)", "odds ratio (ci)"], method={"difference": "newcombe"}
+    )
+    assert p(both.p_values()) == pytest.approx(chi, rel=1e-12)
+
+
+def test_an_exact_shift_has_the_exact_test() -> None:
+    few = DATA.groupby("sex").head(9)
+    base = ts.summary(few, "age", by="sex", levels=SEX).stats("median")
+    a, b = (few[few["sex"] == k]["age"] for k in (2, 1))
+    exact = base.compare("Men", method="exact").p_values()
+    assert p(exact) == pytest.approx(ts.stat.wilcoxon(a, b, "exact").p_value)
+    assert "p-value: Exact Wilcoxon rank sum test." in exact.notes
+    plain = base.compare("Men").p_values()
+    assert p(plain) == pytest.approx(ts.stat.wilcoxon(a, b).p_value)
+
+
+def test_subgroups_have_the_same_test() -> None:
+    words = {"not_worse_by": 0.1, "higher_is_better": True}
+    table = good().compare("Men", **words).p_values().subgroups("half")
+    want = shares(ts.stat.risk_difference, **words)
+    assert f"p-value: {want.method}." in table.notes
+    assert not said(table, "p-value: Chi")
+
+
+# ---- words that did nothing
+
+
+@pytest.mark.parametrize(
+    ("make", "message"),
+    [
+        (lambda: age().compare("Men", use="compared groups"), "use= .* adjust="),
+        (lambda: age().compare("Men", weights="observed"), "weights= .* adjust="),
+        (lambda: good().compare("Men", strata="half", use="all groups"), "use="),
+        (lambda: age().p_values(weights="observed"), "weights= .* adjust="),
+        (lambda: age().p_values(use="compared groups"), "use= .* adjust="),
+        (
+            lambda: good().compare("Men", adjust="age", weights="observed"),
+            "weights= .* means",
+        ),
+        (lambda: good().compare("Men", "difference (ci), p"), r"\.p_values\(\)"),
+        (lambda: age().compare("Men", "difference (p)"), r"\.p_values\(\)"),
+        (lambda: age().p_values(covariance="ar(1)"), "covariance="),
+        (lambda: ts.mmrm(covariance="foo"), "covariance= must be one of"),
+        (lambda: ts.mmrm(df="foo"), "df= must be one of"),
+    ],
+)
+def test_words_that_do_nothing_stop(make: Any, message: str) -> None:
+    with pytest.raises(ts.InputError, match=message):
+        str(make())
+
+
+def test_words_of_a_model_still_work() -> None:
+    three = ts.summary(DATA, "age", by="arm").stats("mean")
+    for own in ({"adjust": ["time"]}, {"strata": ["half"]}):
+        str(three.compare("A", use="compared groups", weights="observed", **own))
+    str(good().compare("Men", adjust="age", use="compared groups"))
+
+
+def test_fleming_harrington_needs_its_numbers() -> None:
+    times = ts.survival(DATA, time="time", event={"event": 1}, by="sex", levels=SEX)
+    with pytest.raises(ts.InputError, match="rho= and gamma="):
+        str(times.p_values("fleming-harrington"))
+    late = times.p_values("fleming-harrington", rho=0, gamma=1)
+    assert p(late) != pytest.approx(p(times.p_values()))
+
+
+# ---- the last step wins
+
+
+def test_the_last_p_values_step_replaces_the_earlier_one() -> None:
+    once = age().p_values("wilcoxon")
+    twice = age().p_values(adjust="time").p_values("wilcoxon")
+    assert twice.notes == once.notes
+    assert len(twice.tables["tests"]) == 1
+    assert str(twice) == str(once)
+    two = age().compare("Men").p_values().compare("Men", adjust="time").p_values()
+    assert len(two.tables["tests"]) == 2
+
+
+# ---- two headings
+
+
+def two(first: str, second: str) -> ts.Result:
+    levels = SEX | {"half": ["First", "Second"]}
+    return ts.summary(DATA, {"age": "Age"}, by=[first, second], levels=levels).stats(
+        "mean"
+    )
+
+
+def test_a_comparison_inside_a_block_stands_in_the_block() -> None:
+    table = two("sex", "half").compare("First").p_values()
+    above = [c.spanners[0] for c in table._board.columns]
+    assert above == ["Men"] * 4 + ["Women"] * 4
+    assert [c.role for c in table._board.columns][:4] == ["group"] * 2 + ["effect", "p"]
+    assert "Second" in tr.Report(table)._repr_html_()
+
+
+def test_several_groups_inside_a_block_keep_their_order() -> None:
+    levels = SEX | {"arm": ["A", "B", "C"]}
+    base = ts.summary(DATA, "age", by=["sex", "arm"], levels=levels).stats("mean")
+    columns = base.compare("A").p_values()._board.columns
+    assert [c.spanners[0] for c in columns] == ["Men"] * 7 + ["Women"] * 7
+    pairs = [(c.group.names[1], c.ref.names[1]) for c in columns if c.role == "effect"]
+    assert pairs == [("B", "A"), ("C", "A")] * 2
+
+
+def test_a_comparison_of_the_blocks_stands_behind_them() -> None:
+    table = two("sex", "half").compare("Men")
+    roles = [c.role for c in table._board.columns]
+    assert roles == ["group"] * 4 + ["effect"] * 2
+    tr.Report(table)._repr_html_()
+
+
+def test_references_of_two_blocks_share_one_row() -> None:
+    base = two("sex", "half")
+    table = base.compare("First", place="below").p_values()
+    rows = [r for r in table._board.rows if r.kind == "effect"]
+    assert [r.label for r in rows] == ["Difference from First (95% CI)"]
+    assert list(rows[0].cells) == ["Men | Second", "Women | Second"]
+    tests = [r for r in table._board.rows if r.kind == "p"]
+    assert [r.label for r in tests] == ["p-value"]
+    assert list(tests[0].cells) == list(rows[0].cells)
+    beside = base.compare("First").tables["comparisons"]
+    assert table.tables["comparisons"]["estimate"].tolist() == pytest.approx(
+        beside["estimate"].tolist()
+    )
+
+
+# ---- what the notes say
+
+
+def test_the_mean_of_the_reference_from_the_first_model_is_said() -> None:
+    three = ts.summary(DATA, "age", by="arm").stats("mean")
+    own = three.compare("A", adjust="time", use="compared groups")
+    assert said(own, "Adjusted mean of A: from the model with B.")
+    assert not said(three.compare("A", adjust="time"), "Adjusted mean of A")
+
+
+def test_the_columns_of_a_model_without_compare_are_named() -> None:
+    three = ts.summary(DATA, {"age": "Age"}, by="arm").stats("mean")
+    [one] = said(three.p_values(adjust=["time"]), "p-value: analysis")
+    assert "adjusted for time" in one
+    [one] = said(good().p_values(strata=["half"]), "p-value: Cochran")
+    assert "stratified by half" in one
+    named = [n for n in age().compare("Men", adjust="time").p_values().notes]
+    assert sum("time" in n for n in named) == 1
+
+
+def test_the_rank_test_says_how_it_was_made() -> None:
+    notes = [
+        said(age().p_values("wilcoxon", **own), "p-value")[0]
+        for own in ({}, {"method": "t"}, {"correction": False}, {"method": "exact"})
+    ]
+    assert len(set(notes)) == 4
+    assert notes[0] == "p-value: Wilcoxon rank sum test."
+
+
+def test_no_note_about_an_interval_that_is_not_there() -> None:
+    assert not any("interval" in n for n in good().compare("Men", "difference").notes)
+    assert any("interval" in n for n in good().compare("Men", "difference (ci)").notes)
+    [kept] = said(
+        good().compare("Men", "difference", strata="half"), "Difference of percents"
+    )
+    assert "stratified by half" in kept and "interval" not in kept
+    low = good().compare("Men", "difference: difference (ci low)")
+    assert any("interval" in n for n in low.notes)
+
+
+def test_two_rates_say_that_test_and_interval_differ() -> None:
+    words = {"by": "sex", "levels": SEX, "time_at_risk": "time", "id": "id"}
+    words |= {"time_unit": "days"}
+    people = DATA.assign(id=np.arange(1, len(DATA) + 1))
+    some = people.groupby("sex")["id"].head(5)
+    events = pd.DataFrame({"id": some, "term": "x", "day": 1})
+    table = ts.counts(events, ["term"], out_of=people, until="day", **words).stats(
+        categories="rate"
+    )
+    note = "The test of the rates is exact, the interval is not"
+    assert said(table.compare("Men").p_values(), note)
+    exact = table.compare("Men", method="exact").p_values()
+    assert not said(exact, note)
+    assert not said(table.compare("Men"), note)
+    log = table.compare("Men", method="log").p_values()
+    assert "p-value: Wald test." in log.notes
+    row = line(log.tables["comparisons"])
+    z = np.log(row["estimate"]) / (
+        np.log(row["conf_high"] / row["conf_low"]) / 3.919928
+    )
+    assert p(log) == pytest.approx(2 * stats.norm.sf(abs(z)), rel=1e-5)
+
+
+def test_notes_on_intervals_read_as_english() -> None:
+    ratio = ts.summary(DATA, "age", by="sex", levels=SEX).stats("geometric mean")
+    assert (
+        "Ratio of geometric means: t interval of the logarithms."
+        in ratio.compare("Men").notes
+    )
+    times = ts.survival(DATA, time="time", event={"event": 1}, by="sex", levels=SEX)
+    table = times.compare("Men", "mean time ratio to 300 (ci)")
+    assert "Ratio of the mean times: Wald interval on the log scale." in table.notes
+    odds = good().compare("Men", "odds ratio (ci)")
+    assert "Odds ratio: Wald interval on the log scale." in odds.notes
+
+
+def test_a_plain_table_explains_ne() -> None:
+    few = pd.DataFrame({"g": ["a", "b", "b"], "x": [1.0, 2.0, 4.0]})
+    table = ts.summary(few, "x", by="g").stats("mean (sd)")
+    assert table.notes[-1] == "NE: cannot be estimated."
+    assert "NE" not in str(table.stats("mean (sd)", no_value="").notes)
+    assert "NE" not in str(ts.summary(few, "x").stats("mean (sd)").notes)
+    dash = ts.summary(few, "x").stats("min - max", no_value="-")
+    assert not said(dash, "-:")
+
+
+# ---- subgroups
+
+
+def test_subgroups_take_the_text_of_a_dictionary() -> None:
+    table = (
+        good().compare("Men").subgroups({"half": "Half of the data", "part": "Part"})
+    )
+    heads = [r.label for r in table._board.rows if r.kind == "heading"]
+    assert heads == ["Half of the data", "Part"]
+    with pytest.raises(ts.InputError, match="text"):
+        str(good().compare("Men").subgroups({"half": ["First"]}))

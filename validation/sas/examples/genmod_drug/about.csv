@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+genmod_drug,GENMOD,"5 drugs and a dose, shares: logistic model with profile likelihood limits",https://support.sas.com/documentation/onlinedoc/stat/151/genmod.pdf,Output 48.1.4

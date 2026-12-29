@@ -1,0 +1,75 @@
+element,value,decimals,place
+TRT VIS1 mean,37.1063,4,file sas_log_reml.txt
+TRT VIS1 se,0.7626,4,file sas_log_reml.txt
+TRT VIS1 low,35.5990,4,file sas_log_reml.txt
+TRT VIS1 high,38.6137,4,file sas_log_reml.txt
+TRT VIS2 mean,41.9037,4,file sas_log_reml.txt
+TRT VIS2 se,0.6023,4,file sas_log_reml.txt
+TRT VIS2 low,40.7131,4,file sas_log_reml.txt
+TRT VIS2 high,43.0942,4,file sas_log_reml.txt
+TRT VIS3 mean,46.7546,4,file sas_log_reml.txt
+TRT VIS3 se,0.5086,4,file sas_log_reml.txt
+TRT VIS3 low,45.7484,4,file sas_log_reml.txt
+TRT VIS3 high,47.7608,4,file sas_log_reml.txt
+TRT VIS4 mean,52.7841,4,file sas_log_reml.txt
+TRT VIS4 se,1.1877,4,file sas_log_reml.txt
+TRT VIS4 low,50.4347,4,file sas_log_reml.txt
+TRT VIS4 high,55.1334,4,file sas_log_reml.txt
+PBO VIS1 mean,33.3318,4,file sas_log_reml.txt
+PBO VIS1 se,0.7554,4,file sas_log_reml.txt
+PBO VIS1 low,31.8391,4,file sas_log_reml.txt
+PBO VIS1 high,34.8245,4,file sas_log_reml.txt
+PBO VIS2 mean,38.1715,4,file sas_log_reml.txt
+PBO VIS2 se,0.6117,4,file sas_log_reml.txt
+PBO VIS2 low,36.9626,4,file sas_log_reml.txt
+PBO VIS2 high,39.3803,4,file sas_log_reml.txt
+PBO VIS3 mean,43.6740,4,file sas_log_reml.txt
+PBO VIS3 se,0.4617,4,file sas_log_reml.txt
+PBO VIS3 low,42.7605,4,file sas_log_reml.txt
+PBO VIS3 high,44.5875,4,file sas_log_reml.txt
+PBO VIS4 mean,48.3855,4,file sas_log_reml.txt
+PBO VIS4 se,1.1886,4,file sas_log_reml.txt
+PBO VIS4 low,46.0346,4,file sas_log_reml.txt
+PBO VIS4 high,50.7364,4,file sas_log_reml.txt
+VIS1 difference,3.7745,4,file sas_log_reml.txt
+VIS1 difference se,1.0741,4,file sas_log_reml.txt
+VIS1 difference df,146,0,file sas_log_reml.txt
+VIS1 difference p,0.0006,4,file sas_log_reml.txt
+VIS1 difference low,1.6517,4,file sas_log_reml.txt
+VIS1 difference high,5.8974,4,file sas_log_reml.txt
+VIS2 difference,3.7322,4,file sas_log_reml.txt
+VIS2 difference se,0.8588,4,file sas_log_reml.txt
+VIS2 difference df,145,0,file sas_log_reml.txt
+VIS2 difference p,<.0001,4,file sas_log_reml.txt
+VIS2 difference low,2.0348,4,file sas_log_reml.txt
+VIS2 difference high,5.4296,4,file sas_log_reml.txt
+VIS3 difference,3.0806,4,file sas_log_reml.txt
+VIS3 difference se,0.6896,4,file sas_log_reml.txt
+VIS3 difference df,131,0,file sas_log_reml.txt
+VIS3 difference p,<.0001,4,file sas_log_reml.txt
+VIS3 difference low,1.7164,4,file sas_log_reml.txt
+VIS3 difference high,4.4448,4,file sas_log_reml.txt
+VIS4 difference,4.3985,4,file sas_log_reml.txt
+VIS4 difference se,1.6805,4,file sas_log_reml.txt
+VIS4 difference df,133,0,file sas_log_reml.txt
+VIS4 difference p,0.0099,4,file sas_log_reml.txt
+VIS4 difference low,1.0746,4,file sas_log_reml.txt
+VIS4 difference high,7.7225,4,file sas_log_reml.txt
+-2 log likelihood,3386.44987722,8,file sas_log_reml.txt
+type III F arm,31.67,2,file sas_log_reml.txt
+type III F visit,142.11,2,file sas_log_reml.txt
+type III F visit*arm,0.26,2,file sas_log_reml.txt
+type III p visit*arm,0.8555,4,file sas_log_reml.txt
+type III F race,36.92,2,file sas_log_reml.txt
+type III F sex,0.38,2,file sas_log_reml.txt
+type III p sex,0.5406,4,file sas_log_reml.txt
+covariance 11,40.5509,4,file sas_log_reml.txt
+covariance 21,14.3982,4,file sas_log_reml.txt
+covariance 22,26.5692,4,file sas_log_reml.txt
+covariance 31,4.9744,4,file sas_log_reml.txt
+covariance 32,2.7851,4,file sas_log_reml.txt
+covariance 33,14.8970,4,file sas_log_reml.txt
+covariance 41,13.3731,4,file sas_log_reml.txt
+covariance 42,7.4790,4,file sas_log_reml.txt
+covariance 43,0.9017,4,file sas_log_reml.txt
+covariance 44,95.5528,4,file sas_log_reml.txt

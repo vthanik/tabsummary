@@ -1,0 +1,39 @@
+element,value,decimals,place
+type III chi-square treatment,12.6928,4,Output 76.2.7
+type III p treatment,0.0018,4,Output 76.2.7
+type III chi-square sex,5.3013,4,Output 76.2.7
+type III p sex,0.0213,4,Output 76.2.7
+type III chi-square age,7.6314,4,Output 76.2.7
+type III p age,0.0057,4,Output 76.2.7
+intercept,15.8669,4,Output 76.2.7
+intercept se,6.4056,4,Output 76.2.7
+intercept p,0.0132,4,Output 76.2.7
+A - P,3.1790,4,Output 76.2.7
+A - P se,1.0135,4,Output 76.2.7
+A - P chi-square,9.8375,4,Output 76.2.7
+A - P p,0.0017,4,Output 76.2.7
+B - P,3.7264,4,Output 76.2.7
+B - P se,1.1339,4,Output 76.2.7
+B - P chi-square,10.8006,4,Output 76.2.7
+B - P p,0.0010,4,Output 76.2.7
+F - M,1.8235,4,Output 76.2.7
+F - M se,0.7920,4,Output 76.2.7
+F - M chi-square,5.3013,4,Output 76.2.7
+F - M p,0.0213,4,Output 76.2.7
+age,-0.2650,4,Output 76.2.7
+age se,0.0959,4,Output 76.2.7
+A / P,24.022,3,Output 76.2.8
+A / P low,3.295,3,Output 76.2.8
+A / P high,175.121,3,Output 76.2.8
+B / P,41.528,3,Output 76.2.8
+B / P low,4.500,3,Output 76.2.8
+B / P high,383.262,3,Output 76.2.8
+A / B,0.578,3,Output 76.2.8
+A / B low,0.093,3,Output 76.2.8
+A / B high,3.589,3,Output 76.2.8
+F / M,6.194,3,Output 76.2.8
+F / M low,1.312,3,Output 76.2.8
+F / M high,29.248,3,Output 76.2.8
+age ratio,0.767,3,Output 76.2.8
+age ratio low,0.636,3,Output 76.2.8
+age ratio high,0.926,3,Output 76.2.8

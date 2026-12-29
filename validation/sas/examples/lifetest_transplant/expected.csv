@@ -1,0 +1,9 @@
+element,value,decimals,place
+log-rank,13.8037,4,Output 74.2.3
+log-rank p,0.0010,4,Output 74.2.3
+ALL against high risk,2.6610,4,Output 74.2.4
+ALL against high risk p,0.1028,4,Output 74.2.4
+ALL against low risk,5.1400,4,Output 74.2.4
+ALL against low risk p,0.0234,4,Output 74.2.4
+high risk against low risk,13.8011,4,Output 74.2.4
+high risk against low risk p,0.0002,4,Output 74.2.4

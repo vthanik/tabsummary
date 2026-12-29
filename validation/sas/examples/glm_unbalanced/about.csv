@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+glm_unbalanced,GLM,"Two factors in an unbalanced table of 7 values, with interaction: type I and type III tests",https://support.sas.com/documentation/onlinedoc/stat/151/glm.pdf,Figure 50.2

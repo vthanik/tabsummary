@@ -1,0 +1,28 @@
+element,value,decimals,place
+chi-square,4.9597,4,Output 44.5.2
+chi-square p,0.0259,4,Output 44.5.2
+likelihood ratio,5.0975,4,Output 44.5.2
+likelihood ratio p,0.0240,4,Output 44.5.2
+corrected,3.1879,4,Output 44.5.2
+corrected p,0.0742,4,Output 44.5.2
+mantel-haenszel,4.7441,4,Output 44.5.2
+mantel-haenszel p,0.0294,4,Output 44.5.2
+phi,0.4644,4,Output 44.5.2
+contingency coefficient,0.4212,4,Output 44.5.2
+cramer v,0.4644,4,Output 44.5.2
+fisher left,0.9967,4,Output 44.5.2
+fisher right,0.0367,4,Output 44.5.2
+fisher table,0.0334,4,Output 44.5.2
+fisher p,0.0393,4,Output 44.5.2
+chi-square exact p,0.0393,4,Output 44.5.2
+odds ratio,8.2500,4,Output 44.5.3
+odds ratio low,1.1535,4,Output 44.5.3
+odds ratio high,59.0029,4,Output 44.5.3
+odds ratio exact low,0.8677,4,Output 44.5.3
+odds ratio exact high,105.5488,4,Output 44.5.3
+risk ratio,2.9333,4,Output 44.5.3
+risk ratio low,0.8502,4,Output 44.5.3
+risk ratio high,10.1204,4,Output 44.5.3
+risk ratio of no,0.3556,4,Output 44.5.3
+risk ratio of no low,0.1403,4,Output 44.5.3
+risk ratio of no high,0.9009,4,Output 44.5.3

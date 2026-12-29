@@ -1,0 +1,103 @@
+element,value,decimals,place
+week 24 value: placebo n,79,0,Table 14-3.02
+week 24 value: low n,81,0,Table 14-3.02
+week 24 value: high n,74,0,Table 14-3.02
+week 24 value: placebo mean,4.3,1,Table 14-3.02
+week 24 value: placebo sd,0.77,2,Table 14-3.02
+week 24 value: low mean,4.2,1,Table 14-3.02
+week 24 value: low sd,0.79,2,Table 14-3.02
+week 24 value: high mean,4.3,1,Table 14-3.02
+week 24 value: high sd,0.81,2,Table 14-3.02
+week 24 value: placebo median,4.0,1,Table 14-3.02
+week 24 value: placebo min,2,0,Table 14-3.02
+week 24 value: placebo max,6,0,Table 14-3.02
+week 24 value: low median,4.0,1,Table 14-3.02
+week 24 value: low min,2,0,Table 14-3.02
+week 24 value: low max,6,0,Table 14-3.02
+week 24 value: high median,4.0,1,Table 14-3.02
+week 24 value: high min,3,0,Table 14-3.02
+week 24 value: high max,6,0,Table 14-3.02
+week 24: dose p,0.960,3,Table 14-3.02
+week 24: low - placebo p,0.489,3,Table 14-3.02
+week 24: high - placebo p,0.799,3,Table 14-3.02
+week 24: low - placebo,-0.1,1,Table 14-3.02
+week 24: low - placebo se,0.13,2,Table 14-3.02
+week 24: high - placebo,0.0,1,Table 14-3.02
+week 24: high - placebo se,0.13,2,Table 14-3.02
+week 24: low - placebo low,-0.3,1,Table 14-3.02
+week 24: low - placebo high,0.2,1,Table 14-3.02
+week 24: high - placebo low,-0.2,1,Table 14-3.02
+week 24: high - placebo high,0.3,1,Table 14-3.02
+week 24: high - low p,0.349,3,Table 14-3.02
+week 24: high - low,0.1,1,Table 14-3.02
+week 24: high - low se,0.13,2,Table 14-3.02
+week 24: high - low low,-0.1,1,Table 14-3.02
+week 24: high - low high,0.4,1,Table 14-3.02
+week 8 value: placebo n,77,0,Table 14-3.04
+week 8 value: low n,81,0,Table 14-3.04
+week 8 value: high n,73,0,Table 14-3.04
+week 8 value: placebo mean,3.9,1,Table 14-3.04
+week 8 value: placebo sd,0.73,2,Table 14-3.04
+week 8 value: low mean,4.0,1,Table 14-3.04
+week 8 value: low sd,0.72,2,Table 14-3.04
+week 8 value: high mean,4.1,1,Table 14-3.04
+week 8 value: high sd,0.75,2,Table 14-3.04
+week 8 value: placebo median,4.0,1,Table 14-3.04
+week 8 value: placebo min,2,0,Table 14-3.04
+week 8 value: placebo max,6,0,Table 14-3.04
+week 8 value: low median,4.0,1,Table 14-3.04
+week 8 value: low min,2,0,Table 14-3.04
+week 8 value: low max,6,0,Table 14-3.04
+week 8 value: high median,4.0,1,Table 14-3.04
+week 8 value: high min,2,0,Table 14-3.04
+week 8 value: high max,6,0,Table 14-3.04
+week 8: dose p,0.167,3,Table 14-3.04
+week 8: low - placebo p,0.754,3,Table 14-3.04
+week 8: high - placebo p,0.128,3,Table 14-3.04
+week 8: low - placebo,0.0,1,Table 14-3.04
+week 8: low - placebo se,0.12,2,Table 14-3.04
+week 8: high - placebo,0.2,1,Table 14-3.04
+week 8: high - placebo se,0.12,2,Table 14-3.04
+week 8: low - placebo low,-0.2,1,Table 14-3.04
+week 8: low - placebo high,0.3,1,Table 14-3.04
+week 8: high - placebo low,-0.1,1,Table 14-3.04
+week 8: high - placebo high,0.4,1,Table 14-3.04
+week 8: high - low p,0.218,3,Table 14-3.04
+week 8: high - low,0.1,1,Table 14-3.04
+week 8: high - low se,0.12,2,Table 14-3.04
+week 8: high - low low,-0.1,1,Table 14-3.04
+week 8: high - low high,0.4,1,Table 14-3.04
+week 16 value: placebo n,79,0,Table 14-3.06
+week 16 value: low n,81,0,Table 14-3.06
+week 16 value: high n,74,0,Table 14-3.06
+week 16 value: placebo mean,4.2,1,Table 14-3.06
+week 16 value: placebo sd,0.70,2,Table 14-3.06
+week 16 value: low mean,4.0,1,Table 14-3.06
+week 16 value: low sd,0.77,2,Table 14-3.06
+week 16 value: high mean,4.0,1,Table 14-3.06
+week 16 value: high sd,0.75,2,Table 14-3.06
+week 16 value: placebo median,4.0,1,Table 14-3.06
+week 16 value: placebo min,3,0,Table 14-3.06
+week 16 value: placebo max,6,0,Table 14-3.06
+week 16 value: low median,4.0,1,Table 14-3.06
+week 16 value: low min,2,0,Table 14-3.06
+week 16 value: low max,6,0,Table 14-3.06
+week 16 value: high median,4.0,1,Table 14-3.06
+week 16 value: high min,2,0,Table 14-3.06
+week 16 value: high max,5,0,Table 14-3.06
+week 16: dose p,0.214,3,Table 14-3.06
+week 16: low - placebo p,0.219,3,Table 14-3.06
+week 16: high - placebo p,0.272,3,Table 14-3.06
+week 16: low - placebo,-0.1,1,Table 14-3.06
+week 16: low - placebo se,0.12,2,Table 14-3.06
+week 16: high - placebo,-0.1,1,Table 14-3.06
+week 16: high - placebo se,0.12,2,Table 14-3.06
+week 16: low - placebo low,-0.4,1,Table 14-3.06
+week 16: low - placebo high,0.1,1,Table 14-3.06
+week 16: high - placebo low,-0.4,1,Table 14-3.06
+week 16: high - placebo high,0.1,1,Table 14-3.06
+week 16: high - low p,0.916,3,Table 14-3.06
+week 16: high - low,0.0,1,Table 14-3.06
+week 16: high - low se,0.12,2,Table 14-3.06
+week 16: high - low low,-0.2,1,Table 14-3.06
+week 16: high - low high,0.2,1,Table 14-3.06

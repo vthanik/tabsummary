@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+mmrm_structures,MIXED,"The same data, only the arm in the model: autoregressive, compound symmetry and Toeplitz covariance with Kenward-Roger",https://github.com/openpharma/mmrm/blob/main/tests/testthat/test-kenwardroger.R,SAS values kept in the tests of the R package mmrm

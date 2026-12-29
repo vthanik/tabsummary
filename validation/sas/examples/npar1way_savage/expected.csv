@@ -1,0 +1,4 @@
+element,value,decimals,place
+savage,5.5047,4,Output 87.5.1
+savage p,0.0638,4,Output 87.5.1
+savage exact p,0.0445,4,Output 87.5.1

@@ -1,0 +1,22 @@
+element,value,decimals,place
+log_bun estimate,1.72201,5,Output 89.4.2
+log_bun se,0.58379,5,Output 89.4.2
+log_bun wald,8.7008,4,Output 89.4.2
+log_bun p,0.0032,4,Output 89.4.2
+log_bun hazard ratio,5.596,3,Output 89.4.2
+"log_bun low, profile",1.761,3,Output 89.4.2
+"log_bun high, profile",17.231,3,Output 89.4.2
+hgb estimate,-0.11219,5,Output 89.4.2
+hgb se,0.06059,5,Output 89.4.2
+hgb wald,3.4279,4,Output 89.4.2
+hgb p,0.0641,4,Output 89.4.2
+hgb hazard ratio,0.894,3,Output 89.4.2
+"hgb low, profile",0.794,3,Output 89.4.2
+"hgb high, profile",1.007,3,Output 89.4.2
+contrived estimate,3.81516,5,Output 89.4.2
+contrived se,1.55812,5,Output 89.4.2
+contrived wald,5.9955,4,Output 89.4.2
+contrived p,0.0143,4,Output 89.4.2
+contrived hazard ratio,45.384,3,Output 89.4.2
+"contrived low, profile",5.406,3,Output 89.4.2
+"contrived high, profile",6005.404,3,Output 89.4.2

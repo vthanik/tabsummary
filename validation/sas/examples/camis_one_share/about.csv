@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+camis_one_share,FREQ,36 of 154 patients with a response: 11 intervals and the test against one half,https://psiaims.github.io/CAMIS/SAS/ci_for_prop.html,"page 'Confidence intervals for proportions', PROC FREQ"

@@ -1,0 +1,845 @@
+element,value,decimals,place
+class ANY BODY SYSTEM: placebo percent,75.6,1,Table 14-5.01
+class ANY BODY SYSTEM: low percent,91.7,1,Table 14-5.01
+class ANY BODY SYSTEM: high percent,90.5,1,Table 14-5.01
+class ANY BODY SYSTEM: low p,0.007,3,Table 14-5.01
+class ANY BODY SYSTEM: high p,0.014,3,Table 14-5.01
+class CARDIAC DISORDERS: placebo percent,14.0,1,Table 14-5.01
+class CARDIAC DISORDERS: low percent,15.5,1,Table 14-5.01
+class CARDIAC DISORDERS: high percent,17.9,1,Table 14-5.01
+class CARDIAC DISORDERS: low p,0.831,3,Table 14-5.01
+class CARDIAC DISORDERS: high p,0.534,3,Table 14-5.01
+term SINUS BRADYCARDIA: placebo percent,2.3,1,Table 14-5.01
+term SINUS BRADYCARDIA: low percent,8.3,1,Table 14-5.01
+term SINUS BRADYCARDIA: high percent,9.5,1,Table 14-5.01
+term SINUS BRADYCARDIA: low p,0.097,3,Table 14-5.01
+term SINUS BRADYCARDIA: high p,0.056,3,Table 14-5.01
+term MYOCARDIAL INFARCTION: placebo percent,4.7,1,Table 14-5.01
+term MYOCARDIAL INFARCTION: low percent,2.4,1,Table 14-5.01
+term MYOCARDIAL INFARCTION: high percent,4.8,1,Table 14-5.01
+term MYOCARDIAL INFARCTION: low p,0.682,3,Table 14-5.01
+term MYOCARDIAL INFARCTION: high p,>0.99,2,Table 14-5.01
+term ATRIAL FIBRILLATION: placebo percent,1.2,1,Table 14-5.01
+term ATRIAL FIBRILLATION: low percent,1.2,1,Table 14-5.01
+term ATRIAL FIBRILLATION: high percent,3.6,1,Table 14-5.01
+term ATRIAL FIBRILLATION: low p,>0.99,2,Table 14-5.01
+term ATRIAL FIBRILLATION: high p,0.365,3,Table 14-5.01
+term ATRIAL FLUTTER: low percent,1.2,1,Table 14-5.01
+term ATRIAL FLUTTER: high percent,1.2,1,Table 14-5.01
+term ATRIAL FLUTTER: low p,0.494,3,Table 14-5.01
+term ATRIAL FLUTTER: high p,0.494,3,Table 14-5.01
+term CARDIAC DISORDER: high percent,1.2,1,Table 14-5.01
+term CARDIAC DISORDER: high p,0.494,3,Table 14-5.01
+term SUPRAVENTRICULAR EXTRASYSTOLES: placebo percent,1.2,1,Table 14-5.01
+term SUPRAVENTRICULAR EXTRASYSTOLES: low percent,1.2,1,Table 14-5.01
+term SUPRAVENTRICULAR EXTRASYSTOLES: high percent,1.2,1,Table 14-5.01
+term SUPRAVENTRICULAR EXTRASYSTOLES: low p,>0.99,2,Table 14-5.01
+term SUPRAVENTRICULAR EXTRASYSTOLES: high p,>0.99,2,Table 14-5.01
+term VENTRICULAR EXTRASYSTOLES: low percent,2.4,1,Table 14-5.01
+term VENTRICULAR EXTRASYSTOLES: high percent,1.2,1,Table 14-5.01
+term VENTRICULAR EXTRASYSTOLES: low p,0.243,3,Table 14-5.01
+term VENTRICULAR EXTRASYSTOLES: high p,0.494,3,Table 14-5.01
+term ATRIAL HYPERTROPHY: placebo percent,1.2,1,Table 14-5.01
+term ATRIAL HYPERTROPHY: low p,>0.99,2,Table 14-5.01
+term ATRIAL HYPERTROPHY: high p,>0.99,2,Table 14-5.01
+term ATRIOVENTRICULAR BLOCK FIRST DEGREE: placebo percent,1.2,1,Table 14-5.01
+term ATRIOVENTRICULAR BLOCK FIRST DEGREE: low percent,1.2,1,Table 14-5.01
+term ATRIOVENTRICULAR BLOCK FIRST DEGREE: low p,>0.99,2,Table 14-5.01
+term ATRIOVENTRICULAR BLOCK FIRST DEGREE: high p,>0.99,2,Table 14-5.01
+term ATRIOVENTRICULAR BLOCK SECOND DEGREE: placebo percent,1.2,1,Table 14-5.01
+term ATRIOVENTRICULAR BLOCK SECOND DEGREE: low p,>0.99,2,Table 14-5.01
+term ATRIOVENTRICULAR BLOCK SECOND DEGREE: high p,>0.99,2,Table 14-5.01
+term BRADYCARDIA: placebo percent,1.2,1,Table 14-5.01
+term BRADYCARDIA: low p,>0.99,2,Table 14-5.01
+term BRADYCARDIA: high p,>0.99,2,Table 14-5.01
+term BUNDLE BRANCH BLOCK LEFT: placebo percent,1.2,1,Table 14-5.01
+term BUNDLE BRANCH BLOCK LEFT: low p,>0.99,2,Table 14-5.01
+term BUNDLE BRANCH BLOCK LEFT: high p,>0.99,2,Table 14-5.01
+term BUNDLE BRANCH BLOCK RIGHT: placebo percent,1.2,1,Table 14-5.01
+term BUNDLE BRANCH BLOCK RIGHT: low percent,1.2,1,Table 14-5.01
+term BUNDLE BRANCH BLOCK RIGHT: low p,>0.99,2,Table 14-5.01
+term BUNDLE BRANCH BLOCK RIGHT: high p,>0.99,2,Table 14-5.01
+term CARDIAC FAILURE CONGESTIVE: placebo percent,1.2,1,Table 14-5.01
+term CARDIAC FAILURE CONGESTIVE: low p,>0.99,2,Table 14-5.01
+term CARDIAC FAILURE CONGESTIVE: high p,>0.99,2,Table 14-5.01
+term PALPITATIONS: low percent,2.4,1,Table 14-5.01
+term PALPITATIONS: low p,0.243,3,Table 14-5.01
+term SINUS ARRHYTHMIA: placebo percent,1.2,1,Table 14-5.01
+term SINUS ARRHYTHMIA: low p,>0.99,2,Table 14-5.01
+term SINUS ARRHYTHMIA: high p,>0.99,2,Table 14-5.01
+term SUPRAVENTRICULAR TACHYCARDIA: low percent,1.2,1,Table 14-5.01
+term SUPRAVENTRICULAR TACHYCARDIA: low p,0.494,3,Table 14-5.01
+term TACHYCARDIA: placebo percent,1.2,1,Table 14-5.01
+term TACHYCARDIA: low p,>0.99,2,Table 14-5.01
+term TACHYCARDIA: high p,>0.99,2,Table 14-5.01
+term VENTRICULAR HYPERTROPHY: placebo percent,1.2,1,Table 14-5.01
+term VENTRICULAR HYPERTROPHY: low p,>0.99,2,Table 14-5.01
+term VENTRICULAR HYPERTROPHY: high p,>0.99,2,Table 14-5.01
+term WOLFF-PARKINSON-WHITE SYNDROME: low percent,1.2,1,Table 14-5.01
+term WOLFF-PARKINSON-WHITE SYNDROME: low p,0.494,3,Table 14-5.01
+"class CONGENITAL, FAMILIAL AND GENETIC DISORDE: low percent",1.2,1,Table 14-5.01
+"class CONGENITAL, FAMILIAL AND GENETIC DISORDE: high percent",2.4,1,Table 14-5.01
+"class CONGENITAL, FAMILIAL AND GENETIC DISORDE: low p",0.494,3,Table 14-5.01
+"class CONGENITAL, FAMILIAL AND GENETIC DISORDE: high p",0.243,3,Table 14-5.01
+term VENTRICULAR SEPTAL DEFECT: low percent,1.2,1,Table 14-5.01
+term VENTRICULAR SEPTAL DEFECT: high percent,2.4,1,Table 14-5.01
+term VENTRICULAR SEPTAL DEFECT: low p,0.494,3,Table 14-5.01
+term VENTRICULAR SEPTAL DEFECT: high p,0.243,3,Table 14-5.01
+class EAR AND LABYRINTH DISORDERS: placebo percent,1.2,1,Table 14-5.01
+class EAR AND LABYRINTH DISORDERS: low percent,2.4,1,Table 14-5.01
+class EAR AND LABYRINTH DISORDERS: high percent,1.2,1,Table 14-5.01
+class EAR AND LABYRINTH DISORDERS: low p,0.618,3,Table 14-5.01
+class EAR AND LABYRINTH DISORDERS: high p,>0.99,2,Table 14-5.01
+term VERTIGO: low percent,1.2,1,Table 14-5.01
+term VERTIGO: high percent,1.2,1,Table 14-5.01
+term VERTIGO: low p,0.494,3,Table 14-5.01
+term VERTIGO: high p,0.494,3,Table 14-5.01
+term CERUMEN IMPACTION: low percent,1.2,1,Table 14-5.01
+term CERUMEN IMPACTION: low p,0.494,3,Table 14-5.01
+term EAR PAIN: placebo percent,1.2,1,Table 14-5.01
+term EAR PAIN: low p,>0.99,2,Table 14-5.01
+term EAR PAIN: high p,>0.99,2,Table 14-5.01
+class EYE DISORDERS: placebo percent,2.3,1,Table 14-5.01
+class EYE DISORDERS: low percent,2.4,1,Table 14-5.01
+class EYE DISORDERS: high percent,1.2,1,Table 14-5.01
+class EYE DISORDERS: low p,>0.99,2,Table 14-5.01
+class EYE DISORDERS: high p,>0.99,2,Table 14-5.01
+term VISION BLURRED: low percent,1.2,1,Table 14-5.01
+term VISION BLURRED: high percent,1.2,1,Table 14-5.01
+term VISION BLURRED: low p,0.494,3,Table 14-5.01
+term VISION BLURRED: high p,0.494,3,Table 14-5.01
+term CONJUNCTIVAL HAEMORRHAGE: low percent,1.2,1,Table 14-5.01
+term CONJUNCTIVAL HAEMORRHAGE: low p,0.494,3,Table 14-5.01
+term CONJUNCTIVITIS: placebo percent,1.2,1,Table 14-5.01
+term CONJUNCTIVITIS: low p,>0.99,2,Table 14-5.01
+term CONJUNCTIVITIS: high p,>0.99,2,Table 14-5.01
+term EYE ALLERGY: placebo percent,1.2,1,Table 14-5.01
+term EYE ALLERGY: low p,>0.99,2,Table 14-5.01
+term EYE ALLERGY: high p,>0.99,2,Table 14-5.01
+term EYE PRURITUS: placebo percent,1.2,1,Table 14-5.01
+term EYE PRURITUS: low p,>0.99,2,Table 14-5.01
+term EYE PRURITUS: high p,>0.99,2,Table 14-5.01
+term EYE SWELLING: placebo percent,1.2,1,Table 14-5.01
+term EYE SWELLING: low p,>0.99,2,Table 14-5.01
+term EYE SWELLING: high p,>0.99,2,Table 14-5.01
+class GASTROINTESTINAL DISORDERS: placebo percent,19.8,1,Table 14-5.01
+class GASTROINTESTINAL DISORDERS: low percent,16.7,1,Table 14-5.01
+class GASTROINTESTINAL DISORDERS: high percent,23.8,1,Table 14-5.01
+class GASTROINTESTINAL DISORDERS: low p,0.692,3,Table 14-5.01
+class GASTROINTESTINAL DISORDERS: high p,0.58,2,Table 14-5.01
+term VOMITING: placebo percent,3.5,1,Table 14-5.01
+term VOMITING: low percent,3.6,1,Table 14-5.01
+term VOMITING: high percent,8.3,1,Table 14-5.01
+term VOMITING: low p,>0.99,2,Table 14-5.01
+term VOMITING: high p,0.209,3,Table 14-5.01
+term NAUSEA: placebo percent,3.5,1,Table 14-5.01
+term NAUSEA: low percent,3.6,1,Table 14-5.01
+term NAUSEA: high percent,7.1,1,Table 14-5.01
+term NAUSEA: low p,>0.99,2,Table 14-5.01
+term NAUSEA: high p,0.326,3,Table 14-5.01
+term DIARRHOEA: placebo percent,10.5,1,Table 14-5.01
+term DIARRHOEA: low percent,4.8,1,Table 14-5.01
+term DIARRHOEA: high percent,4.8,1,Table 14-5.01
+term DIARRHOEA: low p,0.248,3,Table 14-5.01
+term DIARRHOEA: high p,0.248,3,Table 14-5.01
+term SALIVARY HYPERSECRETION: high percent,4.8,1,Table 14-5.01
+term SALIVARY HYPERSECRETION: high p,0.058,3,Table 14-5.01
+term ABDOMINAL DISCOMFORT: high percent,1.2,1,Table 14-5.01
+term ABDOMINAL DISCOMFORT: high p,0.494,3,Table 14-5.01
+term ABDOMINAL PAIN: placebo percent,1.2,1,Table 14-5.01
+term ABDOMINAL PAIN: low percent,3.6,1,Table 14-5.01
+term ABDOMINAL PAIN: high percent,1.2,1,Table 14-5.01
+term ABDOMINAL PAIN: low p,0.365,3,Table 14-5.01
+term ABDOMINAL PAIN: high p,>0.99,2,Table 14-5.01
+term GASTROINTESTINAL HAEMORRHAGE: high percent,1.2,1,Table 14-5.01
+term GASTROINTESTINAL HAEMORRHAGE: high p,0.494,3,Table 14-5.01
+term STOMACH DISCOMFORT: high percent,1.2,1,Table 14-5.01
+term STOMACH DISCOMFORT: high p,0.494,3,Table 14-5.01
+term CONSTIPATION: placebo percent,1.2,1,Table 14-5.01
+term CONSTIPATION: low p,>0.99,2,Table 14-5.01
+term CONSTIPATION: high p,>0.99,2,Table 14-5.01
+term DYSPEPSIA: placebo percent,1.2,1,Table 14-5.01
+term DYSPEPSIA: low percent,1.2,1,Table 14-5.01
+term DYSPEPSIA: low p,>0.99,2,Table 14-5.01
+term DYSPEPSIA: high p,>0.99,2,Table 14-5.01
+term DYSPHAGIA: low percent,1.2,1,Table 14-5.01
+term DYSPHAGIA: low p,0.494,3,Table 14-5.01
+term FLATULENCE: placebo percent,1.2,1,Table 14-5.01
+term FLATULENCE: low p,>0.99,2,Table 14-5.01
+term FLATULENCE: high p,>0.99,2,Table 14-5.01
+term GASTROOESOPHAGEAL REFLUX DISEASE: placebo percent,1.2,1,Table 14-5.01
+term GASTROOESOPHAGEAL REFLUX DISEASE: low p,>0.99,2,Table 14-5.01
+term GASTROOESOPHAGEAL REFLUX DISEASE: high p,>0.99,2,Table 14-5.01
+term GLOSSITIS: placebo percent,1.2,1,Table 14-5.01
+term GLOSSITIS: low p,>0.99,2,Table 14-5.01
+term GLOSSITIS: high p,>0.99,2,Table 14-5.01
+term HIATUS HERNIA: placebo percent,1.2,1,Table 14-5.01
+term HIATUS HERNIA: low p,>0.99,2,Table 14-5.01
+term HIATUS HERNIA: high p,>0.99,2,Table 14-5.01
+term RECTAL HAEMORRHAGE: low percent,1.2,1,Table 14-5.01
+term RECTAL HAEMORRHAGE: low p,0.494,3,Table 14-5.01
+class GENERAL DISORDERS AND ADMINISTRATION SIT: placebo percent,24.4,1,Table 14-5.01
+class GENERAL DISORDERS AND ADMINISTRATION SIT: low percent,56.0,1,Table 14-5.01
+class GENERAL DISORDERS AND ADMINISTRATION SIT: high percent,47.6,1,Table 14-5.01
+class GENERAL DISORDERS AND ADMINISTRATION SIT: low p,0.000,3,Table 14-5.01
+class GENERAL DISORDERS AND ADMINISTRATION SIT: high p,0.002,3,Table 14-5.01
+term APPLICATION SITE PRURITUS: placebo percent,7.0,1,Table 14-5.01
+term APPLICATION SITE PRURITUS: low percent,26.2,1,Table 14-5.01
+term APPLICATION SITE PRURITUS: high percent,26.2,1,Table 14-5.01
+term APPLICATION SITE PRURITUS: low p,0.001,3,Table 14-5.01
+term APPLICATION SITE PRURITUS: high p,0.001,3,Table 14-5.01
+term APPLICATION SITE ERYTHEMA: placebo percent,3.5,1,Table 14-5.01
+term APPLICATION SITE ERYTHEMA: low percent,14.3,1,Table 14-5.01
+term APPLICATION SITE ERYTHEMA: high percent,17.9,1,Table 14-5.01
+term APPLICATION SITE ERYTHEMA: low p,0.015,3,Table 14-5.01
+term APPLICATION SITE ERYTHEMA: high p,0.003,3,Table 14-5.01
+term APPLICATION SITE IRRITATION: placebo percent,3.5,1,Table 14-5.01
+term APPLICATION SITE IRRITATION: low percent,10.7,1,Table 14-5.01
+term APPLICATION SITE IRRITATION: high percent,10.7,1,Table 14-5.01
+term APPLICATION SITE IRRITATION: low p,0.078,3,Table 14-5.01
+term APPLICATION SITE IRRITATION: high p,0.078,3,Table 14-5.01
+term APPLICATION SITE DERMATITIS: placebo percent,5.8,1,Table 14-5.01
+term APPLICATION SITE DERMATITIS: low percent,10.7,1,Table 14-5.01
+term APPLICATION SITE DERMATITIS: high percent,8.3,1,Table 14-5.01
+term APPLICATION SITE DERMATITIS: low p,0.277,3,Table 14-5.01
+term APPLICATION SITE DERMATITIS: high p,0.563,3,Table 14-5.01
+term APPLICATION SITE VESICLES: placebo percent,1.2,1,Table 14-5.01
+term APPLICATION SITE VESICLES: low percent,4.8,1,Table 14-5.01
+term APPLICATION SITE VESICLES: high percent,7.1,1,Table 14-5.01
+term APPLICATION SITE VESICLES: low p,0.208,3,Table 14-5.01
+term APPLICATION SITE VESICLES: high p,0.062,3,Table 14-5.01
+term FATIGUE: placebo percent,1.2,1,Table 14-5.01
+term FATIGUE: low percent,6.0,1,Table 14-5.01
+term FATIGUE: high percent,6.0,1,Table 14-5.01
+term FATIGUE: low p,0.115,3,Table 14-5.01
+term FATIGUE: high p,0.115,3,Table 14-5.01
+term APPLICATION SITE PAIN: high percent,2.4,1,Table 14-5.01
+term APPLICATION SITE PAIN: high p,0.243,3,Table 14-5.01
+term APPLICATION SITE PERSPIRATION: high percent,2.4,1,Table 14-5.01
+term APPLICATION SITE PERSPIRATION: high p,0.243,3,Table 14-5.01
+term APPLICATION SITE SWELLING: low percent,1.2,1,Table 14-5.01
+term APPLICATION SITE SWELLING: high percent,2.4,1,Table 14-5.01
+term APPLICATION SITE SWELLING: low p,0.494,3,Table 14-5.01
+term APPLICATION SITE SWELLING: high p,0.243,3,Table 14-5.01
+term CHEST DISCOMFORT: high percent,2.4,1,Table 14-5.01
+term CHEST DISCOMFORT: high p,0.243,3,Table 14-5.01
+term CHEST PAIN: high percent,2.4,1,Table 14-5.01
+term CHEST PAIN: high p,0.243,3,Table 14-5.01
+term MALAISE: low percent,1.2,1,Table 14-5.01
+term MALAISE: high percent,2.4,1,Table 14-5.01
+term MALAISE: low p,0.494,3,Table 14-5.01
+term MALAISE: high p,0.243,3,Table 14-5.01
+term OEDEMA PERIPHERAL: placebo percent,2.3,1,Table 14-5.01
+term OEDEMA PERIPHERAL: low percent,1.2,1,Table 14-5.01
+term OEDEMA PERIPHERAL: high percent,2.4,1,Table 14-5.01
+term OEDEMA PERIPHERAL: low p,>0.99,2,Table 14-5.01
+term OEDEMA PERIPHERAL: high p,>0.99,2,Table 14-5.01
+term APPLICATION SITE DISCHARGE: high percent,1.2,1,Table 14-5.01
+term APPLICATION SITE DISCHARGE: high p,0.494,3,Table 14-5.01
+term APPLICATION SITE REACTION: placebo percent,1.2,1,Table 14-5.01
+term APPLICATION SITE REACTION: high percent,1.2,1,Table 14-5.01
+term APPLICATION SITE REACTION: low p,>0.99,2,Table 14-5.01
+term APPLICATION SITE REACTION: high p,>0.99,2,Table 14-5.01
+term APPLICATION SITE URTICARIA: low percent,2.4,1,Table 14-5.01
+term APPLICATION SITE URTICARIA: high percent,1.2,1,Table 14-5.01
+term APPLICATION SITE URTICARIA: low p,0.243,3,Table 14-5.01
+term APPLICATION SITE URTICARIA: high p,0.494,3,Table 14-5.01
+term ASTHENIA: placebo percent,1.2,1,Table 14-5.01
+term ASTHENIA: high percent,1.2,1,Table 14-5.01
+term ASTHENIA: low p,>0.99,2,Table 14-5.01
+term ASTHENIA: high p,>0.99,2,Table 14-5.01
+term CHILLS: placebo percent,1.2,1,Table 14-5.01
+term CHILLS: low percent,1.2,1,Table 14-5.01
+term CHILLS: high percent,1.2,1,Table 14-5.01
+term CHILLS: low p,>0.99,2,Table 14-5.01
+term CHILLS: high p,>0.99,2,Table 14-5.01
+term FEELING ABNORMAL: high percent,1.2,1,Table 14-5.01
+term FEELING ABNORMAL: high p,0.494,3,Table 14-5.01
+term FEELING COLD: high percent,1.2,1,Table 14-5.01
+term FEELING COLD: high p,0.494,3,Table 14-5.01
+term PAIN: low percent,1.2,1,Table 14-5.01
+term PAIN: high percent,1.2,1,Table 14-5.01
+term PAIN: low p,0.494,3,Table 14-5.01
+term PAIN: high p,0.494,3,Table 14-5.01
+term PYREXIA: placebo percent,2.3,1,Table 14-5.01
+term PYREXIA: high percent,1.2,1,Table 14-5.01
+term PYREXIA: low p,0.497,3,Table 14-5.01
+term PYREXIA: high p,>0.99,2,Table 14-5.01
+term APPLICATION SITE BLEEDING: low percent,1.2,1,Table 14-5.01
+term APPLICATION SITE BLEEDING: low p,0.494,3,Table 14-5.01
+term APPLICATION SITE DESQUAMATION: low percent,1.2,1,Table 14-5.01
+term APPLICATION SITE DESQUAMATION: low p,0.494,3,Table 14-5.01
+term APPLICATION SITE DISCOLOURATION: low percent,1.2,1,Table 14-5.01
+term APPLICATION SITE DISCOLOURATION: low p,0.494,3,Table 14-5.01
+term APPLICATION SITE INDURATION: placebo percent,1.2,1,Table 14-5.01
+term APPLICATION SITE INDURATION: low p,>0.99,2,Table 14-5.01
+term APPLICATION SITE INDURATION: high p,>0.99,2,Table 14-5.01
+term APPLICATION SITE WARMTH: low percent,1.2,1,Table 14-5.01
+term APPLICATION SITE WARMTH: low p,0.494,3,Table 14-5.01
+term INFLAMMATION: low percent,1.2,1,Table 14-5.01
+term INFLAMMATION: low p,0.494,3,Table 14-5.01
+term OEDEMA: low percent,2.4,1,Table 14-5.01
+term OEDEMA: low p,0.243,3,Table 14-5.01
+term SECRETION DISCHARGE: low percent,1.2,1,Table 14-5.01
+term SECRETION DISCHARGE: low p,0.494,3,Table 14-5.01
+term SUDDEN DEATH: low percent,1.2,1,Table 14-5.01
+term SUDDEN DEATH: low p,0.494,3,Table 14-5.01
+term SWELLING: low percent,1.2,1,Table 14-5.01
+term SWELLING: low p,0.494,3,Table 14-5.01
+term ULCER: low percent,1.2,1,Table 14-5.01
+term ULCER: low p,0.494,3,Table 14-5.01
+class HEPATOBILIARY DISORDERS: placebo percent,1.2,1,Table 14-5.01
+class HEPATOBILIARY DISORDERS: low p,>0.99,2,Table 14-5.01
+class HEPATOBILIARY DISORDERS: high p,>0.99,2,Table 14-5.01
+term HYPERBILIRUBINAEMIA: placebo percent,1.2,1,Table 14-5.01
+term HYPERBILIRUBINAEMIA: low p,>0.99,2,Table 14-5.01
+term HYPERBILIRUBINAEMIA: high p,>0.99,2,Table 14-5.01
+class IMMUNE SYSTEM DISORDERS: low percent,1.2,1,Table 14-5.01
+class IMMUNE SYSTEM DISORDERS: low p,0.494,3,Table 14-5.01
+term HYPERSENSITIVITY: low percent,1.2,1,Table 14-5.01
+term HYPERSENSITIVITY: low p,0.494,3,Table 14-5.01
+class INFECTIONS AND INFESTATIONS: placebo percent,18.6,1,Table 14-5.01
+class INFECTIONS AND INFESTATIONS: low percent,10.7,1,Table 14-5.01
+class INFECTIONS AND INFESTATIONS: high percent,15.5,1,Table 14-5.01
+class INFECTIONS AND INFESTATIONS: low p,0.194,3,Table 14-5.01
+class INFECTIONS AND INFESTATIONS: high p,0.685,3,Table 14-5.01
+term NASOPHARYNGITIS: placebo percent,2.3,1,Table 14-5.01
+term NASOPHARYNGITIS: low percent,4.8,1,Table 14-5.01
+term NASOPHARYNGITIS: high percent,7.1,1,Table 14-5.01
+term NASOPHARYNGITIS: low p,0.441,3,Table 14-5.01
+term NASOPHARYNGITIS: high p,0.166,3,Table 14-5.01
+term UPPER RESPIRATORY TRACT INFECTION: placebo percent,7.0,1,Table 14-5.01
+term UPPER RESPIRATORY TRACT INFECTION: low percent,1.2,1,Table 14-5.01
+term UPPER RESPIRATORY TRACT INFECTION: high percent,3.6,1,Table 14-5.01
+term UPPER RESPIRATORY TRACT INFECTION: low p,0.117,3,Table 14-5.01
+term UPPER RESPIRATORY TRACT INFECTION: high p,0.496,3,Table 14-5.01
+term CYSTITIS: placebo percent,1.2,1,Table 14-5.01
+term CYSTITIS: high percent,1.2,1,Table 14-5.01
+term CYSTITIS: low p,>0.99,2,Table 14-5.01
+term CYSTITIS: high p,>0.99,2,Table 14-5.01
+term HORDEOLUM: high percent,1.2,1,Table 14-5.01
+term HORDEOLUM: high p,0.494,3,Table 14-5.01
+term INFLUENZA: placebo percent,1.2,1,Table 14-5.01
+term INFLUENZA: low percent,1.2,1,Table 14-5.01
+term INFLUENZA: high percent,1.2,1,Table 14-5.01
+term INFLUENZA: low p,>0.99,2,Table 14-5.01
+term INFLUENZA: high p,>0.99,2,Table 14-5.01
+term LOWER RESPIRATORY TRACT INFECTION: high percent,1.2,1,Table 14-5.01
+term LOWER RESPIRATORY TRACT INFECTION: high p,0.494,3,Table 14-5.01
+term RHINITIS: high percent,1.2,1,Table 14-5.01
+term RHINITIS: high p,0.494,3,Table 14-5.01
+term URINARY TRACT INFECTION: placebo percent,2.3,1,Table 14-5.01
+term URINARY TRACT INFECTION: high percent,1.2,1,Table 14-5.01
+term URINARY TRACT INFECTION: low p,0.497,3,Table 14-5.01
+term URINARY TRACT INFECTION: high p,>0.99,2,Table 14-5.01
+term BRONCHITIS: placebo percent,1.2,1,Table 14-5.01
+term BRONCHITIS: low p,>0.99,2,Table 14-5.01
+term BRONCHITIS: high p,>0.99,2,Table 14-5.01
+term CELLULITIS: low percent,1.2,1,Table 14-5.01
+term CELLULITIS: low p,0.494,3,Table 14-5.01
+term CERVICITIS: placebo percent,1.2,1,Table 14-5.01
+term CERVICITIS: low p,>0.99,2,Table 14-5.01
+term CERVICITIS: high p,>0.99,2,Table 14-5.01
+term EAR INFECTION: placebo percent,2.3,1,Table 14-5.01
+term EAR INFECTION: low p,0.497,3,Table 14-5.01
+term EAR INFECTION: high p,0.497,3,Table 14-5.01
+term GASTROENTERITIS VIRAL: placebo percent,1.2,1,Table 14-5.01
+term GASTROENTERITIS VIRAL: low p,>0.99,2,Table 14-5.01
+term GASTROENTERITIS VIRAL: high p,>0.99,2,Table 14-5.01
+term LOCALISED INFECTION: placebo percent,1.2,1,Table 14-5.01
+term LOCALISED INFECTION: low p,>0.99,2,Table 14-5.01
+term LOCALISED INFECTION: high p,>0.99,2,Table 14-5.01
+term PNEUMONIA: low percent,1.2,1,Table 14-5.01
+term PNEUMONIA: low p,0.494,3,Table 14-5.01
+term VAGINAL MYCOSIS: placebo percent,1.2,1,Table 14-5.01
+term VAGINAL MYCOSIS: low p,>0.99,2,Table 14-5.01
+term VAGINAL MYCOSIS: high p,>0.99,2,Table 14-5.01
+term VIRAL INFECTION: low percent,1.2,1,Table 14-5.01
+term VIRAL INFECTION: low p,0.494,3,Table 14-5.01
+"class INJURY, POISONING AND PROCEDURAL COMPLIC: placebo percent",4.7,1,Table 14-5.01
+"class INJURY, POISONING AND PROCEDURAL COMPLIC: low percent",6.0,1,Table 14-5.01
+"class INJURY, POISONING AND PROCEDURAL COMPLIC: high percent",6.0,1,Table 14-5.01
+"class INJURY, POISONING AND PROCEDURAL COMPLIC: low p",0.745,3,Table 14-5.01
+"class INJURY, POISONING AND PROCEDURAL COMPLIC: high p",0.745,3,Table 14-5.01
+term CONTUSION: placebo percent,1.2,1,Table 14-5.01
+term CONTUSION: low percent,1.2,1,Table 14-5.01
+term CONTUSION: high percent,2.4,1,Table 14-5.01
+term CONTUSION: low p,>0.99,2,Table 14-5.01
+term CONTUSION: high p,0.618,3,Table 14-5.01
+term HIP FRACTURE: placebo percent,1.2,1,Table 14-5.01
+term HIP FRACTURE: high percent,2.4,1,Table 14-5.01
+term HIP FRACTURE: low p,>0.99,2,Table 14-5.01
+term HIP FRACTURE: high p,0.618,3,Table 14-5.01
+term EXCORIATION: placebo percent,2.3,1,Table 14-5.01
+term EXCORIATION: low percent,1.2,1,Table 14-5.01
+term EXCORIATION: high percent,1.2,1,Table 14-5.01
+term EXCORIATION: low p,>0.99,2,Table 14-5.01
+term EXCORIATION: high p,>0.99,2,Table 14-5.01
+term FACIAL BONES FRACTURE: high percent,1.2,1,Table 14-5.01
+term FACIAL BONES FRACTURE: high p,0.494,3,Table 14-5.01
+term FALL: placebo percent,1.2,1,Table 14-5.01
+term FALL: low percent,2.4,1,Table 14-5.01
+term FALL: high percent,1.2,1,Table 14-5.01
+term FALL: low p,0.618,3,Table 14-5.01
+term FALL: high p,>0.99,2,Table 14-5.01
+term JOINT DISLOCATION: low percent,1.2,1,Table 14-5.01
+term JOINT DISLOCATION: low p,0.494,3,Table 14-5.01
+term SKIN LACERATION: placebo percent,1.2,1,Table 14-5.01
+term SKIN LACERATION: low percent,2.4,1,Table 14-5.01
+term SKIN LACERATION: low p,0.618,3,Table 14-5.01
+term SKIN LACERATION: high p,>0.99,2,Table 14-5.01
+term WOUND: low percent,1.2,1,Table 14-5.01
+term WOUND: low p,0.494,3,Table 14-5.01
+class INVESTIGATIONS: placebo percent,11.6,1,Table 14-5.01
+class INVESTIGATIONS: low percent,7.1,1,Table 14-5.01
+class INVESTIGATIONS: high percent,7.1,1,Table 14-5.01
+class INVESTIGATIONS: low p,0.432,3,Table 14-5.01
+class INVESTIGATIONS: high p,0.432,3,Table 14-5.01
+term BIOPSY: high percent,1.2,1,Table 14-5.01
+term BIOPSY: high p,0.494,3,Table 14-5.01
+term BIOPSY PROSTATE: high percent,1.2,1,Table 14-5.01
+term BIOPSY PROSTATE: high p,0.494,3,Table 14-5.01
+term BLOOD CHOLESTEROL INCREASED: high percent,1.2,1,Table 14-5.01
+term BLOOD CHOLESTEROL INCREASED: high p,0.494,3,Table 14-5.01
+term BLOOD GLUCOSE INCREASED: low percent,1.2,1,Table 14-5.01
+term BLOOD GLUCOSE INCREASED: high percent,1.2,1,Table 14-5.01
+term BLOOD GLUCOSE INCREASED: low p,0.494,3,Table 14-5.01
+term BLOOD GLUCOSE INCREASED: high p,0.494,3,Table 14-5.01
+term ELECTROCARDIOGRAM T WAVE INVERSION: placebo percent,2.3,1,Table 14-5.01
+term ELECTROCARDIOGRAM T WAVE INVERSION: low percent,1.2,1,Table 14-5.01
+term ELECTROCARDIOGRAM T WAVE INVERSION: high percent,1.2,1,Table 14-5.01
+term ELECTROCARDIOGRAM T WAVE INVERSION: low p,>0.99,2,Table 14-5.01
+term ELECTROCARDIOGRAM T WAVE INVERSION: high p,>0.99,2,Table 14-5.01
+term WEIGHT DECREASED: high percent,1.2,1,Table 14-5.01
+term WEIGHT DECREASED: high p,0.494,3,Table 14-5.01
+term BLOOD ALKALINE PHOSPHATASE INCREASED: placebo percent,1.2,1,Table 14-5.01
+term BLOOD ALKALINE PHOSPHATASE INCREASED: low p,>0.99,2,Table 14-5.01
+term BLOOD ALKALINE PHOSPHATASE INCREASED: high p,>0.99,2,Table 14-5.01
+term BLOOD CREATINE PHOSPHOKINASE INCREASED: placebo percent,1.2,1,Table 14-5.01
+term BLOOD CREATINE PHOSPHOKINASE INCREASED: low p,>0.99,2,Table 14-5.01
+term BLOOD CREATINE PHOSPHOKINASE INCREASED: high p,>0.99,2,Table 14-5.01
+term BLOOD URINE PRESENT: placebo percent,1.2,1,Table 14-5.01
+term BLOOD URINE PRESENT: low p,>0.99,2,Table 14-5.01
+term BLOOD URINE PRESENT: high p,>0.99,2,Table 14-5.01
+term BODY TEMPERATURE INCREASED: low percent,1.2,1,Table 14-5.01
+term BODY TEMPERATURE INCREASED: low p,0.494,3,Table 14-5.01
+term CYSTOSCOPY: placebo percent,1.2,1,Table 14-5.01
+term CYSTOSCOPY: low p,>0.99,2,Table 14-5.01
+term CYSTOSCOPY: high p,>0.99,2,Table 14-5.01
+term ELECTROCARDIOGRAM ST SEGMENT DEPRESSIO: placebo percent,4.7,1,Table 14-5.01
+term ELECTROCARDIOGRAM ST SEGMENT DEPRESSIO: low percent,1.2,1,Table 14-5.01
+term ELECTROCARDIOGRAM ST SEGMENT DEPRESSIO: low p,0.368,3,Table 14-5.01
+term ELECTROCARDIOGRAM ST SEGMENT DEPRESSIO: high p,0.121,3,Table 14-5.01
+term ELECTROCARDIOGRAM T WAVE AMPLITUDE DEC: placebo percent,1.2,1,Table 14-5.01
+term ELECTROCARDIOGRAM T WAVE AMPLITUDE DEC: low percent,1.2,1,Table 14-5.01
+term ELECTROCARDIOGRAM T WAVE AMPLITUDE DEC: low p,>0.99,2,Table 14-5.01
+term ELECTROCARDIOGRAM T WAVE AMPLITUDE DEC: high p,>0.99,2,Table 14-5.01
+term HEART RATE INCREASED: placebo percent,1.2,1,Table 14-5.01
+term HEART RATE INCREASED: low p,>0.99,2,Table 14-5.01
+term HEART RATE INCREASED: high p,>0.99,2,Table 14-5.01
+term HEART RATE IRREGULAR: placebo percent,1.2,1,Table 14-5.01
+term HEART RATE IRREGULAR: low p,>0.99,2,Table 14-5.01
+term HEART RATE IRREGULAR: high p,>0.99,2,Table 14-5.01
+term NASAL MUCOSA BIOPSY: low percent,1.2,1,Table 14-5.01
+term NASAL MUCOSA BIOPSY: low p,0.494,3,Table 14-5.01
+class METABOLISM AND NUTRITION DISORDERS: placebo percent,7.0,1,Table 14-5.01
+class METABOLISM AND NUTRITION DISORDERS: low percent,1.2,1,Table 14-5.01
+class METABOLISM AND NUTRITION DISORDERS: high percent,2.4,1,Table 14-5.01
+class METABOLISM AND NUTRITION DISORDERS: low p,0.117,3,Table 14-5.01
+class METABOLISM AND NUTRITION DISORDERS: high p,0.278,3,Table 14-5.01
+term DECREASED APPETITE: placebo percent,1.2,1,Table 14-5.01
+term DECREASED APPETITE: high percent,1.2,1,Table 14-5.01
+term DECREASED APPETITE: low p,>0.99,2,Table 14-5.01
+term DECREASED APPETITE: high p,>0.99,2,Table 14-5.01
+term INCREASED APPETITE: placebo percent,1.2,1,Table 14-5.01
+term INCREASED APPETITE: high percent,1.2,1,Table 14-5.01
+term INCREASED APPETITE: low p,>0.99,2,Table 14-5.01
+term INCREASED APPETITE: high p,>0.99,2,Table 14-5.01
+term DEHYDRATION: placebo percent,1.2,1,Table 14-5.01
+term DEHYDRATION: low p,>0.99,2,Table 14-5.01
+term DEHYDRATION: high p,>0.99,2,Table 14-5.01
+term DIABETES MELLITUS: placebo percent,1.2,1,Table 14-5.01
+term DIABETES MELLITUS: low p,>0.99,2,Table 14-5.01
+term DIABETES MELLITUS: high p,>0.99,2,Table 14-5.01
+term FOOD CRAVING: placebo percent,1.2,1,Table 14-5.01
+term FOOD CRAVING: low percent,1.2,1,Table 14-5.01
+term FOOD CRAVING: low p,>0.99,2,Table 14-5.01
+term FOOD CRAVING: high p,>0.99,2,Table 14-5.01
+term HYPONATRAEMIA: placebo percent,1.2,1,Table 14-5.01
+term HYPONATRAEMIA: low p,>0.99,2,Table 14-5.01
+term HYPONATRAEMIA: high p,>0.99,2,Table 14-5.01
+class MUSCULOSKELETAL AND CONNECTIVE TISSUE DI: placebo percent,4.7,1,Table 14-5.01
+class MUSCULOSKELETAL AND CONNECTIVE TISSUE DI: low percent,8.3,1,Table 14-5.01
+class MUSCULOSKELETAL AND CONNECTIVE TISSUE DI: high percent,8.3,1,Table 14-5.01
+class MUSCULOSKELETAL AND CONNECTIVE TISSUE DI: low p,0.367,3,Table 14-5.01
+class MUSCULOSKELETAL AND CONNECTIVE TISSUE DI: high p,0.367,3,Table 14-5.01
+term BACK PAIN: placebo percent,1.2,1,Table 14-5.01
+term BACK PAIN: low percent,1.2,1,Table 14-5.01
+term BACK PAIN: high percent,3.6,1,Table 14-5.01
+term BACK PAIN: low p,>0.99,2,Table 14-5.01
+term BACK PAIN: high p,0.365,3,Table 14-5.01
+term ARTHRALGIA: placebo percent,1.2,1,Table 14-5.01
+term ARTHRALGIA: low percent,2.4,1,Table 14-5.01
+term ARTHRALGIA: high percent,1.2,1,Table 14-5.01
+term ARTHRALGIA: low p,0.618,3,Table 14-5.01
+term ARTHRALGIA: high p,>0.99,2,Table 14-5.01
+term ARTHRITIS: high percent,1.2,1,Table 14-5.01
+term ARTHRITIS: high p,0.494,3,Table 14-5.01
+term FLANK PAIN: high percent,1.2,1,Table 14-5.01
+term FLANK PAIN: high p,0.494,3,Table 14-5.01
+term MUSCLE SPASMS: low percent,1.2,1,Table 14-5.01
+term MUSCLE SPASMS: high percent,1.2,1,Table 14-5.01
+term MUSCLE SPASMS: low p,0.494,3,Table 14-5.01
+term MUSCLE SPASMS: high p,0.494,3,Table 14-5.01
+term MYALGIA: high percent,1.2,1,Table 14-5.01
+term MYALGIA: high p,0.494,3,Table 14-5.01
+term MUSCULAR WEAKNESS: low percent,1.2,1,Table 14-5.01
+term MUSCULAR WEAKNESS: low p,0.494,3,Table 14-5.01
+term PAIN IN EXTREMITY: placebo percent,1.2,1,Table 14-5.01
+term PAIN IN EXTREMITY: low p,>0.99,2,Table 14-5.01
+term PAIN IN EXTREMITY: high p,>0.99,2,Table 14-5.01
+term SHOULDER PAIN: placebo percent,1.2,1,Table 14-5.01
+term SHOULDER PAIN: low percent,2.4,1,Table 14-5.01
+term SHOULDER PAIN: low p,0.618,3,Table 14-5.01
+term SHOULDER PAIN: high p,>0.99,2,Table 14-5.01
+"class NEOPLASMS BENIGN, MALIGNANT AND UNSPECIF: low percent",2.4,1,Table 14-5.01
+"class NEOPLASMS BENIGN, MALIGNANT AND UNSPECIF: high percent",1.2,1,Table 14-5.01
+"class NEOPLASMS BENIGN, MALIGNANT AND UNSPECIF: low p",0.243,3,Table 14-5.01
+"class NEOPLASMS BENIGN, MALIGNANT AND UNSPECIF: high p",0.494,3,Table 14-5.01
+term PROSTATE CANCER: high percent,1.2,1,Table 14-5.01
+term PROSTATE CANCER: high p,0.494,3,Table 14-5.01
+term COLON CANCER: low percent,1.2,1,Table 14-5.01
+term COLON CANCER: low p,0.494,3,Table 14-5.01
+term MALIGNANT FIBROUS HISTIOCYTOMA: low percent,1.2,1,Table 14-5.01
+term MALIGNANT FIBROUS HISTIOCYTOMA: low p,0.494,3,Table 14-5.01
+class NERVOUS SYSTEM DISORDERS: placebo percent,9.3,1,Table 14-5.01
+class NERVOUS SYSTEM DISORDERS: low percent,23.8,1,Table 14-5.01
+class NERVOUS SYSTEM DISORDERS: high percent,29.8,1,Table 14-5.01
+class NERVOUS SYSTEM DISORDERS: low p,0.013,3,Table 14-5.01
+class NERVOUS SYSTEM DISORDERS: high p,0.001,3,Table 14-5.01
+term DIZZINESS: placebo percent,2.3,1,Table 14-5.01
+term DIZZINESS: low percent,9.5,1,Table 14-5.01
+term DIZZINESS: high percent,13.1,1,Table 14-5.01
+term DIZZINESS: low p,0.056,3,Table 14-5.01
+term DIZZINESS: high p,0.009,3,Table 14-5.01
+term HEADACHE: placebo percent,3.5,1,Table 14-5.01
+term HEADACHE: low percent,3.6,1,Table 14-5.01
+term HEADACHE: high percent,6.0,1,Table 14-5.01
+term HEADACHE: low p,>0.99,2,Table 14-5.01
+term HEADACHE: high p,0.493,3,Table 14-5.01
+term SYNCOPE: low percent,4.8,1,Table 14-5.01
+term SYNCOPE: high percent,3.6,1,Table 14-5.01
+term SYNCOPE: low p,0.058,3,Table 14-5.01
+term SYNCOPE: high p,0.118,3,Table 14-5.01
+term BURNING SENSATION: high percent,2.4,1,Table 14-5.01
+term BURNING SENSATION: high p,0.243,3,Table 14-5.01
+term AMNESIA: high percent,1.2,1,Table 14-5.01
+term AMNESIA: high p,0.494,3,Table 14-5.01
+term COGNITIVE DISORDER: high percent,1.2,1,Table 14-5.01
+term COGNITIVE DISORDER: high p,0.494,3,Table 14-5.01
+term HYPERSOMNIA: high percent,1.2,1,Table 14-5.01
+term HYPERSOMNIA: high p,0.494,3,Table 14-5.01
+term LETHARGY: low percent,1.2,1,Table 14-5.01
+term LETHARGY: high percent,1.2,1,Table 14-5.01
+term LETHARGY: low p,0.494,3,Table 14-5.01
+term LETHARGY: high p,0.494,3,Table 14-5.01
+term PARAESTHESIA: high percent,1.2,1,Table 14-5.01
+term PARAESTHESIA: high p,0.494,3,Table 14-5.01
+term PAROSMIA: high percent,1.2,1,Table 14-5.01
+term PAROSMIA: high p,0.494,3,Table 14-5.01
+term PARTIAL SEIZURES WITH SECONDARY GENERA: high percent,1.2,1,Table 14-5.01
+term PARTIAL SEIZURES WITH SECONDARY GENERA: high p,0.494,3,Table 14-5.01
+term SOMNOLENCE: placebo percent,2.3,1,Table 14-5.01
+term SOMNOLENCE: low percent,3.6,1,Table 14-5.01
+term SOMNOLENCE: high percent,1.2,1,Table 14-5.01
+term SOMNOLENCE: low p,0.68,2,Table 14-5.01
+term SOMNOLENCE: high p,>0.99,2,Table 14-5.01
+term SYNCOPE VASOVAGAL: high percent,1.2,1,Table 14-5.01
+term SYNCOPE VASOVAGAL: high p,0.494,3,Table 14-5.01
+term TRANSIENT ISCHAEMIC ATTACK: low percent,2.4,1,Table 14-5.01
+term TRANSIENT ISCHAEMIC ATTACK: high percent,1.2,1,Table 14-5.01
+term TRANSIENT ISCHAEMIC ATTACK: low p,0.243,3,Table 14-5.01
+term TRANSIENT ISCHAEMIC ATTACK: high p,0.494,3,Table 14-5.01
+term BALANCE DISORDER: low percent,1.2,1,Table 14-5.01
+term BALANCE DISORDER: low p,0.494,3,Table 14-5.01
+term COMPLEX PARTIAL SEIZURES: low percent,1.2,1,Table 14-5.01
+term COMPLEX PARTIAL SEIZURES: low p,0.494,3,Table 14-5.01
+term COORDINATION ABNORMAL: low percent,1.2,1,Table 14-5.01
+term COORDINATION ABNORMAL: low p,0.494,3,Table 14-5.01
+term HEMIANOPIA HOMONYMOUS: low percent,1.2,1,Table 14-5.01
+term HEMIANOPIA HOMONYMOUS: low p,0.494,3,Table 14-5.01
+term PARAESTHESIA ORAL: low percent,1.2,1,Table 14-5.01
+term PARAESTHESIA ORAL: low p,0.494,3,Table 14-5.01
+term PARKINSON'S DISEASE: placebo percent,1.2,1,Table 14-5.01
+term PARKINSON'S DISEASE: low p,>0.99,2,Table 14-5.01
+term PARKINSON'S DISEASE: high p,>0.99,2,Table 14-5.01
+term PSYCHOMOTOR HYPERACTIVITY: placebo percent,1.2,1,Table 14-5.01
+term PSYCHOMOTOR HYPERACTIVITY: low p,>0.99,2,Table 14-5.01
+term PSYCHOMOTOR HYPERACTIVITY: high p,>0.99,2,Table 14-5.01
+term STUPOR: low percent,1.2,1,Table 14-5.01
+term STUPOR: low p,0.494,3,Table 14-5.01
+class PSYCHIATRIC DISORDERS: placebo percent,11.6,1,Table 14-5.01
+class PSYCHIATRIC DISORDERS: low percent,11.9,1,Table 14-5.01
+class PSYCHIATRIC DISORDERS: high percent,9.5,1,Table 14-5.01
+class PSYCHIATRIC DISORDERS: low p,>0.99,2,Table 14-5.01
+class PSYCHIATRIC DISORDERS: high p,0.804,3,Table 14-5.01
+term INSOMNIA: placebo percent,2.3,1,Table 14-5.01
+term INSOMNIA: high percent,2.4,1,Table 14-5.01
+term INSOMNIA: low p,0.497,3,Table 14-5.01
+term INSOMNIA: high p,>0.99,2,Table 14-5.01
+term AGITATION: placebo percent,2.3,1,Table 14-5.01
+term AGITATION: low percent,2.4,1,Table 14-5.01
+term AGITATION: high percent,1.2,1,Table 14-5.01
+term AGITATION: low p,>0.99,2,Table 14-5.01
+term AGITATION: high p,>0.99,2,Table 14-5.01
+term CONFUSIONAL STATE: placebo percent,2.3,1,Table 14-5.01
+term CONFUSIONAL STATE: low percent,3.6,1,Table 14-5.01
+term CONFUSIONAL STATE: high percent,1.2,1,Table 14-5.01
+term CONFUSIONAL STATE: low p,0.68,2,Table 14-5.01
+term CONFUSIONAL STATE: high p,>0.99,2,Table 14-5.01
+term DELIRIUM: high percent,1.2,1,Table 14-5.01
+term DELIRIUM: high p,0.494,3,Table 14-5.01
+term DELUSION: placebo percent,1.2,1,Table 14-5.01
+term DELUSION: high percent,1.2,1,Table 14-5.01
+term DELUSION: low p,>0.99,2,Table 14-5.01
+term DELUSION: high p,>0.99,2,Table 14-5.01
+term HALLUCINATION: high percent,1.2,1,Table 14-5.01
+term HALLUCINATION: high p,0.494,3,Table 14-5.01
+"term HALLUCINATION, VISUAL: high percent",1.2,1,Table 14-5.01
+"term HALLUCINATION, VISUAL: high p",0.494,3,Table 14-5.01
+term LIBIDO DECREASED: high percent,1.2,1,Table 14-5.01
+term LIBIDO DECREASED: high p,0.494,3,Table 14-5.01
+term LISTLESS: high percent,1.2,1,Table 14-5.01
+term LISTLESS: high p,0.494,3,Table 14-5.01
+term NIGHTMARE: high percent,1.2,1,Table 14-5.01
+term NIGHTMARE: high p,0.494,3,Table 14-5.01
+term ANXIETY: low percent,3.6,1,Table 14-5.01
+term ANXIETY: low p,0.118,3,Table 14-5.01
+term COMPLETED SUICIDE: placebo percent,1.2,1,Table 14-5.01
+term COMPLETED SUICIDE: low p,>0.99,2,Table 14-5.01
+term COMPLETED SUICIDE: high p,>0.99,2,Table 14-5.01
+term DEPRESSED MOOD: low percent,1.2,1,Table 14-5.01
+term DEPRESSED MOOD: low p,0.494,3,Table 14-5.01
+term DISORIENTATION: placebo percent,1.2,1,Table 14-5.01
+term DISORIENTATION: low p,>0.99,2,Table 14-5.01
+term DISORIENTATION: high p,>0.99,2,Table 14-5.01
+term IRRITABILITY: placebo percent,1.2,1,Table 14-5.01
+term IRRITABILITY: low percent,1.2,1,Table 14-5.01
+term IRRITABILITY: low p,>0.99,2,Table 14-5.01
+term IRRITABILITY: high p,>0.99,2,Table 14-5.01
+term RESTLESSNESS: low percent,1.2,1,Table 14-5.01
+term RESTLESSNESS: low p,0.494,3,Table 14-5.01
+class RENAL AND URINARY DISORDERS: placebo percent,4.7,1,Table 14-5.01
+class RENAL AND URINARY DISORDERS: low percent,3.6,1,Table 14-5.01
+class RENAL AND URINARY DISORDERS: high percent,3.6,1,Table 14-5.01
+class RENAL AND URINARY DISORDERS: low p,>0.99,2,Table 14-5.01
+class RENAL AND URINARY DISORDERS: high p,>0.99,2,Table 14-5.01
+term CALCULUS URETHRAL: high percent,1.2,1,Table 14-5.01
+term CALCULUS URETHRAL: high p,0.494,3,Table 14-5.01
+term MICTURITION URGENCY: placebo percent,1.2,1,Table 14-5.01
+term MICTURITION URGENCY: low percent,1.2,1,Table 14-5.01
+term MICTURITION URGENCY: high percent,1.2,1,Table 14-5.01
+term MICTURITION URGENCY: low p,>0.99,2,Table 14-5.01
+term MICTURITION URGENCY: high p,>0.99,2,Table 14-5.01
+term NEPHROLITHIASIS: placebo percent,1.2,1,Table 14-5.01
+term NEPHROLITHIASIS: high percent,1.2,1,Table 14-5.01
+term NEPHROLITHIASIS: low p,>0.99,2,Table 14-5.01
+term NEPHROLITHIASIS: high p,>0.99,2,Table 14-5.01
+term DYSURIA: placebo percent,1.2,1,Table 14-5.01
+term DYSURIA: low percent,1.2,1,Table 14-5.01
+term DYSURIA: low p,>0.99,2,Table 14-5.01
+term DYSURIA: high p,>0.99,2,Table 14-5.01
+term INCONTINENCE: low percent,1.2,1,Table 14-5.01
+term INCONTINENCE: low p,0.494,3,Table 14-5.01
+term POLLAKIURIA: placebo percent,1.2,1,Table 14-5.01
+term POLLAKIURIA: low p,>0.99,2,Table 14-5.01
+term POLLAKIURIA: high p,>0.99,2,Table 14-5.01
+class REPRODUCTIVE SYSTEM AND BREAST DISORDERS: placebo percent,2.3,1,Table 14-5.01
+class REPRODUCTIVE SYSTEM AND BREAST DISORDERS: high percent,1.2,1,Table 14-5.01
+class REPRODUCTIVE SYSTEM AND BREAST DISORDERS: low p,0.497,3,Table 14-5.01
+class REPRODUCTIVE SYSTEM AND BREAST DISORDERS: high p,>0.99,2,Table 14-5.01
+term BENIGN PROSTATIC HYPERPLASIA: placebo percent,1.2,1,Table 14-5.01
+term BENIGN PROSTATIC HYPERPLASIA: high percent,1.2,1,Table 14-5.01
+term BENIGN PROSTATIC HYPERPLASIA: low p,>0.99,2,Table 14-5.01
+term BENIGN PROSTATIC HYPERPLASIA: high p,>0.99,2,Table 14-5.01
+term PELVIC PAIN: placebo percent,1.2,1,Table 14-5.01
+term PELVIC PAIN: low p,>0.99,2,Table 14-5.01
+term PELVIC PAIN: high p,>0.99,2,Table 14-5.01
+"class RESPIRATORY, THORACIC AND MEDIASTINAL DI: placebo percent",9.3,1,Table 14-5.01
+"class RESPIRATORY, THORACIC AND MEDIASTINAL DI: low percent",10.7,1,Table 14-5.01
+"class RESPIRATORY, THORACIC AND MEDIASTINAL DI: high percent",11.9,1,Table 14-5.01
+"class RESPIRATORY, THORACIC AND MEDIASTINAL DI: low p",0.803,3,Table 14-5.01
+"class RESPIRATORY, THORACIC AND MEDIASTINAL DI: high p",0.626,3,Table 14-5.01
+term COUGH: placebo percent,1.2,1,Table 14-5.01
+term COUGH: low percent,6.0,1,Table 14-5.01
+term COUGH: high percent,6.0,1,Table 14-5.01
+term COUGH: low p,0.115,3,Table 14-5.01
+term COUGH: high p,0.115,3,Table 14-5.01
+term NASAL CONGESTION: placebo percent,3.5,1,Table 14-5.01
+term NASAL CONGESTION: low percent,1.2,1,Table 14-5.01
+term NASAL CONGESTION: high percent,3.6,1,Table 14-5.01
+term NASAL CONGESTION: low p,0.621,3,Table 14-5.01
+term NASAL CONGESTION: high p,>0.99,2,Table 14-5.01
+term EPISTAXIS: low percent,1.2,1,Table 14-5.01
+term EPISTAXIS: high percent,2.4,1,Table 14-5.01
+term EPISTAXIS: low p,0.494,3,Table 14-5.01
+term EPISTAXIS: high p,0.243,3,Table 14-5.01
+term ALLERGIC GRANULOMATOUS ANGIITIS: high percent,1.2,1,Table 14-5.01
+term ALLERGIC GRANULOMATOUS ANGIITIS: high p,0.494,3,Table 14-5.01
+term DYSPNOEA: placebo percent,1.2,1,Table 14-5.01
+term DYSPNOEA: low percent,1.2,1,Table 14-5.01
+term DYSPNOEA: high percent,1.2,1,Table 14-5.01
+term DYSPNOEA: low p,>0.99,2,Table 14-5.01
+term DYSPNOEA: high p,>0.99,2,Table 14-5.01
+term PHARYNGEAL ERYTHEMA: high percent,1.2,1,Table 14-5.01
+term PHARYNGEAL ERYTHEMA: high p,0.494,3,Table 14-5.01
+term PHARYNGOLARYNGEAL PAIN: low percent,1.2,1,Table 14-5.01
+term PHARYNGOLARYNGEAL PAIN: high percent,1.2,1,Table 14-5.01
+term PHARYNGOLARYNGEAL PAIN: low p,0.494,3,Table 14-5.01
+term PHARYNGOLARYNGEAL PAIN: high p,0.494,3,Table 14-5.01
+term PRODUCTIVE COUGH: high percent,1.2,1,Table 14-5.01
+term PRODUCTIVE COUGH: high p,0.494,3,Table 14-5.01
+term RESPIRATORY TRACT CONGESTION: high percent,1.2,1,Table 14-5.01
+term RESPIRATORY TRACT CONGESTION: high p,0.494,3,Table 14-5.01
+term RHINORRHOEA: low percent,1.2,1,Table 14-5.01
+term RHINORRHOEA: high percent,1.2,1,Table 14-5.01
+term RHINORRHOEA: low p,0.494,3,Table 14-5.01
+term RHINORRHOEA: high p,0.494,3,Table 14-5.01
+term DYSPHONIA: low percent,1.2,1,Table 14-5.01
+term DYSPHONIA: low p,0.494,3,Table 14-5.01
+term EMPHYSEMA: placebo percent,1.2,1,Table 14-5.01
+term EMPHYSEMA: low p,>0.99,2,Table 14-5.01
+term EMPHYSEMA: high p,>0.99,2,Table 14-5.01
+term HAEMOPTYSIS: placebo percent,1.2,1,Table 14-5.01
+term HAEMOPTYSIS: low p,>0.99,2,Table 14-5.01
+term HAEMOPTYSIS: high p,>0.99,2,Table 14-5.01
+term POSTNASAL DRIP: placebo percent,1.2,1,Table 14-5.01
+term POSTNASAL DRIP: low p,>0.99,2,Table 14-5.01
+term POSTNASAL DRIP: high p,>0.99,2,Table 14-5.01
+term RALES: placebo percent,1.2,1,Table 14-5.01
+term RALES: low p,>0.99,2,Table 14-5.01
+term RALES: high p,>0.99,2,Table 14-5.01
+class SKIN AND SUBCUTANEOUS TISSUE DISORDERS: placebo percent,23.3,1,Table 14-5.01
+class SKIN AND SUBCUTANEOUS TISSUE DISORDERS: low percent,46.4,1,Table 14-5.01
+class SKIN AND SUBCUTANEOUS TISSUE DISORDERS: high percent,47.6,1,Table 14-5.01
+class SKIN AND SUBCUTANEOUS TISSUE DISORDERS: low p,0.002,3,Table 14-5.01
+class SKIN AND SUBCUTANEOUS TISSUE DISORDERS: high p,0.001,3,Table 14-5.01
+term PRURITUS: placebo percent,9.3,1,Table 14-5.01
+term PRURITUS: low percent,25.0,1,Table 14-5.01
+term PRURITUS: high percent,31.0,1,Table 14-5.01
+term PRURITUS: low p,0.008,3,Table 14-5.01
+term PRURITUS: high p,0.000,3,Table 14-5.01
+term ERYTHEMA: placebo percent,9.3,1,Table 14-5.01
+term ERYTHEMA: low percent,16.7,1,Table 14-5.01
+term ERYTHEMA: high percent,16.7,1,Table 14-5.01
+term ERYTHEMA: low p,0.175,3,Table 14-5.01
+term ERYTHEMA: high p,0.175,3,Table 14-5.01
+term RASH: placebo percent,5.8,1,Table 14-5.01
+term RASH: low percent,15.5,1,Table 14-5.01
+term RASH: high percent,10.7,1,Table 14-5.01
+term RASH: low p,0.048,3,Table 14-5.01
+term RASH: high p,0.277,3,Table 14-5.01
+term HYPERHIDROSIS: placebo percent,2.3,1,Table 14-5.01
+term HYPERHIDROSIS: low percent,4.8,1,Table 14-5.01
+term HYPERHIDROSIS: high percent,9.5,1,Table 14-5.01
+term HYPERHIDROSIS: low p,0.441,3,Table 14-5.01
+term HYPERHIDROSIS: high p,0.056,3,Table 14-5.01
+term SKIN IRRITATION: placebo percent,3.5,1,Table 14-5.01
+term SKIN IRRITATION: low percent,7.1,1,Table 14-5.01
+term SKIN IRRITATION: high percent,6.0,1,Table 14-5.01
+term SKIN IRRITATION: low p,0.326,3,Table 14-5.01
+term SKIN IRRITATION: high p,0.493,3,Table 14-5.01
+term RASH PRURITIC: low percent,1.2,1,Table 14-5.01
+term RASH PRURITIC: high percent,2.4,1,Table 14-5.01
+term RASH PRURITIC: low p,0.494,3,Table 14-5.01
+term RASH PRURITIC: high p,0.243,3,Table 14-5.01
+term ACTINIC KERATOSIS: high percent,1.2,1,Table 14-5.01
+term ACTINIC KERATOSIS: high p,0.494,3,Table 14-5.01
+term BLISTER: low percent,6.0,1,Table 14-5.01
+term BLISTER: high percent,1.2,1,Table 14-5.01
+term BLISTER: low p,0.028,3,Table 14-5.01
+term BLISTER: high p,0.494,3,Table 14-5.01
+term PRURITUS GENERALISED: low percent,1.2,1,Table 14-5.01
+term PRURITUS GENERALISED: high percent,1.2,1,Table 14-5.01
+term PRURITUS GENERALISED: low p,0.494,3,Table 14-5.01
+term PRURITUS GENERALISED: high p,0.494,3,Table 14-5.01
+term RASH MACULO-PAPULAR: high percent,1.2,1,Table 14-5.01
+term RASH MACULO-PAPULAR: high p,0.494,3,Table 14-5.01
+term SKIN ODOUR ABNORMAL: high percent,1.2,1,Table 14-5.01
+term SKIN ODOUR ABNORMAL: high p,0.494,3,Table 14-5.01
+term URTICARIA: low percent,1.2,1,Table 14-5.01
+term URTICARIA: high percent,1.2,1,Table 14-5.01
+term URTICARIA: low p,0.494,3,Table 14-5.01
+term URTICARIA: high p,0.494,3,Table 14-5.01
+term ALOPECIA: placebo percent,1.2,1,Table 14-5.01
+term ALOPECIA: low p,>0.99,2,Table 14-5.01
+term ALOPECIA: high p,>0.99,2,Table 14-5.01
+term COLD SWEAT: placebo percent,1.2,1,Table 14-5.01
+term COLD SWEAT: low p,>0.99,2,Table 14-5.01
+term COLD SWEAT: high p,>0.99,2,Table 14-5.01
+term DERMATITIS CONTACT: low percent,1.2,1,Table 14-5.01
+term DERMATITIS CONTACT: low p,0.494,3,Table 14-5.01
+term DRUG ERUPTION: placebo percent,1.2,1,Table 14-5.01
+term DRUG ERUPTION: low p,>0.99,2,Table 14-5.01
+term DRUG ERUPTION: high p,>0.99,2,Table 14-5.01
+term RASH ERYTHEMATOUS: low percent,1.2,1,Table 14-5.01
+term RASH ERYTHEMATOUS: low p,0.494,3,Table 14-5.01
+term SKIN EXFOLIATION: low percent,1.2,1,Table 14-5.01
+term SKIN EXFOLIATION: low p,0.494,3,Table 14-5.01
+term SKIN ULCER: placebo percent,1.2,1,Table 14-5.01
+term SKIN ULCER: low p,>0.99,2,Table 14-5.01
+term SKIN ULCER: high p,>0.99,2,Table 14-5.01
+class SOCIAL CIRCUMSTANCES: high percent,1.2,1,Table 14-5.01
+class SOCIAL CIRCUMSTANCES: high p,0.494,3,Table 14-5.01
+term ALCOHOL USE: high percent,1.2,1,Table 14-5.01
+term ALCOHOL USE: high p,0.494,3,Table 14-5.01
+class SURGICAL AND MEDICAL PROCEDURES: placebo percent,2.3,1,Table 14-5.01
+class SURGICAL AND MEDICAL PROCEDURES: low percent,1.2,1,Table 14-5.01
+class SURGICAL AND MEDICAL PROCEDURES: high percent,2.4,1,Table 14-5.01
+class SURGICAL AND MEDICAL PROCEDURES: low p,>0.99,2,Table 14-5.01
+class SURGICAL AND MEDICAL PROCEDURES: high p,>0.99,2,Table 14-5.01
+term ACROCHORDON EXCISION: high percent,1.2,1,Table 14-5.01
+term ACROCHORDON EXCISION: high p,0.494,3,Table 14-5.01
+term SKIN LESION EXCISION: high percent,1.2,1,Table 14-5.01
+term SKIN LESION EXCISION: high p,0.494,3,Table 14-5.01
+term CATARACT OPERATION: placebo percent,1.2,1,Table 14-5.01
+term CATARACT OPERATION: low percent,1.2,1,Table 14-5.01
+term CATARACT OPERATION: low p,>0.99,2,Table 14-5.01
+term CATARACT OPERATION: high p,>0.99,2,Table 14-5.01
+term EYE LASER SURGERY: placebo percent,1.2,1,Table 14-5.01
+term EYE LASER SURGERY: low p,>0.99,2,Table 14-5.01
+term EYE LASER SURGERY: high p,>0.99,2,Table 14-5.01
+class VASCULAR DISORDERS: placebo percent,3.5,1,Table 14-5.01
+class VASCULAR DISORDERS: low percent,3.6,1,Table 14-5.01
+class VASCULAR DISORDERS: high percent,1.2,1,Table 14-5.01
+class VASCULAR DISORDERS: low p,>0.99,2,Table 14-5.01
+class VASCULAR DISORDERS: high p,0.621,3,Table 14-5.01
+term WOUND HAEMORRHAGE: high percent,1.2,1,Table 14-5.01
+term WOUND HAEMORRHAGE: high p,0.494,3,Table 14-5.01
+term HOT FLUSH: low percent,1.2,1,Table 14-5.01
+term HOT FLUSH: low p,0.494,3,Table 14-5.01
+term HYPERTENSION: placebo percent,1.2,1,Table 14-5.01
+term HYPERTENSION: low percent,1.2,1,Table 14-5.01
+term HYPERTENSION: low p,>0.99,2,Table 14-5.01
+term HYPERTENSION: high p,>0.99,2,Table 14-5.01
+term HYPOTENSION: placebo percent,2.3,1,Table 14-5.01
+term HYPOTENSION: low percent,1.2,1,Table 14-5.01
+term HYPOTENSION: low p,>0.99,2,Table 14-5.01
+term HYPOTENSION: high p,0.497,3,Table 14-5.01
+term ORTHOSTATIC HYPOTENSION: placebo percent,1.2,1,Table 14-5.01
+term ORTHOSTATIC HYPOTENSION: low p,>0.99,2,Table 14-5.01
+term ORTHOSTATIC HYPOTENSION: high p,>0.99,2,Table 14-5.01
+serious class ANY BODY SYSTEM: low percent,1.2,1,Table 14-5.02
+serious class ANY BODY SYSTEM: high percent,2.4,1,Table 14-5.02
+serious class ANY BODY SYSTEM: low p,0.494,3,Table 14-5.02
+serious class ANY BODY SYSTEM: high p,0.243,3,Table 14-5.02
+serious class NERVOUS SYSTEM DISORDERS: low percent,1.2,1,Table 14-5.02
+serious class NERVOUS SYSTEM DISORDERS: high percent,2.4,1,Table 14-5.02
+serious class NERVOUS SYSTEM DISORDERS: low p,0.494,3,Table 14-5.02
+serious class NERVOUS SYSTEM DISORDERS: high p,0.243,3,Table 14-5.02
+serious term SYNCOPE: low percent,1.2,1,Table 14-5.02
+serious term SYNCOPE: high percent,1.2,1,Table 14-5.02
+serious term SYNCOPE: low p,0.494,3,Table 14-5.02
+serious term SYNCOPE: high p,0.494,3,Table 14-5.02
+serious term PARTIAL SEIZURES WITH SECONDARY GENERA: high percent,1.2,1,Table 14-5.02
+serious term PARTIAL SEIZURES WITH SECONDARY GENERA: high p,0.494,3,Table 14-5.02

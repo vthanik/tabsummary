@@ -1,0 +1,8 @@
+element,value,decimals,place
+residual variance,2.1000,4,Figure 81.5
+type III F gender,17.63,2,Figure 81.7
+type III p gender,0.0018,4,Figure 81.7
+type III F family,5.90,2,Figure 81.7
+type III p family,0.0139,4,Figure 81.7
+type III F family*gender,2.89,2,Figure 81.7
+type III p family*gender,0.0889,4,Figure 81.7

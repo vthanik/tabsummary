@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+glm_ancova,GLM,"3 treatments, 30 patients, adjusted for the value before treatment (ANCOVA)",https://support.sas.com/documentation/onlinedoc/stat/151/glm.pdf,Output 50.4.3

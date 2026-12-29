@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+corr_fitness,CORR,"31 men in a fitness course: Pearson, Spearman, Kendall with missing values",https://support.sas.com/documentation/cdl/en/procstat/67528/PDF/default/procstat.pdf,Output 2.1.2

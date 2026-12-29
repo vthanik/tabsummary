@@ -1,0 +1,29 @@
+element,value,decimals,place
+continuous mean,75.1875,4,Output 125.1.2
+continuous sd,33.8117,4,Output 125.1.2
+continuous se,8.4529,4,Output 125.1.2
+controlled mean,83.1250,4,Output 125.1.2
+controlled sd,30.5350,4,Output 125.1.2
+controlled se,7.6337,4,Output 125.1.2
+difference,-7.9375,4,Output 125.1.2
+pooled sd,32.2150,4,Output 125.1.2
+pooled se,11.3897,4,Output 125.1.2
+continuous mean low,57.1705,4,Output 125.1.2
+continuous mean high,93.2045,4,Output 125.1.2
+controlled mean low,66.8541,4,Output 125.1.2
+controlled mean high,99.3959,4,Output 125.1.2
+continuous sd low,24.9768,4,Output 125.1.2
+continuous sd high,52.3300,4,Output 125.1.2
+controlled sd low,22.5563,4,Output 125.1.2
+controlled sd high,47.2587,4,Output 125.1.2
+pooled low,-31.1984,4,Output 125.1.2
+pooled high,15.3234,4,Output 125.1.2
+welch low,-31.2085,4,Output 125.1.2
+welch high,15.3335,4,Output 125.1.2
+pooled t,-0.70,2,Output 125.1.3
+pooled p,0.4912,4,Output 125.1.3
+welch df,29.694,3,Output 125.1.3
+welch t,-0.70,2,Output 125.1.3
+welch p,0.4913,4,Output 125.1.3
+folded F,1.23,2,Output 125.1.3
+folded F p,0.6981,4,Output 125.1.3

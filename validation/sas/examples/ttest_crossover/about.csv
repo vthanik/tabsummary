@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+ttest_crossover,TTEST,"Two asthma drugs in two periods, 13 patients",https://support.sas.com/documentation/onlinedoc/stat/151/ttest.pdf,Output 125.4.3

@@ -1,0 +1,11 @@
+treatment,response,count
+Active,5,5
+Active,4,11
+Active,3,5
+Active,2,1
+Active,1,5
+Placebo,5,2
+Placebo,4,4
+Placebo,3,7
+Placebo,2,7
+Placebo,1,12

@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+ttest_one_group,TTEST,"20 lengths against the value 80, one-sided, 90% limits",https://support.sas.com/documentation/onlinedoc/stat/151/ttest.pdf,Figure 125.1

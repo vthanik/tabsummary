@@ -1,0 +1,7 @@
+element,value,decimals,place
+mcnemar chi-square,31.3600,4,page 'McNemar'
+mcnemar p,<.0001,4,page 'McNemar'
+kappa,0.2999,4,page 'McNemar'
+kappa se,0.0273,4,page 'McNemar'
+kappa low,0.2464,4,page 'McNemar'
+kappa high,0.3535,4,page 'McNemar'

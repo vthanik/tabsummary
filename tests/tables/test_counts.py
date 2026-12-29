@@ -1,0 +1,312 @@
+"""``ts.counts``: the usual tables of events, also against the pilot study's report.
+
+The numbers of table 14-5.01 are typed from that report.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+
+import pandas as pd
+import polars as pl
+import pytest
+from pilot import ARMS, pilot
+
+import tabular_summary as ts
+
+PEOPLE = pd.DataFrame(
+    {"who": [1, 2, 3, 4, 5], "arm": list("AAABB"), "sex": list("MFMMF")}
+)
+EVENTS = pd.DataFrame(
+    {
+        "who": [1, 1, 2, 4, 4, 5, 5],
+        "kind": ["Skin", "Skin", "Skin", "Skin", "Heart", "Heart", "Heart"],
+        "term": ["Itch", "Itch", "Rash", "Itch", "Beat", "Beat", None],
+        "grade": ["low", "high", "low", "low", "low", "high", "low"],
+        "code": [9, 9, 9, 9, 1, 1, 1],
+        "related": ["Y", "N", None, "N", "Y", "N", "N"],
+        "week": [1, 2, 1, 1, 1, 2, 2],
+    }
+)
+GRADES = {"grade": ["low", "high"]}
+
+
+def count(what: Any = "term", data: Any = EVENTS, **options: Any) -> ts.Result:
+    subjects = ts.subject_data(PEOPLE, id="who", by="arm")
+    return subjects.counts(data, what, **options)
+
+
+def rows(result: ts.Result) -> list[tuple[int, str, list[str]]]:
+    board = result._board
+    return [
+        (r.indent, r.label, [r.cells.get(c.key, "") for c in board.columns])
+        for r in board.rows
+    ]
+
+
+def test_a_subject_counts_once_in_each_line() -> None:
+    result = count(["kind", "term"], top_rows={"Any": "any", "Events": "events"})
+    assert rows(result.stats("n")) == [
+        (0, "Any", ["2", "2"]),
+        (0, "Events", ["3", "4"]),
+        (0, "Skin", ["2", "1"]),
+        (1, "Itch", ["1", "1"]),
+        (1, "Rash", ["1", "0"]),
+        (0, "Heart", ["0", "2"]),
+        (1, "Beat", ["0", "2"]),
+        (1, "Missing", ["0", "1"]),
+    ]
+
+
+def test_who_has_none() -> None:
+    assert rows(count(top_rows={"None": "none"}).stats("n"))[0] == (
+        0, "None", ["1", "0"],
+    )  # fmt: skip
+
+
+def test_one_line_for_each_question() -> None:
+    flags = {"Any": {}, "High": {"grade": "high"}, "Related": {"related": ["Y", None]}}
+    assert rows(count(None, flags=flags).stats("n")) == [
+        (0, "Any", ["2", "2"]),
+        (0, "High", ["1", "1"]),
+        (0, "Related", ["2", "1"]),
+    ]
+
+
+def test_subjects_and_events_in_two_columns_and_in_one_cell() -> None:
+    beside = count(across="stats", missing=False).stats(categories=["n (%)", "events"])
+    assert rows(beside)[1] == (0, "Itch", ["1 (33.3)", "2", "1 (50.0)", "1"])
+    one = count(missing=False).stats(categories="n (%) [events]")
+    assert rows(one)[1] == (0, "Itch", ["1 (33.3) [2]", "1 (50.0) [1]"])
+
+
+@pytest.mark.parametrize(
+    ("least", "want"),
+    [("40%", ["Beat", "Itch", "Missing"]), ("60%", ["Beat"]), (2, ["Beat"])],
+)
+def test_only_the_frequent_lines(least: Any, want: list[str]) -> None:
+    assert [r[1] for r in rows(count(at_least=least))] == want
+
+
+def test_a_column_of_several_groups_does_not_make_a_line_frequent() -> None:
+    wide = {"total": True, "pool": {"Both": ["A", "B"]}}
+    assert [r[1] for r in rows(count(at_least=2, **wide))] == ["Beat"]
+    note = "Shown: lines with at least 2 subjects in one group."
+    assert note in count(at_least=2, **wide).notes
+    alone = ts.counts(EVENTS, "term", id="who", out_of=PEOPLE, at_least=2)
+    assert [r[1] for r in rows(alone)] == ["Beat", "Itch"]
+
+
+@pytest.mark.parametrize("cell", ["n (%)", "n (%) [events]", ["n/N", "% (ci)"]])
+def test_stats_of_counts_need_no_word_before_them(cell: Any) -> None:
+    result = count(missing=False)
+    assert rows(result.stats(cell)) == rows(result.stats(categories=cell))
+    people = ts.subject_data(PEOPLE.assign(end=list("FFMMF")), id="who", by="arm")
+    table = people.crosstab(rows="sex", columns="end")
+    assert rows(table.stats(cell)) == rows(table.stats(categories=cell))
+    with pytest.raises(ts.InputError, match="is a cell for categories"):
+        people.summary("sex").stats(cell)
+
+
+def test_the_worst_grade_adds_up_to_the_line_above() -> None:
+    result = count(["term", "grade"], highest="grade", levels=GRADES, missing=False)
+    assert rows(result.stats("n"))[3:6] == [
+        (0, "Itch", ["1", "1"]),
+        (1, "low", ["0", "1"]),
+        (1, "high", ["1", "0"]),
+    ]
+    least = count(["term", "grade"], lowest="grade", levels=GRADES, missing=False)
+    assert rows(least.stats("n"))[4:6] == [
+        (1, "low", ["1", "1"]),
+        (1, "high", ["0", "0"]),
+    ]
+
+
+def test_the_grades_beside_each_other() -> None:
+    result = count(
+        ["term", "grade"], highest="grade", levels=GRADES, across="levels",
+        missing=False,
+    )  # fmt: skip
+    assert [c.label for c in result._board.columns] == ["low", "high"] * 2
+    assert rows(result.stats("n"))[1] == (0, "Itch", ["0", "1", "1", "0"])
+
+
+def test_only_those_who_can_have_it_are_100_percent() -> None:
+    result = count(at_risk={"Itch": {"sex": "M"}}).stats(categories="n/N (%)")
+    assert result.cell("Itch", "A") == "1/2 (50.0)"
+    assert result.cell("Rash", "A") == "1/3 (33.3)"
+
+
+@pytest.mark.parametrize("name", ["Itch", "Itching"])
+def test_who_can_have_a_line_with_a_new_name(name: str) -> None:
+    levels = {"term": {"Itching": "Itch", "Others": ["Rash", "Beat"]}}
+    result = count(at_risk={name: {"sex": "M"}}, levels=levels)
+    assert result.stats(categories="n/N (%)").cell("Itching", "A") == "1/2 (50.0)"
+    assert result.stats(categories="n/N").cell("Others", "A") == "1/3"
+    assert "Itching: 100% is only those with sex = M." in result.notes
+
+
+@pytest.mark.parametrize(
+    ("names", "text"),
+    [
+        (["Rash"], "'Rash' stands in the line 'Others' together with other values"),
+        (["Fever"], "there is no line 'Fever'"),
+        (["Itch", "Itching"], "'Itch' and 'Itching' are the same line"),
+    ],
+)
+def test_a_new_name_that_fits_no_line_stops(names: list[str], text: str) -> None:
+    levels = {"term": {"Itching": "Itch", "Others": ["Rash", "Beat"]}}
+    with pytest.raises(ts.InputError, match=re.escape(text)):
+        count(at_risk={name: {"sex": "M"} for name in names}, levels=levels)
+
+
+@pytest.mark.parametrize(
+    ("base", "want"),
+    [("group", "1/3 (33.3)"), ("any event", "1/2 (50.0)"), ("row", "1/2 (50.0)")],
+)
+def test_what_100_percent_is(base: str, want: str) -> None:
+    assert count(percent_of=base).stats(categories="n/N (%)").cell("Itch", "A") == want
+
+
+@pytest.mark.parametrize(
+    ("sort", "want"),
+    [
+        (None, ["Skin", "Itch", "Rash", "Heart", "Beat"]),
+        ("alphabet", ["Heart", "Beat", "Skin", "Itch", "Rash"]),
+        ("B", ["Heart", "Beat", "Skin", "Itch", "Rash"]),
+        ("events", ["Skin", "Itch", "Rash", "Heart", "Beat"]),
+        ({"kind": "code", "term": "A"}, ["Heart", "Beat", "Skin", "Itch", "Rash"]),
+        (["B", "events"], ["Heart", "Beat", "Skin", "Itch", "Rash"]),
+    ],
+)
+def test_the_order_of_the_rows(sort: Any, want: list[str]) -> None:
+    result = count(["kind", "term"], sort=sort, missing=False)
+    assert [r[1] for r in rows(result)] == want
+
+
+def test_terms_without_a_code() -> None:
+    assert "Not coded" in [r[1] for r in rows(count(missing="Not coded"))]
+    hidden = count(missing=False)
+    assert "Missing" not in [r[1] for r in rows(hidden)]
+    assert "term" in " ".join(hidden.notes)
+
+
+def test_a_written_level_prints_although_nobody_has_it() -> None:
+    result = count(levels={"term": ["Itch", "Cough"]}, missing=False).stats("n")
+    assert rows(result) == [(0, "Itch", ["1", "1"]), (0, "Cough", ["0", "0"])]
+
+
+def test_each_week_alone_and_two_headings() -> None:
+    result = count(within="week", missing=False).stats("n")
+    assert rows(result)[:3] == [
+        (0, "1", ["", ""]),
+        (1, "Itch", ["1", "1"]),
+        (1, "Beat", ["0", "1"]),
+    ]
+    subjects = ts.subject_data(PEOPLE, id="who", by=["arm", "sex"])
+    assert subjects.counts(EVENTS, "term").stats("n").cell("Itch", "A | M") == "1"
+
+
+def test_nobody_has_an_event_and_polars() -> None:
+    none = count(data=EVENTS.head(0))
+    assert [r[1] for r in rows(none)] == ["No subjects with an event"]
+    subjects = ts.subject_data(pl.from_pandas(PEOPLE), id="who", by="arm")
+    ours = subjects.counts(pl.from_pandas(EVENTS), ["kind", "term"])
+    assert rows(ours) == rows(count(["kind", "term"]))
+
+
+def test_the_notes_say_how_it_was_counted() -> None:
+    result = count(
+        percent_of="any event", at_risk={"Itch": {"sex": ["M", None]}}, at_least=1,
+        missing=False,
+    ).stats(categories="n [events]")  # fmt: skip
+    assert result.notes == (
+        "Each subject counts once in a line.",
+        "Events: every row of the data counts.",
+        "100% is everybody with an event.",
+        "Itch: 100% is only those with sex = M or no value.",
+        "Shown: lines with at least 1 subject in one group.",
+        "term: 1 row without a value.",
+    )
+    worst = count(
+        ["term", "grade"], highest="grade", percent_of="row",
+        levels=GRADES | {"term": ["Itch"]},
+    ).stats(categories="n (ci)")  # fmt: skip
+    assert worst.notes == (
+        "Each subject counts once in a line, at the highest grade.",
+        "100% is all subjects of the line.",
+        "term: 3 rows not shown (Beat, Rash).",
+        "95% CI of a percent: Wilson.",
+    )
+
+
+@pytest.mark.parametrize(
+    ("options", "text"),
+    [
+        ({"what": None}, "Name at least one column"),
+        ({"top_rows": "any"}, 'top_rows=: write {"Any event": "any"'),
+        ({"top_rows": {"Any": "all"}}, "top_rows"),
+        ({"at_risk": "M"}, 'at_risk=: write {"Pregnancy"'),
+        ({"at_risk": {"Itsch": {"sex": "M"}}}, "Did you mean 'Itch'"),
+        ({"percent_of": "groups"}, "Did you mean 'group'"),
+        ({"percent_of": "kind", "what": "grade"}, "has several kind"),
+        ({"highest": "grade", "lowest": "grade"}, "not both"),
+        ({"sort": {"terms": "events"}}, "Did you mean 'term'"),
+        ({"at_least": "often"}, 'at_least=: write "5%"'),
+        ({"across": "stat"}, "across"),
+        ({"what": "trem"}, "Did you mean 'term'"),
+    ],
+)
+def test_wrong_calls_say_what_to_write(options: Any, text: str) -> None:
+    with pytest.raises(ts.InputError, match=re.escape(text)):
+        count(**options)
+
+
+def test_without_all_subjects_100_percent_is_not_known() -> None:
+    with pytest.raises(ts.InputError, match="out_of=: give the table with all"):
+        ts.counts(EVENTS, "term", id="who")
+
+
+# ---- the CDISC pilot study
+
+
+def safety() -> Any:
+    return ts.subject_data(
+        pilot("adsl"), id="USUBJID", by="TRT01A", where={"SAFFL": "Y"}
+    )
+
+
+def test_adverse_events_as_in_the_report() -> None:
+    result = safety().counts(
+        pilot("adae"), ["AEBODSYS", "AEDECOD"], where={"TRTEMFL": "Y"},
+        top_rows={"ANY BODY SYSTEM": "any"},
+    ).stats(categories="n (%) [events]")  # fmt: skip
+    for label, want in {
+        "ANY BODY SYSTEM": ("65 (75.6) [281]", "77 (91.7) [412]", "76 (90.5) [433]"),
+        "CARDIAC DISORDERS": ("12 (14.0) [26]", "13 (15.5) [30]", "15 (17.9) [30]"),
+        "SINUS BRADYCARDIA": ("2 (2.3) [2]", "7 (8.3) [10]", "8 (9.5) [12]"),
+        "ATRIAL FIBRILLATION": ("1 (1.2) [1]", "1 (1.2) [1]", "3 (3.6) [5]"),
+    }.items():
+        assert tuple(result.cell(label, arm) for arm in ARMS) == want
+
+
+def test_percent_of_men_in_the_pilot_study() -> None:
+    result = safety().counts(
+        pilot("adae"), "AEDECOD",
+        at_risk={"BENIGN PROSTATIC HYPERPLASIA": {"SEX": "M"}},
+    ).stats(categories="n/N (%)")  # fmt: skip
+    found = [result.cell("BENIGN PROSTATIC HYPERPLASIA", arm) for arm in ARMS]
+    assert [x.split()[0] for x in found] == ["1/33", "0/34", "1/44"]
+
+
+def test_a_table_of_events_alone_does_not_say_that_subjects_count_once():
+    people = pd.DataFrame({"id": [1, 2], "arm": ["A", "B"], "days": [100, 200]})
+    events = pd.DataFrame({"id": [1, 1, 2], "term": ["Rash", "Rash", "Itch"]})
+    study = ts.subject_data(people, id="id", by="arm")
+    once = "Each subject counts once in a line."
+    rates = study.counts(
+        events, {"term": "Term"}, time_at_risk="days", time_unit="days"
+    )
+    assert once not in rates.stats(categories=["events", "event rate"]).notes
+    assert once in rates.stats(categories=["n", "events"]).notes

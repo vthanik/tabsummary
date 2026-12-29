@@ -1,0 +1,23 @@
+element,value,decimals,place
+anova F,55.8143,4,Figure 87.1
+anova p,<.0001,4,Figure 87.1
+anova sum of squares among,140082.986077,6,Figure 87.1
+anova sum of squares within,38901.998997,6,Figure 87.1
+rank sum 0,890.50,2,Figure 87.2
+rank sum 0.04,555.00,2,Figure 87.2
+rank sum 0.07,395.50,2,Figure 87.2
+rank sum 0.1,275.50,2,Figure 87.2
+rank sum 0.13,161.50,2,Figure 87.2
+kruskal-wallis,52.6656,4,Figure 87.2
+kruskal-wallis df,4,0,Figure 87.2
+kruskal-wallis p,<.0001,4,Figure 87.2
+median test,54.1765,4,Figure 87.3
+median test p,<.0001,4,Figure 87.3
+van der waerden,47.2972,4,Figure 87.4
+van der waerden p,<.0001,4,Figure 87.4
+savage,39.4908,4,Figure 87.5
+savage p,<.0001,4,Figure 87.5
+KS,0.457928,6,Figure 87.6
+KSa,3.748300,6,Figure 87.6
+CM,0.093508,6,Figure 87.6
+CMa,6.265003,6,Figure 87.6

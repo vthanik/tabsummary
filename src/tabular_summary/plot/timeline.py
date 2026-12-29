@@ -1,0 +1,181 @@
+"""What happened to one subject, and when: adverse events, medicines, doses."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, replace
+from typing import Any
+
+import numpy as np
+
+from .._errors import InputError
+from . import _one_subject as one
+from . import _read
+from ._base import WIDE, Draft, Entry, Figure, figure
+from ._colors import HAIR
+from ._marks import Drawn, Mark, read_marks, stack
+
+
+@figure(
+    "panels", "numbers_below", "y_axis", "y_lines", "total", "pool", "per_page",
+)  # fmt: skip
+def timeline(
+    data: Any = None,
+    subject: Any = None,
+    *,
+    bars: Mapping[str, Any] | None = None,
+    time_unit: str | None = "days",
+    show_in: str | None = None,
+    **words: Any,
+) -> Figure:
+    """One subject: everything that lasted some time, as bars over the days.
+
+    An end that is not recorded, and a start before day 1, are drawn as arrows.
+
+    Args:
+        data: The table with the subjects, or the table with the bars.
+        subject: The id of the subject. A list of ids makes one page for each.
+        bars: What to draw. For each part a name, then the table and its columns:
+            ``{"Adverse events": {"data": adae, "start": "ASTDY", "end": "AENDY",
+            "text": "AEDECOD", "color": "AESEV"}, "Medicines": {...}}``. For one part
+            only the inner dictionary. More words are ``"where"`` and ``"id"``.
+        time_unit: The unit of your data: ``"days"``, ``"weeks"``, ``"months"``,
+            ``"years"``.
+        show_in: The unit of the axis. A month has 30.4375 days.
+
+    ``marks=`` puts events of one day into a lane at the top. ``x_axis={"min": -30}``
+    also shows the time before day 1.
+
+    Examples:
+        >>> import pandas as pd, tabular_summary as ts
+        >>> effects = pd.DataFrame({
+        ...     "id": [7, 7], "what": ["Rash", "Cough"], "from": [3, 9], "to": [5, None]
+        ... })
+        >>> plot = ts.plot.timeline(
+        ...     effects, 7, id="id", bars={"start": "from", "end": "to", "text": "what"}
+        ... )
+        >>> plot.notes[-1]
+        'Arrow to the right: no end is recorded.'
+    """
+    data, subject = _read.split_first(data, subject)
+    if not isinstance(bars, Mapping) or not bars:
+        raise InputError(
+            'timeline(): say what to draw: bars={"Adverse events": {"data": effects, '
+            '"start": "first_day", "end": "last_day", "text": "term"}}.'
+        )
+    if not all(isinstance(v, Mapping) for v in bars.values()):
+        bars = {"": bars}
+    asked = _read.question("timeline", data, words, *bars.values())
+    who = one.subjects_of(asked, subject)
+    time = _read.time_of(time_unit, show_in)
+    draft = Draft("timeline", words, asked.data)
+    draft.grows = words.get("size") is None
+    sections = [
+        one.read_section(
+            asked, str(name), said, who, time, draft,
+            f"bars=, {name!r}" if name else "bars=",
+        )
+        for name, said in bars.items()
+    ]  # fmt: skip
+    if time.days:
+        draft.note(
+            "A bar goes from the start of its first day to the end of its last day."
+        )
+    look = one.looks(sections, words.get("colors"))
+    chart = _Chart(draft, sections, time, one.Bars(draft, look, time))
+    shown = np.zeros(asked.people.count, bool)
+    shown[who] = True
+    ends = np.full(asked.people.count, np.nan)
+    ends[who] = [one.last_known(sections, s) / time.factor for s in who]
+    chart.marks = [
+        replace(m, day=m.day * time.factor)
+        for m in read_marks(asked, words.get("marks"), draft, shown, ends)
+    ]
+    for s in who:
+        chart.page(s, one.title_of(asked, s), words.get("size"))
+    chart.bars.explain(chart.low)
+    one.legend(draft, sections, chart.bars)
+    draft.legend([Entry(m.name, "point", m.look) for m in chart.marks], "Events")
+    titles = "; ".join(one.title_of(asked, s) for s in who)
+    many = sum(r["part"] == "bar" for r in chart.bars.rows)
+    return draft.finish(chart.bars.rows, f"Timeline of {titles}: {many} bars")
+
+
+@dataclass
+class _Chart:
+    draft: Draft
+    sections: Sequence[one.Section]
+    time: _read.Time
+    bars: one.Bars
+    marks: Sequence[Mark] = ()
+    low: float = 0.0
+
+    def page(self, subject: int, title: str, size: Any) -> None:
+        draft = self.draft
+        days = [d for m in self.marks for d in m.day[m.subject == subject]]
+        self.low = min([0.0, *days]) if draft.x.min is None else draft.x.min
+        lanes, sizes = self._lanes(subject)
+        self._not_shown(subject)
+        if size is None:
+            draft.size = (WIDE, max(1.3, len(lanes) * one.LANE + 0.75))
+        (ax,) = draft.page([title])
+        high = max([one.last_known(self.sections, subject), *days, self.low + 1])
+        high += one.room_for_open(self.sections, subject, high - self.low)
+        draft.axis(
+            ax, "x", self.low, high, one.time_label(self.time), unit=self.time.unit,
+            ends="data",
+        )  # fmt: skip
+        height = [float(len(lanes) - 1 - i) for i in range(len(lanes))]
+        ax.set(ylim=(-0.6, len(lanes) - 0.4), yticks=[])
+        ax.spines["left"].set_visible(False)
+        ax.axvline(self.low, color=HAIR, lw=0.7, zorder=0.5)
+        one.names_beside(ax, lanes, height)
+        at = 0
+        for name, count in sizes:
+            part = slice(at, at + count)
+            self.bars.draw(ax, title, name, lanes[part], height[part])
+            at += count
+        if self.marks:
+            self._events(ax, title, subject, height[0])
+
+    def _lanes(self, subject: int) -> tuple[list[one.Lane], list[tuple[str, int]]]:
+        """All lanes from the top, and how many belong to each part."""
+        lanes: list[one.Lane] = []
+        sizes: list[tuple[str, int]] = []
+        if self.marks:
+            lanes.append(one.Lane("Events", marks=True, head=True))
+            sizes.append(("", 1))
+        for section in self.sections:
+            own = one.lanes_of(section, subject, self.low)
+            if section.name:
+                own = [one.Lane(section.name, head=True), *own]
+                own += [one.Lane("None")] if len(own) == 1 else []
+            lanes += own
+            sizes.append((section.name, len(own)))
+        return lanes or [one.Lane("None")], sizes
+
+    def _not_shown(self, subject: int) -> None:
+        for section in self.sections:
+            gone = [s for s in section.spans[subject] if one.gone(s, self.low)]
+            if gone:
+                first = one.before(self.low, self.time, self.draft)
+                what = f"{len(gone)} ended before {first} and "
+                what += "is not shown." if len(gone) == 1 else "are not shown."
+                self.draft.note(f"{section.name}: {what}" if section.name else what)
+
+    def _events(self, ax: Any, title: str, subject: int, y: float) -> None:
+        placed = []
+        for mark in self.marks:
+            for day in mark.day[mark.subject == subject]:
+                text = f"{mark.name}, {self.draft.number(day, 1)}"
+                line = self.draft.points(ax, mark.name, [day], [y], mark.look, text)
+                self.draft.count(mark.name, 1)
+                placed.append(Drawn(line, y, float(day), mark.marker))
+                self.bars.rows.append(
+                    {
+                        "part": "mark", "subject": title, "section": "Events",
+                        "text": mark.name, "color": None, "start": float(day),
+                        "end": float(day), "value": None,
+                    }
+                )  # fmt: skip
+        stack(self.draft, ax, placed)

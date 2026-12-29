@@ -1,0 +1,73 @@
+element,value,decimals,place
+test 1 Holm,1.0000,4,Output 83.5.2
+test 1 Hochberg,0.9437,4,Output 83.5.2
+test 1 false discovery,0.9243,4,Output 83.5.2
+test 2 Holm,1.0000,4,Output 83.5.2
+test 2 Hochberg,0.9437,4,Output 83.5.2
+test 2 false discovery,0.9243,4,Output 83.5.2
+test 3 Holm,1.0000,4,Output 83.5.2
+test 3 Hochberg,0.9437,4,Output 83.5.2
+test 3 false discovery,0.9243,4,Output 83.5.2
+test 4 Holm,1.0000,4,Output 83.5.2
+test 4 Hochberg,0.9437,4,Output 83.5.2
+test 4 false discovery,0.9243,4,Output 83.5.2
+test 5 Holm,1.0000,4,Output 83.5.2
+test 5 Hochberg,0.9437,4,Output 83.5.2
+test 5 false discovery,0.9243,4,Output 83.5.2
+test 6 Holm,1.0000,4,Output 83.5.2
+test 6 Hochberg,0.9437,4,Output 83.5.2
+test 6 false discovery,0.9243,4,Output 83.5.2
+test 7 Holm,1.0000,4,Output 83.5.2
+test 7 Hochberg,0.9437,4,Output 83.5.2
+test 7 false discovery,0.9243,4,Output 83.5.2
+test 8 Holm,1.0000,4,Output 83.5.2
+test 8 Hochberg,0.9437,4,Output 83.5.2
+test 8 false discovery,0.9243,4,Output 83.5.2
+test 9 Holm,1.0000,4,Output 83.5.2
+test 9 Hochberg,0.9437,4,Output 83.5.2
+test 9 false discovery,0.9243,4,Output 83.5.2
+test 10 Holm,1.0000,4,Output 83.5.2
+test 10 Hochberg,0.9437,4,Output 83.5.2
+test 10 false discovery,0.9243,4,Output 83.5.2
+test 11 Holm,0.8395,4,Output 83.5.2
+test 11 Hochberg,0.8395,4,Output 83.5.2
+test 11 false discovery,0.6305,4,Output 83.5.2
+test 12 Holm,1.0000,4,Output 83.5.2
+test 12 Hochberg,0.9437,4,Output 83.5.2
+test 12 false discovery,0.9243,4,Output 83.5.2
+test 13 Holm,1.0000,4,Output 83.5.2
+test 13 Hochberg,0.9437,4,Output 83.5.2
+test 13 false discovery,0.9243,4,Output 83.5.2
+test 14 Holm,1.0000,4,Output 83.5.2
+test 14 Hochberg,0.9437,4,Output 83.5.2
+test 14 false discovery,0.6305,4,Output 83.5.2
+test 15 Holm,1.0000,4,Output 83.5.2
+test 15 Hochberg,0.9437,4,Output 83.5.2
+test 15 false discovery,0.9243,4,Output 83.5.2
+test 16 Holm,1.0000,4,Output 83.5.2
+test 16 Hochberg,0.9437,4,Output 83.5.2
+test 16 false discovery,0.9243,4,Output 83.5.2
+test 17 Holm,1.0000,4,Output 83.5.2
+test 17 Hochberg,0.9437,4,Output 83.5.2
+test 17 false discovery,0.9243,4,Output 83.5.2
+test 18 Holm,1.0000,4,Output 83.5.2
+test 18 Hochberg,0.9437,4,Output 83.5.2
+test 18 false discovery,0.9243,4,Output 83.5.2
+test 19 Holm,1.0000,4,Output 83.5.2
+test 19 Hochberg,0.9437,4,Output 83.5.2
+test 19 false discovery,0.9243,4,Output 83.5.2
+test 20 Holm,1.0000,4,Output 83.5.2
+test 20 Hochberg,0.9437,4,Output 83.5.2
+test 20 false discovery,0.9243,4,Output 83.5.2
+test 21 Holm,1.0000,4,Output 83.5.2
+test 21 Hochberg,0.9437,4,Output 83.5.2
+test 21 false discovery,0.9437,4,Output 83.5.2
+test 22 Holm,1.0000,4,Output 83.5.2
+test 22 Hochberg,0.9437,4,Output 83.5.2
+test 22 false discovery,0.9243,4,Output 83.5.2
+test 23 Holm,1.0000,4,Output 83.5.2
+test 23 Hochberg,0.9437,4,Output 83.5.2
+test 23 false discovery,0.9243,4,Output 83.5.2
+test 24 Holm,1.0000,4,Output 83.5.2
+test 24 Hochberg,0.9437,4,Output 83.5.2
+test 24 false discovery,0.9243,4,Output 83.5.2

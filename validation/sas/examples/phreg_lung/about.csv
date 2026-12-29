@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+phreg_lung,PHREG,"137 lung cancer patients: Cox with cell type and an interaction, ties by Breslow",https://support.sas.com/documentation/onlinedoc/stat/151/phreg.pdf,Output 89.3.3

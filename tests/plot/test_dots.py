@@ -1,0 +1,277 @@
+"""Side effects: symbols and intervals against the names of their rows."""
+
+from __future__ import annotations
+
+import re
+
+import numpy as np
+import pandas as pd
+import polars as pl
+import pytest
+from expected import ARMS, data, from_r, has_r
+from matplotlib.colors import to_hex
+from reading import check_readable, drawn, words
+
+import tabular_summary as ts
+from tabular_summary import InputError
+from tabular_summary.plot._colors import INK, styles
+
+TWO = ["Placebo", "High dose"]
+
+
+def draw(events=None, column="term", groups=TWO, **more):
+    more = {"compare": "Placebo", "at_least": "5%", **more}
+    return ts.plot.dots(
+        data("effects") if events is None else events, column, id="id", by="group",
+        out_of=data("people"), levels={"group": groups, **more.pop("levels", {})},
+        **more,
+    )  # fmt: skip
+
+
+def names(ax):
+    """The height of each row, from the names left of the plot."""
+    return {
+        t.xy[1]: t.get_text().replace("\n", " ")
+        for t in ax.texts
+        if t.xy[0] == 0 and t.xy[1] > 1
+    }
+
+
+def near(rows, y):
+    at = min(rows, key=lambda v: abs(v - y))
+    assert abs(at - y) < 12
+    return rows[at]
+
+
+def percents(plot, groups=TWO):
+    """By event and group: where the symbols stand."""
+    out = {}
+    for page in plot.pages:
+        ax = page.axes[0]
+        rows = names(ax)
+        color = {look.line: name for name, look in styles(groups).items()}
+        for line in ax.lines:
+            if (line.get_gid() or "").startswith("tip-"):
+                (x,), (y,) = line.get_data()
+                name = color[to_hex(line.get_color()).upper()]
+                out[near(rows, y), name] = x
+    return out
+
+
+def effects(plot, groups=TWO):
+    """By event and group: estimate, low, high as drawn."""
+    color = {look.line: name for name, look in styles(groups).items()}
+    if len(groups) == 2:
+        color[INK] = groups[1]
+    points, lines = {}, {}
+    for page in plot.pages:
+        rows = names(page.axes[0])
+        for line in page.axes[1].lines:
+            x, y = line.get_data()
+            if to_hex(line.get_color()).upper() not in color or len(set(y)) > 1:
+                continue
+            if x[0] != x[0]:
+                continue  # an estimate beyond the axis is hidden
+            if y[0] in (0, 1) and len(y) == 2:
+                continue  # the line of no effect
+            key = near(rows, y[0]), color[to_hex(line.get_color()).upper()]
+            if len(x) == 2:
+                lines[key] = tuple(x)
+            elif line.get_marker() not in ("<", ">"):
+                points[key] = x[0]
+    return {k: (v, *lines.get(k, (np.nan, np.nan))) for k, v in points.items()}
+
+
+def test_percents_are_the_ones_of_r():
+    here = percents(draw())
+    assert len(here) == 2 * 22
+    for (event, group), x in here.items():
+        assert x == pytest.approx(from_r("effects", group, event, "percent"))
+
+
+@pytest.mark.parametrize("measure", ["difference", "risk ratio", "odds ratio"])
+def test_effects_and_intervals_are_the_ones_of_r(measure):
+    plot = draw(measure=measure, groups=ARMS, effect_axis={"max": 1000, "min": 0.001}
+                if measure != "difference" else None)  # fmt: skip
+    here = effects(plot, ARMS)
+    known = 0
+    for (event, group), three in here.items():
+        assert has_r("effects", group, event, measure)
+        r = [
+            from_r("effects", group, event, measure + s) for s in ("", " low", " high")
+        ]
+        assert three == pytest.approx(r, rel=1e-6, abs=1e-6)
+        known += 1
+    assert known >= 40
+
+
+def test_text_beside_is_the_one_of_the_table():
+    plot = draw()
+    table = str(
+        ts.counts(
+            data("effects"), "term", id="id", by="group", out_of=data("people"),
+            levels={"group": TWO}, at_least="5%",
+        ).compare("Placebo")
+    )  # fmt: skip
+    texts = [t.get_text() for page in plot.pages for t in page.axes[1].texts]
+    beside = [t for t in texts if "(" in t]
+    beside = [t.replace("\N{MINUS SIGN}", "-") for t in beside if "CI" not in t]
+    assert len(beside) == 22
+    table = re.sub(r"(?<=[(,]) +", " ", table).replace("( ", "(")
+    assert all(t in table for t in beside)
+
+
+def test_largest_effect_stands_on_top():
+    here = effects(draw())
+    order = [
+        name
+        for page in draw().pages
+        for _, name in sorted(names(page.axes[0]).items(), reverse=True)
+    ]
+    values = [
+        here[name, "High dose"][0] for name in order if (name, "High dose") in here
+    ]
+    assert len(values) == 22
+    assert values == sorted(values, reverse=True)
+
+
+def test_own_order_wins():
+    mine = ["NAUSEA", "PRURITUS", "COUGH"]
+    plot = draw(levels={"term": mine}, at_least=None)
+    rows = names(plot.pages[0].axes[0])
+    shown = [name for _, name in sorted(rows.items(), reverse=True) if name in mine]
+    assert shown == mine
+
+
+def test_event_of_one_group_only_has_no_ratio():
+    plot = draw(measure="risk ratio", at_least=1)
+    said = [t.get_text() for p in plot.pages for t in p.axes[1].texts]
+    events = data("effects")[lambda d: d.group.isin(TWO)]
+    who = events.groupby("term")["group"].agg(set)
+    assert said.count("only in High dose") == sum(v == {"High dose"} for v in who)
+    assert said.count("only in Placebo") == sum(v == {"Placebo"} for v in who)
+    assert any(n.startswith("An open triangle") for n in plot.notes)
+
+
+def test_long_intervals_end_in_an_arrow():
+    plot = draw(effect_axis={"max": 10})
+    for (event, group), (_, _, high) in effects(plot).items():
+        r = from_r("effects", group, event, "difference high")
+        assert high == pytest.approx(min(r, 10))
+    shown = set(names(plot.pages[0].axes[0]).values())
+    beyond = [
+        event for event in shown
+        if from_r("effects", "High dose", event, "difference high") > 10
+    ]  # fmt: skip
+    arrows = [x for x in plot.pages[0].axes[1].lines if x.get_marker() == ">"]
+    assert len(arrows) == len(beyond) > 10
+    assert any("lie beyond the axis" in n for n in plot.notes)
+    assert "An arrow: the interval goes on beyond the axis." in plot.notes
+
+
+def test_classes_are_headings_and_come_again_on_the_next_page():
+    plot = draw(heading="class", per_page=5)
+    assert len(plot.pages) == 5
+    events = data("effects").drop_duplicates("term").set_index("term")["class"]
+    for page in plot.pages:
+        rows = [n for _, n in sorted(names(page.axes[0]).items(), reverse=True)]
+        head = None
+        assert rows[0] in set(events)
+        for name in rows:
+            if name in set(events):
+                head = name
+            else:
+                assert events[name] == head
+    check_readable(plot)
+
+
+def test_only_who_can_have_it():
+    people = data("people")
+    events = data("effects").merge(people[["id", "sex"]], on="id")
+    plot = draw(events, at_risk={"PRURITUS": {"sex": "M"}})
+    men = people[(people.sex == "M") & (people.group == "Placebo")]["id"]
+    ill = events[(events.term == "PRURITUS") & events.id.isin(men)]["id"].nunique()
+    want = 100 * ill / len(men)
+    assert percents(plot)["PRURITUS", "Placebo"] == pytest.approx(want)
+
+
+def test_without_a_comparison_there_is_one_plot():
+    plot = draw(compare=None, groups=ARMS)
+    assert len(plot.pages[0].axes) == 1
+    assert "Difference" not in " ".join(words(plot.pages[0]))
+
+
+def test_polars_and_subject_data_give_the_same():
+    people = ts.subject_data(
+        pl.from_pandas(data("people")), id="id", by="group", levels={"group": TWO}
+    )
+    events = pl.from_pandas(data("effects").drop(columns="group"))
+    plot = people.plot.dots(events, "term", compare="Placebo", at_least="5%")
+    assert percents(plot) == percents(draw())
+
+
+@pytest.mark.parametrize("groups", [1, 2, 3, 8])
+@pytest.mark.parametrize("more", [{}, {"legend": "right"}, {"decimal_mark": ","}])
+def test_readable_with_long_names(groups, more):
+    rng = np.random.default_rng(3)
+    long = "Group with a long name number"
+    people = pd.DataFrame(
+        [(f"{g}-{i}", f"{long} {g}") for g in range(groups) for i in range(20)],
+        columns=["id", "arm"],
+    )
+    events = pd.DataFrame(
+        [(s, f"A side effect with an extraordinarily long name, number {k}")
+         for s in people["id"] for k in range(4) if rng.random() < 0.2],
+        columns=["id", "term"],
+    )  # fmt: skip
+    if groups > 1:
+        more = {**more, "compare": f"{long} 0", "measure": "risk ratio"}
+    check_readable(
+        ts.plot.dots(events, "term", id="id", by="arm", out_of=people, **more)
+    )
+
+
+def test_no_events_at_all():
+    plot = draw(data("effects").iloc[:0], at_least=None)
+    drawn(plot.pages[0])
+    assert "No events" in words(plot.pages[0])
+
+
+@pytest.mark.parametrize(
+    ("more", "says"),
+    [
+        ({"measure": "hazard ratio"}, "measure"),
+        ({"compare": "Nobody"}, "Nobody"),
+        ({"compare": None, "sort": "effect"}, "needs compare="),
+        ({"compare": None, "effect_axis": {"max": 3}}, "needs compare="),
+        ({"compare": None, "method": "wald"}, "method= needs compare="),
+        ({"compare": None, "measure": "risk ratio"}, "measure= needs compare="),
+        ({"compare": None, "confidence": 0.9}, "confidence= needs compare="),
+        ({"sort": ["effect", "alphabet"]}, '"effect" stands alone'),
+        ({"heading": "term"}, "twice"),
+        ({"at_least": 0.05}, "at_least"),
+        ({"per_page": 0}, "per_page"),
+        ({"panels": "sex"}, "no meaning"),
+    ],
+)
+def test_clear_messages(more, says):
+    with pytest.raises(InputError, match=says):
+        draw(**more)
+
+
+def test_without_all_subjects_there_is_no_percent():
+    with pytest.raises(InputError, match="out_of="):
+        ts.plot.dots(data("effects"), "term", id="id", by="group")
+
+
+def test_the_words_in_brackets_stay_together():
+    plot = draw()
+    label = plot.pages[0].axes[1].get_xlabel()
+    assert label.split("\n") == ["Difference to Placebo", "(percentage points)"]
+
+
+def test_a_list_of_orders():
+    by_list = draw(compare=None, sort=["Placebo"])
+    assert percents(by_list) == percents(draw(compare=None, sort="Placebo"))
+    first = [*draw(sort=["effect"]).numbers["event"]]
+    assert first == [*draw(sort="effect").numbers["event"]]

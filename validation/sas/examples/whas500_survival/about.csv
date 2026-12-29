@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+whas500_survival,LIFETEST,"500 patients after a heart attack, with or without atrial fibrillation (data fetched when needed): Kaplan-Meier, weighted log-rank tests, Cox",https://psiaims.github.io/CAMIS/SAS/survival.html,page 'survival'

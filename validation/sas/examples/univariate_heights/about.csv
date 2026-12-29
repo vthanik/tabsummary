@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+univariate_heights,UNIVARIATE,"Heights of 75 women: limits for mean, SD, quantiles; tests against 66",https://support.sas.com/documentation/cdl/en/procstat/67528/PDF/default/procstat.pdf,Output 4.9.1

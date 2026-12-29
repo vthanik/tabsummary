@@ -1,0 +1,437 @@
+"""One lane for each subject: how long, and what happened when."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, replace
+from typing import Any
+
+import numpy as np
+
+from .._ask import Ask
+from .._data import Floats, Mask, text_of
+from .._errors import InputError, nearest
+from . import _read
+from ._base import (
+    ON_A_PAGE,
+    WIDE,
+    Draft,
+    Entry,
+    Figure,
+    TextColumn,
+    bar_look,
+    columns_beside,
+    even_pages,
+    figure,
+    put,
+)
+from ._colors import EDGE, Style, check_colors, styles
+from ._marks import Drawn, Mark, read_marks, stack
+from .waterfall import class_entries, plain_style
+
+LANE = 0.25
+"""Height of a lane in inches."""
+THIN = "#33415C"
+"""Thin bars without a color: dark on a light lane."""
+KEYS = ("data", "start", "end", "color", "where", "id")
+
+
+@dataclass(frozen=True)
+class Piece:
+    """A bar in a lane, in the unit of the axis."""
+
+    subject: int
+    start: float
+    end: float
+    level: str | None = None
+
+
+@dataclass(frozen=True)
+class Bars:
+    pieces: list[Piece]
+    split: _read.Split | None
+    look: dict[str, Style]
+    subjects: bool
+    """Does the color say something about the subject, and not about a piece?"""
+    name: str = ""
+    """What the legend calls thin bars without a color."""
+
+
+@figure("numbers_below", "y_lines")
+def swimmer(
+    data: Any = None,
+    bars: Any = None,
+    *,
+    color: Any = None,
+    inner_bars: Any = None,
+    end_text: str | None = None,
+    left_columns: Any = None,
+    time_unit: str | None = None,
+    show_in: str | None = None,
+    **words: Any,
+) -> Figure:
+    """One lane for each subject, the longest first.
+
+    Args:
+        data: The table with one row for each subject.
+        bars: The column with the length: ``"TRTDURD"``. Or several bars in a lane:
+            ``{"data": adex, "start": "ASTDY", "end": "AENDY", "color": "DOSEA"}``.
+        color: The color of the lanes: a column, or where to find it, as in
+            `waterfall`. If you leave it out: the groups of ``by=``.
+        inner_bars: Thinner bars inside the first, written as ``bars=``.
+        end_text: A column with a text to print at the end of the lane.
+        left_columns: Columns beside the lanes: ``{"SUBJID": "Subject"}``. ``False``
+            shows none. If you leave it out: the id.
+        time_unit: The unit of your data: ``"days"``, ``"weeks"``, ``"months"``,
+            ``"years"``.
+        show_in: The unit of the axis. A month has 30.4375 days.
+
+    ``marks=`` puts events into the lanes. Two on the same day stand above each other,
+    and never move sideways. A page holds up to 20 lanes, or
+    ``per_page=``.
+
+    Examples:
+        >>> import pandas as pd, tabular_summary as ts
+        >>> people = pd.DataFrame(
+        ...     {"id": ["a", "b"], "weeks": [12, 30], "died": [9, None]}
+        ... )
+        >>> deaths = {"Death": {"day": "died"}}
+        >>> plot = ts.plot.swimmer(people, "weeks", id="id", marks=deaths)
+        >>> list(plot.numbers["subject"])
+        ['b', 'a', 'a']
+    """
+    if bars is None and isinstance(data, str | Mapping):
+        data, bars = None, data
+    if bars is None:
+        raise InputError('swimmer(): say how long the lanes are: bars="weeks".')
+    asked = _read.question("swimmer", data, words, bars, color, inner_bars)
+    time = _read.time_of(time_unit, show_in)
+    draft = Draft("swimmer", words, asked.data, notes=asked.people.notes)
+    draft.grows = words.get("size") is None
+    outer = _read_bars(asked, bars, color, "bars=", time, draft, words)
+    inner = None
+    if inner_bars is not None:
+        if isinstance(inner_bars, str):
+            inner_bars = {"end": inner_bars}
+        inner = _read_bars(asked, inner_bars, None, "inner_bars=", time, draft, words)
+    _check_colors(words.get("colors"), outer, inner)
+    end = np.full(asked.people.count, np.nan)
+    for piece in outer.pieces:
+        end[piece.subject] = np.nanmax([end[piece.subject], piece.end])
+    inside = _read.in_groups(asked)
+    shown = ~np.isnan(end) & inside
+    names, panel = _read.panels_of(asked, words.get("panels"), [outer.split])
+    if panel is not None:
+        shown &= panel.code >= 0
+    lost = int((inside & ~shown).sum())
+    draft.note(_read.not_shown(int(inside.sum()), {"without a bar": lost}))
+    marks = read_marks(asked, words.get("marks"), draft, shown, end / time.factor)
+    lanes = _Lanes(asked, draft, outer, inner, marks, end, time, end_text, left_columns)
+    lanes.label = _time_label(asked, bars, time)
+    order = np.array(sorted(np.flatnonzero(shown), key=lambda s: -end[s]), np.int64)
+    lists = [order if panel is None else order[panel.code[order] == i]
+             for i in range(len(names))]  # fmt: skip
+    longest = max([1, *map(len, lists)])
+    # Without a word of the user: pages of the same length, none nearly empty.
+    down = -(-len(names) // 2)
+    per_page = words.get("per_page") or even_pages(longest, max(ON_A_PAGE // down, 1))
+    slots = min(per_page, longest)
+    draft.size = _size(words, draft, slots, down)
+    for page in range(-(-longest // per_page)):
+        axes = draft.page(names, columns=2)
+        for name, ax, many in zip(names, axes, lists, strict=True):
+            part = many[page * per_page : (page + 1) * per_page]
+            lanes.draw(ax, name, part, slots, many)
+    _legend(draft, outer, inner, marks, shown)
+    alt = f"Swimmer plot, {_read.people_text(int(shown.sum()))}"
+    return draft.finish(lanes.rows, alt)
+
+
+def _size(
+    words: Mapping[str, Any], draft: Draft, slots: int, down: int
+) -> tuple[float, float]:
+    if words.get("size") is not None:
+        return draft.size
+    return WIDE, max(1.6, down * (max(slots, 3) * LANE + 0.35) + 0.45)
+
+
+# ---- reading
+
+
+def _read_bars(
+    asked: Ask, said: Any, color: Any, word: str, time: _read.Time, draft: Draft,
+    words: Mapping[str, Any],
+) -> Bars:  # fmt: skip
+    if isinstance(said, str):
+        length = _read.subject_numbers(asked, said, word) * time.factor
+        if (length < 0).any():
+            raise InputError(f"{word}: {said} holds a length below 0.")
+        split = _read.group_split(asked)
+        split = split if color is None else _read.split_by(asked, color, "color=")
+        pieces = [
+            Piece(int(i), 0.0, float(length[i]), split.of(int(i)) if split else None)
+            for i in np.flatnonzero(~np.isnan(length) & _read.in_groups(asked))
+        ]
+        return Bars(pieces, split, _styles(split, words), True)
+    if color is not None:
+        raise InputError('color=: with a dictionary in bars=, write "color" in it.')
+    if not isinstance(said, Mapping):
+        raise InputError(f'{word} write a column, or {{"start": ..., "end": ...}}.')
+    for key in said:
+        if key not in KEYS:
+            raise InputError(
+                f"{word}: {key!r} is not known. {nearest(key, KEYS, 'Words are')}"
+            )
+    if said.get("end") is None:
+        raise InputError(f'{word}: name the column with the "end".')
+    return _pieces(asked, said, word, time, draft, words)
+
+
+def _pieces(
+    asked: Ask, said: Mapping[str, Any], word: str, time: _read.Time, draft: Draft,
+    words: Mapping[str, Any],
+) -> Bars:  # fmt: skip
+    """Bars with a start and an end, each perhaps in its own color."""
+    if said.get("data") is None:
+        keep = asked.data.where(said.get("where"), word)
+        table, subject = asked.data.keep(keep), asked.rows.subject[keep]
+    else:
+        table, subject = _read.other_table(
+            asked, said["data"], said.get("id"), said, word
+        )
+    end = table.floats(said["end"], f"{word}: end")
+    start = np.zeros(table.count)
+    if said.get("start") is not None:
+        start = table.floats(said["start"], f"{word}: start")
+        if (end < start).any():
+            i = int(np.flatnonzero(end < start)[0])
+            who = text_of(table.values(str(said.get("id") or asked.people.id))[i])
+            raise InputError(f"{word}: a bar of subject {who} ends before it starts.")
+        if time.days:
+            # Day 5 to day 7 are three days. There is no day 0.
+            start, end = (
+                np.where(start > 0, start - 1, start),
+                np.where(end < 0, end + 1, end),
+            )
+            draft.note(
+                "A bar goes from the start of its first day to the end of its last day."
+            )
+    use = (subject >= 0) & _read.in_groups(asked)[subject]
+    lost = int((use & (np.isnan(start) | np.isnan(end))).sum())
+    if lost:
+        what = "bar" if lost == 1 else "bars"
+        draft.note(f"{lost} {what} without a start or an end cannot be drawn ({word}).")
+    use &= ~(np.isnan(start) | np.isnan(end))
+    level: list[str | None] = [None] * table.count
+    split = None
+    if (name := said.get("color")) is not None:
+        levels = _read.values_in_order(asked, table, table.need(name, f"{word}: color"))
+        for one in levels:
+            for row in np.flatnonzero(one.mask):
+                level[row] = one.label
+        split = _read.Split(
+            name, table.label(name), [v.label for v in levels],
+            np.empty(0, np.int64), table.is_number(name), name in asked.levels,
+        )  # fmt: skip
+    pieces = [
+        Piece(int(subject[i]), start[i] * time.factor, end[i] * time.factor, level[i])
+        for i in np.flatnonzero(use)
+    ]
+    if split is None and word == "inner_bars=":
+        name = table.label(said["end"])
+        mine = {k: v for k, v in (words.get("colors") or {}).items() if k == name}
+        fill = check_colors(mine, [name]).get(name, THIN)
+        look = {name: Style(EDGE, fill, "-", "circle")}
+        return Bars(pieces, None, look, False, name)
+    return Bars(pieces, split, _styles(split, words), False)
+
+
+def _styles(split: _read.Split | None, words: Mapping[str, Any]) -> dict[str, Style]:
+    if split is None:
+        return {}
+    said = {k: v for k, v in (words.get("colors") or {}).items() if k in split.levels}
+    return styles(split.levels, said, number=split.number, places=split.places)
+
+
+def _check_colors(said: Any, outer: Bars, inner: Bars | None) -> None:
+    """Every color that was written must have its bar."""
+    styles([*outer.look, *(inner.look if inner else ())], said)
+
+
+def _time_label(asked: Ask, bars: Any, time: _read.Time) -> str:
+    label = column = "Time"
+    if isinstance(bars, str):
+        table = asked.people.table
+        column, label = bars, (table if bars in table.names else asked.data).label(bars)
+    return _read.time_label(label, column, time.unit)
+
+
+# ---- drawing
+
+
+class _Lanes:
+    label = ""
+
+    def __init__(
+        self, asked: Ask, draft: Draft, outer: Bars, inner: Bars | None,
+        marks: Sequence[Mark], end: Floats, time: _read.Time, end_text: str | None,
+        left_columns: Any,
+    ) -> None:  # fmt: skip
+        self.draft, self.outer, self.inner, self.end = draft, outer, inner, end
+        self.names = _read.subject_names(asked)
+        self.time = time
+        self.marks = [replace(m, day=m.day * time.factor) for m in marks]
+        self.ends = (
+            _read.subject_text(asked, end_text, "end_text=") if end_text else None
+        )
+        self.left = _left(asked, left_columns, self.names)
+        self.widths: list[float] | None = None
+        self.rows: list[dict[str, Any]] = []
+
+    def draw(
+        self, ax: Any, panel: str, subjects: Any, slots: int, everybody: Any
+    ) -> None:
+        self._axes(ax, slots)
+        lane = {int(s): slots - 1 - i for i, s in enumerate(subjects)}
+        for bars, height, name in (
+            (self.outer, 0.68, "bars"),
+            (self.inner, 0.36, "inner bars"),
+        ):
+            if bars is not None:
+                self._bars(ax, panel, bars, height, name, lane)
+        placed = self._marks(ax, panel, lane)
+        if self.ends is not None:
+            self._end_texts(ax, lane, placed)
+        columns = [
+            TextColumn(head, [texts[s] for s in lane]) for head, texts in self.left
+        ]
+        widths = [
+            TextColumn(head, [texts[int(s)] for s in everybody]).width
+            for head, texts in self.left
+        ]
+        columns_beside(ax, "left", columns, list(lane.values()), widths=widths)
+
+    def _axes(self, ax: Any, slots: int) -> None:
+        pieces = [*self.outer.pieces, *(self.inner.pieces if self.inner else ())]
+        days = [d for m in self.marks for d in m.day]
+        low = min([0.0, *(p.start for p in pieces), *days])
+        high = max([0.0, *(p.end for p in pieces), *days])
+        self.draft.axis(
+            ax, "x", low, high * 1.01, self.label, unit=self.time.unit, ends="data"
+        )
+        if self.draft.only_label("y") is not None:
+            ax.set_ylabel(self.draft.y.label)
+        ax.set(ylim=(-0.6, slots - 0.4), yticks=[])
+
+    def _bars(
+        self, ax: Any, panel: str, bars: Bars, height: float, name: str,
+        lane: Mapping[int, int],
+    ) -> None:  # fmt: skip
+        x_low, x_high = sorted(ax.get_xlim())
+        here = [p for p in bars.pieces if p.subject in lane]
+        for p in sorted(here, key=lambda p: -lane[p.subject]):  # as in the figure
+            style = bars.look.get(p.level or bars.name)
+            style = style or plain_style(bars.split is not None)
+            start, end = max(p.start, x_low), min(p.end, x_high)
+            look = bar_look(style)
+            if name == "inner bars":  # A white edge parts it from a dark bar.
+                look |= {"edgecolor": "white", "linewidth": 1.0}
+            (patch,) = ax.barh(
+                lane[p.subject], max(end - start, 0), left=start, height=height,
+                zorder=2 if name == "bars" else 2.3, **look,
+            )  # fmt: skip
+            length = self.draft.number(p.end - p.start, 1)
+            tip = f"{self.names[p.subject]}: {length} {self.time.unit}".strip()
+            self.draft.tag(patch, name, tip + (f", {p.level}" if p.level else ""))
+            self.draft.count(name, 1)
+            if p.end > x_high:
+                text = f"\N{RIGHTWARDS ARROW} {self.draft.number(p.end, 1)}"
+                put(ax, text, x_high, lane[p.subject], 4, 0, ha="left")
+            self.rows.append(
+                {
+                    "part": name[:-1], "panel": panel, "subject": self.names[p.subject],
+                    "color": p.level, "mark": None, "start": p.start, "end": p.end,
+                }
+            )  # fmt: skip
+
+    def _marks(
+        self, ax: Any, panel: str, lane: Mapping[int, int]
+    ) -> dict[int, list[Drawn]]:
+        out: dict[int, list[Drawn]] = {}
+        for mark in self.marks:
+            for subject, day in zip(mark.subject, mark.day, strict=True):
+                if int(subject) not in lane:
+                    continue
+                y = lane[int(subject)]
+                text = (
+                    f"{self.names[subject]}: {mark.name}, {self.draft.number(day, 1)}"
+                )
+                line = self.draft.points(ax, mark.name, [day], [y], mark.look, text)
+                self.draft.count(mark.name, 1)
+                out.setdefault(int(subject), []).append(
+                    Drawn(line, y, float(day), mark.marker)
+                )
+                self.rows.append(
+                    {
+                        "part": "mark", "panel": panel, "subject": self.names[subject],
+                        "color": None, "mark": mark.name, "start": day, "end": day,
+                    }
+                )  # fmt: skip
+        stack(self.draft, ax, [d for v in out.values() for d in v])
+        return out
+
+    def _end_texts(
+        self, ax: Any, lane: Mapping[int, int], placed: Mapping[int, list[Drawn]]
+    ) -> None:
+        """Right of the bar, and right of a symbol that stands at its end."""
+        assert self.ends is not None
+        low, high = sorted(ax.get_xlim())
+        for subject, y in lane.items():
+            end = float(self.end[subject])
+            near = 0.03 * (high - low)
+            late = [d for d in placed.get(subject, []) if d.x > end - near]
+            x = max([end, *(d.x for d in late)])
+            gap = 5 + 4 * bool(late) + 9 * any(d.marker == "arrow" for d in late)
+            put(ax, self.ends[subject], min(x, high), y, gap, 0, ha="left")
+
+
+def _left(asked: Ask, said: Any, names: list[str]) -> list[tuple[str, list[str]]]:
+    """The columns beside the lanes: a heading, and a text for each subject."""
+    if said is None:
+        id = asked.people.id
+        return [(asked.people.table.label(id) if id else "Subject", names)]
+    if said is False:
+        return []
+    if isinstance(said, str):
+        said = [said]
+    table = asked.people.table
+    if not isinstance(said, Mapping):
+        said = {name: table.label(name) for name in said}
+    return [
+        (str(head), _read.subject_text(asked, name, "left_columns="))
+        for name, head in said.items()
+    ]
+
+
+def _legend(
+    draft: Draft, outer: Bars, inner: Bars | None, marks: Sequence[Mark], shown: Mask
+) -> None:
+    for bars in (outer, inner):
+        if bars is None:
+            continue
+        if bars.name:
+            draft.legend([Entry(bars.name, "bar", bar_look(bars.look[bars.name]))])
+        if bars.split is None:
+            continue
+        if bars.subjects:
+            entries = class_entries(bars.split, bars.look, shown)
+        else:
+            seen = {p.level for p in bars.pieces if shown[p.subject]}
+            there = bars.split.in_legend(seen)
+            entries = [Entry(k, "bar", bar_look(bars.look[k])) for k in there]
+            if None in seen:
+                entries.append(
+                    Entry("Not recorded", "bar", bar_look(plain_style(True)))
+                )
+        draft.legend(entries, bars.split.label)
+    draft.legend([m.entry for m in marks], "Events")

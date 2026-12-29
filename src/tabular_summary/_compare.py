@@ -1,0 +1,2166 @@
+"""``.compare()`` and ``.p_values()``.
+
+A question puts a `Source` on every row that can be compared: the numbers, or the
+counts, of each group. Here a comparison is chosen by what the source is.
+"""
+
+from __future__ import annotations
+
+import inspect
+import math
+import re
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from dataclasses import dataclass, field, replace
+from itertools import chain, combinations, count
+from typing import TYPE_CHECKING, Any
+
+import numpy as np
+
+from ._adjust import (
+    Mmrm,
+    Way,
+    columns_of,
+    fit,
+    left_out,
+    listed,
+    units_of,
+    without_stratum,
+)
+from ._board import Board, Column, Have, Row
+from ._data import Mask
+from ._errors import InputError, nearest, one_of
+from ._groups import JOINED, SINGLE, Group, Level
+from ._print import Places
+from ._weights import Weighted
+from ._words import ci, read_all
+from .stat._answer import Answer
+
+if TYPE_CHECKING:
+    from .stat._fit import Fit
+
+NAN = math.nan
+NO_TEST = "not possible"
+"""The method of a test that cannot be made."""
+
+
+@dataclass(frozen=True)
+class Visits:
+    """For a table over time: what a model over all visits needs."""
+
+    time: str
+    """The column with the visit."""
+    label: str
+    """The visit of this row, as it prints."""
+    levels: tuple[Level, ...]
+    """All visits of the table, in their order."""
+    rows: Mask
+    """The rows of the data of this block, all visits together."""
+
+
+@dataclass(frozen=True)
+class Source:
+    """What stands behind a row, for each group."""
+
+    kind: str
+    """``"numbers"``: an array. ``"share"``: (count, out of). ``"table"``: a count for
+    each level. ``"survival"``: (time, event)."""
+    of: Callable[[Group], Any]
+    column: str | None = None
+    level: str | None = None
+    within: str = ""
+    behind: Any = None
+    places: Places = field(default_factory=lambda: Places(0, 1))
+    names: tuple[str, ...] = ()
+    """The statistics of the row. A difference of means stands beside the mean."""
+    rows: Callable[[Group], Mask] | None = None
+    """The rows of the data, for strata and models."""
+    hit: Mask | None = None
+    levels: tuple[Mask, ...] = ()
+    visits: Visits | None = None
+    """Only in a table over time. `ts.over_time` fills it, the MMRM reads it."""
+    label: str = ""
+    """How the thing prints, if it is not the label of the column."""
+    time: Any = None
+    """Of ``"survival"``: the time of every row, in the unit that prints."""
+    units: Any = None
+    """In a subgroup: gives the `Units` of these groups, see ``_subgroups.py``."""
+    weighted: Weighted | None = None
+    """In a survey: what stands behind the row, see ``_weights.py``."""
+
+    def named(self, names: Sequence[str]) -> Source:
+        """The same source, on the row of these statistics."""
+        return replace(self, names=tuple(names))
+
+
+Pairs = list[tuple[Group, Group]]
+
+
+@dataclass
+class Plan:
+    """One ``.compare()``: who with whom, and how."""
+
+    pairs: Pairs
+    way: Way
+    place: str
+    texts: list[str | None]
+    of: tuple[str, ...] | None = None
+    method: Any = None
+    """One text, or a dictionary by the name of a measure or a test."""
+    more: dict[str, Any] = field(default_factory=dict)
+    """Other words of the statistics, such as ``ties="breslow"``."""
+    used: set[str] = field(default_factory=set)
+    """The words of ``more`` and ``method`` that did something."""
+    heard: Mapping[str, Any] = field(default_factory=dict)
+    """In ``.p_values()``: the ``more`` of the comparison. A test that knows such a
+    word follows it, so that p-value and interval belong together."""
+    heard_method: Any = None
+    """In ``.p_values()``: the ``method`` of the comparison."""
+    refused: list[InputError] = field(default_factory=list)
+    for_model: tuple[str, ...] = ()
+    """``use`` and ``weights``, if they were said: only a model can follow them."""
+    title: str = ""
+    """Of its part of the table, if there are several."""
+    homes: dict[tuple[Any, ...], Row] = field(default_factory=dict)
+    """The row where the effect of a thing stands, for its p-value."""
+
+    @property
+    def modelled(self) -> bool:
+        return bool(self.way.adjust) or self.way.model is not None
+
+
+@dataclass(frozen=True)
+class Pair:
+    """Two groups on one row, for one measure."""
+
+    ask: Any
+    source: Source
+    g: Group
+    ref: Group
+    plan: Plan
+    at: float | None = None
+    """The 90 of ``"difference at 90"``."""
+
+    @property
+    def way(self) -> Way:
+        return self.plan.way
+
+    def call(self, function: Effect, *args: Any, name: str = "", **own: Any) -> Answer:
+        return _call(function, self.plan, name, *args, **own)
+
+    def fitted(self, logs: bool = False) -> Fit:
+        """The model of this row: all original groups in it, or only these two."""
+        return fit(self.ask, self.source, self.inside(), self.ref, self.way, logs)
+
+    def inside(self) -> list[Group]:
+        """The groups of the model that have values here."""
+        if self.source.rows is None:
+            return self.asked()
+        return [g for g in self.asked() if self._has_rows(g)]
+
+    @property
+    def possible(self) -> bool:
+        """A model needs both groups. At one visit a group can be without values."""
+        here = {g.key for g in self.inside()}
+        return {self.g.key, self.ref.key} <= here
+
+    def asked(self) -> list[Group]:
+        """The groups of the model, also those without values."""
+        groups = [self.g, self.ref]
+        if self.way.everybody:
+            groups += [
+                one
+                for one in self.ask.groups
+                if one.kind == SINGLE
+                and one.names[1:] == self.g.names[1:]
+                and not any(_overlap(one, g) for g in (self.g, self.ref))
+            ]
+        order = [g.key for g in self.ask.groups]
+        return sorted(groups, key=lambda g: order.index(g.key))
+
+    def _has_rows(self, g: Group) -> bool:
+        if self.source.units is not None:
+            return len(self.source.units([g]).y) > 0
+        if self.way.model is not None or self.source.kind == "share":
+            return bool(g.members.any())
+        assert self.source.rows is not None
+        return bool(self.source.rows(g).any())
+
+    def modelled(self, logs: bool = False) -> Answer:
+        """The effect from the model."""
+        if not self.possible:
+            return Answer("", NAN)
+        found = self.fitted(logs)
+        source, by = self.source, self.ask.people.by[0]
+        if self.g.key not in found_levels(found, by):
+            return Answer("", NAN, method=_model_name(found, self))
+        rows = found.compare_means(by, reference=self.ref.key)
+        visit = None if self.way.model is None else source.visits
+        for row in rows:
+            here = dict(row.at).get(visit.time) if visit else None
+            if row.level == self.g.key and here == (visit.label if visit else None):
+                name = _model_name(found, self)
+                return Answer(
+                    row.measure, row.estimate, row.std_error, row.conf_low,
+                    row.conf_high, self.way.confidence, name, row.statistic, row.df,
+                    p_value=row.p_value, method=name,
+                )  # fmt: skip
+        return Answer("", NAN)
+
+    def tables(self) -> tuple[list[list[int]], list[list[int]]]:
+        """Events and subjects of both groups in each stratum."""
+        units, stratum, count = units_of(
+            self.ask, self.source, [self.g, self.ref]
+        ).strata(self.way.strata)
+        found = units.counts(stratum, count, 2)
+        return found[:, :, 1].tolist(), found.sum(axis=2).tolist()
+
+
+def found_levels(found: Fit, column: str) -> set[Any]:
+    return {one.level for one in found.levels if one.column == column}
+
+
+def _model_name(found: Fit, pair: Pair) -> str:
+    """The name of the model, for a note."""
+    kind = pair.source.kind
+    if pair.way.model is not None:
+        from .stat.mmrm import covariance_name
+
+        shape = f"{covariance_name(pair.way.model.covariance)} covariance"
+        error = {"kenward-roger": "Kenward-Roger", "satterthwaite": "Satterthwaite"}
+        df = error.get(pair.way.model.df, pair.way.model.df)
+        return f"mixed model for repeated measures ({shape}, {df})"
+    return {
+        "numbers": "analysis of covariance" if pair.way.adjust else "linear model",
+        "share": "logistic model",
+        "survival": "Cox model",
+    }.get(kind, found.kind)
+
+
+Effect = Callable[..., Answer]
+
+
+@dataclass(frozen=True)
+class Measure:
+    """One way to compare two groups."""
+
+    name: str
+    kind: str
+    """How it prints: ``"share"``, ``"centre"`` or ``"ratio"``."""
+    make: Callable[[Pair], Answer]
+    beside: str = ""
+    """The statistic of the row where it stands."""
+    scale: float = 1.0
+    sign: str = "minus"
+    what: str = ""
+    """What it is, for the note."""
+
+
+# ---- effects
+
+
+def _call(function: Effect, plan: Plan, name: str, *args: Any, **own: Any) -> Answer:
+    """Call a statistic with the words that it knows."""
+    known = inspect.signature(function).parameters
+    for word, value in {**plan.heard, **plan.more}.items():
+        if word in known:
+            plan.used.add(word)
+            own[word] = value
+    method = plan.method
+    if isinstance(method, Mapping):
+        method = method.get(name)
+        if method is not None:
+            plan.used.add(f"method {name}")
+            return function(*args, method=method, **own)
+    if method is not None and "method" in known:
+        try:
+            out = function(*args, method=method, **own)
+        except InputError as error:  # a method of another row of the table
+            plan.refused.append(error)
+        else:
+            plan.used.add("method")
+            return out
+    return function(*args, **own)
+
+
+def _means(pair: Pair) -> Answer:
+    from .stat.numbers import t_test
+
+    if pair.plan.modelled or pair.way.strata:
+        return pair.modelled()
+    a, b = pair.source.of(pair.g), pair.source.of(pair.ref)
+    if len(a) < 2 or len(b) < 2:
+        return Answer("difference", NAN)
+    return pair.call(t_test, a, b, name="difference", confidence=pair.way.confidence)
+
+
+def _medians(pair: Pair) -> Answer:
+    from .stat.ranks import hodges_lehmann
+
+    a, b = pair.source.of(pair.g), pair.source.of(pair.ref)
+    if len(a) < 2 or len(b) < 2:
+        return Answer("median difference", NAN)
+    return pair.call(
+        hodges_lehmann, a, b, name="median difference", confidence=pair.way.confidence
+    )
+
+
+def _standardized(pair: Pair) -> Answer:
+    from .stat.numbers import standardized_difference, standardized_difference_shares
+
+    if pair.plan.modelled or pair.way.strata:
+        raise InputError(
+            ".compare(): a standardized difference knows no strata= and no adjust=."
+        )
+    a, b = pair.source.of(pair.g), pair.source.of(pair.ref)
+    name = "standardized difference"
+    if pair.source.kind == "share":
+        a, b = ([one[0], one[1] - one[0]] for one in (a, b))
+        return pair.call(
+            standardized_difference_shares, a, b, name=name,
+            confidence=pair.way.confidence,
+        )  # fmt: skip
+    if len(a) < 2 or len(b) < 2:
+        return Answer(name, NAN)
+    return pair.call(
+        standardized_difference, a, b, name=name, confidence=pair.way.confidence
+    )
+
+
+def _mean_ratio(pair: Pair) -> Answer:
+    from .stat.numbers import geometric_mean_ratio
+
+    if pair.plan.modelled or pair.way.strata:
+        out = pair.modelled(logs=True)
+        if not out.method:
+            return Answer("mean ratio", NAN)
+        back = {
+            k: None if v is None else float(np.exp(v))
+            for k, v in (
+                ("estimate", out.estimate), ("conf_low", out.conf_low),
+                ("conf_high", out.conf_high),
+            )
+        }  # fmt: skip
+        name = f"{out.method} of the logarithms"
+        return out.with_(**back, std_error=None, conf_method=name, method=name)
+    a, b = pair.source.of(pair.g), pair.source.of(pair.ref)
+    if len(a) < 2 or len(b) < 2:
+        return Answer("mean ratio", NAN)
+    return pair.call(
+        geometric_mean_ratio, a, b, name="mean ratio", confidence=pair.way.confidence
+    )
+
+
+def _of_shares(name: str, plain: str, inside: str) -> Callable[[Pair], Answer]:
+    def effect(pair: Pair) -> Answer:
+        from .stat import shares, strata
+
+        more: dict[str, Any] = {"name": name, "confidence": pair.way.confidence}
+        if pair.plan.modelled:
+            return pair.modelled()
+        a, b = pair.source.of(pair.g), pair.source.of(pair.ref)
+        if not (a[1] and b[1]):
+            return Answer(name, NAN)
+        if pair.way.strata:
+            return pair.call(getattr(strata, inside), *pair.tables(), **more)
+        function = getattr(shares, plain)
+        return pair.call(function, [a[0], b[0]], [a[1], b[1]], **more)
+
+    return effect
+
+
+def _hazard_ratio(pair: Pair) -> Answer:
+    from .stat.survival import hazard_ratio
+
+    if pair.plan.modelled:
+        pair.plan.used.add("ties")
+        return pair.modelled()
+    time, event, group, strata = _both_curves(pair)
+    if not (group == 1).any() or not (group == 0).any():
+        return Answer("hazard ratio", NAN)
+    return pair.call(
+        hazard_ratio, time, event, group, name="hazard ratio",
+        strata=strata, confidence=pair.way.confidence, ties=pair.way.ties,
+    )  # fmt: skip
+
+
+def _both_curves(pair: Pair) -> tuple[Any, Any, Any, Any]:
+    """Time, event, 1 for the group and 0 for the reference, and the stratum."""
+    units, stratum, _ = units_of(pair.ask, pair.source, [pair.g, pair.ref]).strata(
+        pair.way.strata
+    )
+    group = (units.group == 0).astype(int)
+    time = pair.source.time[units.rows]
+    return time, units.y, group, stratum if pair.way.strata else None
+
+
+def _at_time(name: str, plain: str, **own: Any) -> Callable[[Pair], Answer]:
+    def effect(pair: Pair) -> Answer:
+        from .stat import survival
+
+        time, event, group, _ = _both_curves(pair)
+        if not (group == 1).any() or not (group == 0).any():
+            return Answer(name, NAN)
+        return pair.call(
+            getattr(survival, plain), time, event, group, pair.at, name=name,
+            reference=0, confidence=pair.way.confidence, **own,
+        )  # fmt: skip
+
+    return effect
+
+
+def _of_rates(plain: str) -> Callable[[Pair], Answer]:
+    def effect(pair: Pair) -> Answer:
+        from .stat import rates
+
+        a, b = pair.source.of(pair.g), pair.source.of(pair.ref)
+        if not (a[1] and b[1]):
+            return Answer(plain, NAN)
+        return pair.call(
+            getattr(rates, plain), [a[0], b[0]], [a[1], b[1]],
+            name=plain.replace("_", " "), confidence=pair.way.confidence,
+        )  # fmt: skip
+
+    return effect
+
+
+MEASURES: dict[str, dict[str, Measure]] = {
+    kind: {m.name: m for m in many}
+    for kind, many in {
+        "numbers": [
+            Measure("difference", "centre", _means, "mean", what="Difference of means"),
+            Measure("median difference", "centre", _medians, "median"),
+            Measure("standardized difference", "ratio", _standardized, "mean"),
+            Measure(
+                "mean ratio", "ratio", _mean_ratio, "geometric mean", sign="/",
+                what="Ratio of geometric means",
+            ),
+        ],
+        "share": [
+            Measure(
+                "difference", "share",
+                _of_shares("difference", "risk_difference", "common_risk_difference"),
+                scale=100, what="Difference of percents, in percentage points",
+            ),
+            Measure(
+                "risk ratio", "ratio",
+                _of_shares("risk ratio", "risk_ratio", "common_risk_ratio"), sign="/",
+            ),
+            Measure(
+                "odds ratio", "ratio",
+                _of_shares("odds ratio", "odds_ratio", "common_odds_ratio"), sign="/",
+            ),
+            Measure("standardized difference", "ratio", _standardized),
+        ],
+        "survival": [
+            Measure("hazard ratio", "ratio", _hazard_ratio, sign="/"),
+            Measure(
+                "difference at", "share",
+                _at_time("difference at", "survival_difference"), scale=100,
+                what="Difference of the event-free percents, in percentage points",
+            ),
+            Measure(
+                "mean time difference to", "centre",
+                _at_time("mean time difference to", "rmst"),
+                what="Difference of the mean times",
+            ),
+            Measure(
+                "mean time ratio to", "ratio",
+                _at_time("mean time ratio to", "rmst", measure="ratio"), sign="/",
+                what="Ratio of the mean times",
+            ),
+        ],
+        "rate": [
+            Measure("rate ratio", "ratio", _of_rates("rate_ratio"), sign="/"),
+            Measure("rate difference", "ratio", _of_rates("rate_difference")),
+        ],
+    }.items()
+}  # fmt: skip
+"""What fits each kind of row. The first one is taken if nothing is written."""
+ADJUSTED = ("difference", "mean ratio", "odds ratio", "hazard ratio")
+"""Measures that a model can give."""
+
+
+# ---- the steps
+
+
+def apply(ask: Any, board: Board, after: Sequence[Any]) -> None:
+    """Add what the steps ask for."""
+    if after and ask.name == "describe":
+        raise InputError(
+            f".{after[0].name}(): ts.describe() only looks at the data. To compare "
+            "groups write ts.summary(data, columns, by=...)."
+        )
+    if ask.people.weights is not None:
+        ask.people.weights.check_steps(after)
+    several = sum(step.name == "compare" for step in after) > 1
+    waiting: list[Plan] = []
+    last: list[Plan] = []
+    tested: tuple[Plan, Any] | None = None
+    names = [step.name for step in after]
+    after = [  # a .p_values() directly before another one is replaced by it
+        step
+        for i, step in enumerate(after)
+        if names[i : i + 2] != ["p_values", "p_values"]
+    ]
+    if "subgroups" in names[:-1]:
+        raise InputError(
+            ".subgroups() is the last step. Write .p_values() and .compare() before it."
+        )
+    for step in after:
+        if step.name == "compare":
+            plan = read_plan(ask, board, step.options)
+            if several:
+                text = plan.way.text(lambda c: _label_of(ask, c))
+                plan.title = text[:1].upper() + text[1:] if text else "Not adjusted"
+            _compare(ask, board, plan)
+            waiting.append(plan)
+            last = [plan]
+        elif step.name == "p_values":
+            _p_values(ask, board, step.options, waiting or last)
+            if last:
+                said = {k: v for k, v in step.options.items() if k != "tests"}
+                if "correct_for" not in said:
+                    own = _with_own(ask, last[0], said)
+                    tested = own, step.options["tests"]
+            waiting = []
+        elif step.name == "subgroups":
+            from ._subgroups import subgroups
+
+            plans = waiting if len(waiting) > 1 else last
+            subgroups(ask, board, plans, step.options, tested)
+            return
+    ours = {c.key for c in board.columns if c.role != "group"}
+    written = [
+        text
+        for row in board.rows
+        for key, text in row.cells.items()
+        if key in ours or row.kind in ("effect", "p")
+    ]
+    board.note_no_value(written)
+
+
+def _label_of(ask: Any, column: str) -> str:
+    for data in (ask.data, ask.people.table):
+        if data.label(column) != column:
+            return str(data.label(column))
+    return column
+
+
+def read_plan(ask: Any, board: Board, options: Mapping[str, Any]) -> Plan:
+    """What the words of ``.compare()`` mean."""
+    said = dict(options)
+    groups = said.pop("groups", None)
+    pairs = pairs_of(ask, said.pop("to", None), groups)
+    place = said.pop("place", None)
+    kinds = {r.source.kind for r in board.rows if r.source is not None}
+    if place is None:
+        place = "below" if kinds == {"survival"} else "beside"
+    one_of(place, ("beside", "below"), "place")
+    for_model = _for_model(said)
+    way, method = _way(ask, said, ".compare()")
+    asked = said.pop("measure", None)
+    texts = list(asked) if isinstance(asked, list | tuple) else [asked]
+    of = said.pop("of", None)
+    return Plan(
+        pairs, way, place, texts, None if of is None else _names(of, "of="), method,
+        {k: v for k, v in said.items() if v is not None}, for_model=for_model,
+    )  # fmt: skip
+
+
+def _for_model(said: Mapping[str, Any]) -> tuple[str, ...]:
+    return tuple(k for k in ("use", "weights") if said.get(k) is not None)
+
+
+def _check_model_words(board: Board, plan: Plan, word: str) -> None:
+    """``use=`` and ``weights=`` say how a model is made, and do nothing without one."""
+    if not plan.for_model:
+        return
+    means = any(
+        r.source is not None and r.source.kind == "numbers" and _wanted(plan, r.source)
+        for r in board.rows
+    )
+    model = plan.modelled or (means and bool(plan.way.strata))
+    for name in plan.for_model:
+        if not model:
+            raise InputError(
+                f"{word}: {name}= belongs to a model, and there is none. Add "
+                f'adjust=["age"] with your columns, or leave {name}= out.'
+            )
+        if name == "weights" and not means:
+            raise InputError(
+                f"{word}: weights= is for adjusted means, and this table compares "
+                "none. Leave it out."
+            )
+
+
+USE = ("all groups", "compared groups")
+
+
+def _way(ask: Any, said: dict[str, Any], word: str) -> tuple[Way, Any]:
+    """``strata=``, ``adjust=``, ``method=`` and the like, taken out of ``said``."""
+    method, model = said.pop("method", None), said.pop("model", None)
+    if isinstance(method, Mmrm) or method == "mmrm":
+        method, model = None, method
+    if model == "mmrm":
+        model = Mmrm()
+    if model is not None and not isinstance(model, Mmrm):
+        raise InputError(f"{word}: model= can be ts.mmrm(), nothing else.")
+    use = said.pop("use", None) or USE[0]
+    weights = said.pop("weights", None) or "equal"
+    one_of(use, USE, "use")
+    one_of(weights, ("equal", "observed"), "weights")
+    way = Way(
+        _names(said.pop("strata", None), "strata="),
+        _names(said.pop("adjust", None), "adjust="),
+        model, use == USE[0], weights, said.pop("confidence", None) or ask.confidence,
+        ties=said.get("ties") or "efron",
+    )  # fmt: skip
+    known = {*ask.data.names, *ask.people.table.names}
+    for name in [*way.strata, *(c for a in way.adjust for c in columns_of(a))]:
+        if name not in known:
+            table = ask.data if name in ask.data.names else ask.people.table
+            table.need(name, "strata=" if name in way.strata else "adjust=")
+    if both := set(way.strata) & {c for a in way.adjust for c in columns_of(a)}:
+        raise InputError(f"{word}: {min(both)} is in strata= and in adjust=.")
+    if not 0 < way.confidence < 1:
+        raise InputError("confidence= is a share between 0 and 1, such as 0.95.")
+    if (way.strata or way.adjust or model) and not ask.people.by:
+        raise InputError(f"{word} needs groups. Name them with by=.")
+    return way, method
+
+
+def _names(names: Any, word: str) -> tuple[str, ...]:
+    if names is None:
+        return ()
+    if isinstance(names, Mapping):
+        raise InputError(f"{word} write a list of columns: {[*names] or ['age']}.")
+    return (names,) if isinstance(names, str) else tuple(map(str, names))
+
+
+ALL = "all pairs"
+
+
+def _need_two(ask: Any, single: Sequence[Group], word: str) -> None:
+    if len(single) > 1:
+        return
+    if ask.people.by and single:
+        what = f"{ask.people.by[0]} has only one, {single[0].key!r}."
+    elif isinstance(ask.options.get("rows"), str):  # a crosstab
+        rows, columns = ask.options["rows"], ask.options["columns"]
+        what = (
+            "Name them with by=. To test the rows against the columns write "
+            f'ts.summary(data, "{rows}", by="{columns}"){word}.'
+        )
+    else:
+        what = "Name them with by=."
+    raise InputError(f"{word} needs at least two groups. {what}")
+
+
+def pairs_of(ask: Any, to: str | None, only: Sequence[str] | None) -> Pairs:
+    """Who is compared with whom. With two headings the other one stays the same."""
+    single = [g for g in ask.groups if g.kind == SINGLE]
+    usable = [g for g in ask.groups if g.kind in (SINGLE, JOINED)]
+    _need_two(ask, single, ".compare()")
+    if to == ALL:
+        out = [
+            (g, ref)
+            for i, ref in enumerate(single)
+            for g in single[i + 1 :]
+            if g.names[1:] == ref.names[1:]
+        ]
+    else:
+        at, refs = _references(ask, to, single)
+        out = [
+            (g, ref)
+            for ref in refs
+            for g in usable
+            if g.key != ref.key
+            and all(
+                a == b
+                for i, (a, b) in enumerate(zip(g.names, ref.names, strict=True))
+                if i != at
+            )
+        ]
+        out.sort(key=lambda p: [g.key for g in ask.groups].index(p[0].key))
+    if only is not None:
+        names = [only] if isinstance(only, str) else [*only]
+        inside = {k.key for pair in out for k in pair}
+        found = [g for g in ask.groups if g.key in inside]
+        known = {n: None for g in found for n in (g.key, *g.names)}
+        for name in names:
+            if name not in known:
+                raise InputError(
+                    f"groups=: {name!r} is not compared here. "
+                    + nearest(name, known, "The groups are")
+                )
+        out = [(g, r) for g, r in out if {g.key, *g.names} & {*names}]
+        if not out:
+            who = f"compared with {names[0]!r}" if names else "compared"
+            raise InputError(f"groups=: name a group that is {who}.")
+    fine = [(g, ref) for g, ref in out if not _overlap(g, ref)]
+    if not fine:
+        name = to if to is not None else single[0].key
+        raise InputError(
+            f".compare(): no group can be compared with {name!r}, because the "
+            "same subjects are in both."
+        )
+    return fine
+
+
+def _references(
+    ask: Any, to: str | None, single: list[Group]
+) -> tuple[int, list[Group]]:
+    """The place of the heading that differs, and the groups to compare with."""
+    if to is None:
+        to = single[0].names[0]
+    for at in range(len(single[0].names)):
+        found = [g for g in ask.groups if g.names[at] == to and g.kind != "total"]
+        if found:
+            return at, found
+    return 0, [ask.people.group(to, ".compare()")]
+
+
+def _overlap(a: Group, b: Group) -> bool:
+    """Nobody may be on both sides."""
+    return bool((a.members & b.members).any())
+
+
+def _compare(ask: Any, board: Board, plan: Plan) -> None:
+    homes = _adjusted_rows(ask, board, plan)
+    (_below if plan.place == "below" else _beside)(ask, board, plan, homes)
+    check_used(plan, ".compare()")
+    _check_model_words(board, plan, ".compare()")
+
+
+def check_used(plan: Plan, word: str) -> None:
+    """A word that did nothing is a mistake, and nobody would see it."""
+    for name in plan.more:
+        if name not in plan.used:
+            known = {
+                p
+                for f in _statistics()
+                for p in inspect.signature(f).parameters
+                if p not in _INTERNAL
+            }
+            words = [w for w in (*known, *_WORDS) if w != name]
+            hint = "" if name in known else nearest(name, words)
+            text = f"{word}: {name}= does not fit this comparison. {hint}"
+            raise InputError(text.rstrip())
+    if isinstance(plan.method, Mapping):
+        for name in plan.method:
+            if f"method {name}" not in plan.used:
+                raise InputError(
+                    f"{word}: method= names {name!r}, which is not in this table."
+                )
+    elif plan.method is not None and "method" not in plan.used:
+        if plan.refused:
+            raise plan.refused[0]
+        raise InputError(f"{word}: method={plan.method!r} does not fit this table.")
+
+
+_INTERNAL = {
+    "x", "y", "events", "out_of", "time", "event", "group", "treated", "strata",
+    "reference", "confidence", "until", "at", "measure", "covariates", "tables",
+    "table", "groups", "x_strata", "y_strata", "person_time",
+}  # fmt: skip
+_WORDS = ("strata", "adjust", "model", "use", "weights", "of", "place", "groups")
+
+
+def _statistics() -> list[Callable[..., Any]]:
+    from .stat import ranks, shares, strata, survival
+    from .stat.numbers import geometric_mean_ratio, t_test
+
+    return [
+        t_test, geometric_mean_ratio, ranks.wilcoxon, ranks.hodges_lehmann,
+        shares.risk_difference, shares.chi_square, strata.common_risk_difference,
+        strata.cmh, survival.hazard_ratio, survival.log_rank,
+    ]  # fmt: skip
+
+
+Homes = dict[int, Row]
+"""By the id of a row: the row where its effect stands."""
+
+
+def _adjusted_rows(ask: Any, board: Board, plan: Plan) -> Homes:
+    """``Adjusted mean (SE)`` below the mean, if a model gives it."""
+    out: Homes = {}
+    if not plan.modelled or not any(_may_be_mean(t) for t in plan.texts):
+        return out
+    rows: list[Row] = []
+    pattern = read_all("Adjusted mean (SE): mean (se)")[0]
+    beside = {c.key for c in board.columns}
+    for row in board.rows:
+        rows.append(row)
+        source: Source | None = row.source
+        if source is None or source.kind != "numbers" or "mean" not in source.names:
+            continue
+        if row.kind == "heading" or not _wanted(plan, source):
+            continue
+        cells: dict[str, str] = {}
+        for g, ref in plan.pairs:
+            pair = Pair(ask, source, g, ref, plan)
+            if not pair.possible:
+                continue
+            found = pair.fitted()
+            by = ask.people.by[0]
+            visit = source.visits if plan.way.model is not None else None
+            for one in found.adjusted_means(by):
+                here = dict(one.at).get(visit.time) if visit else None
+                key = str(one.level)
+                if here != (visit.label if visit else None) or key not in beside:
+                    continue
+                if key in cells:
+                    if not plan.way.everybody:
+                        board.note(
+                            f"Adjusted mean of {key}: from the model with "
+                            f"{plan.pairs[0][0].key}."
+                        )
+                    continue
+                have = Have(
+                    {"mean": one.estimate, "se": one.std_error},
+                    places=source.places,
+                    methods=dict.fromkeys(("mean", "se"), _model_name(found, pair)),
+                )
+                cells[key] = board.write(
+                    pattern, have, source.behind, table="adjusted means",
+                    column=source.column, within=source.within, group=key,
+                )  # fmt: skip
+        if not cells:
+            continue
+        alone = not _under_heading(board.rows, row)
+        line = f"{row.block}|adjusted mean" if row.line else ""
+        new = Row(
+            pattern.label(), cells, row.indent + alone, "value", row.block, line=line
+        )
+        rows.append(new)
+        out[id(row)] = new
+    board.rows = rows
+    if out:
+        board.unfold()
+    return out
+
+
+def _may_be_mean(text: str | None) -> bool:
+    return text is None or text.lower().startswith("difference")
+
+
+def _under_heading(rows: Sequence[Row], row: Row) -> bool:
+    """Does a heading of the same block stand above it?"""
+    return any(r.block == row.block and r.kind == "heading" for r in rows)
+
+
+def _wanted(plan: Plan, source: Source) -> bool:
+    return plan.of is None or source.column in plan.of
+
+
+# ---- beside
+
+
+def _beside(ask: Any, board: Board, plan: Plan, homes: Homes) -> None:
+    for g, ref in plan.pairs:
+        for text in plan.texts:
+            cells: list[tuple[Row, str]] = []
+            names: dict[str, Measure] = {}
+            for row in board.rows:
+                found = _effect(ask, board, row, g, ref, text, plan)
+                if found is not None:
+                    home = homes.get(id(row), row)
+                    cells.append((home, found[0]))
+                    plan.homes[_thing(row.source)] = home
+                    names[found[1].name] = found[1]
+            if not cells:
+                raise InputError(_nothing_fits(board, text, plan))
+            column = _column(board, g, ref, names, text, plan)
+            put_column(board, column)
+            for row, cell in cells:
+                row.cells[column.key] = cell
+
+
+def put_column(board: Board, column: Column) -> None:
+    """Behind the last column, or behind its own block if two groups of the same block
+    are compared. A heading would stand twice otherwise."""
+    g, ref, place = column.group, column.ref, len(board.columns)
+    if g and ref and len(g.names) > 1 and g.names[0] == ref.names[0]:
+        mine = [i for i, c in enumerate(board.columns) if c.spanners[:1] == g.names[:1]]
+        place = max(mine) + 1 if mine else place
+    board.columns.insert(place, column)
+
+
+def _thing(source: Source) -> tuple[Any, ...]:
+    return source.column, source.within, source.level
+
+
+def _nothing_fits(board: Board, text: str | None, plan: Plan) -> str:
+    kinds = {r.source.kind for r in board.rows if r.source is not None}
+    known = [m for k in kinds for m in MEASURES.get(k, {})]
+    if plan.of is not None:
+        columns = [r.source.column for r in board.rows if r.source is not None]
+        lost = [name for name in plan.of if name not in columns]
+        if lost:
+            return f"of=: the table has no column {lost[0]!r}. " + nearest(
+                lost[0], [c for c in columns if c], "The columns are"
+            )
+    if not kinds:
+        return (
+            ".compare(): this table has no rows that can be compared. If several "
+            "columns stand beside each other, put them below each other."
+        )
+    if text is None:
+        surveys = any(r.source and r.source.weighted for r in board.rows)
+        more = " With weights show means or percents." if surveys else ""
+        return f".compare(): this table has nothing that can be compared.{more}"
+    if "mean ratio" in text.lower() and "numbers" in kinds:
+        return (
+            ".compare(): a mean ratio compares geometric means. Show them first: "
+            ".stats('geometric mean')."
+        )
+    fits = ", ".join(map(repr, dict.fromkeys(known)))
+    return f".compare(): {text!r} does not fit this table. What fits: {fits}."
+
+
+def _capital(text: str) -> str:
+    return text[:1].upper() + text[1:]
+
+
+def _column(
+    board: Board, g: Group, ref: Group, names: Mapping[str, Measure],
+    text: str | None, plan: Plan,
+) -> Column:  # fmt: skip
+    first = next(iter(names.values()))
+    signs = {m.sign for m in names.values()}
+    at = next((i for i in range(len(g.names)) if g.names[i] != ref.names[i]), -1)
+    said = first.sign == "/" or first.name == "standardized difference"
+    own = f"{_capital(_named(first, text))}\n" if said else ""
+    if len(names) > 1 and len(signs) > 1:
+        own = ""
+    if len(plan.texts) > 1 and not own and text is not None:
+        own = f"{_capital(_named(first, text))}\n"
+    sign = first.sign if len(signs) == 1 else "against"
+    label = f"{own}{g.names[at]}\n{sign} {ref.names[at]}"
+    if text is None or _CI.search(text):
+        label += f"\n({ci(plan.way.confidence)})"
+    key = f"{g.key} {sign} {ref.key}" + (f", {first.name}" if own or text else "")
+    if plan.title:
+        key += f", {plan.title}"
+    taken = {c.key for c in board.columns}
+    tries = chain([key], (f"{key} {i}" for i in count(2)))  # endless: never unpack it
+    key = next(k for k in tries if k not in taken)
+    above = g.names[:-1] if at else ()
+    if len(g.names) > 1 and at == 0:
+        above = g.names[1:]
+    title = (plan.title,) if plan.title else ()
+    spanners = (*above, *title) if at else (*title, *above)
+    return Column(key, label, spanners, None, g, "effect", ref)
+
+
+def _named(measure: Measure, text: str | None) -> str:
+    """``"difference at 90"``: the name with its time."""
+    if measure.name.endswith((" at", " to")) and text is not None:
+        found = _TIMED.search(text)
+        if found is not None:
+            return f"{measure.name} {found[2]}"
+    return measure.name
+
+
+_CI = re.compile(r"\bci\b", re.IGNORECASE)
+
+_TIMED = re.compile(
+    r"(difference at|mean time difference to|mean time ratio to|mean time to)"
+    r"\s+(\d+(?:\.\d+)?)",
+    re.IGNORECASE,
+)
+
+
+def _pattern(
+    text: str | None, kind: str, names: Sequence[str]
+) -> tuple[Any, str, float | None]:
+    """The cell, which measure it means, and its time."""
+    if text is None:
+        name = {"survival": "hazard ratio", "rate": "rate ratio"}.get(
+            kind, "difference"
+        )
+        if kind == "numbers" and "mean" not in names:
+            if "median" in names:
+                name = "median difference"
+            elif "geometric mean" in names:
+                name = "mean ratio"
+        return read_all("estimate (ci)", "estimate", ".compare()")[0], name, None
+    if not isinstance(text, str):
+        raise InputError(
+            f".compare(): write a measure as text, 'difference (ci)', not {text!r}."
+        )
+    if found := _TIMED.search(text):
+        name = found[1].lower().replace("time to", "time difference to")
+        shown = text.replace(found[0], "estimate")
+        cell = read_all(shown, "estimate", ".compare()")[0]
+        return cell, name, float(found[2])
+    for name in sorted({m for k in MEASURES.values() for m in k}, key=len)[::-1]:
+        spot = re.search(name.replace(" ", "[ _]"), text, re.IGNORECASE)
+        if spot is not None:
+            if name.endswith((" at", " to")) or re.search(
+                r"\w $", text[: spot.start()]
+            ):
+                break  # "rate difference" is another thing
+            shown = text.replace(spot[0], "estimate")
+            return read_all(shown, "estimate", ".compare()")[0], name, None
+    known = sorted({*MEASURES[kind]})
+    raise InputError(
+        f".compare(): {text!r} names no comparison. "
+        + f"What fits: {', '.join(map(repr, known))}."
+    )
+
+
+def _effect(
+    ask: Any,
+    board: Board,
+    row: Row,
+    g: Group,
+    ref: Group,
+    text: str | None,
+    plan: Plan,
+) -> tuple[str, Measure] | None:
+    """The cell for one row, or ``None`` if the measure does not belong there."""
+    source: Source | None = row.source
+    if source is None or source.kind not in MEASURES or not _wanted(plan, source):
+        return None
+    if row.kind == "heading" and source.kind != "survival":
+        return None
+    pattern, name, at = _pattern(text, source.kind, source.names)
+    if "p" in pattern.names:
+        raise InputError(
+            f".compare(): {text!r} asks for a p-value. Leave it out here and add "
+            ".p_values() behind .compare()."
+        )
+    measure = MEASURES[source.kind].get(name)
+    if measure is None or (measure.beside and measure.beside not in source.names):
+        return None
+    if text is None and plan.modelled and name == "difference":
+        if source.kind == "share":
+            measure = MEASURES["share"]["odds ratio"]
+    if source.weighted is not None and text is None and name != "difference":
+        return None
+    _check_model(measure, source, plan, text)
+    if (plan.modelled or plan.way.strata) and measure.name == "median difference":
+        return None
+    pair = Pair(ask, source, g, ref, plan, at)
+    if source.weighted is None:
+        answer = measure.make(pair)
+    else:
+        level = plan.way.confidence
+        answer = source.weighted.difference(measure.name, g, ref, level)
+    have = Have(
+        {
+            "estimate": _scaled(answer.estimate, measure.scale),
+            "estimate ci": (
+                _scaled(answer.conf_low, measure.scale),
+                _scaled(answer.conf_high, measure.scale),
+            ),
+        },
+        places=source.places,
+        methods={"estimate ci": answer.conf_method or ""},
+        effect=measure.kind,
+        measure=measure.name,
+        confidence=plan.way.confidence,
+    )
+    cell = board.write(
+        pattern, have, source.behind, table="compare", column=source.column,
+        level=source.level, within=source.within, group=g.key, versus=ref.key,
+    )  # fmt: skip
+    _record(board, source, g, ref, _named(measure, text), measure.scale, answer, plan)
+    interval = any(slot.name != slot.base for slot in pattern.slots)
+    _note_effect(ask, board, measure, answer, pair, interval)
+    return cell, measure
+
+
+def _check_model(
+    measure: Measure, source: Source, plan: Plan, text: str | None
+) -> None:
+    """Say what a model, or strata, cannot give."""
+    if plan.way.model is not None and source.kind != "numbers":
+        raise InputError(
+            "ts.mmrm() is for numbers. For this table write adjust= without it."
+        )
+    timed = source.kind == "survival" and measure.name != "hazard ratio"
+    if timed and (plan.way.strata or plan.modelled):
+        raise InputError(
+            f".compare(): {measure.name!r} works without strata= and adjust=. "
+            "With them write 'hazard ratio (ci)'."
+        )
+    if source.kind == "rate" and (plan.way.strata or plan.modelled):
+        raise InputError(
+            ".compare(): rates cannot be adjusted here. Use ts.stat.count_model()."
+        )
+    if not plan.modelled or (measure.name in ADJUSTED and source.kind != "share"):
+        return
+    if source.kind == "share" and measure.name != "odds ratio":
+        raise InputError(
+            f".compare(): adjust= gives an odds ratio for shares, not a "
+            f"{measure.name}. Write 'odds ratio (ci)', or use strata=."
+        )
+    if text is not None and measure.name == "median difference":
+        raise InputError(
+            ".compare(): a median difference cannot be adjusted. Compare the means, "
+            "or write strata= in .p_values() for the van Elteren test."
+        )
+
+
+def _record(
+    board: Board, source: Source, g: Group, ref: Group, name: str, scale: float,
+    answer: Answer, plan: Plan,
+) -> None:  # fmt: skip
+    """One line of ``.tables["comparisons"]``."""
+    table = board.tables.setdefault(
+        "comparisons",
+        {"what": "What was compared: effects with their intervals", "rows": [],
+         "sas": "Diffs", "r": "tidy()"},
+    )  # fmt: skip
+    table["rows"].append(
+        {
+            "column": source.column, "level": source.level, "within": source.within,
+            "group": g.key, "reference": ref.key, "measure": name,
+            "estimate": _scaled(answer.estimate, scale),
+            "std_error": _scaled(answer.std_error, scale),
+            "conf_low": _scaled(answer.conf_low, scale),
+            "conf_high": _scaled(answer.conf_high, scale),
+            "p_value": answer.p_value, "df": answer.df,
+            "confidence": plan.way.confidence, "conf_method": answer.conf_method,
+            "adjusted": plan.way.text(str) or None,
+        }
+    )  # fmt: skip
+
+
+def _interval(method: str) -> str:
+    """``"t interval, equal variances"`` for the method ``"t, equal variances"``."""
+    known = {"log": "Wald on the log scale", "Wald, log scale": "Wald on the log scale"}
+    method = known.get(method, method.replace("t on logs", "t of the logarithms"))
+    head, rest = re.fullmatch(  # type: ignore[union-attr]
+        r"(.*?)(,.*| (?:of|on|with) .*|)", method
+    ).groups()
+    if head.split()[0] in ("Exact", "Mid-p", "Normal"):
+        head = head[0].lower() + head[1:]
+    return f"{head} interval{rest}"
+
+
+def _note_effect(
+    ask: Any, board: Board, measure: Measure, answer: Answer, pair: Pair,
+    interval: bool = True,
+) -> None:  # fmt: skip
+    """How the effect is made. ``interval``: does the cell show one?"""
+    what = measure.what or _capital(measure.name)
+    way = pair.way
+    if pair.plan.modelled or (way.strata and pair.source.kind == "numbers"):
+        if not answer.method:
+            return  # one of the groups is without values here
+        found = pair.fitted(measure.name == "mean ratio")
+        names = [*way.strata, *(c for a in way.adjust for c in columns_of(a))]
+        names = [n for n in dict.fromkeys(names) if n not in ask.people.by]
+        if pair.source.visits is not None:
+            names = [n for n in names if n != pair.source.visits.time]
+        inside = listed(_label_of(ask, n) for n in names)
+        text = f"{what}: {answer.method or 'no model'}"
+        text += f" with {inside}" if inside else ""
+        if pair.source.kind == "survival" and way.strata:
+            inside = listed(_label_of(ask, n) for n in names if n not in way.strata)
+            text = f"{what}: {answer.method} with {inside}, stratified by "
+            text += listed(_label_of(ask, n) for n in way.strata)
+        if pair.source.kind == "survival" and way.ties != "efron":
+            text += f", ties by {way.ties.capitalize()}"
+        everybody = len(pair.asked()) > 2
+        text += ", all groups in one model." if everybody else "."
+        board.note(text)
+        if way.weights == "observed":
+            board.note("Adjusted means: categories weigh as often as they occur.")
+        if way.model is not None:
+            _note_visits(board, pair, found)
+        if note := left_out(found):
+            board.note(note)
+        for note in found.notes:
+            board.note(note.replace("in reference=", "in levels="))
+        _model_tables(board, pair, found)
+        return
+    if answer.conf_method:
+        inside = f", stratified by {listed(_label_of(ask, s) for s in way.strata)}"
+        inside = inside if way.strata else ""
+        how = _interval(answer.conf_method) if interval else answer.conf_method
+        if measure.name == "hazard ratio":
+            how = f"Cox model, ties by {way.ties.capitalize()}{inside}"
+            how += ", Wald interval" * interval
+            if len([g for g in ask.groups if g.kind == SINGLE]) > 2:
+                board.note("Hazard ratio: a model for each pair of groups.")
+            inside = ""
+        if interval or way.strata or measure.name == "hazard ratio":
+            board.note(f"{what}: {how}{inside}.")
+    if answer.note:
+        board.note(_said_of(ask, pair, answer.note))
+    if way.strata and (pair.g, pair.ref) == pair.plan.pairs[0]:
+        _note_strata(ask, board, pair.source, pair.plan)
+
+
+def _said_of(ask: Any, pair: Pair, note: str) -> str:
+    """The note of a statistic, which does not know the table."""
+    if pair.source.kind == "survival":
+        events = _both_curves(pair)[1:3]
+        none = [
+            g.key
+            for g, one in ((pair.g, 1), (pair.ref, 0))
+            if not events[0][events[1] == one].any()
+        ]
+        if none and pair.at is None:
+            return f"No event in {listed(sorted(none))}, so there is no hazard ratio."
+    if note.startswith("Nobody or everybody"):
+        name = _name(ask, pair.source)
+        if pair.source.level is not None and pair.source.level != name:
+            name = f"{name}, {pair.source.level}"
+        return f"{name}: {note[:1].lower()}{note[1:]}"
+    return note
+
+
+def _note_strata(
+    ask: Any, board: Board, source: Source, plan: Plan, groups: Sequence[Group] = ()
+) -> None:
+    groups = groups or [*{g.key: g for pair in plan.pairs for g in pair}.values()]
+    if note := without_stratum(ask, source, groups, plan.way.strata):
+        board.note(note)
+
+
+def _note_visits(board: Board, pair: Pair, found: Fit) -> None:
+    visits = pair.source.visits
+    assert visits is not None
+    used = found_levels(found, visits.time)
+    gone = [v.label for v in visits.levels if v.label not in used]
+    if gone:
+        board.note(f"Not in the model, because all values are equal: {listed(gone)}.")
+
+
+def _model_tables(board: Board, pair: Pair, found: Fit) -> None:
+    """What the model holds, for ``.tables``."""
+    source = pair.source
+    where: dict[str, Any] = {"column": source.column, "within": source.within}
+    if pair.way.model is not None and source.visits is not None:
+        where["within"] = _without(source.within, source.visits.label)
+    tables: dict[str, tuple[str, list[dict[str, Any]], str, str]] = {
+        "model tests": (
+            "One test for each predictor of the model (type 3)",
+            [t.as_dict() for t in found.tests], "Tests3", "car::Anova()",
+        ),
+        "model fit": (
+            "Rows, subjects, AIC, BIC", [found.fit.as_dict()], "FitStatistics",
+            "glance()",
+        ),
+    }  # fmt: skip
+    if source.kind == "numbers":
+        by = pair.ask.people.by[0]
+        for name, rows, sas in (
+            ("adjusted means", found.adjusted_means(by), "LSMeans"),
+            ("differences", found.compare_means(by, reference=pair.ref.key), "Diffs"),
+        ):
+            shown = [
+                {"visit": " ".join(str(v) for _, v in r.at) or "over all visits"}
+                | _lean(r.as_dict())
+                if source.visits is not None and pair.way.model is not None
+                else _lean(r.as_dict())
+                for r in rows
+            ]
+            what = f"{_capital(name)} of the model"
+            tables[name] = (what, shown, sas, "emmeans::emmeans()")
+    if found.covariance:
+        rows_of = [one.as_dict() for one in found.covariance]
+        tables["covariance"] = (
+            "Covariance between the visits of a subject",
+            rows_of,
+            "R",
+            "VarCorr()",
+        )
+    for name, (what, rows_, sas, r) in tables.items():
+        table = board.tables.setdefault(
+            name, {"what": what, "rows": [], "sas": sas, "r": r}
+        )
+        for one in rows_:
+            whole = {**where, **{f"term_{k}" if k in where else k: v
+                                 for k, v in one.items()}}  # fmt: skip
+            if whole not in table["rows"]:
+                table["rows"].append(whole)
+
+
+def _lean(row: dict[str, Any]) -> dict[str, Any]:
+    return {k: v for k, v in row.items() if k not in ("column", "at")}
+
+
+def _without(text: str, visit: str) -> str:
+    """``"Pain, week = 4"`` without its visit is ``"Pain"``."""
+    rest = re.sub(r"(^|, )[^,=]* = $", "", text.removesuffix(visit))
+    return rest.rstrip(", ")
+
+
+def _scaled(value: float | None, scale: float) -> float | None:
+    return None if value is None else float(value) * scale
+
+
+# ---- below
+
+
+def _below(ask: Any, board: Board, plan: Plan, homes: Homes) -> None:
+    # Placebo of the women and Placebo of the men are one row, not two
+    refs = list(dict.fromkeys(_other([pair]) for pair in plan.pairs))
+    made = 0
+    for row in list(board.rows):
+        source: Source | None = row.source
+        if source is None:
+            continue
+        new: list[Row] = []
+        level = ci(plan.way.confidence)
+        timed = source.kind == "survival"
+        home = homes.get(id(row), row)
+        single = source.kind == "share" or not _under_heading(board.rows, row)
+        deep = home.indent + (single and home is row)
+        if timed:
+            deep = min(r.indent for r in board.rows if r.block == row.block) + 1
+        for key in refs:
+            mine = [pair for pair in plan.pairs if _other([pair]) == key]
+            rows = []
+            for text in plan.texts:
+                cells: dict[str, str] = {}
+                name = None
+                for g, ref in mine:
+                    found = _effect(ask, board, row, g, ref, text, plan)
+                    if found is not None:
+                        cells[_place(board, g)], name = found
+                if name is None:
+                    continue
+                what = _capital(_named(name, text))
+                if not timed:
+                    what += f" {'to' if name.sign == '/' else 'from'} {_other(mine)}"
+                    if plan.title:
+                        what += f", {plan.title[:1].lower()}{plan.title[1:]}"
+                what += f" ({level})" if text is None or _CI.search(text) else ""
+                line = f"{row.block}|{name.name}|{key}"
+                rows.append(Row(what, cells, deep, "effect", row.block, line=line))
+            if rows and timed:
+                head = f"Compared with {_other(mine)}"
+                if plan.title:
+                    head += f", {plan.title[:1].lower()}{plan.title[1:]}"
+                rows.insert(0, Row(head, {}, deep - 1, "heading", row.block))
+            if rows:
+                plan.homes[(*_thing(source), key)] = rows[-1]
+            new += rows
+        if new:
+            made += 1
+            put_after(board, _end_of(board, row, home), new)
+    if not made:
+        raise InputError(_nothing_fits(board, plan.texts[0], plan))
+
+
+def _place(board: Board, g: Group) -> str:
+    """The column of a group."""
+    for c in board.columns:
+        if c.key == g.key:
+            return g.key
+    raise InputError(
+        '.compare(): place="below" needs one column for each group. Leave place= out, '
+        "or leave across= out."
+    )
+
+
+def _other(pairs: Pairs) -> str:
+    g, ref = pairs[0]
+    at = next(i for i in range(len(g.names)) if g.names[i] != ref.names[i])
+    return ref.names[at]
+
+
+def _end_of(board: Board, row: Row, home: Row) -> Row:
+    """The last row of the thing that ``row`` belongs to."""
+    source: Source = row.source
+    if source.kind == "share":
+        return home
+    if source.kind == "survival":
+        return next(r for r in reversed(board.rows) if r.block == row.block)
+    if home is not row:
+        return home
+    rows = [r for r in board.rows if r.block == row.block]
+    return rows[-1] if _under_heading(rows, row) else row
+
+
+def put_after(board: Board, row: Row, new: Sequence[Row]) -> None:
+    at = next(i for i, r in enumerate(board.rows) if r is row) + 1
+    board.rows[at:at] = new
+
+
+# ---- p-values
+
+
+@dataclass(frozen=True)
+class Trial:
+    """What a test gets."""
+
+    ask: Any
+    source: Source
+    groups: Sequence[Group]
+    values: Any
+    plan: Plan
+    pair: Pair | None
+
+    def call(self, function: Effect, *args: Any, name: str, **own: Any) -> Answer:
+        return _call(function, self.plan, name, *args, **own)
+
+    def inside(self, levels: int) -> Any:
+        """A table of counts for each stratum."""
+        units, stratum, count_ = units_of(self.ask, self.source, self.groups).strata(
+            self.plan.way.strata
+        )
+        found = units.counts(stratum, count_, levels)
+        return [t for t in found if t.sum() > 0]
+
+
+MARGINS = {"not_worse_by", "equal_within"}
+
+
+def _of_interval(t: Trial) -> Answer | None:
+    """The p-value that belongs to the interval, if somebody named the way it is made
+    and this way has a test."""
+    plan = t.plan
+    said = {**plan.heard, **plan.more}
+    if t.pair is None or plan.method is not None:
+        return None
+    if plan.heard_method is None and not {*MARGINS, "test"} & {*said}:
+        return None
+    for name, at in _asked(plan, t.source):
+        own = replace(plan, method=plan.heard_method, used=set(), refused=[])
+        out = MEASURES[t.source.kind][name].make(replace(t.pair, plan=own, at=at))
+        ways = {"method", f"method {name}", "test", *MARGINS}
+        if out.p_value is not None and ways & own.used:
+            plan.used |= own.used
+            return out
+    return None
+
+
+def _asked(plan: Plan, source: Source) -> Iterator[tuple[str, float | None]]:
+    """The measures that ``.compare()`` shows on this row, with their time."""
+    for text in plan.texts:
+        _, name, at = _pattern(text, source.kind, source.names)
+        measure = MEASURES[source.kind].get(name)
+        if measure is not None and (measure.beside or name) in (name, *source.names):
+            yield name, at
+
+
+def _t_test(t: Trial) -> Answer:
+    from .stat import numbers
+
+    if t.plan.way.strata:
+        return _model_p(t)
+    if len(t.groups) == 2:
+        return t.call(numbers.t_test, *t.values, name="t test")
+    return t.call(numbers.anova, t.values, name="t test")
+
+
+def _anova(t: Trial) -> Answer:
+    from .stat.numbers import anova
+
+    return _model_p(t) if t.plan.way.strata else t.call(anova, t.values, name="anova")
+
+
+def _wilcoxon(t: Trial) -> Answer:
+    from .stat import ranks, strata
+
+    if t.plan.way.strata:
+        units, stratum, count_ = units_of(t.ask, t.source, t.groups).strata(
+            t.plan.way.strata
+        )
+        if len(t.groups) == 2:
+            a, b = units.group == 0, units.group == 1
+            y = units.y
+            return strata.van_elteren(y[a], y[b], stratum[a], stratum[b])
+        values, place = np.unique(units.y, return_inverse=True)
+        tables = replace(units, y=place.astype(float)).counts(
+            stratum, count_, len(values)
+        )
+        out = strata.cmh(list(tables), kind="row means", scores="modridit")
+        return out.with_(method="van Elteren test")
+    if len(t.groups) == 2:
+        how = t.plan.heard_method
+        if isinstance(how, Mapping):
+            how = how.get("median difference")
+        own = {}
+        if how == "exact" and t.plan.method is None:  # the interval is exact too
+            if "median difference" in dict(_asked(t.plan, t.source)):
+                own = {"method": "exact"}
+        return t.call(ranks.wilcoxon, *t.values, name="wilcoxon", **own)
+    return t.call(ranks.kruskal_wallis, t.values, name="wilcoxon")
+
+
+def _cmh(kind: str, name: str) -> Callable[[Trial], Answer]:
+    def test(t: Trial) -> Answer:
+        from .stat import strata
+
+        tables = [np.asarray(t.values, float)]
+        if t.plan.way.strata:
+            levels = 2 if t.source.kind == "share" else len(t.source.levels)
+            tables = t.inside(levels)
+            if t.source.kind == "share":
+                tables = [x[:, ::-1] for x in tables]
+        whole = np.sum(tables, axis=0)
+        tables = [x[:, whole.sum(axis=0) > 0] for x in tables]
+        out = t.call(strata.cmh, tables, name=name, kind=kind)
+        if not t.plan.way.strata:
+            return out.with_(method=f"{name.capitalize()} test (one stratum)")
+        return out
+
+    return test
+
+
+def _of_table(name: str) -> Callable[[Trial], Answer]:
+    def test(t: Trial) -> Answer:
+        from .stat import shares
+
+        return t.call(getattr(shares, name), t.values, name=name.replace("_", "-"))
+
+    return test
+
+
+def _chi_square(t: Trial) -> Answer:
+    if t.plan.way.strata:
+        return _cmh("any difference", "chi-square")(t)
+    return _of_table("chi_square")(t)
+
+
+def _fisher(t: Trial) -> Answer:
+    if not t.plan.way.strata:
+        return _of_table("fisher")(t)
+    from .stat.strata import common_odds_ratio
+
+    if t.pair is None or t.source.kind != "share":
+        raise InputError(
+            ".p_values(): an exact test inside strata needs two groups, and yes or no."
+        )
+    return common_odds_ratio(*t.pair.tables(), method="exact")
+
+
+def _trend(t: Trial) -> Answer:
+    from .stat.shares import cochran_armitage
+
+    if t.plan.way.strata:
+        return _cmh("correlation", "trend")(t)
+    x = np.asarray(t.values)
+    if x.shape[1] != 2:
+        raise InputError(
+            ".p_values(): the trend test needs yes or no. For more levels write "
+            "'row means'."
+        )
+    return t.call(cochran_armitage, x[:, 0], x.sum(axis=1), name="trend")
+
+
+def _log_rank(kind: str) -> Callable[[Trial], Answer]:
+    def test(t: Trial) -> Answer:
+        from .stat.survival import log_rank
+
+        if kind == "fleming-harrington" and not {"rho", "gamma"} & {*t.plan.more}:
+            raise InputError(
+                f".p_values(): the test {kind!r} needs rho= and gamma=. rho=0, gamma=1 "
+                "looks at late differences, rho=1, gamma=0 at early ones."
+            )
+        units, stratum, _ = units_of(t.ask, t.source, t.groups).strata(
+            t.plan.way.strata
+        )
+        events, there = np.bincount(units.group, units.y), np.bincount(units.group)
+        if len(there) < len(t.groups) or not there.all() or not events.any():
+            return Answer("test", p_value=NAN, method=NO_TEST)
+        return t.call(
+            log_rank, t.source.time[units.rows], units.y, units.group, name=kind,
+            strata=stratum if t.plan.way.strata else None,
+            **({} if kind == "log-rank" else {"method": kind}),
+        )  # fmt: skip
+
+    return test
+
+
+def _wald(t: Trial) -> Answer:
+    if t.pair is None:
+        raise InputError(".p_values('wald') belongs behind .compare().")
+    out = _hazard_ratio(t.pair)
+    if "test" in {**t.plan.heard, **t.plan.more}:
+        return out  # it may be the score test, and its own name says so
+    return out.with_(method=f"Wald test, {_cox_name(t.pair)}")
+
+
+def _cox_name(pair: Pair) -> str:
+    return "Cox model, stratified" if pair.way.strata else "Cox model"
+
+
+def _rate_test(t: Trial) -> Answer:
+    from .stat.rates import rate_ratio
+
+    if t.pair is None:
+        raise InputError(".p_values(): rates need .compare() first.")
+    a, b = t.values
+    return rate_ratio([a[0], b[0]], [a[1], b[1]], method="exact")
+
+
+def _model_p(t: Trial) -> Answer:
+    """The p-value of the effect that the model gives."""
+    if t.source.kind == "table":
+        raise InputError(
+            f".p_values(): adjust= needs yes or no, and {t.source.column} has "
+            "more levels. Use strata=."
+        )
+    if t.pair is not None:
+        out = t.pair.modelled(logs=_on_logs(t.source))
+        return out if out.method else out.with_(method=NO_TEST)
+    way, by = t.plan.way, t.ask.people.by[0]
+    if way.model is not None:
+        raise InputError(".p_values(): write .compare(...) first for ts.mmrm().")
+    there = [g for g in t.groups if t.source.rows is None or t.source.rows(g).any()]
+    if len(there) < 2:
+        return Answer("test", p_value=NAN, method=NO_TEST)
+    found = fit(t.ask, t.source, there, there[0], way)
+    test = next(x for x in found.tests if x.column == by)
+    name = _model_name(found, Pair(t.ask, t.source, there[1], there[0], t.plan))
+    return Answer(
+        "test", statistic=test.statistic, df=test.df, df2=test.df2,
+        p_value=test.p_value, method=f"{name}, {test.method}",
+    )  # fmt: skip
+
+
+def _on_logs(source: Source) -> bool:
+    return "geometric mean" in source.names and "mean" not in source.names
+
+
+TESTS: dict[str, dict[str, Callable[[Trial], Answer]]] = {
+    "numbers": {
+        "t test": _t_test,
+        "anova": _anova,
+        "wilcoxon": _wilcoxon,
+        "kruskal-wallis": _wilcoxon,
+    },
+    "table": {
+        "chi-square": _chi_square,
+        "fisher": _fisher,
+        "trend": _trend,
+        "row means": _cmh("row means", "row means"),
+    },
+    "survival": {
+        "log-rank": _log_rank("log-rank"),
+        "wilcoxon": _log_rank("wilcoxon"),
+        "tarone-ware": _log_rank("tarone-ware"),
+        "peto": _log_rank("peto"),
+        "fleming-harrington": _log_rank("fleming-harrington"),
+        "wald": _wald,
+    },
+    "rate": {"exact": _rate_test},
+}
+"""The first one is taken if nothing is written."""
+
+
+@dataclass
+class Tested:
+    """One p-value, before it prints."""
+
+    row: Row
+    source: Source
+    group: Group | None
+    ref: Group | None
+    answer: Answer
+    corrected: float | None = None
+
+
+def _p_values(
+    ask: Any, board: Board, options: Mapping[str, Any], plans: Sequence[Plan]
+) -> None:
+    said = dict(options)
+    tests = said.pop("tests")
+    correct = said.pop("correct_for", None)
+    family = said.pop("family", None)
+    if "correct" in said:
+        raise InputError('.p_values(): write correct_for="holm", family="groups".')
+    _check_correction(correct, family)
+    _check_tests(board, tests)
+    single = [g for g in ask.groups if g.kind == SINGLE]
+    _need_two(ask, single, ".p_values()")
+    used: dict[str, list[str]] = {}
+    mine: list[Plan | None] = [_with_own(ask, one, said) for one in plans]
+    told = {one.way.text(str) for one in plans}
+    for plan in mine or [None]:
+        if plan is None:
+            for_model = _for_model(said)
+            way, method = _way(ask, said, ".p_values()")
+            said = {k: v for k, v in said.items() if v is not None}
+            plan = Plan([], way, "beside", [], None, method, said, for_model=for_model)
+            if correct == "tukey":
+                raise InputError(
+                    '.p_values(): "tukey" is for comparisons of groups. Add '
+                    '.compare("all pairs") first.'
+                )
+            if correct is not None and family != "rows":
+                raise InputError(
+                    ".p_values(): without .compare() there is one p-value in each row. "
+                    'Write family="rows".'
+                )
+            for a, b in combinations(single, 2):
+                if _overlap(a, b):
+                    raise InputError(
+                        f".p_values(): {a.key!r} and {b.key!r} share subjects, so "
+                        "no test here can compare them. If each subject is in both, "
+                        "put its two values side by side: "
+                        "ts.stat.t_test(x, y, paired=True)."
+                    )
+            done = [*_tests_of(ask, board, single, None, tests, plan)]
+        else:
+            done = [
+                one
+                for g, ref in plan.pairs
+                for one in _tests_of(ask, board, [g, ref], ref, tests, plan)
+            ]
+        if not done:
+            raise InputError(".p_values(): this table has nothing that can be tested.")
+        for one in done:
+            _note_shown(ask, board, one.source)
+        if len(ask.people.by) > 1 and not plan.pairs:
+            board.note(f"p-value: all {len(single)} groups together.")
+        check_used(plan, ".p_values()")
+        _check_model_words(board, plan, ".p_values()")
+        used.clear()
+        _correct(done, correct, family, plan)
+        _write_p(ask, board, done, plan, used, correct)
+        if plan.way.strata and not plan.modelled:
+            for one in done:
+                _note_strata(ask, board, one.source, plan, () if plan.pairs else single)
+        if any(one.source.kind == "rate" for one in done) and plan.texts:
+            if "Exact Poisson test" in used and not _exact_rates(plan):
+                board.note(
+                    "The test of the rates is exact, the interval is not, so near 0.05 "
+                    "they can disagree."
+                )
+        tested = {n for method, own in used.items() if method != NO_TEST for n in own}
+        for method, names in used.items():
+            if method == NO_TEST and {*names} <= tested:
+                continue  # "NE" in the cell says it, the others have a test
+            what = f" for {listed(dict.fromkeys(names))}" if len(used) > 1 else ""
+            if len(mine) > 1 and plan.title:
+                what += f" ({plan.title[:1].lower()}{plan.title[1:]})"
+            how = plan.way.text(lambda c: _label_of(ask, c))
+            how = "" if plan.way.text(str) in told or method == NO_TEST else how
+            how = f", {how}" if how else ""
+            board.note(f"p-value: {method}{how}{what}.")
+    if correct is not None:
+        board.note(_correction_note(correct, family))
+
+
+def _exact_rates(plan: Plan) -> bool:
+    """Is the interval of the rates exact too?"""
+    how = plan.heard_method
+    how = how.get("rate ratio") if isinstance(how, Mapping) else how
+    return str(how).startswith("exact")
+
+
+def _note_shown(ask: Any, board: Board, source: Source) -> None:
+    """A test does not know the values that ``levels=`` leaves out."""
+    if source.kind != "table" or source.rows is None or not len(source.levels):
+        return
+    rows = np.any([source.rows(g) for g in ask.groups], axis=0)
+    if (rows & ~np.any([*source.levels], axis=0)).any():
+        board.note(f"{_name(ask, source)}: the test uses only the values shown.")
+
+
+def _with_own(ask: Any, plan: Plan, said: Mapping[str, Any]) -> Plan:
+    """The comparison, with what ``.p_values()`` says in another way."""
+    own = {k: v for k, v in said.items() if v is not None}
+    old = plan.way
+    base: dict[str, Any] = {
+        "strata": list(old.strata), "adjust": list(old.adjust), "model": old.model,
+        "use": USE[0] if old.everybody else USE[1], "weights": old.weights,
+        "confidence": old.confidence,
+    }  # fmt: skip
+    words = {k: own.pop(k) for k in (*base, "method") if k in own}
+    way, method = _way(ask, {**base, **words}, ".p_values()")
+    way = replace(way, ties=own.get("ties", old.ties))
+    return replace(
+        plan, way=way, method=method, more=own, used=set(), refused=[],
+        heard=plan.more, heard_method=plan.method, for_model=_for_model(said),
+    )  # fmt: skip
+
+
+def _check_tests(board: Board, tests: Any) -> None:
+    known = list(dict.fromkeys(t for k in TESTS.values() for t in k))
+    named = tests.values() if isinstance(tests, Mapping) else [tests]
+    for one in named:
+        if one is not None and one not in known and not callable(one):
+            raise InputError(
+                f".p_values(): there is no test {one!r}. "
+                + nearest(str(one), known, "Write one of")
+            )
+        fits = {k for k, own in TESTS.items() if one in own}
+        have = {r.source.kind for r in board.rows if r.source is not None}
+        have = {"table" if k == "share" else k for k in have}
+        if fits and not isinstance(tests, Mapping) and not have & fits:
+            raise InputError(
+                f".p_values(): {one!r} does not fit this table. "
+                + nearest(one, [t for k in have for t in TESTS.get(k, ())], "What fits")
+            )
+    if isinstance(tests, Mapping):
+        columns = {r.source.column for r in board.rows if r.source is not None}
+        for name in tests:
+            if name not in columns:
+                raise InputError(
+                    f".p_values(): the table has no column {name!r}. "
+                    + nearest(name, [c for c in columns if c], "The columns are")
+                )
+
+
+def _tests_of(
+    ask: Any,
+    board: Board,
+    groups: Sequence[Group],
+    ref: Group | None,
+    tests: Any,
+    plan: Plan,
+) -> Iterator[Tested]:
+    """The tests of one column: each thing of the table once."""
+    seen: set[tuple[Any, ...]] = set()
+    for row in board.rows:
+        source: Source | None = row.source
+        if source is None or not _wanted(plan, source):
+            continue
+        thing = (source.kind == "share", source.column, source.within, source.level)
+        if source.kind == "share" and (None, source.column, source.within) in seen:
+            continue  # the heading of this column already has the test of all levels
+        if thing in seen:
+            continue
+        answer = _test(ask, source, groups, ref, tests, plan)
+        if answer is None:
+            continue
+        seen.add(thing)
+        if source.kind == "table":
+            seen.add((None, source.column, source.within))
+        yield Tested(row, source, None if ref is None else groups[0], ref, answer)
+
+
+def _name(ask: Any, source: Source) -> str:
+    """How the thing prints in the table."""
+    if source.label:
+        return source.label
+    columns = ask.options.get("columns")
+    if isinstance(columns, Mapping) and isinstance(columns.get(source.column), str):
+        return str(columns[source.column])
+    return _label_of(ask, str(source.column))
+
+
+def _test(
+    ask: Any,
+    source: Source,
+    groups: Sequence[Group],
+    ref: Group | None,
+    tests: Any,
+    plan: Plan,
+) -> Answer | None:
+    asked = tests.get(source.column) if isinstance(tests, Mapping) else tests
+    kind = "table" if source.kind in ("share", "table") else source.kind
+    if kind not in TESTS:
+        return None
+    if kind == "rate" and (plan.way.strata or plan.modelled):
+        raise InputError(
+            ".p_values(): rates cannot be adjusted here. Use ts.stat.count_model()."
+        )
+    if asked is not None and not callable(asked) and asked not in TESTS[kind]:
+        if isinstance(tests, Mapping):
+            raise InputError(
+                f".p_values(): {asked!r} does not fit {source.column}. "
+                + nearest(asked, TESTS[kind], "What fits")
+            )
+        asked = None
+    if len(source.levels) and np.sum(source.levels, axis=0).max(initial=0) > 1:
+        note = f"{_name(ask, source)}: no test, because its lines share subjects."
+        return Answer("test", p_value=NAN, method=NO_TEST, note=note)
+    if source.weighted is not None:
+        out, used = source.weighted.test(asked, groups, source.names, plan.method)
+        plan.used |= {"method"} if used else set()
+        return out
+    values = [source.of(g) for g in groups]
+    if ref is None:  # as SAS, which knows only the groups that are in the data
+        there = [_has(source, g, v) for g, v in zip(groups, values, strict=True)]
+        if 1 < sum(there) < len(there):
+            kept = [g for g, has in zip(groups, there, strict=True) if has]
+            gone = [g for g, has in zip(groups, there, strict=True) if not has]
+            note = _left_out(_name(ask, source), gone)
+            found = _test(ask, source, kept, None, tests, plan)
+            return found and found.with_(
+                note=" ".join(filter(None, [note, found.note]))
+            )
+    pair = None if ref is None else Pair(ask, source, groups[0], ref, plan)
+    trial = Trial(ask, source, groups, values, plan, pair)
+    margin = MARGINS & {*plan.heard, *plan.more}
+    if margin and asked is None and kind == "table" and not plan.modelled:
+        if source.kind == "table":
+            return None  # a margin is for yes or no: each line has its own test
+        if (own := _of_interval(trial)) is not None:
+            return own
+    if kind == "table":
+        if source.kind == "share":
+            values = [[n, out_of - n] for n, out_of in values]
+        table = np.asarray(values, float)
+        table = table[:, table.sum(axis=0) > 0]
+        if table.shape[1] < 2 or (table.sum(axis=1) == 0).any():
+            return Answer("test", p_value=NAN, method=NO_TEST)
+        trial = replace(trial, values=table if asked != "row means" else values)
+    elif kind == "numbers" and plan.way.model is None:
+        if any(len(v) < (2 if len(values) == 2 else 1) for v in values):
+            return Answer("test", p_value=NAN, method=NO_TEST)
+    if callable(asked):
+        out = asked(trial.values)
+        if isinstance(out, Answer):
+            return out
+        return Answer("test", p_value=float(out), method=_own_name(asked))
+    if asked is None and plan.modelled:
+        return _model_p(trial)
+    if plan.modelled and asked != "wald":
+        raise InputError(
+            f".p_values(): {asked!r} cannot be adjusted. Leave the test out: the "
+            "p-value then comes from the model."
+        )
+    if asked is None and source.kind not in ("numbers", "table"):
+        if (own := _of_interval(trial)) is not None:
+            return own
+    only = "median" in source.names and "mean" not in source.names
+    test = asked or (
+        "wilcoxon" if kind == "numbers" and only else next(iter(TESTS[kind]))
+    )
+    return TESTS[kind][test](trial)
+
+
+def _has(source: Source, g: Group, value: Any) -> bool:
+    """Is there anything to test in this group?"""
+    if source.kind == "numbers":
+        return len(value) > 0
+    if source.kind == "survival":
+        return source.rows is None or bool(source.rows(g).any())
+    return bool(value[1] if source.kind == "share" else np.sum(value))
+
+
+def _left_out(name: str, gone: Sequence[Group]) -> str:
+    keys = listed([g.key for g in gone])
+    if not any(g.count for g in gone):
+        them = "it is" if len(gone) == 1 else "they are"
+        return f"Not in the tests, because {them} empty: {keys}."
+    return f"{name}: the test leaves out {keys}, without a value."
+
+
+def _own_name(function: Any) -> str:
+    name = str(getattr(function, "__name__", "own test")).replace("_", " ")
+    return "own test" if name == "<lambda>" else name
+
+
+# ---- more than one test
+
+
+FAMILIES = ("groups", "rows", "all")
+CORRECTIONS = (
+    "bonferroni", "holm", "hochberg", "hommel", "sidak", "fdr", "by", "dunnett",
+    "tukey",
+)  # fmt: skip
+_CORRECTION_NAMES = {
+    "fdr": "the false discovery rate (Benjamini-Hochberg)",
+    "by": "the false discovery rate (Benjamini-Yekutieli)",
+}
+
+
+def _check_correction(correct: Any, family: Any) -> None:
+    if correct is None:
+        if family is not None:
+            raise InputError('family= needs correct_for=, for example "holm".')
+        return
+    one_of(correct, CORRECTIONS, "correct_for")
+    if correct in ("dunnett", "tukey"):
+        if family not in (None, "groups"):
+            raise InputError(f'correct_for="{correct}" is for groups: family="groups".')
+        return
+    if family is None:
+        raise InputError(
+            f'.p_values(correct_for="{correct}"): say which p-values belong together: '
+            'family="groups" for the groups in one row, "rows" for the rows of one '
+            'comparison, or "all".'
+        )
+    one_of(family, FAMILIES, "family")
+
+
+def _correct(
+    done: Sequence[Tested], correct: str | None, family: str | None, plan: Plan
+) -> None:
+    if correct is None:
+        return
+    if correct in ("dunnett", "tukey"):
+        _correct_means(done, correct, plan)
+        return
+    from .stat.multiple import adjust_p
+
+    parts: dict[Any, list[Tested]] = {}
+    for one in done:
+        pair = (one.group and one.group.key, one.ref and one.ref.key)
+        key = {"groups": _thing(one.source), "rows": pair}.get(str(family))
+        parts.setdefault(key, []).append(one)
+    for many in parts.values():
+        fixed = adjust_p([t.answer.p_value for t in many], correct)
+        for one, p in zip(many, fixed, strict=True):
+            one.corrected = p
+
+
+def _correct_means(done: Sequence[Tested], correct: str, plan: Plan) -> None:
+    from .stat import multiple
+
+    parts: dict[Any, list[Tested]] = {}
+    for one in done:
+        if one.source.kind != "numbers" or plan.modelled or plan.way.strata:
+            raise InputError(
+                f'correct_for="{correct}" is for means without strata= and adjust=. '
+                'For others write correct_for="holm", family="groups".'
+            )
+        parts.setdefault(_thing(one.source), []).append(one)
+    for many in parts.values():
+        keys = {g.key: g for t in many for g in (t.group, t.ref) if g is not None}
+        samples = {k: many[0].source.of(g) for k, g in keys.items()}
+        refs = {t.ref.key for t in many if t.ref is not None}
+        if correct == "dunnett":
+            if len(refs) != 1:
+                raise InputError(
+                    'correct_for="dunnett" compares all groups with one. For all '
+                    'pairs write "tukey".'
+                )
+            found = multiple.dunnett(samples, next(iter(refs)))
+        else:
+            found = multiple.tukey(samples)
+        p = {
+            frozenset((a.more["group"], a.more["reference"])): a.p_value for a in found
+        }
+        for one in many:
+            assert one.group is not None and one.ref is not None
+            one.corrected = p[frozenset((one.group.key, one.ref.key))]
+            one.answer = one.answer.with_(method=found[0].method)
+
+
+def _correction_note(correct: str, family: str | None) -> str:
+    if correct in ("dunnett", "tukey"):
+        return (
+            f"p-values are corrected for the groups by {correct.capitalize()}. "
+            "Intervals are not corrected."
+        )
+    whom = {
+        "groups": "the groups in one row", "rows": "the rows of one comparison",
+        "all": "all p-values of the table",
+    }[str(family)]  # fmt: skip
+    how = _CORRECTION_NAMES.get(correct, correct.capitalize())
+    return f"p-values are corrected by {how} for {whom}. Intervals are not corrected."
+
+
+# ---- where a p-value stands
+
+
+def _write_p(
+    ask: Any, board: Board, done: Sequence[Tested], plan: Plan,
+    used: dict[str, list[str]], correct: str | None,
+) -> None:  # fmt: skip
+    rows: dict[tuple[Any, ...], Row] = {}
+    few: list[str] = []
+    for one in done:
+        source, answer = one.source, one.answer
+        value = answer.p_value if one.corrected is None else one.corrected
+        have = Have({"p": value}, methods={"p": answer.method or ""})
+        cell = board.write(
+            read_all("p", "p")[0], have, source.behind, table="p_values",
+            column=source.column, level=source.level, within=source.within,
+            group=one.group.key if one.group else "",
+            versus=one.ref.key if one.ref else None,
+        )  # fmt: skip
+        used.setdefault(answer.method or "", []).append(_name(ask, source))
+        if _few(answer):
+            few.append(source.level or _name(ask, source))
+        elif answer.note:
+            board.note(answer.note)
+        _record_test(board, one, correct)
+        if one.group is not None and one.ref is not None and plan.place == "below":
+            _p_below(board, one, plan, rows, cell)
+            continue
+        column = _p_column(board, one, plan)
+        thing = _thing(source)
+        home = plan.homes.get(thing, one.row) if plan.modelled else one.row
+        home.cells[column.key] = cell
+
+    if few := [*dict.fromkeys(few)]:
+        rest = f" and {len(few) - 3} others" if len(few) > 4 else ""
+        whom = ", ".join(few[:3]) + rest if rest else listed(few)
+        board.note(
+            f"{whom}: more than 20% of the cells have an expected count below 5. "
+            "Think of an exact test."
+        )
+
+
+def _few(answer: Answer) -> bool:
+    """A chi-square test of small counts. Its own note does not know the line."""
+    return "expected count below 5" in (answer.note or "")
+
+
+def _p_column(board: Board, one: Tested, plan: Plan) -> Column:
+    group = one.group
+    if group is None or one.ref is None:
+        key = "p"
+    else:
+        key = f"p, {group.key} and {one.ref.key}"
+        if plan.title:
+            key += f", {plan.title}"
+    for c in board.columns:
+        if c.key == key:
+            return c
+    if group is None:
+        column = Column(key, "p", role="p")
+        board.columns.append(column)
+        return column
+    mine = [
+        i
+        for i, c in enumerate(board.columns)
+        if c.role == "effect"
+        and c.group
+        and c.group.key == group.key
+        and (not plan.title or plan.title in c.spanners)
+        and c.ref is not None
+        and one.ref is not None
+        and c.ref.key == one.ref.key
+    ]
+    place = max(mine) if mine else len(board.columns) - 1
+    column = Column(key, "p", board.columns[place].spanners, role="p")
+    board.columns.insert(place + 1, column)
+    return column
+
+
+def _p_below(
+    board: Board, one: Tested, plan: Plan, rows: dict[tuple[Any, ...], Row], cell: str
+) -> None:
+    assert one.group is not None and one.ref is not None
+    source = one.source
+    other = _other([(one.group, one.ref)])
+    key = (*_thing(source), other)
+    if key not in rows:
+        home = plan.homes.get(key)
+        if home is None:
+            home = [r for r in board.rows if r.block == one.row.block][-1]
+            if source.kind == "share":
+                home = one.row
+            deep = one.row.indent + 1
+        else:
+            deep = home.indent
+        several = len({_other([pair]) for pair in plan.pairs}) > 1
+        several = several and source.kind != "survival"
+        label = f"p-value, against {other}" if several else "p-value"
+        rows[key] = Row(label, {}, deep, "p", one.row.block, line=f"{one.row.block}|p")
+        put_after(board, home, [rows[key]])
+    rows[key].cells[_place(board, one.group)] = cell
+
+
+def _record_test(board: Board, one: Tested, correct: str | None) -> None:
+    table = board.tables.setdefault(
+        "tests", {"what": "Every test with its p-value", "rows": [], "r": "tidy()"}
+    )
+    a = one.answer
+    row = {
+        "column": one.source.column, "level": one.source.level,
+        "within": one.source.within, "group": one.group.key if one.group else None,
+        "reference": one.ref.key if one.ref else None, "method": a.method,
+        "statistic": a.statistic, "df": a.df, "df2": a.df2, "p_value": a.p_value,
+    }  # fmt: skip
+    if correct is not None:
+        row |= {"p_corrected": one.corrected, "corrected_for": correct}
+    table["rows"].append(row)

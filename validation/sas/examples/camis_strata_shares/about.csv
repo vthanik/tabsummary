@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+camis_strata_shares,FREQ,The same response inside 3 age groups: common difference by four methods,https://psiaims.github.io/CAMIS/SAS/ci_for_prop_stratified.html,"page 'stratified', PROC FREQ and the public macro SCORECI"

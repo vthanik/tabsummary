@@ -1,0 +1,76 @@
+# How we know the numbers are right
+
+A package that checks itself proves nothing. If a formula is wrong, the test made from it is wrong
+in the same way. So every expected number here comes from outside, and was written down before the
+test ran.
+
+We take the first of these that exists:
+
+1. A number printed in a SAS manual, or in a public SAS output.
+2. A published paper or a textbook, and the certified data sets of NIST.
+3. R, with the script that makes the number.
+
+[Read the report (PDF)](how-we-validate.pdf): real examples with the numbers of SAS, R, Python and
+this package beside each other, and the reason for every number that differs.
+
+The tests compare {{total}} numbers:
+
+{{checked}}
+
+Each line of these files names its source and how far the number may differ. A SAS manual prints 4
+decimals, so nobody can check a fifth one against it.
+
+## See one of them
+
+36 of 154 people got better with the drug, and 12 of 77 with placebo. A public output of PROC FREQ
+prints a difference of 0.0779, with the limits -0.0271 and 0.1830:
+
+```python
+import tabular_summary as ts
+
+ts.stat.risk_difference([36, 12], out_of=[154, 77], method="wald")
+```
+
+The output is on [the CAMIS
+website](https://psiaims.github.io/CAMIS/SAS/ci_for_2indep_prop.html), which compares statistics in
+SAS, R and Python.
+
+## Where we differ from SAS or R
+
+We found places where two programs disagree, and some where a program is wrong. These are the ones
+that you may meet:
+
+| What | SAS | R | Here |
+|---|---|---|---|
+| Chi-square test, 2 by 2 | Without correction | `chisq.test` corrects | As SAS |
+| Quartiles | Rule 5 | Rule 7 | As SAS |
+| Cox model, equal times | Breslow | Efron | Efron. `ties="breslow"` gives SAS |
+| Interval of a correlation | Moves the estimate first | Does not | As SAS |
+| Signed rank test, up to 20 changes with equal values | Exact | Normal approximation | As SAS |
+| Upper limit of a quartile when the curve ends at 0 | A number | `NA` | As SAS |
+| Rounding of 0.125 to two decimals | 0.13 | 0.12 | As SAS |
+
+The full list, with the reason for each one, is the file `validation/FINDINGS.md` in the source code.
+
+## What is not proven
+
+- There is no SAS on the computer where this package is made. "SAS" above means printed output. If
+  no output was found, the number is checked against R and the formula in the SAS manual, and the
+  source says so.
+- Tables and figures are checked by counting again with other code, and by eye. They cannot be
+  compared with SAS digit by digit.
+- The package is new. Before it goes into a submission, repeat your main result with a second
+  program, as you would with any new tool.
+
+## Run the checks yourself
+
+The data, the scripts and the expected numbers are in the folder
+[`validation`](https://github.com/vthanik/tabular-summary/tree/main/validation) of the source code.
+`pip install` leaves them out, so the package stays small. In the folder of the source code:
+
+```bash
+python -m pytest tests -q
+python validation/run.py
+```
+
+The second line writes `validation/report.html`: every number, its source and the difference.

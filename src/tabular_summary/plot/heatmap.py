@@ -1,0 +1,473 @@
+"""A table whose cells have a color: means, percents or correlations."""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
+from typing import Any
+
+import numpy as np
+from numpy.typing import NDArray
+
+from .._ask import Ask
+from .._data import Floats, Mask
+from .._errors import InputError, one_of
+from . import _axes, _colors, _points, _read
+from ._base import (
+    SIZE,
+    SMALL,
+    STEP,
+    Draft,
+    Entry,
+    Figure,
+    even_pages,
+    figure,
+    wide,
+    wrapped,
+)
+
+STATS: dict[str, Callable[[Floats], Any]] = {"mean": np.mean, "median": np.median}
+METHODS = {"pearson": "Pearson", "spearman": "Spearman", "kendall": "Kendall tau-b"}
+FITS = {
+    "rows": "means", "columns": "means", "stat": "means", "method": "correlations",
+    "sort": "percents", "at_least": "percents",
+}  # fmt: skip
+"""The kind of figure that each word is for."""
+PALE, BLUE, MIDDLE, RED = "#EEF3FA", "#1B3F7A", "#F6F6F6", "#A84300"
+LABEL = 170.0
+"""A longer name of a row takes a second line."""
+CELL = (30.0, 74.0)
+"""The smallest and the largest width of a cell, in points."""
+ROW = 17.0
+
+
+@dataclass
+class Grid:
+    """The cells: for each panel, row and column one number, ``nan`` for none."""
+
+    panels: list[str]
+    rows: list[str]
+    columns: list[str]
+    value: Floats
+    n: NDArray[np.int64]
+    decimals: int
+    top: str = ""
+    """What the columns are."""
+    show: Mask | None = None
+    """Which cells there are, if not all."""
+
+
+@figure("marks", "numbers_below", "x_lines", "y_lines", "colors")
+def heatmap(
+    data: Any = None,
+    value: str | Sequence[str] | None = None,
+    *,
+    rows: str | None = None,
+    columns: str | None = None,
+    stat: str | None = None,
+    method: str | None = None,
+    sort: Any = None,
+    at_least: Any = None,
+    limits: tuple[float, float] | None = None,
+    per_page: int | None = None,
+    **words: Any,
+) -> Figure:
+    """Numbers in a table, where a stronger color means a larger number.
+
+    There are three kinds:
+
+    - ``heatmap(labs, "CHG", rows="PARAM", columns="AVISIT")``: the mean in each cell.
+      Without ``columns=``, the groups of ``by=`` are the columns.
+    - ``heatmap(events, "AEBODSYS", by="TRT01A")``: the percent of subjects of each
+      group who have it.
+    - ``heatmap(labs, ["ALT", "AST", "BILI"])``: how strongly the columns go together.
+
+    Args:
+        data: The table.
+        value: One column, or a list of them for correlations.
+        rows: The column that makes the rows.
+        columns: The column that makes the columns.
+        stat: For means: ``"mean"`` (what you get if you write nothing) or
+            ``"median"``, if a cell has several values.
+        method: For correlations: ``"pearson"`` (what you get if you write nothing),
+            ``"spearman"`` or ``"kendall"``.
+        sort: For percents: ``"subjects"`` (what you get if you write nothing),
+            ``"alphabet"`` or a group.
+        at_least: For percents: only rows with ``"5%"`` or ``10`` subjects in a group.
+        limits: Where the colors end, ``(-20, 20)``. Then several figures compare.
+        per_page: So many rows on each page. If you say nothing: at most 20, because
+            more cannot be read when a report prints the page smaller.
+
+    If there are values below 0, the colors have two hues that meet at 0.
+
+    Examples:
+        >>> import pandas as pd, tabular_summary as ts
+        >>> labs = pd.DataFrame(
+        ...     {"test": ["ALT", "ALT", "AST", "AST"], "week": [2, 4, 2, 4],
+        ...      "change": [1.0, -2.0, 3.0, 0.5]}
+        ... )
+        >>> plot = ts.plot.heatmap(labs, "change", rows="test", columns="week")
+        >>> plot.numbers["value"].to_list()
+        [1.0, -2.0, 3.0, 0.5]
+    """
+    if isinstance(data, list | tuple) and value is None:
+        data, value = None, data
+    data, value = _read.split_first(data, value)
+    said = {"rows": rows, "columns": columns, "stat": stat, "method": method,
+            "sort": sort, "at_least": at_least}  # fmt: skip
+    listed = isinstance(value, list | tuple)
+    kind = "correlations" if listed else "percents" if rows is None else "means"
+    for word, what in said.items():
+        if what is not None and FITS[word] != kind:
+            raise InputError(_no_place(word, kind))
+    stat, method = stat or "mean", method or "pearson"
+    one_of(stat, STATS, "stat")
+    one_of(method, METHODS, "method")
+    if per_page is not None and (not isinstance(per_page, int) or per_page < 1):
+        raise InputError("per_page=: write how many rows stand on a page, 20.")
+    if isinstance(value, list | tuple):
+        grid, draft = _correlations(data, value, method, words)
+        limits = limits or (-1, 1)
+    elif rows is None:
+        grid, draft = _percents(data, value, sort, at_least, words)
+    else:
+        grid, draft = _values(data, value, rows, columns, stat, words)
+    chart = _Chart(draft, grid, _scale(grid, limits), words.get("size") is None)
+    chart.draw(per_page)
+    what = f"{len(grid.rows)} rows and {len(grid.columns)} columns"
+    return draft.finish(chart.numbers, f"Heat map with {what}")
+
+
+def _no_place(word: str, kind: str) -> str:
+    """What to write if this kind of figure cannot use the word."""
+    if kind == "correlations":
+        return (
+            f"heatmap(): {word}= is for {FITS[word]}, and a list of columns gives "
+            f"correlations. Leave {word}= out."
+        )
+    if word == "method":
+        return "heatmap(): method= needs a list of columns, for correlations."
+    if kind == "percents":
+        return f"heatmap(): {word}= needs rows=, the column that makes the rows."
+    more = " Write the order of the rows in levels=." if word == "sort" else ""
+    return f"heatmap(): {word}= is for percents, so not with rows=.{more}"
+
+
+# ---- the numbers
+
+
+def _correlations(
+    data: Any, value: Sequence[str], method: str, words: Mapping[str, Any]
+) -> tuple[Grid, Draft]:
+    from ..stat.numbers import correlation
+
+    asked = _read.question("heatmap", data, words)
+    names = [_read.column(asked, v, "columns.") for v in value]
+    if len(set(names)) < max(len(names), 2):
+        raise InputError("heatmap(): write two or more different columns.")
+    draft = Draft("heatmap", words, asked.data, notes=asked.people.notes)
+    panels, panel = _points.row_panels(asked, words.get("panels"), draft)
+    use = _read.in_groups(asked)[asked.rows.subject] & (asked.rows.subject >= 0)
+    x = [asked.data.floats(v, "columns") for v in names]
+    shape = (len(panels), len(names), len(names))
+    out, n = np.full(shape, np.nan), np.zeros(shape, np.int64)
+    for p, i, j in np.ndindex(shape):
+        ok = use & (panel == p) & ~np.isnan(x[i]) & ~np.isnan(x[j])
+        n[p, i, j] = ok.sum()
+        a, b = x[i][ok], x[j][ok]
+        if len(a) > 1 and np.ptp(a) > 0 and np.ptp(b) > 0:
+            found = 1.0 if i == j else correlation(a, b, method).estimate
+            out[p, i, j] = np.nan if found is None else found
+    show = np.tril(np.ones(shape[1:], bool))
+    pairs = n[:, show]
+    few, most = (int(pairs.min()), int(pairs.max())) if pairs.size else (0, 0)
+    many = f"{few}" if few == most else f"{few} to {most}"
+    draft.note(f"{METHODS[method]} correlation, {many} pairs of values in each cell.")
+    labels = [asked.data.label(v) for v in names]
+    return Grid(panels, labels, labels, out, n, 2, show=show), draft
+
+
+def _percents(
+    data: Any, value: Any, sort: Any, at_least: Any, words: Mapping[str, Any]
+) -> tuple[Grid, Draft]:
+    """Percent of subjects, counted by the code of the tables."""
+    from ._terms import read_terms
+
+    terms, draft = read_terms(
+        "heatmap", data, value, words, line="row", at_least=at_least, sort=sort
+    )
+    names = [t.name for t in terms.lines]
+    names = list(dict.fromkeys(names))
+    groups = terms.groups
+    shape = (len(terms.panels), len(names), len(groups))
+    out, n = np.full(shape, np.nan), np.zeros(shape, np.int64)
+    for term in terms.lines:
+        p = terms.panels.index(term.panel) if term.panel in terms.panels else 0
+        for j, group in enumerate(groups):
+            count = term.counts[group.key]
+            out[p, names.index(term.name), j] = count.percent
+            n[p, names.index(term.name), j] = count.n
+    heads = [f"{_points.name_of(g) or 'All'}\n(n = {g.count})" for g in groups]
+    draft.note("Percent of subjects.")
+    return Grid(terms.panels, names, heads, out, n, 1), draft
+
+
+def _values(
+    data: Any, value: Any, rows: str, columns: str | None, stat: str,
+    words: Mapping[str, Any],
+) -> tuple[Grid, Draft]:  # fmt: skip
+    asked = _read.question("heatmap", data, words)
+    value = _read.column(asked, value, 'the values, such as "weight".')
+    draft = Draft("heatmap", words, asked.data, notes=asked.people.notes)
+    panels, panel = _points.row_panels(asked, words.get("panels"), draft)
+    y = asked.data.floats(value, "value")
+    use = _read.in_groups(asked)[asked.rows.subject] & (asked.rows.subject >= 0)
+    use &= panel >= 0
+    across = _classes(asked, columns, use, draft)
+    down = _classes(asked, rows, use, draft)
+    shape = (len(panels), len(down), len(across))
+    out, n = np.full(shape, np.nan), np.zeros(shape, np.int64)
+    twice = False
+    for p, i, j in np.ndindex(shape):
+        here = use & (panel == p) & down[i][1] & across[j][1] & ~np.isnan(y)
+        n[p, i, j] = here.sum()
+        if n[p, i, j]:
+            out[p, i, j] = STATS[stat](y[here])
+            once = len(np.unique(asked.rows.subject[here])) == n[p, i, j]
+            twice = twice or not once
+    label = asked.data.label(value)
+    draft.note(
+        f"{stat.capitalize()} of {_read.in_text(label)}."
+        if n.max(initial=0) > 1
+        else f"{label}."
+    )
+    if gone := int((use & np.isnan(y)).sum()):
+        draft.note(
+            f"{_points.rows_text(gone)} without {_read.in_text(label)} not counted."
+        )
+    if twice:
+        draft.note("Some subjects have several values in one cell. All of them count.")
+    if (n == 0).any():
+        draft.note("Empty cell: no value.")
+    top = "" if columns is None else asked.data.label(columns)
+    names = [d[0] for d in down], [a[0] for a in across]
+    known = np.abs(out[~np.isnan(out)])
+    decimals = _points.digits(*known) if known.size else 1
+    return Grid(panels, *names, out, n, min(decimals, 3), top), draft
+
+
+def _classes(
+    asked: Ask, name: str | None, use: Mask, draft: Draft
+) -> list[tuple[str, Mask]]:
+    """The rows or columns of the figure, each with its rows of the data."""
+    if name is None:
+        return [(label or "All", m) for label, _, m in _points.all_groups(asked)]
+    codes = _points.row_panels(asked, name, draft)
+    return [
+        (label, codes[1] == i)
+        for i, label in enumerate(codes[0])
+        if (use & (codes[1] == i)).any()
+    ]
+
+
+# ---- the colors
+
+
+@dataclass(frozen=True)
+class Scale:
+    low: float
+    high: float
+    steps: list[float]
+    two: bool
+    """Two hues that meet at 0?"""
+
+    def color(self, value: float) -> str:
+        value = min(max(value, self.low), self.high)
+        if self.two:
+            end, dark = (self.low, BLUE) if value < 0 else (self.high, RED)
+            return _colors._between(MIDDLE, dark, abs(value / end) if end else 0)
+        span = self.high - self.low
+        return _colors._between(PALE, BLUE, (value - self.low) / span if span else 0)
+
+
+def _scale(grid: Grid, limits: Any) -> Scale:
+    known = grid.value[~np.isnan(grid.value)]
+    if limits is not None:
+        ok = isinstance(limits, tuple | list) and len(limits) == 2
+        if not ok or not limits[0] < limits[1]:
+            raise InputError(f"limits=: write two numbers, (0, 50), not {limits!r}.")
+        low, high = map(float, limits)
+        if low >= 0:
+            return Scale(low, high, _axes.good_ticks(low, high, 5, ""), False)
+        end = max(-low, high)
+        return Scale(low, high, [v for v in _halves(end) if low <= v <= high], True)
+    if not known.size:
+        return Scale(0, 1, [], False)
+    if known.min() < 0:
+        ticks = _axes.good_ticks(0, float(np.abs(known).max()), 4, "")
+        end = _up(float(np.abs(known).max()), ticks)
+        return Scale(-end, end, _halves(end), True)
+    low = 0.0 if known.min() < 0.5 * known.max() else float(known.min())
+    ticks = _axes.good_ticks(low, float(known.max()), 5, "")
+    high = _up(float(known.max()), ticks)
+    if low:
+        low = min(low, ticks[0])
+    return Scale(low, high, _axes.good_ticks(low, high, 5, ""), False)
+
+
+def _halves(end: float) -> list[float]:
+    return [-end, -end / 2, 0.0, end / 2, end]
+
+
+def _up(high: float, ticks: Sequence[float]) -> float:
+    """The next mark above."""
+    if len(ticks) < 2:
+        return high or 1.0
+    step = ticks[1] - ticks[0]
+    return float(np.ceil(round(high / step, 9)) * step)
+
+
+def text_on(color: str) -> str:
+    """White as soon as its contrast is 3.5 to 1, else black, then at least 6 to 1.
+
+    The usual formula finds black on a middle blue as good as white, but the eye does
+    not: there black is hard to read long before both have the same contrast.
+    """
+    white = 1.05 / (_colors.brightness(color) + 0.05)
+    return "#FFFFFF" if white >= 3.5 else "#000000"
+
+
+# ---- the drawing
+
+
+@dataclass
+class _Chart:
+    draft: Draft
+    grid: Grid
+    scale: Scale
+    free: bool
+    """May the figure choose its size?"""
+
+    def __post_init__(self) -> None:
+        self.numbers: list[dict[str, Any]] = []
+        grid = self.grid
+        shown = np.ones(grid.value.shape[1:], bool) if grid.show is None else grid.show
+        self.shown = shown
+        self.side = [_points.broken(r, LABEL) for r in grid.rows]
+        self.left = max((wide(r) for r in self.side), default=0) + 10
+
+    def _text(self, value: float) -> str:
+        return "" if np.isnan(value) else self.draft.number(value, self.grid.decimals)
+
+    def draw(self, per_page: int | None) -> None:
+        draft, grid = self.draft, self.grid
+        texts = [self._text(v) for v in grid.value.ravel()]
+        need = max(map(wide, texts), default=0) + 7
+        # A name can be broken between words, "(n = 84)" in its second line cannot.
+        heads = [c.partition("\n") for c in grid.columns]
+        parts = [w for name, _, more in heads for w in (*name.split(), more)]
+        most = max((wide(w) for w in parts), default=0) + 6
+        many, panels = max(len(grid.columns), 1), len(grid.panels)
+        whole = [w for name, _, _ in heads if (w := wide(name) + 6) < 60]
+        cell = float(np.clip(max(need, most, *whole, 0), *CELL))
+        if not self.free:
+            cell = (72 * draft.size[0] - self.left - 12) / panels / many - 1
+        elif panels * (many * cell + 12) + self.left > 7.2 * 72:
+            cell = ((7.2 * 72 - self.left) / panels - 12) / many
+        size = SIZE if need <= cell + 3 else SMALL
+        numbers = need * size / SIZE <= cell + 3
+        if not numbers:
+            draft.note("The cells are too narrow for numbers. They are in .numbers.")
+        turned = most > cell + 4
+        room = 110 if turned else cell - 2
+        tops = [
+            "\n".join([*wrapped(name, room, SIZE), *more.splitlines()])
+            for name, _, more in heads
+        ]
+        per_page = per_page or even_pages(len(grid.rows))
+        chunks = [
+            range(i, min(i + per_page, len(grid.rows)))
+            for i in range(0, len(grid.rows), per_page)
+        ] or [range(0)]
+        width = (self.left + panels * (many * cell + 12)) / 72
+        for rows in chunks:
+            if self.free:
+                draft.size = max(width, 2.5), self._height(rows, tops, turned)
+            axes = draft.page([_points.broken(p, 150) for p in grid.panels], panels)
+            for p, ax in enumerate(axes):
+                self._panel(ax, p, rows, tops, turned, size if numbers else None)
+        draft.grows = self.free
+        draft.closer = 1.0  # the columns are just as wide as their texts
+        self._legend()
+
+    def _height(self, rows: Sequence[int], tops: Sequence[str], turned: bool) -> float:
+        lines = sum(max(ROW, 6 + SIZE * 1.2 * (self.side[r].count("\n") + 1))
+                    for r in rows)  # fmt: skip
+        head = max((t.count("\n") + 1 for t in tops), default=1) * SIZE * 1.25
+        if turned:
+            head = max((wide(t) for t in tops), default=0) + 4
+        more = 2 * STEP * (len(self.grid.panels) > 1) + STEP * bool(self.grid.top)
+        return max(1.1, (lines + head + more + 16) / 72)
+
+    def _panel(
+        self, ax: Any, p: int, rows: Sequence[int], tops: Sequence[str], turned: bool,
+        size: float | None,
+    ) -> None:  # fmt: skip
+        from matplotlib.patches import Rectangle
+
+        grid, draft = self.grid, self.draft
+        for y, i in enumerate(rows):
+            for j in range(len(grid.columns)):
+                if not self.shown[i, j]:
+                    continue
+                value = float(grid.value[p, i, j])
+                known = not np.isnan(value)
+                color = self.scale.color(value) if known else "#FFFFFF"
+                box = Rectangle((j, y), 1, 1, fc=color, ec="white", lw=1.2)
+                if not known:
+                    place = (j + 0.06, y + 0.12)
+                    box = Rectangle(place, 0.88, 0.76, fc=color, ec="#B9BDC4", lw=0.5)
+                ax.add_patch(box)
+                text = self._text(value)
+                column = grid.columns[j].partition("\n")[0]
+                tip = f"{grid.rows[i]}, {column}: {text or 'no value'}"
+                draft.tag(box, "cells", tip)
+                draft.count("cells", 1)
+                if size is not None and text:
+                    ax.text(
+                        j + 0.5, y + 0.5, text, ha="center", va="center_baseline",
+                        size=size, color=text_on(color), parse_math=False,
+                    )  # fmt: skip
+                self.numbers.append(
+                    {
+                        "panel": grid.panels[p], "row": grid.rows[i],
+                        "column": column, "value": value,
+                        "n": int(grid.n[p, i, j]),
+                    }
+                )  # fmt: skip
+        ax.set_xlim(0, max(len(grid.columns), 1))
+        ax.set_ylim(max(len(rows), 1), 0)
+        ax.xaxis.tick_top()
+        ax.xaxis.set_label_position("top")
+        look = {"rotation": 90 if turned else 0, "ha": "center", "va": "bottom"}
+        places = np.arange(len(grid.columns)) + 0.5
+        ax.set_xticks(places, tops, parse_math=False, **look)
+        side = [self.side[i] for i in rows] if p == 0 else [""] * len(rows)
+        ax.set_yticks(np.arange(len(rows)) + 0.5, side, parse_math=False)
+        ax.tick_params(length=0, pad=4)
+        for spine in ax.spines.values():
+            spine.set_visible(False)
+        said = draft.only_label("x")
+        ax.set_xlabel(grid.top if said is None else said, parse_math=False, labelpad=5)
+        if p == 0:
+            ax.set_ylabel(draft.only_label("y") or "", parse_math=False)
+
+    def _legend(self) -> None:
+        """The colors have their own line. A few steps are enough beside numbers."""
+        need = _axes.tick_texts(self.scale.steps, "number", self.draft.mark)
+        entries = [
+            Entry(text, "bar", {"facecolor": self.scale.color(v),
+                                "edgecolor": _colors.EDGE, "linewidth": 0.4})
+            for v, text in zip(self.scale.steps, need, strict=True)
+        ]  # fmt: skip
+        self.draft.legend(entries)

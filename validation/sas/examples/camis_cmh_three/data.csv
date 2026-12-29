@@ -1,0 +1,10 @@
+age_group,group,female,male
+<65,Placebo,8,4
+<65,Xanomeline High Dose,4,6
+<65,Xanomeline Low Dose,4,3
+65-80,Placebo,20,20
+65-80,Xanomeline High Dose,25,24
+65-80,Xanomeline Low Dose,26,19
+>80,Placebo,17,8
+>80,Xanomeline High Dose,5,9
+>80,Xanomeline Low Dose,17,12

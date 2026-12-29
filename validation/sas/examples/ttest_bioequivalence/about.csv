@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+ttest_bioequivalence,TTEST,Exposure of a test and a reference drug in 12 men; ratio within 0.80 to 1.25,https://support.sas.com/documentation/onlinedoc/stat/151/ttest.pdf,Output 125.5.2

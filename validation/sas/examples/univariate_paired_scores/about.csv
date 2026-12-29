@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+univariate_paired_scores,UNIVARIATE,"Two tests of 12 students: t, sign and exact signed rank test",https://support.sas.com/documentation/cdl/en/procstat/67528/PDF/default/procstat.pdf,Output 4.13.1

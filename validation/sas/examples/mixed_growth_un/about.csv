@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+mixed_growth_un,MIXED,"Growth of 27 children at 4 ages, unstructured covariance, maximum likelihood",https://support.sas.com/documentation/onlinedoc/stat/151/mixed.pdf,Output 81.2.6

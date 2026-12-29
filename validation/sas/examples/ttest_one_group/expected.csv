@@ -1,0 +1,13 @@
+element,value,decimals,place
+n,20,0,Figure 125.1
+mean,89.8500,4,Figure 125.1
+sd,19.1456,4,Figure 125.1
+se,4.2811,4,Figure 125.1
+min,43.0000,4,Figure 125.1
+max,121.0,1,Figure 125.1
+"mean low, one-sided 90%",84.1659,4,Figure 125.1
+sd low,15.2002,4,Figure 125.1
+sd high,26.2374,4,Figure 125.1
+df,19,0,Figure 125.1
+t,2.30,2,Figure 125.1
+"p, greater",0.0164,4,Figure 125.1

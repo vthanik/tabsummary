@@ -1,0 +1,19 @@
+element,value,decimals,place
+brown,0.4475,4,Output 44.4.1
+brown se,0.0180,4,Output 44.4.1
+brown agresti-coull low,0.4181,4,Output 44.4.1
+brown agresti-coull high,0.4773,4,Output 44.4.1
+brown exact low,0.4174,4,Output 44.4.1
+brown exact high,0.4779,4,Output 44.4.1
+brown wilson low,0.4181,4,Output 44.4.1
+brown wilson high,0.4773,4,Output 44.4.1
+brown z,-2.8981,4,Output 44.4.1
+"brown p, one-sided",0.0019,4,Output 44.4.1
+brown p,0.0038,4,Output 44.4.1
+fair,0.2992,4,Output 44.4.2
+fair se,0.0166,4,Output 44.4.2
+fair z lower,7.1865,4,Output 44.4.2
+fair z upper,-4.8701,4,Output 44.4.2
+fair p equivalence,<.0001,4,Output 44.4.2
+fair wald low 90%,0.2719,4,Output 44.4.2
+fair wald high 90%,0.3265,4,Output 44.4.2

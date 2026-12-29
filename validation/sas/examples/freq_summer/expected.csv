@@ -1,0 +1,48 @@
+element,value,decimals,place
+all: chi-square,0.8189,4,Figure 44.2
+all: chi-square p,0.3655,4,Figure 44.2
+all: likelihood ratio,0.8202,4,Figure 44.2
+all: likelihood ratio p,0.3651,4,Figure 44.2
+all: corrected,0.5899,4,Figure 44.2
+all: corrected p,0.4425,4,Figure 44.2
+all: mantel-haenszel,0.8153,4,Figure 44.2
+all: mantel-haenszel p,0.3666,4,Figure 44.2
+all: phi,0.0606,4,Figure 44.2
+all: contingency coefficient,0.0605,4,Figure 44.2
+all: cramer v,0.0606,4,Figure 44.2
+all: fisher left,0.8513,4,Figure 44.2
+all: fisher right,0.2213,4,Figure 44.2
+all: fisher table,0.0726,4,Figure 44.2
+all: fisher p,0.4122,4,Figure 44.2
+boys: chi-square,4.2366,4,Figure 44.5
+boys: chi-square p,0.0396,4,Figure 44.5
+boys: likelihood ratio,4.2903,4,Figure 44.5
+boys: likelihood ratio p,0.0383,4,Figure 44.5
+boys: corrected,3.4515,4,Figure 44.5
+boys: corrected p,0.0632,4,Figure 44.5
+boys: mantel-haenszel,4.1963,4,Figure 44.5
+boys: mantel-haenszel p,0.0405,4,Figure 44.5
+boys: phi,0.2009,4,Figure 44.5
+boys: contingency coefficient,0.1969,4,Figure 44.5
+boys: cramer v,0.2009,4,Figure 44.5
+boys: fisher left,0.9885,4,Figure 44.5
+boys: fisher right,0.0311,4,Figure 44.5
+boys: fisher table,0.0196,4,Figure 44.5
+boys: fisher p,0.0467,4,Figure 44.5
+girls: chi-square,0.5593,4,Figure 44.8
+girls: chi-square p,0.4546,4,Figure 44.8
+girls: likelihood ratio,0.5681,4,Figure 44.8
+girls: likelihood ratio p,0.4510,4,Figure 44.8
+girls: corrected,0.2848,4,Figure 44.8
+girls: corrected p,0.5936,4,Figure 44.8
+girls: mantel-haenszel,0.5545,4,Figure 44.8
+girls: mantel-haenszel p,0.4565,4,Figure 44.8
+girls: phi,0.0688,4,Figure 44.8
+girls: contingency coefficient,0.0687,4,Figure 44.8
+girls: cramer v,0.0688,4,Figure 44.8
+girls: fisher left,0.8317,4,Figure 44.8
+girls: fisher right,0.2994,4,Figure 44.8
+girls: fisher table,0.1311,4,Figure 44.8
+girls: fisher p,0.5245,4,Figure 44.8
+cmh,4.0186,4,Figure 44.9
+cmh p,0.0450,4,Figure 44.9

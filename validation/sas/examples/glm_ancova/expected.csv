@@ -1,0 +1,28 @@
+element,value,decimals,place
+model F,18.10,2,Output 50.4.2
+residual sd,4.005778,6,Output 50.4.2
+R-square,0.676261,6,Output 50.4.2
+type III F drug,2.14,2,Output 50.4.3
+type III p drug,0.1384,4,Output 50.4.3
+type III F before,36.01,2,Output 50.4.3
+type III p before,<.0001,4,Output 50.4.3
+intercept,-0.434671164,9,Output 50.4.3
+intercept se,2.47135356,8,Output 50.4.3
+A - F,-3.446138280,9,Output 50.4.3
+A - F se,1.88678065,8,Output 50.4.3
+A - F t,-1.83,2,Output 50.4.3
+A - F p,0.0793,4,Output 50.4.3
+D - F,-3.337166948,9,Output 50.4.3
+D - F se,1.85386642,8,Output 50.4.3
+D - F t,-1.80,2,Output 50.4.3
+D - F p,0.0835,4,Output 50.4.3
+before,0.987183811,9,Output 50.4.3
+before se,0.16449757,8,Output 50.4.3
+before t,6.00,2,Output 50.4.3
+A mean,6.7149635,7,Output 50.4.4
+A mean se,1.2884943,7,Output 50.4.4
+D mean,6.8239348,7,Output 50.4.4
+D mean se,1.2724690,7,Output 50.4.4
+F mean,10.1611017,7,Output 50.4.4
+F mean se,1.3159234,7,Output 50.4.4
+A - D p,0.9521,4,Output 50.4.4

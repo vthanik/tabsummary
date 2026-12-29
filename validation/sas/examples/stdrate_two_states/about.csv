@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+stdrate_two_states,STDRATE,Deaths in two states by sex and age: rate ratios with limits on the log scale,https://support.sas.com/documentation/onlinedoc/stat/151/stdrate.pdf,Output 113.1.3

@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+glm_two_way,GLM,"4 drugs by 3 diseases with missing values: tests, adjusted means, all pairs with Tukey-Kramer",https://support.sas.com/documentation/onlinedoc/stat/151/glm.pdf,Output 50.3.2

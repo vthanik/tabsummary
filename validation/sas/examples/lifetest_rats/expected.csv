@@ -1,0 +1,120 @@
+element,value,decimals,place
+drug: survival at 171,0.9500,4,Figure 74.1
+drug: se at 171,0.0487,4,Figure 74.1
+drug: left at 171,19,0,Figure 74.1
+drug: survival at 179,0.9000,4,Figure 74.1
+drug: se at 179,0.0671,4,Figure 74.1
+drug: left at 179,18,0,Figure 74.1
+drug: survival at 217,0.8500,4,Figure 74.1
+drug: se at 217,0.0798,4,Figure 74.1
+drug: left at 217,17,0,Figure 74.1
+drug: survival at 225,0.7969,4,Figure 74.1
+drug: se at 225,0.0908,4,Figure 74.1
+drug: left at 225,15,0,Figure 74.1
+drug: survival at 255,0.6906,4,Figure 74.1
+drug: se at 255,0.1053,4,Figure 74.1
+drug: left at 255,13,0,Figure 74.1
+drug: survival at 256,0.4781,4,Figure 74.1
+drug: se at 256,0.1146,4,Figure 74.1
+drug: left at 256,9,0,Figure 74.1
+drug: survival at 262,0.4250,4,Figure 74.1
+drug: se at 262,0.1135,4,Figure 74.1
+drug: left at 262,8,0,Figure 74.1
+drug: survival at 264,0.3719,4,Figure 74.1
+drug: se at 264,0.1111,4,Figure 74.1
+drug: left at 264,7,0,Figure 74.1
+drug: survival at 287,0.3187,4,Figure 74.1
+drug: se at 287,0.1071,4,Figure 74.1
+drug: left at 287,6,0,Figure 74.1
+drug: survival at 319,0.2125,4,Figure 74.1
+drug: se at 319,0.0942,4,Figure 74.1
+drug: left at 319,4,0,Figure 74.1
+drug: survival at 325,0.1062,4,Figure 74.1
+drug: se at 325,0.0710,4,Figure 74.1
+drug: left at 325,2,0,Figure 74.1
+drug: survival at 355,0.0531,4,Figure 74.1
+drug: se at 355,0.0517,4,Figure 74.1
+drug: left at 355,1,0,Figure 74.1
+drug: q75,319.000,3,Figure 74.2
+drug: q75 low,256.000,3,Figure 74.2
+drug: q75 high,355.000,3,Figure 74.2
+drug: median,256.000,3,Figure 74.2
+drug: median low,255.000,3,Figure 74.2
+drug: median high,319.000,3,Figure 74.2
+drug: q25,255.000,3,Figure 74.2
+drug: q25 low,171.000,3,Figure 74.2
+drug: q25 high,256.000,3,Figure 74.2
+drug: mean,271.131,3,Figure 74.2
+drug: mean se,11.877,3,Figure 74.2
+placebo: survival at 156,0.9500,4,Figure 74.3
+placebo: se at 156,0.0487,4,Figure 74.3
+placebo: left at 156,19,0,Figure 74.3
+placebo: survival at 157,0.9000,4,Figure 74.3
+placebo: se at 157,0.0671,4,Figure 74.3
+placebo: left at 157,18,0,Figure 74.3
+placebo: survival at 180,0.8500,4,Figure 74.3
+placebo: se at 180,0.0798,4,Figure 74.3
+placebo: left at 180,17,0,Figure 74.3
+placebo: survival at 206,0.7500,4,Figure 74.3
+placebo: se at 206,0.0968,4,Figure 74.3
+placebo: left at 206,15,0,Figure 74.3
+placebo: survival at 209,0.7000,4,Figure 74.3
+placebo: se at 209,0.1025,4,Figure 74.3
+placebo: left at 209,14,0,Figure 74.3
+placebo: survival at 211,0.6500,4,Figure 74.3
+placebo: se at 211,0.1067,4,Figure 74.3
+placebo: left at 211,13,0,Figure 74.3
+placebo: survival at 226,0.6000,4,Figure 74.3
+placebo: se at 226,0.1095,4,Figure 74.3
+placebo: left at 226,12,0,Figure 74.3
+placebo: survival at 229,0.5500,4,Figure 74.3
+placebo: se at 229,0.1112,4,Figure 74.3
+placebo: left at 229,11,0,Figure 74.3
+placebo: survival at 234,0.5000,4,Figure 74.3
+placebo: se at 234,0.1118,4,Figure 74.3
+placebo: left at 234,10,0,Figure 74.3
+placebo: survival at 237,0.4500,4,Figure 74.3
+placebo: se at 237,0.1112,4,Figure 74.3
+placebo: left at 237,9,0,Figure 74.3
+placebo: survival at 242,0.3938,4,Figure 74.3
+placebo: se at 242,0.1106,4,Figure 74.3
+placebo: left at 242,7,0,Figure 74.3
+placebo: survival at 249,0.3375,4,Figure 74.3
+placebo: se at 249,0.1082,4,Figure 74.3
+placebo: left at 249,6,0,Figure 74.3
+placebo: survival at 253,0.2813,4,Figure 74.3
+placebo: se at 253,0.1038,4,Figure 74.3
+placebo: left at 253,5,0,Figure 74.3
+placebo: survival at 257,0.2250,4,Figure 74.3
+placebo: se at 257,0.0971,4,Figure 74.3
+placebo: left at 257,4,0,Figure 74.3
+placebo: survival at 270,0.1500,4,Figure 74.3
+placebo: se at 270,0.0891,4,Figure 74.3
+placebo: left at 270,2,0,Figure 74.3
+placebo: survival at 291,0.0750,4,Figure 74.3
+placebo: se at 291,0.0693,4,Figure 74.3
+placebo: left at 291,1,0,Figure 74.3
+placebo: survival at 323,0,0,Figure 74.3
+placebo: left at 323,0,0,Figure 74.3
+placebo: q75,257.000,3,Figure 74.4
+placebo: q75 low,237.000,3,Figure 74.4
+placebo: q75 high,323.000,3,Figure 74.4
+placebo: median,235.500,3,Figure 74.4
+placebo: median low,206.000,3,Figure 74.4
+placebo: median high,253.000,3,Figure 74.4
+placebo: q25,207.500,3,Figure 74.4
+placebo: q25 low,156.000,3,Figure 74.4
+placebo: q25 high,229.000,3,Figure 74.4
+placebo: mean,235.156,3,Figure 74.4
+placebo: mean se,10.211,3,Figure 74.4
+drug: events,18,0,Figure 74.5
+drug: censored,2,0,Figure 74.5
+drug: percent censored,10.00,2,Figure 74.5
+log-rank,5.6485,4,Figure 74.8
+log-rank p,0.0175,4,Figure 74.8
+wilcoxon,5.0312,4,Figure 74.8
+wilcoxon p,0.0249,4,Figure 74.8
+"log-rank, strata sex",7.2466,4,Figure 74.9
+"log-rank, strata sex p",0.0071,4,Figure 74.9
+"wilcoxon, strata sex",5.9179,4,Figure 74.9
+"wilcoxon, strata sex p",0.0150,4,Figure 74.9

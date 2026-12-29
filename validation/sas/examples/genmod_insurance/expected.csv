@@ -1,0 +1,22 @@
+element,value,decimals,place
+log likelihood,-16.4638,4,Figure 48.3
+AIC,40.9276,4,Figure 48.3
+intercept,-1.3168,4,Figure 48.4
+intercept se,0.0903,4,Figure 48.4
+intercept low,-1.4937,4,Figure 48.4
+intercept high,-1.1398,4,Figure 48.4
+large - small,-1.7643,4,Figure 48.4
+large - small se,0.2724,4,Figure 48.4
+large - small low,-2.2981,4,Figure 48.4
+large - small high,-1.2304,4,Figure 48.4
+large - small chi-square,41.96,2,Figure 48.4
+medium - small,-0.6928,4,Figure 48.4
+medium - small se,0.1282,4,Figure 48.4
+medium - small low,-0.9441,4,Figure 48.4
+medium - small high,-0.4414,4,Figure 48.4
+medium - small chi-square,29.18,2,Figure 48.4
+age 1 - 2,-1.3199,4,Figure 48.4
+age 1 - 2 se,0.1359,4,Figure 48.4
+age 1 - 2 low,-1.5863,4,Figure 48.4
+age 1 - 2 high,-1.0536,4,Figure 48.4
+age 1 - 2 chi-square,94.34,2,Figure 48.4

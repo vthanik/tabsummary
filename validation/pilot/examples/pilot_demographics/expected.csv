@@ -1,0 +1,234 @@
+element,value,decimals,place
+Age (y): p,0.5934,4,Table 14-2.01
+Age (y): placebo n,86,0,Table 14-2.01
+Age (y): low n,84,0,Table 14-2.01
+Age (y): high n,84,0,Table 14-2.01
+Age (y): total n,254,0,Table 14-2.01
+Age (y): placebo mean,75.2,1,Table 14-2.01
+Age (y): low mean,75.7,1,Table 14-2.01
+Age (y): high mean,74.4,1,Table 14-2.01
+Age (y): total mean,75.1,1,Table 14-2.01
+Age (y): placebo sd,8.59,2,Table 14-2.01
+Age (y): low sd,8.29,2,Table 14-2.01
+Age (y): high sd,7.89,2,Table 14-2.01
+Age (y): total sd,8.25,2,Table 14-2.01
+Age (y): placebo median,76.0,1,Table 14-2.01
+Age (y): low median,77.5,1,Table 14-2.01
+Age (y): high median,76.0,1,Table 14-2.01
+Age (y): total median,77.0,1,Table 14-2.01
+Age (y): placebo min,52.0,1,Table 14-2.01
+Age (y): low min,51.0,1,Table 14-2.01
+Age (y): high min,56.0,1,Table 14-2.01
+Age (y): total min,51.0,1,Table 14-2.01
+Age (y): placebo max,89.0,1,Table 14-2.01
+Age (y): low max,88.0,1,Table 14-2.01
+Age (y): high max,88.0,1,Table 14-2.01
+Age (y): total max,89.0,1,Table 14-2.01
+Age (y) <65 yrs: placebo percent,16,0,Table 14-2.01
+Age (y) <65 yrs: low percent,10,0,Table 14-2.01
+Age (y) <65 yrs: high percent,13,0,Table 14-2.01
+Age (y) <65 yrs: total percent,13,0,Table 14-2.01
+Age (y) <65 yrs: p,0.1439,4,Table 14-2.01
+Age (y) 65-80 yrs: placebo percent,49,0,Table 14-2.01
+Age (y) 65-80 yrs: low percent,56,0,Table 14-2.01
+Age (y) 65-80 yrs: high percent,65,0,Table 14-2.01
+Age (y) 65-80 yrs: total percent,57,0,Table 14-2.01
+Age (y) >80 yrs: placebo percent,35,0,Table 14-2.01
+Age (y) >80 yrs: low percent,35,0,Table 14-2.01
+Age (y) >80 yrs: high percent,21,0,Table 14-2.01
+Age (y) >80 yrs: total percent,30,0,Table 14-2.01
+Sex: p,0.1409,4,Table 14-2.01
+Sex Male: placebo percent,38,0,Table 14-2.01
+Sex Male: low percent,40,0,Table 14-2.01
+Sex Male: high percent,52,0,Table 14-2.01
+Sex Male: total percent,44,0,Table 14-2.01
+Sex Female: placebo percent,62,0,Table 14-2.01
+Sex Female: low percent,60,0,Table 14-2.01
+Sex Female: high percent,48,0,Table 14-2.01
+Sex Female: total percent,56,0,Table 14-2.01
+Race (Origin): p,0.6477,4,Table 14-2.01
+Race (Origin) Caucasian: placebo percent,87,0,Table 14-2.01
+Race (Origin) Caucasian: low percent,86,0,Table 14-2.01
+Race (Origin) Caucasian: high percent,85,0,Table 14-2.01
+Race (Origin) Caucasian: total percent,86,0,Table 14-2.01
+Race (Origin) African Descent: placebo percent,9,0,Table 14-2.01
+Race (Origin) African Descent: low percent,7,0,Table 14-2.01
+Race (Origin) African Descent: high percent,11,0,Table 14-2.01
+Race (Origin) African Descent: total percent,9,0,Table 14-2.01
+Race (Origin) Hispanic: placebo percent,3,0,Table 14-2.01
+Race (Origin) Hispanic: low percent,7,0,Table 14-2.01
+Race (Origin) Hispanic: high percent,4,0,Table 14-2.01
+Race (Origin) Hispanic: total percent,5,0,Table 14-2.01
+Race (Origin) Other: high percent,1,0,Table 14-2.01
+MMSE: p,0.5947,4,Table 14-2.01
+MMSE: placebo n,86,0,Table 14-2.01
+MMSE: low n,84,0,Table 14-2.01
+MMSE: high n,84,0,Table 14-2.01
+MMSE: total n,254,0,Table 14-2.01
+MMSE: placebo mean,18.0,1,Table 14-2.01
+MMSE: low mean,17.9,1,Table 14-2.01
+MMSE: high mean,18.5,1,Table 14-2.01
+MMSE: total mean,18.1,1,Table 14-2.01
+MMSE: placebo sd,4.27,2,Table 14-2.01
+MMSE: low sd,4.22,2,Table 14-2.01
+MMSE: high sd,4.16,2,Table 14-2.01
+MMSE: total sd,4.21,2,Table 14-2.01
+MMSE: placebo median,19.5,1,Table 14-2.01
+MMSE: low median,18.0,1,Table 14-2.01
+MMSE: high median,20.0,1,Table 14-2.01
+MMSE: total median,19.0,1,Table 14-2.01
+MMSE: placebo min,10.0,1,Table 14-2.01
+MMSE: low min,10.0,1,Table 14-2.01
+MMSE: high min,10.0,1,Table 14-2.01
+MMSE: total min,10.0,1,Table 14-2.01
+MMSE: placebo max,23.0,1,Table 14-2.01
+MMSE: low max,24.0,1,Table 14-2.01
+MMSE: high max,24.0,1,Table 14-2.01
+MMSE: total max,24.0,1,Table 14-2.01
+Duration of disease: p,0.1530,4,Table 14-2.01
+Duration of disease: placebo n,86,0,Table 14-2.01
+Duration of disease: low n,84,0,Table 14-2.01
+Duration of disease: high n,84,0,Table 14-2.01
+Duration of disease: total n,254,0,Table 14-2.01
+Duration of disease: placebo mean,42.7,1,Table 14-2.01
+Duration of disease: low mean,48.7,1,Table 14-2.01
+Duration of disease: high mean,40.5,1,Table 14-2.01
+Duration of disease: total mean,43.9,1,Table 14-2.01
+Duration of disease: placebo sd,30.24,2,Table 14-2.01
+Duration of disease: low sd,29.58,2,Table 14-2.01
+Duration of disease: high sd,24.69,2,Table 14-2.01
+Duration of disease: total sd,28.40,2,Table 14-2.01
+Duration of disease: placebo median,35.3,1,Table 14-2.01
+Duration of disease: low median,40.3,1,Table 14-2.01
+Duration of disease: high median,36.0,1,Table 14-2.01
+Duration of disease: total median,36.3,1,Table 14-2.01
+Duration of disease: placebo min,7.2,1,Table 14-2.01
+Duration of disease: low min,7.8,1,Table 14-2.01
+Duration of disease: high min,2.2,1,Table 14-2.01
+Duration of disease: total min,2.2,1,Table 14-2.01
+Duration of disease: placebo max,183.1,1,Table 14-2.01
+Duration of disease: low max,130.8,1,Table 14-2.01
+Duration of disease: high max,135.0,1,Table 14-2.01
+Duration of disease: total max,183.1,1,Table 14-2.01
+Duration of disease <12 months: placebo percent,6,0,Table 14-2.01
+Duration of disease <12 months: low percent,4,0,Table 14-2.01
+Duration of disease <12 months: high percent,5,0,Table 14-2.01
+Duration of disease <12 months: total percent,5,0,Table 14-2.01
+Duration of disease <12 months: p,0.7885,4,Table 14-2.01
+Duration of disease >=12 months: placebo percent,94,0,Table 14-2.01
+Duration of disease >=12 months: low percent,96,0,Table 14-2.01
+Duration of disease >=12 months: high percent,95,0,Table 14-2.01
+Duration of disease >=12 months: total percent,95,0,Table 14-2.01
+Years of education: p,0.3875,4,Table 14-2.01
+Years of education: placebo n,86,0,Table 14-2.01
+Years of education: low n,84,0,Table 14-2.01
+Years of education: high n,84,0,Table 14-2.01
+Years of education: total n,254,0,Table 14-2.01
+Years of education: placebo mean,12.6,1,Table 14-2.01
+Years of education: low mean,13.2,1,Table 14-2.01
+Years of education: high mean,12.5,1,Table 14-2.01
+Years of education: total mean,12.8,1,Table 14-2.01
+Years of education: placebo sd,2.95,2,Table 14-2.01
+Years of education: low sd,4.15,2,Table 14-2.01
+Years of education: high sd,2.92,2,Table 14-2.01
+Years of education: total sd,3.38,2,Table 14-2.01
+Years of education: placebo median,12.0,1,Table 14-2.01
+Years of education: low median,12.0,1,Table 14-2.01
+Years of education: high median,12.0,1,Table 14-2.01
+Years of education: total median,12.0,1,Table 14-2.01
+Years of education: placebo min,6.0,1,Table 14-2.01
+Years of education: low min,3.0,1,Table 14-2.01
+Years of education: high min,6.0,1,Table 14-2.01
+Years of education: total min,3.0,1,Table 14-2.01
+Years of education: placebo max,21.0,1,Table 14-2.01
+Years of education: low max,24.0,1,Table 14-2.01
+Years of education: high max,20.0,1,Table 14-2.01
+Years of education: total max,24.0,1,Table 14-2.01
+Baseline weight(kg): p,0.0030,4,Table 14-2.01
+Baseline weight(kg): placebo n,86,0,Table 14-2.01
+Baseline weight(kg): low n,83,0,Table 14-2.01
+Baseline weight(kg): high n,84,0,Table 14-2.01
+Baseline weight(kg): total n,253,0,Table 14-2.01
+Baseline weight(kg): placebo mean,62.8,1,Table 14-2.01
+Baseline weight(kg): low mean,67.3,1,Table 14-2.01
+Baseline weight(kg): high mean,70.0,1,Table 14-2.01
+Baseline weight(kg): total mean,66.6,1,Table 14-2.01
+Baseline weight(kg): placebo sd,12.77,2,Table 14-2.01
+Baseline weight(kg): low sd,14.12,2,Table 14-2.01
+Baseline weight(kg): high sd,14.65,2,Table 14-2.01
+Baseline weight(kg): total sd,14.13,2,Table 14-2.01
+Baseline weight(kg): placebo median,60.6,1,Table 14-2.01
+Baseline weight(kg): low median,64.9,1,Table 14-2.01
+Baseline weight(kg): high median,69.2,1,Table 14-2.01
+Baseline weight(kg): total median,66.7,1,Table 14-2.01
+Baseline weight(kg): placebo min,34.0,1,Table 14-2.01
+Baseline weight(kg): low min,45.4,1,Table 14-2.01
+Baseline weight(kg): high min,41.7,1,Table 14-2.01
+Baseline weight(kg): total min,34.0,1,Table 14-2.01
+Baseline weight(kg): placebo max,86.2,1,Table 14-2.01
+Baseline weight(kg): low max,106.1,1,Table 14-2.01
+Baseline weight(kg): high max,108.0,1,Table 14-2.01
+Baseline weight(kg): total max,108.0,1,Table 14-2.01
+Baseline height(cm): p,0.1262,4,Table 14-2.01
+Baseline height(cm): placebo n,86,0,Table 14-2.01
+Baseline height(cm): low n,84,0,Table 14-2.01
+Baseline height(cm): high n,84,0,Table 14-2.01
+Baseline height(cm): total n,254,0,Table 14-2.01
+Baseline height(cm): placebo mean,162.6,1,Table 14-2.01
+Baseline height(cm): low mean,163.4,1,Table 14-2.01
+Baseline height(cm): high mean,165.8,1,Table 14-2.01
+Baseline height(cm): total mean,163.9,1,Table 14-2.01
+Baseline height(cm): placebo sd,11.52,2,Table 14-2.01
+Baseline height(cm): low sd,10.42,2,Table 14-2.01
+Baseline height(cm): high sd,10.13,2,Table 14-2.01
+Baseline height(cm): total sd,10.76,2,Table 14-2.01
+Baseline height(cm): placebo median,162.6,1,Table 14-2.01
+Baseline height(cm): low median,162.6,1,Table 14-2.01
+Baseline height(cm): high median,165.1,1,Table 14-2.01
+Baseline height(cm): total median,162.9,1,Table 14-2.01
+Baseline height(cm): placebo min,137.2,1,Table 14-2.01
+Baseline height(cm): low min,135.9,1,Table 14-2.01
+Baseline height(cm): high min,146.1,1,Table 14-2.01
+Baseline height(cm): total min,135.9,1,Table 14-2.01
+Baseline height(cm): placebo max,185.4,1,Table 14-2.01
+Baseline height(cm): low max,195.6,1,Table 14-2.01
+Baseline height(cm): high max,190.5,1,Table 14-2.01
+Baseline height(cm): total max,195.6,1,Table 14-2.01
+Baseline BMI: p,0.0133,4,Table 14-2.01
+Baseline BMI: placebo n,86,0,Table 14-2.01
+Baseline BMI: low n,83,0,Table 14-2.01
+Baseline BMI: high n,84,0,Table 14-2.01
+Baseline BMI: total n,253,0,Table 14-2.01
+Baseline BMI: placebo mean,23.6,1,Table 14-2.01
+Baseline BMI: low mean,25.1,1,Table 14-2.01
+Baseline BMI: high mean,25.3,1,Table 14-2.01
+Baseline BMI: total mean,24.7,1,Table 14-2.01
+Baseline BMI: placebo sd,3.67,2,Table 14-2.01
+Baseline BMI: low sd,4.27,2,Table 14-2.01
+Baseline BMI: high sd,4.16,2,Table 14-2.01
+Baseline BMI: total sd,4.09,2,Table 14-2.01
+Baseline BMI: placebo median,23.4,1,Table 14-2.01
+Baseline BMI: low median,24.3,1,Table 14-2.01
+Baseline BMI: high median,24.8,1,Table 14-2.01
+Baseline BMI: total median,24.2,1,Table 14-2.01
+Baseline BMI: placebo min,15.1,1,Table 14-2.01
+Baseline BMI: low min,17.7,1,Table 14-2.01
+Baseline BMI: high min,13.7,1,Table 14-2.01
+Baseline BMI: total min,13.7,1,Table 14-2.01
+Baseline BMI: placebo max,33.3,1,Table 14-2.01
+Baseline BMI: low max,40.1,1,Table 14-2.01
+Baseline BMI: high max,34.5,1,Table 14-2.01
+Baseline BMI: total max,40.1,1,Table 14-2.01
+Baseline BMI <25: placebo percent,69,0,Table 14-2.01
+Baseline BMI <25: low percent,56,0,Table 14-2.01
+Baseline BMI <25: high percent,52,0,Table 14-2.01
+Baseline BMI <25: total percent,59,0,Table 14-2.01
+Baseline BMI <25: p,0.2326,4,Table 14-2.01
+Baseline BMI 25-<30: placebo percent,24,0,Table 14-2.01
+Baseline BMI 25-<30: low percent,32,0,Table 14-2.01
+Baseline BMI 25-<30: high percent,33,0,Table 14-2.01
+Baseline BMI 25-<30: total percent,30,0,Table 14-2.01
+Baseline BMI >=30: placebo percent,7,0,Table 14-2.01
+Baseline BMI >=30: low percent,12,0,Table 14-2.01
+Baseline BMI >=30: high percent,14,0,Table 14-2.01
+Baseline BMI >=30: total percent,11,0,Table 14-2.01

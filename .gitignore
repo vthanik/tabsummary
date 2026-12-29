@@ -1,0 +1,24 @@
+.venv/
+__pycache__/
+*.pyc
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+out/
+.DS_Store
+.env
+.env.*
+site/
+site-new/
+validation/scratch/
+out/
+# reference values are part of the package, a global rule may leave out csv
+!validation/**/*.csv
+!tests/**/*.csv
+validation/sas/cache/
+!docs/**/*.csv
+# the public CDISC pilot study: put a link to its xpt files here
+pilot-data

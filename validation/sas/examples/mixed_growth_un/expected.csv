@@ -1,0 +1,24 @@
+element,value,decimals,place
+covariance 11,5.1192,4,Output 81.2.6
+covariance 21,2.4409,4,Output 81.2.6
+covariance 22,3.9279,4,Output 81.2.6
+covariance 31,3.6105,4,Output 81.2.6
+covariance 32,2.7175,4,Output 81.2.6
+covariance 33,5.9798,4,Output 81.2.6
+covariance 41,2.5222,4,Output 81.2.6
+covariance 42,3.0624,4,Output 81.2.6
+covariance 43,3.8235,4,Output 81.2.6
+covariance 44,4.6180,4,Output 81.2.6
+-2 log likelihood,419.5,1,Output 81.2.7
+AIC,447.5,1,Output 81.2.7
+intercept,15.8423,4,Output 81.2.8
+intercept se,0.9356,4,Output 81.2.8
+girls,1.5831,4,Output 81.2.8
+girls se,1.4658,4,Output 81.2.8
+girls t,1.08,2,Output 81.2.8
+age,0.8268,4,Output 81.2.8
+age se,0.07911,5,Output 81.2.8
+age t,10.45,2,Output 81.2.8
+age*girls,-0.3504,4,Output 81.2.8
+age*girls se,0.1239,4,Output 81.2.8
+age*girls t,-2.83,2,Output 81.2.8

@@ -1,0 +1,29 @@
+element,value,decimals,place
+Borderline n,1861,0,TABLES Chol_Status
+Borderline percent,36.80,2,TABLES Chol_Status
+Borderline cumulative n,1861,0,TABLES Chol_Status
+Borderline cumulative percent,36.80,2,TABLES Chol_Status
+Desirable n,1405,0,TABLES Chol_Status
+Desirable percent,27.78,2,TABLES Chol_Status
+Desirable cumulative n,3266,0,TABLES Chol_Status
+Desirable cumulative percent,64.58,2,TABLES Chol_Status
+High n,1791,0,TABLES Chol_Status
+High percent,35.42,2,TABLES Chol_Status
+High cumulative n,5057,0,TABLES Chol_Status
+High cumulative percent,100.00,2,TABLES Chol_Status
+with missing: missing n,152,0,TABLES Chol_Status / MISSING
+with missing: missing percent,2.92,2,TABLES Chol_Status / MISSING
+with missing: missing cumulative n,152,0,TABLES Chol_Status / MISSING
+with missing: missing cumulative percent,2.92,2,TABLES Chol_Status / MISSING
+with missing: Borderline n,1861,0,TABLES Chol_Status / MISSING
+with missing: Borderline percent,35.73,2,TABLES Chol_Status / MISSING
+with missing: Borderline cumulative n,2013,0,TABLES Chol_Status / MISSING
+with missing: Borderline cumulative percent,38.64,2,TABLES Chol_Status / MISSING
+with missing: Desirable n,1405,0,TABLES Chol_Status / MISSING
+with missing: Desirable percent,26.97,2,TABLES Chol_Status / MISSING
+with missing: Desirable cumulative n,3418,0,TABLES Chol_Status / MISSING
+with missing: Desirable cumulative percent,65.62,2,TABLES Chol_Status / MISSING
+with missing: High n,1791,0,TABLES Chol_Status / MISSING
+with missing: High percent,34.38,2,TABLES Chol_Status / MISSING
+with missing: High cumulative n,5209,0,TABLES Chol_Status / MISSING
+with missing: High cumulative percent,100.00,2,TABLES Chol_Status / MISSING

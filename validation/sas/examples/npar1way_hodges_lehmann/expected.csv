@@ -1,0 +1,7 @@
+element,value,decimals,place
+shift,0.3500,4,Output 87.4.1
+"low, asymptotic",0.0000,4,Output 87.4.1
+"high, asymptotic",0.8200,4,Output 87.4.1
+standard error,0.1762,4,Output 87.4.1
+"low, exact",0.0000,4,Output 87.4.1
+"high, exact",1.3300,4,Output 87.4.1

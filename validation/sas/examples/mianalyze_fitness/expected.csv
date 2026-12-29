@@ -1,0 +1,16 @@
+element,value,decimals,place
+oxygen total variance,0.952673,6,Output 80.1.3
+oxygen df,27.354,3,Output 80.1.3
+run time total variance,0.071253,6,Output 80.1.3
+run time df,26.918,3,Output 80.1.3
+run pulse total variance,3.967790,6,Output 80.1.3
+run pulse df,23.196,3,Output 80.1.3
+oxygen se,0.976050,6,Output 80.1.4
+oxygen low,45.0831,4,Output 80.1.4
+oxygen high,49.0861,4,Output 80.1.4
+run time se,0.266933,6,Output 80.1.4
+run time low,10.0017,4,Output 80.1.4
+run time high,11.0973,4,Output 80.1.4
+run pulse se,1.991931,6,Output 80.1.4
+run pulse low,167.2697,4,Output 80.1.4
+run pulse high,175.5071,4,Output 80.1.4

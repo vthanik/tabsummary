@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+lifetest_lung,LIFETEST,"137 lung cancer patients, four cell types: Kaplan-Meier and log-rank with 3 degrees of freedom",https://support.sas.com/documentation/onlinedoc/stat/151/lifetest.pdf,Output 74.1.1

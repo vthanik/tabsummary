@@ -1,0 +1,32 @@
+element,value,decimals,place
+"disease, 2 df",11.6406,4,Output 89.15.3
+"disease, 2 df p",0.0030,4,Output 89.15.3
+low risk estimate,-0.80340,5,Output 89.15.3
+low risk se,0.42846,5,Output 89.15.3
+low risk wald,3.5160,4,Output 89.15.3
+low risk p,0.0608,4,Output 89.15.3
+low risk hazard ratio,0.448,3,Output 89.15.3
+high risk estimate,0.50849,5,Output 89.15.3
+high risk se,0.36618,5,Output 89.15.3
+high risk wald,1.9283,4,Output 89.15.3
+high risk p,0.1649,4,Output 89.15.3
+high risk hazard ratio,1.663,3,Output 89.15.3
+low risk low,0.193,3,Output 89.15.4
+low risk high,1.037,3,Output 89.15.4
+high risk low,0.811,3,Output 89.15.4
+high risk high,3.408,3,Output 89.15.4
+low against high risk,0.269,3,Output 89.15.4
+low against high risk low,0.127,3,Output 89.15.4
+low against high risk high,0.573,3,Output 89.15.4
+relapse alone: low risk estimate,-0.89403,5,Output 89.15.7
+relapse alone: low risk se,0.44222,5,Output 89.15.7
+relapse alone: low risk p,0.0432,4,Output 89.15.7
+relapse alone: high risk estimate,0.61009,5,Output 89.15.7
+relapse alone: high risk se,0.36213,5,Output 89.15.7
+relapse alone: high risk p,0.0920,4,Output 89.15.7
+death alone: low risk estimate,-0.33593,5,Output 89.15.8
+death alone: low risk se,0.38508,5,Output 89.15.8
+death alone: low risk p,0.3830,4,Output 89.15.8
+death alone: high risk estimate,0.09667,5,Output 89.15.8
+death alone: high risk se,0.40220,5,Output 89.15.8
+death alone: high risk p,0.8101,4,Output 89.15.8

@@ -1,0 +1,15 @@
+element,value,decimals,place
+model F,164.68,2,Figure 50.6
+residual sd,3.163642,6,Figure 50.6
+R-square,0.970534,6,Figure 50.6
+intercept,130.3199337,7,Figure 50.7
+intercept se,1.77096213,8,Figure 50.7
+intercept t,73.59,2,Figure 50.7
+fe,-26.2203900,7,Figure 50.7
+fe se,4.39177557,8,Figure 50.7
+fe t,-5.97,2,Figure 50.7
+fe p,0.0001,4,Figure 50.7
+fe2,1.1552018,7,Figure 50.7
+fe2 se,2.19828568,8,Figure 50.7
+fe2 t,0.53,2,Figure 50.7
+fe2 p,0.6107,4,Figure 50.7

@@ -1,0 +1,48 @@
+element,value,decimals,place
+karnofsky estimate,-0.03300,5,Output 89.3.3
+karnofsky se,0.00554,5,Output 89.3.3
+karnofsky wald,35.5051,4,Output 89.3.3
+karnofsky p,<.0001,4,Output 89.3.3
+months estimate,0.00323,5,Output 89.3.3
+months se,0.00949,5,Output 89.3.3
+months wald,0.1159,4,Output 89.3.3
+months p,0.7335,4,Output 89.3.3
+age estimate,-0.01353,5,Output 89.3.3
+age se,0.00962,5,Output 89.3.3
+age wald,1.9772,4,Output 89.3.3
+age p,0.1597,4,Output 89.3.3
+adeno estimate,0.78356,5,Output 89.3.3
+adeno se,0.30382,5,Output 89.3.3
+adeno wald,6.6512,4,Output 89.3.3
+adeno p,0.0099,4,Output 89.3.3
+small estimate,0.48230,5,Output 89.3.3
+small se,0.26537,5,Output 89.3.3
+small wald,3.3032,4,Output 89.3.3
+small p,0.0691,4,Output 89.3.3
+squamous estimate,-0.40770,5,Output 89.3.3
+squamous se,0.28363,5,Output 89.3.3
+squamous wald,2.0663,4,Output 89.3.3
+squamous p,0.1506,4,Output 89.3.3
+prior estimate,0.45914,5,Output 89.3.3
+prior se,0.28868,5,Output 89.3.3
+prior wald,2.5296,4,Output 89.3.3
+prior p,0.1117,4,Output 89.3.3
+test estimate,0.56662,5,Output 89.3.3
+test se,0.24765,5,Output 89.3.3
+test wald,5.2349,4,Output 89.3.3
+test p,0.0221,4,Output 89.3.3
+prior*test estimate,-0.87579,5,Output 89.3.3
+prior*test se,0.42976,5,Output 89.3.3
+prior*test wald,4.1528,4,Output 89.3.3
+prior*test p,0.0416,4,Output 89.3.3
+"cell, 3 df",18.5339,4,Output 89.3.2
+"cell, 3 df p",0.0003,4,Output 89.3.2
+smaller model: karnofsky 10 hazard ratio,0.733,3,Output 89.3.6
+smaller model: karnofsky 10 low,0.662,3,Output 89.3.6
+smaller model: karnofsky 10 high,0.811,3,Output 89.3.6
+smaller model: adeno against large,2.115,3,Output 89.3.6
+smaller model: adeno against large low,1.164,3,Output 89.3.6
+smaller model: adeno against large high,3.843,3,Output 89.3.6
+smaller model: test without prior,1.579,3,Output 89.3.6
+smaller model: test without prior low,0.998,3,Output 89.3.6
+smaller model: test without prior high,2.499,3,Output 89.3.6

@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+lifetest_transplant,LIFETEST,"The same patients, relapse or death: log-rank of three groups and of all pairs",https://support.sas.com/documentation/onlinedoc/stat/151/lifetest.pdf,Output 74.2.3

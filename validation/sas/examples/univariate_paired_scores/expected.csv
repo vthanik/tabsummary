@@ -1,0 +1,14 @@
+element,value,decimals,place
+mean,-3.08333,5,Output 4.13.1
+sd,13.33797,5,Output 4.13.1
+median,-3.00000,5,Output 4.13.1
+variance,177.90152,5,Output 4.13.1
+mode,-5.00000,5,Output 4.13.1
+range,51.00000,5,Output 4.13.1
+iqr,10.50000,5,Output 4.13.1
+t,-0.80079,5,Output 4.13.1
+t p,0.4402,4,Output 4.13.1
+sign M,-1,0,Output 4.13.1
+sign p,0.7744,4,Output 4.13.1
+signed rank S,-8.5,1,Output 4.13.1
+signed rank p,0.5278,4,Output 4.13.1

@@ -1,0 +1,178 @@
+test,arm,low,normal,high
+range ALBUMIN,placebo,16,65,3
+range ALBUMIN,low,15,66,1
+range ALBUMIN,high,5,74,1
+range ALKALINE PHOSPHATASE,placebo,4,72,8
+range ALKALINE PHOSPHATASE,low,2,74,6
+range ALKALINE PHOSPHATASE,high,3,73,4
+range ALANINE AMINOTRANSFERASE,placebo,1,74,9
+range ALANINE AMINOTRANSFERASE,low,5,68,9
+range ALANINE AMINOTRANSFERASE,high,0,70,10
+range ASPARTATE AMINOTRANSFERASE,placebo,0,74,10
+range ASPARTATE AMINOTRANSFERASE,low,0,72,10
+range ASPARTATE AMINOTRANSFERASE,high,0,72,8
+range BILIRUBIN,placebo,0,78,6
+range BILIRUBIN,low,0,79,2
+range BILIRUBIN,high,0,75,5
+range UREA NITROGEN,placebo,0,75,9
+range UREA NITROGEN,low,0,60,22
+range UREA NITROGEN,high,0,68,12
+range CALCIUM,placebo,5,78,1
+range CALCIUM,low,7,72,3
+range CALCIUM,high,7,71,2
+range CHOLESTEROL,placebo,5,73,6
+range CHOLESTEROL,low,6,72,4
+range CHOLESTEROL,high,6,70,4
+range CREATINE KINASE,placebo,1,66,17
+range CREATINE KINASE,low,1,68,13
+range CREATINE KINASE,high,0,67,13
+range CHLORIDE,placebo,0,74,10
+range CHLORIDE,low,0,74,8
+range CHLORIDE,high,0,78,2
+range CREATININE,placebo,0,80,4
+range CREATININE,low,0,76,6
+range CREATININE,high,0,73,7
+range GAMMA GLUTAMYL TRANSFERASE,placebo,4,73,7
+range GAMMA GLUTAMYL TRANSFERASE,low,4,69,9
+range GAMMA GLUTAMYL TRANSFERASE,high,1,71,8
+range GLUCOSE,placebo,0,82,2
+range GLUCOSE,low,0,81,1
+range GLUCOSE,high,0,77,3
+range POTASSIUM,placebo,3,80,1
+range POTASSIUM,low,3,79,0
+range POTASSIUM,high,2,78,0
+range SODIUM,placebo,4,75,5
+range SODIUM,low,3,74,5
+range SODIUM,high,7,62,11
+range PHOSPHATE,placebo,1,83,0
+range PHOSPHATE,low,0,80,2
+range PHOSPHATE,high,1,78,1
+range PROTEIN,placebo,1,76,7
+range PROTEIN,low,2,75,5
+range PROTEIN,high,1,77,2
+range URATE,placebo,3,77,4
+range URATE,low,1,75,6
+range URATE,high,4,69,7
+range EOSINOPHILS,placebo,0,84,0
+range EOSINOPHILS,low,0,71,11
+range EOSINOPHILS,high,0,74,7
+range HEMATOCRIT,placebo,5,74,4
+range HEMATOCRIT,low,9,72,1
+range HEMATOCRIT,high,1,78,2
+range HEMOGLOBIN,placebo,14,68,2
+range HEMOGLOBIN,low,10,72,0
+range HEMOGLOBIN,high,5,73,3
+range LYMPHOCYTES,placebo,6,73,5
+range LYMPHOCYTES,low,4,69,9
+range LYMPHOCYTES,high,4,76,1
+range ERY. MEAN CORPUSCULAR HEMOGLOBIN,placebo,0,81,3
+range ERY. MEAN CORPUSCULAR HEMOGLOBIN,low,0,81,1
+range ERY. MEAN CORPUSCULAR HEMOGLOBIN,high,1,75,5
+range ERY. MEAN CORPUSCULAR HB CONCENTRATION,placebo,15,68,0
+range ERY. MEAN CORPUSCULAR HB CONCENTRATION,low,17,65,0
+range ERY. MEAN CORPUSCULAR HB CONCENTRATION,high,9,72,0
+range ERY. MEAN CORPUSCULAR VOLUME,placebo,1,53,29
+range ERY. MEAN CORPUSCULAR VOLUME,low,0,64,18
+range ERY. MEAN CORPUSCULAR VOLUME,high,1,64,16
+range MONOCYTES,placebo,2,80,2
+range MONOCYTES,low,1,77,4
+range MONOCYTES,high,0,79,2
+range PLATELET,placebo,0,81,3
+range PLATELET,low,2,77,3
+range PLATELET,high,2,77,2
+range ERYTHROCYTES,placebo,13,71,0
+range ERYTHROCYTES,low,18,64,0
+range ERYTHROCYTES,high,11,68,2
+range LEUKOCYTES,placebo,7,73,4
+range LEUKOCYTES,low,6,68,8
+range LEUKOCYTES,high,4,74,3
+change ALBUMIN,placebo,10,71,3
+change ALBUMIN,low,6,72,4
+change ALBUMIN,high,5,66,9
+change ALKALINE PHOSPHATASE,placebo,1,78,5
+change ALKALINE PHOSPHATASE,low,0,79,2
+change ALKALINE PHOSPHATASE,high,0,77,3
+change ALANINE AMINOTRANSFERASE,placebo,4,75,5
+change ALANINE AMINOTRANSFERASE,low,6,69,7
+change ALANINE AMINOTRANSFERASE,high,7,68,5
+change ASPARTATE AMINOTRANSFERASE,placebo,2,73,9
+change ASPARTATE AMINOTRANSFERASE,low,8,71,3
+change ASPARTATE AMINOTRANSFERASE,high,3,75,2
+change BILIRUBIN,placebo,0,79,5
+change BILIRUBIN,low,1,79,1
+change BILIRUBIN,high,2,75,3
+change UREA NITROGEN,placebo,0,83,1
+change UREA NITROGEN,low,1,79,2
+change UREA NITROGEN,high,1,78,1
+change CALCIUM,placebo,6,76,2
+change CALCIUM,low,4,76,2
+change CALCIUM,high,0,77,3
+change CHOLESTEROL,placebo,1,81,2
+change CHOLESTEROL,low,0,82,0
+change CHOLESTEROL,high,1,79,0
+change CREATINE KINASE,placebo,8,64,12
+change CREATINE KINASE,low,6,71,5
+change CREATINE KINASE,high,7,65,8
+change CHLORIDE,placebo,3,78,3
+change CHLORIDE,low,0,80,2
+change CHLORIDE,high,2,77,1
+change CREATININE,placebo,0,82,2
+change CREATININE,low,0,81,1
+change CREATININE,high,0,80,0
+change GAMMA GLUTAMYL TRANSFERASE,placebo,1,81,2
+change GAMMA GLUTAMYL TRANSFERASE,low,4,72,6
+change GAMMA GLUTAMYL TRANSFERASE,high,2,74,4
+change GLUCOSE,placebo,1,81,2
+change GLUCOSE,low,1,81,0
+change GLUCOSE,high,3,74,3
+change POTASSIUM,placebo,2,82,0
+change POTASSIUM,low,2,78,1
+change POTASSIUM,high,3,74,3
+change SODIUM,placebo,10,60,14
+change SODIUM,low,7,62,13
+change SODIUM,high,12,58,10
+change PHOSPHATE,placebo,1,82,1
+change PHOSPHATE,low,0,79,2
+change PHOSPHATE,high,2,76,2
+change PROTEIN,placebo,5,73,6
+change PROTEIN,low,1,80,1
+change PROTEIN,high,5,74,1
+change URATE,placebo,2,81,1
+change URATE,low,0,82,0
+change URATE,high,0,80,0
+change BASOPHILS,placebo,1,82,1
+change BASOPHILS,low,2,80,0
+change BASOPHILS,high,1,79,0
+change EOSINOPHILS,placebo,4,80,0
+change EOSINOPHILS,low,3,70,9
+change EOSINOPHILS,high,4,68,8
+change HEMATOCRIT,placebo,2,79,2
+change HEMATOCRIT,low,4,77,0
+change HEMATOCRIT,high,1,76,3
+change HEMOGLOBIN,placebo,0,84,0
+change HEMOGLOBIN,low,2,80,0
+change HEMOGLOBIN,high,0,80,0
+change LYMPHOCYTES,placebo,4,76,4
+change LYMPHOCYTES,low,2,79,1
+change LYMPHOCYTES,high,2,77,1
+change ERY. MEAN CORPUSCULAR HEMOGLOBIN,placebo,1,83,0
+change ERY. MEAN CORPUSCULAR HEMOGLOBIN,low,0,81,1
+change ERY. MEAN CORPUSCULAR HEMOGLOBIN,high,0,80,0
+change ERY. MEAN CORPUSCULAR HB CONCENTRATION,placebo,1,82,0
+change ERY. MEAN CORPUSCULAR HB CONCENTRATION,low,0,80,1
+change ERY. MEAN CORPUSCULAR HB CONCENTRATION,high,0,80,0
+change ERY. MEAN CORPUSCULAR VOLUME,placebo,0,80,3
+change ERY. MEAN CORPUSCULAR VOLUME,low,2,78,1
+change ERY. MEAN CORPUSCULAR VOLUME,high,1,75,4
+change MONOCYTES,placebo,5,74,5
+change MONOCYTES,low,1,80,1
+change MONOCYTES,high,1,78,1
+change PLATELET,placebo,0,84,0
+change PLATELET,low,1,80,1
+change PLATELET,high,0,79,1
+change ERYTHROCYTES,placebo,0,83,1
+change ERYTHROCYTES,low,1,81,0
+change ERYTHROCYTES,high,0,80,0
+change LEUKOCYTES,placebo,4,78,2
+change LEUKOCYTES,low,2,77,3
+change LEUKOCYTES,high,3,74,3

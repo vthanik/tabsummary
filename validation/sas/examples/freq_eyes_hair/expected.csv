@@ -1,0 +1,12 @@
+element,value,decimals,place
+chi-square,20.9248,4,Output 44.6.2
+chi-square p,0.0073,4,Output 44.6.2
+likelihood ratio,25.9733,4,Output 44.6.2
+likelihood ratio p,0.0011,4,Output 44.6.2
+mantel-haenszel,3.7838,4,Output 44.6.2
+mantel-haenszel p,0.0518,4,Output 44.6.2
+phi,0.1657,4,Output 44.6.2
+contingency coefficient,0.1635,4,Output 44.6.2
+cramer v,0.1172,4,Output 44.6.2
+"chi-square p, long",.007349898,9,Output 44.6.3
+"likelihood ratio p, long",.001061424,9,Output 44.6.3

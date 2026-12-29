@@ -1,0 +1,17 @@
+element,value,decimals,place
+model F,15.29,2,Figure 50.2
+model p,0.0253,4,Figure 50.2
+residual sd,1.414214,6,Figure 50.2
+R-square,0.938596,6,Figure 50.2
+type I SS a,80.04761905,8,Figure 50.2
+type I F a,40.02,2,Figure 50.2
+type I p a,0.0080,4,Figure 50.2
+type I SS b,11.26666667,8,Figure 50.2
+type I F b,5.63,2,Figure 50.2
+type I p b,0.0982,4,Figure 50.2
+type III F a,33.80,2,Figure 50.2
+type III p a,0.0101,4,Figure 50.2
+type III F b,5.00,2,Figure 50.2
+type III p b,0.1114,4,Figure 50.2
+type III F a*b,0.20,2,Figure 50.2
+type III p a*b,0.6850,4,Figure 50.2

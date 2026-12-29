@@ -1,0 +1,5 @@
+element,value,decimals,place
+friedman,6.4500,4,Output 44.9.1
+friedman p,0.0917,4,Output 44.9.1
+row mean scores without strata,0.5678,4,Output 44.9.2
+row mean scores without strata p,0.9038,4,Output 44.9.2

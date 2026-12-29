@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+freq_cholesterol,FREQ,"Cholesterol of 5209 people (sashelp.heart): counts, percents, and both added up","A run of SAS 9.4 on its own data sashelp.heart, not printed in a manual",TABLES Chol_Status

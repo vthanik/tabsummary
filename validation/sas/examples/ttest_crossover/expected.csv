@@ -1,0 +1,23 @@
+element,value,decimals,place
+treatment difference,46.6071,4,Output 125.4.3
+treatment pooled se,10.7766,4,Output 125.4.3
+treatment welch se,11.0475,4,Output 125.4.3
+period difference,-15.8929,4,Output 125.4.3
+pooled sd,19.3702,4,Output 125.4.3
+treatment pooled low,22.8881,4,Output 125.4.4
+treatment pooled high,70.3262,4,Output 125.4.4
+treatment welch low,21.6585,4,Output 125.4.4
+treatment welch high,71.5558,4,Output 125.4.4
+period pooled low,-39.6119,4,Output 125.4.4
+period pooled high,7.8262,4,Output 125.4.4
+period welch low,-40.8415,4,Output 125.4.4
+period welch high,9.0558,4,Output 125.4.4
+treatment pooled t,4.32,2,Output 125.4.5
+treatment pooled p,0.0012,4,Output 125.4.5
+treatment welch df,9.1017,4,Output 125.4.5
+treatment welch t,4.22,2,Output 125.4.5
+treatment welch p,0.0022,4,Output 125.4.5
+period pooled t,-1.47,2,Output 125.4.5
+period pooled p,0.1683,4,Output 125.4.5
+period welch t,-1.44,2,Output 125.4.5
+period welch p,0.1838,4,Output 125.4.5

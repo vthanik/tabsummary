@@ -1,0 +1,17 @@
+element,value,decimals,place
+petal length sepal length,0.22335,5,Output 2.2.4
+petal length sepal length p,0.1229,4,Output 2.2.4
+petal length sepal width,0.22014,5,Output 2.2.4
+petal length sepal width p,0.1285,4,Output 2.2.4
+petal width sepal length,0.25726,5,Output 2.2.4
+petal width sepal length p,0.0775,4,Output 2.2.4
+petal width sepal width,0.27539,5,Output 2.2.4
+petal width sepal width p,0.0582,4,Output 2.2.4
+petal length mean,14.71429,5,Output 2.2.1
+petal length sd,1.62019,5,Output 2.2.1
+petal width mean,2.52083,5,Output 2.2.1
+petal width sd,1.03121,5,Output 2.2.1
+sepal length mean,50.06000,5,Output 2.2.1
+sepal length sd,3.52490,5,Output 2.2.1
+sepal width mean,34.28000,5,Output 2.2.1
+sepal width sd,3.79064,5,Output 2.2.1

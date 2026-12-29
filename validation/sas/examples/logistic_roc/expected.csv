@@ -1,0 +1,29 @@
+element,value,decimals,place
+albumin area,0.7366,4,Output 76.8.9
+albumin area se,0.0927,4,Output 76.8.9
+albumin area low,0.5549,4,Output 76.8.9
+albumin area high,0.9182,4,Output 76.8.9
+score area,0.7258,4,Output 76.8.9
+score area se,0.1028,4,Output 76.8.9
+score area low,0.5243,4,Output 76.8.9
+score area high,0.9273,4,Output 76.8.9
+protein area,0.6478,4,Output 76.8.9
+protein area se,0.1000,4,Output 76.8.9
+protein area low,0.4518,4,Output 76.8.9
+protein area high,0.8439,4,Output 76.8.9
+albumin - score,0.0108,4,Output 76.8.12
+albumin - score se,0.0953,4,Output 76.8.12
+albumin - score low,-0.1761,4,Output 76.8.12
+albumin - score high,0.1976,4,Output 76.8.12
+albumin - score chi-square,0.0127,4,Output 76.8.12
+albumin - score p,0.9102,4,Output 76.8.12
+protein - score,-0.0780,4,Output 76.8.12
+protein - score se,0.1046,4,Output 76.8.12
+protein - score low,-0.2830,4,Output 76.8.12
+protein - score high,0.1271,4,Output 76.8.12
+protein - score chi-square,0.5554,4,Output 76.8.12
+protein - score p,0.4561,4,Output 76.8.12
+albumin slope,-1.0520,4,Output 76.8.2
+albumin slope se,0.4859,4,Output 76.8.2
+protein slope,-0.6279,4,Output 76.8.6
+protein slope se,0.3683,4,Output 76.8.6

@@ -1,0 +1,17 @@
+element,value,decimals,place
+A favorable: mcnemar,10.8889,4,Output 44.10.2
+A favorable: mcnemar p,0.0010,4,Output 44.10.2
+A favorable: kappa,-0.0328,4,Output 44.10.2
+A favorable: kappa se,0.1167,4,Output 44.10.2
+A favorable: kappa low,-0.2615,4,Output 44.10.2
+A favorable: kappa high,0.1960,4,Output 44.10.2
+A unfavorable: mcnemar,0.4000,4,Output 44.10.3
+A unfavorable: mcnemar p,0.5271,4,Output 44.10.3
+A unfavorable: kappa,-0.1538,4,Output 44.10.3
+A unfavorable: kappa se,0.2230,4,Output 44.10.3
+A unfavorable: kappa low,-0.5909,4,Output 44.10.3
+A unfavorable: kappa high,0.2832,4,Output 44.10.3
+A percent favorable,60.87,2,Output 44.10.1
+C percent favorable,34.78,2,Output 44.10.1
+cochran Q,8.4706,4,Output 44.10.5
+cochran Q p,0.0145,4,Output 44.10.5

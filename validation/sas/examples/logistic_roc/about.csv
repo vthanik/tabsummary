@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+logistic_roc,LOGISTIC,3 markers in 43 patients: area under the ROC curve and differences,https://support.sas.com/documentation/onlinedoc/stat/151/logistic.pdf,Output 76.8.9

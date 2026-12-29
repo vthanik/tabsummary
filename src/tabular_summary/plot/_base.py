@@ -1,0 +1,1395 @@
+"""What all figures share. To write a new one, read `waterfall.py`, it is the pattern.
+
+A figure function is decorated with `figure`, asks `_read.question` for its data, makes
+a `Draft`, draws on ``draft.page()``, and returns ``draft.finish(rows)``. The rows are
+the numbers that are drawn. matplotlib is loaded only while a figure is made, its
+settings are put back afterwards, and no window opens.
+"""
+
+from __future__ import annotations
+
+import base64
+import functools
+import html
+import inspect
+import io
+import re
+import warnings
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, TypedDict, TypeVar, cast
+
+import narwhals.stable.v2 as nw
+import numpy as np
+
+from .._data import Data
+from .._errors import InputError, SummaryError, nearest, one_of
+from .._print import rounded
+from . import _axes, _own_texts
+from ._colors import EDGE, GRID, INK, SCALE, SOFT, Style, hatch_color
+
+SIZE = 8.0
+"""Letters of all texts, in points."""
+SMALL = 7.0
+FONTS = ("Arial", "Liberation Sans", "Helvetica", "DejaVu Sans")
+WIDE, HIGH = 7.2, 3.9
+"""Size of a figure in inches, if nothing is said."""
+STEP = 1.55 * SIZE
+"""From one line of text to the next."""
+
+
+class Words(TypedDict, total=False):
+    """The words that every figure understands."""
+
+    id: str
+    by: str | Sequence[str]
+    out_of: Any
+    where: Mapping[str, Any]
+    levels: Mapping[str, Any]
+    pool: Mapping[str, Sequence[str]]
+    total: bool | str
+    labels: Mapping[str, str]
+    colors: Mapping[str, str]
+    line_types: Mapping[str, str] | str
+    symbols: Mapping[str, str] | str
+    x_axis: Mapping[str, Any] | str
+    y_axis: Mapping[str, Any] | str
+    x_lines: Mapping[float, str] | Sequence[float]
+    y_lines: Mapping[float, str] | Sequence[float]
+    panels: str
+    marks: Mapping[str, Mapping[str, Any]]
+    numbers_below: Sequence[str] | str | bool
+    legend: str | bool
+    texts: Mapping[str, str | None]
+    size: tuple[float, float]
+    decimal_mark: str
+    per_page: int
+
+
+SAYS = {
+    "id": "The column that names the subject.",
+    "by": "The column with the groups.",
+    "out_of": "The table with all subjects, or what `ts.subject_data` gave.",
+    "where": 'Which rows: ``{"visit": "Week 24"}``.',
+    "levels": 'Order and names of values: ``{"sex": {"Women": "F", "Men": "M"}}``.',
+    "pool": 'Joined groups: ``{"Any dose": ["Low", "High"]}``.',
+    "total": "``True`` adds a group with everybody.",
+    "labels": "Names of the columns.",
+    "colors": 'Colors by name: ``{"CR": "#1b7f5a"}``.',
+    "x_axis": '``{"ticks": "every 3", "label": "Months", "min": 0, "max": 24, '
+    '"scale": "log"}``. All words may be left out. ``"steps"`` as the scale puts all '
+    "visits at the same distance.",
+    "y_axis": "The same for the other axis.",
+    "x_lines": 'Lines with a text: ``{12: "End of dosing"}``.',
+    "y_lines": 'The same across: ``{20: "+20%", -30: "-30%"}``.',
+    "panels": "A column. Each of its values gets a small figure.",
+    "marks": 'Events with a symbol: ``{"Death": {"day": "day_of_death", '
+    '"symbol": "square"}}``. Words: data, day, where, keep, symbol, color, fill, '
+    "split, id.",
+    "numbers_below": "Rows of numbers under the time axis. ``False`` hides them.",
+    "legend": '``"bottom"``, below the figure and above the notes, if you write '
+    'nothing. Or ``"top"``, ``"right"``, ``False``.',
+    "texts": 'Your own words for any text that you see: ``{"Placebo": "Control"}``. '
+    "An empty text takes a note away.",
+    "size": "Width and height in inches: ``(7.2, 3.9)``.",
+    "decimal_mark": '``","`` for a decimal comma.',
+    "per_page": "So many subjects on each page.",
+}
+
+SOME = {
+    "line_types": 'The line of each group: ``{"Placebo": "solid", "Drug": "dotted"}``, '
+    'or one word for all. Words: ``"solid"``, ``"dashed"``, ``"dotted"``, '
+    '``"dash-dot"``, ``"long dash"``.',
+    "symbols": 'The symbol of each group: ``{"Placebo": "circle", "Drug": "square"}``, '
+    "or one word for all. Words: circle, square, triangle, down, diamond, star, plus, "
+    "cross, line.",
+}
+"""Words that only some figures understand."""
+
+F = TypeVar("F", bound=Callable[..., Any])
+
+
+def _type(word: str) -> str:
+    """The type of a shared word, as ``help()`` and the website show it."""
+    return f"{Words.__annotations__[word].__forward_arg__} | None"
+
+
+def figure(*without: str, also: Sequence[str] = ()) -> Callable[[F], F]:
+    """Make a figure function: check its words, and show all of them in ``help()``.
+
+    ``without``: words that have no meaning in this figure. ``also``: those of ``SOME``
+    that it understands.
+    """
+    without = (*without, *(w for w in SOME if w not in also))
+    says = SAYS | SOME
+
+    def wrap(function: F) -> F:
+        name = function.__name__
+        whole = inspect.signature(function)
+        own = {k: p for k, p in whole.parameters.items() if p.kind != p.VAR_KEYWORD}
+        shared = [w for w in says if w not in without and w not in own]
+
+        @functools.wraps(function)
+        def call(*args: Any, **words: Any) -> Any:
+            for word in words:
+                if word in own or word in shared:
+                    continue
+                if word in without:
+                    raise InputError(
+                        f"{name}(): {word}= has no meaning in this figure."
+                    )
+                raise InputError(
+                    f"{name}(): {word}= is not known. "
+                    + nearest(word, [*own, *shared], "Words are")
+                )
+            mine = words.pop("texts", None)
+            soft = _own_texts.of_tables([*args, *words.values()])
+            with settings():
+                if mine is None and not soft:
+                    return function(*args, **words)
+                # First as it is, to see all texts. Then again with the new ones,
+                # because lines, legend and page depend on how long the texts are.
+                with _own_texts.looking() as seen, warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    function(*args, **words)
+                with _own_texts.changing(mine, soft, seen):
+                    return function(*args, **words)
+
+        kind = inspect.Parameter.KEYWORD_ONLY
+        more = [
+            inspect.Parameter(w, kind, default=None, annotation=_type(w))
+            for w in shared
+        ]
+        call.__signature__ = whole.replace(  # type: ignore[attr-defined]
+            parameters=[*own.values(), *more]
+        )
+        lines = [f"    {w}: {says[w]}" for w in shared]
+        doc = inspect.cleandoc(function.__doc__ or "")
+        call.__doc__ = "\n".join([doc, "", "Words of all figures:", *lines])
+        return cast(F, call)
+
+    return wrap
+
+
+# ---- matplotlib, only when it is needed
+
+
+@contextmanager
+def settings() -> Iterator[None]:
+    """Our settings of matplotlib, for a moment. Those of the user come back."""
+    from matplotlib import rc_context
+
+    with rc_context(_look()):
+        yield
+
+
+@functools.cache
+def _look() -> Any:
+    from matplotlib import rcParamsDefault
+    from matplotlib.font_manager import fontManager
+
+    ours = (
+        "axes.", "xtick.", "ytick.", "font.", "text.", "lines.", "patch.", "legend.",
+        "figure.", "savefig.", "svg.", "pdf.", "hatch.", "mathtext.", "path.", "grid.",
+    )  # fmt: skip
+    plain = {
+        k: v
+        for k, v in rcParamsDefault.items()
+        if k.startswith(ours) and k != "savefig.directory"
+    }
+    have = {f.name for f in fontManager.ttflist}
+    width = 0.7
+    return plain | {
+        "font.family": "sans-serif",
+        "font.sans-serif": [f for f in FONTS if f in have],
+        "font.size": SIZE, "axes.titlesize": SIZE, "axes.labelsize": SIZE,
+        "xtick.labelsize": SIZE, "ytick.labelsize": SIZE,
+        "axes.spines.top": False, "axes.spines.right": False,
+        "axes.linewidth": width, "xtick.major.width": width, "ytick.major.width": width,
+        "axes.edgecolor": INK, "axes.labelcolor": INK, "text.color": INK,
+        "xtick.color": INK, "ytick.color": INK, "axes.titlelocation": "left",
+        "axes.titleweight": "bold", "lines.linewidth": 1.4, "lines.markersize": 4.5,
+        "hatch.linewidth": 0.6, "pdf.fonttype": 42, "svg.fonttype": "none",
+        "svg.hashsalt": "tabular",
+        "text.parse_math": True, "text.hinting": "none",
+        "figure.max_open_warning": 0,
+    }  # fmt: skip
+
+
+def wide(text: str, bold: bool = False, size: float = SIZE) -> float:
+    """Width of a text in points, as it will print."""
+    return measured(_own_texts.printed(text), bold, size)
+
+
+@functools.lru_cache(4096)
+def measured(text: str, bold: bool = False, size: float = SIZE) -> float:
+    """Width of exactly this text in points."""
+    from matplotlib.font_manager import FontProperties
+    from matplotlib.textpath import TextPath
+
+    font = FontProperties(
+        family=_look()["font.sans-serif"], weight="bold" if bold else "normal"
+    )
+    # A letter at each end, because spaces at the ends have no width of their own.
+    edge = TextPath((0, 0), "||", size=size, prop=font).get_extents().width
+    return max(
+        float(TextPath((0, 0), f"|{t}|", size=size, prop=font).get_extents().width)
+        - float(edge)
+        for t in text.replace("$", r"\$").split("\n")
+    )
+
+
+def wrapped(text: str, room: float, size: float) -> list[str]:
+    """Lines that are not wider than ``room``. ``(95% CI)`` stays on one line."""
+    out = [""]
+    words: list[str] = []
+    for part in re.findall(r"(?:\([^()]{1,17}\)|\S)+", _own_texts.printed(text)):
+        words += [part] if measured(part, size=size) <= room else part.split()
+    for word in words:
+        more = f"{out[-1]} {word}".strip()
+        if out[-1] and measured(more, size=size) > room:
+            out.append(word)
+        else:
+            out[-1] = more
+    return _own_texts.cut(text, out)
+
+
+def put(
+    ax: Any,
+    text: str,
+    x: float,
+    y: float,
+    dx: float = 0.0,
+    dy: float = 0.0,
+    *,
+    across: str = "data",
+    up: str = "data",
+    **look: Any,
+) -> Any:
+    """A text at a place of the plot, moved by points. The layout makes room for it.
+
+    ``across`` and ``up``: ``"data"``, or ``"axes"`` for 0 to 1 along the axis.
+    """
+    from matplotlib.transforms import blended_transform_factory
+
+    unit = {"data": ax.transData, "axes": ax.transAxes}
+    look = {"ha": "center", "va": "center", "parse_math": False, **look}
+    return ax.annotate(
+        text, (x, y), xycoords=blended_transform_factory(unit[across], unit[up]),
+        xytext=(dx, dy), textcoords="offset points", annotation_clip=False, **look,
+    )  # fmt: skip
+
+
+def spread(places: Sequence[float], sizes: Sequence[float]) -> list[float]:
+    """Middles of texts along a line, moved just so far that none covers another."""
+    order = sorted(range(len(places)), key=lambda i: places[i])
+    blocks: list[tuple[list[int], float]] = []  # texts that touch, and their start
+    for i in order:
+        block, start = [i], places[i] - sizes[i] / 2
+        while blocks and blocks[-1][1] + sum(sizes[k] for k in blocks[-1][0]) > start:
+            block = blocks.pop()[0] + block
+            # Each text wants to stand at its place: the start is the mean of that.
+            before = np.cumsum([0.0, *(sizes[k] for k in block[:-1])])
+            wants = [places[k] - sizes[k] / 2 for k in block]
+            start = float(np.mean(np.array(wants) - before))
+        blocks.append((block, start))
+    out = [0.0] * len(places)
+    for block, start in blocks:
+        for i in block:
+            out[i] = start + sizes[i] / 2
+            start += sizes[i]
+    return out
+
+
+# ---- the legend: it has its own space, above, below or beside the plot
+
+
+@dataclass(frozen=True)
+class Entry:
+    """One line of the legend."""
+
+    label: str
+    kind: str
+    """``"line"``, ``"point"`` or ``"bar"``."""
+    look: Mapping[str, Any] = field(default_factory=dict)
+    """Words of matplotlib for the line, the symbol or the bar."""
+    cells: tuple[str, ...] = ()
+    """More columns, if the legend is a small table."""
+
+
+@dataclass(frozen=True)
+class Section:
+    entries: tuple[Entry, ...]
+    title: str = ""
+    heads: tuple[str, ...] = ()
+    """The headings, if the legend is a small table: first the one of the names."""
+    named: bool = False
+    """Does the title stand there even if this is the only block?"""
+
+
+KEY = {"line": 26.0, "point": 9.0, "bar": 13.0}
+"""Width of the sample before the text, in points."""
+GAP = 5.0
+
+
+def _key(entry: Entry) -> float:
+    marker = entry.look.get("marker")
+    return 14.0 if entry.kind == "point" and marker == "arrow" else KEY[entry.kind]
+
+
+def _entry_width(entry: Entry) -> float:
+    return _key(entry) + GAP + wide(entry.label)
+
+
+class _Legend:
+    """Places the entries, for the width that there is now. All in points."""
+
+    def __init__(self, sections: Sequence[Section], room: float) -> None:
+        self.texts: list[tuple[float, float, str, bool, str]] = []
+        self.keys: list[tuple[float, float, Entry]] = []
+        self.width = self.y = 0.0
+        named = len(sections) > 1 or any(s.named for s in sections)
+        left = max((wide(s.title, True) for s in sections), default=0) if named else 0
+        left = left + 10 if left else 0
+        for section in sections:
+            if named and section.title:
+                self._text(0, section.title, True)
+            if section.heads:
+                self._table(section, left)
+            else:
+                self._flow(section.entries, left, max(room - left, 1))
+        self.height = self.y
+
+    def _text(self, x: float, text: str, bold: bool = False, ha: str = "left") -> None:
+        self.texts.append((x, self.y, text, bold, ha))
+        if ha == "left":
+            self.width = max(self.width, x + wide(text, bold))
+
+    def _one(self, x: float, entry: Entry) -> None:
+        self.keys.append((x, self.y, entry))
+        self._text(x + _key(entry) + GAP, entry.label)
+
+    def _flow(self, entries: Sequence[Entry], left: float, room: float) -> None:
+        between = 14.0
+        widths = [_entry_width(e) for e in entries]
+        if sum(widths) + between * (len(widths) - 1) <= room:
+            x = left
+            for entry, width in zip(entries, widths, strict=True):
+                self._one(x, entry)
+                x += width + between
+            self.y += STEP
+            return
+        cell = max(widths) + between
+        many = max(1, int((room + between) // cell))
+        many = -(-len(entries) // -(-len(entries) // many))  # no nearly empty last line
+        for i in range(0, len(entries), many):
+            for j, entry in enumerate(entries[i : i + many]):
+                self._one(left + j * cell, entry)
+            self.y += STEP
+
+    def _table(self, section: Section, left: float) -> None:
+        rows = section.entries
+        at = left + max(
+            [_entry_width(e) for e in rows] + [wide(section.heads[0], True)]
+        )
+        self._text(left, section.heads[0], True)
+        places = []
+        for i, head in enumerate(section.heads[1:]):
+            width = max([wide(head, True)] + [wide(e.cells[i]) for e in rows])
+            places.append(at + 16 + width / 2)
+            self._text(places[-1], head, True, "center")
+            at += 16 + width
+        self.width = max(self.width, at)
+        self.y += STEP
+        for entry in rows:
+            self._one(left, entry)
+            for x, cell in zip(places, entry.cells, strict=True):
+                self._text(x, cell, ha="center")
+            self.y += STEP
+
+    def paint(self, page: Any, x: float, top: float) -> None:
+        """``x``, ``top``: the upper left corner, in points from the lower left."""
+        for dx, dy, text, bold, ha in self.texts:
+            page.own_text(x + dx, top - dy - STEP / 2, text, bold, ha)
+        for dx, dy, entry in self.keys:
+            page.own_key(x + dx, top - dy - STEP / 2, entry)
+
+
+PAD = 5.0
+"""Free edge around everything, in points."""
+APART = {"top": 6.0, "bottom": 12.0}
+"""Between the legend and the plot. Below, the legend stands under the numbers too."""
+LEAST = 6.5
+"""A report prints no text smaller than this, if the layout can get closer instead."""
+CLOSER = 0.85
+"""So much closer than on their own page can the lines of a figure stand."""
+ON_A_PAGE = 20
+"""So many rows can still be read when a report prints the page smaller."""
+
+
+def even_pages(rows: int, most: int = ON_A_PAGE) -> int:
+    """How many rows a page gets, so that no page is nearly empty."""
+    rows = max(rows, 1)
+    return -(-rows // -(-rows // most))
+
+
+@functools.cache
+def _page_class() -> Any:
+    from matplotlib.figure import Figure as Plain
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Rectangle
+    from matplotlib.text import Text
+
+    class Page(Plain):
+        """A figure that keeps our look, whoever draws it, and at any size."""
+
+        sections: Sequence[Section] = ()
+        legend_place: str = "bottom"
+        notes: Sequence[str] = ()
+        hooks: Sequence[Callable[[], None]] = ()
+        """Called when the places are known, before each drawing."""
+        made: tuple[float, float] | None = None
+        """The size for which the figure was made. ``None``: not finished."""
+        in_points = False
+        closer = CLOSER
+
+        def savefig(self, fname: Any, *, dpi: Any = "figure", **more: Any) -> None:
+            """A report can print a page smaller than it is. Then the texts get
+            smaller too, else the rows would run into each other."""
+            now = self.get_size_inches().tolist()
+            texts = [
+                float(t.get_fontsize())
+                for t in self.findobj(Text)
+                if t.get_visible() and t.get_text().strip()
+            ]
+            zoom = self._zoom(now, min(texts, default=SIZE))
+            if zoom == 1 or more.get("format") in ("svg", "pdf"):
+                super().savefig(fname, dpi=dpi, **more)
+                return
+            dots = self.dpi if dpi == "figure" else dpi
+            self.set_size_inches(now[0] / zoom, now[1] / zoom, forward=False)
+            try:
+                super().savefig(fname, dpi=dots * zoom, **more)
+            finally:
+                self.set_size_inches(now[0], now[1], forward=False)
+
+        def _zoom(self, now: Sequence[float], least: float) -> float:
+            """How large the texts are printed, where 1 is their own size.
+
+            Down to `LEAST` points everything gets smaller together. Below that the
+            layout gets closer, as far as its lines allow it, and then the texts.
+            """
+            if self.made is None:
+                return 1.0
+            across, down = (a / b for a, b in zip(now, self.made, strict=True))
+            # A page that grew by its notes has another shape, and room for all.
+            if abs(across / down - 1) > 0.01:
+                return 1.0
+            if self.in_points:
+                return across
+            if across > 0.999:
+                return 1.0
+            return max(across, min(LEAST / least, across / self.closer, 1.0))
+
+        def draw(self, renderer: Any) -> None:
+            from matplotlib.layout_engine import ConstrainedLayoutEngine
+
+            with settings():
+                # When a file is written, matplotlib draws twice, and takes the
+                # layout away for the second time. Then all places are known.
+                if isinstance(self.get_layout_engine(), ConstrainedLayoutEngine):
+                    self.arrange()
+                super().draw(renderer)
+
+        def arrange(self) -> None:
+            """Give legend and notes their space, and the plot the rest."""
+            for one in self.__dict__.pop("_own", []):
+                one.remove()
+            self._own: list[Any] = []
+            width, height = (72 * v for v in self.get_size_inches())
+            engine = self.get_layout_engine()
+            top = bottom = right = PAD
+            if self.notes:
+                # One paragraph, as below a figure in a journal.
+                lines = wrapped(" ".join(self.notes), width - 2 * PAD, SMALL)
+                for i, line in enumerate(reversed(lines)):
+                    y = bottom + (i + 0.5) * 1.3 * SMALL
+                    self.own_text(PAD, y, line, size=SMALL)
+                bottom += len(lines) * 1.3 * SMALL + 7
+            if self.sections:
+                beside = self.legend_place == "right"
+                legend = _Legend(self.sections, 1 if beside else width - 2 * PAD)
+                x = PAD
+                if beside:
+                    right += legend.width + 10
+                    x = width - legend.width - PAD
+                else:
+                    self._fit(engine, (0, 0, 0, 0))
+                    left = min(a.get_position().x0 for a in self.axes) * width
+                    left = max(PAD, left)  # 0 for a plot without texts beside it
+                    end = max(a.get_position().x1 for a in self.axes) * width
+                    end = min(width - PAD, end)
+                    closer = _Legend(self.sections, width - left - PAD)
+                    if closer.width <= width - left - PAD:
+                        if closer.height <= legend.height:
+                            legend = closer
+                    # In the middle of the plot, as far as the page has room.
+                    x = (left + end - legend.width) / 2
+                    x = max(PAD, min(x, width - PAD - legend.width))
+                if self.legend_place == "bottom":
+                    legend.paint(self, x, bottom + legend.height)
+                    bottom += legend.height + APART["bottom"]
+                else:
+                    legend.paint(self, x, height - PAD)
+                    top += 0 if beside else legend.height + APART["top"]
+            self._fit(engine, (PAD, bottom, right, top))
+            for hook in self.hooks:
+                hook()
+
+        def _fit(self, engine: Any, edge: tuple[float, float, float, float]) -> None:
+            width, height = (72 * v for v in self.get_size_inches())
+            left, bottom, right, top = edge
+            if width - left - right < 40 or height - bottom - top < 40:
+                raise InputError(
+                    f"size=: {width / 72:.1f} x {height / 72:.1f} inches is too small. "
+                    "Legend and notes leave no room for the plot."
+                )
+            rect = (
+                left / width, bottom / height,
+                1 - (left + right) / width, 1 - (bottom + top) / height,
+            )  # fmt: skip
+            engine.set(rect=rect, w_pad=0, h_pad=0, wspace=0.04, hspace=0.04)
+            engine.execute(self)
+
+        def own_text(
+            self, x: float, y: float, text: str, bold: bool = False, ha: str = "left",
+            size: float = SIZE, color: str = INK,
+        ) -> None:  # fmt: skip
+            self._own.append(
+                self.text(
+                    x / 72, y / 72, text, transform=self.dpi_scale_trans, ha=ha,
+                    va="center_baseline", weight="bold" if bold else "normal",
+                    size=size, color=color, parse_math=False,
+                )
+            )  # fmt: skip
+
+        def own_key(self, x: float, y: float, entry: Entry) -> None:
+            """The sample of a line, a symbol or a bar."""
+            size = KEY[entry.kind]
+            look = dict(entry.look)
+            one: Any
+            if entry.kind == "bar":
+                box = ((x / 72, (y - 3.6) / 72), size / 72, 7.2 / 72)
+                one = Rectangle(*box, **look)
+                see_hatch(one)
+            else:
+                xs = [x, x + size / 2, x + size] if entry.kind == "line" else [x + 4.5]
+                if look.get("marker") == "arrow":
+                    xs = [x]
+                look = drawn_marker(look)
+                if entry.kind == "line" and look.get("marker"):
+                    look["markevery"] = [1]
+                one = Line2D([v / 72 for v in xs], [y / 72] * len(xs), **look)
+            one.set_transform(self.dpi_scale_trans)
+            self._own.append(self.add_artist(one))
+
+    return Page
+
+
+def see_hatch(patch: Any) -> None:
+    """Give the lines of a pattern a color that can be seen on its filling."""
+    from matplotlib.colors import to_hex, to_rgba
+
+    if not patch.get_hatch():
+        return
+    color = hatch_color(to_hex(patch.get_facecolor()))
+    if hasattr(patch, "set_hatchcolor"):
+        patch.set_hatchcolor(color)
+    else:  # an older matplotlib
+        patch._hatch_color = to_rgba(color)
+
+
+ARROW = 24.0
+
+
+@functools.cache
+def _arrow() -> Any:
+    from matplotlib.path import Path as Shape
+
+    # It starts at the day and points to the right. The largest number is 1, so
+    # matplotlib draws it half as long as the size of the marker.
+    corners = [
+        (0, 0.05), (0.55, 0.05), (0.55, 0.26), (1, 0), (0.55, -0.26), (0.55, -0.05),
+        (0, -0.05), (0, 0.05),
+    ]  # fmt: skip
+    return Shape(corners, closed=True)
+
+
+def drawn_marker(look: Mapping[str, Any]) -> dict[str, Any]:
+    """Words of matplotlib for a symbol, with our arrow and sizes that look equal."""
+    out = dict(look)
+    marker = out.get("marker")
+    if marker == "arrow":
+        out |= {"marker": _arrow(), "markersize": ARROW, "markeredgewidth": 0.7}
+        if out.get("markerfacecolor") != "white":
+            out["markeredgecolor"] = out.get("markerfacecolor")
+    elif marker is not None:
+        size = out.get("markersize", 5.5)
+        out["markersize"] = size * SCALE.get(str(marker), 1.0)
+    return out
+
+
+STROKES = ("|", "_", "+", "x", ".", ",", "1", "2", "3", "4")
+"""Symbols without an inside."""
+
+
+def point_look(
+    marker: str, color: str, fill: bool = True, ring: bool = True
+) -> dict[str, Any]:
+    """A symbol: full with a thin white ring, or empty."""
+    if marker in STROKES:
+        edge, face, width = color, color, 1.4
+    elif fill:
+        edge, face, width = ("white" if ring else color), color, 0.6
+    else:
+        edge, face, width = color, "white", 1.1
+    return {
+        "linestyle": "none", "marker": marker, "markersize": 6.4 if fill else 5.6,
+        "markerfacecolor": face, "markeredgecolor": edge, "markeredgewidth": width,
+        "color": color,
+    }  # fmt: skip
+
+
+def bar_look(style: Style) -> dict[str, Any]:
+    return {
+        "facecolor": style.fill, "edgecolor": EDGE, "linewidth": 0.5,
+        "hatch": style.hatch,
+    }  # fmt: skip
+
+
+# ---- the draft
+
+
+class Draft:
+    """A figure while it is made."""
+
+    def __init__(
+        self,
+        name: str,
+        words: Mapping[str, Any],
+        data: Data | None = None,
+        *,
+        size: tuple[float, float] = (WIDE, HIGH),
+        notes: Sequence[str] = (),
+    ) -> None:
+        self.name, self.data, self.notes = name, data, list(notes)
+        self.size = _checked_size(words.get("size")) or size
+        self.x = _axes.read_axis(words.get("x_axis"), "x_axis")
+        self.y = _axes.read_axis(words.get("y_axis"), "y_axis")
+        self.lines = {
+            "x": _axes.read_lines(words.get("x_lines"), "x_lines"),
+            "y": _axes.read_lines(words.get("y_lines"), "y_lines"),
+        }
+        self.mark = words.get("decimal_mark") or "."
+        one_of(self.mark, (".", ","), "decimal_mark")
+        place = words.get("legend")
+        place = "bottom" if place is None or place is True else place
+        if place is not False:
+            one_of(place, ("top", "right", "bottom"), "legend")
+        self.legend_place: str | bool = place
+        self.sections: list[Section] = []
+        said = getattr(words.get("out_of"), "_options", {}).get("labels")
+        labels = [*(said or {}).values(), *(words.get("labels") or {}).values()]
+        self._labels = set(labels)
+        self.grows = False
+        """Does the page get higher by its legend? For figures with rows."""
+        self.in_points = False
+        """Is it drawn in points? Then its parts cannot get closer or further apart."""
+        self.under = 0.0
+        """Height of the rows of numbers below each plot, in points."""
+        self.closer = CLOSER
+        self.pages: list[Any] = []
+        self.tips: dict[str, str] = {}
+        self._place: dict[Any, tuple[int, int, int, int]] = {}
+        self._tagged: list[tuple[str, Any]] = []
+        self._counted: dict[str, int] = {}
+        self._at_lines: dict[tuple[Any, str], list[tuple[Any, float]]] = {}
+
+    # ---- pages and panels
+
+    def page(self, panels: Sequence[str] = ("",), columns: int = 3) -> list[Any]:
+        """A new page with one axes for each panel. ``panels``: their headings."""
+        across = min(len(panels), columns)
+        down = -(-len(panels) // across)
+        figure = _page_class()(figsize=self.size, layout="constrained")
+        grid = figure.subplots(down, across, squeeze=False)
+        out = []
+        for i, ax in enumerate(grid.flat):
+            if i >= len(panels):
+                ax.remove()
+                continue
+            row, column = divmod(i, across)
+            last = i + across >= len(panels)
+            self._place[ax] = (row, column, int(last), across)
+            if panels[i]:
+                pad = 7 + (STEP if any(self.lines["x"].values()) else 0)
+                ax.set_title(panels[i], pad=pad, parse_math=False)
+            out.append(ax)
+        self.pages.append(figure)
+        return out
+
+    def hook(self, function: Callable[[], None]) -> None:
+        """Do this on the last page when the places are known, at each drawing."""
+        self.pages[-1].hooks = [*self.pages[-1].hooks, function]
+
+    # ---- axes
+
+    def only_label(self, which: str) -> str | None:
+        """The label of an axis that has no numbers. Its other words are an error."""
+        says: _axes.Axis = getattr(self, which)
+        if more := sorted(says.said - {"label"}):
+            raise InputError(
+                f"{says.word}=: {more[0]!r} has no meaning here, because this axis "
+                "shows subjects, not numbers."
+            )
+        return says.label
+
+    def axis(
+        self,
+        ax: Any,
+        which: str,
+        low: float,
+        high: float,
+        label: str = "",
+        *,
+        unit: str = "",
+        ends: str = "ticks",
+        most: int = 8,
+        grid: bool = True,
+    ) -> list[float]:
+        """Set limits, marks, label and the lines of the user. Gives the marks.
+
+        ``low``, ``high``: what the data need. What the user wrote wins. ``ends``:
+        ``"ticks"`` lets the axis end at a mark, ``"data"`` where the data end.
+        ``grid``: light lines behind the data. ``False`` for the axis of time or
+        classes under a curve, where nobody reads a value from it.
+        """
+        says: _axes.Axis = getattr(self, which)
+        word = says.word
+        if says.scale == "steps":
+            raise InputError(
+                f'{word}=: the scale "steps" is for visits, the time axis of means, '
+                'lines and boxplot. Write "linear" or "log".'
+            )
+        lines = [v for v in self.lines[which] if np.isfinite(v)]
+        low, high = min([low, *lines]), max([high, *lines])
+        low = low if says.min is None else says.min
+        high = high if says.max is None else says.max
+        if says.log and low <= 0:
+            raise InputError(
+                f"{word}=: a log axis has no place for {low:g}. Write a "
+                '"min" above 0, or leave out these values with where=.'
+            )
+        if not high > low:
+            high = low * says.base if says.log else low + 1
+        texts = None
+        if says.ticks is not None:
+            ticks, texts = _axes.ticks_of(says.ticks, low, high, f"{word}: ticks")
+            beyond = [
+                t
+                for t in ticks
+                if (says.min is not None and t < says.min)
+                or (says.max is not None and t > says.max)
+            ]
+            if beyond:
+                raise InputError(
+                    f"{word}=: the mark {beyond[0]:g} lies beyond min or max."
+                )
+            low, high = min(low, *ticks), max(high, *ticks)
+        elif says.log:
+            if ends == "ticks":
+                low, high = self._to_powers(says, low, high)
+            ticks = _axes.log_ticks(low, high, says.base)
+        else:
+            ticks = _axes.good_ticks(low, high, most, unit)
+            if ends == "ticks" and len(ticks) > 1:
+                step = ticks[1] - ticks[0]
+                if says.min is None:
+                    low = float(np.floor(round(low / step, 9)) * step)
+                if says.max is None:
+                    high = float(np.ceil(round(high / step, 9)) * step)
+                ticks = _axes.good_ticks(low, high, round((high - low) / step), unit)
+        if texts is None:
+            texts = _axes.tick_texts(ticks, says.show, self.mark, says.base)
+            if says.log and says.show == "number":
+                texts = [_axes.plain_text(v, self.mark) for v in ticks]
+        self._set(ax, which, says, (low, high), ticks, texts, label)
+        if grid:
+            ax.set_axisbelow(True)
+            ax.grid(True, axis=which, color=GRID, lw=0.6)
+        self._draw_lines(ax, which, low, high)
+        return ticks
+
+    def _to_powers(
+        self, says: _axes.Axis, low: float, high: float
+    ) -> tuple[float, float]:
+        a, b = (np.log([low, high]) / np.log(says.base)).round(9)
+        if says.min is None:
+            low = float(says.base ** np.floor(a))
+        if says.max is None:
+            high = float(says.base ** np.ceil(b))
+        return low, max(high, low * says.base) if says.max is None else high
+
+    def _set(
+        self, ax: Any, which: str, says: _axes.Axis, limits: tuple[float, float],
+        ticks: Sequence[float], texts: Sequence[str], label: str,
+    ) -> None:  # fmt: skip
+        from matplotlib.ticker import NullLocator
+
+        if says.log:
+            getattr(ax, f"set_{which}scale")("log", base=says.base)
+        low, high = limits
+        getattr(ax, f"set_{which}lim")(*((high, low) if says.reverse else (low, high)))
+        getattr(ax, f"set_{which}ticks")(ticks, texts)
+        getattr(ax, f"{which}axis").set_minor_locator(NullLocator())
+        _, column, last_row, _ = self._place[ax]
+        shown = last_row if which == "x" else column == 0
+        label = label if says.label is None else says.label
+        if shown:
+            getattr(ax, f"set_{which}label")(label, parse_math=False)
+        else:
+            ax.tick_params(axis=which, labelbottom=which != "x", labelleft=which != "y")
+
+    def _draw_lines(self, ax: Any, which: str, low: float, high: float) -> None:
+        dashed: Any = (0, (4, 3))
+        row, column, _, across = self._place[ax]
+        for at, text in sorted(self.lines[which].items()):
+            if not low <= at <= high:
+                raise InputError(f"{which}_lines=: {at:g} lies beyond the axis.")
+            draw = ax.axvline if which == "x" else ax.axhline
+            draw(at, color=SOFT, lw=0.8, ls=dashed, zorder=2.6)
+            if not text:
+                continue
+            text = text.replace("-", "\N{MINUS SIGN}", 1) if text[0] == "-" else text
+            if (which == "y" and column == across - 1) or (which == "x" and row == 0):
+                self.at_line(ax, which, at, text)
+
+    def at_line(self, ax: Any, which: str, at: float, text: str) -> None:
+        """The text of a line, at its end. Texts of near lines move apart."""
+        if which == "x":
+            one = put(ax, text, at, 1, 0, 3, up="axes", va="bottom")
+        else:
+            one = put(ax, text, 1, at, 4, 0, across="axes", ha="left", linespacing=1.25)
+        texts = self._at_lines.setdefault((ax, which), [])
+        texts.append((one, at))
+        if len(texts) == 2:
+            self.hook(lambda: _move_apart(ax, which, texts))
+
+    # ---- drawing, with a count of what is drawn
+
+    def count(self, name: str, number: int) -> None:
+        """So many must be drawn under this name. `finish` compares."""
+        self._counted[name] = self._counted.get(name, 0) + int(number)
+
+    def tag(self, artist: Any, name: str, tip: str | None = None) -> Any:
+        """This was drawn under this name. ``tip``: text for the mouse, in HTML."""
+        self._tagged.append((name, artist))
+        if tip is not None:
+            gid = f"tip-{len(self.tips) + 1}"
+            artist.set_gid(gid)
+            self.tips[gid] = tip
+        return artist
+
+    def points(
+        self, ax: Any, name: str, x: Any, y: Any, look: Mapping[str, Any],
+        tip: str | None = None,
+    ) -> Any:  # fmt: skip
+        """Symbols, or a line with symbols. Never cut at the edge of the plot."""
+        look = {"zorder": 3, "clip_on": False, **drawn_marker(look)}
+        (line,) = ax.plot(x, y, **look)
+        return self.tag(line, name, tip)
+
+    def note(self, text: str) -> None:
+        if text and text not in self.notes:
+            self.notes.append(text)
+
+    def legend(
+        self, entries: Sequence[Entry], title: str = "", heads: Sequence[str] = (),
+        named: bool = False,
+    ) -> None:  # fmt: skip
+        """One block of the legend. Several blocks stand below each other."""
+        if entries:
+            named = named or title in self._labels
+            self.sections.append(Section(tuple(entries), title, tuple(heads), named))
+
+    def number(self, value: float, decimals: int) -> str:
+        """A number as text, rounded as in the tables."""
+        return _axes.signed(rounded(value, decimals), self.mark)
+
+    def interval(self, low: float, high: float, decimals: int) -> str:
+        between = "; " if self.mark == "," else ", "
+        return between.join(self.number(v, decimals) for v in (low, high))
+
+    def local(self, text: str) -> str:
+        """The text of a cell of our tables, with the decimal mark of the figure."""
+        if self.mark == ".":
+            return text
+        text = re.sub(r"(?<=[\dE]), (?=[\dN\N{MINUS SIGN}-])", "; ", text)
+        return re.sub(r"(?<=\d)\.(?=\d)", self.mark, text)
+
+    # ---- the end
+
+    def finish(self, rows: Sequence[Mapping[str, Any]], alt: str = "") -> Figure:
+        """Compare what is drawn with what was counted, and give the figure."""
+        from matplotlib.patches import Patch
+
+        self._compare()
+        self._hide_outside()
+        if _own_texts.wanted():
+            _own_texts.put_in(self)
+        for page in self.pages:
+            page.sections = self.sections if self.legend_place else ()
+            page.legend_place = self.legend_place or "bottom"
+            if self.grows and page.sections and page.legend_place != "right":
+                width, height = page.get_size_inches()
+                more = _Legend(page.sections, 72 * width - 2 * PAD).height / 72
+                more += APART[page.legend_place] / 72
+                page.set_size_inches(width, height + more, forward=False)
+            for one in page.findobj(Patch):
+                see_hatch(one)
+            page.made = tuple(float(v) for v in page.get_size_inches())
+            page.in_points, page.closer = self.in_points, self.closer
+        return Figure(self, rows, alt)
+
+    def _compare(self) -> None:
+        drawn: dict[str, int] = {}
+        for name, artist in self._tagged:
+            drawn[name] = drawn.get(name, 0) + _how_many(artist)
+        for name in {**self._counted, **drawn}:
+            have, want = drawn.get(name, 0), self._counted.get(name, 0)
+            if have != want:
+                raise SummaryError(
+                    f"{self.name}(): {want} of {name!r} were counted, but {have} are "
+                    "drawn. This is a mistake in tabular_summary. Please report it."
+                )
+
+    def _hide_outside(self) -> None:
+        """Symbols beyond an axis that the user made shorter: hide, and say so."""
+        gone: dict[str, int] = {}
+        for name, artist in self._tagged:
+            if not hasattr(artist, "get_xydata") or artist.get_clip_on():
+                continue
+            x, y = (np.array(v, float) for v in artist.get_data())
+            (x0, x1), (y0, y1) = (
+                sorted(v) for v in (artist.axes.get_xlim(), artist.axes.get_ylim())
+            )
+            slack = 1e-9
+            out = (
+                (x < x0 - slack)
+                | (x > x1 + slack)
+                | (y < y0 - slack)
+                | (y > y1 + slack)
+            )
+            if out.any():
+                gone[name] = gone.get(name, 0) + int(out.sum())
+                artist.set_data(np.where(out, np.nan, x), np.where(out, np.nan, y))
+        for name, number in gone.items():
+            what = "1 symbol lies" if number == 1 else f"{number} symbols lie"
+            head = name.capitalize() if name.islower() else name
+            self.note(f"{head}: {what} beyond the axis and cannot be seen.")
+
+
+def _move_apart(ax: Any, which: str, texts: Sequence[tuple[Any, float]]) -> None:
+    """Now that the places are known: no text of a line lies on another."""
+    i = 0 if which == "x" else 1
+    dots = 72 / ax.figure.dpi
+    ends = ax.get_xlim()[0], ax.get_ylim()[0]
+    places = []
+    for _, at in texts:
+        place = (at, ends[1]) if which == "x" else (ends[0], at)
+        places.append(float(ax.transData.transform(place)[i]) * dots)
+    said = [one.get_text() for one, _ in texts]
+    if which == "x":
+        sizes = [wide(t) + 8 for t in said]
+    else:
+        sizes = [1.25 * SIZE * (t.count("\n") + 1) + 2 for t in said]
+    for (one, _), old, new in zip(texts, places, spread(places, sizes), strict=True):
+        one.xyann = (new - old, 3) if which == "x" else (4, new - old)
+
+
+def _how_many(artist: Any) -> int:
+    """Points of a line, or 1 for a bar."""
+    if hasattr(artist, "get_xydata"):
+        return int(
+            np.isfinite(np.asarray(artist.get_xydata(), float)).all(axis=1).sum()
+        )
+    return 1
+
+
+def _checked_size(size: Any) -> tuple[float, float] | None:
+    if size is None:
+        return None
+    ok = isinstance(size, Sequence) and len(size) == 2
+    if not ok or not all(isinstance(v, int | float) and 1 <= v <= 60 for v in size):
+        raise InputError(
+            f"size=: write width and height in inches, (7.2, 3.9), not {size!r}."
+        )
+    return float(size[0]), float(size[1])
+
+
+# ---- text around the plot
+
+
+def rows_below(
+    ax: Any, blocks: Mapping[str, Mapping[str, Sequence[str]]], at: Sequence[float]
+) -> None:
+    """Small tables below the axis. Each number stands exactly under its mark.
+
+    ``blocks``: the heading, then the name of each row with its texts. Set the axis
+    before, because its label decides where the first row stands.
+    """
+    from matplotlib import rcParams
+
+    label = ax.get_xlabel()
+    first = min(at) if not ax.xaxis_inverted() else max(at)
+    heads = [t.get_text().count("\n") + 1 for t in ax.get_xticklabels()] or [1]
+    y = -(rcParams["xtick.major.size"] + rcParams["xtick.major.pad"])
+    y -= max(heads) * SIZE * 1.2
+    if label:
+        y -= rcParams["axes.labelpad"] + (label.count("\n") + 1) * SIZE * 1.2
+    y += 0.4 * STEP - 4
+    texts = [r[0] for rows in blocks.values() for r in rows.values()]
+    left = -(max(map(wide, texts), default=0) / 2 + 9)
+    for title, rows in blocks.items():
+        y -= STEP
+        put(ax, title, first, 0, left, y, up="axes", ha="right", weight="bold")
+        for name, values in rows.items():
+            y -= 1.4 * SIZE
+            put(ax, name, first, 0, left, y, up="axes", ha="right")
+            for place, value in zip(at, values, strict=True):
+                put(ax, value, place, 0, 0, y, up="axes")
+        y -= 2
+
+
+AT_RISK = {
+    "at risk": "Number at risk",
+    "events": "Events until then",
+    "censored": "Censored until then",
+}
+
+
+def legend_words(said: Any, known: Mapping[str, str | None]) -> list[str]:
+    """Read ``legend_numbers=``: which columns stand beside the names.
+
+    ``known``: by word ``None`` if there is such a number, or else what gives it.
+    """
+    if said is True or said is None:
+        return [word for word, missing in known.items() if missing is None]
+    if said is False:
+        return []
+    many = [said] if isinstance(said, str) else [*said]
+    for one in many:
+        if one not in known:
+            raise InputError(
+                f"legend_numbers=: {one!r} is not known here. "
+                + nearest(one, known, "Write")
+            )
+        if (missing := known[one]) is not None:
+            raise InputError(f"legend_numbers=: {one!r} needs {missing}.")
+    return many
+
+
+def risk_words(said: Any) -> list[str]:
+    """Read ``numbers_below=`` of a curve: ``["at risk", "events", "censored"]``."""
+    if said is None or said is True:
+        return ["at risk"]
+    if said is False:
+        return []
+    many = [said] if isinstance(said, str) else [*said]
+    for one in many:
+        if one not in AT_RISK:
+            raise InputError(
+                f"numbers_below=: {one!r} is not known here. "
+                + nearest(one, AT_RISK, "Write")
+            )
+    return many
+
+
+def risk_rows(
+    ax: Any, curves: Mapping[str, Any], ticks: Sequence[float], said: Any = None
+) -> None:
+    """The numbers at risk under a curve, one row for each group.
+
+    ``curves``: by the name of the group; each has ``time``, ``at_risk``, ``events``
+    and ``censored``, sorted by time. ``said``: what the user wrote in
+    ``numbers_below=``. At risk: subjects still followed just before this time.
+    """
+    blocks: dict[str, dict[str, list[str]]] = {}
+    at = np.asarray(ticks, np.float64)
+    for kind in risk_words(said) if curves else ():
+        rows = blocks.setdefault(AT_RISK[kind], {})
+        for name, c in curves.items():
+            if kind == "at risk":
+                here = np.searchsorted(c.time, at - 1e-9, side="left")
+                many = np.append(c.at_risk, 0.0)[here]
+            else:
+                here = np.searchsorted(c.time, at + 1e-9, side="right")
+                happened = c.events if kind == "events" else c.censored
+                many = np.append(0.0, np.cumsum(happened))[here]
+            rows[name] = [str(int(v)) for v in many]
+    if blocks:
+        rows_below(ax, blocks, ticks)
+
+
+_NUMBERS = r"[\d\s.,;()/%<>\N{MINUS SIGN}-]*|NE|NA"
+
+
+@dataclass(frozen=True)
+class TextColumn:
+    """One column of text beside the plot."""
+
+    head: str
+    texts: Sequence[str]
+    align: str = ""
+    """``"left"``, ``"center"`` or ``"right"``. If empty: text left, numbers center."""
+    bold: Sequence[bool] = ()
+    indent: Sequence[int] = ()
+
+    def __post_init__(self) -> None:
+        if not self.align:
+            numbers = all(re.fullmatch(_NUMBERS, t) for t in self.texts)
+            object.__setattr__(self, "align", "center" if numbers else "left")
+
+    @property
+    def width(self) -> float:
+        cells = [
+            wide(t, self._bold(i)) + self._indent(i) for i, t in enumerate(self.texts)
+        ]
+        return max([wide(self.head, True), *cells])
+
+    def _bold(self, i: int) -> bool:
+        return bool(self.bold and self.bold[i])
+
+    def _indent(self, i: int) -> float:
+        return 9.0 * self.indent[i] if self.indent else 0.0
+
+
+def columns_beside(
+    ax: Any, side: str, columns: Sequence[TextColumn], y: Sequence[float],
+    gap: float = 13.0, widths: Sequence[float] | None = None,
+) -> float:  # fmt: skip
+    """Text columns left or right of the plot, one text for each row at height ``y``.
+
+    ``widths``: to keep the columns equally wide on several pages. Gives how far the
+    columns reach from the plot, in points.
+    """
+    sizes = [c.width for c in columns] if widths is None else [*widths]
+    sign, edge = (-1, 0) if side == "left" else (1, 1)
+    order = list(zip(columns, sizes, strict=True))
+    at = gap
+    for column, size in order[::-1] if side == "left" else order:
+        low = -(at + size) if side == "left" else at
+        x = low + {"left": 0.0, "center": size / 2, "right": size}[column.align]
+        put(
+            ax, column.head, edge, 1, x, 4, across="axes", up="axes",
+            ha=column.align, va="bottom", weight="bold", multialignment=column.align,
+        )  # fmt: skip
+        for i, (text, height) in enumerate(zip(column.texts, y, strict=True)):
+            put(
+                ax, text, edge, height, x + column._indent(i), 0, across="axes",
+                ha=column.align, weight="bold" if column._bold(i) else "normal",
+            )  # fmt: skip
+        at += size + gap
+    return sign * (at - gap)
+
+
+# ---- the finished figure
+
+
+class Figure:
+    """A figure that you can look at, change, save, and take numbers from."""
+
+    def __init__(
+        self, draft: Draft, rows: Sequence[Mapping[str, Any]], alt: str
+    ) -> None:
+        self._draft, self._rows = draft, [dict(r) for r in rows]
+        self.alt = alt or f"{draft.name} figure"
+        """What the figure shows, in words, for people who cannot see it."""
+
+    @property
+    def pages(self) -> tuple[Any, ...]:
+        """The figures of matplotlib, one for each page."""
+        return tuple(self._draft.pages)
+
+    @property
+    def figure(self) -> Any:
+        """The first page as a normal ``matplotlib`` figure."""
+        return self._draft.pages[0]
+
+    @property
+    def axes(self) -> Any:
+        """The normal ``matplotlib`` object, to change anything else.
+
+        With several small figures or pages: a list of them.
+        """
+        found = [a for page in self.pages for a in page.axes]
+        return found[0] if len(found) == 1 else found
+
+    @property
+    def numbers(self) -> Any:
+        """Every number that is drawn, as a data frame, not rounded."""
+        rows = self._rows
+        names = list(dict.fromkeys(k for r in rows for k in r))
+        columns = {k: [_plain(r.get(k)) for r in rows] for k in names}
+        schema = {k: _kind_of(v) for k, v in columns.items()}
+        for k, kind in schema.items():
+            if kind == nw.Float64():
+                columns[k] = [None if v is None else float(v) for v in columns[k]]
+        data = self._draft.data
+        own: Any = nw.get_native_namespace(data.frame) if data is not None else "pandas"
+        return nw.from_dict(columns, schema=schema, backend=own).to_native()
+
+    frame = numbers
+    """The same, under the name that `tabular_report` looks for."""
+
+    @property
+    def notes(self) -> tuple[str, ...]:
+        """What the reader must know: who is not shown, and which methods."""
+        return tuple(self._draft.notes)
+
+    # ---- files
+
+    def save(self, path: Any, *, dpi: float = 300, notes: bool = True) -> Any:
+        """Write a PNG, PDF, SVG or HTML file.
+
+        The notes stand below the figure. ``notes=False`` leaves them out, if you
+        write them elsewhere. Several pages: one PDF or HTML file with all, or
+        ``fig_1.png``, ``fig_2.png``. In a HTML file, the mouse shows the values.
+        """
+        path = Path(path).expanduser()
+        kind = path.suffix.lower()
+        if kind not in (".png", ".pdf", ".svg", ".html"):
+            raise InputError(
+                f"save(): {path.name!r} must end in .png, .pdf, .svg or .html."
+            )
+        if kind == ".html":
+            path.write_text(self._html(notes), encoding="utf-8")
+        elif kind == ".pdf":
+            self._pdf(path, notes)
+        elif len(self.pages) == 1:
+            path.write_bytes(self._bytes(self.pages[0], kind[1:], dpi, notes))
+        else:
+            for i, page in enumerate(self.pages, 1):
+                one = path.with_stem(f"{path.stem}_{i}")
+                one.write_bytes(self._bytes(page, kind[1:], dpi, notes))
+        return path
+
+    @contextmanager
+    def _with_notes(self, page: Any, notes: bool) -> Iterator[None]:
+        """The page grows by its notes, so the plot keeps its size."""
+        width, height = page.get_size_inches()
+        room = 72 * width - 2 * PAD
+        many = len(wrapped(" ".join(self.notes), room, SMALL)) if notes else 0
+        if notes and self.notes:
+            page.notes = self.notes
+            more = (many * 1.3 * SMALL + 7) / 72
+            page.set_size_inches(width, height + more, forward=False)
+        try:
+            with settings():
+                yield
+        finally:
+            page.notes = ()
+            page.set_size_inches(width, height, forward=False)
+
+    def _bytes(self, page: Any, kind: str, dpi: float, notes: bool) -> bytes:
+        out = io.BytesIO()
+        with self._with_notes(page, notes):
+            # Without a date, the same figure always gives the same file.
+            when = {"Date": None} if kind == "svg" else {}
+            page.savefig(out, format=kind, dpi=dpi, metadata=when)
+        return out.getvalue()
+
+    def _pdf(self, path: Path, notes: bool) -> None:
+        from matplotlib.backends.backend_pdf import PdfPages
+
+        with PdfPages(path, metadata={"CreationDate": None, "Title": self.alt}) as pdf:
+            for page in self.pages:
+                with self._with_notes(page, notes):
+                    pdf.savefig(page)
+
+    def _svg(self, page: Any) -> str:
+        """The drawing, with a text for the mouse on each bar and symbol."""
+        text = self._bytes(page, "svg", 72, False).decode()
+        text = text[text.index("<svg") :]
+
+        def add(found: re.Match[str]) -> str:
+            tip = self._draft.tips.get(found[1])
+            return found[0] + (f"<title>{html.escape(tip)}</title>" if tip else "")
+
+        return re.sub(r'<g id="(tip-\d+)">', add, text)
+
+    def _html(self, notes: bool) -> str:
+        below = "".join(f"<p>{html.escape(t)}</p>" for t in self.notes) if notes else ""
+        pages = "\n".join(
+            f'<figure role="img" aria-label="{html.escape(self.alt)}">'
+            f"{self._svg(page)}</figure>"
+            for page in self.pages
+        )
+        return (
+            '<!doctype html>\n<html lang="en">\n<meta charset="utf-8">\n'
+            f"<title>{html.escape(self.alt)}</title>\n<style>{_CSS}</style>\n"
+            f"{pages}\n{below}\n</html>\n"
+        )
+
+    # ---- notebooks and reports
+
+    def _repr_png_(self) -> bytes:
+        return self._bytes(self.pages[0], "png", 192, True)
+
+    def _repr_html_(self) -> str:
+        """All pages at their true size, 96 dots of the screen for one inch."""
+        out = []
+        for page in self.pages:
+            data = base64.b64encode(self._bytes(page, "png", 192, True)).decode()
+            width = round(96 * page.get_size_inches()[0])
+            out.append(
+                f'<img alt="{html.escape(self.alt)}" width="{width}" '
+                f'style="max-width:100%;height:auto;background:#fff" '
+                f'src="data:image/png;base64,{data}">'
+            )
+        return "<br>".join(out)
+
+    def __tabular_report__(self) -> tuple[Any, dict[str, Any]]:
+        return self.pages, {"footnotes": list(self.notes), "alt": self.alt}
+
+    def __repr__(self) -> str:
+        width, height = self.pages[0].get_size_inches()
+        many = f", {len(self.pages)} pages" if len(self.pages) > 1 else ""
+        first = f"{self.alt}, {width:.3g} x {height:.3g} inches{many}"
+        return "\n".join([first, *self.notes])
+
+
+_CSS = (
+    "body{margin:1.5rem;font:14px Arial,Helvetica,sans-serif;color:#1a1a1a;"
+    "background:#fff}figure{margin:0}svg{max-width:100%;height:auto}"
+    "p{margin:.3rem 0;font-size:12px;max-width:52rem}"
+)
+
+
+def _plain(value: Any) -> Any:
+    if hasattr(value, "item"):
+        value = value.item()
+    return None if isinstance(value, float) and value != value else value
+
+
+def _kind_of(values: Sequence[Any]) -> Any:
+    kinds = {type(v) for v in values if v is not None}
+    if kinds and kinds <= {bool}:
+        return nw.Boolean()
+    if kinds and kinds <= {int}:
+        return nw.Int64()
+    if kinds <= {int, float}:
+        return nw.Float64()
+    return nw.String()

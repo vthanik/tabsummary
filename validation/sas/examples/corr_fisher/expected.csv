@@ -1,0 +1,13 @@
+element,value,decimals,place
+weight oxygen estimate,-0.15090,5,Output 2.3.2
+weight oxygen low,-0.490289,6,Output 2.3.2
+weight oxygen high,0.228229,6,Output 2.3.2
+weight oxygen p,0.4299,4,Output 2.3.2
+weight runtime estimate,0.19727,5,Output 2.3.2
+weight runtime low,-0.182422,6,Output 2.3.2
+weight runtime high,0.525765,6,Output 2.3.2
+weight runtime p,0.2995,4,Output 2.3.2
+oxygen runtime estimate,-0.86442,5,Output 2.3.2
+oxygen runtime low,-0.935728,6,Output 2.3.2
+oxygen runtime high,-0.725221,6,Output 2.3.2
+oxygen runtime p,<.0001,4,Output 2.3.2

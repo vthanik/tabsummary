@@ -1,0 +1,23 @@
+element,value,decimals,place
+cmh,8.3052,4,Output 44.7.2
+cmh p,0.0040,4,Output 44.7.2
+odds ratio MH,3.3132,4,Output 44.7.3
+odds ratio MH low,1.4456,4,Output 44.7.3
+odds ratio MH high,7.5934,4,Output 44.7.3
+odds ratio logit,3.2941,4,Output 44.7.3
+odds ratio logit low,1.4182,4,Output 44.7.3
+odds ratio logit high,7.6515,4,Output 44.7.3
+risk ratio MH,2.1636,4,Output 44.7.3
+risk ratio MH low,1.2336,4,Output 44.7.3
+risk ratio MH high,3.7948,4,Output 44.7.3
+risk ratio logit,2.1059,4,Output 44.7.3
+risk ratio logit low,1.1951,4,Output 44.7.3
+risk ratio logit high,3.7108,4,Output 44.7.3
+risk ratio of same MH,0.6420,4,Output 44.7.3
+risk ratio of same MH low,0.4705,4,Output 44.7.3
+risk ratio of same MH high,0.8761,4,Output 44.7.3
+risk ratio of same logit,0.6613,4,Output 44.7.3
+risk ratio of same logit low,0.4852,4,Output 44.7.3
+risk ratio of same logit high,0.9013,4,Output 44.7.3
+breslow-day,1.4929,4,Output 44.7.4
+breslow-day p,0.2218,4,Output 44.7.4

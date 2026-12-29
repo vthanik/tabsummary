@@ -1,0 +1,11 @@
+element,value,decimals,place
+rank sum,79.5000,4,Output 87.3.1
+z,1.7720,4,Output 87.3.1
+"p, one-sided",0.0382,4,Output 87.3.1
+p,0.0764,4,Output 87.3.1
+"t p, one-sided",0.0467,4,Output 87.3.1
+t p,0.0933,4,Output 87.3.1
+"exact p, one-sided",0.0527,4,Output 87.3.1
+exact p,0.1054,4,Output 87.3.1
+kruskal-wallis,3.1398,4,Output 87.3.1
+kruskal-wallis p,0.0764,4,Output 87.3.1

@@ -1,0 +1,40 @@
+element,value,decimals,place
+systolic mean,121.2727,4,Output 4.1.1
+systolic sd,14.28346,5,Output 4.1.1
+systolic median,120.0000,4,Output 4.1.1
+systolic variance,204.01732,5,Output 4.1.1
+systolic mode,120.0000,4,Output 4.1.1
+systolic range,69.00000,5,Output 4.1.1
+systolic iqr,13.00000,5,Output 4.1.1
+systolic max,165,0,Output 4.1.1
+systolic p99,165,0,Output 4.1.1
+systolic p95,140,0,Output 4.1.1
+systolic p90,134,0,Output 4.1.1
+systolic q3,125,0,Output 4.1.1
+systolic p50,120,0,Output 4.1.1
+systolic q1,112,0,Output 4.1.1
+systolic p10,108,0,Output 4.1.1
+systolic p5,100,0,Output 4.1.1
+systolic p1,96,0,Output 4.1.1
+systolic min,96,0,Output 4.1.1
+diastolic mean,70.09091,5,Output 4.1.1
+diastolic sd,15.16547,5,Output 4.1.1
+diastolic median,70.00000,5,Output 4.1.1
+diastolic variance,229.99134,5,Output 4.1.1
+diastolic mode,70.00000,5,Output 4.1.1
+diastolic range,70.00000,5,Output 4.1.1
+diastolic iqr,18.00000,5,Output 4.1.1
+diastolic max,110,0,Output 4.1.1
+diastolic p99,110,0,Output 4.1.1
+diastolic p95,90,0,Output 4.1.1
+diastolic p90,82,0,Output 4.1.1
+diastolic q3,78,0,Output 4.1.1
+diastolic p50,70,0,Output 4.1.1
+diastolic q1,60,0,Output 4.1.1
+diastolic p10,50,0,Output 4.1.1
+diastolic p5,50,0,Output 4.1.1
+diastolic p1,40,0,Output 4.1.1
+diastolic min,40,0,Output 4.1.1
+trimmed mean 1,120.3500,4,Output 4.11.1
+trimmed mean 3,120.3125,4,Output 4.11.1
+MAD,6.50000,5,Output 4.11.2

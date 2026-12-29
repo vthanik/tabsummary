@@ -1,0 +1,449 @@
+"""The Kaplan-Meier curve. All numbers come from the table `ts.survival`."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field, replace
+from typing import Any
+
+from .. import _survival as tables
+from .._data import Floats
+from .._errors import InputError, nearest
+from .._result import Result
+from .._steps import Look
+from . import _read
+from ._base import (
+    HIGH,
+    SIZE,
+    STROKES,
+    WIDE,
+    Draft,
+    Entry,
+    Figure,
+    figure,
+    legend_words,
+    point_look,
+    risk_rows,
+    risk_words,
+)
+from ._colors import INK, Style, group_symbol, said_for, styled
+
+SAME = (
+    "id", "by", "out_of", "where", "levels", "pool", "total", "labels",
+)  # fmt: skip
+"""Words of the figure that are words of the table."""
+
+
+@dataclass(frozen=True)
+class Line:
+    """One curve as it is drawn, in percent."""
+
+    panel: str
+    within: str
+    group: str
+    key: str
+    curve: Any
+    share: Floats
+    low: Floats
+    high: Floats
+    texts: Mapping[str, str] = field(default_factory=dict)
+
+
+@figure("marks", "per_page", also=("line_types", "symbols"))
+def survival(
+    data: Any = None,
+    *,
+    time: str | None = None,
+    event: Mapping[str, Any] | None = None,
+    empty: str | None = None,
+    compare: str | bool | None = None,
+    groups: Sequence[str] | None = None,
+    bands: bool = False,
+    medians: bool = True,
+    censored: bool = True,
+    legend_numbers: Sequence[str] | str | bool = True,
+    one_minus: bool = False,
+    time_unit: str | None = None,
+    show_in: str | None = None,
+    method: str | None = None,
+    confidence: float | None = None,
+    **words: Any,
+) -> Figure:
+    """The share without the event over time (Kaplan-Meier), with numbers at risk.
+
+    Args:
+        data: A table with one row for each subject, or a table that `ts.survival`
+            made. ``table.plot()`` does the same.
+        time: The column with the time until the event, or until the subject was last
+            seen.
+        event: The column and value that mean it happened: ``{"CNSR": 0}``.
+        empty: ``"no"``: an empty cell of ``event=`` means that it did not happen.
+        compare: A group. Adds the hazard ratio against it, and the log-rank test.
+        groups: Draw only these groups, and the one to compare with.
+        bands: ``True`` draws the confidence interval around each curve.
+        medians: Dotted lines to the time when half of the subjects had the event.
+        censored: Small marks where a subject was last seen without the event.
+        legend_numbers: What stands beside the names, in your order:
+            ``["events", "median", "hazard ratio", "p"]``. ``False``: only the names.
+        one_minus: ``True`` draws the share with the event, from below.
+        time_unit: The unit of your data: ``"days"``, ``"weeks"``, ``"months"`` or
+            ``"years"``.
+        show_in: The unit of the axis. A month has 30.4375 days.
+        method: How the interval is made: ``"log-log"`` if you write nothing,
+            ``"log"`` or ``"plain"``.
+        confidence: ``0.90`` for 90%. If you write nothing: 95%.
+
+    ``numbers_below=["at risk", "events", "censored"]`` chooses the rows below.
+    ``symbols=`` are the marks of the censored: ``{"Placebo": "circle"}``.
+
+    Examples:
+        >>> import pandas as pd, tabular_summary as ts
+        >>> people = pd.DataFrame({"months": [2, 4, 5, 9], "died": [1, 1, 0, 1]})
+        >>> plot = ts.plot.survival(people, time="months", event={"died": 1})
+        >>> [round(v, 2) for v in plot.numbers["survival"]]
+        [1.0, 0.75, 0.5, 0.5, 0.0]
+    """
+    if isinstance(data, Result):
+        own = {
+            "time": time, "event": event, "empty": empty, "time_unit": time_unit,
+            "show_in": show_in, "method": method, "confidence": confidence,
+        }  # fmt: skip
+        said = [w for w in (*SAME, "panels") if words.get(w) is not None]
+        said += [w for w, v in own.items() if v is not None]
+        if said:
+            word = said[0]
+            raise InputError(
+                f"survival(): the table knows its data already. Write {word}= in "
+                "ts.survival(...)."
+            )
+        result = data
+    else:
+        if data is not None and isinstance(data, str | Mapping):
+            raise InputError(
+                'survival(): name the columns, time="months", event={...}.'
+            )
+        if time is None or event is None:
+            raise InputError(
+                "survival(): name the columns, "
+                'time="months", event={"died": 1}. 1 means here: it happened.'
+            )
+        result = _ask(
+            data, words, time=time, event=event, empty=empty,
+            time_unit=time_unit, show_in=show_in, method=method or "log-log",
+            confidence=0.95 if confidence is None else confidence,
+        )  # fmt: skip
+    if compare is not None and compare is not False:
+        to = None if compare is True else compare
+        result = result.compare(to, groups=groups).p_values()
+    return _draw(
+        result, groups, bands, medians, censored, legend_numbers, one_minus, words
+    )
+
+
+def _ask(data: Any, words: Mapping[str, Any], **said: Any) -> Result:
+    from .._subject_data import SubjectData
+
+    said |= {k: words[k] for k in SAME if words.get(k) is not None}
+    if words.get("panels") is not None:
+        said["within"] = words["panels"]
+    subjects = said.get("out_of")
+    if isinstance(subjects, SubjectData):
+        del said["out_of"]
+        return subjects.survival(*(() if data is None else (data,)), **said)
+    if data is None:
+        raise InputError("survival(): give your data first.")
+    return tables.survival(data, **said)
+
+
+def _draw(
+    result: Result, groups: Sequence[str] | None, bands: bool, medians: bool,
+    censored: bool, legend_numbers: Any, one_minus: bool, words: Mapping[str, Any],
+) -> Figure:  # fmt: skip
+    asked = result._ask
+    if asked.name != "survival":
+        raise InputError("survival(): this table has no times. Make it with survival.")
+    times = tables.times_of(asked)
+    lines = _lines(result, groups, one_minus)
+    draft = Draft("survival", words, asked.data, notes=result.notes)
+    names = list(dict.fromkeys(v.group for v in lines))
+    look = styled(names, words, places=asked.people.places)
+    signs = dict.fromkeys(names, "|")
+    signs |= said_for(words.get("symbols"), names, "symbols=", group_symbol)
+    if words.get("symbols") is not None and not censored:
+        raise InputError("symbols=: with censored=False the curves have no symbols.")
+    shown: list[str] = []
+    if words.get("legend") is not False:
+        shown = _shown(lines, legend_numbers, len(_references(result)))
+    panels = list(dict.fromkeys(v.panel for v in lines)) or [""]
+    kinds = risk_words(words.get("numbers_below"))
+    if words.get("size") is None:
+        draft.size, draft.grows = _size(len(panels), len(names), kinds), True
+    if one_minus:
+        draft.note("The share with the event is 100% minus the Kaplan-Meier estimate.")
+    last = max([0.0, *(float(v.curve.time[-1]) for v in lines)])
+    _only_notes_of(draft, lines, shown)
+    chart = _Chart(draft, look, signs, bands, medians, censored)
+    share = "With the event (%)" if one_minus else "Without the event (%)"
+    for panel, ax in zip(panels, draft.page(panels), strict=True):
+        here = [v for v in lines if v.panel == panel]
+        draft.axis(ax, "y", 0, 100, share, most=5)
+        ticks = draft.axis(
+            ax, "x", 0, last, _time_label(times), unit=times.unit, ends="data",
+            grid=False,
+        )  # fmt: skip
+        for line in here:
+            chart.draw(ax, line)
+        curves = {v.group: v.curve for v in here}
+        risk_rows(ax, curves, ticks, words.get("numbers_below"))
+    _cut(draft, lines)
+    _legend(draft, lines, look, panels, chart, shown)
+    alt = f"Kaplan-Meier curves of {times.label}, " if lines else "No data, "
+    many = "1 group" if len(names) == 1 else f"{len(names)} groups"
+    return draft.finish(chart.rows, alt + many)
+
+
+def _size(panels: int, groups: int, kinds: Sequence[str]) -> tuple[float, float]:
+    """Higher for each row of numbers below, so that the curve keeps its place."""
+    rows = len(kinds) * (groups + 1) * 1.4 * SIZE / 72
+    return WIDE, -(-panels // 3) * (HIGH - 1.0 + rows)
+
+
+def _time_label(times: tables.Times) -> str:
+    label = times.label.removesuffix(f", {times.unit}")
+    return _read.time_label(label, times.column, times.unit)
+
+
+def _lines(result: Result, groups: Sequence[str] | None, one_minus: bool) -> list[Line]:
+    asked = result._ask
+    known = [", ".join(g.names) for g in asked.groups]
+    if isinstance(groups, str):
+        groups = [groups]
+    for name in groups or ():
+        if name not in known:
+            raise InputError(
+                f"groups=: there is no group {name!r}. "
+                + nearest(name, known, "The groups are")
+            )
+    texts = _texts(result)
+    refs = _references(result)
+    refs = refs if len(refs) == 1 else set()
+    out = []
+    blocks = {b.text: ", ".join(b.labels) for b in asked.blocks()}
+    for one in tables.curves(asked):
+        name = ", ".join(one.group.names)
+        k = one.curve
+        hidden = groups and name not in groups and one.group.key not in refs
+        if hidden or not k.n:
+            continue
+        share, low, high = (100 * v for v in (k.survival, k.conf_low, k.conf_high))
+        if one_minus:
+            share, low, high = 100 - share, 100 - high, 100 - low
+        out.append(
+            Line(
+                blocks[one.within], one.within, name, one.group.key, k, share, low,
+                high, texts.get((one.within, one.group.key), {}),
+            )
+        )  # fmt: skip
+    return out
+
+
+def _references(result: Result) -> set[str]:
+    """The groups that others are compared with."""
+    rows = result._board.numbers
+    return {str(r["versus"]) for r in rows if r.get("table") == "compare"}
+
+
+def _texts(result: Result) -> dict[tuple[str, str], dict[str, str]]:
+    """What the legend prints, as the table prints it. By part and group."""
+    plain = Result(result._make, result._ask, tables.look_of(Look()))
+    out: dict[tuple[str, str], dict[str, str]] = {}
+    rows = [*plain._board.numbers, *result._board.numbers]
+    several = len(_references(result)) > 1
+    for row in rows:
+        if row.get("table") in ("compare", "p_values") and several:
+            continue  # every group with every other has no place in a legend
+        if row.get("level") is None and row.get("text"):
+            own = out.setdefault((row.get("within") or "", str(row["group"])), {})
+            own[str(row["statistic"])] = str(row["text"])
+    return out
+
+
+@dataclass
+class _Chart:
+    draft: Draft
+    look: Mapping[str, Style]
+    signs: Mapping[str, str]
+    bands: bool
+    medians: bool
+    censored: bool
+    rows: list[dict[str, Any]] = field(default_factory=list)
+    marks: set[str] = field(default_factory=set)
+    """The groups with a mark for the censored."""
+
+    def draw(self, ax: Any, line: Line) -> None:
+        style, c = self.look[line.group], line.curve
+        look = {
+            "color": style.line, "ls": style.dash, "lw": 1.6, "zorder": 3,
+            "drawstyle": "steps-post", "solid_joinstyle": "miter",
+        }  # fmt: skip
+        (drawn,) = ax.plot(c.time, line.share, **look)
+        self.draft.tag(drawn, "curves", line.group)
+        self.draft.count("curves", len(c.time))
+        if self.bands:
+            band = ax.fill_between(
+                c.time, held(line.low), held(line.high), step="post", color=style.line,
+                alpha=0.16, lw=0, zorder=1.2,
+            )  # fmt: skip
+            self.draft.tag(band, "bands")
+            self.draft.count("bands", 1)
+        if self.censored:
+            self._censored(ax, line, style)
+        if self.medians:
+            self._median(ax, line, style)
+        for i in range(len(c.time)):
+            self.rows.append(
+                {
+                    "panel": line.panel, "group": line.group, "time": float(c.time[i]),
+                    "at_risk": int(c.at_risk[i]), "events": int(c.events[i]),
+                    "censored": int(c.censored[i]), "survival": float(c.survival[i]),
+                    "conf_low": float(c.conf_low[i]),
+                    "conf_high": float(c.conf_high[i]),
+                    "drawn": float(line.share[i]),
+                }
+            )  # fmt: skip
+
+    def _censored(self, ax: Any, line: Line, style: Style) -> None:
+        here = line.curve.censored > 0
+        if not here.any():
+            return
+        look = censor_look(style.line, self.signs[line.group])
+        self.draft.points(ax, "Censored", line.curve.time[here], line.share[here], look)
+        self.draft.count("Censored", int(here.sum()))
+        self.marks.add(line.group)
+
+    def _median(self, ax: Any, line: Line, style: Style) -> None:
+        at = line.curve.median().estimate
+        if at != at:
+            return
+        dots: Any = {"color": INK, "lw": 0.9, "ls": (0, (1, 2)), "zorder": 1.6}
+        ax.plot([0, at], [50, 50], **dots)
+        ax.plot([at, at], [50, 0], **dots | {"color": style.line, "lw": 1.1})
+
+
+def held(limit: Floats) -> Floats:
+    """A curve has no limits where it ends at 0% or 100%. The last ones hold until
+    then, as in R and SAS."""
+    out = limit.copy()
+    if len(out) > 1 and out[-1] != out[-1]:
+        out[-1] = out[-2]
+    return out
+
+
+def censor_look(color: str, sign: str = "|") -> dict[str, Any]:
+    sign = {"P": "+", "X": "x"}.get(sign, sign)  # thin, so that the curve stays whole
+    look = point_look(sign, color)
+    if sign in STROKES:
+        return look | {"markersize": 6.0, "markeredgewidth": 1.0}
+    return look | {"markersize": 4.8}
+
+
+def _shown(lines: Sequence[Line], said: Any, references: int) -> list[str]:
+    """The columns of the legend."""
+    compared = any("hazard ratio" in v.texts for v in lines)
+    tested = any("p" in v.texts for v in lines)
+    ratio = "a comparison: .compare(...) or compare="
+    p = "a comparison: .compare(...).p_values() or compare="
+    if references > 1:
+        ratio = p = "one group to compare with, and this table has several"
+    elif compared:
+        p = ".p_values() after .compare(...)"
+    known = {
+        "events": None, "median": None, "hazard ratio": None if compared else ratio,
+        "p": None if tested else p,
+    }  # fmt: skip
+    return legend_words(said, known)
+
+
+def _only_notes_of(draft: Draft, lines: Sequence[Line], shown: Sequence[str]) -> None:
+    """No note about a number that nobody sees."""
+    seen = [
+        v.texts.get(k, "")
+        for v in lines
+        for word in ("median", "hazard ratio")
+        if word in shown
+        for k in (word, f"{word} ci low")
+    ]
+    said = {
+        "NE:": any("NE" in text for text in seen),
+        "Hazard ratio:": "hazard ratio" in shown,
+        "p-value:": "p" in shown,
+    }
+    gone = tuple(start for start, needed in said.items() if not needed)
+    draft.notes = [n for n in draft.notes if not n.startswith(gone)]
+
+
+def _cut(draft: Draft, lines: Sequence[Line]) -> None:
+    """The user made the axis shorter: say how many events are not seen."""
+    if draft.x.max is None:
+        return
+    end = draft.x.max
+    many = sum(int(v.curve.events[v.curve.time > end].sum()) for v in lines)
+    if many:
+        what = "1 event is" if many == 1 else f"{many} events are"
+        draft.note(f"{what} later than {end:g} and not shown.")
+
+
+def _legend(
+    draft: Draft, lines: Sequence[Line], look: Mapping[str, Style],
+    panels: Sequence[str], chart: _Chart, shown: Sequence[str],
+) -> None:  # fmt: skip
+    """A small table: how many events, the median, and the comparison."""
+
+    def both(texts: Mapping[str, str], name: str) -> str:
+        if name not in texts:
+            return ""
+        inside = texts.get(f"{name} ci low", "")
+        if inside in ("", texts[name]):
+            return draft.local(texts[name])
+        return draft.local(f"{texts[name]} ({inside})")
+
+    signs = {chart.signs[g] for g in chart.marks}
+    apart = len(signs) > 1
+
+    def key(line: Line) -> dict[str, Any]:
+        style = look[line.group]
+        out = {"color": style.line, "linestyle": style.dash, "linewidth": 1.6}
+        if apart and line.group in chart.marks:
+            out = censor_look(style.line, chart.signs[line.group]) | out
+        return out
+
+    level = f"{100 * lines[0].curve.confidence:g}% CI" if lines else ""
+    names = {
+        "events": "Events / N", "median": f"Median ({level})",
+        "hazard ratio": f"Hazard ratio ({level})", "p": "p-value",
+    }  # fmt: skip
+    heads = ["", *(names[word] for word in shown)] if shown else []
+    for panel in panels if len(panels) < 5 else ():
+        entries = []
+        for v in (v for v in lines if v.panel == panel):
+            cells = {
+                "events": f"{v.curve.total_events} / {v.curve.n}",
+                "median": both(v.texts, "median"),
+                "hazard ratio": both(v.texts, "hazard ratio") or "Reference",
+                "p": draft.local(v.texts.get("p", "")),
+            }
+            own = tuple(cells[word] for word in shown)
+            entries.append(Entry(v.group, "line", key(v), own))
+        draft.legend(entries, panel, heads)
+    if len(panels) > 4:
+        first = {v.group: v for v in reversed(lines)}
+        draft.legend([Entry(k, "line", key(first[k])) for k in look if k in first])
+    if apart:
+        draft.note("Symbols on the curves: last seen without the event (censored).")
+    elif signs:
+        last = Entry("Censored", "line", censor_look(INK, *signs))
+        if len(draft.sections) == 1 and not shown:
+            (one,) = draft.sections
+            draft.sections = [replace(one, entries=(*one.entries, last))]
+        else:
+            draft.legend([last])

@@ -1,0 +1,4 @@
+variable,sets,estimate,between,within,df_complete
+oxygen,25,47.084579,0.026098,0.925531,30
+run time,25,10.549499,0.002938,0.068197,30
+run pulse,25,171.388418,0.598494,3.345356,30

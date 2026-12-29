@@ -1,0 +1,51 @@
+element,value,decimals,place
+Female 00-14 Alaska rate,1.010,3,Output 113.1.3
+Female 00-14 Florida rate,0.6266,4,Output 113.1.3
+Female 00-14 ratio,1.61231,5,Output 113.1.3
+Female 00-14 ratio low,1.27940,5,Output 113.1.3
+Female 00-14 ratio high,2.03185,5,Output 113.1.3
+Female 15-34 Alaska rate,2.119,3,Output 113.1.3
+Female 15-34 Florida rate,0.6597,4,Output 113.1.3
+Female 15-34 ratio,3.21208,5,Output 113.1.3
+Female 15-34 ratio low,2.74812,5,Output 113.1.3
+Female 15-34 ratio high,3.75437,5,Output 113.1.3
+Female 35-54 Alaska rate,3.935,3,Output 113.1.3
+Female 35-54 Florida rate,2.5059,4,Output 113.1.3
+Female 35-54 ratio,1.57025,5,Output 113.1.3
+Female 35-54 ratio low,1.41795,5,Output 113.1.3
+Female 35-54 ratio high,1.73889,5,Output 113.1.3
+Female 55-74 Alaska rate,17.280,3,Output 113.1.3
+Female 55-74 Florida rate,11.3560,4,Output 113.1.3
+Female 55-74 ratio,1.52166,5,Output 113.1.3
+Female 55-74 ratio low,1.39844,5,Output 113.1.3
+Female 55-74 ratio high,1.65574,5,Output 113.1.3
+Female 75+ Alaska rate,62.200,3,Output 113.1.3
+Female 75+ Florida rate,61.5638,4,Output 113.1.3
+Female 75+ ratio,1.01033,5,Output 113.1.3
+Female 75+ ratio low,0.92341,5,Output 113.1.3
+Female 75+ ratio high,1.10542,5,Output 113.1.3
+Male 00-14 Alaska rate,0.456,3,Output 113.1.3
+Male 00-14 Florida rate,0.7896,4,Output 113.1.3
+Male 00-14 ratio,0.57707,5,Output 113.1.3
+Male 00-14 ratio low,0.41604,5,Output 113.1.3
+Male 00-14 ratio high,0.80044,5,Output 113.1.3
+Male 15-34 Alaska rate,0.726,3,Output 113.1.3
+Male 15-34 Florida rate,1.5019,4,Output 113.1.3
+Male 15-34 ratio,0.48339,5,Output 113.1.3
+Male 15-34 ratio low,0.38010,5,Output 113.1.3
+Male 15-34 ratio high,0.61476,5,Output 113.1.3
+Male 35-54 Alaska rate,1.897,3,Output 113.1.3
+Male 35-54 Florida rate,4.6767,4,Output 113.1.3
+Male 35-54 ratio,0.40554,5,Output 113.1.3
+Male 35-54 ratio low,0.35330,5,Output 113.1.3
+Male 35-54 ratio high,0.46552,5,Output 113.1.3
+Male 55-74 Alaska rate,10.501,3,Output 113.1.3
+Male 55-74 Florida rate,19.0483,4,Output 113.1.3
+Male 55-74 ratio,0.55129,5,Output 113.1.3
+Male 55-74 ratio low,0.49746,5,Output 113.1.3
+Male 55-74 ratio high,0.61094,5,Output 113.1.3
+Male 75+ Alaska rate,101.257,3,Output 113.1.3
+Male 75+ Florida rate,76.5246,4,Output 113.1.3
+Male 75+ ratio,1.32319,5,Output 113.1.3
+Male 75+ ratio low,1.21699,5,Output 113.1.3
+Male 75+ ratio high,1.43866,5,Output 113.1.3

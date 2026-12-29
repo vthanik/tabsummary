@@ -1,0 +1,1136 @@
+# Which tests stand in how-we-validate.pdf, with the call in each program.
+#
+# method   the topic, printed once in the first column
+# test     the plain name of the test
+# example  the folder under sas/examples or r/examples. Its about.csv has the address
+# sas      the statements that make the number, read from the page or manual of the example
+# r        the call in sas/check/*.R or r/make.R. "Our own code" where R has no function
+# python   the call in sas/others/*.py or r/others/*.py. The first package named is printed
+# ours     the call in sas/ours/*.py or r/ours/*.py
+# show     what is printed: {"plain name" = "name of the number in report.csv"}
+#
+# make_pdf.py stops if a number, or a function of a call, is not found.
+# At the end stand the rows of the page on the pilot study, and plain names of the topics.
+
+# One group
+
+[[test]]
+method = "One group"
+test = "One-sample t-test against 30"
+example = "ttest_reading"
+sas = "PROC TTEST H0=30; VAR score; FREQ count;"
+r = "t.test(x, mu = 30)"
+python = "scipy: stats.ttest_1samp(x, 30)"
+ours = "ts.stat.t_test(x, mean=30), ts.stat.mean_ci(x)"
+show = { "Mean" = "mean", "SD" = "sd", "Mean, lower 95%" = "mean low", "Mean, upper 95%" = "mean high", "t" = "t", "p-value" = "p" }
+
+[[test]]
+method = "One group"
+test = "Signed rank test against 66"
+example = "univariate_heights"
+sas = "PROC UNIVARIATE MU0=66 LOCCOUNT; VAR Height;"
+r = "Our own code: signed_rank() in check/univariate.R. R has no function with the rules of SAS"
+python = "none"
+ours = "ts.stat.signed_rank(x, center=66)"
+show = { "S" = "signed rank S", "p-value" = "signed rank p" }
+
+[[test]]
+method = "One group"
+test = "Sign test, two treatments in the same person"
+example = "camis_signed_rank_small"
+sas = "PROC UNIVARIATE; VAR diff;"
+r = "binom.test(a, a + b)"
+python = "scipy: stats.binomtest(up, up + down)"
+ours = "ts.stat.sign_test(x)"
+show = { "p-value" = "sign p" }
+
+[[test]]
+method = "One group"
+test = "Shape of the distribution"
+example = "univariate_speed"
+sas = "PROC UNIVARIATE; FREQ Number; VAR Speed;"
+r = "e1071::skewness(x, type = 2), e1071::kurtosis(x, type = 2)"
+python = "scipy: stats.skew(x, bias=False), stats.kurtosis(x, bias=False)"
+ours = "ts.stat.skewness(x), ts.stat.kurtosis(x)"
+show = { "Skewness" = "skewness", "Kurtosis" = "kurtosis" }
+
+[[test]]
+method = "One group"
+test = "Shapiro-Wilk test of a normal distribution"
+example = "precipitation_normality"
+sas = "none"
+r = "shapiro.test(x)"
+python = "scipy: stats.shapiro(x)"
+ours = "ts.stat.normality(x)"
+show = { "W" = "shapiro-wilk W", "p-value" = "shapiro-wilk p" }
+
+# Two means
+
+[[test]]
+method = "Two means"
+test = "t-test, equal variances (pooled)"
+example = "ttest_two_groups"
+sas = "PROC TTEST; CLASS Gender; VAR Score; line Pooled"
+r = "t.test(x, y, var.equal = TRUE)"
+python = "scipy: stats.ttest_ind(x, y)"
+ours = "ts.stat.t_test(x, y, equal_variances=True)"
+show = { "Lower 95%" = "pooled low", "Upper 95%" = "pooled high", "t" = "pooled t", "p-value" = "pooled p" }
+
+[[test]]
+method = "Two means"
+test = "t-test, unequal variances (Welch)"
+example = "ttest_two_groups"
+sas = "PROC TTEST; CLASS Gender; VAR Score; line Satterthwaite"
+r = "t.test(x, y)"
+python = "scipy: stats.ttest_ind(x, y, equal_var=False)"
+ours = "ts.stat.t_test(x, y)"
+show = { "Lower 95%" = "welch low", "Upper 95%" = "welch high", "df" = "welch df", "t" = "welch t", "p-value" = "welch p" }
+
+[[test]]
+method = "Two means"
+test = "Folded F test of equal variances"
+example = "ttest_two_groups"
+sas = "PROC TTEST; CLASS Gender; VAR Score;"
+r = "var.test(x, y)"
+python = "scipy: stats.f.sf(f, df1, df2)"
+ours = "ts.stat.equal_variances([x, y])"
+show = { "F" = "folded F", "p-value" = "folded F p" }
+
+[[test]]
+method = "Two means"
+test = "Paired t-test"
+example = "ttest_paired"
+sas = "PROC TTEST; PAIRED SBPbefore*SBPafter;"
+r = "t.test(before, after, paired = TRUE)"
+python = "scipy: stats.ttest_rel(before, after); statsmodels: weightstats.DescrStatsW(before - after)"
+ours = "ts.stat.t_test(before, after, paired=True)"
+show = { "Difference" = "difference", "Lower 95%" = "low", "Upper 95%" = "high", "t" = "t", "p-value" = "p" }
+
+[[test]]
+method = "Two means"
+test = "Bioequivalence: ratio of two geometric means"
+example = "ttest_bioequivalence"
+sas = "PROC TTEST DIST=LOGNORMAL TOST(0.8, 1.25); PAIRED TestAUC*RefAUC;"
+r = "t.test(l, conf.level = .9), l is the logarithm of the ratio"
+python = "scipy: stats.ttest_rel(log(test), log(reference)), stats.gmean(ratio)"
+ours = "ts.stat.geometric_mean_ratio(test, reference, paired=True, confidence=0.9)"
+show = { "Ratio" = "ratio", "Lower 90%" = "ratio low 90%", "Upper 90%" = "ratio high 90%" }
+
+[[test]]
+method = "Two means"
+test = "Crossover with two periods, difference of the drugs"
+example = "ttest_crossover"
+sas = "PROC TTEST; VAR PEF1 PEF2 / CROSSOVER=(Drug1 Drug2);"
+r = "t.test(x / 2, y / 2, var.equal = TRUE)"
+python = "scipy: stats.ttest_ind(x, y), x and y are half differences"
+ours = "ts.stat.t_test(x, y, equal_variances=True), x and y are half differences"
+show = { "Difference" = "treatment difference", "Lower 95%" = "treatment pooled low", "Upper 95%" = "treatment pooled high", "t" = "treatment pooled t", "p-value" = "treatment pooled p" }
+
+# Several means
+
+[[test]]
+method = "Several means"
+test = "One-way analysis of variance"
+example = "glm_smell"
+sas = "PROC GLM; CLASS agegroup; MODEL smell = agegroup;"
+r = "anova(lm(smell ~ g))"
+python = "scipy: stats.f_oneway(*g)"
+ours = "ts.stat.anova(g)"
+show = { "F" = "F", "p-value" = "p" }
+
+[[test]]
+method = "Several means"
+test = "Welch analysis of variance"
+example = "glm_smell"
+sas = "PROC GLM; ... MEANS agegroup / HOVTEST WELCH;"
+r = "oneway.test(smell ~ g)"
+python = "statsmodels: oneway.anova_oneway(g, use_var=\"unequal\")"
+ours = "ts.stat.welch_anova(g)"
+show = { "F" = "Welch F", "df of the error" = "Welch df2", "p-value" = "Welch p" }
+
+[[test]]
+method = "Several means"
+test = "Levene test of equal variances"
+example = "glm_smell"
+sas = "PROC GLM; ... MEANS agegroup / HOVTEST WELCH;"
+r = "anova(lm(z ~ g)), z is the squared distance from the mean"
+python = "statsmodels: oneway.test_scale_oneway(g, method=\"equal\", center=\"mean\", transform=\"square\")"
+ours = "ts.stat.equal_variances(g, \"levene\")"
+show = { "F" = "Levene F", "p-value" = "Levene p" }
+
+[[test]]
+method = "Several means"
+test = "Bartlett test of equal variances"
+example = "insect_sprays"
+sas = "none"
+r = "bartlett.test(count ~ spray)"
+python = "scipy: stats.bartlett(*g)"
+ours = "ts.stat.equal_variances(g, \"bartlett\")"
+show = { "Chi-square" = "bartlett statistic", "df" = "bartlett df", "p-value" = "bartlett p" }
+
+[[test]]
+method = "Several means"
+test = "Tukey: all pairs, treatment 2 against treatment 1"
+example = "plant_growth"
+sas = "none"
+r = "TukeyHSD(aov(weight ~ group))"
+python = "scipy: stats.tukey_hsd(*g)"
+ours = "ts.stat.tukey(g)"
+show = { "Difference" = "trt2-trt1 difference", "Lower 95%" = "trt2-trt1 low", "Upper 95%" = "trt2-trt1 high", "p-value" = "trt2-trt1 p Tukey" }
+
+# Ranks
+
+[[test]]
+method = "Ranks"
+test = "Wilcoxon rank sum, normal approximation"
+example = "camis_birth_weight"
+sas = "PROC NPAR1WAY WILCOXON CORRECT=NO HL; CLASS grp; VAR bw;"
+r = "Our own code: rank_sum() in check/npar1way.R, because R does not print z"
+python = "scipy: stats.mannwhitneyu(x, y, use_continuity=False, method=\"asymptotic\")"
+ours = "ts.stat.wilcoxon(x, y, correction=False)"
+show = { "Rank sum" = "rank sum smoker", "z" = "z", "p-value" = "p" }
+
+[[test]]
+method = "Ranks"
+test = "Wilcoxon rank sum, continuity correction"
+example = "camis_birth_weight"
+sas = "PROC NPAR1WAY WILCOXON; CLASS grp; VAR bw;"
+r = "Our own code: rank_sum()"
+python = "scipy: stats.mannwhitneyu(x, y, use_continuity=True, method=\"asymptotic\")"
+ours = "ts.stat.wilcoxon(x, y)"
+show = { "z" = "z corrected", "p-value" = "p corrected" }
+
+[[test]]
+method = "Ranks"
+test = "Wilcoxon rank sum, exact"
+example = "npar1way_exact"
+sas = "PROC NPAR1WAY WILCOXON CORRECT=NO; CLASS Stim; VAR Time; EXACT WILCOXON;"
+r = "coin::wilcox_test(time ~ g, distribution = \"exact\")"
+python = "scipy: stats.permutation_test(...) with all orders"
+ours = "ts.stat.wilcoxon(x, y, \"exact\")"
+show = { "p-value, one-sided" = "exact p, one-sided", "p-value" = "exact p" }
+
+[[test]]
+method = "Ranks"
+test = "Hodges-Lehmann shift of the middle"
+example = "camis_birth_weight"
+sas = "PROC NPAR1WAY WILCOXON CORRECT=NO HL; CLASS grp; VAR bw; EXACT WILCOXON HL;"
+r = "Our own code: shift() and exact_shift() in check/npar1way.R"
+python = "none"
+ours = "ts.stat.hodges_lehmann(x, y), ts.stat.hodges_lehmann(x, y, \"exact\")"
+show = { "Shift" = "shift", "Lower 95%" = "shift low", "Upper 95%" = "shift high", "Lower 95%, exact" = "shift exact low", "Upper 95%, exact" = "shift exact high" }
+
+[[test]]
+method = "Ranks"
+test = "Kruskal-Wallis"
+example = "camis_kruskal"
+sas = "PROC NPAR1WAY WILCOXON; CLASS Species; VAR Sepal_Width;"
+r = "kruskal.test(value, group)"
+python = "scipy: stats.kruskal(*g)"
+ours = "ts.stat.kruskal_wallis(g)"
+show = { "Chi-square" = "chi-square", "df" = "df", "p-value" = "p" }
+
+[[test]]
+method = "Ranks"
+test = "Median test"
+example = "npar1way_gossypol"
+sas = "PROC NPAR1WAY; CLASS Dose; VAR Gain;"
+r = "coin::independence_test(s ~ g, teststat = \"quadratic\")"
+python = "none"
+ours = "ts.stat.median_test(g)"
+show = { "Chi-square" = "median test", "p-value" = "median test p" }
+
+[[test]]
+method = "Ranks"
+test = "Van der Waerden scores"
+example = "npar1way_gossypol"
+sas = "PROC NPAR1WAY; CLASS Dose; VAR Gain;"
+r = "coin::independence_test(s ~ g, teststat = \"quadratic\")"
+python = "none"
+ours = "ts.stat.van_der_waerden(g)"
+show = { "Chi-square" = "van der waerden", "p-value" = "van der waerden p" }
+
+[[test]]
+method = "Ranks"
+test = "Kolmogorov-Smirnov, two groups"
+example = "npar1way_edf"
+sas = "PROC NPAR1WAY EDF; CLASS Treatment; VAR Response; FREQ Freq;"
+r = "ks.test(x, y, exact = FALSE)"
+python = "scipy: stats.ks_2samp(x, y, method=\"asymp\")"
+ours = "ts.stat.ks_test(x, y)"
+show = { "D" = "D", "p-value" = "p" }
+
+[[test]]
+method = "Ranks"
+test = "Friedman"
+example = "freq_friedman"
+sas = "PROC FREQ; TABLES Subject*Emotion*SkinResponse / CMH2 SCORES=RANK;"
+r = "friedman.test(value ~ emotion | subject)"
+python = "scipy: stats.friedmanchisquare(*columns)"
+ours = "ts.stat.friedman(wide)"
+show = { "Chi-square" = "friedman", "p-value" = "friedman p" }
+
+[[test]]
+method = "Ranks"
+test = "Jonckheere-Terpstra trend"
+example = "camis_jonckheere_dose"
+sas = "PROC FREQ; TABLES group*response / JT;"
+r = "clinfun::jonckheere.test(value, o), PMCMRplus::jonckheereTest(value, o)"
+python = "none"
+ours = "ts.stat.jonckheere(g)"
+show = { "J" = "statistic", "z" = "z", "p-value" = "p" }
+
+# Proportions
+
+[[test]]
+method = "Proportions"
+test = "One proportion with its interval, in four ways"
+example = "camis_one_share"
+sas = "PROC FREQ; TABLE resp / BINOMIAL(LEVEL=\"Yes\" CL=...); BY trt;"
+r = "binom::binom.confint(x, n, methods = ...)"
+python = "scipy: stats.binomtest(x, n); statsmodels: proportion.proportion_confint(x, n, method=...)"
+ours = "ts.stat.proportion(x, n, method), method is \"wilson\", \"exact\", ..."
+show = { "Proportion" = "share", "Wilson, lower" = "wilson low", "Wilson, upper" = "wilson high", "Exact, lower" = "exact low", "Exact, upper" = "exact high", "Wald, lower" = "wald low", "Wald, upper" = "wald high", "Agresti-Coull, lower" = "agresti-coull low", "Agresti-Coull, upper" = "agresti-coull high" }
+
+[[test]]
+method = "Proportions"
+test = "One proportion against 0.5"
+example = "camis_one_share"
+sas = "PROC FREQ; TABLE resp / BINOMIAL(LEVEL=\"Yes\"); BY trt;"
+r = "prop.test(x, n, .5, correct = FALSE)"
+python = "statsmodels: proportion.proportions_ztest(x, n, 0.5, prop_var=0.5)"
+ours = "ts.stat.binomial_test(x, n, 0.5, \"normal\")"
+show = { "z" = "z", "p-value" = "p" }
+
+[[test]]
+method = "Proportions"
+test = "Difference of two proportions"
+example = "camis_two_shares"
+sas = "PROC FREQ; TABLE trt*resp / RISKDIFF(CL=(...));"
+r = "DescTools::BinomDiffCI(x1, n1, x2, n2, method = ...), ratesci::scoreci(..., contrast = \"RD\")"
+python = "statsmodels: proportion.confint_proportions_2indep(x, n, y, m, method=...)"
+ours = "ts.stat.risk_difference(x, n, method), method is \"wald\", \"newcombe\", ..."
+show = { "Difference" = "difference", "Wald, lower" = "difference wald low", "Wald, upper" = "difference wald high", "Newcombe, lower" = "difference newcombe low", "Newcombe, upper" = "difference newcombe high", "Miettinen, lower" = "difference miettinen-nurminen low", "Miettinen, upper" = "difference miettinen-nurminen high" }
+
+[[test]]
+method = "Proportions"
+test = "Risk ratio"
+example = "camis_two_shares"
+sas = "PROC FREQ; TABLE trt*resp / RELRISK(CL=(WALD WALDMODIFIED LR SCORE));"
+r = "metafor::rma(..., measure = \"RR\"), ratesci::scoreci(..., contrast = \"RR\")"
+python = "statsmodels: Table2x2(t).riskratio, proportion.confint_proportions_2indep(..., compare=\"ratio\")"
+ours = "ts.stat.risk_ratio(x, n, method)"
+show = { "Ratio" = "risk ratio", "Wald, lower" = "risk ratio wald low", "Wald, upper" = "risk ratio wald high", "Score, lower" = "risk ratio miettinen-nurminen low", "Score, upper" = "risk ratio miettinen-nurminen high" }
+
+[[test]]
+method = "Proportions"
+test = "Odds ratio"
+example = "camis_two_shares"
+sas = "PROC FREQ; TABLE trt*resp / OR(CL=(WALD ...)); and with EXACT OR; also OR(CL=(EXACT));"
+r = "Our own code: exact_odds() in check/freq.R, solved to more digits than fisher.test()"
+python = "scipy: contingency.odds_ratio(t, kind=\"conditional\")"
+ours = "ts.stat.odds_ratio(x, n), ts.stat.odds_ratio(x, n, \"exact\")"
+show = { "Ratio" = "odds ratio", "Wald, lower" = "odds ratio wald low", "Wald, upper" = "odds ratio wald high", "Exact, lower" = "odds ratio exact low", "Exact, upper" = "odds ratio exact high" }
+
+[[test]]
+method = "Proportions"
+test = "Difference of paired proportions (Tango)"
+example = "camis_paired_shares"
+sas = "%PAIRBINCI(a=20, b=15, c=6, d=5, contrast=RD), a public macro"
+r = "ratesci::rdpairci(...)"
+python = "none"
+ours = "ts.stat.mcnemar(table, interval=\"tango\")"
+show = { "Difference" = "difference", "Lower 95%" = "score low", "Upper 95%" = "score high" }
+
+[[test]]
+method = "Proportions"
+test = "Cochran-Armitage trend over doses"
+example = "freq_trend"
+sas = "PROC FREQ; TABLES Adverse*Dose / TREND MEASURES CL;"
+r = "prop.trend.test(m[, 1], rowSums(m))"
+python = "none"
+ours = "ts.stat.cochran_armitage(x, n, doses)"
+show = { "z" = "trend z", "p-value" = "trend p" }
+
+# Tables
+
+[[test]]
+method = "Tables"
+test = "Counts and percents, added up"
+example = "freq_cholesterol"
+sas = "PROC FREQ; TABLES Chol_Status;"
+r = "table(x), prop.table(n), cumsum(n)"
+python = "pandas: people.value_counts(...), n.cumsum()"
+ours = "ts.stat.frequencies(n)"
+show = { "Borderline, n" = "Borderline n", "Borderline, %" = "Borderline percent", "Borderline, cumulative n" = "Borderline cumulative n", "Borderline, cumulative %" = "Borderline cumulative percent", "Desirable, n" = "Desirable n", "Desirable, %" = "Desirable percent", "Desirable, cumulative n" = "Desirable cumulative n", "Desirable, cumulative %" = "Desirable cumulative percent", "High, n" = "High n", "High, %" = "High percent", "High, cumulative n" = "High cumulative n", "High, cumulative %" = "High cumulative percent" }
+
+[[test]]
+method = "Tables"
+test = "The same, missing values counted in"
+example = "freq_cholesterol"
+sas = "PROC FREQ; TABLES Chol_Status / MISSING;"
+r = "table(x), prop.table(n), cumsum(n)"
+python = "pandas: people.value_counts(...), n.cumsum()"
+ours = "ts.stat.frequencies(n)"
+show = { "Missing, cumulative n" = "with missing: missing cumulative n", "Missing, cumulative %" = "with missing: missing cumulative percent", "Borderline, cumulative n" = "with missing: Borderline cumulative n", "Borderline, cumulative %" = "with missing: Borderline cumulative percent", "Desirable, cumulative n" = "with missing: Desirable cumulative n", "Desirable, cumulative %" = "with missing: Desirable cumulative percent", "High, cumulative n" = "with missing: High cumulative n", "High, cumulative %" = "with missing: High cumulative percent" }
+
+[[test]]
+method = "Tables"
+test = "Pearson chi-square"
+example = "freq_heart"
+sas = "PROC FREQ; TABLES Exposure*Response / CHISQ;"
+r = "chisq.test(m, correct = FALSE)"
+python = "scipy: contingency.chi2_contingency(t, correction=False)"
+ours = "ts.stat.chi_square(t)"
+show = { "Chi-square" = "chi-square", "p-value" = "chi-square p" }
+
+[[test]]
+method = "Tables"
+test = "Chi-square with continuity correction"
+example = "freq_heart"
+sas = "PROC FREQ; TABLES Exposure*Response / CHISQ;"
+r = "chisq.test(m)"
+python = "scipy: contingency.chi2_contingency(t, correction=True)"
+ours = "ts.stat.chi_square(t, method=\"corrected\")"
+show = { "Chi-square" = "corrected", "p-value" = "corrected p" }
+
+[[test]]
+method = "Tables"
+test = "Likelihood ratio chi-square"
+example = "freq_heart"
+sas = "PROC FREQ; TABLES Exposure*Response / CHISQ;"
+r = "DescTools::GTest(m)"
+python = "scipy: contingency.chi2_contingency(t, correction=False, lambda_=\"log-likelihood\")"
+ours = "ts.stat.chi_square(t, method=\"likelihood ratio\")"
+show = { "Chi-square" = "likelihood ratio", "p-value" = "likelihood ratio p" }
+
+[[test]]
+method = "Tables"
+test = "Fisher exact test"
+example = "freq_heart"
+sas = "PROC FREQ; TABLES Exposure*Response / CHISQ;"
+r = "fisher.test(m)"
+python = "scipy: stats.fisher_exact(t)"
+ours = "ts.stat.fisher(t)"
+show = { "p-value, right side" = "fisher right", "p-value" = "fisher p" }
+
+[[test]]
+method = "Tables"
+test = "Known shares (goodness of fit)"
+example = "freq_goodness"
+sas = "PROC FREQ; TABLES Hair / CHISQ TESTP=(30 12 30 25 3); BY Region;"
+r = "chisq.test(n, p = ...)"
+python = "scipy: stats.chisquare(counts, expected)"
+ours = "ts.stat.goodness_of_fit(counts, [30, 12, 30, 25, 3])"
+show = { "Chi-square, region 2" = "region 2 chi-square", "p-value, region 2" = "region 2 p" }
+
+[[test]]
+method = "Tables"
+test = "McNemar"
+example = "camis_colds"
+sas = "PROC FREQ; TABLES age12*age14 / AGREE;"
+r = "mcnemar.test(m, correct = FALSE)"
+python = "statsmodels: tables.mcnemar(t, exact=False, correction=False)"
+ours = "ts.stat.mcnemar(t)"
+show = { "Chi-square" = "mcnemar chi-square", "p-value" = "mcnemar p" }
+
+[[test]]
+method = "Tables"
+test = "Cochran Q, three drugs in the same person"
+example = "freq_cochran_q"
+sas = "PROC FREQ; TABLES Drug_A*Drug_B*Drug_C / AGREE;"
+r = "DescTools::CochranQTest(...)"
+python = "statsmodels: tables.cochrans_q(x)"
+ours = "ts.stat.cochran_q(a, b, c)"
+show = { "Q" = "cochran Q", "p-value" = "cochran Q p" }
+
+[[test]]
+method = "Tables"
+test = "Kappa, two readers"
+example = "freq_kappa"
+sas = "PROC FREQ; TABLES Derm1*Derm2 / AGREE; TEST KAPPA;"
+r = "vcd::Kappa(m, weights = \"Equal-Spacing\"), irr::kappa2(...)"
+python = "statsmodels: inter_rater.cohens_kappa(t, wt=...)"
+ours = "ts.stat.kappa(t), ts.stat.kappa(t, weights=\"linear\")"
+show = { "Kappa" = "kappa", "Lower 95%" = "kappa low", "Upper 95%" = "kappa high", "p-value" = "p", "Weighted kappa" = "weighted kappa" }
+
+# Strata
+
+[[test]]
+method = "Strata"
+test = "Cochran-Mantel-Haenszel, 2 by 2 tables"
+example = "freq_migraine"
+sas = "PROC FREQ; TABLES Gender*Treatment*Response / RELRISK CMH;"
+r = "mantelhaen.test(a, correct = FALSE)"
+python = "statsmodels: tables.StratifiedTable(each).test_null_odds()"
+ours = "ts.stat.cmh(tables)"
+show = { "Chi-square" = "cmh", "p-value" = "cmh p" }
+
+[[test]]
+method = "Strata"
+test = "CMH, three treatments"
+example = "camis_cmh_three"
+sas = "PROC FREQ; TABLES agegr1*trtp*sex / CMH;"
+r = "coin::cmh_test(Var2 ~ Var1 | Var3), coin::independence_test(..., teststat = \"quadratic\")"
+python = "none"
+ours = "ts.stat.cmh(tables, kind=...), kind is \"correlation\", \"row means\" or \"any difference\""
+show = { "Correlation" = "correlation chi-square", "p-value " = "correlation p", "Row means differ" = "row means chi-square", "p-value  " = "row means p", "General association" = "any difference chi-square", "p-value" = "any difference p" }
+
+[[test]]
+method = "Strata"
+test = "Common odds ratio (Mantel-Haenszel)"
+example = "freq_migraine"
+sas = "PROC FREQ; TABLES Gender*Treatment*Response / RELRISK CMH;"
+r = "mantelhaen.test(a, correct = FALSE)"
+python = "statsmodels: tables.StratifiedTable(each).oddsratio_pooled"
+ours = "ts.stat.common_odds_ratio(tables)"
+show = { "Odds ratio" = "odds ratio MH", "Lower 95%" = "odds ratio MH low", "Upper 95%" = "odds ratio MH high" }
+
+[[test]]
+method = "Strata"
+test = "Common risk ratio (Mantel-Haenszel)"
+example = "freq_migraine"
+sas = "PROC FREQ; TABLES Gender*Treatment*Response / RELRISK CMH;"
+r = "metafor::rma.mh(..., measure = measure), measure is \"RR\""
+python = "statsmodels: tables.StratifiedTable(each).riskratio_pooled"
+ours = "ts.stat.common_risk_ratio(tables)"
+show = { "Risk ratio" = "risk ratio MH", "Lower 95%" = "risk ratio MH low", "Upper 95%" = "risk ratio MH high" }
+
+[[test]]
+method = "Strata"
+test = "Breslow-Day: is the odds ratio the same in all strata?"
+example = "freq_migraine"
+sas = "PROC FREQ; TABLES Gender*Treatment*Response / RELRISK CMH;"
+r = "DescTools::BreslowDayTest(a)"
+python = "statsmodels: tables.StratifiedTable(each).test_equal_odds()"
+ours = "ts.stat.breslow_day(tables, tarone=False)"
+show = { "Chi-square" = "breslow-day", "p-value" = "breslow-day p" }
+
+[[test]]
+method = "Strata"
+test = "Common risk difference (Miettinen-Nurminen)"
+example = "camis_strata_shares"
+sas = "%SCORECI(CONTRAST=RD, SKEW=FALSE, STRATIFY=TRUE, ...), a public macro"
+r = "ratesci::scoreci(..., contrast = \"RD\", stratified = TRUE, weighting = \"MN\")"
+python = "none"
+ours = "ts.stat.common_risk_difference(x, n, \"miettinen-nurminen\")"
+show = { "Difference" = "stratified miettinen-nurminen difference", "Lower 95%" = "stratified miettinen-nurminen low", "Upper 95%" = "stratified miettinen-nurminen high", "p-value" = "stratified miettinen-nurminen p" }
+
+# Association
+
+[[test]]
+method = "Association"
+test = "Pearson correlation, weight and oxygen"
+example = "corr_fitness"
+sas = "PROC CORR PEARSON SPEARMAN KENDALL; VAR Weight Oxygen RunTime;"
+r = "cor.test(x, y, method = m)"
+python = "scipy: stats.pearsonr(x, y)"
+ours = "ts.stat.correlation(x, y)"
+show = { "r" = "pearson weight oxygen", "p-value" = "pearson weight oxygen p" }
+
+[[test]]
+method = "Association"
+test = "Spearman correlation, weight and oxygen"
+example = "corr_fitness"
+sas = "PROC CORR PEARSON SPEARMAN KENDALL; VAR Weight Oxygen RunTime;"
+r = "cor.test(x, y, method = m), p-value from t as in SAS"
+python = "scipy: stats.spearmanr(x, y)"
+ours = "ts.stat.correlation(x, y, \"spearman\")"
+show = { "r" = "spearman weight oxygen", "p-value" = "spearman weight oxygen p" }
+
+[[test]]
+method = "Association"
+test = "Kendall tau-b, weight and oxygen"
+example = "corr_fitness"
+sas = "PROC CORR PEARSON SPEARMAN KENDALL; VAR Weight Oxygen RunTime;"
+r = "cor.test(x, y, method = m, exact = FALSE)"
+python = "scipy: stats.kendalltau(x, y, method=\"asymptotic\")"
+ours = "ts.stat.correlation(x, y, \"kendall\")"
+show = { "tau" = "kendall weight oxygen", "p-value" = "kendall weight oxygen p" }
+
+[[test]]
+method = "Association"
+test = "Correlation with limits (Fisher z), oxygen and run time"
+example = "corr_fisher"
+sas = "PROC CORR NOSIMPLE FISHER; VAR weight oxygen runtime;"
+r = "Our own code in check/corr.R, with atanh() and the bias correction of SAS"
+python = "none"
+ours = "ts.stat.correlation(x, y)"
+show = { "r, bias corrected" = "oxygen runtime estimate", "Lower 95%" = "oxygen runtime low", "Upper 95%" = "oxygen runtime high" }
+
+[[test]]
+method = "Association"
+test = "Measures for an ordered table"
+example = "freq_trend"
+sas = "PROC FREQ; TABLES Adverse*Dose / TREND MEASURES CL;"
+r = "DescTools::GoodmanKruskalGamma(m), DescTools::StuartTauC(m), other errors by our own code"
+python = "scipy: stats.kendalltau(x, y, variant=\"c\"), stats.somersd(t)"
+ours = "ts.stat.association(t)"
+show = { "Gamma" = "gamma", "Gamma, lower 95%" = "gamma low", "Gamma, upper 95%" = "gamma high", "tau-c" = "tau-c", "Somers D (R|C)" = "somers R given C" }
+
+# Time to event
+
+[[test]]
+method = "Time to event"
+test = "Kaplan-Meier curve of the placebo group"
+example = "lifetest_rats"
+sas = "PROC LIFETEST; TIME Days*Status(0); STRATA Treatment;"
+r = "survival::survfit(Surv(days, died) ~ 1)"
+python = "statsmodels: SurvfuncRight(time, event)"
+ours = "ts.stat.kaplan_meier(time, event), c.quantile(0.5), c.mean_until(...)"
+show = { "Survival at day 226" = "placebo: survival at 226", "Its standard error" = "placebo: se at 226", "Median" = "placebo: median", "Median, lower 95%" = "placebo: median low", "Median, upper 95%" = "placebo: median high", "Mean" = "placebo: mean" }
+
+[[test]]
+method = "Time to event"
+test = "Log-rank test inside strata"
+example = "lifetest_rats"
+sas = "PROC LIFETEST; TIME Days*Status(0); STRATA Sex / GROUP=Treatment;"
+r = "survival::survdiff(Surv(days, died) ~ treatment + strata(sex))"
+python = "statsmodels: survdiff(time, event, group, strata=sex)"
+ours = "ts.stat.log_rank(time, event, group, strata=sex)"
+show = { "Chi-square" = "log-rank, strata sex", "p-value" = "log-rank, strata sex p" }
+
+[[test]]
+method = "Time to event"
+test = "Log-rank test, four groups"
+example = "lifetest_lung"
+sas = "PROC LIFETEST; TIME SurvTime*Censor(1); STRATA Cell;"
+r = "survival::survdiff(Surv(days, died) ~ cell)"
+python = "statsmodels: survdiff(time, event, group)"
+ours = "ts.stat.log_rank(time, event, group)"
+show = { "Chi-square" = "log-rank", "df" = "log-rank df", "p-value" = "log-rank p" }
+
+[[test]]
+method = "Time to event"
+test = "Restricted mean time to day 186, large against squamous cells"
+example = "lifetest_rmst"
+sas = "PROC LIFETEST RMST; TIME SurvTime*Censor(1); STRATA Cell / DIFF=ALL;"
+r = "survival::survfit(...), summary(..., rmean = tau)"
+python = "lifelines: restricted_mean_survival_time(k, 186)"
+ours = "ts.stat.rmst(time, event, group, 186, reference=\"squamous\")"
+show = { "Difference" = "large-squamous difference", "Standard error" = "large-squamous se", "p-value" = "large-squamous p" }
+
+[[test]]
+method = "Time to event"
+test = "Life table, year 5"
+example = "lifetest_life_table"
+sas = "PROC LIFETEST METHOD=LT INTERVALS=(0 TO 15 BY 1); TIME Years*Censored(1); FREQ Freq;"
+r = "KMsurv::lifetab(...)"
+python = "none"
+ours = "ts.stat.life_table(time, event, range(16), counts=...)"
+show = { "At risk" = "year 5 at risk", "Share who die" = "year 5 share", "Survival at start" = "year 5 survival at start" }
+
+[[test]]
+method = "Time to event"
+test = "Cumulative incidence with a competing event, ALL group at 2 years"
+example = "lifetest_competing"
+sas = "PROC LIFETEST TIMELIST=...; TIME Dftime*Status(0) / EVENTCODE=1; STRATA Disease;"
+r = "cmprsk::cuminc(time, status, group), cmprsk::timepoints(...)"
+python = "statsmodels: CumIncidenceRight(time, status)"
+ours = "ts.stat.cumulative_incidence(time, status, group)"
+show = { "Incidence" = "ALL at 2 years", "Standard error" = "ALL se at 2 years", "Lower 95%" = "ALL low at 2 years", "Upper 95%" = "ALL high at 2 years" }
+
+[[test]]
+method = "Time to event"
+test = "Gray test"
+example = "lifetest_competing"
+sas = "PROC LIFETEST TIMELIST=...; TIME Dftime*Status(0) / EVENTCODE=1; STRATA Disease;"
+r = "cmprsk::cuminc(time, status, group)"
+python = "none"
+ours = "ts.stat.gray_test(time, status, group)"
+show = { "Chi-square" = "gray", "df" = "gray df", "p-value" = "gray p" }
+
+# Weighted log-rank tests
+
+[[test]]
+method = "Weighted log-rank"
+test = "Log-rank (all weights are 1)"
+example = "whas500_survival"
+sas = "PROC LIFETEST; TIME LENFOL*FSTAT(0); STRATA AFB / TEST=LOGRANK;"
+r = "survival::survdiff(Surv(lenfol, fstat) ~ afb, rho = 0)"
+python = "lifelines: multivariate_logrank_test(time, group, event)"
+ours = "ts.stat.log_rank(time, event, group)"
+show = { "Chi-square" = "log-rank in days", "p-value" = "log-rank in days p" }
+
+[[test]]
+method = "Weighted log-rank"
+test = "Wilcoxon (Gehan-Breslow)"
+example = "whas500_survival"
+sas = "PROC LIFETEST; ... STRATA AFB / TEST=WILCOXON;"
+r = "Our own code: weighted() in check/lifetest.R"
+python = "lifelines: multivariate_logrank_test(..., weightings=\"wilcoxon\")"
+ours = "ts.stat.log_rank(time, event, group, method=\"wilcoxon\")"
+show = { "Chi-square" = "wilcoxon in days", "p-value" = "wilcoxon in days p" }
+
+[[test]]
+method = "Weighted log-rank"
+test = "Tarone-Ware"
+example = "whas500_survival"
+sas = "PROC LIFETEST; ... STRATA AFB / TEST=TARONEWARE;"
+r = "Our own code: weighted() in check/lifetest.R"
+python = "lifelines: multivariate_logrank_test(..., weightings=\"tarone-ware\")"
+ours = "ts.stat.log_rank(..., method=\"tarone-ware\")"
+show = { "Chi-square" = "tarone", "p-value" = "tarone p" }
+
+[[test]]
+method = "Weighted log-rank"
+test = "Peto-Peto"
+example = "whas500_survival"
+sas = "PROC LIFETEST; ... STRATA AFB / TEST=PETO;"
+r = "Our own code: weighted(). R's survdiff(rho = 1) is another test, see Figure 1"
+python = "lifelines: multivariate_logrank_test(..., weightings=\"peto\")"
+ours = "ts.stat.log_rank(..., method=\"peto\")"
+show = { "Chi-square" = "peto", "p-value" = "peto p" }
+
+[[test]]
+method = "Weighted log-rank"
+test = "Modified Peto-Peto"
+example = "whas500_survival"
+sas = "PROC LIFETEST; ... STRATA AFB / TEST=MODPETO;"
+r = "Our own code: weighted() in check/lifetest.R"
+python = "none"
+ours = "ts.stat.log_rank(..., method=\"modified peto\")"
+show = { "Chi-square" = "modified peto", "p-value" = "modified peto p" }
+
+[[test]]
+method = "Weighted log-rank"
+test = "Fleming-Harrington (1, 0)"
+example = "whas500_survival"
+sas = "PROC LIFETEST; ... STRATA AFB / TEST=FH(1,0);"
+r = "survival::survdiff(Surv(lenfol, fstat) ~ afb, rho = 1)"
+python = "lifelines: multivariate_logrank_test(..., weightings=\"fleming-harrington\", p=1, q=0)"
+ours = "ts.stat.log_rank(..., method=\"fleming-harrington\", rho=1, gamma=0)"
+show = { "Chi-square" = "fleming 1 0", "p-value" = "fleming 1 0 p" }
+
+[[test]]
+method = "Weighted log-rank"
+test = "Fleming-Harrington (0, 1)"
+example = "whas500_survival"
+sas = "PROC LIFETEST; ... STRATA AFB / TEST=FH(0,1);"
+r = "Our own code: weighted() in check/lifetest.R"
+python = "lifelines: multivariate_logrank_test(..., p=0, q=1)"
+ours = "ts.stat.log_rank(..., rho=0, gamma=1)"
+show = { "Chi-square" = "fleming 0 1", "p-value" = "fleming 0 1 p" }
+
+[[test]]
+method = "Weighted log-rank"
+test = "Fleming-Harrington (1, 1)"
+example = "whas500_survival"
+sas = "PROC LIFETEST; ... STRATA AFB / TEST=FH(1,1);"
+r = "Our own code: weighted() in check/lifetest.R"
+python = "lifelines: multivariate_logrank_test(..., p=1, q=1)"
+ours = "ts.stat.log_rank(..., rho=1, gamma=1)"
+show = { "Chi-square" = "fleming 1 1", "p-value" = "fleming 1 1 p" }
+
+[[test]]
+method = "Weighted log-rank"
+test = "Fleming-Harrington (0.5, 0.5)"
+example = "whas500_survival"
+sas = "PROC LIFETEST; ... STRATA AFB / TEST=FH(0.5,0.5);"
+r = "Our own code: weighted() in check/lifetest.R"
+python = "lifelines: multivariate_logrank_test(..., p=0.5, q=0.5)"
+ours = "ts.stat.log_rank(..., rho=0.5, gamma=0.5)"
+show = { "Chi-square" = "fleming 0.5 0.5", "p-value" = "fleming 0.5 0.5 p" }
+
+[[test]]
+method = "Weighted log-rank"
+test = "Fleming-Harrington (0.5, 2)"
+example = "whas500_survival"
+sas = "PROC LIFETEST; ... STRATA AFB / TEST=FH(0.5,2);"
+r = "Our own code: weighted() in check/lifetest.R"
+python = "lifelines: multivariate_logrank_test(..., p=0.5, q=2)"
+ours = "ts.stat.log_rank(..., rho=0.5, gamma=2)"
+show = { "Chi-square" = "fleming 0.5 2", "p-value" = "fleming 0.5 2 p" }
+
+[[test]]
+method = "Weighted log-rank"
+test = "MaxCombo (largest of four tests)"
+example = "whas500_survival"
+sas = "%COMBO_WLR(data=WHAS, group=AFB, time=LENFOL, event=FSTAT), a public macro"
+r = "Our own code: weighted(), p-value from mvtnorm::pmvnorm(...)"
+python = "none"
+ours = "none"
+show = { "Largest z" = "maxcombo", "p-value" = "maxcombo p" }
+
+[[test]]
+method = "Weighted log-rank"
+test = "Modestly weighted log-rank"
+example = "whas500_survival"
+sas = "none"
+r = "Our own code: weighted() in check/lifetest.R"
+python = "none"
+ours = "none"
+show = { "Chi-square" = "modestly weighted", "p-value" = "modestly weighted p" }
+
+# Cox models
+
+[[test]]
+method = "Cox model"
+test = "One factor, ties by Breslow"
+example = "phreg_rats"
+sas = "PROC PHREG; MODEL Days*Status(0) = Group;"
+r = "survival::coxph(Surv(days, died) ~ group, ties = \"breslow\")"
+python = "statsmodels: PHReg(time, x, event, ties=\"breslow\")"
+ours = "ts.stat.cox(time, event, x, ties=\"breslow\")"
+show = { "Log hazard ratio" = "estimate", "Standard error" = "se", "Hazard ratio" = "hazard ratio", "Wald chi-square" = "wald", "p-value" = "wald p" }
+
+[[test]]
+method = "Cox model"
+test = "One factor: likelihood ratio and score test"
+example = "phreg_rats"
+sas = "PROC PHREG; MODEL Days*Status(0) = Group;"
+r = "summary(m), values logtest and sctest"
+python = "statsmodels: PHReg(...).loglike(...), .score(...)"
+ours = "ts.stat.hazard_ratio(time, event, group, ties=\"breslow\", test=\"score\")"
+show = { "Likelihood ratio" = "likelihood ratio", "p-value " = "likelihood ratio p", "Score" = "score", "p-value" = "score p" }
+
+[[test]]
+method = "Cox model"
+test = "Several factors: small cells against large cells"
+example = "phreg_lung"
+sas = "PROC PHREG; CLASS Prior(REF='no') Cell(REF='large') Therapy(REF='standard'); MODEL Time*Status(0) = Kps Duration Age Cell Prior|Therapy;"
+r = "survival::coxph(Surv(days, died) ~ karnofsky + months + ..., ties = \"breslow\")"
+python = "statsmodels: PHReg(time, x, event, ties=\"breslow\")"
+ours = "ts.stat.cox(time, event, x, model, reference=large, ties=\"breslow\")"
+show = { "Log hazard ratio" = "small estimate", "Standard error" = "small se", "Wald chi-square" = "small wald", "p-value" = "small p" }
+
+[[test]]
+method = "Cox model"
+test = "Repeated events with robust errors, treatment"
+example = "phreg_recurrent"
+sas = "PROC PHREG COVS(AGGREGATE); MODEL (TStart,TStop)*Status(0) = Trt Number Size; ID id;"
+r = "survival::coxph(Surv(start, stop, event) ~ ..., ties = \"breslow\", cluster = patient)"
+python = "statsmodels: PHReg(..., entry=start).fit(groups=patient)"
+ours = "ts.stat.cox(stop, event, x, names, start=start, ties=\"breslow\", robust=True, id=patient)"
+show = { "Log hazard ratio" = "treatment estimate", "Robust error" = "treatment robust se", "Wald chi-square" = "treatment robust wald", "p-value" = "treatment robust p" }
+
+[[test]]
+method = "Cox model"
+test = "Fine-Gray model for a competing event, low risk against ALL"
+example = "phreg_fine_gray"
+sas = "PROC PHREG; CLASS Disease (ORDER=INTERNAL REF=FIRST); MODEL T*Status(0) = Disease / EVENTCODE=1;"
+r = "cmprsk::crr(time, status, X, failcode = 1, cencode = 0)"
+python = "none"
+ours = "ts.stat.fine_gray(time, status, low, covariates={\"high\": high})"
+show = { "Log hazard ratio" = "low risk estimate", "Standard error" = "low risk se", "Hazard ratio" = "low risk hazard ratio", "Lower 95%" = "low risk low", "Upper 95%" = "low risk high", "p-value" = "low risk p" }
+
+[[test]]
+method = "Cox model"
+test = "Ties by Efron, women against men"
+example = "lung_survival"
+sas = "none"
+r = "survival::coxph(Surv(time, status) ~ age + sex)"
+python = "lifelines: CoxPHFitter().fit(...)"
+ours = "ts.stat.cox(time, status, d, names)"
+show = { "Hazard ratio" = "sex ratio", "Lower 95%" = "sex ratio low", "Upper 95%" = "sex ratio high", "p-value" = "sex p" }
+
+[[test]]
+method = "Cox model"
+test = "Proportional hazards test, sex"
+example = "lung_survival"
+sas = "none"
+r = "survival::cox.zph(...)"
+python = "none"
+ours = "ts.stat.proportional_hazards(time, status, x)"
+show = { "p-value" = "proportional sex p" }
+
+# Linear models
+
+[[test]]
+method = "Linear model"
+test = "Two factors, unequal groups: type III tests"
+example = "glm_unbalanced"
+sas = "PROC GLM; CLASS A B; MODEL Y = A B A*B;"
+r = "car::Anova(lm(y ~ a * b), type = 3)"
+python = "statsmodels: anova_lm(smf.ols(\"y ~ C(a, Sum) * C(b, Sum)\", d).fit(), typ=3)"
+ours = "ts.stat.linear(y, d, [\"a*b\"])"
+show = { "F of A" = "type III F a", "p-value of A" = "type III p a", "F of B" = "type III F b", "p-value of B" = "type III p b", "F of A*B" = "type III F a*b", "p-value of A*B" = "type III p a*b" }
+
+[[test]]
+method = "Linear model"
+test = "Analysis of covariance: drug A against F"
+example = "glm_ancova"
+sas = "PROC GLM; CLASS Drug; MODEL PostTreatment = Drug PreTreatment / SOLUTION; LSMEANS Drug / STDERR PDIFF;"
+r = "lm(after ~ relevel(drug, \"F\") + before), emmeans::emmeans(m, \"drug\")"
+python = "statsmodels: smf.ols(\"after ~ C(drug) + before\", d).fit()"
+ours = "ts.stat.linear(after, d, [\"drug\", \"before\"], reference={\"drug\": \"F\"}, means=\"drug\")"
+show = { "Difference" = "A - F", "Standard error" = "A - F se", "t" = "A - F t", "p-value" = "A - F p", "Adjusted mean of A" = "A mean", "Its standard error" = "A mean se" }
+
+[[test]]
+method = "Linear model"
+test = "Curve of second degree"
+example = "glm_mileage"
+sas = "PROC GLM; MODEL mpg = mph mph*mph;"
+r = "lm(mpg ~ mph + I(mph^2))"
+python = "statsmodels: smf.ols(\"mpg ~ mph + I(mph ** 2)\", d).fit()"
+ours = "ts.stat.linear(mpg, x, [\"mph\", \"mph2\"])"
+show = { "R-square" = "R-square", "Slope of mph" = "mph", "Slope of mph*mph" = "mph2", "p-value of mph*mph" = "mph2 p" }
+
+# Logistic models
+
+[[test]]
+method = "Logistic model"
+test = "Treatment A against placebo, with sex and age"
+example = "logistic_neuralgia"
+sas = "PROC LOGISTIC; CLASS Treatment Sex / PARAM=REF; MODEL Pain = Treatment Sex Age; ODDSRATIO Treatment;"
+r = "glm(pain == \"No\" ~ treatment + sex + age, binomial)"
+python = "statsmodels: smf.logit(formula, d).fit()"
+ours = "ts.stat.logistic(y, d, [\"treatment\", \"sex\", \"age\"], reference=...)"
+show = { "Log odds ratio" = "A - P", "Standard error" = "A - P se", "Odds ratio" = "A / P", "Lower 95%" = "A / P low", "Upper 95%" = "A / P high", "p-value" = "A - P p" }
+
+[[test]]
+method = "Logistic model"
+test = "Limits from the profile likelihood, dose"
+example = "genmod_drug"
+sas = "PROC GENMOD; CLASS drug; MODEL r/n = x drug / DIST=BIN LINK=LOGIT LRCI;"
+r = "glm(cbind(events, n - events) ~ x + drug, binomial), limits by our own code"
+python = "statsmodels: smf.glm(..., family=Binomial()).fit()"
+ours = "ts.stat.logistic(y, d, [\"x\", \"drug\"], reference=..., ci=\"profile\")"
+show = { "Slope" = "x", "Lower 95%" = "x low", "Upper 95%" = "x high", "p-value" = "x p" }
+
+[[test]]
+method = "Logistic model"
+test = "Ordered answers (proportional odds), cheese 1 against 4"
+example = "logistic_cheese"
+sas = "PROC LOGISTIC; FREQ freq; CLASS Additive (PARAM=REF REF='4'); MODEL y = Additive;"
+r = "ordinal::clm(taste ~ additive, weights = count), errors by our own code"
+python = "statsmodels: OrderedModel(y, x, distr=\"logit\").fit()"
+ours = "ts.stat.ordinal(y, x, [\"additive\"], reference={\"additive\": 4})"
+show = { "Slope" = "additive 1", "Standard error" = "additive 1 se", "Wald chi-square" = "additive 1 chi-square", "Proportional odds" = "proportional odds chi-square", "p-value" = "proportional odds p" }
+
+[[test]]
+method = "Logistic model"
+test = "Matched pairs (conditional)"
+example = "logistic_pairs"
+sas = "PROC LOGISTIC; STRATA ID; MODEL outcome(EVENT='1') = Gall;"
+r = "survival::clogit(outcome ~ gall + strata(pair), method = \"exact\")"
+python = "statsmodels: ConditionalLogit(y, x, groups=pair).fit()"
+ours = "ts.stat.cox(ones, outcome, x, strata=pair, ties=\"exact\")"
+show = { "Odds ratio" = "gall ratio", "Lower 95%" = "gall ratio low", "Upper 95%" = "gall ratio high", "p-value (Wald)" = "gall wald p", "p-value (score)" = "score p" }
+
+# Counts and rates
+
+[[test]]
+method = "Counts and rates"
+test = "Poisson model with time at risk, large cars against small"
+example = "genmod_insurance"
+sas = "PROC GENMOD; CLASS car age; MODEL c = car age / DIST=POISSON LINK=LOG OFFSET=ln;"
+r = "glm(claims ~ car + age + offset(log(policies)), poisson)"
+python = "statsmodels: smf.glm(..., family=Poisson(), offset=log(n)).fit()"
+ours = "ts.stat.poisson(y, d, [\"car\", \"age\"], exposure=n, reference=...)"
+show = { "Log rate ratio" = "large - small", "Lower 95%" = "large - small low", "Upper 95%" = "large - small high", "Wald chi-square" = "large - small chi-square" }
+
+[[test]]
+method = "Counts and rates"
+test = "Negative binomial model, drug against placebo"
+example = "camis_polyps_negative_binomial"
+sas = "PROC GENMOD; CLASS treat (REF=\"placebo\"); MODEL number = treat age / DIST=NEGBIN LINK=LOG;"
+r = "MASS::glm.nb(polyps ~ treatment + age), errors with numDeriv::hessian()"
+python = "statsmodels: smf.negativebinomial(formula, d).fit()"
+ours = "ts.stat.negative_binomial(y, d, names, reference=...)"
+show = { "Log rate ratio" = "drug - placebo", "Standard error" = "drug - placebo se", "p-value" = "drug - placebo p", "Dispersion" = "dispersion" }
+
+[[test]]
+method = "Counts and rates"
+test = "Rate per 100000 years, age 65 to 74"
+example = "stdrate_florida"
+sas = "PROC STDRATE METHOD=INDIRECT STAT=RATE(MULT=100000); ... STRATA Age / STATS;"
+r = "Our own code in check/others.R"
+python = "statsmodels: rates.confint_poisson(x, years, method=\"wald\")"
+ours = "ts.stat.rate(x, years, 100_000, \"normal\")"
+show = { "Rate" = "65-74 rate", "Lower 95%" = "65-74 low", "Upper 95%" = "65-74 high" }
+
+[[test]]
+method = "Counts and rates"
+test = "Ratio of two rates, women 35 to 54"
+example = "stdrate_two_states"
+sas = "PROC STDRATE METHOD=DIRECT STAT=RATE(MULT=1000) EFFECT; ... STRATA Sex Age / EFFECT;"
+r = "glm(events ~ c(1, 0) + offset(log(years)), poisson)"
+python = "statsmodels: rates.confint_poisson_2indep(..., method=\"wald-log\")"
+ours = "ts.stat.rate_ratio([x, y], [n, m])"
+show = { "Ratio" = "Female 35-54 ratio", "Lower 95%" = "Female 35-54 ratio low", "Upper 95%" = "Female 35-54 ratio high" }
+
+[[test]]
+method = "Counts and rates"
+test = "Ratio of two rates, exact"
+example = "rates_two_groups"
+sas = "none"
+r = "poisson.test(events, years)"
+python = "none"
+ours = "ts.stat.rate_ratio(x, years, \"exact\")"
+show = { "Ratio" = "rate ratio", "Lower 95%" = "exact low", "Upper 95%" = "exact high" }
+
+# Repeated measures
+
+[[test]]
+method = "Repeated visits"
+test = "MMRM, unstructured, Kenward-Roger: visit 4"
+example = "camis_mmrm_kenward_roger"
+sas = "PROC MIXED; MODEL FEV1 = RACE SEX ARMCD ARMCD*AVISIT / DDFM=KR; REPEATED AVISIT / SUBJECT=USUBJID TYPE=UN; LSMEANS ARMCD*AVISIT / CL ALPHA=0.05 DIFF SLICE=AVISIT;"
+r = "mmrm::mmrm(fev1 ~ ... + us(visit | id), method = \"Kenward-Roger\"), emmeans::emmeans(m, \"arm\", by = \"visit\")"
+python = "none"
+ours = "ts.stat.mmrm(fev1, d, [\"race\", \"sex\", \"arm*visit\"], id=\"id\", time=\"visit\", means=\"arm\", df=\"kenward-roger\", reference=...)"
+show = { "Difference" = "VIS4 difference", "Standard error" = "VIS4 difference se", "df" = "VIS4 difference df", "Lower 95%" = "VIS4 difference low", "Upper 95%" = "VIS4 difference high", "p-value" = "VIS4 difference p" }
+
+[[test]]
+method = "Repeated visits"
+test = "MMRM, unstructured, Satterthwaite: visit 4"
+example = "mmrm_satterthwaite"
+sas = "PROC MIXED METHOD=REML; MODEL FEV1 = ARMCD AVISIT ARMCD*AVISIT RACE SEX / DDFM=SATTERTHWAITE; REPEATED AVISIT / SUBJECT=USUBJID TYPE=UN; LSMEANS AVISIT*ARMCD / PDIFF=ALL CL;"
+r = "mmrm::mmrm(..., method = \"Satterthwaite\", vcov = \"Asymptotic\")"
+python = "none"
+ours = "ts.stat.mmrm(..., df=\"satterthwaite\")"
+show = { "Difference" = "VIS4 difference", "Standard error" = "VIS4 difference se", "df" = "VIS4 difference df", "Lower 95%" = "VIS4 difference low", "Upper 95%" = "VIS4 difference high", "p-value" = "VIS4 difference p" }
+
+[[test]]
+method = "Repeated visits"
+test = "Autoregressive covariance, AR(1)"
+example = "mmrm_structures"
+sas = "The call is not published with the numbers, so we could not confirm it"
+r = "mmrm::mmrm(fev1 ~ arm + ar1(visit | id), method = \"Kenward-Roger\")"
+python = "none"
+ours = "ts.stat.mmrm(..., covariance=\"ar(1)\")"
+show = { "Standard error" = "ar1 se linear", "df" = "ar1 df" }
+
+# Multiple tests
+
+[[test]]
+method = "Multiple tests"
+test = "24 p-values, the 11th"
+example = "multtest_pvalues"
+sas = "PROC MULTTEST INPVALUES=a HOLM HOC FDR;"
+r = "p.adjust(p, \"holm\"), also \"hochberg\" and \"BH\""
+python = "statsmodels: multitest.multipletests(p, method=...)"
+ours = "ts.stat.adjust_p(p, method), method is \"holm\", \"hochberg\" or \"fdr\""
+show = { "Holm" = "test 11 Holm", "Hochberg" = "test 11 Hochberg", "False discovery rate" = "test 11 false discovery" }
+
+[[test]]
+method = "Multiple tests"
+test = "Joining 25 filled-in data sets, oxygen"
+example = "mianalyze_fitness"
+sas = "PROC MIANALYZE EDF=30; MODELEFFECTS Oxygen RunTime RunPulse; STDERR SOxygen SRunTime SRunPulse;"
+r = "Our own code in check/others.R, with the formulas of Rubin"
+python = "none"
+ours = "ts.stat.pool_imputations(estimates, errors, complete_df=...)"
+show = { "Standard error" = "oxygen se", "df" = "oxygen df", "Lower 95%" = "oxygen low", "Upper 95%" = "oxygen high" }
+
+# Diagnostic tests
+
+[[test]]
+method = "Diagnostic test"
+test = "Area under the ROC curve, albumin"
+example = "logistic_roc"
+sas = "PROC LOGISTIC; MODEL popind(EVENT='0') = alb tp totscore / NOFIT; ROC 'Albumin' alb;"
+r = "pROC::roc(outcome, x), pROC::var(...)"
+python = "scipy: stats.mannwhitneyu(bad, good)"
+ours = "ts.stat.roc(outcome, x)"
+show = { "Area" = "albumin area", "Standard error" = "albumin area se", "Lower 95%" = "albumin area low", "Upper 95%" = "albumin area high" }
+
+[[test]]
+method = "Diagnostic test"
+test = "Difference of two areas, albumin against score"
+example = "logistic_roc"
+sas = "... ROCCONTRAST REFERENCE('K-G Score') / ESTIMATE;"
+r = "pROC::var(...), pROC::cov(...)"
+python = "scipy: stats.mannwhitneyu(bad, good), two times"
+ours = "ts.stat.compare_roc(outcome, x, y)"
+show = { "Difference" = "albumin - score", "Lower 95%" = "albumin - score low", "Upper 95%" = "albumin - score high", "p-value" = "albumin - score p" }
+
+# The page on the CDISC pilot study. "ours" is the call in pilot/ours/pilot.py
+
+[[pilot]]
+table = "14-1.02"
+what = "People who stopped early because of an adverse event"
+example = "pilot_disposition"
+ours = "ts.stat.proportion(k, n), ts.stat.fisher(t)"
+show = { "Placebo, %" = "Adverse Event: placebo percent", "Low dose, %" = "Adverse Event: low percent", "High dose, %" = "Adverse Event: high percent", "p-value" = "Adverse Event: p" }
+
+[[pilot]]
+table = "14-2.01"
+what = "Age in years"
+example = "pilot_demographics"
+ours = "ts.stat.mean(x), ts.stat.sd(x), ts.stat.anova(g)"
+show = { "Placebo, mean" = "Age (y): placebo mean", "Placebo, SD" = "Age (y): placebo sd", "High dose, mean" = "Age (y): high mean", "High dose, SD" = "Age (y): high sd", "p-value" = "Age (y): p" }
+
+[[pilot]]
+table = "14-3.01"
+what = "ADAS-Cog, change to week 24, high dose against placebo"
+example = "pilot_adas"
+ours = "ts.stat.linear(y, d, [\"arm\", \"site\", \"BASE\"], reference=..., means=\"arm\")"
+show = { "Difference" = "week 24: high - placebo", "Standard error" = "week 24: high - placebo se", "Lower 95%" = "week 24: high - placebo low", "Upper 95%" = "week 24: high - placebo high", "p-value" = "week 24: high - placebo p" }
+
+[[pilot]]
+table = "14-3.02"
+what = "CIBIC+ at week 24, high dose against placebo"
+example = "pilot_cibic"
+ours = "ts.stat.linear(y, d, [\"arm\", \"site\"], reference=..., means=\"arm\")"
+show = { "Difference" = "week 24: high - placebo", "Standard error" = "week 24: high - placebo se", "p-value" = "week 24: high - placebo p" }
+
+[[pilot]]
+table = "14-3.11"
+what = "ADAS-Cog, model of repeated visits, placebo against high dose"
+example = "pilot_adas_mmrm"
+ours = "ts.stat.mmrm(y, d, [\"arm\", \"site\", \"visit\", \"arm*visit\", ...], id=..., time=\"visit\", means=\"arm\")"
+show = { "Difference" = "placebo - high", "Standard error" = "placebo - high se", "Lower 95%" = "placebo - high low", "Upper 95%" = "placebo - high high", "p-value" = "placebo - high p" }
+
+[[pilot]]
+table = "14-3.12"
+what = "NPI-X, mean of weeks 4 to 24, high dose against placebo"
+example = "pilot_npix"
+ours = "ts.stat.linear(y, d, [\"arm\", \"site\", \"BASE\"], reference=..., means=\"arm\")"
+show = { "Difference" = "npi-x: high - placebo", "Standard error" = "npi-x: high - placebo se", "p-value" = "npi-x: high - placebo p" }
+
+[[pilot]]
+table = "14-3.13"
+what = "CIBIC+ in groups at week 24, inside the sites"
+example = "pilot_cibic_cmh"
+ours = "ts.stat.cmh(tables, kind=\"row means\")"
+show = { "Placebo, no change, %" = "week 24 No Change: placebo percent", "p-value" = "week 24: p" }
+
+[[pilot]]
+table = "14-5.01"
+what = "People with any adverse event"
+example = "pilot_adverse_events"
+ours = "ts.stat.proportion(k, n), ts.stat.fisher(k, n)"
+show = { "Placebo, %" = "class ANY BODY SYSTEM: placebo percent", "High dose, %" = "class ANY BODY SYSTEM: high percent", "p-value, high dose" = "class ANY BODY SYSTEM: high p" }
+
+[[pilot]]
+table = "14-5.01"
+what = "People with syncope"
+example = "pilot_adverse_events"
+ours = "ts.stat.proportion(k, n), ts.stat.fisher(k, n)"
+show = { "Low dose, %" = "term SYNCOPE: low percent", "p-value, low dose" = "term SYNCOPE: low p" }
+
+[[pilot]]
+table = "14-5.02"
+what = "People with a serious adverse event"
+example = "pilot_adverse_events"
+ours = "ts.stat.proportion(k, n), ts.stat.fisher(k, n)"
+show = { "High dose, %" = "serious class ANY BODY SYSTEM: high percent", "p-value, high dose" = "serious class ANY BODY SYSTEM: high p" }
+
+[[pilot]]
+table = "14-6.02"
+what = "Albumin low, normal or high"
+example = "pilot_lab_ranges"
+ours = "ts.stat.fisher(t)"
+show = { "p-value" = "range ALBUMIN: p" }
+
+# Plain names of the topics on the page with the totals: the word in about.csv, and ours
+
+[topics]
+CORR = "Correlation (PROC CORR)"
+FREQ = "Proportions, tables, strata (PROC FREQ)"
+GENMOD = "Counts and other models (PROC GENMOD)"
+GLM = "Linear models (PROC GLM)"
+LIFETEST = "Survival curves and tests (PROC LIFETEST)"
+LOGISTIC = "Logistic models, ROC (PROC LOGISTIC)"
+MEANS = "Summary numbers (PROC MEANS)"
+MIANALYZE = "Joining filled-in data (PROC MIANALYZE)"
+MIXED = "Repeated measures (PROC MIXED)"
+MULTTEST = "Several tests at once (PROC MULTTEST)"
+NPAR1WAY = "Rank tests (PROC NPAR1WAY)"
+PHREG = "Cox models (PROC PHREG)"
+STDRATE = "Rates (PROC STDRATE)"
+TTEST = "t-tests (PROC TTEST)"
+UNIVARIATE = "One group (PROC UNIVARIATE)"
+shares = "Proportions"

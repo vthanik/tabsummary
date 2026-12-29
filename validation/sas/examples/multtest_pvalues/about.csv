@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+multtest_pvalues,MULTTEST,"24 p-values adjusted by Holm, Hochberg and the false discovery rate",https://support.sas.com/documentation/onlinedoc/stat/151/multtest.pdf,Output 83.5.2

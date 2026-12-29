@@ -1,0 +1,231 @@
+"example","element","value","from","tolerance"
+"sleep_t_test","welch statistic","-1.86081346748685","R 4.5.3 stats",1e-06
+"sleep_t_test","welch p","0.0793941401873582","R 4.5.3 stats",1e-06
+"sleep_t_test","welch df","17.7764735161785","R 4.5.3 stats",1e-06
+"sleep_t_test","difference","-1.58","R 4.5.3 stats",1e-06
+"sleep_t_test","welch low","-3.36548323071171","R 4.5.3 stats",1e-06
+"sleep_t_test","welch high","0.20548323071171","R 4.5.3 stats",1e-06
+"sleep_t_test","paired statistic","-4.06212768338204","R 4.5.3 stats",1e-06
+"sleep_t_test","paired p","0.00283289019738427","R 4.5.3 stats",1e-06
+"sleep_t_test","paired df","9","R 4.5.3 stats",1e-06
+"sleep_t_test","paired difference","-1.58","R 4.5.3 stats",1e-06
+"sleep_t_test","paired low","-2.45988576327698","R 4.5.3 stats",1e-06
+"sleep_t_test","paired high","-0.700114236723018","R 4.5.3 stats",1e-06
+"mtcars_two_groups","pooled statistic","-4.10612698310069","R 4.5.3 stats",1e-06
+"mtcars_two_groups","pooled p","0.000285020743935067","R 4.5.3 stats",1e-06
+"mtcars_two_groups","pooled df","30","R 4.5.3 stats",1e-06
+"mtcars_two_groups","pooled low","-10.8483689708612","R 4.5.3 stats",1e-06
+"mtcars_two_groups","pooled high","-3.64150957164887","R 4.5.3 stats",1e-06
+"mtcars_two_groups","rank sum W","42","R 4.5.3 stats",1e-06
+"mtcars_two_groups","rank sum p","0.00187139133317856","R 4.5.3 stats",1e-06
+"mtcars_two_groups","variance p","0.0669059242158738","R 4.5.3 stats",1e-06
+"depression_signed_rank","V","40","R 4.5.3 stats",1e-06
+"depression_signed_rank","p","0.0390625","R 4.5.3 stats",1e-06
+"airquality_kruskal","statistic","29.2665763061169","R 4.5.3 stats",1e-06
+"airquality_kruskal","p","6.90071411854678e-06","R 4.5.3 stats",1e-06
+"airquality_kruskal","df","4","R 4.5.3 stats",1e-06
+"rounding_friedman","statistic","11.1428571428571","R 4.5.3 stats",1e-06
+"rounding_friedman","p","0.00380504077551136","R 4.5.3 stats",1e-06
+"rounding_friedman","df","2","R 4.5.3 stats",1e-06
+"insect_sprays","bartlett statistic","25.9598253203687","R 4.5.3 stats",1e-06
+"insect_sprays","bartlett p","9.08512233294533e-05","R 4.5.3 stats",1e-06
+"insect_sprays","bartlett df","5","R 4.5.3 stats",1e-06
+"insect_sprays","welch statistic","36.0654438935773","R 4.5.3 stats",1e-06
+"insect_sprays","welch p","7.99937945567335e-12","R 4.5.3 stats",1e-06
+"insect_sprays","equal variances statistic","34.7022820554917","R 4.5.3 stats",1e-06
+"insect_sprays","equal variances p","3.18258372614512e-17","R 4.5.3 stats",1e-06
+"insect_sprays","kruskal statistic","54.6913446223714","R 4.5.3 stats",1e-06
+"insect_sprays","kruskal p","1.51084443941851e-10","R 4.5.3 stats",1e-06
+"insect_sprays","kruskal df","5","R 4.5.3 stats",1e-06
+"plant_growth","F","4.84608786238014","R 4.5.3 stats",1e-05
+"plant_growth","p","0.0159099583256229","R 4.5.3 stats",1e-05
+"plant_growth","trt1-ctrl difference","-0.371","R 4.5.3 stats",1e-05
+"plant_growth","trt1-ctrl low","-1.06221605141047","R 4.5.3 stats",1e-05
+"plant_growth","trt1-ctrl high","0.320216051410467","R 4.5.3 stats",1e-05
+"plant_growth","trt1-ctrl p Tukey","0.390871144202129","R 4.5.3 stats",1e-05
+"plant_growth","trt2-ctrl difference","0.494000000000001","R 4.5.3 stats",1e-05
+"plant_growth","trt2-ctrl low","-0.197216051410466","R 4.5.3 stats",1e-05
+"plant_growth","trt2-ctrl high","1.18521605141047","R 4.5.3 stats",1e-05
+"plant_growth","trt2-ctrl p Tukey","0.19799599129971","R 4.5.3 stats",1e-05
+"plant_growth","trt2-trt1 difference","0.865","R 4.5.3 stats",1e-05
+"plant_growth","trt2-trt1 low","0.173783948589533","R 4.5.3 stats",1e-05
+"plant_growth","trt2-trt1 high","1.55621605141047","R 4.5.3 stats",1e-05
+"plant_growth","trt2-trt1 p Tukey","0.0120064239794561","R 4.5.3 stats",1e-05
+"warpbreaks_two_way","wool F","3.33931600006586","R 4.5.3 stats",1e-06
+"warpbreaks_two_way","wool p","0.0736136689806044","R 4.5.3 stats",1e-06
+"warpbreaks_two_way","tension F","7.53665069459309","R 4.5.3 stats",1e-06
+"warpbreaks_two_way","tension p","0.00137777752262851","R 4.5.3 stats",1e-06
+"warpbreaks_two_way","B - A","-5.77777777777777","R 4.5.3 stats",1e-06
+"warpbreaks_two_way","B - A se","3.16178310894083","R 4.5.3 stats",1e-06
+"warpbreaks_two_way","M - L","-9.99999999999999","R 4.5.3 stats",1e-06
+"warpbreaks_two_way","M - L se","3.87237764712784","R 4.5.3 stats",1e-06
+"warpbreaks_two_way","H - L","-14.7222222222222","R 4.5.3 stats",1e-06
+"warpbreaks_two_way","H - L se","3.87237764712783","R 4.5.3 stats",1e-06
+"tooth_growth","intercept","11.55","R 4.5.3 stats",1e-06
+"tooth_growth","VC - OJ","-8.255","R 4.5.3 stats",1e-06
+"tooth_growth","dose","7.81142857142856","R 4.5.3 stats",1e-06
+"tooth_growth","VC*dose","3.90428571428571","R 4.5.3 stats",1e-06
+"tooth_growth","intercept se","1.58139427227613","R 4.5.3 stats",1e-06
+"tooth_growth","VC - OJ se","2.23642922731203","R 4.5.3 stats",1e-06
+"tooth_growth","dose se","1.19542170548132","R 4.5.3 stats",1e-06
+"tooth_growth","VC*dose se","1.69058158864685","R 4.5.3 stats",1e-06
+"tooth_growth","intercept p","1.08955767306651e-09","R 4.5.3 stats",1e-06
+"tooth_growth","VC - OJ p","0.000507339303179271","R 4.5.3 stats",1e-06
+"tooth_growth","dose p","2.02775256564353e-08","R 4.5.3 stats",1e-06
+"tooth_growth","VC*dose p","0.0246313581344881","R 4.5.3 stats",1e-06
+"tooth_growth","R-square","0.729554369847571","R 4.5.3 stats",1e-06
+"tooth_growth","residual sd","4.08314245354217","R 4.5.3 stats",1e-06
+"tea_tasting","p, one-sided","0.242857142857143","R 4.5.3 stats",1e-06
+"tea_tasting","p","0.485714285714286","R 4.5.3 stats",1e-06
+"job_satisfaction","fisher p","0.782684938965639","R 4.5.3 stats",1e-06
+"party_gender","statistic","30.0701490957547","R 4.5.3 stats",1e-06
+"party_gender","p","2.95358918321175e-07","R 4.5.3 stats",1e-06
+"party_gender","df","2","R 4.5.3 stats",1e-06
+"approval_mcnemar","corrected statistic","16.8177966101695","R 4.5.3 stats",1e-06
+"approval_mcnemar","corrected p","4.11456228134594e-05","R 4.5.3 stats",1e-06
+"approval_mcnemar","plain statistic","17.3559322033898","R 4.5.3 stats",1e-06
+"approval_mcnemar","plain p","3.09929344104522e-05","R 4.5.3 stats",1e-06
+"admissions_cmh","statistic","1.52460666044344","R 4.5.3 stats",1e-06
+"admissions_cmh","p","0.216923697055518","R 4.5.3 stats",1e-06
+"admissions_cmh","df","1","R 4.5.3 stats",1e-06
+"admissions_cmh","odds ratio","0.904696828258623","R 4.5.3 stats",1e-06
+"admissions_cmh","odds ratio low","0.77190736175935","R 4.5.3 stats",1e-06
+"admissions_cmh","odds ratio high","1.06032976443666","R 4.5.3 stats",1e-06
+"smokers_four_groups","statistic","12.6004112971276","R 4.5.3 stats",1e-06
+"smokers_four_groups","p","0.00558547666162702","R 4.5.3 stats",1e-06
+"smokers_four_groups","df","3","R 4.5.3 stats",1e-06
+"smokers_four_groups","trend statistic","8.22492228519774","R 4.5.3 stats",1e-06
+"smokers_four_groups","trend p","0.00413189747764142","R 4.5.3 stats",1e-06
+"smokers_four_groups","trend df","1","R 4.5.3 stats",1e-06
+"mendel_binomial","share","0.737297297297297","R 4.5.3 stats",1e-06
+"mendel_binomial","p","0.382491559574852","R 4.5.3 stats",1e-06
+"mendel_binomial","p, smaller tail twice","0.392018534107766","R 4.5.3 stats",1e-06
+"mendel_binomial","exact low","0.707668264079039","R 4.5.3 stats",1e-06
+"mendel_binomial","exact high","0.765406558241525","R 4.5.3 stats",1e-06
+"rates_two_groups","rate ratio","1.9714880952381","R 4.5.3 stats",1e-06
+"rates_two_groups","exact low","0.858426403391639","R 4.5.3 stats",1e-06
+"rates_two_groups","exact high","4.27726594365407","R 4.5.3 stats",1e-06
+"tuna_correlation","pearson","0.571181557563829","R 4.5.3 stats",1e-06
+"tuna_correlation","pearson p","0.108173054349494","R 4.5.3 stats",1e-06
+"tuna_correlation","pearson low","-0.149742633036757","R 4.5.3 stats",1e-06
+"tuna_correlation","pearson high","0.895579461838739","R 4.5.3 stats",1e-06
+"tuna_correlation","kendall","0.444444444444445","R 4.5.3 stats",1e-06
+"tuna_correlation","spearman","0.6","R 4.5.3 stats",1e-06
+"precipitation_normality","shapiro-wilk W","0.964559168611696","R 4.5.3 stats",1e-05
+"precipitation_normality","shapiro-wilk p","0.0449252894831097","R 4.5.3 stats",1e-05
+"precipitation_normality","q1","29.1","R 4.5.3 stats",1e-05
+"precipitation_normality","median","36.6","R 4.5.3 stats",1e-05
+"precipitation_normality","q3","42.8","R 4.5.3 stats",1e-05
+"dobson_poisson","intercept","3.04452243772342","R 4.5.3 stats",1e-06
+"dobson_poisson","outcome 2","-0.454255272277597","R 4.5.3 stats",1e-06
+"dobson_poisson","outcome 3","-0.292987124681475","R 4.5.3 stats",1e-06
+"dobson_poisson","intercept se","0.170898651856442","R 4.5.3 stats",1e-06
+"dobson_poisson","outcome 2 se","0.202170759193845","R 4.5.3 stats",1e-06
+"dobson_poisson","outcome 3 se","0.192742345159793","R 4.5.3 stats",1e-06
+"dobson_poisson","treatment 2 se","0.2","R 4.5.3 stats",1e-06
+"dobson_poisson","treatment 3 se","0.2","R 4.5.3 stats",1e-06
+"dobson_poisson","log likelihood","-23.3806592009788","R 4.5.3 stats",1e-06
+"infert_logistic","intercept","-1.70786007135977","R 4.5.3 stats",1e-06
+"infert_logistic","spontaneous","1.19720503529307","R 4.5.3 stats",1e-06
+"infert_logistic","induced","0.418129395047782","R 4.5.3 stats",1e-06
+"infert_logistic","intercept se","0.267709483688229","R 4.5.3 stats",1e-06
+"infert_logistic","spontaneous se","0.21164328462721","R 4.5.3 stats",1e-06
+"infert_logistic","induced se","0.205627456497131","R 4.5.3 stats",1e-06
+"infert_logistic","intercept p","1.77634934790634e-10","R 4.5.3 stats",1e-06
+"infert_logistic","spontaneous p","1.54300664494382e-08","R 4.5.3 stats",1e-06
+"infert_logistic","induced p","0.0420089241544593","R 4.5.3 stats",1e-06
+"infert_logistic","matched spontaneous","1.98587551668241","R 4.5.3 stats",1e-06
+"infert_logistic","matched induced","1.40901163187936","R 4.5.3 stats",1e-06
+"infert_logistic","matched spontaneous se","0.352443539807847","R 4.5.3 stats",1e-06
+"infert_logistic","matched induced se","0.360712436249499","R 4.5.3 stats",1e-06
+"lung_survival","men: q25","144","survival 3.8.13",1e-06
+"lung_survival","men: median","270","survival 3.8.13",1e-06
+"lung_survival","men: q75","457","survival 3.8.13",1e-06
+"lung_survival","men: q25 low","105","survival 3.8.13",1e-06
+"lung_survival","men: median low","210","survival 3.8.13",1e-06
+"lung_survival","men: q75 low","371","survival 3.8.13",1e-06
+"lung_survival","men: q25 high","176","survival 3.8.13",1e-06
+"lung_survival","men: median high","306","survival 3.8.13",1e-06
+"lung_survival","men: q75 high","567","survival 3.8.13",1e-06
+"lung_survival","women: q25","226","survival 3.8.13",1e-06
+"lung_survival","women: median","426","survival 3.8.13",1e-06
+"lung_survival","women: q75","687","survival 3.8.13",1e-06
+"lung_survival","women: q25 low","167","survival 3.8.13",1e-06
+"lung_survival","women: median low","345","survival 3.8.13",1e-06
+"lung_survival","women: q75 low","524","survival 3.8.13",1e-06
+"lung_survival","women: q25 high","310","survival 3.8.13",1e-06
+"lung_survival","women: median high","524","survival 3.8.13",1e-06
+"lung_survival","women: q75 high","765","survival 3.8.13",1e-06
+"lung_survival","men: at 365 days","0.336087834639379","survival 3.8.13",1e-06
+"lung_survival","men: se at 365 days","0.0434235888417982","survival 3.8.13",1e-06
+"lung_survival","log-rank","10.3267419548856","survival 3.8.13",1e-06
+"lung_survival","log-rank p","0.00131116452035549","survival 3.8.13",1e-06
+"lung_survival","peto","12.7141514011575","survival 3.8.13",1e-06
+"lung_survival","age","0.0170453318501651","survival 3.8.13",1e-06
+"lung_survival","sex","-0.513218519836182","survival 3.8.13",1e-06
+"lung_survival","age se","0.00922327347725708","survival 3.8.13",1e-06
+"lung_survival","sex se","0.167457962436242","survival 3.8.13",1e-06
+"lung_survival","age ratio","1.01719143244971","survival 3.8.13",1e-06
+"lung_survival","sex ratio","0.598565978774024","survival 3.8.13",1e-06
+"lung_survival","age ratio low","0.998968580294516","survival 3.8.13",1e-06
+"lung_survival","sex ratio low","0.431093577560293","survival 3.8.13",1e-06
+"lung_survival","age ratio high","1.03574669980516","survival 3.8.13",1e-06
+"lung_survival","sex ratio high","0.831098512237977","survival 3.8.13",1e-06
+"lung_survival","age p","0.0645910120633416","survival 3.8.13",1e-06
+"lung_survival","sex p","0.00217844493879888","survival 3.8.13",1e-06
+"lung_survival","proportional age p","0.647392939721152","survival 3.8.13",1e-06
+"lung_survival","proportional sex p","0.106347797683032","survival 3.8.13",1e-06
+"ovarian_survival","log-rank","1.06273986129141","survival 3.8.13",1e-06
+"ovarian_survival","log-rank p","0.302591116989095","survival 3.8.13",1e-06
+"ovarian_survival","expected 1","5.23353101714994","survival 3.8.13",1e-06
+"ovarian_survival","expected 2","6.76646898285006","survival 3.8.13",1e-06
+"ovarian_survival","rx","-0.803973012665114","survival 3.8.13",1e-06
+"ovarian_survival","age","0.147326595469114","survival 3.8.13",1e-06
+"ovarian_survival","rx se","0.63204937187945","survival 3.8.13",1e-06
+"ovarian_survival","age se","0.0461470477408026","survival 3.8.13",1e-06
+"ovarian_survival","rx ratio","0.447547316050731","survival 3.8.13",1e-06
+"ovarian_survival","age ratio","1.15873233797022","survival 3.8.13",1e-06
+"ovarian_survival","rx ratio low","0.129669416411279","survival 3.8.13",1e-06
+"ovarian_survival","age ratio low","1.05852882579423","survival 3.8.13",1e-06
+"ovarian_survival","rx ratio high","1.54468652399048","survival 3.8.13",1e-06
+"ovarian_survival","age ratio high","1.26842141502431","survival 3.8.13",1e-06
+"ovarian_survival","rx p","0.203369627452367","survival 3.8.13",1e-06
+"ovarian_survival","age p","0.0014102423942954","survival 3.8.13",1e-06
+"veteran_strata","log-rank, strata cell","0.701743346844317","survival 3.8.13",1e-06
+"veteran_strata","log-rank, strata cell p","0.402198523780675","survival 3.8.13",1e-06
+"veteran_strata","trt","0.232834676889496","survival 3.8.13",1e-06
+"veteran_strata","karno","-0.0358011230001631","survival 3.8.13",1e-06
+"veteran_strata","trt se","0.201098744895487","survival 3.8.13",1e-06
+"veteran_strata","karno se","0.00553019093073314","survival 3.8.13",1e-06
+"veteran_strata","trt ratio","1.26217279574504","survival 3.8.13",1e-06
+"veteran_strata","karno ratio","0.964832157328633","survival 3.8.13",1e-06
+"veteran_strata","trt ratio low","0.85102683242484","survival 3.8.13",1e-06
+"veteran_strata","karno ratio low","0.954430837301901","survival 3.8.13",1e-06
+"veteran_strata","trt ratio high","1.87195057267427","survival 3.8.13",1e-06
+"veteran_strata","karno ratio high","0.97534683020826","survival 3.8.13",1e-06
+"veteran_strata","trt p","0.246940487441398","survival 3.8.13",1e-06
+"veteran_strata","karno p","9.55943679054626e-11","survival 3.8.13",1e-06
+"heart_transplant","age","0.0305363149141736","survival 3.8.13",1e-06
+"heart_transplant","surgery","-0.77332764531767","survival 3.8.13",1e-06
+"heart_transplant","transplant","0.0160956052966213","survival 3.8.13",1e-06
+"heart_transplant","age se","0.013892786630863","survival 3.8.13",1e-06
+"heart_transplant","surgery se","0.359667988112939","survival 3.8.13",1e-06
+"heart_transplant","transplant se","0.308585804228454","survival 3.8.13",1e-06
+"heart_transplant","age ratio","1.03100733031167","survival 3.8.13",1e-06
+"heart_transplant","surgery ratio","0.461474885724869","survival 3.8.13",1e-06
+"heart_transplant","transplant ratio","1.01622583733451","survival 3.8.13",1e-06
+"heart_transplant","age ratio low","1.00331242747585","survival 3.8.13",1e-06
+"heart_transplant","surgery ratio low","0.228033222388824","survival 3.8.13",1e-06
+"heart_transplant","transplant ratio low","0.555036469195993","survival 3.8.13",1e-06
+"heart_transplant","age ratio high","1.05946670852135","survival 3.8.13",1e-06
+"heart_transplant","surgery ratio high","0.933894929536456","survival 3.8.13",1e-06
+"heart_transplant","transplant ratio high","1.86062539991686","survival 3.8.13",1e-06
+"heart_transplant","age p","0.0279492603364709","survival 3.8.13",1e-06
+"heart_transplant","surgery p","0.0315460954188169","survival 3.8.13",1e-06
+"heart_transplant","transplant p","0.958401799432282","survival 3.8.13",1e-06
+"mgus2_competing","disease at 60 months","0.034103712974349","survival 3.8.13",1e-06
+"mgus2_competing","disease at 120 months","0.0637221680131129","survival 3.8.13",1e-06
+"mgus2_competing","disease at 240 months","0.0998137159354692","survival 3.8.13",1e-06
+"mgus2_competing","death at 60 months","0.320367010267878","survival 3.8.13",1e-06
+"mgus2_competing","death at 120 months","0.531817704080208","survival 3.8.13",1e-06
+"mgus2_competing","death at 240 months","0.724027976142545","survival 3.8.13",1e-06

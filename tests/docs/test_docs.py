@@ -1,0 +1,185 @@
+"""The website and the README: all code runs, and every link has a target.
+
+What a table prints is not tested, only that the README shows what really comes out.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import importlib
+import io
+import re
+import shutil
+import sys
+import warnings
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+ROOT = Path(__file__).parents[2]
+DOCS = ROOT / "docs"
+PAGES = sorted(path.relative_to(DOCS) for path in DOCS.rglob("*.md"))
+EXAMPLES = sorted(path.stem for path in (DOCS / "examples").glob("*.py"))
+
+
+@pytest.fixture(scope="module")
+def site(tmp_path_factory: pytest.TempPathFactory) -> Any:
+    """The build script, writing into an empty folder."""
+    pytest.importorskip("pypdfium2")
+    sys.path.insert(0, str(ROOT / "tools"))
+    build = importlib.import_module("build_site")
+    out = tmp_path_factory.mktemp("pages")
+    shutil.copytree(DOCS, out, dirs_exist_ok=True)
+    old, build.OUT = build.OUT, out
+    yield build
+    build.OUT = old
+    sys.path.remove(str(ROOT / "tools"))
+
+
+@pytest.mark.parametrize("path", PAGES, ids=str)
+def test_every_block_of_a_page_runs(site: Any, path: Path) -> None:
+    made, late = site.page(path)
+    assert not late
+    code = len(
+        re.findall(r"^ *```(?:python|\{\.python)", (DOCS / path).read_text(), re.M)
+    )
+    skipped = (DOCS / path).read_text().count(".skip")
+    assert len(made) > 0 or code == skipped
+
+
+@pytest.mark.parametrize("name", EXAMPLES)
+def test_every_example_makes_its_files(site: Any, name: str) -> None:
+    title, first, told, _ = site.example(name)
+    assert title and first
+    assert told == "", "an example must not warn"
+    for kind in ("pdf", "docx", "rtf"):
+        assert (site.OUT / f"examples/{name}.{kind}").stat().st_size > 1000
+
+
+def test_the_gallery_shows_every_example(site: Any) -> None:
+    assert sorted(site._names()) == EXAMPLES
+
+
+def test_the_readme_shows_what_comes_out(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    text = (ROOT / "README.md").read_text("utf-8")
+    shutil.copytree(DOCS / "examples/data", tmp_path / "docs/examples/data")
+    monkeypatch.chdir(tmp_path)
+    said: dict[str, Any] = {}
+    blocks = re.findall(r"```python\n(.*?)```(?:\n\n```text\n(.*?)```)?", text, re.S)
+    assert sum(bool(shown) for _, shown in blocks) == 2
+    for code, shown in blocks:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            exec(code, said)
+        lines = [line.rstrip() for line in out.getvalue().splitlines()]
+        assert "\n".join(lines) == shown.rstrip("\n")
+    assert (tmp_path / "table-1.pdf").exists()
+
+
+def _anchors(path: Path) -> set[str]:
+    """The names of the headings, as the website makes them."""
+    heads = re.findall(r"^#+ (.*)$", path.read_text("utf-8"), re.M)
+    plain = [re.sub(r"[^\w\s-]", "", head).strip().lower() for head in heads]
+    return {re.sub(r"[-\s]+", "-", head) for head in plain}
+
+
+@pytest.mark.parametrize(
+    "path", [ROOT / "README.md", *(DOCS / p for p in PAGES)], ids=lambda p: p.name
+)
+def test_every_link_has_a_target(path: Path) -> None:
+    text = re.sub(r"```.*?```", "", path.read_text("utf-8"), flags=re.S)
+    for link in re.findall(r"\]\(([^)]*)\)", text):
+        link = re.sub(r"\s", "", link)
+        if link.startswith("https://"):
+            continue
+        file, _, anchor = link.partition("#")
+        target = (path.parent / file).resolve() if file else path
+        if target.name in ("data.zip", "how-we-validate.pdf"):  # The build does it.
+            continue
+        if target.parent == DOCS / "examples" and target.stem in EXAMPLES:
+            target = target.with_suffix(".py")  # The build makes the page of it.
+        assert target.exists(), f"{path.name}: {link}"
+        if anchor:
+            assert anchor in _anchors(target), f"{path.name}: {link}"
+
+
+def test_every_page_is_in_the_menu(site: Any) -> None:
+    menu = (DOCS / "mkdocs.yml").read_text("utf-8") + site.menu(dict.fromkeys(EXAMPLES))
+    listed = re.findall(r"([\w/-]+\.md)\b", menu)
+    assert len(listed) == len(set(listed)), "a page stands twice in the menu"
+    made = {f"examples/{name}.md" for name in EXAMPLES}
+    made |= {f"reference/{name}.md" for name in site.reference()}
+    assert set(listed) == {str(path) for path in PAGES} | made
+
+
+@pytest.mark.parametrize("path", PAGES, ids=str)
+def test_no_heading_starts_with_id_or_class_and_a_sign(path: Path) -> None:
+    # The site builder takes the rest of the page as code after "### `id=`".
+    text = (DOCS / path).read_text("utf-8")
+    assert not re.findall(r"^#+ `(?:id|class)=`.*$", text, re.M)
+
+
+REFERENCE = [p for p in PAGES if p.parts[0] == "reference" and "index" not in p.name]
+
+
+@pytest.mark.parametrize("path", REFERENCE, ids=str)
+def test_every_setting_of_a_function_has_an_example(site: Any, path: Path) -> None:
+    text = (DOCS / path).read_text("utf-8")
+    if "{{signature}}" not in text:
+        return
+    head, _, examples = text.partition("\n## Examples\n")
+    assert "\n## See also\n" in head
+    settings = re.findall(r"^`(\w+)`.*\n:   ", site.signature(path), re.M)
+    block = r"```(?:python|\{\.python[^}]*\})\n(.*?)```"
+    code = "".join(re.findall(block, examples, re.S))
+    first = {"data", "columns", "what", "tables", "rows", "to", "measure", "function",
+             "display", "texts"}
+    missing = [
+        word for word in settings
+        if word not in first and not re.search(rf"\b{word}=|\"{word}\":", code)
+    ]  # fmt: skip
+    assert not missing
+    short = [word for word in settings if word not in site.own_words(path)]
+    assert not short, "explain them in the part ## Parameters"
+    assert ".error" in examples, "show one mistake and its message"
+
+
+def test_every_word_of_a_cell_is_explained() -> None:
+    from tabular_summary._words import NAMES
+
+    sys.path.insert(0, str(ROOT / "tools"))
+    try:
+        words = importlib.import_module("words")
+    finally:
+        sys.path.remove(str(ROOT / "tools"))
+    told = {word for some in words.NUMBERS.values() for word, *_ in some}
+    told |= {word for word, *_ in words.OTHERS}
+    told |= {
+        "ratio",
+        "mean time",
+    }  # Never written alone: "risk ratio", "mean time to 24".
+    missing = {name for name in NAMES if name not in told and f"{name} ci" not in told}
+    assert not missing
+
+
+def test_the_table_of_calls_in_the_reference_runs() -> None:
+    import pandas as pd
+
+    import tabular_summary as ts
+
+    data = DOCS / "examples/data"
+    said = {f: pd.read_csv(data / f"{f}.csv") for f in ("adsl", "adae", "adcm", "adlb")}
+    said["safety"] = ts.subject_data(said["adsl"], id="USUBJID", by="TRT01A")
+    said["terms"] = {"AEBODSYS": "Class", "AEDECOD": "Term"}
+    said["severity"] = {"AESEV": ["MILD", "MODERATE", "SEVERE"]}
+    text = (DOCS / "reference/index.md").read_text("utf-8")
+    calls = re.findall(r"^\| .* \| `(safety\..*)` \|$", text, re.M)
+    assert len(calls) >= 8
+    for call in calls:
+        if "adtte" not in call:  # These data have no time to an event.
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", ts.SummaryWarning)
+                assert len(eval(call, dict(said)).frame)

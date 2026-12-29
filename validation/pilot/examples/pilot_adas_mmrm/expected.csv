@@ -1,0 +1,72 @@
+element,value,decimals,place
+-2 log likelihood,3087.84303515,8,Table 14-3.11
+covariance 11,16.8209,4,Table 14-3.11
+covariance 21,11.2056,4,Table 14-3.11
+covariance 22,28.2581,4,Table 14-3.11
+covariance 31,11.8853,4,Table 14-3.11
+covariance 32,14.4451,4,Table 14-3.11
+covariance 33,31.3944,4,Table 14-3.11
+AIC,3099.8,1,Table 14-3.11
+BIC,3120.6,1,Table 14-3.11
+test of the covariance,114.50,2,Table 14-3.11
+test of the covariance p,<.0001,4,Table 14-3.11
+type III df arm,2,0,Table 14-3.11
+type III df2 arm,200,0,Table 14-3.11
+type III F arm,0.20,2,Table 14-3.11
+type III p arm,0.8184,4,Table 14-3.11
+type III df site,10,0,Table 14-3.11
+type III df2 site,218,0,Table 14-3.11
+type III F site,2.32,2,Table 14-3.11
+type III p site,0.0129,4,Table 14-3.11
+type III df visit,2,0,Table 14-3.11
+type III df2 visit,159,0,Table 14-3.11
+type III F visit,0.71,2,Table 14-3.11
+type III p visit,0.4918,4,Table 14-3.11
+type III df arm*visit,4,0,Table 14-3.11
+type III df2 arm*visit,187,0,Table 14-3.11
+type III F arm*visit,1.25,2,Table 14-3.11
+type III p arm*visit,0.2926,4,Table 14-3.11
+type III df baseline,1,0,Table 14-3.11
+type III df2 baseline,213,0,Table 14-3.11
+type III F baseline,0.00,2,Table 14-3.11
+type III p baseline,0.9510,4,Table 14-3.11
+type III df baseline*visit,2,0,Table 14-3.11
+type III df2 baseline*visit,158,0,Table 14-3.11
+type III F baseline*visit,0.34,2,Table 14-3.11
+type III p baseline*visit,0.7137,4,Table 14-3.11
+placebo mean,1.5535,4,Table 14-3.11
+placebo mean se,0.4930180,7,Table 14-3.11
+placebo mean t,3.15,2,Table 14-3.11
+placebo mean p,0.0019,4,Table 14-3.11
+placebo mean low,0.5808,4,Table 14-3.11
+placebo mean high,2.5263,4,Table 14-3.11
+low mean,1.5136,4,Table 14-3.11
+low mean se,0.5236211,7,Table 14-3.11
+low mean t,2.89,2,Table 14-3.11
+low mean p,0.0042,4,Table 14-3.11
+low mean low,0.4815,4,Table 14-3.11
+low mean high,2.5457,4,Table 14-3.11
+high mean,1.1270,4,Table 14-3.11
+high mean se,0.5552215,7,Table 14-3.11
+high mean t,2.03,2,Table 14-3.11
+high mean p,0.0436,4,Table 14-3.11
+high mean low,0.03263,5,Table 14-3.11
+high mean high,2.2213,4,Table 14-3.11
+placebo - low,0.03993,5,Table 14-3.11
+placebo - low se,0.7002195,7,Table 14-3.11
+placebo - low t,0.06,2,Table 14-3.11
+placebo - low p,0.9546,4,Table 14-3.11
+placebo - low low,-1.3410,4,Table 14-3.11
+placebo - low high,1.4209,4,Table 14-3.11
+placebo - high,0.4266,4,Table 14-3.11
+placebo - high se,0.7237196,7,Table 14-3.11
+placebo - high t,0.59,2,Table 14-3.11
+placebo - high p,0.5562,4,Table 14-3.11
+placebo - high low,-1.0007,4,Table 14-3.11
+placebo - high high,1.8539,4,Table 14-3.11
+low - high,0.3867,4,Table 14-3.11
+low - high se,0.7481212,7,Table 14-3.11
+low - high t,0.52,2,Table 14-3.11
+low - high p,0.6058,4,Table 14-3.11
+low - high low,-1.0881,4,Table 14-3.11
+low - high high,1.8614,4,Table 14-3.11

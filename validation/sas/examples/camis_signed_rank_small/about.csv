@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+camis_signed_rank_small,UNIVARIATE,"Two treatments in the same 19 persons: paired t, signed rank, sign test",https://psiaims.github.io/CAMIS/SAS/wilcoxonsr_HL.html,page 'signed rank'

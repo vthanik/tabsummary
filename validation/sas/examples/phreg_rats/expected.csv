@@ -1,0 +1,12 @@
+element,value,decimals,place
+-2 log likelihood without,204.317,3,Figure 89.1
+-2 log likelihood with,201.438,3,Figure 89.1
+likelihood ratio,2.8784,4,Figure 89.1
+likelihood ratio p,0.0898,4,Figure 89.1
+score,3.0001,4,Figure 89.1
+score p,0.0833,4,Figure 89.1
+wald,2.9254,4,Figure 89.1
+wald p,0.0872,4,Figure 89.1
+estimate,-0.59590,5,Figure 89.1
+se,0.34840,5,Figure 89.1
+hazard ratio,0.551,3,Figure 89.1

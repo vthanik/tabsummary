@@ -1,0 +1,10 @@
+element,value,decimals,place
+n,94,0,Output 4.6.1
+mean,74.3404255,7,Output 4.6.1
+sum,6988,0,Output 4.6.1
+sd,3.44403237,8,Output 4.6.1
+variance,11.861359,6,Output 4.6.1
+skewness,-0.1275543,7,Output 4.6.1
+kurtosis,0.92002287,8,Output 4.6.1
+cv,4.63278538,8,Output 4.6.1
+se,0.35522482,8,Output 4.6.1

@@ -1,0 +1,160 @@
+"""Turn numbers into text. The only place where that happens.
+
+Rounding is half away from zero on the decimal value, as SAS does it.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from collections.abc import Iterable
+from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Context, Decimal
+from typing import Any
+
+import numpy as np
+
+_FIXED = re.compile(r"\.(\d{1,2})(f|%)")
+_SHELL = re.compile(r"(x+)(?:\.(x+))?(%?)", re.IGNORECASE)
+_DATA = re.compile(r"data(?:\s*\+\s*(\d))?")
+_FIGURES = re.compile(r"\.([1-9])g")
+_ROOM = Context(prec=400)
+"""Enough digits for every number that a computer has."""
+
+
+def is_precision(text: Any) -> bool:
+    """``".1f"``, ``".0%"``, ``"xx.x"``, ``"data+1"`` or ``".3g"``."""
+    return isinstance(text, str) and any(
+        p.fullmatch(text) for p in (_FIXED, _SHELL, _DATA, _FIGURES)
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class Places:
+    """How many decimals the data have, and what follows from it."""
+
+    data: int
+    """Decimals that 95% of the values need, or what the user said."""
+    centre: int
+    """For the mean and the median: one more, but not beyond three digits."""
+
+    @property
+    def spread(self) -> int:
+        return self.centre + 1
+
+    @property
+    def same(self) -> int:
+        return min(self.data, self.centre)
+
+
+def places(values: Iterable[float], said: int | None = None) -> Places:
+    """Look at the values. ``said``: the user knows the decimals of the data."""
+    if said is not None:
+        return Places(said, said + 1)
+    x = np.asarray([*values], np.float64)
+    x = x[np.isfinite(x)]
+    if not len(x):
+        return Places(0, 1)
+    different, often = np.unique(x, return_counts=True)
+    need = np.repeat([_decimals(v) for v in different], often)
+    data = int(np.sort(need)[math.ceil(0.95 * len(need)) - 1])
+    size = np.abs(x)
+    middle = float(np.median(size) or np.median(size[size > 0] if size.any() else 0))
+    three = max(1, 2 - math.floor(math.log10(middle))) if middle else data + 1
+    return Places(data, min(data + 1, three))
+
+
+def _decimals(value: float) -> int:
+    # Fifteen digits: more of them only show how the computer keeps the number.
+    whole = len(str(int(abs(value))))
+    return len(f"{value:.{min(12, max(1, 15 - whole))}f}".rstrip("0").split(".")[1])
+
+
+def _exact(value: float, decimals: int) -> Decimal:
+    """The decimal value that is meant: 0.285, not 0.28499999999999998. Twelve digits,
+    and more only if so many are printed."""
+    whole = math.floor(math.log10(abs(value))) + 1 if value else 1
+    if whole > 15:
+        return Decimal(repr(value))
+    return Decimal(f"{value:.{min(max(12, whole + decimals + 1), 15)}g}")
+
+
+def rounded(value: float, decimals: int) -> str:
+    """Half away from zero. Never ``-0.0``."""
+    number = _exact(value, decimals).quantize(
+        Decimal(1).scaleb(-decimals), ROUND_HALF_UP, _ROOM
+    )
+    text = f"{number:f}"
+    return text[1:] if text[0] == "-" and not text.strip("-0.") else text
+
+
+def figures(value: float, count: int) -> str:
+    """Significant figures, never with an exponent: 1230, 2.50, 0.000988."""
+    if value == 0:
+        return "0"
+    exact = Decimal(f"{value:.12g}")
+    first = exact.adjusted()
+    unit = Decimal(1).scaleb(first - count + 1)
+    out = exact.quantize(unit, ROUND_HALF_UP, _ROOM)
+    if out.adjusted() > first:  # 0.9996 is 1.00
+        out = out.quantize(Decimal(1).scaleb(first - count + 2), context=_ROOM)
+    return f"{out:f}"
+
+
+def number(value: float, precision: str, own: Places) -> str:
+    """One number by its precision."""
+    if found := _FIGURES.fullmatch(precision):
+        return figures(value, int(found[1]))
+    decimals, sign = fixed(precision, own)
+    return rounded(value, decimals) + sign
+
+
+def fixed(precision: str, own: Places) -> tuple[int, str]:
+    """Decimals, and ``"%"`` if the sign was asked for."""
+    if found := _FIXED.fullmatch(precision):
+        return int(found[1]), "%" if found[2] == "%" else ""
+    if found := _DATA.fullmatch(precision):
+        return own.data + int(found[1] or 0), ""
+    if found := _SHELL.fullmatch(precision):
+        return len(found[2] or ""), found[3]
+    raise ValueError(precision)
+
+
+def percent(
+    count: float, out_of: float, precision: str, own: Places | None = None
+) -> str:
+    """A percent from what it is made of: exact, never 0.0 for somebody."""
+    if found := _FIGURES.fullmatch(precision):
+        text = figures(100 * count / out_of, int(found[1]))
+        nearly = text.startswith("100") and count < out_of
+        return f">{100 - Decimal(1).scaleb(2 - int(found[1])):f}" if nearly else text
+    decimals, sign = fixed(precision, own or Places(0, 1))
+    if count == 0:
+        return f"0{sign}"
+    if count == out_of:
+        return f"100{sign}"
+    unit = Decimal(1).scaleb(-decimals)
+    out = (100 * _whole(count) / _whole(out_of)).quantize(unit, ROUND_HALF_UP)
+    if out == 0:
+        return f"<{unit}{sign}"
+    if out == 100 and count < out_of:
+        return f">{100 - unit}{sign}"
+    return f"{out:f}{sign}"
+
+
+def _whole(number: float) -> Decimal:
+    """A number of people, or an amount such as 0.1, as it is meant."""
+    return Decimal(number) if number == int(number) else Decimal(f"{number:.15g}")
+
+
+def p_value(value: float, precision: str) -> str:
+    """Never 0.000 and never 1.000."""
+    if found := _FIGURES.fullmatch(precision):
+        return "<0.0001" if value < 1e-4 else figures(value, int(found[1]))
+    decimals, _ = fixed(precision, Places(0, 1))
+    unit = Decimal(1).scaleb(-decimals)
+    if value < unit:
+        return f"<{unit}"
+    if value > 1 - unit:
+        return f">{1 - unit}"
+    return rounded(value, decimals)

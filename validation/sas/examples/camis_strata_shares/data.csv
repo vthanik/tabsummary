@@ -1,0 +1,7 @@
+age_group,group,yes,n
+<65,active,4,17
+<65,placebo,1,12
+65-80,active,21,94
+65-80,placebo,5,40
+>80,active,11,43
+>80,placebo,6,25

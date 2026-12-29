@@ -1,0 +1,19 @@
+school,response,frequency,percent,std_error
+Middle School,Very Unsatisfied,116,6.4155,0.9030
+Middle School,Unsatisfied,109,6.1427,0.8283
+Middle School,Neutral,234,12.4847,1.2953
+Middle School,Satisfied,197,10.4467,1.1417
+Middle School,Very Satisfied,94,5.0193,0.7758
+Middle School,Total,750,40.5089,2.5691
+High School,Very Unsatisfied,188,10.7521,1.1076
+High School,Unsatisfied,217,11.6137,1.1439
+High School,Neutral,347,19.1119,1.4726
+High School,Satisfied,258,13.4845,1.2823
+High School,Very Satisfied,90,4.5290,0.6579
+High School,Total,1100,59.4911,2.5691
+Total,Very Unsatisfied,304,17.1676,1.2872
+Total,Unsatisfied,326,17.7564,1.2712
+Total,Neutral,581,31.5965,1.5795
+Total,Satisfied,455,23.9311,1.4761
+Total,Very Satisfied,184,9.5483,0.9523
+Total,Total,1850,100.0000,

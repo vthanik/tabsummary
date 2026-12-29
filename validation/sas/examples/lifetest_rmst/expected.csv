@@ -1,0 +1,43 @@
+element,value,decimals,place
+adeno rmst,65.55556,5,Output 74.5.2
+adeno rmst se,9.9303,4,Output 74.5.2
+large rmst,128.0370,4,Output 74.5.2
+large rmst se,11.9858,4,Output 74.5.2
+small rmst,64.20647,5,Output 74.5.2
+small rmst se,8.2859,4,Output 74.5.2
+squamous rmst,113.8040,4,Output 74.5.2
+squamous rmst se,12.3703,4,Output 74.5.2
+adeno lost to 90,36.54321,5,Output 74.5.4
+large lost to 90,14.33333,5,Output 74.5.4
+small lost to 90,41.27083,5,Output 74.5.4
+squamous lost to 90,22.99365,5,Output 74.5.4
+adeno lost to 90 se,6.3206,4,Output 74.5.4
+large lost to 90 se,4.9560,4,Output 74.5.4
+small lost to 90 se,4.6763,4,Output 74.5.4
+squamous lost to 90 se,5.6430,4,Output 74.5.4
+test of all four,28.4427,4,Output 74.5.7
+test of all four p,<.0001,4,Output 74.5.7
+adeno-large difference,-62.4815,4,Output 74.5.8
+adeno-large se,15.5650,4,Output 74.5.8
+adeno-large chi-square,16.1141,4,Output 74.5.8
+adeno-large p,<.0001,4,Output 74.5.8
+adeno-small difference,1.349087,6,Output 74.5.8
+adeno-small se,12.9332,4,Output 74.5.8
+adeno-small chi-square,0.0109,4,Output 74.5.8
+adeno-small p,0.9169,4,Output 74.5.8
+adeno-squamous difference,-48.2485,4,Output 74.5.8
+adeno-squamous se,15.8630,4,Output 74.5.8
+adeno-squamous chi-square,9.2511,4,Output 74.5.8
+adeno-squamous p,0.0024,4,Output 74.5.8
+large-small difference,63.83057,5,Output 74.5.8
+large-small se,14.5710,4,Output 74.5.8
+large-small chi-square,19.1901,4,Output 74.5.8
+large-small p,<.0001,4,Output 74.5.8
+large-squamous difference,14.23303,5,Output 74.5.8
+large-squamous se,17.2245,4,Output 74.5.8
+large-squamous chi-square,0.6828,4,Output 74.5.8
+large-squamous p,0.4086,4,Output 74.5.8
+small-squamous difference,-49.5975,4,Output 74.5.8
+small-squamous se,14.8889,4,Output 74.5.8
+small-squamous chi-square,11.0967,4,Output 74.5.8
+small-squamous p,0.0009,4,Output 74.5.8

@@ -1,0 +1,14 @@
+element,value,decimals,place
+n,44,0,Output 125.2.1
+mean,34.8636,4,Output 125.2.1
+sd,11.2303,4,Output 125.2.1
+se,1.6930,4,Output 125.2.1
+min,14.0000,4,Output 125.2.1
+max,54.0000,4,Output 125.2.1
+mean low,31.4493,4,Output 125.2.1
+mean high,38.2780,4,Output 125.2.1
+sd low,9.2788,4,Output 125.2.1
+sd high,14.2291,4,Output 125.2.1
+df,43,0,Output 125.2.1
+t,2.87,2,Output 125.2.1
+p,0.0063,4,Output 125.2.1

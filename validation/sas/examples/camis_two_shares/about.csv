@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+camis_two_shares,FREQ,"36 of 154 against 12 of 77: difference, risk ratio, odds ratio with 20 intervals",https://psiaims.github.io/CAMIS/SAS/ci_for_2indep_prop.html,"page 'Confidence intervals for independent proportions', PROC FREQ"

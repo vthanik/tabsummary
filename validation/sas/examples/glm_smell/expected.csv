@@ -1,0 +1,8 @@
+element,value,decimals,place
+F,16.65,2,Output 50.10.1
+p,<.0001,4,Output 50.10.1
+Levene F,6.35,2,Output 50.10.2
+Levene p,<.0001,4,Output 50.10.2
+Welch F,13.72,2,Output 50.10.3
+Welch df2,78.7489,4,Output 50.10.3
+Welch p,<.0001,4,Output 50.10.3

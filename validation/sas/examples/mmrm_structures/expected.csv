@@ -1,0 +1,7 @@
+element,value,decimals,place
+ar1 df,188.47,2,SAS values kept in the tests of the R package mmrm
+ar1 se linear,0.9606,4,SAS values kept in the tests of the R package mmrm
+cs df,177.04,2,SAS values kept in the tests of the R package mmrm
+cs se linear,0.7965,4,SAS values kept in the tests of the R package mmrm
+toeplitz df,160.0,1,SAS values kept in the tests of the R package mmrm
+toeplitz se linear,0.878,3,SAS values kept in the tests of the R package mmrm

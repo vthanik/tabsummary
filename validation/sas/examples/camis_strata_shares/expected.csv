@@ -1,0 +1,16 @@
+element,value,decimals,place
+mantel-haenszel difference,0.0802,4,"page 'stratified', PROC FREQ and the public macro SCORECI"
+mantel-haenszel se,0.0537,4,"page 'stratified', PROC FREQ and the public macro SCORECI"
+mantel-haenszel low,-0.0250,4,"page 'stratified', PROC FREQ and the public macro SCORECI"
+mantel-haenszel high,0.1853,4,"page 'stratified', PROC FREQ and the public macro SCORECI"
+summary score difference,0.0682,4,"page 'stratified', PROC FREQ and the public macro SCORECI"
+summary score se,0.0550,4,"page 'stratified', PROC FREQ and the public macro SCORECI"
+summary score low,-0.0396,4,"page 'stratified', PROC FREQ and the public macro SCORECI"
+summary score high,0.1761,4,"page 'stratified', PROC FREQ and the public macro SCORECI"
+newcombe low,-0.0344,4,"page 'stratified', PROC FREQ and the public macro SCORECI"
+newcombe high,0.1783,4,"page 'stratified', PROC FREQ and the public macro SCORECI"
+stratified miettinen-nurminen difference,0.080241,6,macro SCORECI
+stratified miettinen-nurminen low,-0.034667,6,macro SCORECI
+stratified miettinen-nurminen high,0.179864,6,macro SCORECI
+stratified miettinen-nurminen chi-square,1.96572,5,macro SCORECI
+stratified miettinen-nurminen p,0.16090,5,macro SCORECI

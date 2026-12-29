@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+mmrm_satterthwaite,MIXED,"The same lung function data, Satterthwaite degrees of freedom",https://github.com/openpharma/mmrm/tree/main/design/SAS,file sas_log_reml.txt

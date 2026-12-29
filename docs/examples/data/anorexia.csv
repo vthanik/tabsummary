@@ -1,0 +1,73 @@
+"patient","therapy","before","after"
+1,"Usual care",80.7,80.2
+2,"Usual care",89.4,80.1
+3,"Usual care",91.8,86.4
+4,"Usual care",74,86.3
+5,"Usual care",78.1,76.1
+6,"Usual care",88.3,78.1
+7,"Usual care",87.3,75.1
+8,"Usual care",75.1,86.7
+9,"Usual care",80.6,73.5
+10,"Usual care",78.4,84.6
+11,"Usual care",77.6,77.4
+12,"Usual care",88.7,79.5
+13,"Usual care",81.3,89.6
+14,"Usual care",78.1,81.4
+15,"Usual care",70.5,81.8
+16,"Usual care",77.3,77.3
+17,"Usual care",85.2,84.2
+18,"Usual care",86,75.4
+19,"Usual care",84.1,79.5
+20,"Usual care",79.7,73
+21,"Usual care",85.5,88.3
+22,"Usual care",84.4,84.7
+23,"Usual care",79.6,81.4
+24,"Usual care",77.5,81.2
+25,"Usual care",72.3,88.2
+26,"Usual care",89,78.8
+27,"Cognitive",80.5,82.2
+28,"Cognitive",84.9,85.6
+29,"Cognitive",81.5,81.4
+30,"Cognitive",82.6,81.9
+31,"Cognitive",79.9,76.4
+32,"Cognitive",88.7,103.6
+33,"Cognitive",94.9,98.4
+34,"Cognitive",76.3,93.4
+35,"Cognitive",81,73.4
+36,"Cognitive",80.5,82.1
+37,"Cognitive",85,96.7
+38,"Cognitive",89.2,95.3
+39,"Cognitive",81.3,82.4
+40,"Cognitive",76.5,72.5
+41,"Cognitive",70,90.9
+42,"Cognitive",80.4,71.3
+43,"Cognitive",83.3,85.4
+44,"Cognitive",83,81.6
+45,"Cognitive",87.7,89.1
+46,"Cognitive",84.2,83.9
+47,"Cognitive",86.4,82.7
+48,"Cognitive",76.5,75.7
+49,"Cognitive",80.2,82.6
+50,"Cognitive",87.8,100.4
+51,"Cognitive",83.3,85.2
+52,"Cognitive",79.7,83.6
+53,"Cognitive",84.5,84.6
+54,"Cognitive",80.8,96.2
+55,"Cognitive",87.4,86.7
+56,"Family",83.8,95.2
+57,"Family",83.3,94.3
+58,"Family",86,91.5
+59,"Family",82.5,91.9
+60,"Family",86.7,100.3
+61,"Family",79.6,76.7
+62,"Family",76.9,76.8
+63,"Family",94.2,101.6
+64,"Family",73.4,94.9
+65,"Family",80.5,75.2
+66,"Family",81.6,77.8
+67,"Family",82.1,95.5
+68,"Family",77.6,90.7
+69,"Family",83.5,92.5
+70,"Family",89.9,93.8
+71,"Family",86,91.7
+72,"Family",87.3,98

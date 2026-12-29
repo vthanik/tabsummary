@@ -1,0 +1,8 @@
+element,value,decimals,place
+correlation chi-square,0.0009,4,"page 'CMH', second example"
+correlation p,0.9765,4,"page 'CMH', second example"
+row means chi-square,2.4820,4,"page 'CMH', second example"
+row means p,0.2891,4,"page 'CMH', second example"
+any difference chi-square,2.4820,4,"page 'CMH', second example"
+any difference df,2,0,"page 'CMH', second example"
+any difference p,0.2891,4,"page 'CMH', second example"

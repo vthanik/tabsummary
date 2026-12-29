@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+camis_jonckheere_dose,FREQ,"4 doses, 6 values each: trend by Jonckheere-Terpstra with ties",https://psiaims.github.io/CAMIS/SAS/jonchkheere_terpstra.html,"page 'Jonckheere', second example"

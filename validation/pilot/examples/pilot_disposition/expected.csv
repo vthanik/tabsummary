@@ -1,0 +1,20 @@
+element,value,decimals,place
+Efficacy: placebo percent,92,0,Table 14-1.01
+Efficacy: low percent,96,0,Table 14-1.01
+Efficacy: high percent,88,0,Table 14-1.01
+Efficacy: total percent,92,0,Table 14-1.01
+Complete Week 24: placebo percent,70,0,Table 14-1.01
+Complete Week 24: low percent,33,0,Table 14-1.01
+Complete Week 24: high percent,36,0,Table 14-1.01
+Complete Week 24: total percent,46,0,Table 14-1.01
+Completed Week 24: p,<.0001,4,Table 14-1.02
+Adverse Event: placebo percent,9,0,Table 14-1.02
+Adverse Event: low percent,52,0,Table 14-1.02
+Adverse Event: high percent,46,0,Table 14-1.02
+Adverse Event: total percent,36,0,Table 14-1.02
+Adverse Event: p,<.0001,4,Table 14-1.02
+Lack of Efficacy: placebo percent,3,0,Table 14-1.02
+Lack of Efficacy: low percent,0,0,Table 14-1.02
+Lack of Efficacy: high percent,1,0,Table 14-1.02
+Lack of Efficacy: total percent,2,0,Table 14-1.02
+Lack of Efficacy: p,0.3281,4,Table 14-1.02

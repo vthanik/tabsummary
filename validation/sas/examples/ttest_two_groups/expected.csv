@@ -1,0 +1,31 @@
+element,value,decimals,place
+f mean,76.8571,4,Figure 125.4
+f sd,2.5448,4,Figure 125.4
+f se,0.9619,4,Figure 125.4
+m mean,82.7143,4,Figure 125.4
+m sd,3.1472,4,Figure 125.4
+m se,1.1895,4,Figure 125.4
+difference,-5.8571,4,Figure 125.4
+pooled sd,2.8619,4,Figure 125.4
+pooled se,1.5298,4,Figure 125.4
+welch se,1.5298,4,Figure 125.4
+f mean low,74.5036,4,Figure 125.5
+f mean high,79.2107,4,Figure 125.5
+f sd low,1.6399,4,Figure 125.5
+f sd high,5.6039,4,Figure 125.5
+m mean low,79.8036,4,Figure 125.5
+m mean high,85.6249,4,Figure 125.5
+m sd low,2.0280,4,Figure 125.5
+m sd high,6.9303,4,Figure 125.5
+pooled low,-9.1902,4,Figure 125.5
+pooled high,-2.5241,4,Figure 125.5
+welch low,-9.2064,4,Figure 125.5
+welch high,-2.5078,4,Figure 125.5
+pooled df,12,0,Figure 125.6
+pooled t,-3.83,2,Figure 125.6
+pooled p,0.0024,4,Figure 125.6
+welch df,11.496,3,Figure 125.6
+welch t,-3.83,2,Figure 125.6
+welch p,0.0026,4,Figure 125.6
+folded F,1.53,2,Figure 125.7
+folded F p,0.6189,4,Figure 125.7

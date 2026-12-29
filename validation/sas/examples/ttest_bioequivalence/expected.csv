@@ -1,0 +1,12 @@
+element,value,decimals,place
+n,12,0,Output 125.5.2
+ratio,0.9412,4,Output 125.5.2
+cv,0.1676,4,Output 125.5.2
+min ratio,0.7124,4,Output 125.5.2
+max ratio,1.1936,4,Output 125.5.2
+ratio low 95%,0.8467,4,Output 125.5.3
+ratio high 95%,1.0462,4,Output 125.5.3
+cv low,0.1183,4,Output 125.5.3
+cv high,0.2884,4,Output 125.5.3
+ratio low 90%,0.8634,4,Output 125.5.4
+ratio high 90%,1.0260,4,Output 125.5.4

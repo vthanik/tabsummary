@@ -1,0 +1,11 @@
+element,value,decimals,place
+mean difference,5.03930417,8,page 'signed rank'
+sd,24.6356931,7,page 'signed rank'
+t,3.168921,6,page 'signed rank'
+t p,0.0017,4,page 'signed rank'
+signed rank,2791,0,page 'signed rank'
+signed rank p,0.0093,4,page 'signed rank'
+sign p,0.1064,4,page 'signed rank'
+median,3.113000,6,page 'signed rank'
+q1,-10.0985,4,page 'signed rank'
+q3,18.1415,4,page 'signed rank'

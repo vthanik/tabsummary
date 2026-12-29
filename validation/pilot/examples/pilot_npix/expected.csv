@@ -1,0 +1,53 @@
+element,value,decimals,place
+npi-x baseline: placebo n,79,0,Table 14-3.12
+npi-x baseline: low n,81,0,Table 14-3.12
+npi-x baseline: high n,74,0,Table 14-3.12
+npi-x baseline: placebo mean,9.5,1,Table 14-3.12
+npi-x baseline: placebo sd,12.10,2,Table 14-3.12
+npi-x baseline: low mean,8.7,1,Table 14-3.12
+npi-x baseline: low sd,9.82,2,Table 14-3.12
+npi-x baseline: high mean,11.9,1,Table 14-3.12
+npi-x baseline: high sd,13.70,2,Table 14-3.12
+npi-x baseline: placebo median,5.0,1,Table 14-3.12
+npi-x baseline: placebo min,0,0,Table 14-3.12
+npi-x baseline: placebo max,66,0,Table 14-3.12
+npi-x baseline: low median,4.0,1,Table 14-3.12
+npi-x baseline: low min,0,0,Table 14-3.12
+npi-x baseline: low max,32,0,Table 14-3.12
+npi-x baseline: high median,8.0,1,Table 14-3.12
+npi-x baseline: high min,0,0,Table 14-3.12
+npi-x baseline: high max,61,0,Table 14-3.12
+npi-x value: placebo n,78,0,Table 14-3.12
+npi-x value: low n,75,0,Table 14-3.12
+npi-x value: high n,69,0,Table 14-3.12
+npi-x value: placebo mean,9.3,1,Table 14-3.12
+npi-x value: placebo sd,11.18,2,Table 14-3.12
+npi-x value: low mean,9.1,1,Table 14-3.12
+npi-x value: low sd,12.10,2,Table 14-3.12
+npi-x value: high mean,9.6,1,Table 14-3.12
+npi-x value: high sd,11.60,2,Table 14-3.12
+npi-x value: placebo median,5.5,1,Table 14-3.12
+npi-x value: placebo min,0,0,Table 14-3.12
+npi-x value: placebo max,65,0,Table 14-3.12
+npi-x value: low median,3.8,1,Table 14-3.12
+npi-x value: low min,0,0,Table 14-3.12
+npi-x value: low max,51,0,Table 14-3.12
+npi-x value: high median,4.4,1,Table 14-3.12
+npi-x value: high min,0,0,Table 14-3.12
+npi-x value: high max,46,0,Table 14-3.12
+npi-x: dose p,0.637,3,Table 14-3.12
+npi-x: low - placebo p,0.760,3,Table 14-3.12
+npi-x: high - placebo p,0.517,3,Table 14-3.12
+npi-x: low - placebo,0.3,1,Table 14-3.12
+npi-x: low - placebo se,1.13,2,Table 14-3.12
+npi-x: high - placebo,-0.7,1,Table 14-3.12
+npi-x: high - placebo se,1.15,2,Table 14-3.12
+npi-x: low - placebo low,-1.9,1,Table 14-3.12
+npi-x: low - placebo high,2.6,1,Table 14-3.12
+npi-x: high - placebo low,-3.0,1,Table 14-3.12
+npi-x: high - placebo high,1.5,1,Table 14-3.12
+npi-x: high - low p,0.350,3,Table 14-3.12
+npi-x: high - low,-1.1,1,Table 14-3.12
+npi-x: high - low se,1.17,2,Table 14-3.12
+npi-x: high - low low,-3.4,1,Table 14-3.12
+npi-x: high - low high,1.2,1,Table 14-3.12

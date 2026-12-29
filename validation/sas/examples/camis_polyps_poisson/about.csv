@@ -1,0 +1,2 @@
+example,procedure,what,source,place
+camis_polyps_poisson,GENMOD,"Number of polyps in 20 patients: Poisson with age, adjusted means",https://psiaims.github.io/CAMIS/SAS/count_data_regression.html,"page 'count data', Poisson"

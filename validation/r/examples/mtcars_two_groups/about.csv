@@ -1,0 +1,2 @@
+"example","procedure","what","source","place"
+"mtcars_two_groups","t-test","Miles per gallon of 32 cars, automatic and manual","https://stat.ethz.ch/R-manual/R-patched/library/stats/html/t.test.html","?t.test"
