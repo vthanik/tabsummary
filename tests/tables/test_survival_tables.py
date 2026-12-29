@@ -47,7 +47,9 @@ def test_the_table_as_it_prints() -> None:
         ["Event-free, % (95% CI)", "", ""],
         ["  At 180 days", "64.9 (56.3, 72.3)", "84.2 (74.8, 90.4)"],
     ]
-    assert table.notes == ("Kaplan-Meier estimates with 95% CI (log-log method).",)
+    assert table.notes[:-1] == (
+        "Kaplan-Meier estimates with 95% CI (log-log method).",
+    )
 
 
 def test_the_curve_can_be_drawn_from_the_table() -> None:
@@ -86,14 +88,14 @@ def small(data: pd.DataFrame = SMALL, **options: Any) -> ts.Result:
 
 
 def test_nobody_and_everybody_has_the_event() -> None:
-    assert "NE = not estimable." in small().notes
+    assert "NE, not estimable" in small().notes[-1]
     table = small(at=[1]).compare("A").p_values()
     assert table.cell("Events, n (%)", "A") == "0"
     assert table.cell("Events, n (%)", "B") == "3 (100)"
     assert table.cell("Median (95% CI)", "A") == "NE"
     assert table.cell("At 1", "A") == "100.0 (NE)"
     assert table.cell("Hazard ratio (95% CI)", "B") == "NE"
-    assert "NE = not estimable." in table.notes
+    assert "NE, not estimable" in table.notes[-1]
 
 
 def test_one_subject_and_an_empty_group() -> None:
@@ -241,7 +243,7 @@ def test_follow_up_is_the_reverse_curve_of_r() -> None:
                  want[name], name)  # fmt: skip
     assert table.cell("Median follow-up (95% CI)", "Women") == "529 (376, 740)"
     assert table.cell("Seen for", "Women") == "529"
-    assert table.notes[-1] == (
+    assert table.notes[-2] == (
         "Follow-up: reverse Kaplan-Meier method (events and censoring exchanged)."
     )
 
@@ -266,7 +268,7 @@ def test_all_parts_print_with_the_same_decimals() -> None:
     )
     table = ts.survival(data, time="months", event={"died": 1}, within="part")
     table = table.stats("median")
-    assert [r[1] for r in text(table)] == ["", "", "6.0", "", "", "5.0"]
+    assert [r[1] for r in text(table)] == ["N = 4", "", "6.0", "N = 3", "", "5.0"]
     data.loc[2, "months"] = 5  # now 4.5, between two values
     table = ts.survival(data, time="months", event={"died": 1}, within="part")
     assert [r[1] for r in text(table.stats("median"))][2::3] == ["4.5", "5.0"]
@@ -301,7 +303,7 @@ def test_subjects_without_a_time_are_not_in_100_percent() -> None:
     data.loc[[0, 1, 6], "time"] = None
     table = people.survival(data, time="time", event={"event": 1})
     assert table.cell("Events, n (%)", "Men") == "109 (80.7)"  # of 135, not of 137
-    assert table.notes[1:] == (
+    assert table.notes[1:-1] == (
         "Excluded: 3 rows with missing time or event status.",
         "Percentages are based on subjects with a time. No time: 2 in Men, 1 in Women.",
     )
@@ -330,3 +332,32 @@ def test_rows_of_the_subjects_that_need_times() -> None:
     seen = LUNG[LUNG["time"] >= 180].groupby("sex").size()
     want = ["  At 180", str(seen[1]), str(seen[2])]
     assert text(table) == [["At risk", "", ""], want]
+
+
+def test_an_interval_in_its_own_row_belongs_to_the_row_above() -> None:
+    """``"event-free ci"`` once printed the interval of the median."""
+    table = lung(at=[180, 365]).stats(["q1", "ci", "event-free", "event-free ci"])
+    together = lung(at=[180, 365]).stats(["q1 (ci)", "event-free (ci)"])
+    q1, *free = [r for r in text(together) if r[1]]
+    limits = [cell[cell.index("(") :] for cell in q1[1:]]
+    assert text(table)[1][0] == "  Q1"
+    assert text(table)[2] == ["    95% CI", *limits]
+    rows = text(table)[4:]
+    assert [r[0] for r in rows] == ["  At 180", "    95% CI", "  At 365", "    95% CI"]
+    for one, (number, interval) in zip(
+        free, zip(rows[::2], rows[1::2], strict=True), strict=True
+    ):
+        both = zip(number[1:], interval[1:], strict=True)
+        assert one[1:] == [f"{a} {b}" for a, b in both]
+
+
+def test_an_interval_alone_names_its_statistic() -> None:
+    rows = text(lung(at=[180]).stats(["event-free ci"]))
+    assert rows == [["Event-free, % 95% CI", "", ""],
+                    ["  At 180", "(56.3, 72.3)", "(74.8, 90.4)"]]  # fmt: skip
+
+
+def test_a_quartile_of_plain_numbers_has_no_interval() -> None:
+    """It once printed the interval of the mean behind the quartile."""
+    with pytest.raises(ts.InputError, match=r"'q1' .* has no interval here"):
+        str(ts.summary(LUNG, ["age"]).stats("q1 (ci)"))

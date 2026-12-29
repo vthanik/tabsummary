@@ -136,7 +136,7 @@ def test_every_setting_of_a_function_has_an_example(site: Any, path: Path) -> No
     block = r"```(?:python|\{\.python[^}]*\})\n(.*?)```"
     code = "".join(re.findall(block, examples, re.S))
     first = {"data", "columns", "what", "tables", "rows", "to", "measure", "function",
-             "display", "texts"}
+             "display", "texts", "meanings"}
     missing = [
         word for word in settings
         if word not in first and not re.search(rf"\b{word}=|\"{word}\":", code)
@@ -185,4 +185,5 @@ def test_the_table_of_calls_in_the_reference_runs(page: str, least: int) -> None
         if "adtte" not in call and "adtr" not in call:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore", ts.SummaryWarning)
-                assert len(eval(call, dict(said)).frame)
+                made = eval(call, dict(said))
+            assert made if isinstance(made, dict) else len(made.frame)

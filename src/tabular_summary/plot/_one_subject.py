@@ -108,15 +108,19 @@ def check_keys(said: Any, known: Sequence[str], word: str) -> None:
 def read_section(
     asked: Ask, name: str, said: Mapping[str, Any], who: Sequence[int],
     time: _read.Time, draft: Draft, word: str, known: Sequence[str] = KEYS,
+    calendar: bool = False,
 ) -> Section:  # fmt: skip
-    """The bars of these subjects. The same bar in several rows is one bar."""
+    """The bars of these subjects. The same bar in several rows is one bar.
+
+    ``calendar``: can the times be dates?
+    """
     check_keys(said, known, word)
     if said.get("start") is None and said.get("end") is None:
         raise InputError(f'{word}: name the columns with the "start" and the "end".')
     table, subject = rows_of(asked, said, word)
     keep = np.isin(subject, who)
     table, subject = table.keep(keep), subject[keep]
-    start, end = times_of(table, said, time, word)
+    start, end = times_of(table, said, time, word, draft if calendar else None)
     empty = np.isnan(start) & np.isnan(end)
     if empty.any():
         draft.note(
@@ -169,20 +173,32 @@ def _same(a: Span, b: Span) -> bool:
 
 
 def times_of(
-    table: Data, said: Mapping[str, Any], time: _read.Time, word: str
-) -> tuple[Any, Any]:
-    """Start and end in the unit of the axis. Day 5 to day 7 are three days."""
+    table: Data, said: Mapping[str, Any], time: _read.Time, word: str,
+    draft: Draft | None = None,
+) -> tuple[Any, Any]:  # fmt: skip
+    """Start and end in the unit of the axis. Day 5 to day 7 are three days.
+
+    ``draft``: with an axis that can hold dates.
+    """
     out = []
     for key in ("start", "end"):
-        name = said.get(key)
-        empty = np.full(table.count, np.nan)
-        out.append(empty if name is None else table.floats(name, f"{word}: {key}"))
+        name, what = said.get(key), f"{word}: {key}"
+        if name is None:
+            out.append(np.full(table.count, np.nan))
+        elif draft is None:
+            out.append(table.floats(name, what))
+        else:
+            out.append(draft.column("x", table, name, what))
     start, end = out
+    dates = draft is not None and draft.dated["x"]
     if (end < start).any():
         i = int(np.flatnonzero(end < start)[0])
-        raise InputError(
-            f"{word}: a bar ends before it starts, from {start[i]:g} to {end[i]:g}."
+        a, b = (
+            draft.plain_place("x", v[i]) if draft else f"{v[i]:g}" for v in (start, end)
         )
+        raise InputError(f"{word}: a bar ends before it starts, from {a} to {b}.")
+    if draft is not None and dates:
+        return start, draft.through(end)
     if time.days:
         start = np.where(start > 0, start - 1, start)
         end = np.where(end < 0, end + 1, end)
@@ -254,10 +270,15 @@ def last_of(spans: Sequence[Span]) -> float:
     return max(_to(s) for s in spans)
 
 
+def times_known(sections: Sequence[Section], subject: int) -> list[float]:
+    """All starts and ends that are known for this subject."""
+    ends = [v for s in sections for p in s.spans[subject] for v in (p.start, p.end)]
+    return [v for v in ends if v == v]
+
+
 def last_known(sections: Sequence[Section], subject: int) -> float:
     """The last time that is known for this subject."""
-    ends = [v for s in sections for p in s.spans[subject] for v in (p.start, p.end)]
-    return max([0.0, *(v for v in ends if v == v)])
+    return max([0.0, *times_known(sections, subject)])
 
 
 def room_for_open(sections: Sequence[Section], subject: int, span: float) -> float:
@@ -268,6 +289,8 @@ def room_for_open(sections: Sequence[Section], subject: int, span: float) -> flo
 
 def before(low: float, time: _read.Time, draft: Draft) -> str:
     """The name of the place where the axis begins."""
+    if draft.dated["x"]:
+        return draft.plain_place("x", low)
     return "day 1" if time.days and low == 0 else draft.number(low, 0)
 
 
@@ -326,7 +349,8 @@ class Bars:
         self.rows.append(
             {
                 "part": "bar", "subject": title, "section": section, "text": one.text,
-                "color": one.level, "start": one.start, "end": one.end,
+                "color": one.level, "start": one.start,
+                "end": self.draft.last(one.end),
                 "value": one.value,
             }
         )  # fmt: skip

@@ -5,7 +5,6 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from functools import cached_property, partial
-from itertools import product
 from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
@@ -13,7 +12,17 @@ from narwhals.stable.v2.typing import IntoDataFrame
 from numpy.typing import NDArray
 
 from . import _print
-from ._ask import Ask, Block, ask, missing_line, named, one_table
+from ._ask import (
+    Ask,
+    Block,
+    ask,
+    block_levels,
+    check_rows_above,
+    known_line,
+    missing_line,
+    named,
+    one_table,
+)
 from ._board import Board, Have, Row, RowsBehind, columns_for
 from ._compare import Source, Visits
 from ._data import Data, Mask, text_of
@@ -51,7 +60,7 @@ def over_time(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     out_of: IntoDataFrame | SubjectData | None = None,
-    within: str | Sequence[str] | None = None,
+    within: str | Sequence[str] | Mapping[str, str] | None = None,
     where: Mapping[str, Any] | None = None,
     levels: Mapping[str, Any] | None = None,
     at: str | float | Sequence[str] | Sequence[float] | None = None,
@@ -59,7 +68,8 @@ def over_time(
     percent_of: Literal["known", "group", "row"] = "known",
     pool: Mapping[str, Sequence[str]] | None = None,
     total: bool | str = False,
-    missing: bool | str = "Missing",
+    known: bool | str | Sequence[str] = False,
+    missing: bool | str | Sequence[str] = "Missing",
     labels: Mapping[str, str] | None = None,
     confidence: float = 0.95,
 ) -> Result:
@@ -93,7 +103,8 @@ def over_time(
             then taken from this data frame.
         within: Column that splits the table into blocks, one below the other, for
             example one for each laboratory test: ``within="PARAM"``. A list nests the
-            blocks.
+            blocks. A dictionary, ``{"PARAM": "Test"}``, also names the column above
+            the rows.
         where: Selects rows of ``data``: ``where={"PARAMCD": "SYSBP"}``. If you name
             several columns, all conditions must be true. Default: all rows.
         levels: Order and names of the values of a column, for the visits, the
@@ -126,10 +137,14 @@ def over_time(
             ``levels``.
         total: Adds a column with all subjects at the right. ``True`` labels it "Total";
             a string is your own heading.
+        known: Adds a row above the categories of each visit with the number of subjects
+            who have a value. ``True`` labels it "n"; a string is your own label, such
+            as ``known="Assessed"``. A list names the columns that get the row. Default:
+            no such row.
         missing: Label of the row that counts, for a category, the subjects of the group
             without a value at the visit. The row appears only if values are missing.
             ``False``: no such row; a note then says that these subjects are not
-            counted.
+            counted. A list names the columns that get the row.
         labels: Labels for your columns: ``labels={"AVAL": "Blood pressure (mmHg)"}``.
             Names that the table does not use are ignored. Not needed if the data frame
             has its labels in ``data.attrs["labels"]``.
@@ -166,7 +181,7 @@ def over_time(
     question = ask(
         "over_time", table, people, id=id, within=within, levels=levels,
         confidence=confidence, columns=columns, time=time, at=at, across=across,
-        percent_of=percent_of, missing=missing,
+        percent_of=percent_of, known=known, missing=missing,
     )  # fmt: skip
     return Result(make, question, Look())
 
@@ -179,7 +194,7 @@ class Moment:
     """One visit, or one time point in a visit."""
 
     levels: tuple[Level, ...]
-    """One for each column of ``time=``."""
+    """One for each column of ``time=``. Without a time point, only the visit."""
     names: tuple[str, ...]
     mask: Mask
 
@@ -208,12 +223,19 @@ def _time_names(ask: Ask) -> list[str]:
 def _moments(ask: Ask, names: list[str]) -> tuple[list[Moment], list[str]]:
     """All visits in their order, and what the reader must know about them."""
     first, notes = _only_at(ask, names[0], levels_of(ask.data, names[0], ask.levels))
-    rest = [levels_of(ask.data, name, ask.levels) for name in names[1:]]
-    out = []
-    for chosen in product(first, *rest):
-        mask = np.logical_and.reduce([one.mask for one in chosen])
-        out.append(Moment(chosen, tuple(names), mask))
-    return out, notes
+
+    def inside(above: tuple[Level, ...], mask: Mask) -> Iterator[Moment]:
+        deep = len(above)
+        if deep == len(names):
+            yield Moment(above, tuple(names), mask)
+            return
+        empty = ask.data.codes(names[deep])[0] < 0
+        if (mask & empty).any():  # a visit without a time point, such as the first one
+            yield Moment(above, tuple(names[:deep]), mask & empty)
+        for one in levels_of(ask.data, names[deep], ask.levels):
+            yield from inside((*above, one), mask & one.mask)
+
+    return [m for one in first for m in inside((one,), one.mask)], notes
 
 
 def _only_at(ask: Ask, name: str, levels: list[Level]) -> tuple[list[Level], list[str]]:
@@ -464,9 +486,15 @@ def _parts(
     inside = np.logical_or.reduce(ask.rows.groups)
     always = len(names) == 1 and not ask.within and names[0] in ask.levels
     out = []
+    test = [i for i, name in enumerate(ask.within) if not ask.of_subject(name)]
+    alike: dict[tuple[str, ...], Mask] = {}  # one test has the same decimals everywhere
+    for block in ask.blocks():
+        key = tuple(block.labels[i] for i in test)
+        alike[key] = alike.get(key, False) | (block.mask & inside)
     for block in ask.blocks():
         rows = np.flatnonzero(block.mask & inside)
-        places = _places(ask, rows, items)
+        same = alike[tuple(block.labels[i] for i in test)]
+        places = _places(ask, np.flatnonzero(same), items)
         visits = []
         for moment in moments:
             here = rows[moment.mask[rows]]
@@ -479,10 +507,9 @@ def _parts(
         if visits:
             out.append(Part(block, visits))
     rows = np.flatnonzero(inside)
-    for name in names:
-        if empty := int((data.codes(name)[0][rows] < 0).sum()):
-            count, label = many(empty, "row"), data.label(name)
-            notes.append(f"Excluded: {count} with missing {label}.")
+    if empty := int((data.codes(names[0])[0][rows] < 0).sum()):
+        count, label = many(empty, "row"), data.label(names[0])
+        notes.append(f"Excluded: {count} with missing {label}.")
     if ask.options["at"] is None:
         first = levels_of(data, names[0], ask.levels)
         other = int(unnamed(data, names[0], first)[rows].sum())
@@ -535,7 +562,7 @@ def _one_row_each(
     )
     where = ", ".join((*block.labels, *moment.labels))
     start = f"{item.name}: subject {who!r} has {int(counts.max())} values"
-    if g.kind != "single" and ask.people.moves:
+    if g.kind != "single" and ask.people.moving:
         raise InputError(
             f"{start} in {g.names[0]!r} at {where}, because subjects change the group. "
             "Leave out pool= and total=, or choose one period with where=."
@@ -676,6 +703,8 @@ def make(ask: Ask, look: Look) -> Board:
         one_of(across, ACROSS, "across")
     one_of(ask.options["percent_of"], BASES, "percent_of")
     missing_line(ask)
+    known_line(ask)
+    check_rows_above(ask)
     names = _time_names(ask)
     items: list[Item] = ask.once("items", lambda: _items(ask))
     parts, notes = ask.once("parts", lambda: _parts(ask, names, items))
@@ -683,6 +712,7 @@ def make(ask: Ask, look: Look) -> Board:
     inner = fill[across](Page(board, look, parts, items))
     counts = {g.key: g.count for g in ask.groups}
     board.columns = columns_for(ask.groups, counts, inner)
+    board.write_sizes()
     if ask.data.is_number(names[0]):
         time = ask.data.label(names[0])
         board.stub = f"{board.stub}\n  {time}" if board.stub else time
@@ -732,6 +762,7 @@ class Page:
     ) -> None:
         self.board, self.look, self.parts, self.items = board, look, parts, items
         self.single = len(items) == 1
+        self.times = max((len(m.names) for p in parts for m, _ in p.visits), default=1)
 
     def label(self, p: Pattern) -> str:
         return p.label(self.board.confidence)
@@ -769,7 +800,7 @@ class Page:
         for i, part in enumerate(self.parts):
             one, deep = only[i], len(part.block.labels)
             if deep:
-                self.board.block_heading(part.block.labels, part.block.text)
+                self.board.block_heading(part.block)
                 if one is not None and not everywhere:
                     last = self.board.rows[-1]
                     last.said, last.label = last.label, self.with_name(last.label, one)
@@ -780,7 +811,10 @@ class Page:
                     if before[: k + 1] != moment.labels[: k + 1]:
                         self.add(Row(text, {}, deep + k, "heading", part.block.text))
                 before = moment.labels
+                start = len(self.board.rows)
                 yield part, one, deep + len(above), label, spots
+                # Without a time point, the column of the time points stays empty.
+                self.board.rows[start].skip = self.times - len(moment.names)
 
     def add(self, row: Row) -> Row:
         self.board.rows.append(row)
@@ -814,6 +848,9 @@ class Page:
                 extra = 1 if p.below else 0
                 self.row(spot, self.label(p), p, deep + extra)
             return
+        if label := known_line(spot.ask, spot.item.name):
+            have = {k: spot.subjects(rows) for k, rows in spot.of_group.items()}
+            self.count(spot, label, have, deep, "known")
         for level in _levels_here(spot):
             patterns = spot.patterns(self.look, level)
             cells = [
@@ -838,23 +875,29 @@ class Page:
             self.board.note("Excluded at each visit: subjects with missing values.")
 
     def missing(self, spot: Spot, deep: int) -> None:
-        label = missing_line(spot.ask)
+        label = missing_line(spot.ask, spot.item.name)
         gone = spot.gone()
         if not any(gone.values()):
             return
         if label is None:
             self.note_missing(spot)
             return
-        for key, count in gone.items():
+        self.count(spot, label, gone, deep, "missing")
+
+    def count(
+        self, spot: Spot, label: str, counts: Mapping[str, int], deep: int, what: str
+    ) -> None:
+        """A row of whole numbers: the subjects with a value, or without one."""
+        for key, count in counts.items():
             self.board.numbers.append(
                 {
                     "table": "over_time", "column": spot.item.name,
-                    "within": spot.text, "group": key, "statistic": "missing",
+                    "within": spot.text, "group": key, "statistic": what,
                     "value": count, "text": str(count), "count": count,
                 }
             )  # fmt: skip
-        cells = {key: str(count) for key, count in gone.items()}
-        self.add(Row(label, cells, deep, "missing", spot.text))
+        cells = {key: str(count) for key, count in counts.items()}
+        self.add(Row(label, cells, deep, what, spot.text))
 
 
 def _line(spot: Spot, text: str) -> str:
@@ -865,10 +908,8 @@ def _line(spot: Spot, text: str) -> str:
 
 
 def _levels_here(spot: Spot) -> list[Level]:
-    """A block shows only the values that it has, at any visit."""
-    if not spot.block.labels:
-        return [*spot.item.levels]
-    return [o for o in spot.item.levels if (o.mask & spot.block.mask).any()]
+    """The rows of a block are the same at each visit."""
+    return block_levels(spot.ask, spot.block, [*spot.item.levels], spot.item.name)
 
 
 def _shown(spots: list[Spot]) -> list[Spot]:
@@ -956,8 +997,11 @@ def _values(page: Page) -> Inner:
         if one is None:
             page.heading(label, deep, spots[0], source=False)
         rows: dict[str, dict[str, str]] = {}
+        sources: dict[str, dict[str, Source]] = {}
         for spot in spots:
             for p in spot.patterns(page.look):
+                own = sources.setdefault(page.label(p), {})
+                own[spot.item.name] = spot.source(p.names)
                 cells = rows.setdefault(page.label(p), {})
                 if spot.has_values or not _shown(spots)[0].has_values:
                     for g in spot.ask.groups:
@@ -968,6 +1012,7 @@ def _values(page: Page) -> Inner:
                 Row(
                     text if one is None else label, cells, deep + (one is None),
                     "value", spots[0].text, line=f"{part.block.text}|{text}",
+                    others=sources[text],
                 )
             )  # fmt: skip
     return [(keys[item.name], item.label) for item in page.items]

@@ -9,11 +9,12 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike
 
-from .._errors import one_of
+from .._errors import InputError, one_of
 from ._catalogue import Entry
 from ._design import WEIGHTS, Design, by_column, make_design
 from ._fit import (
     LINEAR,
+    LOGARITHMS,
     NAN,
     Fit,
     FitRow,
@@ -46,6 +47,7 @@ def linear(
     per: Mapping[str, float] | None = None,
     means: str | None = None,
     weights: str = "equal",
+    log: bool = False,
     id: ArrayLike | None = None,
     confidence: float = 0.95,
 ) -> Fit:
@@ -76,6 +78,9 @@ def linear(
         The category that gets adjusted means and their differences.
     weights
         How the other categories weigh in a mean: ``"equal"`` or ``"observed"``.
+    log
+        Fit the logarithms of ``value``. The effects are then ratios of geometric means
+        (``.ratios``), and the adjusted means are geometric means.
     id
         The subject of each row, or the name of its column. Only to count them.
     confidence
@@ -85,6 +90,14 @@ def linear(
     data = by_column(data)
     one_of(weights, WEIGHTS, "weights")
     y = outcome(value, "value")
+    if log:
+        if (below := int((y <= 0).sum())) > 0:
+            raise InputError(
+                f"log=True needs values above 0. Values of 0 or less: {below}. "
+                "Leave them out, or replace them as your analysis plan says."
+            )
+        y = np.log(y)
+    scale = LOGARITHMS if log else LINEAR
     design = make_design(
         data,
         predictors,
@@ -105,7 +118,7 @@ def linear(
     df = n - rank
     variance = rest / df if df > 0 else NAN
     solution = _F(beta, np.eye(rank) * variance / n, float(df))
-    estimates, _ = coefficient_rows(design, solution, LINEAR, confidence)
+    estimates, ratios = coefficient_rows(design, solution, scale, confidence)
     statistic, df1, df2, p = solution.joint(design.everything())
     size = rank + 1
     loglik = -n / 2 * (math.log(2 * math.pi * rest / n) + 1) if rest > 0 else NAN
@@ -121,10 +134,11 @@ def linear(
         )
     fit = Fit(
         kind="linear",
-        method="Linear model, type 3 F tests, t confidence limits",
+        method=f"Linear model{' of the logarithms' if log else ''}, type 3 F tests, "
+        "t confidence limits",
         confidence=confidence,
         estimates=estimates,
-        ratios=None,
+        ratios=ratios,
         tests=term_tests(design, solution),
         overall_test=TestRow(
             "all predictors", df1, df2, statistic, p, "F test of all predictors"
@@ -154,6 +168,7 @@ def linear(
         },
         _design=design,
         _solution=solution,
+        _scale=scale,
         _weights=weights,
     )
     return with_means(fit, means)

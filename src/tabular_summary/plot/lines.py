@@ -62,8 +62,8 @@ def lines(
         time: Column with the visit.
             - Names with a time, such as ``"Week 8"``: drawn to scale, in the order of
               ``levels``. Other names: equally spaced.
-            - Numbers, such as the day or the week: drawn to scale. The actual day of
-              each subject is possible, unless you use ``stats``.
+            - Numbers, such as the day or the week, or dates: drawn to scale. The
+              actual day of each subject is possible, unless you use ``stats``.
         highlight: Subjects to emphasize, with their ids as in the data:
             ``highlight=[24, 35]``, or a single id. Their lines are bold and labelled,
             all others are gray.
@@ -123,7 +123,7 @@ def lines(
     alt += people_text(seen.shown())
     if len(seen.groups) > 1:
         alt += ", by group: " + ", ".join(seen.names)
-    return draft.finish(chart.rows, alt)
+    return draft.finish(chart.rows, alt, x=("x",))
 
 
 class _Chart:

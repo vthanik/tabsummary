@@ -35,6 +35,7 @@ __all__ = [
     "recurrent_ratio",
     "rmst",
     "survival_difference",
+    "survival_quantile_difference",
     "win_ratio",
 ]
 
@@ -231,7 +232,9 @@ class Curve:
     def at(self, times: float | Sequence[float]) -> list[Answer]:
         """The share without the event at each of these times.
 
-        After the last subject: 0 if that one had the event, else ``nan``.
+        After the last subject: 0 if that one had the event, else ``nan``. At time 0
+        the whole group is known to be without the event, so the limits are 1 and 1.
+        Later, but before the first event, there is no interval.
         """
         return [self._at(t) for t in _times(times)]
 
@@ -256,7 +259,7 @@ class Curve:
         s = float(self.survival[i])
         limits, note = (float(self.conf_low[i]), float(self.conf_high[i])), None
         if s in (0.0, 1.0):
-            limits = NAN, NAN
+            limits = (1.0, 1.0) if t == 0 and s == 1 else (NAN, NAN)
             note = (
                 "All events occurred before."
                 if s == 0
@@ -264,7 +267,7 @@ class Curve:
             )
         return out.with_(
             estimate=s,
-            std_error=float(self.std_error[i]) if note is None else NAN,
+            std_error=float(self.std_error[i]),
             conf_low=limits[0],
             conf_high=limits[1],
             note=note,
@@ -861,6 +864,75 @@ def survival_difference(
     )
 
 
+def survival_quantile_difference(
+    time: ArrayLike,
+    event: ArrayLike,
+    group: ArrayLike,
+    p: float = 0.5,
+    *,
+    reference: Any = None,
+    window: float | None = None,
+    confidence: float = 0.95,
+) -> Answer:
+    """Compare the median time of two groups, or another quantile.
+
+    The time by which a share ``p`` had the event, first group minus the second.
+    ``p=0.5`` is the median and ``p=0.25`` the first quartile.
+
+    The interval is that of Kosorok (1999), "Two-sample quantile tests under general
+    conditions", Biometrika 86:909-921. The standard error of a quantile is the one of
+    the curve at that time (Greenwood), divided by the density of the events around it.
+    The density is a mean over a window of time with a triangular weight. Without
+    ``window=`` its width is ``2 * (Q3 - Q1) / n ** 0.2`` in each group, as in the
+    paper. If a group does not reach its third quartile, this width is unknown, and so
+    is the interval. Then write the width yourself, in units of time: ``window=6``.
+
+    There is no p-value: ``log_rank`` compares the whole curves.
+    """
+    level = confidence_level(confidence)
+    number = isinstance(window, int | float) and not isinstance(window, bool)
+    if window is not None and not (number and 0 < window < np.inf):
+        raise InputError(f"window= is a time above 0, such as 6, not {window!r}.")
+    a, b, compared = _two_curves(time, event, group, reference, "log-log", level)
+    first, second = a.quantile(p), b.quantile(p)
+    gap = float(first.estimate or 0) - float(second.estimate or 0)
+    errors = [_quantile_error(c, p, window) for c in (a, b)]
+    name = "medians" if p == 0.5 else f"times until {100 * p:g}%"
+    note = None
+    if gap != gap:
+        note = "Not reached in one group: its curve does not fall to this level."
+    elif any(e != e for e in errors):
+        note = (
+            "The interval is unknown: too few events around this time, or a group "
+            "does not reach its third quartile. Write the window of time to look at, "
+            "such as window=6."
+        )
+    out = _wald(gap, float(np.hypot(*errors)), level, f"difference in {name}")
+    return out.with_(
+        conf_method="Kosorok",
+        statistic=None,
+        p_value=None,
+        method="Kaplan-Meier",
+        n=a.n + b.n,
+        note=note,
+        more={"first": first, "second": second, "compared": compared},
+    )
+
+
+def _quantile_error(c: Curve, p: float, window: float | None) -> float:
+    """The standard error of a quantile: formulas 3 and 4 of Kosorok (1999)."""
+    q, q1, q3 = (float(c.quantile(x).estimate or 0) for x in (p, 0.25, 0.75))
+    if not c.n or q != q:
+        return NAN
+    width = window or 2 * (q3 - q1) * c.n**-0.2
+    if not width > 0:
+        return NAN
+    near = np.clip(1 - np.abs(q - c.time[1:]) / width, 0, None)
+    density = float((near * -np.diff(c.survival)).sum()) / width
+    i = int(np.searchsorted(c.time, q, side="right")) - 1
+    return float(c.std_error[i]) / density if density > 0 else NAN
+
+
 # ---- Is the hazard ratio the same over time ----
 
 _TRANSFORMS = ("km", "rank", "identity", "log")
@@ -969,6 +1041,11 @@ class LifeTable:
     hazard: Floats
     hazard_se: Floats
 
+    @property
+    def at_risk(self) -> Floats:
+        """How many subjects are still followed at the start of the interval."""
+        return self.effective + self.censored / 2
+
 
 def life_table(
     time: ArrayLike,
@@ -976,6 +1053,7 @@ def life_table(
     breaks: Sequence[float],
     *,
     counts: ArrayLike | None = None,
+    closed: str = "left",
 ) -> LifeTable:
     """Estimate survival in intervals of time (life table).
 
@@ -984,7 +1062,12 @@ def life_table(
     ``breaks`` are the starts of the intervals: ``range(0, 16)``. 0 is added in
     front, and the last interval has no end. ``counts=`` says how many subjects each
     row stands for, as the statement ``FREQ``.
+
+    ``closed=`` says which end of an interval belongs to it. With ``"left"`` an event at
+    time 2 is in the interval from 2 on. With ``"right"`` it is in the one up to 2, as
+    in "months 1 to 2". Time 0 is always in the first interval.
     """
+    one_of(closed, ("left", "right"), "closed")
     many = [] if counts is None else [numbers(counts, "counts", keep_missing=True)]
     t, d, _, more = read(time, event, others=many)
     w = more[0] if more else np.ones(len(t))
@@ -996,7 +1079,10 @@ def life_table(
     if not len(edge) or edge[0] > 0:
         edge = np.append(0.0, edge)
     k = len(edge)
-    place = np.searchsorted(edge, t, side="right") - 1
+    if closed == "left":
+        place = np.searchsorted(edge, t, side="right") - 1
+    else:
+        place = np.maximum(np.searchsorted(edge, t, side="left") - 1, 0)
     died = np.bincount(place, w * d, k)
     gone = np.bincount(place, w * (1 - d), k)
     entered = np.cumsum((died + gone)[::-1])[::-1]
@@ -1462,6 +1548,15 @@ CATALOGUE: tuple[Entry, ...] = (
         "",
         "summary(survival::survfit(), times = 365)",
         ("landmark", "milestone"),
+    ),
+    Entry(
+        "Difference of median times",
+        "How do the median times of two groups differ, or their quartiles?",
+        "ts.stat.survival_quantile_difference(time, event, treated, p=0.5)",
+        '.compare("Placebo", "median difference (ci)")',
+        "",
+        "",
+        ("median survival", "quantile", "quartiles", "Kosorok"),
     ),
     Entry(
         "Follow-up time",

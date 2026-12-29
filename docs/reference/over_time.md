@@ -76,6 +76,7 @@
     - `within="SEX"`, a column of the subjects: one block for women and one for men. The denominator
       and the row `Missing` then refer to the subjects of the block, while N in the heading stays
       the whole group.
+    - `within={"PARAM": "Laboratory test"}`: the same blocks, and the label is printed above the rows.
 
 `where`
 :   Selects rows of `data`. Default: all rows.
@@ -120,7 +121,7 @@
     everything is in rows.
 
     - `"values"`: one column for each of the `columns`, such as the value and its change. All must
-      be numeric.
+      be numeric. `.compare("Placebo", of="CHG")` then compares only the change.
     - `"stats"`: one column for each statistic, such as n, mean and SD. Choose them with
       [`.stats()`](stats.md).
     - `"levels"`: one column for each category, such as low, normal and high. All `columns` must be
@@ -151,6 +152,14 @@
     - `True`: with the heading `Total`.
     - A string: with your own heading, `total="All patients"`.
     - `False`: no such column.
+
+`known`
+:   Adds a row above the categories of each visit with the number of subjects who have a value.
+
+    - `True`: the row is labelled `n`.
+    - A string: your own label, `known="Assessed"`.
+
+    Default: no such row. It is not available with `across`.
 
 `missing`
 :   Label of the row that counts, for a category, the subjects of the group without a value at the
@@ -436,6 +445,22 @@ safety.over_time(
     at=["Week 24"],
     levels={"ANRIND": order},
     percent_of="row",
+    missing=False,
+)
+```
+
+### `known=`: show the number of subjects with a value
+
+`known=True` adds the row `n` above the categories. A string is your own label:
+
+```python
+safety.over_time(
+    creatinine,
+    {"ANRIND": "Creatinine"},
+    time="AVISIT",
+    at=["Week 24"],
+    levels={"ANRIND": order},
+    known="Tested",
     missing=False,
 )
 ```

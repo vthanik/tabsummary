@@ -111,9 +111,13 @@ title in PDF, Word or RTF, with the package `tabular-report` |
     - `"label"`: axis label.
     - `"ticks"`: positions of the ticks, as an interval, `"every 3"`; as a sequence, `"0 to 24 by
       6"`, with additional positions after a comma, `"0 to 12 by 3, 24"`; as a list, `[0, 6, 12]`;
-      or as a dictionary with your own tick labels, `{"Start": 0, "One year": 12}`.
+      or as a dictionary with your own tick labels, `{"Start": 0, "One year": 12}`. For dates:
+      `"every month"`, `"every 3 months"`, `"every 2 weeks"`, `"every 10 days"`, `"every year"`, or a
+      list of dates.
     - `"min"` and `"max"`: axis limits. Values outside are not drawn, and in many figures a note
-      counts them.
+      counts them. For dates: `"2024-01-31"`, or a date object.
+    - `"format"`: only for dates, how a label is written, in the codes of Python: `"%d %b %Y"` prints
+      31 Jan 2024. Default: the month or day, with the year below it where it changes.
     - `"scale"`: `"linear"` (default) or `"log"`. A log axis cannot show 0 or negative values. For the
       visits in `means`, `lines` and `boxplot` also `"steps"`, which puts all visits at the same
       distance from each other. [Example](means.md#x_axisscale-steps-visits-at-equal-distances).
@@ -132,6 +136,7 @@ title in PDF, Word or RTF, with the package `tabular-report` |
     - `{24: "End of treatment"}`: a dictionary with the position and the label.
     - `[8, 16]`: a list of positions, without labels.
     - `24`: a single position.
+    - `{"2024-06-01": "Protocol amendment"}`: on an axis of dates, the position is a date.
 
     The axis is extended to include the lines. A line beyond a `"min"` or `"max"` that you set
     raises an error.
@@ -150,7 +155,8 @@ title in PDF, Word or RTF, with the package `tabular-report` |
     optional:
 
     - `"day"`: column with the time of the event, in the unit of the figure. An empty cell means no
-      event. Without `"day"`, the symbol is placed at the end of the lane.
+      event. Without `"day"`, the symbol is placed at the end of the lane. If the bars are drawn from
+      dates, this column must contain dates too.
     - `"data"`: data frame with the events. Default: the one with the subjects.
     - `"where"`: condition that selects the events, written as in `where`.
     - `"keep"`: `"first"` or `"last"` draws only one event for each subject. Default: all.
@@ -424,6 +430,35 @@ ts.plot.means(
 )
 ```
 
+### `"ticks"`, `"min"`, `"max"` and `"format"`: dates
+
+A column of dates gives a calendar axis in the figures listed in
+[Dates on an axis](../../guide/figures.md#dates-on-an-axis). Without settings, the ticks are chosen for
+you:
+
+```python
+screening = pd.read_csv("data/adscreen.csv", parse_dates=["RANDDT"])
+screening = screening[screening["RANDDT"].notna()]
+ts.plot.ecdf(screening, "RANDDT", id="USUBJID")
+```
+
+With settings:
+
+```python
+ts.plot.ecdf(
+    screening,
+    "RANDDT",
+    id="USUBJID",
+    x_axis={
+        "ticks": "every 4 months",
+        "min": "2012-05-01",
+        "max": "2014-12-31",
+        "format": "%b %Y",
+    },
+    x_lines={"2013-07-01": "After one year"},
+)
+```
+
 ### `"scale"`, `"base"` and `"show"`: a log axis
 
 Bilirubin is very high in a few subjects with a liver disease. On a linear axis, the boxes are
@@ -674,6 +709,12 @@ A key that does not exist. The message suggests the closest name:
 
 ```{.python .error}
 ts.plot.means(chicks, "weight", **growth, x_axis={"tick": "every 7"})
+```
+
+Dates that are still text. The message says how to convert them:
+
+```{.python .error}
+ts.plot.ecdf(pd.read_csv("data/adscreen.csv"), "RANDDT", id="USUBJID")
 ```
 
 A parameter that this figure does not accept:

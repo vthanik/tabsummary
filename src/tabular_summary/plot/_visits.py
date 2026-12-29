@@ -25,7 +25,7 @@ from .._steps import Look
 from .._summary import METHODS, describe, no_logarithm
 from .._words import MEASURED, Pattern, kind_of, read_all
 from ..stat._input import confidence_level
-from . import _axes, _read
+from . import _axes, _dates, _read
 from ._base import HIGH, SIZE, STEP, WIDE, Draft, rows_below, wide, wrapped
 
 # ---- what to show: "mean (ci)"
@@ -170,6 +170,8 @@ class Visits:
     """Decimals for the texts, for each panel."""
     unit: str = ""
     """``weeks``, if the names of the visits say so: ``Baseline``, ``Week 4``."""
+    calendar: bool = False
+    """Are the visits dates without names? Then the axis has the marks of a calendar."""
 
     @property
     def names(self) -> list[str]:
@@ -178,7 +180,9 @@ class Visits:
     @property
     def numbered(self) -> bool:
         """Are the visits bare numbers? Then many of them need no mark each."""
-        return self.true_scale and self.asked.data.is_number(str(self.time))
+        return self.calendar or (
+            self.true_scale and self.asked.data.is_number(str(self.time))
+        )
 
     def cell(self, panel: str, group: Group, visit: Visit) -> Cell:
         return self.cells[panel, group.key, visit.label]
@@ -249,10 +253,12 @@ def read_visits(
     confidence: float = 0.95,
     apart: Any = None,
     change: Callable[[Ask, Floats], Floats] | None = None,
+    on_x: bool = False,
 ) -> tuple[Visits, Draft]:
     """Read the table of the user. ``time=None``: one value for each subject.
 
     ``change``: the values as the figure needs them, for example below a limit.
+    ``on_x``: the values stand on the horizontal axis, so they can be dates.
     """
     data, value = _read.split_first(data, value)
     asked = _read.question(name, data, words)
@@ -271,9 +277,12 @@ def read_visits(
         if panels not in asked.people.table.names:
             asked.data.need(panels, "panels=")
         asked.within = [panels]
-    y = asked.data.floats(value, "value")
-    y = y if change is None else change(asked, y)
     draft = Draft(name, words, asked.data, notes=asked.people.notes)
+    if on_x:
+        y = draft.column("x", asked.data, value, "value")
+    else:
+        y = asked.data.floats(value, "value")
+    y = y if change is None else change(asked, y)
     levels = _time_levels(asked, time)
     out = _gather(asked, value, time, y, levels, apart, draft)
     for text in asked.lost:
@@ -329,9 +338,18 @@ def _gather(
                     panel, g, visit, y[here], subject[here], own.count,
                     asked.behind(block, level.mask),
                 )  # fmt: skip
+    calendar = False
+    if time is not None and true_scale and draft.dated["x"]:
+        dates = {text_of(v) for v in data.codes(time)[1]}
+        calendar = all(v.label in dates for v in visits)
+        if calendar and names:
+            raise InputError(
+                "apart=: give this visit a name, because a date has its own place on "
+                f'the axis: apart={{"End of study": "{next(iter(names))}"}}.'
+            )
     out = Visits(
         asked, value, time, true_scale, panels, visits, asked.groups, cells, decimals,
-        unit,
+        unit, calendar,
     )  # fmt: skip
     for panel in out.panels if not blocks else ():
         for g in out.groups:
@@ -427,12 +445,17 @@ def _times(
     asked: Ask, time: str, levels: Sequence[Level], draft: Draft
 ) -> tuple[list[float] | None, str]:
     """When each visit was. ``None`` if that is not known. And the unit in the names."""
-    if asked.data.is_number(time):
-        x = asked.data.floats(time)
+    data = asked.data
+    if data.is_number(time) or data.is_date(time):
+        x = draft.column("x", data, time, "time=")
         if not all(v.mask.any() for v in levels):
             return None, ""
         xs = [float(np.nanmin(x[v.mask])) for v in levels]
         return None if any(v != v for v in xs) else xs, ""
+    values = data.codes(time)[1]
+    if time not in asked.levels and values and all(map(_dates.is_text, values)):
+        more = ' For equal distances write x_axis={"scale": "steps"}.'
+        _dates.refuse_text(time, values, "time=", more)
     found, unit = times_in([v.label for v in levels])
     if found is None:
         return None, ""
@@ -671,6 +694,8 @@ class TimeAxis:
     def _ticks(self) -> None:
         """A mark at each visit that has room for its name."""
         says = self.draft.x
+        if self.data.calendar:
+            return
         many_ = self.data.numbered and len(self.seen) > 25
         if self.data.time is None or not self.seen or many_:
             return

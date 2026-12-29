@@ -82,7 +82,8 @@ def boxplot(
             quartiles and the median. A group with fewer than 5 values is drawn as
             points instead of a box.
         time: Column with the visits: ``time="AVISIT"``. Each visit then has a box for
-            each group. Default: one box for each group.
+            each group. Numbers and dates are drawn to scale. Default: one box for each
+            group.
         whiskers: End of the whiskers. One of ``"1.5 iqr"``, ``"min, max"`` or
             ``"p5, p95"``.
         points: Individual values to draw. One of ``"outliers"``, ``"all"`` or
@@ -184,8 +185,11 @@ class _Visits:
         self.seen, self.draft, self.under = seen, draft, under
         crowd = max(len(seen.groups), 1)
         size = self._size(width, crowd)
-        if size < THIN and seen.true_scale:
+        # What the user said about dates has no meaning at equal distances.
+        said = draft.dated["x"] and (draft.x.said - {"label"} or draft.lines["x"])
+        if size < THIN and seen.true_scale and not said:
             _even(seen)
+            draft.dated["x"] = False
             draft.note(f"The axis of {in_text(seen.time_label)} is not drawn to scale.")
             size = self._size(width, crowd)
         if size < THIN:
@@ -231,7 +235,7 @@ def _even(seen: Visits) -> None:
     place = {v.label: v for v in seen.visits}
     for cell in seen.cells.values():
         cell.visit = place[cell.visit.label]
-    seen.true_scale = False
+    seen.true_scale = seen.calendar = False
 
 
 class _Groups:

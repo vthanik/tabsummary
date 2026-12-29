@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
-from itertools import product
+from itertools import product, takewhile
 from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
@@ -31,9 +31,11 @@ if TYPE_CHECKING:
 
 ROWS = ("events (%)", "censored (%)", "median (ci)", "q1, q3", "event-free (ci)")
 """The rows if nothing is written."""
+ACROSS = ("at risk", "cumulative events", "event-free (ci)")
+"""The columns of ``across="stats"``."""
 COUNTED = {"n", "N", "events", "censored", "percent"}
 TIMED = {"median", "q1", "q3", "min", "max", "range", "follow-up", "mean time"}
-AT = {"at risk", "event-free"}
+AT = {"at risk", "cumulative events", "event-free", "se"}
 DAYS = {"days": 1.0, "weeks": 7.0, "months": 30.4375, "years": 365.25}
 
 
@@ -47,10 +49,11 @@ def survival(
     id: str | None = None,
     out_of: IntoDataFrame | SubjectData | None = None,
     where: Mapping[str, Any] | None = None,
-    within: str | Sequence[str] | None = None,
+    within: str | Sequence[str] | Mapping[str, str] | None = None,
     at: float | Sequence[float] | str | None = None,
     time_unit: Literal["days", "weeks", "months", "years"] | None = None,
     show_in: Literal["days", "weeks", "months", "years"] | None = None,
+    across: Literal["stats"] | None = None,
     method: Literal["log-log", "log", "plain"] = "log-log",
     levels: Mapping[str, Any] | None = None,
     pool: Mapping[str, Sequence[str]] | None = None,
@@ -63,8 +66,8 @@ def survival(
     The table shows the number of events and censored subjects, the median, the
     quartiles and, with ``at``, the percent without the event at given times. To choose
     the rows, use ``.stats()`` with ``events``, ``censored``, ``median``, ``q1``,
-    ``q3``, ``range``, ``follow-up``, ``"mean time to 12 (ci)"``, ``event-free`` or
-    ``at risk``.
+    ``q3``, ``range``, ``follow-up``, ``"mean time to 12 (ci)"``, ``event-free``,
+    ``at risk`` or ``"cumulative events"``.
 
     Args:
         data: Data frame with one row for each subject. If it contains several endpoints
@@ -72,8 +75,9 @@ def survival(
             or use ``within`` for one block each, and pass ``id``. A subject that would
             be counted twice then raises an error.
         time: Column with the time to the event, or to the last contact for subjects
-            without the event. It must contain numbers from 0 upwards, not dates. For
-            example ``time="days"``.
+            without the event. For example ``time="days"``. It must contain
+            numbers from 0 upwards, or the difference of two dates, which is a number of
+            days.
         event: Condition that defines the event: ``event={"died": 1}``. All other
             subjects are censored.
         empty: Meaning of an empty cell in the column of ``event``.
@@ -86,7 +90,8 @@ def survival(
             then taken from this data frame. Both data frames need the ``id`` column.
         where: Selects rows of ``data``. Default: all rows.
         within: Column that splits the table into blocks, one below the other. A list
-            nests the blocks. For example ``within="PARAM"``.
+            nests the blocks. For example ``within="PARAM"``. A dictionary,
+            ``{"PARAM": "Endpoint"}``, also names the column above the rows.
         at: Times at which the table shows the percent without the event. In a study of
             survival, this is the percent alive. For example ``at=[180, 365]``.
         time_unit: Unit of the time in the data: ``time_unit="days"``. It appears in the
@@ -94,6 +99,10 @@ def survival(
             but ``show_in`` needs ``"days"``, ``"weeks"``, ``"months"`` or ``"years"``.
         show_in: Unit to convert the times to. Requires ``time_unit``. One of
             ``"weeks"``, ``"months"`` or ``"years"``.
+        across: ``across="stats"`` puts each time of ``at`` in a row, and the statistics
+            in columns of their own below each group: the subjects at risk, the events
+            so far, and the percent without the event. ``.stats()`` chooses others that
+            belong to a time. The median does not: show it in a table of its own.
         method: Transformation used for the confidence intervals of the curve and the
             median. The estimates do not change. One of ``"log-log"``, ``"log"`` or
             ``"plain"``.
@@ -136,14 +145,15 @@ def survival(
     question = ask(
         "survival", table, people, id=id, within=within, levels=levels,
         confidence=confidence, time=time, event=event, empty=empty, at=at,
-        time_unit=time_unit, show_in=show_in, method=method,
+        time_unit=time_unit, show_in=show_in, method=method, across=across,
     )  # fmt: skip
-    return Result(make, question, look_of(Look()))
+    return Result(make, question, look_of(Look(), across))
 
 
-def look_of(look: Look) -> Look:
+def look_of(look: Look, across: Any = None) -> Look:
     """The rows of this question, and how many steps were there before it."""
-    return Look(look.steps, {"numbers": ROWS, "inherited": len(look.steps)})
+    cells = ROWS if across is None else ACROSS
+    return Look(look.steps, {"numbers": cells, "inherited": len(look.steps)})
 
 
 # ---- what was asked
@@ -272,16 +282,38 @@ def make(ask: Ask, look: Look) -> Board:
     """Fill the board."""
     board = ask.board(look)
     times = times_of(ask)
-    board.columns = columns_for(ask.groups, {g.key: g.count for g in ask.groups})
+    counts = {g.key: g.count for g in ask.groups}
+    board.columns = columns_for(ask.groups, counts, _inner(ask, look, times))
     item = Item(times.column, times.label, "numbers")
     for block in ask.blocks():
         if block.labels:
-            board.block_heading(block.labels, block.text)
+            board.block_heading(block)
         _one_row_each(ask, block, item, times.known)
         _block(ask, board, look, block, times)
     _notes(ask, board, times)
     _tables(ask, board, times)
     return board
+
+
+def _inner(ask: Ask, look: Look, times: Times) -> list[tuple[str, str]] | None:
+    """The columns below each group, with ``across="stats"``."""
+    if ask.options["across"] is None:
+        return None
+    one_of(ask.options["across"], ("stats",), "across")
+    if not times.at:
+        raise InputError(
+            'across="stats" shows a row for each time. Write the times: at=[6, 12].'
+        )
+    names: dict[str, None] = {}
+    for block in ask.blocks():
+        for p in _patterns(ask, look, block, times):
+            if _kind(p) != "at":
+                raise InputError(
+                    f'across="stats": {p.slots[0].base} belongs to no time. Show it in '
+                    "a table of its own. ts.combine() puts both together."
+                )
+            names[_label(ask, p, times)] = None
+    return [(name, name) for name in names]
 
 
 def _patterns(ask: Ask, look: Look, block: Block, times: Times) -> list[Pattern]:
@@ -299,16 +331,22 @@ def _patterns(ask: Ask, look: Look, block: Block, times: Times) -> list[Pattern]
     for skip in (0, before):
         only = Look(look.steps[skip:], look.defaults)
         found = only.patterns("numbers", times.column, context)
-        patterns = [_owners(p) for p in found or ()]
+        patterns = [*(found or ())]
         wrong = next((w for w in map(_unfit, patterns) if w), "")
         if not wrong:
             look.used.update((i + skip, path) for i, path in only.used)
             break
+    if wrong == "se":
+        raise InputError(
+            ".stats(): se belongs to the percent without the event. Write "
+            "'event-free (se)'. For a median write 'median (ci)'."
+        )
     if wrong:
         raise InputError(
             f".stats(): {wrong!r} does not fit a time to an event, because some "
             "subjects are still without it. Use events, censored, median, q1, q3, "
-            "range, follow-up, 'mean time to 12', event-free or at risk."
+            "range, follow-up, 'mean time to 12', event-free, at risk or cumulative "
+            "events."
         )
     patterns = [_until(p) for p in patterns]
     for p in patterns:
@@ -323,24 +361,10 @@ def _patterns(ask: Ask, look: Look, block: Block, times: Times) -> list[Pattern]
         s.kind in ("numbers", "stats by column") for s in own
     ):
         raise InputError(
-            ".stats(): event-free and at risk need times. Write at=[6, 12] in the "
-            "question."
+            ".stats(): event-free, at risk and cumulative events need times. Write "
+            "at=[6, 12] in the question."
         )
     return [p for p in patterns if _kind(p) != "at"]
-
-
-def _owners(pattern: Pattern) -> Pattern:
-    """``"q1 (ci)"``: here a quartile has an interval of its own."""
-    parts: list[str | Slot] = []
-    owner = "median"
-    for part in pattern.parts:
-        if isinstance(part, Slot):
-            if part.base != part.name:
-                part = Slot(owner + part.name[len(part.base) :], part.precision)
-            elif part.name in TIMED | AT | {"percent"}:
-                owner = part.name
-        parts.append(part)
-    return replace(pattern, parts=tuple(parts))
 
 
 _END = re.compile(r"mean[ _]time\s+to\s+(\d+(?:\.\d+)?)", re.IGNORECASE)
@@ -375,6 +399,8 @@ def _unfit(pattern: Pattern) -> str:
     words = [s.base for s in pattern.slots]
     if "percent" in words and not {"events", "censored"} & {*words}:
         return "%"
+    if "se" in words and "event-free" not in words:
+        return "se"
     return next((w for w in words if not _kind_of(w)), "")
 
 
@@ -411,11 +437,18 @@ def _block(ask: Ask, board: Board, look: Look, block: Block, times: Times) -> No
     deep, before = len(block.labels), ""
     start = len(board.rows)
     home: Row | None = None
-    for p in _patterns(ask, look, block, times):
+    patterns = _patterns(ask, look, block, times)
+    if ask.options["across"] is not None:
+        _at_columns(ask, board, block, patterns, times)
+        patterns = []
+    for i, p in enumerate(patterns):
         kind, label = _kind(p), _label(ask, p, times)
-        line = "" if kind == "count" else f"{name}|{p.text}"
+        line = "" if kind == "count" else f"{name}|{p.text}|{p.names[0]}"
         if kind == "at":
-            _at_rows(ask, board, block, p, times, Row(label, {}, deep, "heading", name))
+            if not p.below:
+                after = takewhile(lambda one: one.below, patterns[i + 1 :])
+                heading = Row(label, {}, deep, "heading", name)
+                _at_rows(ask, board, block, [p, *after], times, heading)
             before = kind
             continue
         if kind == "time" and before != "time":
@@ -430,8 +463,10 @@ def _block(ask: Ask, board: Board, look: Look, block: Block, times: Times) -> No
             behind = {
                 g.key: _lazy(masks[g.key] & times.known & want) for g in ask.groups
             }
-        row = Row(label, cells, deep + (kind == "time"), "value", name, None, behind)
+        indent = deep + (kind == "time") + p.below
+        row = Row(label, cells, indent, "value", name, None, behind)
         row.line = line
+        row.shows, row.moment = _shown(p), _end(p)
         board.rows.append(row)
     if len(board.rows) == start:
         board.rows.append(Row(times.label, {}, deep, "heading", name))
@@ -442,6 +477,7 @@ def _block(ask: Ask, board: Board, look: Look, block: Block, times: Times) -> No
         within=block.text,
         behind=ask.behind(block),
         places=replace(times.places, centre=times.places.data + 1),
+        middle=_middle(ask, times.places),
         rows=lambda g: masks[g.key] & times.known,
         hit=times.happened,
         label=times.label,
@@ -449,15 +485,54 @@ def _block(ask: Ask, board: Board, look: Look, block: Block, times: Times) -> No
     )
 
 
+def _shown(*patterns: Pattern) -> tuple[str, ...]:
+    return tuple(dict.fromkeys(slot.base for p in patterns for slot in p.slots))
+
+
 def _at_rows(
-    ask: Ask, board: Board, block: Block, p: Pattern, times: Times, heading: Row
+    ask: Ask,
+    board: Board,
+    block: Block,
+    patterns: Sequence[Pattern],
+    times: Times,
+    heading: Row,
 ) -> None:
+    """A row for each time, with its interval below it if that is a row of its own."""
+    board.rows.append(heading)
+    heading.shows = _shown(*patterns)
+    unit = f" {times.unit}" if times.unit else ""
+    for t in times.at:
+        for p in patterns:
+            cells = {
+                g.key: _at_cell(ask, board, block, g, p, t, times) for g in ask.groups
+            }
+            label = _label(ask, p, times) if p.below else f"At {t:g}{unit}"
+            indent = heading.indent + 1 + p.below
+            row = Row(label, cells, indent, "value", heading.block)
+            row.shows, row.moment = _shown(p), t
+            row.line = f"{heading.block}|{p.text}|{p.names[0]}"
+            board.rows.append(row)
+
+
+def _at_columns(
+    ask: Ask, board: Board, block: Block, patterns: Sequence[Pattern], times: Times
+) -> None:
+    """A row for each time, with every statistic in a column of its own."""
+    deep, name = len(block.labels), f"{block.text}|{times.column}"
+    heading = Row(times.label, {}, deep, "heading", name)
+    heading.shows = _shown(*patterns)
     board.rows.append(heading)
     unit = f" {times.unit}" if times.unit else ""
     for t in times.at:
-        cells = {g.key: _at_cell(ask, board, block, g, p, t, times) for g in ask.groups}
-        row = Row(f"At {t:g}{unit}", cells, heading.indent + 1, "value", heading.block)
-        row.line = f"{heading.block}|{p.text}"
+        cells = {
+            f"{g.key} | {_label(ask, p, times)}": _at_cell(
+                ask, board, block, g, p, t, times
+            )
+            for g in ask.groups
+            for p in patterns
+        }
+        row = Row(f"At {t:g}{unit}", cells, deep + 1, "value", name, line=f"{name}|at")
+        row.shows, row.moment = heading.shows, t
         board.rows.append(row)
 
 
@@ -515,11 +590,10 @@ def _time_cell(
             if not d[t == end].any()
         }
     end = _end(p)
-    places = times.places
+    places = _middle(ask, times.places)
     if end is not None:
         found = curve.mean_until(end)
         values |= {"mean time": found.estimate, "mean time ci": _limits(found)}
-    if end is not None or _needs_more(ask, places):
         places = replace(places, centre=places.data + 1)
     own = {"mean time": "area under the curve", "follow-up": "reverse Kaplan-Meier"}
     how = "Wald" if end is not None else curve.conf_type
@@ -532,6 +606,12 @@ def _time_cell(
         marks=marks,
     )
     return _write(ask, board, block, g, p, have, times)
+
+
+def _middle(ask: Ask, places: _print.Places) -> _print.Places:
+    """The decimals of a median."""
+    more = replace(places, centre=places.data + 1)
+    return more if _needs_more(ask, places) else places
 
 
 def _needs_more(ask: Ask, places: _print.Places) -> bool:
@@ -566,11 +646,15 @@ def _at_cell(
     have = Have(
         {
             "at risk": int(curve.at_risk_at(t)[0]),
+            "cumulative events": int(curve.events[curve.time <= t].sum()),
             "event-free": _percent(found.estimate),
             "event-free ci": (_percent(low), _percent(high)),
+            "se": _percent(found.std_error),
         },
+        effect="share",
         methods={
             "event-free": "Kaplan-Meier",
+            "se": "Kaplan-Meier, Greenwood",
             "event-free ci": f"Kaplan-Meier, {curve.conf_type}",
         },
         confidence=ask.confidence,
@@ -629,7 +713,11 @@ def _notes(ask: Ask, board: Board, times: Times) -> None:
         limits = any(m.endswith((" ci low", " ci high")) for m in made)
         level = ci(ask.confidence)
         how = f" with {level} ({ask.options['method']} method)" if limits else ""
+        if "se" in made:
+            how += f"{' and' if how else ' with'} SE (Greenwood)"
         board.note(f"Kaplan-Meier estimates{how}.")
+    if "cumulative events" in made:
+        board.note("Cumulative events = subjects with the event up to that time.")
     if "mean time" in made:
         board.note("Mean time = area under the Kaplan-Meier curve; Wald interval.")
     if "follow-up" in made:

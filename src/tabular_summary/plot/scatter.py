@@ -47,7 +47,7 @@ def scatter(
     legend_numbers: bool | str | Sequence[str] | Mapping[str, str] = True,
     **words: Any,
 ) -> Figure:
-    """Draw a scatter plot of two numeric columns, with their correlation.
+    """Draw a scatter plot of two columns of numbers or dates, with their correlation.
 
     If both labels end with the same unit, such as "Scale A (kg)" and "Scale B (kg)",
     the axes share their limits, and a thin line marks equal values. On a log axis, the
@@ -55,9 +55,10 @@ def scatter(
 
     Args:
         data: Data frame. Each row is a point, usually a subject.
-        x: Numeric column on the horizontal axis, usually the explanatory variable.
-        y: Numeric column on the vertical axis, usually the outcome. Rows without ``x``
-            or ``y`` are excluded, and a note counts them.
+        x: Column of numbers or dates on the horizontal axis, usually the explanatory
+            variable. Dates give a calendar axis.
+        y: Column of numbers or dates on the vertical axis, usually the outcome. Rows
+            without ``x`` or ``y`` are excluded, and a note counts them.
         line: Line through the points of each group. Requires at least 3 points. One of
             ``"smooth"`` or ``False``.
         correlation: Correlation coefficient, shown in a note, in the legend or above
@@ -107,7 +108,8 @@ def scatter(
     draft = Draft("scatter", words, asked.data, notes=asked.people.notes)
     names, group = _points.single_groups(asked)
     panels, panel = _points.row_panels(asked, words.get("panels"), draft)
-    at, up = asked.data.floats(x, "x"), asked.data.floats(y, "y")
+    at = draft.column("x", asked.data, x, "x")
+    up = draft.column("y", asked.data, y, "y")
     use = (asked.rows.subject >= 0) & (group >= 0) & (panel >= 0)
     label_x, label_y = asked.data.label(x), asked.data.label(y)
     gone = {
@@ -136,7 +138,8 @@ def scatter(
         draft.grows = True
     chart.draw(label_x, label_y)
     alt = f"{label_y} against {label_x}, {len(shown)} points"
-    return draft.finish(chart.rows, alt)
+    along_y = ("y", "line", "low", "high") if line else ("y",)
+    return draft.finish(chart.rows, alt, x=("x",), y=along_y)
 
 
 @dataclass
@@ -263,7 +266,11 @@ class _Chart:
     def _cloud(self, ax: Any, panel: int, rows: Codes) -> int:
         who = [*_read.subject_names(self.asked), ""]
         subject = self.asked.rows.subject
-        tips = [f"{who[subject[r]]}: {self.x[r]:g}, {self.y[r]:g}" for r in rows]
+        at = self.draft.plain_place
+        tips = [
+            f"{who[subject[r]]}: {at('x', self.x[r])}, {at('y', self.y[r])}"
+            for r in rows
+        ]
         beyond = _points.draw_cloud(
             self.draft, ax, "points", self.x[rows], self.y[rows], self.group[rows],
             self.looks, tips, len(self.shown),
@@ -335,7 +342,9 @@ class _Chart:
             fit = self._fit(self.shown) if alone else None
             if fit is not None:
                 slope = self._slope(fit, _points.digits(fit.slope[0]))
-                text += f"; slope {slope.replace('(', f'({self.level} ')}"
+                text += (
+                    f"; slope{self._per_day} {slope.replace('(', f'({self.level} ')}"
+                )
             draft.note(text + ".")
         elif self.line == "smooth":
             draft.note(f"Line = LOESS, span {draft.number(SPAN, 2)}.")
@@ -356,6 +365,14 @@ class _Chart:
                 "Some subjects have more than one point. Confidence intervals and "
                 "p-values treat all points as independent."
             )
+
+    @property
+    def _per_day(self) -> str:
+        """What a slope means if an axis holds dates."""
+        x, y = self.draft.dated["x"], self.draft.dated["y"]
+        if x == y:
+            return ""
+        return " per day" if x else " in days"
 
     def _slope(self, fit: Fit, places: int) -> str:
         return _points.with_interval(self.draft, *fit.slope, places)
@@ -394,7 +411,7 @@ class _Chart:
         if one and self.line == "straight":
             slopes = ["NE" if f is None else self._slope(f, places) for f in fits]
             found = [None if f is None else f.slope for f in fits]
-            head = f"Slope ({self.level})"
+            head = f"Slope{self._per_day} ({self.level})"
             known["slope"] = [estimates("slope", head, slopes, found, places)]
         elif one:
             needs["slope"] = "line=True"

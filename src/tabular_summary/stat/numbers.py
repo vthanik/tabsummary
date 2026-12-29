@@ -1592,6 +1592,7 @@ CATALOGUE: tuple[Entry, ...] = (
           "ts.stat.describe(x)", "", "PROC UNIVARIATE", "summary(x)",
           ("summary", "descriptive statistics")),
     Entry("Correlation", "How strongly are two measurements correlated?",
-          'ts.stat.correlation(x, y, "spearman")', "", "PROC CORR FISHER",
+          'ts.stat.correlation(x, y, "spearman")',
+          'ts.correlations(data, columns, method="spearman")', "PROC CORR FISHER",
           "cor.test", ("Pearson", "Spearman", "Kendall", "tau", "rho")),
 )  # fmt: skip

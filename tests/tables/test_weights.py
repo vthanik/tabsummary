@@ -422,3 +422,21 @@ def test_a_lone_cluster_does_not_stop_a_table_without_errors() -> None:
     single = d.assign(stype=["alone", *d["stype"][1:]])
     out = ts.summary(single, ["api00", "sch_wide"], weights="pw", strata="stype")
     assert out.cell("Mean (SD)") == table(by=None).cell("Mean (SD)")
+
+
+def test_stars_follow_the_test_with_weights() -> None:
+    out = table(["api00"], by="stype").stats("mean").p_values(stars=True)
+    p = pd.DataFrame(out.tables["tests"]).iloc[0]["p_value"]
+    assert 0.03 < p < 0.04
+    assert out.frame["p"].iloc[0] == "0.034*"
+    with pytest.raises(InputError, match="letters= does not work with weights"):
+        table(["api00"], by="stype").stats("mean").p_values(letters="tukey")
+
+
+def test_the_statistic_and_the_place_of_a_p_value() -> None:
+    beside = table().p_values(statistic=True)
+    top = beside.frame.iloc[0]
+    tests = beside.tables["tests"].set_index("column")
+    assert top["statistic"] == f"{tests.loc['api00', 'statistic']:.2f}"
+    below = table().p_values(place="below")
+    assert below.frame.iloc[:, 0].str.contains("p-value").sum() == 2

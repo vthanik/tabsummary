@@ -128,7 +128,7 @@ def test_an_own_function_gives_the_name_of_the_row():
 
 
 def test_every_word_can_be_written_and_has_a_kind():
-    for word in NAMES:
+    for word in NAMES.keys() - {"stars"}:  # they stand behind a number
         assert is_statistic(word)
         assert kind_of(word)
         assert names(word if word != "percent" else "%") == (word,)

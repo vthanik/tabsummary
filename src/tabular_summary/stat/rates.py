@@ -102,7 +102,7 @@ def _log(d: float, z: float) -> Limits:
     return (d * exp(-z / sqrt(d)), d * exp(z / sqrt(d))) if d else (nan, nan)
 
 
-_RATE: dict[str, tuple[Callable[[float, float], Limits], str]] = {
+RATE_INTERVALS: dict[str, tuple[Callable[[float, float], Limits], str]] = {
     "exact": (_exact, "Exact Poisson"),
     "byar": (_byar, "Byar"),
     "normal": (_normal, "Normal approximation"),
@@ -125,7 +125,7 @@ def rate(
     close to it), ``"normal"`` (``CL=NORMAL``), ``"log"`` (``CL=LOGNORMAL``). The
     result has the unit of ``person_time``, so divide days by 365.25 for years.
     """
-    way, name = _RATE[one_of(method, _RATE, "method")]
+    way, name = RATE_INTERVALS[one_of(method, RATE_INTERVALS, "method")]
     level = confidence_level(confidence)
     d, t = (float(v[0]) for v in _read(events, person_time, 1))
     unit = _per(per)

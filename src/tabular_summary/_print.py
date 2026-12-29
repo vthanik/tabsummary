@@ -123,19 +123,26 @@ def fixed(precision: str, own: Places) -> tuple[int, str]:
 
 
 def percent(
-    count: float, out_of: float, precision: str, own: Places | None = None
+    count: float,
+    out_of: float,
+    precision: str,
+    own: Places | None = None,
+    *,
+    short: bool = True,
 ) -> str:
-    """A percent from what it is made of: exact, never 0.0 for somebody."""
+    """A percent from what it is made of: exact, never 0.0 for somebody.
+
+    ``short``: 0 and 100 have no decimals.
+    """
     if found := _FIGURES.fullmatch(precision):
         text = figures(100 * count / out_of, int(found[1]))
         nearly = text.startswith("100") and count < out_of
         return f">{100 - Decimal(1).scaleb(2 - int(found[1])):f}" if nearly else text
     decimals, sign = fixed(precision, own or Places(0, 1))
-    if count == 0:
-        return f"0{sign}"
-    if count == out_of:
-        return f"100{sign}"
     unit = Decimal(1).scaleb(-decimals)
+    if count in (0, out_of):
+        whole = Decimal(0 if count == 0 else 100)
+        return f"{whole if short else whole.quantize(unit)}{sign}"
     out = (100 * _whole(count) / _whole(out_of)).quantize(unit, ROUND_HALF_UP)
     if out == 0:
         return f"<{unit}{sign}"

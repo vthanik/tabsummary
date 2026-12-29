@@ -79,6 +79,8 @@
       the women.
     - A column of the events, `within="AESEV"`: all subjects of the group, in each block.
 
+    A dictionary, `within={"AESEV": "Severity"}`, also prints this label above the rows.
+
 `highest`
 :   Counts each subject once, at the highest value of this column, for example the worst severity:
     `highest="AESEV"`. A subject with a mild and a severe rash is then counted only as severe, and
@@ -201,6 +203,14 @@
 :   Number of years that a rate refers to: `per=100` gives events per 100 years. A larger number
     avoids rates such as 0.02 for rare events.
 
+`unit`
+:   What one row of `data` is, if you want to count rows and not subjects: `unit="doses"`. n and the
+    percentages then refer to the doses, and N in the heading stays the number of subjects. The word
+    is used in the notes. Without it, a subject counts once in each row.
+
+    Not available together with `.compare()` and `.p_values()` if a subject has several rows,
+    because the rows of one subject are not independent.
+
 `levels`
 :   Order and names of the values of a column. It applies to the rows, to the groups in `by` and to
     the blocks in `within`.
@@ -242,6 +252,12 @@
     - `"levels"`: one column for each value of the last of the `columns`, such as the severities. At
       least one other column is needed for the rows. With `highest`, each subject is in one of them
       only.
+
+`place`
+:   Position of the groups if `across` shows the values as columns.
+
+    - `"beside"`: the groups stand beside each other. This is the default.
+    - `"below"`: the groups are rows, with N behind the name of the group.
 
 `labels`
 :   Labels for your columns: `labels={"AEDECOD": "Adverse event"}`. A list in `columns` is then
@@ -816,6 +832,38 @@ safety.counts(
     across="levels",
     levels={"AEREL": related},
     at_least="15%",
+)
+```
+
+### `place=`: groups as rows
+
+With `place="below"` the values stand in columns once, and the groups are rows. Use it if the
+columns of several groups are too many for one page:
+
+```python
+safety.counts(
+    adae,
+    {"AEDECOD": "Adverse event", "AESEV": "Severity"},
+    highest="AESEV",
+    levels={"AESEV": {"Mild": "MILD", "Moderate": "MODERATE", "Severe": "SEVERE"}},
+    across="levels",
+    place="below",
+    at_least="20%",
+)
+```
+
+### `unit=`: count rows and not subjects
+
+By default, a subject counts once in each row of the table. With `unit` each row of the data counts.
+`percent_of="any event"` makes all events of the group 100%:
+
+```python
+safety.counts(
+    adae,
+    {"AESEV": "Severity"},
+    levels={"AESEV": {"Mild": "MILD", "Moderate": "MODERATE", "Severe": "SEVERE"}},
+    unit="events",
+    percent_of="any event",
 )
 ```
 

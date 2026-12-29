@@ -60,7 +60,8 @@
 
 `within`
 :   Column that splits the table into blocks, one below the other. `within="SEX"` repeats all rows
-    for women and for men. A list, `["COUNTRY", "SEX"]`, nests the blocks.
+    for women and for men. A list, `["COUNTRY", "SEX"]`, nests the blocks. A dictionary,
+    `{"SEX": "Sex"}`, also prints this label above the rows.
 
 `levels`
 :   Order and names of the values of a column. It applies to the rows, to the groups in `by` and to
@@ -99,6 +100,14 @@
     with `"group"`. A note names the denominator for `"row"`, and for `"known"` if values are
     missing.
 
+`known`
+:   Adds a row above the categories with the number of subjects who have a value.
+
+    - `True`: the row is labelled `n`.
+    - A string: your own label, `known="Assessed"`.
+
+    Default: no such row. It is not available with `across`.
+
 `missing`
 :   Label of the row that counts the missing values of a category. The row appears only if values
     are missing.
@@ -109,6 +118,16 @@
     The row has a percent only if missing values are part of the denominator, that is, with
     `percent_of="group"` or `"row"`. A numeric column has this row only if the table does not show
     `n`. Rows of `flags` never have one.
+
+`missing_column`
+:   Adds a column directly after the row labels with the number of subjects without a value, over all
+    groups. Default: `False`, no such column.
+
+    - `True`: with the heading `Missing`.
+    - A string: your own heading, `missing_column="Missing, n"`.
+
+    Each variable has one number, in its first row, and 0 if no value is missing. The rows `Missing` and
+    the notes with the number of missing values are then left out. The percentages do not change.
 
 `sort`
 :   Order of the categories. By default, it is [the order of the
@@ -222,8 +241,8 @@ subject id, is left out, and a note says so.
 ts.summary(adsl[["USUBJID", "AGE", "RACE"]])
 ```
 
-A column with only `True` and `False` gives a single row. A date shows the first and the last
-value:
+A column with only `True` and `False` gives a single row. A date shows the median, the first
+and the last date:
 
 ```python
 visits = pd.DataFrame({
@@ -361,6 +380,12 @@ With `"row"`, it is the number of subjects in the row, so the groups of a row ad
 ts.summary(lung, {"ecog": "ECOG score"}, by="sex", levels=ecog, percent_of="row")
 ```
 
+### `known=`: show the number of subjects with a value
+
+```python
+ts.summary(lung, {"ecog": "ECOG score"}, by="sex", levels=ecog, known=True)
+```
+
 ### `missing=`: show missing values
 
 Subjects without a value are counted in a row labelled `Missing`. Set another label:
@@ -378,6 +403,21 @@ ts.summary(
 
 ```python
 ts.summary(lung, {"ecog": "ECOG score"}, by="sex", levels=ecog, missing=False)
+```
+
+### `missing_column=`: missing values in a column
+
+```python
+few = {"age": "Age (years)", "ecog": "ECOG score", "meal_calories": "Calories at meals"}
+ts.summary(lung, few, by="sex", levels=ecog, missing_column=True).stats("mean (sd)")
+```
+
+With your own heading:
+
+```python
+ts.summary(lung, few, by="sex", levels=ecog, missing_column="Missing, n").stats(
+    "median (q1, q3)"
+)
 ```
 
 ### `sort=`: sort the categories

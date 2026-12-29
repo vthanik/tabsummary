@@ -16,18 +16,19 @@
 :   Data frame. Each row is a point, usually a subject.
 
 `x`
-:   Numeric column on the horizontal axis, usually the explanatory variable.
+:   Column of numbers or dates on the horizontal axis, usually the explanatory variable. Dates give a
+    [calendar axis](../../guide/figures.md#dates-on-an-axis).
 
 `y`
-:   Numeric column on the vertical axis, usually the outcome. Rows without `x` or `y` are excluded,
-    and a note counts them.
+:   Column of numbers or dates on the vertical axis, usually the outcome. Rows without `x` or `y` are
+    excluded, and a note counts them.
 
 `line`
 :   Line through the points of each group. Requires at least 3 points.
 
     - `False`: no line.
     - `True` or `"straight"`: least squares regression line, with its confidence band. A note gives
-      the slope.
+      the slope. If `x` is a date, it is the slope per day.
     - `"smooth"`: LOESS curve, without a band. Use it to check whether a straight line is
       appropriate.
 

@@ -86,7 +86,7 @@ def _parts(
         table, subject = other_table(asked, said["data"], said.get("id"), said, word)
     else:
         table, subject = _own_table(asked, said, word)
-    day = _days(table, subject, said, end, word)
+    day = _days(table, subject, said, end, draft, word)
     use = (subject >= 0) & shown[subject]
     lost = use & np.isnan(day)
     if own and lost.any():
@@ -129,7 +129,7 @@ def _own_table(asked: Ask, said: Mapping[str, Any], word: str) -> tuple[Data, Co
 
 def _days(
     table: Data, subject: Codes, said: Mapping[str, Any],
-    end: Floats | None, word: str,
+    end: Floats | None, draft: Draft, word: str,
 ) -> Floats:  # fmt: skip
     name = said.get("day")
     if end is None:
@@ -140,7 +140,7 @@ def _days(
             )
         return np.zeros(table.count)
     if name is not None:
-        return table.floats(name, f"{word}: day")
+        return draft.column("x", table, name, f"{word}: day")
     return np.where(subject >= 0, end[subject], np.nan)
 
 

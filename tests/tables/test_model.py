@@ -792,12 +792,12 @@ def test_a_reference_without_an_event_is_named() -> None:
 
 def test_names_have_a_capital_and_words_have_none() -> None:
     last = [
-        birth(kind=ts.logistic(ci="profile")).notes[-1],
-        ts.model(LUNG, **LUNG_COX, kind=ts.cox(ties="exact", ci="profile")).notes[-1],
-        ts.model(LUNG, **LUNG_COX, kind=ts.cox(ties="breslow")).notes[-1],
+        birth(kind=ts.logistic(ci="profile")).notes[-2],
+        ts.model(LUNG, **LUNG_COX, kind=ts.cox(ties="exact", ci="profile")).notes[-2],
+        ts.model(LUNG, **LUNG_COX, kind=ts.cox(ties="breslow")).notes[-2],
         ts.model(
             INSURE, kind=ts.poisson(scale="pearson"), value="c", predictors=["car"]
-        ).notes[-1],
+        ).notes[-2],
         visits(kind=ts.mmrm(covariance="heterogeneous toeplitz")).notes[1],
         visits(kind=ts.mmrm(covariance="ar(1)")).notes[1],
     ]
@@ -1089,3 +1089,60 @@ def test_the_page_of_names_knows_every_table() -> None:
             for sas in re.findall(r"[A-Z]\w+", one.get("sas") or ""):
                 if sas != "SAS":
                     assert re.search(rf"`{name}` \|.*`{sas}`", text), (name, sas)
+
+
+def test_logarithms_give_ratios_of_geometric_means() -> None:
+    """The numbers of the fit are compared with R in tests/stat/test_linear.py."""
+    data = pd.DataFrame(
+        {
+            "subject": [f"S{i}" for i in range(6) for _ in "12"],
+            "drug": ["Ref", "Test", "Test", "Ref"] * 3,
+            "auc": [63.1, 70.1, 49.8, 47.4, 92.9, 91.8, 77.0, 69.8, 132, 128, 98, 91],
+        }
+    )
+    said: dict[str, Any] = {"value": "auc", "predictors": ["subject", "drug"],
+                            "reference": {"drug": "Ref"}, "means": "drug"}  # fmt: skip
+    table = ts.model(data, kind=ts.linear(log=True), confidence=0.9, **said)
+    assert [c.label for c in table._board.columns][1:3] == [
+        "Adjusted geometric mean (90% CI)",
+        "Mean ratio (90% CI)",
+    ]
+    ratio = table.tables["differences"].iloc[0]
+    found = table.cell("drug > Test", "Mean ratio")
+    low, high = ratio["conf_low"], ratio["conf_high"]
+    assert found == f"{ratio['estimate']:.2f} ({low:.2f}, {high:.2f})"
+    assert table.notes[0].startswith("Linear model of the logarithms, type 3 F tests")
+    # The ratio of two geometric means of the same subjects, by hand
+    logs = data.assign(auc=np.log(data["auc"])).pivot(index="subject", columns="drug")
+    by_hand = (logs["auc", "Test"] - logs["auc", "Ref"]).mean()
+    assert np.log(ratio["estimate"]) == pytest.approx(by_hand)
+    plain = ts.model(data, kind=ts.linear(), **said)
+    assert "Adjusted mean (95% CI)" in str(plain)
+    assert "logarithms" not in str(plain)
+
+
+def test_show_hides_the_other_predictors() -> None:
+    full, short = birth(), birth(show=["race"])
+    assert [r for r in str(short).splitlines() if r.startswith("smoke")] == []
+    assert "Other terms in the model: age, smoke." in short.notes
+    assert not any("Other terms" in note for note in full.notes)
+    for level in ("black", "other"):
+        assert short.cell(level, "Odds ratio") == full.cell(level, "Odds ratio")
+    assert len(short.tables["odds ratios"]) == len(full.tables["odds ratios"])
+    alone = birth(show="smoke", alone=True).p_values()
+    assert "Alone" in str(alone) and "race" not in str(alone).split("Other terms")[0]
+
+
+def test_show_takes_an_interaction_and_a_fitted_model() -> None:
+    both = birth(predictors=["age", "race*smoke"], show=["race*smoke"])
+    assert "Other terms in the model: age, race, smoke." in both.notes
+    logit = import_module("statsmodels.formula.api").logit
+    fit = logit("low ~ age + smoke", BIRTH).fit(disp=0)
+    assert "Other terms in the model: age." in ts.model(fit, show="smoke").notes
+
+
+def test_show_stops_with_help() -> None:
+    with pytest.raises(ts.InputError, match="'rice' is not one of the predictors"):
+        birth(show="rice").notes  # noqa: B018
+    with pytest.raises(ts.InputError, match="name a predictor"):
+        birth(show=[]).notes  # noqa: B018

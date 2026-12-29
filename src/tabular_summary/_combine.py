@@ -8,14 +8,19 @@ from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from typing import Any, Literal, NoReturn
 
-from . import _texts
-from ._board import Board, Column, Row
+from . import _abbreviations, _texts
+from ._board import COUNT, Board, Column, Row, section
 from ._data import Data
 from ._errors import InputError, SummaryWarning, nearest, warn
 from ._result import Result, _column
 
+Parts = list[tuple[str, Result]]
+"""Each table with its heading."""
 
-def combine(tables: Mapping[str, Result], *, beside: bool = False) -> Combined:
+
+def combine(
+    tables: Mapping[str, Result] | Sequence[Result], *, beside: bool = False
+) -> Combined:
     """Combine several tables into one, one below the other or side by side.
 
     A step after ``ts.combine``, such as ``.precision(mean=".1f")`` or
@@ -25,12 +30,15 @@ def combine(tables: Mapping[str, Result], *, beside: bool = False) -> Combined:
     Args:
         tables: Dictionary with a heading for each table, in the order in which they
             appear: ``{"At baseline": baseline, "During the study": events}``. An
-            empty heading, ``""``, is not shown, and its table is not indented.
+            empty heading, ``""``, is not shown, and its table is not indented. A list
+            of tables has no headings: ``[ages, reasons]``. If the heading is also the
+            name of the only block of a table, it prints once.
         beside: Position of the tables.
             - ``False``: one below the other, with the headings as rows. All tables need
               the same groups, so pass the same ``by``, ``levels`` and ``total``. N is
               in the heading if it is the same in all tables, otherwise in a row of each
-              part. A table of ``ts.from_numbers`` may lack a group.
+              part. ``.texts({"N": None})`` leaves these rows out. A table of
+              ``ts.from_numbers`` may lack a group.
             - ``True``: side by side, with the headings above the columns. The groups
               may differ, but the tables need at least one row label in common. Cells
               without a counterpart stay empty.
@@ -54,27 +62,38 @@ def combine(tables: Mapping[str, Result], *, beside: bool = False) -> Combined:
         >>> both.cell("F", "B")
         '2 (100)'
     """
-    if not isinstance(tables, Mapping) or not tables:
+    if isinstance(tables, Result) or not isinstance(tables, Mapping | Sequence):
+        tables = {}
+    if not tables:
         raise InputError(
             "ts.combine(): write your heading first, then the table: "
-            'ts.combine({"At the start": baseline, "Response": response}).'
+            'ts.combine({"At the start": baseline, "Response": response}). Or a list '
+            "of tables without headings: ts.combine([baseline, response])."
         )
-    for heading, table in tables.items():
+    named = isinstance(tables, Mapping)
+    parts: Parts = (
+        [*tables.items()]
+        if isinstance(tables, Mapping)
+        else [("", table) for table in tables]
+    )
+    for heading, table in parts:
+        if beside and (not isinstance(heading, str) or not heading.strip()):
+            raise InputError(
+                "ts.combine(): with beside=True each table needs a heading above its "
+                'columns: ts.combine({"Week 8": first, "Week 16": second}, '
+                "beside=True)."
+            )
         if not isinstance(heading, str) or (heading and not heading.strip()):
             raise InputError(
                 f'ts.combine(): the heading {heading!r} must be a text, or "" for none.'
             )
-        if beside and not heading:
-            raise InputError(
-                "ts.combine(): with beside=True each table needs a heading above its "
-                'columns. Write one in the place of "".'
-            )
         if not isinstance(table, Result):
+            where = f"{heading!r}" if named else "one of the list"
             raise InputError(
-                f"ts.combine(): {heading!r} is no table of tabular_summary but "
+                f"ts.combine(): {where} is no table of tabular_summary but "
                 f"{type(table).__name__!r}. Combine first, and style or save after it."
             )
-    return Combined(dict(tables), beside)
+    return Combined(parts, beside)
 
 
 class Combined(Result):
@@ -82,36 +101,58 @@ class Combined(Result):
 
     def __init__(
         self,
-        parts: dict[str, Result],
+        parts: Parts,
         beside: bool,
         said: tuple[Mapping[str, str], ...] = (),
     ) -> None:
         self._parts, self._beside, self._said = parts, beside, said
-        first = next(iter(parts.values()))
+        first = parts[0][1]
         self._ask, self._look, self._after = first._ask, first._look, ()
         self._sources: dict[tuple[int, str], Data] = {}
         """Which data a cell counts, by its row and column."""
         self._board = self._build()
 
     def _build(self) -> Board:
-        first = next(iter(self._parts.values()))._board
-        board = Board(self._look, first.confidence)
-        stubs = {part._board.stub for part in self._parts.values()}
-        board.stub = first.stub if len(stubs) == 1 else ""
+        boards = [part._board for _, part in self._parts]
+        board = Board(self._look, boards[0].confidence)
+        stubs = {own.stub for own in boards} - {""}
+        board.stub = stubs.pop() if len(stubs) == 1 else ""
+        texts = [own.count_text for own in boards]
+        board.count_text = next((text for text in texts if text != COUNT), COUNT)
         (_beside if self._beside else _below)(self, board)
-        for heading, part in self._parts.items():
+        for text in dict.fromkeys(text for own in boards for text in own.notes):
+            board.note(self._note(text))
+        for own in boards:
+            for short, long in own.short.items():
+                same = board.short.get(short, long) == long
+                board.short[short] = long if same else "number of subjects"
+        for heading, part in self._parts:
             own = part._board
-            for text in own.notes:
-                shared = all(text in p._board.notes for p in self._parts.values())
-                board.note(text if shared else _under(heading, text))
+            names = {k: _under(heading, k) for k in (*own.tables, *own.not_made)}
+            again = 2
+            while {*names.values()} & {*board.tables, *board.not_made}:
+                names = {k: f"{_under(heading, k)} ({again})" for k in names}
+                again += 1
             board.numbers += [
-                n | {"table": _under(heading, n["table"])} for n in own.numbers
+                n | {"table": names.get(n["table"], _under(heading, n["table"]))}
+                for n in own.numbers
             ]
-            board.tables |= {_under(heading, k): v for k, v in own.tables.items()}
-            board.not_made |= {_under(heading, k): v for k, v in own.not_made.items()}
+            board.tables |= {names[k]: v for k, v in own.tables.items()}
+            board.not_made |= {names[k]: v for k, v in own.not_made.items()}
         for said in self._said:
-            _texts.change(board, said, ".texts()")
+            if said.get("N") == "":  # the rows with the N of each part
+                board.rows = [r for r in board.rows if not r.block.endswith(SIZES)]
+                said = {old: new for old, new in said.items() if old != "N"}
+            if said:
+                _texts.change(board, said, ".texts()")
         return board
+
+    def _note(self, text: str) -> str:
+        """A note of some of the tables names them, if they have headings."""
+        those = [h for h, part in self._parts if text in part._board.notes]
+        if len(those) == len(self._parts) or not all(those):
+            return text
+        return _under(", ".join(those), text)
 
     def _take(
         self, part: Result, row: Row, new: Row, keys: Mapping[str, str], left: str = ""
@@ -137,27 +178,28 @@ class Combined(Result):
 
     def _each(self, step: str, what: Any, options: dict[str, Any]) -> Combined:
         """Do a step in every table. A dictionary goes to those that have the column."""
-        parts, said = {}, []
+        parts: Parts = []
+        said = []
         needed = [*what] if isinstance(what, Mapping) and step != "compare" else []
         names = _shown if step == "p_values" else _names
         for name in needed:
-            if not any(str(name) in names(part) for part in self._parts.values()):
-                known = {n for part in self._parts.values() for n in names(part)}
+            if not any(str(name) in names(part) for _, part in self._parts):
+                known = {n for _, part in self._parts for n in names(part)}
                 raise InputError(
                     f".{step}(): no table has a column {name!r}. "
                     + nearest(name, sorted(known), "They have")
                 )
-        for heading, part in self._parts.items():
+        for heading, part in self._parts:
             own = what
             if needed:
                 own = {k: v for k, v in what.items() if str(k) in names(part)}
                 if not own and not options:
-                    parts[heading] = part
+                    parts.append((heading, part))
                     continue
             with warnings.catch_warnings(record=True) as found:
                 warnings.simplefilter("always")
                 try:
-                    parts[heading] = getattr(part, step)(own or None, **options)
+                    parts.append((heading, getattr(part, step)(own or None, **options)))
                 except InputError as error:
                     raise InputError(
                         _under(heading, str(error))
@@ -187,21 +229,47 @@ class Combined(Result):
         self,
         display: Literal["row", "column", "repeat"] = "column",
         *,
-        names: Sequence[str] | None = None,
+        names: Sequence[str | None] | None = None,
+        groups: Literal["columns", "rows"] = "columns",
     ) -> Combined:
         """Set where the labels of all tables are placed. See `Result.headings`."""
-        parts = {k: v.headings(display, names=names) for k, v in self._parts.items()}
+        parts = [
+            (k, v.headings(display, names=names, groups=groups))
+            for k, v in self._parts
+        ]
         return Combined(parts, self._beside, self._said)
 
-    def blank_lines(self, levels: int = 1) -> Combined:
+    def blank_lines(self, levels: int | Literal["rows"] = 1) -> Combined:
         """Add empty rows between the blocks of all tables. See `Result.blank_lines`."""
-        parts = {k: v.blank_lines(levels) for k, v in self._parts.items()}
+        with warnings.catch_warnings():  # a part may be a list without blocks
+            warnings.simplefilter("ignore", SummaryWarning)
+            parts = [(k, v.blank_lines(levels)) for k, v in self._parts]
         return Combined(parts, self._beside, self._said)
 
     def texts(self, texts: Mapping[str, str | None]) -> Combined:
         """Replace texts of the combined table. See `Result.texts`."""
+        if texts == {}:
+            return self
         said = (*self._said, _texts.check(texts, ".texts()"))
         return Combined(self._parts, self._beside, said)
+
+    def abbreviations(self, meanings: Any = True) -> Combined:
+        """Explain abbreviations in the last footnote. See `Result.abbreviations`."""
+        said = _abbreviations.check(meanings)
+        if isinstance(said, bool):
+            parts = [(k, v.abbreviations(said)) for k, v in self._parts]
+            return Combined(parts, self._beside, self._said)
+        parts, left = [], {*said}
+        for heading, part in self._parts:
+            board = part._board
+            own = {k: v for k, v in said.items() if _abbreviations.in_table(board, k)}
+            left -= {*own}
+            parts.append((heading, part.abbreviations(own) if own else part))
+        if left:
+            raise InputError(
+                f".abbreviations(): {min(left)!r} is not in these tables."
+            )
+        return Combined(parts, self._beside, self._said)
 
     def compare(self, to: Any = None, measure: Any = None, **options: Any) -> Combined:
         """Compare the groups in all tables. See `Result.compare`."""
@@ -248,7 +316,7 @@ def _ours(found: Sequence[Any]) -> list[Any]:
 
 def _names(part: Result) -> list[str]:
     if isinstance(part, Combined):
-        return [n for one in part._parts.values() for n in _names(one)]
+        return [n for _, one in part._parts for n in _names(one)]
     return [*part._ask.data.names, *part._ask.people.table.names]
 
 
@@ -259,7 +327,8 @@ def _shown(part: Result) -> list[str]:
 
 # ---- below each other
 
-_N = re.compile(r"\nN = (\d+)$")
+SIZES = " | N"
+"""How the block of a row with the N of a part ends."""
 
 
 def _below(whole: Combined, board: Board) -> None:
@@ -267,17 +336,19 @@ def _below(whole: Combined, board: Board) -> None:
     _same_groups(parts)
     counted = _differ(parts)
     places: dict[tuple[Any, ...], str] = {}
-    for heading, part in parts.items():
+    for i, (heading, part) in enumerate(parts):
         deep = 1 if heading else 0
+        size = _size(part)
         if heading:
-            board.rows.append(Row(heading, {}, 0, "outer", heading))
-        people = Row("N", {}, deep, "value", f"{heading} | N")
+            board.rows.append(Row(heading, {}, 0, "outer", heading, part=(i,)))
+        people = Row("N", {}, deep, "value", f"{heading}{SIZES}", part=(i,))
         if counted:
             board.rows.append(people)
         keys = {}
+        shown = set()  # an N stands once for each group, not below its interval too
         for c in part._board.columns:
-            new = _without_n(c) if c.key in counted else c
-            above = _without_n(c).spanners
+            new = _without_n(c, size) if c.key in counted else c
+            above = _without_n(c, size).spanners
             same = (c.key,) if _is_group(c) else (c.key, new.label, above)
             if same not in places:
                 key = c.key
@@ -291,39 +362,52 @@ def _below(whole: Combined, board: Board) -> None:
                 board.columns[at] = replace(
                     board.columns[at], group=c.group, finished=False
                 )
-            if (n := _n_of(c)) is None:
+            if (n := _n_of(c, size)) is None:
                 continue
             if c.key in counted:
-                people.cells[keys[c.key]] = str(n)
+                if (group := c.group.key if c.group else c.key) not in shown:
+                    people.cells[keys[c.key]] = str(n)
+                shown.add(group)
                 continue
-            if _n_of(board.columns[at]) is None:  # the first table had no N
+            if _n_of(board.columns[at], size) is None:  # the first table had no N
                 board.columns[at] = replace(
                     board.columns[at], count=c.count, spanners=c.spanners
                 )
-        for row in part._board.rows:
+        rows = part._board.rows
+        if heading and _named_as(heading, rows):
+            deep, rows = 0, rows[1:]
+        for row in rows:
             new_row = replace(
                 row, cells={}, behind={}, indent=row.indent + deep,
                 block=f"{heading} | {row.block}",
-                line=f"{heading} | {row.line}" if row.line else "",
+                line=f"{heading} | {row.line}" if row.line else "", part=(i, *row.part),
             )  # fmt: skip
             whole._take(part, row, new_row, keys)
             board.rows.append(new_row)
+
+
+def _named_as(heading: str, rows: Sequence[Row]) -> bool:
+    """Is the heading also the name of the only block of the table?"""
+    outer = [row for row in rows if not row.indent]
+    return len(outer) == 1 < len(rows) and (
+        outer[0].label == heading and not outer[0].cells
+    )
 
 
 def _is_group(c: Column) -> bool:
     return c.group is not None or c.finished
 
 
-def _same_groups(parts: Mapping[str, Result]) -> None:
+def _same_groups(parts: Parts) -> None:
     """Numbers below each other must be about the same people.
 
     Finished numbers may lack a group, such as Placebo in a table of concentrations.
     """
     known: list[tuple[str, list[str]]] = []
     finished: list[tuple[str, list[str]]] = []
-    for heading, part in parts.items():
+    for heading, part in parts:
         columns = part._board.columns
-        own = heading, [c.key for c in columns if _is_group(c)]
+        own = heading, [c.key for c in columns if c.role == "group" and _is_group(c)]
         (finished if any(c.finished for c in columns) else known).append(own)
     if not known:
         return
@@ -342,23 +426,29 @@ def _same_groups(parts: Mapping[str, Result]) -> None:
             )
 
 
-def _n_of(c: Column) -> int | None:
+def _size(part: Result) -> re.Pattern[str]:
+    """How the N below a heading is written in this table."""
+    before, _, after = part._board.count_text.partition("{n}")
+    return re.compile(rf"\n{re.escape(before)}(\d+){re.escape(after)}$")
+
+
+def _n_of(c: Column, size: re.Pattern[str]) -> int | None:
     if c.count is not None:
         return c.count
-    found = [m for s in c.spanners if (m := _N.search(s))]
+    found = [m for s in c.spanners if (m := size.search(s))]
     return int(found[-1][1]) if found else None
 
 
-def _without_n(c: Column) -> Column:
-    return replace(c, count=None, spanners=tuple(_N.sub("", s) for s in c.spanners))
+def _without_n(c: Column, size: re.Pattern[str]) -> Column:
+    return replace(c, count=None, spanners=tuple(size.sub("", s) for s in c.spanners))
 
 
-def _differ(parts: Mapping[str, Result]) -> set[str]:
+def _differ(parts: Parts) -> set[str]:
     """The groups that have another N in another table."""
     seen: dict[str, set[int]] = {}
-    for part in parts.values():
+    for _, part in parts:
         for c in part._board.columns:
-            if (n := _n_of(c)) is not None:
+            if (n := _n_of(c, _size(part))) is not None:
                 seen.setdefault(c.key, set()).add(n)
     different = any(len(own) > 1 for own in seen.values())
     return {*seen} if different else set()  # then every table has a row with N
@@ -370,7 +460,7 @@ def _differ(parts: Mapping[str, Result]) -> set[str]:
 def _beside(whole: Combined, board: Board) -> None:
     order: list[tuple[Any, ...]] = []
     rows: dict[tuple[Any, ...], Row] = {}
-    for i, (heading, part) in enumerate(whole._parts.items()):
+    for i, (heading, part) in enumerate(whole._parts):
         keys = {}
         columns = part._board.columns
         for c in columns:
@@ -387,9 +477,15 @@ def _beside(whole: Combined, board: Board) -> None:
                 common += 1
                 at = order.index(path) + 1
             else:
-                rows[path] = replace(row, cells={}, behind={})
+                while at < len(order) and len(order[at]) > len(path):
+                    at += 1  # not between a heading and its own rows
+                rows[path] = replace(row, cells={}, behind={}, lines={})
                 order.insert(at, path)
                 at += 1
+            rows[path].lines |= {
+                key: section(row, c.key)
+                for c, key in zip(columns, keys.values(), strict=True)
+            }
             whole._take(part, row, rows[path], keys, f"{heading} | ")
         if i and not common:
             raise InputError(

@@ -234,19 +234,18 @@ def test_the_notes_say_who_is_counted() -> None:
     lab = LAB.assign(week=[0, 4, 0, 4, 0, None, 8])
     result = over(lab, ["x", "c"], levels={"week": [0, 4], "c": ["CR"]})
     each = "Statistics at each visit are based on subjects with a value at that visit."
-    assert result.notes == (
+    assert result.notes[:-1] == (
         each,
         "Percentages are based on subjects with a non-missing value at that visit.",
         "Excluded: 1 row with missing week.",
         "Not shown: 1 row at other visits.",
         "Not shown: 2 rows with another value of c (PR).",
-        "NE = not estimable.",
     )
-    assert over(percent_of="group", columns="c").notes == (
+    assert over(percent_of="group", columns="c").notes[:-1] == (
         "Percentages are based on all subjects in the group.",
     )
-    assert over(columns="c").stats(categories="n").notes == ()
-    assert over(columns="c").stats(categories="n (ci)").notes == (
+    assert over(columns="c").stats(categories="n").notes[:-1] == ()
+    assert over(columns="c").stats(categories="n (ci)").notes[:-1] == (
         "Percentages are based on subjects with a non-missing value at that visit.",
         "95% CI for percentages: Wilson.",
     )
@@ -301,7 +300,7 @@ def test_an_adjusted_comparison_at_a_visit_without_values(place: str) -> None:
     alone, both = alone.compare(**how).p_values(), both.compare(**how).p_values()
     assert [t for r in rows(both)[1:2] for t in r[2] if t != "NE"] == []
     assert rows(both)[-(len(rows(alone)) - 1) :] == rows(alone)[1:]
-    assert "NE = not estimable." in both.notes
+    assert "NE, not estimable" in both.notes[-1]
     assert not any("no model" in note or ":  for" in note for note in both.notes)
 
 
@@ -338,8 +337,8 @@ def test_an_adjusted_p_value_at_a_visit_without_values() -> None:
 
 
 def test_the_sign_for_no_value_is_explained() -> None:
-    assert "NE = not estimable." in over().stats("mean").notes
-    assert "NE = not estimable." not in over(at=0).stats("mean").notes
+    assert "NE, not estimable" in over().stats("mean").notes[-1]
+    assert "NE, not estimable" not in over(at=0).stats("mean").notes[-1]
     empty = over().stats("mean").stats(no_value="")
     assert not any("cannot" in note for note in empty.notes)
 
@@ -467,13 +466,14 @@ def test_several_cells_of_a_category_stand_below_it() -> None:
     ]  # fmt: skip
 
 
-def test_a_block_shows_only_the_values_that_it_has() -> None:
+def test_a_block_shows_all_levels_that_were_named() -> None:
     data = LAB.assign(site=[1, 1, 2, 2, 1, 1, 1])
     table = over(data, columns="c", within="site", at=[0])
     assert rows(table) == [
-        (0, "1", ["", ""]), (1, "0", ["", ""]),
+        (0, "1", ["N = 1", "N = 2"]), (1, "0", ["", ""]),
         (2, "CR", ["1 (100)", "1 (50.0)"]), (2, "PR", ["0", "1 (50.0)"]),
-        (0, "2", ["", ""]), (1, "0", ["", ""]), (2, "PR", ["1 (100)", "0"]),
+        (0, "2", ["N = 1", "N = 0"]), (1, "0", ["", ""]), (2, "CR", ["0", "0"]),
+        (2, "PR", ["1 (100)", "0"]),
     ]  # fmt: skip
 
 
@@ -547,3 +547,38 @@ def test_a_flag_that_keeps_one_row_is_the_advice() -> None:
     with pytest.raises(ts.InputError, match="Keep one: ") as said:
         ts.over_time(data, "x", time="week", id="id")
     assert "where={'used': 'Y'} leaves one row for each" in str(said.value)
+
+
+def test_a_visit_without_a_time_point_keeps_its_rows() -> None:
+    data = pd.DataFrame(
+        {
+            "id": [1, 2] * 4,
+            "visit": ["Base"] * 2 + ["Day 1"] * 6,
+            "tp": [None, None, None, None, "1 h", "1 h", "2 h", "2 h"],
+            "x": [1.0, 3, 2, 4, 3, 5, 4, 6],
+            "grade": [*"abababab"],
+        }
+    )
+    for empty in (None, ""):
+        table = ts.over_time(
+            data.assign(tp=data["tp"].where(data["tp"].notna(), empty)),
+            "x",
+            time=["visit", "tp"],
+            id="id",
+        ).stats("mean")
+        assert table.frame[["label", "All"]].to_numpy().tolist() == [
+            ["Base", "2.0"], ["Day 1", "3.0"], ["1 h", "4.0"], ["2 h", "5.0"],
+        ]  # fmt: skip
+        assert "xcluded" not in str(table)
+        frame = table.headings("column").frame
+        assert [*frame["label_1"]] == ["Base", "Day 1", "", ""]
+        assert [*frame["label_2"]] == ["", "", "1 h", "2 h"]
+        every = table.headings("repeat").frame
+        assert [*every["label_1"]] == ["Base"] + ["Day 1"] * 3
+    # several rows for each visit
+    for what, first in (("x", "n"), ("grade", "a")):
+        frame = ts.over_time(data, what, time=["visit", "tp"], id="id")
+        frame = frame.headings("repeat").frame
+        assert [*frame.columns[:3]] == ["label_1", "label_2", "label_3"]
+        assert [*frame.iloc[0, :3]] == ["Base", "", first]
+        assert [*frame["label_2"].unique()] == ["", "1 h", "2 h"]

@@ -15,15 +15,18 @@ name and the same parameters as the function. Each link leads to the function. T
 | [`.counts()`](counts.md) | `safety.counts(adae, {"AEDECOD": "Preferred term"})` |
 | [`.over_time()`](over_time.md) | `safety.over_time(advs, "AVAL", time="AVISIT", within="PARAM")` |
 | [`.crosstab()`](crosstab.md) | `safety.crosstab(adlb, rows="BNRIND", columns="ANRIND", within="PARAM", where={"AVISIT": "Week 24"})` |
+| [`.correlations()`](correlations.md) | `safety.correlations(["AGE", "WEIGHTBL", "HEIGHTBL"])` |
 | [`.survival()`](survival.md) | `safety.survival(adtte, time="AVAL", event={"CNSR": 0})` |
 | [`.model()`](model.md) | `safety.model(kind="linear", value="WEIGHTBL", predictors=["AGE", "SEX"])` |
+| [`.split_by()`](#split_by-a-table-for-each-subgroup) | `safety.split_by("SEX")` |
 | [`.plot`](plot/index.md) | `safety.plot.waterfall(adtr, "PCHG")` |
 
 </div>
 
 The data frame is the first argument. Without it, the method uses the data of the subjects. You can
 override `by`, `levels`, `pool`, `total` and `labels` for a single table. A model has no `by`, `pool`
-and `total`: its groups are one of the `predictors`.
+and `total`: its groups are one of the `predictors`. A table of correlations has none of them either: choose
+one group with `where`.
 
 [`.stats()`](stats.md), [`.precision()`](precision.md), [`.headings()`](headings.md),
 [`.texts()`](texts.md) and [`.blank_lines()`](blank_lines.md) set the style of all tables that you
@@ -290,6 +293,20 @@ ts.subject_data(sas, id="USUBJID", by="TRT01A").summary(["AGE", "WEIGHTBL"])
 ```python
 safety.describe(["AGE", "WEIGHTBL", "RACE"])
 ```
+
+### `.split_by()`: a table for each subgroup
+
+`split_by` divides the subjects by the values of a column. It returns a dictionary: each key is a value,
+and each entry has the same methods as `safety`. N is the number of subjects in the subgroup.
+
+```python
+parts = safety.split_by("SEX")
+parts["F"].summary("AGE")
+```
+
+A list of columns gives every combination, `safety.split_by(["SEX", "AGEGR1"])`, and each key is then a
+pair. A group without subjects in a subgroup keeps its column, with `N = 0`. Subjects with a missing value
+are in no subgroup, and a warning gives their number. [More about subgroups](../guide/subgroups.md).
 
 ### One style for all tables
 

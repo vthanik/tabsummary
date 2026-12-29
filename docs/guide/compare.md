@@ -152,6 +152,31 @@ After `.compare()`, `.p_values()` tests each comparison separately:
 overview.compare("Placebo").p_values("fisher")
 ```
 
+## Stars and letters
+
+Some journals ask for stars behind small p-values. A footnote explains them:
+
+```python
+overview.compare("Placebo").p_values(stars=True)
+```
+
+Tables of means often show letters instead. Groups in a row that share a letter do not differ
+significantly:
+
+```python
+safety.summary(["AGE", "WEIGHTBL"]).stats("mean (sd)").p_values("anova", letters="tukey")
+```
+
+| Code | Result |
+|---|---|
+| `.p_values(stars=True)` | `*` for p < 0.05, `**` for p < 0.01, `***` for p < 0.001 |
+| `.p_values(stars=[0.1, 0.05, 0.01])` | Stars with your own limits |
+| `.compare("Placebo", "difference (ci){stars}")` | Stars behind the difference, without a column of p-values |
+| `.p_values("anova", letters="tukey")` | Letters from the Tukey test of all pairs |
+
+[Examples of stars](../reference/p_values.md#stars-mark-small-p-values),
+[examples of letters](../reference/p_values.md#letters-which-means-differ)
+
 ## Adjust for other variables
 
 `strata` compares the groups within each stratum, for example within each study site, and combines the

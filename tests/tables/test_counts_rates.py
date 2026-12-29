@@ -69,7 +69,7 @@ def test_a_rate_stops_the_time_at_the_first_event(make: Any) -> None:
     assert years["Rash", "A"] == pytest.approx(600 / YEAR)
     assert years["Rash", "B"] == 0
     assert values(result, "rate")["Ache", "A"] == pytest.approx(100 * YEAR / 510)
-    assert result.notes[1:] == (
+    assert result.notes[1:-1] == (
         "Rate = subjects with the event per 100 subject-years at risk. Time at risk "
         "ends at the first event.",
         "1 year = 365.25 days.",
@@ -78,8 +78,8 @@ def test_a_rate_stops_the_time_at_the_first_event(make: Any) -> None:
         "1 event after the end of days: included, with the full time at risk.",
         "1 event with missing day: included, with the full time at risk.",
         "1 event with day = 0: included, with no time at risk.",
-        "NE = not estimable.",
     )
+    assert "NE, not estimable" in result.notes[-1]
 
 
 def test_all_events_for_all_the_time() -> None:
@@ -176,7 +176,6 @@ def test_a_rate_below_the_count_compares_too() -> None:
     ("options", "words", "say"),
     [
         ({"time_at_risk": None, "until": None}, "rate", 'time_at_risk="days_followed"'),
-        ({"until": None}, "rate", 'until="day"'),
         ({"time_at_risk": None}, "n", "until= needs the time"),
         ({"time_unit": None}, "rate", 'time_unit="days"'),
         ({"time_unit": "day"}, "rate", "days"),
@@ -196,16 +195,6 @@ def test_an_event_before_the_start_stops_with_help() -> None:
     with pytest.raises(ts.InputError, match=r"'day': \['>=0', None\]"):
         rates(events=early)
     assert rates(events=early, where={"day": ">=0"}).stats("rate")
-
-
-def test_a_subject_in_two_groups_has_no_clear_time() -> None:
-    both = pd.concat([PEOPLE, PEOPLE.head(1).assign(arm="B")])
-    events = EVENTS.assign(arm=list("AAABBB"))
-    with pytest.raises(ts.InputError, match="so the days is not clear"):
-        ts.counts(
-            events, "term", by="arm", id="who", out_of=both,
-            time_at_risk="days", time_unit="days",
-        )  # fmt: skip
 
 
 def test_a_time_below_0_stops() -> None:

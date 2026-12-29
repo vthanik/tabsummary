@@ -27,7 +27,7 @@ def ecdf(
     legend_numbers: bool | str | Sequence[str] | Mapping[str, str] = True,
     **words: Any,
 ) -> Figure:
-    """Draw the empirical cumulative distribution of a numeric column.
+    """Draw the empirical cumulative distribution of a column of numbers or dates.
 
     The curve shows the percent of subjects at or below each value, so it does not
     depend on a single cutoff. ``x_lines={-4: "Responder"}`` adds a reference line, and
@@ -37,8 +37,9 @@ def ecdf(
         data: Data frame with one row for each subject. If a subject has several rows,
             select one with ``where={"AVISIT": "Week 24"}``, or draw a panel for each
             visit with ``panels="AVISIT"``.
-        value: Numeric column, for example ``"CHG"``. The percentages are based on the
-            subjects with a value. A note counts the others.
+        value: Column of numbers or dates, for example ``"CHG"``. Dates give a calendar
+            axis. The percentages are based on the subjects with a value. A note counts
+            the others.
         count: Direction of the cumulative percent. The numbers that ``x_lines`` adds to
             the legend use the same direction. One of ``"at or below"`` or
             ``"at or above"``.
@@ -73,7 +74,7 @@ def ecdf(
     one_of(count, _points.SIGNS, "count")
     draft = Draft("ecdf", words, asked.data, notes=asked.people.notes)
     panels, panel = _points.row_panels(asked, words.get("panels"), draft)
-    y = asked.data.floats(value, "value")
+    y = draft.column("x", asked.data, value, "value")
     use = (asked.rows.subject >= 0) & (panel >= 0)
     use &= _read.in_groups(asked)[asked.rows.subject]
     label = asked.data.label(value)
@@ -93,7 +94,8 @@ def ecdf(
         draft.grows = True
     chart.draw(label)
     alt = f"Cumulative distribution of {label}, "
-    return draft.finish(chart.rows, alt + _read.people_text(chart.people))
+    alt += _read.people_text(chart.people)
+    return draft.finish(chart.rows, alt, x=("value",))
 
 
 @dataclass
@@ -149,7 +151,10 @@ class _Chart:
                 texts.append(self.draft.local(f"{n} ({share}%)"))
                 percent = 100 * n / found.n if found.n else None
                 numbers.append({"count": n, "percent": percent})
-            head = f"{sign} {_axes.plain_text(v, self.draft.mark)}"
+            head = _axes.plain_text(v, self.draft.mark)
+            if self.draft.dated["x"]:
+                head = self.draft.plain_place("x", v)
+            head = f"{sign} {head}"
             at_lines.append(Column(head, texts, numbers, 0))
         needs = {}
         if at_lines:

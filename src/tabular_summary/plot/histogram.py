@@ -11,6 +11,7 @@ from narwhals.stable.v2.typing import IntoDataFrame
 from .._data import Floats
 from .._errors import InputError, one_of
 from .._groups import many
+from . import _dates
 from ._base import WIDE, Figure, bar_look, figure, put, wrapped
 from ._colors import INK, SOFT, styles
 from ._read import people_text
@@ -29,23 +30,24 @@ def histogram(
     data: IntoDataFrame | None = None,
     value: str | None = None,
     *,
-    width: float | None = None,
+    width: float | str | None = None,
     curve: Literal["normal", "kernel"] | None = None,
     stats: Literal["percent", "n"] = "percent",
     **words: Any,
 ) -> Figure:
-    """Draw a histogram of a numeric column, with one panel for each group.
+    """Draw a histogram of a column of numbers or dates, with one panel for each group.
 
     All panels have the same bar width and the same axes.
 
     Args:
         data: Data frame with one row for each subject. If a subject has several rows,
             select one with ``where={"AVISIT": "Week 24"}``.
-        value: Numeric column, for example ``"birth_weight"``. Missing values are
-            excluded, and a note counts them.
+        value: Column of numbers or dates, for example ``"birth_weight"``. Dates give a
+            calendar axis. Missing values are excluded, and a note counts them.
         width: Width of the bars, in the unit of the data: ``width=10`` places ages 60
-            to 69 in one bar. A value on a boundary belongs to the bar at its right.
-            Default: chosen from the spread and the number of values.
+            to 69 in one bar. A value on a boundary belongs to the bar at its right. For
+            dates: ``width="month"``, ``"2 weeks"`` or a number of days. Default: chosen
+            from the spread and the number of values.
         curve: Curve drawn over the bars. Default: none. A group with fewer than 2
             different values has no curve. One of ``"normal"`` or ``"kernel"``.
         stats: Height of the bars. One of ``"percent"`` or ``"n"``.
@@ -70,7 +72,8 @@ def histogram(
     one_of(stats, ("percent", "n"), "stats")
     if curve is not None:
         one_of(curve, tuple(CURVES), "curve")
-    seen, draft = read_visits("histogram", data, value, None, words)
+    seen, draft = read_visits("histogram", data, value, None, words, on_x=True)
+    dates = bool(draft.dated["x"])
     if draft.x.log:
         raise InputError(
             "x_axis=: the bars are equally wide, so there is no log axis. Make a "
@@ -78,7 +81,10 @@ def histogram(
         )
     if draft.y.log or (draft.y.min is not None and draft.y.min != 0):
         raise InputError("y_axis=: bars must start at 0.")
-    chart = _Chart(seen, _edges(seen, width), stats)
+    edges, step = _calendar(seen, width) if dates else (_edges(seen, width), "")
+    chart = _Chart(seen, edges, stats)
+    if dates:  # months are not equally long
+        chart.width = float(np.diff(edges).mean())
     across = min(len(seen.panels), 3) if len(seen.groups) > 1 else 3
     count = len(chart.parts)
     down = -(-count // min(across, count))
@@ -121,7 +127,8 @@ def histogram(
                 [a], [chart.high(part, n)], b - a, align="edge", zorder=2,
                 clip_on=short, **bar_look(look[name]),
             )  # fmt: skip
-            tip = f"{name}, {a:g} to below {b:g}: {n} of {len(part.cell.values)}"
+            ends = (draft.plain_place("x", v) for v in (a, b))
+            tip = f"{name}, {' to below '.join(ends)}: {n} of {len(part.cell.values)}"
             draft.tag(bar, name, tip)
             draft.count(name, 1)
         if len(line[0]):
@@ -137,8 +144,9 @@ def histogram(
             f"an interval of width {chart.width:.10g}, including the left end and "
             "excluding the right end"
         )
-        whole = chart.edges[0] % 1 == 0.5 and chart.width == 1
-        draft.note(f"Each bar = {'one integer value' if whole else text}.")
+        if chart.edges[0] % 1 == 0.5 and chart.width == 1:
+            text = "one integer value"
+        draft.note(f"Each bar = {step or text}.")
     if curve is not None:
         draft.note(CURVES[curve])
         if none := sum(not len(x) for x, _ in lines):
@@ -151,7 +159,7 @@ def histogram(
     alt = f"Histogram of {seen.label}, {people_text(seen.shown())}"
     if len(seen.groups) > 1:
         alt += ", by group: " + ", ".join(seen.names)
-    return draft.finish(chart.rows, alt)
+    return draft.finish(chart.rows, alt, x=("from", "to"))
 
 
 @dataclass
@@ -206,7 +214,29 @@ class _Chart:
         )  # fmt: skip
 
 
-def _edges(seen: Visits, said: float | None) -> Floats:
+def _calendar(seen: Visits, said: float | str | None) -> tuple[Floats, str]:
+    """The starts of months, weeks or days, and what one bar is, for the note."""
+    values = np.concatenate([c.values for c in seen.cells.values()])
+    if not len(values):
+        return _edges(seen, None), ""
+    low, high = float(values.min()), float(values.max())
+    step = _dates.step_of(said) if said is not None else None
+    if step is None and isinstance(said, int) and not isinstance(said, bool):
+        step = (said, "day") if said > 0 else None
+    if said is None:
+        step = _dates.good_step(low, high, 32)
+    if step is None:
+        raise InputError(
+            'width=: for dates write "day", "week", "month", "3 months", "year" or a '
+            f"number of days, not {said!r}."
+        )
+    if (count := (high - low) / _dates.length(step)) > MOST:
+        raise InputError(f"width={said!r}: that makes {count:.0f} bars.")
+    text = _dates.step_text(step)
+    return _dates.edges(step, low, high), text + ", from Monday" * (step[1] == "week")
+
+
+def _edges(seen: Visits, said: float | str | None) -> Floats:
     """The ends of all bars. The last one lies above the largest value."""
     cells = [c.values for c in seen.cells.values() if len(c.values)]
     if said is not None and (

@@ -351,6 +351,16 @@ def time_label(label: str, column: str, unit: str) -> str:
     return f"{label}, {unit}" if label.endswith((")", "]")) else f"{label} ({unit})"
 
 
+def no_unit(time_unit: str | None, show_in: str | None, own: str | None) -> None:
+    """Dates have no unit. ``own``: the unit if the user wrote none."""
+    word = "show_in" if show_in is not None else "time_unit"
+    if show_in is not None or time_unit != own:
+        raise InputError(
+            f"{word}=: the data hold dates, which have no unit. Leave it out, or "
+            'calculate the days first: df["day"] = df["date"] - df["start"].'
+        )
+
+
 def people_text(count: int) -> str:
     return "1 subject" if count == 1 else f"{count} subjects"
 

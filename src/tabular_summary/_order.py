@@ -132,17 +132,19 @@ def others_of(ask: Ask) -> str | None:
     return others
 
 
-def least_text(value: Any) -> str:
+def least_text(value: Any, unit: str | None = None) -> str:
     """``"5%"``, ``"10 subjects"``."""
-    return value.strip() if isinstance(value, str) else many(value, "subject")
+    if isinstance(value, str):
+        return value.strip()
+    return many(value, "subject") if unit is None else f"{value} {unit}"
 
 
-def note_least(board: Board, ask: Ask, joined: bool) -> None:
+def note_least(board: Board, ask: Ask, joined: bool, unit: str | None = None) -> None:
     """What ``at_least=`` left out, or put into the line of ``others=``."""
     least = ask.options["at_least"]
     if least is None:
         return
-    text, grouped = least_text(least), bool(ask.people.by)
+    text, grouped = least_text(least, unit), bool(ask.people.by)
     if (others := others_of(ask)) is None:
         where = " in any group" if grouped else ""
         board.note(f"Rows with at least {text}{where} are shown.")

@@ -18,7 +18,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy import stats
 from scipy.optimize import brentq
-from scipy.special import betaincinv, chdtrc, gammaln, ndtr, ndtri, xlogy
+from scipy.special import betainc, betaincinv, chdtrc, gammaln, ndtr, ndtri, xlogy
 
 from .._errors import InputError, one_of
 from ._answer import Answer
@@ -27,6 +27,7 @@ from ._input import Floats, confidence_level, counts, numbers
 
 __all__ = [
     "barnard",
+    "beta_posterior",
     "binomial_test",
     "boschloo",
     "bowker",
@@ -278,6 +279,80 @@ def proportion(
         conf_low=low,
         conf_high=high,
         note=note,
+    )
+
+
+def beta_posterior(
+    events: float,
+    out_of: float,
+    prior: Sequence[float] = (1, 1),
+    above: float | Sequence[float] | None = None,
+    confidence: float = 0.95,
+) -> Answer:
+    """Calculate what is known of a proportion after the study (Bayes, beta prior).
+
+    ``beta_posterior(7, 20, prior=(1, 1), above=0.3)``: 7 of 20 subjects responded.
+    How probable is it that the true proportion is above 0.3?
+
+    ``prior`` holds the two numbers of the beta distribution before the study.
+    ``(1, 1)`` takes all proportions as equally likely, ``(0.5, 0.5)`` is the one of
+    Jeffreys. They count as events and non-events that were seen before. With
+    ``x`` events in ``n`` subjects the posterior is a beta distribution with
+    ``prior[0] + x`` and ``prior[1] + n - x``.
+
+    The estimate is the mean of the posterior and ``std_error`` its standard deviation.
+    The interval is the credible interval with the same probability on both sides.
+    ``above=`` is one proportion, or several: ``above=[0.2, 0.3]``. The probabilities
+    are in the note and, with all digits, in ``more["above"]``. ``more["median"]`` is
+    the median of the posterior.
+    """
+    level = confidence_level(confidence)
+    xs, ns = counts(events, out_of)
+    if len(xs) != 1:
+        raise InputError("beta_posterior() takes one group: beta_posterior(7, 20).")
+    if (
+        not _all_numbers(prior)
+        or len(prior) != 2
+        or not all(0 < v < inf for v in prior)
+    ):
+        raise InputError(f"prior= needs two numbers above 0: (1, 1), not {prior!r}.")
+    limits = [] if above is None else [above] if np.isscalar(above) else above
+    if (above is not None and not _all_numbers(limits)) or not all(
+        0 <= v <= 1 for v in limits
+    ):
+        raise InputError(
+            f"above= is a proportion such as 0.3, or a list of them, not {above!r}."
+        )
+    a, b = float(prior[0] + xs[0]), float(prior[1] + ns[0] - xs[0])
+    tail = (1 - level) / 2
+    chance = {v: float(betainc(b, a, 1 - v)) for v in limits}
+    said = "; ".join(f"above {v:g}: {p:.4f}" for v, p in chance.items())
+    return Answer(
+        "posterior mean of the proportion",
+        a / (a + b),
+        sqrt(a * b / (a + b + 1)) / (a + b),
+        float(betaincinv(a, b, tail)),
+        float(betaincinv(a, b, 1 - tail)),
+        level,
+        f"credible interval, beta prior ({prior[0]:g}, {prior[1]:g})",
+        n=int(ns[0]),
+        note=f"Probability that the proportion is {said}." if chance else None,
+        more={
+            "events": int(xs[0]),
+            "median": float(betaincinv(a, b, 0.5)),
+            "above": chance,
+            "posterior": (a, b),
+        },
+    )
+
+
+def _all_numbers(values: Any) -> bool:
+    """At least one number, and nothing else."""
+    if isinstance(values, str) or not isinstance(values, Sequence | np.ndarray):
+        return False
+    good = (int, float, np.number)
+    return bool(len(values)) and all(
+        isinstance(v, good) and not isinstance(v, bool) for v in values
     )
 
 
@@ -1692,6 +1767,15 @@ CATALOGUE: tuple[Entry, ...] = (
         "PROC FREQ; TABLES / BINOMIAL(CL=WILSON);",
         "binom.test, prop.test",
         ("percent", "rate", "Wilson", "Clopper-Pearson", "Jeffreys", "Blaker"),
+    ),
+    Entry(
+        "beta_posterior",
+        "How probable is it that the percentage is above a value?",
+        "ts.stat.beta_posterior(7, 20, prior=(1, 1), above=0.3)",
+        "",
+        "PROBBETA(), QUANTILE('BETA', )",
+        "pbeta, qbeta",
+        ("Bayesian", "posterior probability", "credible interval", "beta-binomial"),
     ),
     Entry(
         "frequencies",

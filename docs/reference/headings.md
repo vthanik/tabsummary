@@ -16,11 +16,20 @@
     - `"row"`: in rows of their own above the results, which are indented. This is how every table
       starts.
     - `"column"`: in separate columns at the left. Each label is printed once, in its first row.
+      A block of subjects, for example a treatment, shows its N behind the name: `Placebo (N = 86)`.
     - `"repeat"`: in separate columns, with the label in every row, for filtering or export.
 
 `names`
 :   Headings of these columns, from left to right: `["Parameter", "Visit", "Statistic"]`. Default:
-    the labels of your columns. Not available for `"row"`, which has no such columns.
+    the labels of your columns. `None` for a column leaves it out. With `"row"` there is only one column
+    of labels: `.headings("row", names=["Characteristic"])`.
+
+`groups`
+:   Position of the groups of `by`.
+
+    - `"columns"`: beside each other. This is how every table starts.
+    - `"rows"`: below each other. The statistics, the comparison and the p-value of a group stand in one
+      row. Needs `across="stats"` in the call.
 
 ## Examples
 
@@ -65,6 +74,22 @@ Each label is shown once. This is the usual layout of a listing:
 vitals.headings("column", names=["Parameter", "Visit", "Statistic"])
 ```
 
+### `groups="rows"`: one row for each group
+
+Each row contains the statistics of one group and its comparison with the reference:
+
+```python
+safety.over_time(
+    advs,
+    {"CHG": "Change from baseline"},
+    time="AVISIT",
+    where={"PARAMCD": "SYSBP", "AVISIT": ["Week 8", "Week 24"]},
+    across="stats",
+).stats(["n", "mean", "sd"]).compare("Placebo").p_values().headings(
+    "column", groups="rows", names=["Visit", "Treatment"]
+)
+```
+
 ### `"repeat"`: labels repeated in every row
 
 ```python
@@ -77,6 +102,9 @@ vitals.headings("repeat", names=["Parameter", "Visit", "Statistic"])
 rows = vitals.headings("repeat").frame
 print(rows[rows["label_2"] == "Week 8"].to_string(index=False))
 ```
+
+The columns are called `label_1`, `label_2` and so on, from left to right. Use the same names to mark
+one of them with a footnote: `tr.Report(table).footnote("...", columns="label_2")`.
 
 ### Apply it to all tables of a study
 

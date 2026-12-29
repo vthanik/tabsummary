@@ -34,6 +34,8 @@ def pick(answer: Any, path: str) -> float:
     for part in path.split("."):
         if isinstance(answer, Answer):
             answer = getattr(answer, part)
+        elif isinstance(answer, dict) and part.isdigit():
+            answer = list(answer.values())[int(part)]
         else:
             answer = answer[int(part) if part.isdigit() else part]
     return float("nan" if answer is None else answer)
@@ -412,3 +414,52 @@ def test_trend_turns_with_the_scores() -> None:
     for x in ([0, 0, 0], n):
         assert math.isnan(shares.cochran_armitage(x, n).p_value)
     assert math.isnan(shares.cochran_armitage([0], [0]).p_value)
+
+
+# ---- posterior of a proportion ----
+
+
+R_BETA = (
+    0.352527999029,
+    0.172276213632,
+    0.567766093841,
+    0.946029435731,
+    0.695548138830,
+)
+
+
+def test_beta_posterior_as_scipy_and_r() -> None:
+    a = shares.beta_posterior(7, 20, prior=(0.5, 0.5), above=[0.2, 0.3])
+    after = stats.beta(7.5, 13.5)
+    assert a.estimate == pytest.approx(after.mean())
+    assert a.std_error == pytest.approx(after.std())
+    assert (a.conf_low, a.conf_high) == pytest.approx(after.interval(0.95))
+    # R: qbeta(c(.5, .025, .975), 7.5, 13.5); pbeta(c(.2, .3), 7.5, 13.5, lower = FALSE)
+    assert a.more["median"] == pytest.approx(R_BETA[0], abs=1e-9)
+    assert (a.conf_low, a.conf_high) == pytest.approx(R_BETA[1:3], abs=1e-9)
+    assert list(a.more["above"]) == [0.2, 0.3]
+    assert list(a.more["above"].values()) == pytest.approx(R_BETA[3:], abs=1e-9)
+    assert a.note == (
+        "Probability that the proportion is above 0.2: 0.9460; above 0.3: 0.6955."
+    )
+    assert (a.conf_method, a.n) == ("credible interval, beta prior (0.5, 0.5)", 20)
+    assert a.more["posterior"] == (7.5, 13.5)
+
+
+def test_beta_posterior_edges() -> None:
+    # Without a subject the posterior is the prior: flat, so everything is known.
+    a = shares.beta_posterior(0, 0, above=0.3)
+    assert (a.estimate, a.conf_low, a.conf_high) == pytest.approx((0.5, 0.025, 0.975))
+    assert a.more["above"] == {0.3: pytest.approx(0.7)}
+    assert shares.beta_posterior(3, 10).note is None
+    assert shares.beta_posterior(3, 10).more["above"] == {}
+    narrow = shares.beta_posterior(3, 10, confidence=0.9)
+    assert (narrow.conf_low or 0) > (shares.beta_posterior(3, 10).conf_low or 0)
+    for prior in ((0, 1), (1,), 1, (1, "1"), (math.nan, 1)):
+        with pytest.raises(InputError, match="prior="):
+            shares.beta_posterior(3, 10, prior=prior)
+    for above in (30, -0.1, "high", [], True):
+        with pytest.raises(InputError, match="above="):
+            shares.beta_posterior(3, 10, above=above)
+    with pytest.raises(InputError, match="one group"):
+        shares.beta_posterior([3, 4], [10, 10])

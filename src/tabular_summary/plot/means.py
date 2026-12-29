@@ -69,7 +69,7 @@ def means(
             values raise an error.
             - Names with a time, such as ``"Week 8"``: drawn to scale, in the order of
               ``levels``. Other names: equally spaced.
-            - Numbers, such as the week: drawn to scale.
+            - Numbers, such as the week, or dates: drawn to scale.
         stats: Estimate and error bar, written as the estimate followed by the bar in
             parentheses. A note names the bar. One of ``"mean (ci)"``, ``"mean (se)"``,
             ``"mean (sd)"``, ``"median (q1, q3)"``, ``"median (ci)"``,
@@ -140,7 +140,8 @@ def means(
     alt = f"{chart.label} over {seen.time_label}, {people_text(seen.shown())}"
     if len(seen.groups) > 1:
         alt += ", by group: " + ", ".join(seen.names)
-    return draft.finish(chart.rows, alt)
+    chart.on_dates()
+    return draft.finish(chart.rows, alt, x=("x",))
 
 
 class _Chart:
@@ -313,6 +314,13 @@ class _Chart:
         if row["low"] == row["low"]:
             text += f" ({self.draft.interval(row['low'], row['high'], places)})"
         return f"{text}, n = {row['n']}"
+
+    def on_dates(self) -> None:
+        """The date of the visit, and not the place beside it, stands in the numbers."""
+        if self.draft.dated["x"]:
+            at = {v.label: v.x for v in self.axis.seen}
+            for row in self.rows:
+                row["x"] = at[row["time"]]
 
     # ---- legend and notes
 

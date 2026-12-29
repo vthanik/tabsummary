@@ -201,13 +201,14 @@ for an example.
 ## Show each visit or subgroup
 
 `within` creates a section for each value of a column. With a column of the subjects, such as `SEX`, the
-denominator is the number of women or men in the group:
+denominator is the number of women or men in the group. The first row of each section shows this N:
 
 ```python
 safety.counts(adae, {"AEDECOD": "Preferred term"}, within="SEX", at_least="20%")
 ```
 
-To see the subgroups side by side, name both columns in `by`:
+For a page of its own for each subgroup, or several subgroups in one table, see
+[Subgroups](subgroups.md). To see the subgroups side by side, name both columns in `by`:
 
 ```python
 safety.counts(

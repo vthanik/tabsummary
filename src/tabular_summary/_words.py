@@ -64,6 +64,7 @@ NAMES: dict[str, tuple[str, str]] = {
     "rate": ("rate", "ratio"),
     "event rate": ("event rate", "ratio"),
     "at risk": ("at risk", WHOLE),
+    "cumulative events": ("cumulative events", WHOLE),
     "years": ("years", "time"),
     "censored": ("censored", WHOLE),
     "event-free": ("event-free %", SHARE),
@@ -71,6 +72,8 @@ NAMES: dict[str, tuple[str, str]] = {
     "follow-up": ("median follow-up", CENTRE),
     "statistic": ("statistic", "ratio"),
     "p": ("p", "p"),
+    "r": ("r", "ratio"),
+    "stars": ("", "stars"),
 }
 MEASURED = (CENTRE, SPREAD, SAME, "cv")
 """Kinds of numbers that come from a column of numbers."""
@@ -88,6 +91,8 @@ BOTH_WAYS = ("row percent", "column percent")
 """What only ``ts.crosstab`` knows: 100% is the line, or the column."""
 OF_COLUMNS = ("distinct", "most frequent")
 """What only ``ts.describe`` knows."""
+OF_PAIRS = ("r",)
+"""What only ``ts.correlations`` knows."""
 OTHER = {
     "%": "percent",
     "cumulative %": "cumulative percent",
@@ -100,13 +105,16 @@ OTHER = {
     "high": "high",
     "ci": "ci",
 }
+STARS = "{stars}"
+"""Needs its braces, because it stands directly behind a number."""
 JOIN = {"to", "of", "and", "or", "per"}
 PERCENTILE = re.compile(r"p(\d{1,2}(?:\.\d+)?)")
 
 _INTERVALS = {
-    "mean", "median", "geometric mean", "percent", "sd", "estimate", "difference",
+    "mean", "median", "q1", "q3", "geometric mean", "percent", "sd", "estimate",
+    "difference",
     "ratio", "risk ratio", "odds ratio", "hazard ratio", "rate ratio", "mean ratio",
-    "rate", "event rate", "event-free", "mean time", "follow-up",
+    "rate", "event rate", "event-free", "mean time", "follow-up", "r",
 }  # fmt: skip
 _ENDS = (" ci", " ci low", " ci high")
 
@@ -115,7 +123,7 @@ _KNOWN = sorted(
     key=len, reverse=True,
 )  # fmt: skip
 _PLAIN = re.compile(
-    r"(?<![\w-])(?:"
+    r"\{stars\}|(?<![\w-])(?:"
     + "|".join(re.escape(k).replace(r"\ ", r"[ _]") for k in _KNOWN if k != "%")
     + r")(?![\w-])|p\d{1,2}(?:\.\d+)?(?!\w)"
     r"|%(?:[ _]ci(?:[ _](?:low|high))?(?![\w-]))?|[A-Za-z][\w-]*",
@@ -168,6 +176,18 @@ class Pattern:
         return any(slot.base in names for slot in self.slots)
 
     @property
+    def only_p(self) -> bool:
+        """A p-value, with or without its stars, and nothing else."""
+        return {*self.names} - {"stars"} == {"p"}
+
+    def with_stars(self) -> Pattern:
+        """The same cell with stars behind each p-value."""
+        if "stars" in self.names:
+            return self
+        both = [(p, Slot("stars")) if p == Slot("p") else (p,) for p in self.parts]
+        return replace(self, parts=tuple(p for pair in both for p in pair))
+
+    @property
     def lone_interval(self) -> bool:
         return len(self.slots) == 1 and self.slots[0].name.endswith(" ci")
 
@@ -187,10 +207,12 @@ class Pattern:
             else shown(p.name, confidence, of=alone and p.base == "percent")
             for p in self.parts
         ).strip()
+        # "{geometric cv}%" and "({percent of sum}%)" name the sign twice
+        text = re.sub(r"%( of \w+)?%", r"%\1", text)
         if self.only_interval and not self.below:
             owner = self.slots[0].base
             text = text if owner == "percent" else f"{NAMES[owner][0]} {text}"
-        return text if re.match(r"[nN]\b", text) else text[:1].upper() + text[1:]
+        return text if re.match(r"[nNr]\b", text) else text[:1].upper() + text[1:]
 
 
 def ci(confidence: float) -> str:
@@ -245,11 +267,13 @@ def read(pattern: Any, before: str = "mean", word: str = ".stats()") -> Pattern:
         )
     parts = (
         _braces(text, before, word)
-        if re.search("[{}]", text)
+        if re.search("[{}]", text.replace(STARS, ""))
         else _words(text, before, word)
     )
     if not any(isinstance(p, Slot) for p in parts):
         raise InputError(f"{word}: {pattern!r} names no statistic.")
+    if all(p.name == "stars" for p in parts if isinstance(p, Slot)):
+        raise InputError(f"{word}: {STARS} stands behind a number, as in 'p{STARS}'.")
     return Pattern(pattern, tuple(parts), label)
 
 
@@ -321,6 +345,8 @@ def _words(text: str, before: str, word: str) -> list[str | Slot]:
 def _name(raw: str, text: str, word: str) -> str:
     if raw in ("n", "N"):
         return raw
+    if raw == STARS:
+        return "stars"
     low = raw.lower().replace("_", " ")
     if low == "n unweighted":
         return raw[0] + low[1:]
@@ -381,11 +407,19 @@ def _braces(text: str, before: str, word: str) -> list[str | Slot]:
                 f"{word}: {digits!r} in {text!r} is not a precision. "
                 "Write for example '.1f', '.0%' or '.3g'."
             )
+        if digits and name == "stars":
+            raise InputError(f"{word}: stars have no digits. Write {STARS}.")
         slot = _slot(name, _owner(parts, before), digits or None)
         parts += [text[at : found.start()], slot]
         _check_owner(parts, text, word)
         at = found.end()
     rest = text[at:]
+    written = " ".join(p for p in [*parts, rest] if isinstance(p, str))
+    if letters := re.search(r"\w+ ?\(%\)", written):
+        raise InputError(
+            f"{word}: in a text with braces, {letters[0]!r} is printed as it stands. "
+            "Write every number in braces: {n} ({percent:.1f})."
+        )
     if re.search(r"[{}]", "".join(p for p in [*parts, rest] if isinstance(p, str))):
         raise InputError(f"{word}: a brace is open or closed too often in {text!r}.")
     return [p for p in [*parts, rest] if p != ""]

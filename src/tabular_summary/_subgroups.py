@@ -30,7 +30,7 @@ from ._compare import (
 )
 from ._errors import InputError
 from ._groups import Group, levels_of, many
-from ._words import read_all
+from ._words import STARS, read_all
 from .stat._answer import Answer
 
 ALL = "All subjects"
@@ -61,6 +61,11 @@ def subgroups(
             '.compare("Placebo", "odds ratio (ci)").subgroups(["sex"]).'
         )
     plan = plans[0]
+    if any(STARS in str(text) for text in plan.texts):
+        raise InputError(
+            f".subgroups(): leave {STARS} out of .compare() and write "
+            ".p_values(stars=True) behind it."
+        )
     if plan.way.model is not None:
         raise InputError(".subgroups() works for one visit, and not with ts.mmrm().")
     said = options["columns"]
@@ -332,7 +337,7 @@ def _p(
         board.columns.insert(last + 1, where[i, 0, "p"])
     have = Have({"p": found.p_value}, methods={"p": found.method or ""})
     row.cells[where[i, 0, "p"].key] = board.write(
-        read_all("p", "p")[0], have, part.source.behind, table="p_values",
+        board.p_cell, have, part.source.behind, table="p_values",
         column=part.source.column, level=part.level, within=part.source.within,
         group=g.key, versus=ref.key,
     )  # fmt: skip
@@ -365,7 +370,7 @@ def _interactions(
             )
             have = Have({"p": found.p_value}, methods={"p": found.method or ""})
             heading.cells[key] = board.write(
-                read_all("p", "p")[0], have, source.behind, table="interaction",
+                board.p_cell, have, source.behind, table="interaction",
                 column=name, group=g.key, versus=ref.key,
             )  # fmt: skip
             for line in board.tables["subgroups"]["rows"]:

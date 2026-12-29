@@ -313,4 +313,27 @@ for (level in c(0.95, 0.9)) {
   }
 }
 
+# ---- Difference of quantiles of two curves ----
+# Kosorok (1999), Biometrika 86:909-921, section 4.2, formulas 3 and 4: Greenwood at the
+# quantile over the density there, by a triangular kernel with a window of
+# n^(-1/5) * 2 * (Q3 - Q1). The formula, written here from the paper.
+at_quantile <- function(d, p) {
+  f <- survfit(Surv(time, event) ~ 1, d)
+  m <- quantile(f, p, conf.int = FALSE)
+  spread <- diff(quantile(f, c(0.25, 0.75), conf.int = FALSE))
+  window <- 2 * spread * nrow(d)^(-1 / 5)
+  drop <- -diff(c(1, f$surv))
+  height <- sum(pmax(1 - abs(m - f$time) / window, 0) * drop) / window
+  c(m, summary(f, times = m)$std.err / height)
+}
+for (p in c(0.25, 0.5)) {
+  a <- at_quantile(lung[lung$sex == 2, ], p)
+  b <- at_quantile(lung[lung$sex == 1, ], p)
+  se <- sqrt(a[2]^2 + b[2]^2)
+  gap <- a[1] - b[1]
+  add(paste("quantile difference", p), c("difference", "se", "low", "high"),
+      c(gap, se, gap + c(-1, 1) * qnorm(0.975) * se), 1e-7,
+      "R survival, formula of Kosorok 1999")
+}
+
 write.csv(do.call(rbind, rows), "validation/expected/survival.csv", row.names = FALSE)

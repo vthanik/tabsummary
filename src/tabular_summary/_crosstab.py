@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import partial
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -11,7 +11,16 @@ import narwhals.stable.v2 as nw
 import numpy as np
 from narwhals.stable.v2.typing import IntoDataFrame
 
-from ._ask import Ask, Block, ask, missing_line, named, one_table
+from ._ask import (
+    Ask,
+    Block,
+    ask,
+    block_levels,
+    check_rows_above,
+    missing_line,
+    named,
+    one_table,
+)
 from ._board import Board, Column, Have, Row
 from ._compare import Source
 from ._counts import Extreme, _chosen, _cut_whole, _extreme
@@ -39,14 +48,14 @@ def crosstab(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     out_of: IntoDataFrame | SubjectData | None = None,
-    within: str | Sequence[str] | None = None,
+    within: str | Sequence[str] | Mapping[str, str] | None = None,
     where: Mapping[str, Any] | None = None,
     levels: Mapping[str, Any] | None = None,
     highest: str | None = None,
     lowest: str | None = None,
     total: bool | str | Mapping[str, str] = False,
     percent_of: str | Sequence[str] = "group",
-    missing: bool | str = "Missing",
+    missing: bool | str | Sequence[str] = "Missing",
     place: Literal["beside", "below"] = "beside",
     pool: Mapping[str, Sequence[str]] | None = None,
     labels: Mapping[str, str] | None = None,
@@ -62,7 +71,8 @@ def crosstab(
         data: Data frame with both categories, usually with one row for each subject. If
             a subject has several rows, also pass ``id``.
         rows: Column whose values are the rows: ``rows="BNRIND"``. A dictionary sets
-            your own heading: ``rows={"BNRIND": "Baseline"}``.
+            your own heading: ``rows={"BNRIND": "Baseline"}``. A column that only
+            ``out_of`` has, such as the treatment, prints N behind its values.
         columns: Column whose values are the columns. Written as in ``rows``:
             ``columns={"ANRIND": "Week 8"}``.
         by: Column that defines the groups, for example the treatment. Each group gets
@@ -75,7 +85,8 @@ def crosstab(
             then taken from this data frame.
         within: Column that splits the table into blocks, one below the other, for
             example one for each laboratory test: ``within="PARAM"``. A list nests the
-            blocks.
+            blocks. A dictionary, ``{"PARAM": "Test"}``, also names the column above
+            the rows.
         where: Selects rows of ``data``: ``where={"AVISIT": "Week 8"}``. If you name
             several columns, all conditions must be true. Default: all rows.
         levels: Order and names of the values of a column, for ``rows``, ``columns``,
@@ -109,7 +120,8 @@ def crosstab(
               block. With two columns in ``within``, name both.
         missing: Label of the row and the column for missing values. They appear only if
             values are missing. ``False``: neither row nor column; a note then counts
-            the rows without a value.
+            the rows without a value. A list names the columns that get it:
+            ``missing=["BNRIND"]``.
         place: Position of the groups in ``by``: ``"beside"`` or ``"below"`` each other.
         pool: Adds a group that combines others: ``pool={"Any dose": ["Low Dose", "High
             Dose"]}``. The original groups stay in the table. To replace them, use
@@ -194,7 +206,7 @@ def _side(ask: Ask, word: str) -> Side:
             f"levels=: {name} holds none of the values that you name, so every count "
             f"is 0. It holds {', '.join(repr(text_of(v)) for v in values[:8])}."
         )
-    text, empty = missing_line(ask), None
+    text, empty = missing_line(ask, name), None
     if (codes < 0).any() and text is not None and not any(o.hits[-1] for o in levels):
         hits = np.zeros(len(values) + 1, bool)
         hits[-1] = True
@@ -281,7 +293,7 @@ def _chosen_rows(ask: Ask, block: Block, rows: Side, columns: Side) -> Mask:
     ]
     key = np.full(ask.data.count, -1)
     for i, mask in enumerate(single):  # in a crossover each period has its own worst
-        key[mask & inside] = i if ask.people.moves else 0
+        key[mask & inside] = i if ask.people.moving else 0
     extreme = _extreme(ask, {rows.name: "", columns.name: ""})
     where = np.flatnonzero(inside)
     if extreme is not None:
@@ -353,6 +365,7 @@ def make(ask: Ask, look: Look) -> Board:
     if rows.name == columns.name:
         raise InputError("rows= and columns= name the same column. Name two.")
     _check_base(ask, rows, columns)
+    check_rows_above(ask)
     for word in ("highest", "lowest"):
         ask.data.need(options[word], f"{word}=") if options[word] is not None else None
     if options["highest"] == rows.name or options["lowest"] == rows.name:
@@ -403,7 +416,7 @@ def _check_base(ask: Ask, rows: Side, columns: Side) -> None:
     base = ask.options["percent_of"]
     several = isinstance(base, list | tuple)
     if ask.within and {*(base if several else [base])} == {*ask.within}:
-        ask.options["percent_of"] = ask.within[0]
+        ask.options["percent_of"] = (*ask.within,)  # every later step reads it again
         return
     if base in ask.within:
         raise InputError(
@@ -455,7 +468,12 @@ def _write_grid(
     sums: Mapping[str, str], beside: bool,
 ) -> None:  # fmt: skip
     ask, block = grid.ask, grid.block
-    lines = grid.places(grid.rows, sums.get("first row"), sums.get("last row"))
+    side = grid.rows
+    if side.name in ask.levels:
+        own = block_levels(ask, block, side.levels, side.name)
+        side = replace(side, levels=[x for x in own if x is not side.empty])
+        side.levels.extend([] if side.empty is None else [side.empty])
+    lines = grid.places(side, sums.get("first row"), sums.get("last row"))
     ends = sums.get("first column"), sums.get("last column")
     across = [p for p in grid.places(grid.columns, *ends) if p.label in shown]
     printed = [np.any([p.mask for p in side], axis=0) for side in (lines, across)]
@@ -477,7 +495,7 @@ def _write_grid(
     deep = len(block.labels)
     source = _source(grid, across)
     if block.labels:
-        board.block_heading(block.labels, block.text)
+        board.block_heading(block)
         board.rows[-1].source = source
     else:
         board.rows.append(Row(grid.rows.label, {}, 0, "heading", "", source))
@@ -588,8 +606,15 @@ def _write_line(
         key(g, c): partial(grid.behind, g, line, c) for g in groups for c in across
     }
 
+    written = any(s.kind in ("categories", "stats by column") for s in look.steps)
+
     def own(p: Pattern, column: Place) -> Pattern:
-        """``84``, not ``84 (100)``, in a sum that is the 100% itself."""
+        """``84``, not ``84 (100)``, in a sum that is the 100% itself.
+
+        What the user writes in ``.stats()`` stands there as written.
+        """
+        if written:
+            return p
         alone = p.has(["n"]) and p.has(["percent"]) and grid.is_whole(line, column)
         return _COUNT if alone else p
 
@@ -600,9 +625,22 @@ def _write_line(
             label = p.label(ask.confidence)
             board.rows.append(Row(label, cells, deep + 1, "value", block.text))
             continue
-        board.rows.append(
-            Row(line.label, cells, deep, kind, block.text, None, rows_behind)
-        )
+        label = line.label
+        if line.level is not None and len(groups) == 1:
+            # The rows are parts of the subjects, so each has its N
+            if grid.rows.name in ask.options["of_subjects"]:
+                label = f"{label} (N = {_size_of(grid, groups[0], line)})"
+        board.rows.append(Row(label, cells, deep, kind, block.text, None, rows_behind))
+
+
+def _size_of(grid: Grid, g: Group, line: Place) -> int:
+    """The subjects of a line, also those without a row in the data."""
+    people, name = grid.ask.people, grid.rows.name
+    found = levels_of(people.table, name, grid.ask.levels)
+    own = next(o.members for o in grid.block.people.groups if o.key == g.key)
+    empty = people.table.codes(name)[0] < 0  # the row "Missing" is no level
+    rows = next((one.mask for one in found if one.label == line.label), empty)
+    return len(np.unique(people.subject[rows & own[people.subject]]))
 
 
 def _source(grid: Grid, across: list[Place]) -> Source:
@@ -654,9 +692,13 @@ def _notes(
         label = labels.get(base)
         if base == "group":
             of_group = " in the group" if ask.people.by else ""
-            board.note(f"Percentages are based on all subjects{of_group}.")
+            parts = [data.label(name) for name in ask.within if ask.of_subject(name)]
+            same = f" with the same {' and '.join(parts)}" if parts else ""
+            board.note(f"Percentages are based on all subjects{of_group}{same}.")
         elif base == "known":
-            board.note("Percentages are based on all subjects in the table.")
+            same = " and ".join(map(data.label, ask.within))
+            same = f" with the same {same}" if same else ""
+            board.note(f"Percentages are based on all subjects in the table{same}.")
         elif label is not None:
             board.note(f"Percentages are based on subjects with the same {label}.")
         else:

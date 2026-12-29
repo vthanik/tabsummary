@@ -33,6 +33,11 @@
 
     A bar without a start or an end is not drawn, and a note counts it.
 
+    If the start and the end are dates, the axis is a
+    [calendar](../../guide/figures.md#dates-on-an-axis). Both are then required, and the bar includes its
+    last day. `inner_bars` and the days in `marks` must be dates too. The longest lane is still at the
+    top.
+
 `color`
 :   Color of the lanes, if `bars` is a column. Default: the groups in `by`.
 
@@ -74,6 +79,8 @@
 :   Unit to convert the times to, for example `time_unit="days", show_in="months"`. Requires
     `time_unit`. A month has 30.4375 days, a year 365.25 days. It also converts `inner_bars` and
     `marks`. Numbers in `x_axis` and `x_lines` are in the converted unit.
+
+    `time_unit` and `show_in` are not for dates.
 
 ## Examples
 
@@ -229,6 +236,25 @@ ts.plot.swimmer(
     id="patient",
     labels={"patient": "Patient", "dose": "Dose (mg)"},
     time_unit="days",
+)
+```
+
+With dates, the lanes show when each patient was treated. The days in `marks` are dates too:
+
+```python
+treated = pd.DataFrame({
+    "patient": ["P-1", "P-2", "P-3", "P-4"],
+    "first": pd.to_datetime(["2023-10-02", "2023-11-20", "2024-01-15", "2024-02-05"]),
+    "last": pd.to_datetime(["2024-03-17", "2024-03-10", "2024-04-21", "2024-05-05"]),
+    "response": pd.to_datetime(["2023-12-01", None, "2024-03-11", None]),
+})
+ts.plot.swimmer(
+    treated,
+    bars={"start": "first", "end": "last"},
+    id="patient",
+    marks={"Response": {"day": "response"}},
+    labels={"patient": "Patient"},
+    x_lines={"2024-02-01": "Protocol amendment"},
 )
 ```
 

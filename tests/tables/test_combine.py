@@ -155,7 +155,7 @@ def test_two_rows_with_one_name() -> None:
 @pytest.mark.parametrize(
     ("call", "message"),
     [
-        (lambda: ts.combine([age()]), "write your heading first"),  # type: ignore[arg-type]
+        (lambda: ts.combine(age()), "write your heading first"),  # type: ignore[arg-type]
         (lambda: ts.combine({}), "write your heading first"),
         (lambda: ts.combine({1: age()}), "must be a text"),  # type: ignore[dict-item]
         (lambda: ts.combine({"A": age().gt()}), "'A' is no table .*Combine first"),
@@ -308,7 +308,7 @@ def test_an_empty_heading_gives_no_line() -> None:
     assert text(turned)[-1] == text(age().stats("median"))[-1]
     # its notes and numbers stand without a sign in front
     dropped = age(PATIENTS.assign(sex=PATIENTS["sex"].mask(PATIENTS["age"] > 80)))
-    for note in dropped.notes:
+    for note in dropped.notes[:-1]:
         assert note in ts.combine({"": dropped, "Well": good()}).notes
     tables = {n["table"] for n in table._board.numbers}
     assert tables == {"summary", "Well: summary"}

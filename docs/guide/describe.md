@@ -71,6 +71,19 @@ ts.summary(
 The row `Missing` counts the subjects without a value. Change its label with
 `missing="Not known"`, or remove it with `missing=False`.
 
+The STROBE guideline for observational studies asks for the number of participants with missing data for each
+variable. `missing_column` shows it in a column of its own, in place of these rows:
+
+```python
+ts.summary(
+    lung,
+    {"age": "Age (years)", "ecog": "ECOG score", "weight_loss": "Weight loss"},
+    by="sex",
+    levels={"ecog": [0, 1, 2, 3]},
+    missing_column=True,
+).stats("mean (sd)")
+```
+
 ## Repeat the rows for each category
 
 `within` creates a section for each value of a column:
@@ -161,6 +174,21 @@ The cumulative statistics are also available in [`ts.crosstab`](../reference/cro
 [`ts.over_time`](../reference/over_time.md), and in [`ts.counts`](../reference/counts.md) when
 `highest` or `lowest` counts each subject once.
 
+## Correlations between measurements
+
+`ts.correlations` shows the correlation of each pair of numeric columns. The headings are the numbers of
+the rows:
+
+```python
+ts.correlations(
+    lung,
+    {"age": "Age", "weight_loss": "Weight loss", "meal_calories": "Calories at meals"},
+).stats("r (ci)")
+```
+
+The number of rows differs between the pairs if values are missing, and the note says so. More options
+are in [`ts.correlations`](../reference/correlations.md).
+
 ## Analyze a weighted survey
 
 In a survey, each respondent represents a different number of people in the population. This number, the
@@ -190,4 +218,5 @@ the design needs all rows: use `where` instead.
 
 ## Parameters
 
-All parameters: [`ts.summary`](../reference/summary.md).
+All parameters: [`ts.summary`](../reference/summary.md) and
+[`ts.correlations`](../reference/correlations.md).

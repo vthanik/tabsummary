@@ -72,7 +72,7 @@ def test_one_name_of_a_number_shows_its_percentiles_and_ends():
         r.label for r in found._board.rows
     }
     low, high = age.nsmallest(5).tolist(), age.nlargest(5).tolist()
-    assert [*found.notes] == [
+    assert [*found.notes[:-1]] == [
         f"{age.nunique()} distinct values.",
         f"Lowest: {', '.join(map(str, low))}.",
         f"Highest: {', '.join(map(str, high))}.",

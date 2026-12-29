@@ -11,6 +11,7 @@ from narwhals.stable.v2.typing import IntoDataFrame
 from numpy.typing import NDArray
 
 from .._ask import Ask
+from .._correlations import METHODS, pairs
 from .._data import Floats, Mask
 from .._errors import InputError, one_of
 from . import _axes, _colors, _points, _read
@@ -28,7 +29,6 @@ from ._base import (
 )
 
 STATS: dict[str, Callable[[Floats], Any]] = {"mean": np.mean, "median": np.median}
-METHODS = {"pearson": "Pearson", "spearman": "Spearman", "kendall": "Kendall tau-b"}
 FITS = {
     "rows": "means", "columns": "means", "stat": "means", "method": "correlations",
     "sort": "percents", "at_least": "percents",
@@ -191,8 +191,6 @@ def _no_place(word: str, kind: str) -> str:
 def _correlations(
     data: Any, value: Sequence[str], method: str, words: Mapping[str, Any]
 ) -> tuple[Grid, Draft]:
-    from ..stat.numbers import correlation
-
     asked = _read.question("heatmap", data, words)
     names = [_read.column(asked, v, "columns.") for v in value]
     if len(set(names)) < max(len(names), 2):
@@ -204,21 +202,15 @@ def _correlations(
     shape = (len(panels), len(names), len(names))
     out, n = np.full(shape, np.nan), np.zeros(shape, np.int64)
     more = {k: np.full(shape, np.nan) for k in ("p_value", "conf_low", "conf_high")}
-    for p, i, j in np.ndindex(shape):
-        ok = use & (panel == p) & ~np.isnan(x[i]) & ~np.isnan(x[j])
-        n[p, i, j] = ok.sum()
-        a, b = x[i][ok], x[j][ok]
-        if len(a) > 1 and np.ptp(a) > 0 and np.ptp(b) > 0:
-            if i == j:
-                out[p, i, j] = 1
-            elif i > j:
-                found = correlation(a, b, method)
-                out[p, i, j] = found.estimate
-                for k, numbers in more.items():
-                    numbers[p, i, j] = getattr(found, k)
+    for p in range(len(panels)):
+        own = [np.where(use & (panel == p), one, np.nan) for one in x]
+        for (i, j), found in pairs(own, method).items():
+            n[p, i, j], out[p, i, j] = found.n or 0, found.estimate
+            for k, numbers in more.items():
+                numbers[p, i, j] = getattr(found, k)
     show = np.tril(np.ones(shape[1:], bool))
-    pairs = n[:, show]
-    few, most = (int(pairs.min()), int(pairs.max())) if pairs.size else (0, 0)
+    used = n[:, show]
+    few, most = (int(used.min()), int(used.max())) if used.size else (0, 0)
     many = f"{few}" if few == most else f"{few} to {most}"
     draft.note(f"{METHODS[method]} correlation, {many} pairs of values per cell.")
     labels = [asked.data.label(v) for v in names]

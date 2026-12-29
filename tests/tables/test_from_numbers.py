@@ -45,7 +45,7 @@ def test_the_table_of_the_plan(engine: str) -> None:
     assert len(table.numbers) == 18
     assert len(table.rows_behind("Q3", "Drug")) == 1
     assert type(table.gt()).__name__ == "GT"
-    assert not table.notes
+    assert table.notes == ("Abbreviations: Q1, first quartile; Q3, third quartile.",)
 
 
 def test_without_columns_every_text_is_one() -> None:
@@ -340,7 +340,7 @@ def test_messages(call: Any, message: str) -> None:
 def test_a_note_tells_empty_cells_from_other_values() -> None:
     data = pd.concat([QUARTILES, QUARTILES.assign(arm=None).head(2)])
     table = quartiles(data, levels={"arm": ["Drug"]})
-    assert table.notes == (
+    assert table.notes[:-1] == (
         "Excluded: 2 rows with missing arm.",
         "Excluded: 3 rows with another value of arm.",
     )

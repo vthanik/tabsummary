@@ -89,12 +89,20 @@ def levels_of(
     if not want and name in (levels or {}):
         raise InputError(f"levels=: the list for {name} is empty.")
     out = []
+    listed: set[str] = set()
+    if spots is None:
+        for _, meant in want:
+            own = isinstance(meant, list | tuple | set | frozenset)
+            listed |= {text_of(one) for one in (meant if own else [meant])}
     for label, meant in want:
         many = meant if isinstance(meant, list | tuple | set | frozenset) else [meant]
         hits = np.zeros(len(values) + 1, bool)
         for one in many:
             if spots is None:
-                hits |= data._hits(name, plain(one), values, "levels=", quiet=True)
+                hits |= data._hits(
+                    name, plain(one), values, "levels=", quiet=True,
+                    so="its row shows 0", listed=listed,
+                )  # fmt: skip
             elif one in spots:  # its own values, so there is nothing to search
                 hits[spots[one]] = True
         out.append(Level(label, hits, codes))
@@ -153,17 +161,28 @@ def many(count: int, what: str) -> str:
 
 
 def not_shown(
-    data: Data, name: str, levels: Sequence[Level], rows: Mask, label: str
-) -> str | None:
-    """The note for values that ``levels=`` does not name."""
+    data: Data, name: str, levels: Sequence[Level], rows: Mask, label: str,
+    section: str = "", also: Mask | None = None,
+) -> str | None:  # fmt: skip
+    """The note for values that ``levels=`` does not name.
+
+    ``section``: the block of the table that the rows are in. ``also``: rows with a
+    value that it names only below another row.
+    """
     other = rows & unnamed(data, name, levels)
+    if also is not None:
+        other = other | (rows & also)
     if not other.any():
         return None
     codes, values = data.codes(name)
     found = sorted({text_of(values[c]) for c in np.unique(codes[other])}, key=natural)
+    if data.is_number(name):  # nobody reads the values of a measurement here
+        found = [f"{float(x):.4g}" for x in found] if len(found) <= 5 else []
     what = ", ".join(found[:3]) + ", ..." * (len(found) > 3)
+    what = f" ({what})" if what else ""
     count = many(int(other.sum()), "row")
-    return f"Not shown: {count} with another value of {label} ({what})."
+    where = f" ({section})" if section else ""
+    return f"Not shown{where}: {count} with another value of {label}{what}."
 
 
 def _check_words(levels: Any, pool: Any, total: Any) -> None:
@@ -296,16 +315,19 @@ class People:
                 if gone := int((lost & ~shown).sum()):
                     self.notes.append(f"Excluded: {many(gone, 'subject')} {what}.")
         outer: list[tuple[str, str, Mask, tuple[str, ...]]] = [
-            (one.label, SINGLE, self._members(one.mask), (one.label,))
-            for one in self.by_levels[0]
+            (one.label, SINGLE, one.mask, (one.label,)) for one in self.by_levels[0]
         ]
-        often = np.sum([m for _, _, m, _ in outer], axis=0) > 1
-        self.moves = self.twice and bool(np.any(often))
+        if self.twice:
+            self.moving = [
+                name
+                for name, own in zip(self.by, self.by_levels, strict=True)
+                if self._in_two(unnamed(self.table, name, own), own).any()
+            ]
         known = {label: mask for label, _, mask, _ in outer}
         for label, parts in (pool or {}).items():
             if label in known:
                 raise InputError(f"pool=: there is already a group {label!r}.")
-            joined = np.zeros(self.count, bool)
+            joined = np.zeros(self.table.count, bool)
             own = (parts,) if isinstance(parts, str) else tuple(map(text_of, parts))
             if not own:
                 raise InputError(f"pool=: {label!r} joins no groups.")
@@ -324,7 +346,7 @@ class People:
                     f"total=: there is already a group {label!r}. "
                     "Write another name: total='All'."
                 )
-            anybody = np.zeros(self.count, bool)
+            anybody = np.zeros(self.table.count, bool)
             for mask in known.values():
                 anybody |= mask
             outer.append((label, TOTAL, anybody, tuple(known)))
@@ -335,17 +357,25 @@ class People:
             )
         if len(self.by) == 1:
             return [
-                Group((label,), kind, mask, parts) for label, kind, mask, parts in outer
+                Group((label,), kind, self._members(mask), parts)
+                for label, kind, mask, parts in outer
             ]
-        inner = [(one.label, self._members(one.mask)) for one in self.by_levels[1]]
+        # Both values stand in one row: period 1 with 50 mg, not period 1 and, in
+        # another period, 50 mg
         return [
-            Group((label, second), kind, mask & own, parts)
+            Group((label, one.label), kind, self._members(mask & one.mask), parts)
             for label, kind, mask, parts in outer
-            for second, own in inner
+            for one in self.by_levels[1]
         ]
 
-    moves = False
-    """Are there subjects with two groups, as in a crossover?"""
+    def _in_two(self, other: Mask, levels: Sequence[Level]) -> Mask:
+        """The subjects with two values. ``other``: rows whose value is not named."""
+        each = [self._members(rows) for rows in (*(o.mask for o in levels), other)]
+        out: Mask = np.sum(each, axis=0) > 1
+        return out
+
+    moving: Sequence[str] = ()
+    """The columns of ``by=`` with two values for a subject, as in a crossover."""
 
     before: People | None = None
     """The same subjects as ``ts.subject_data`` has them, if this call regroups them."""
@@ -470,30 +500,35 @@ class People:
         )
 
     def _row_groups(self, data: Data, subject: Codes) -> list[Mask]:
-        inside = subject >= 0
-        if not self.moves:
-            self._check_same_group(data, subject)
-            return [np.append(g.members, False)[subject] for g in self.groups]
-        name = self.by[0]
-        if name not in data.names:
+        self._check_same_group(data, subject)
+        members = [np.append(g.members, False)[subject] for g in self.groups]
+        if not self.moving:
+            return members
+        own: dict[int, dict[str, Mask]] = {}
+        for i, name in enumerate(self.by):
+            if name in self.moving and name in data.names:
+                spelled = {name: self._spelled_out(i)}
+                own[i] = {o.label: o.mask for o in levels_of(data, name, spelled)}
+        out = []
+        for g, mine in zip(self.groups, members, strict=True):
+            if 0 in own:
+                mine = mine & np.any([own[0][part] for part in g.parts], axis=0)
+            if 1 in own:
+                mine = mine & own[1][g.names[1]]
+            out.append(mine)
+        missing = [name for name in self.moving if name not in data.names]
+        single = [m for g, m in zip(self.groups, out, strict=True) if g.kind == SINGLE]
+        open_ = bool(missing) and bool((np.sum(single, axis=0) > 1).any())
+        if missing and not own:  # nothing says it, also not for a group left out
+            levels = self.by_levels[self.by.index(missing[0])]
+            two = self._in_two(unnamed(self.table, missing[0], levels), levels)
+            open_ |= bool(np.append(two, False)[subject].any())
+        if open_:
+            name = missing[0]
             raise InputError(
                 f"by=: some subjects have more than one {name}, so every row of the "
                 f"data must say which one. Add the column {name} to the data."
             )
-        spelled = {name: self._spelled_out(0)}
-        own = {one.label: one.mask for one in levels_of(data, name, spelled)}
-        taken = {
-            (g.names[1:], g.names[0]): own[g.names[0]]
-            & np.append(g.members, False)[subject]
-            for g in self.groups
-            if g.kind == SINGLE
-        }
-        out = []
-        for g in self.groups:
-            mask = np.zeros(data.count, bool)
-            for part in g.parts:
-                mask |= taken[g.names[1:], part]
-            out.append(mask & inside)
         return out
 
     def _spelled_out(self, which: int) -> dict[str, list[Any]]:

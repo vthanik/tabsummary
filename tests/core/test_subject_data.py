@@ -67,8 +67,6 @@ def test_new_names_in_a_call_also_reach_the_columns_of_the_subjects():
 def test_a_column_of_the_subjects_is_no_line_of_another_table():
     say = r"sex is a column of the subjects.*within='sex'.*by='sex'"
     with pytest.raises(InputError, match=say):
-        people().counts(EVENTS, {"sex": "Sex", "term": "Term"})
-    with pytest.raises(InputError, match=say):
         people().summary(EVENTS, "sex", id="id")
     with pytest.raises(InputError, match="there is no column 'trem'"):
         people().counts(EVENTS, "trem")

@@ -11,14 +11,15 @@ from typing import Any, Literal, Self
 
 import narwhals.stable.v2 as nw
 
-from . import _texts
+from . import _abbreviations, _texts
 from ._adjust import Mmrm
-from ._ask import Ask
-from ._board import NUMBER_COLUMNS, Board, Row
+from ._ask import Ask, check_unit
+from ._board import NUMBER_COLUMNS, RAISED, Board, Row
 from ._data import Data, plain, same_value, text_of
 from ._errors import InputError, nearest, warn
-from ._leading import gaps, leading
-from ._steps import Look, Steps
+from ._group_rows import groups_in_rows
+from ._leading import gaps, leading, name_first
+from ._steps import Look, Steps, star_limits
 
 NBSP = "\u00a0"
 
@@ -37,6 +38,9 @@ class Result(Steps):
     Every method returns a new table. The original does not change.
     """
 
+    _waits: str | None = None
+    """What to write if a step is missing that the call asks for."""
+
     def __init__(
         self,
         make: Callable[[Ask, Look], Board],
@@ -49,8 +53,24 @@ class Result(Steps):
         self._all_counts = ask.name in ("counts", "crosstab")
         self._own_from = len(look.steps) if own_from is None else own_from
         self._check_columns()
-        self._board = self._build()
-        _texts.apply(self._board, self._look, self._own_from)
+        board = self._board = self._build()
+        if (step := self._look.groups_in_rows) is not None:
+            groups_in_rows(self._ask, board, must=step >= self._own_from)
+        name_first(board)
+        _texts.apply(board, self._look, self._own_from)
+        board.sizes_behind()
+        _abbreviations.add(board, look, self._own_from, ask.name)
+
+    @property
+    def _board(self) -> Board:
+        """The table, as soon as nothing is missing."""
+        if self._waits is not None:
+            raise InputError(self._waits)
+        return self._made
+
+    @_board.setter
+    def _board(self, board: Board) -> None:
+        self._made = board
 
     # ---- steps
 
@@ -58,6 +78,13 @@ class Result(Steps):
         new = type(self)(self._make, self._ask, look, self._after, self._own_from)
         for text in look.did_nothing(len(self._look.steps)):
             warn(text)
+        if len(look.steps) > len(self._look.steps):
+            last, flat = look.steps[-1], not any(r.indent for r in new._made.rows)
+            if last.kind == "blank lines" and last.what not in (0, "rows") and flat:
+                warn(
+                    ".blank_lines(): this table has no blocks, so this step changes "
+                    'nothing. For a line between all rows write .blank_lines("rows").'
+                )
         return new
 
     def _then(self, name: str, **options: Any) -> Self:
@@ -108,14 +135,44 @@ class Result(Steps):
 
     def _build(self) -> Board:
         from . import _compare
+        from ._counts import by_effect
 
         board = self._make(self._ask, self._look)
-        blocks = [self._ask.data.label(name) for name in self._ask.within]
-        board.heads = [*blocks, *board.heads]
+        self._name_blocks(board)
+        if self._after and all(row.kind == "empty" for row in board.rows):
+            why = [f"{x}=" for x in ("at_least", "keep") if self._ask.options.get(x)]
+            raise InputError(
+                f".{self._after[0].name}(): the table has no rows, so there is nothing "
+                "to compare."
+                + f" {' and '.join(why)} took all of them out."
+                * bool(why)
+            )
+        if self._after:
+            check_unit(self._ask, f".{self._after[0].name}()")
         _compare.apply(self._ask, board, self._after)
+        self._waits = by_effect(self._ask, board)
         cells = (text for row in board.rows for text in row.cells.values())
         board.note_no_value(text for text in cells if text in board.unknown)
+        board.note_stars()
+        board.join_notes()
         return board
+
+    def _name_blocks(self, board: Board) -> None:
+        """The columns of ``within=``. Labels of the user stand above the rows too."""
+        ask = self._ask
+        names = [ask.block_labels.get(n) or ask.data.label(n) for n in ask.within]
+        board.heads = [*names, *board.heads]
+        if not ask.block_labels:
+            return
+        # How many lines of the heading are about the rows inside the blocks?
+        lines = board.stub.count("\n") + 1 if self._all_counts else 0
+        if ask.name == "over_time":
+            time = ask.options["time"]
+            first = time if isinstance(time, str) else next(iter(time))
+            lines = int(ask.data.is_number(first))
+        board.stub = _with_blocks(board.stub, names, lines)
+        if board.plain_stub is not None:
+            board.plain_stub = _with_blocks(board.plain_stub, names, lines)
 
     def compare(
         self,
@@ -205,6 +262,11 @@ class Result(Steps):
     def p_values(
         self,
         tests: str | Mapping[str, Any] | Callable[..., float] | None = None,
+        *,
+        stars: bool | Sequence[float] = False,
+        letters: str | None = None,
+        statistic: bool = False,
+        place: Literal["beside", "below"] | None = None,
         **options: Any,
     ) -> Self:
         """Add p-values for the difference between the groups.
@@ -217,21 +279,51 @@ class Result(Steps):
             tests: Test to use.
                 - Left out: the test that fits the cell. Means: t test, or analysis of
                   variance for three or more groups. Medians alone: Wilcoxon, or
-                  Kruskal-Wallis. Percentages: chi-square. Times: log-rank. Rates: an
+                  Kruskal-Wallis. The p-value of a median difference is the Wilcoxon
+                  test. Percentages: chi-square. Times: log-rank. Rates: an
                   exact test, which requires ``.compare()``.
                 - ``"fisher"``: one test for the whole table.
+                - ``"wilcoxon"``: the test of the ranks, for numbers, and for a column
+                  of ordered categories. ``levels`` must give their order.
                 - ``{"AGE": "wilcoxon", "SEX": "fisher"}``: a dictionary with a test for
                   each column. Other columns keep the default.
                 - A function that receives a list with the values of each group and
                   returns the p-value. It can also be a value of the dictionary.
+            stars: Stars behind small p-values, with a note that explains them. They
+                depend on the exact p-value and not on the rounded one. With
+                ``correct_for``, they depend on the corrected p-value.
+                - ``True``: ``*`` for p < 0.05, ``**`` for p < 0.01 and ``***`` for
+                  p < 0.001.
+                - ``[0.1, 0.05, 0.01]``: your own limits, with one star for each limit
+                  that the p-value is below.
+            letters: Letters behind the mean of each group. Groups that share a letter
+                do not differ significantly at the 5% level, and "a" stands at the
+                largest mean. The comparisons are in ``.tables["letters"]``.
+                - ``"tukey"``: Tukey test, for groups of different size Tukey-Kramer.
+                - ``"holm"``, ``"bonferroni"``, ``"hochberg"``, ``"hommel"``,
+                  ``"sidak"``, ``"fdr"`` or ``"by"``: t tests with a common variance
+                  and this correction.
+            statistic: If ``True``, the test statistic stands beside each p-value, in a
+                column "Statistic": t, F, z or chi-square. The degrees of freedom are in
+                ``.tables["tests"]``. A test without a statistic, such as the Fisher
+                exact test, leaves the cell empty.
+            place: Where the p-values stand.
+                - ``"beside"``: in a column at the right. This is the default, but after
+                  ``.compare(place="below")`` they stand below as well.
+                - ``"below"``: in a row of their own, below the rows of the column.
             **options: Further options, passed by name. For example
                 ``strata=["STAGE"]``.
 
         Raises:
             InputError: The test does not exist or does not apply to the content of the
-                table, or ``correct_for`` is used without ``family``.
+                table, ``correct_for`` is used without ``family``, or the table shows no
+                means for ``letters``.
         """
-        return self._then("p_values", tests=tests, **options)
+        limits = star_limits(stars)
+        return self._then(
+            "p_values", tests=tests, stars=limits, letters=letters,
+            statistic=statistic, place=place, **options,
+        )  # fmt: skip
 
     def subgroups(
         self,
@@ -290,6 +382,10 @@ class Result(Steps):
                 ".plot(): a table over time without .compare() has no figure of its "
                 "own. Draw the means at each visit with ts.plot.means(...)."
             )
+        if self._ask.name == "correlations":
+            raise InputError(
+                ".plot(): draw correlations with ts.plot.heatmap(data, columns)."
+            )
         curves = self._ask.name == "survival" and "subgroups" not in tables
         return (survival if curves else forest)(self, **words)
 
@@ -319,12 +415,14 @@ class Result(Steps):
         columns: dict[str, list[Any]] = {}
         if lead:
             for k, texts in enumerate(lead.printed(), 1):
-                columns[free(board, f"label_{k}")] = texts
+                columns[free(board, f"label_{k}")] = [
+                    x.replace(NBSP, " ") for x in texts
+                ]
         else:
             columns[free(board, "label")] = [r.label for r in rows]
             columns[free(board, "indent_level")] = [r.indent for r in rows]
         for c in board.columns:
-            columns[c.key] = [r.cells.get(c.key, "") for r in rows]
+            columns[c.key] = [r.cells.get(c.key, "").replace(RAISED, " ") for r in rows]
         return self._native(columns, None)
 
     @property
@@ -338,7 +436,7 @@ class Result(Steps):
     @property
     def notes(self) -> tuple[str, ...]:
         """The notes below the table, such as excluded subjects and the methods used."""
-        return tuple(self._board.notes)
+        return tuple(self._board.all_notes)
 
     def cell(self, label: str, group: str | None = None) -> str:
         """Return the text of a cell, for example to quote it in an article.
@@ -398,6 +496,8 @@ class Result(Steps):
             ):
                 short.append((path, row))
         found = found or short
+        # "Rash" is also the row "Rash" that has a "Rash" below it
+        found = [one for one in found if one[0] == label] or found
         if len(found) == 1:
             return found[0][1]
         if not found:
@@ -484,7 +584,7 @@ def _cell(value: Any, number: bool) -> Any:
 
 
 def _single(text: str) -> str:
-    return text.replace("\n", " ").replace(NBSP, " ")
+    return text.replace("\n", " ").replace(NBSP, " ").replace(RAISED, " ")
 
 
 def _elsewhere(name: str) -> str:
@@ -601,7 +701,7 @@ def draw(board: Board) -> str:
     texts = {*range(left)}
     texts |= {left + i for i, c in enumerate(board.columns) if c.align == "left"}
     heads = [title.split("\n") for title in titles] + [
-        [*c.label.split("\n"), *filter(None, [board.count_of(c)])]
+        [*c.label.split("\n"), *filter(None, board.count_of(c).split("\n"))]
         for c in board.columns
     ]
     body = [*labels, *cells]
@@ -646,7 +746,7 @@ def draw(board: Board) -> str:
         ]
         out.append("  ".join(parts).rstrip())
     out.append("─" * total)
-    for note in board.notes:
+    for note in board.all_notes:
         out += textwrap.wrap(note, max(total, 70))
     return "\n".join(out)
 
@@ -675,3 +775,15 @@ def _spans(
                 width[last] += need - have
         out.append(runs)
     return out
+
+
+def _with_blocks(stub: str, names: Sequence[str], inside: int) -> str:
+    """The heading above the rows, with the columns of ``within=``.
+
+    ``inside``: so many lines at its end name the rows inside a block, such as "Class"
+    and "Term", or the time. The others are about all rows: "Weight, mean".
+    """
+    lines = [x.strip() for x in stub.split("\n")] if stub else []
+    split = max(len(lines) - inside, 0)
+    levels = [*names, *lines[split:]]
+    return "\n".join([*lines[:split], *("  " * k + x for k, x in enumerate(levels))])

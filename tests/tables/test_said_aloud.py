@@ -187,12 +187,12 @@ def test_a_condition_that_cuts_the_100_percent_is_named() -> None:
     assert "subjects with the same sign." in str(one)
 
 
-def test_rows_without_a_time_point_are_named() -> None:
+def test_rows_without_a_visit_are_named() -> None:
     data = pd.DataFrame(
-        {"id": [1, 1], "visit": ["Start"] * 2, "point": ["5 min", None], "x": [1.0, 2]}
+        {"id": [1, 1], "visit": ["Start", None], "point": ["5 min"] * 2, "x": [1.0, 2]}
     )
     table = ts.over_time(data, "x", time=["visit", "point"], id="id")
-    assert "Excluded: 1 row with missing point." in str(table)
+    assert "Excluded: 1 row with missing visit." in str(table)
 
 
 def test_an_empty_group_in_the_other_table_is_named() -> None:

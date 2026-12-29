@@ -476,14 +476,14 @@ def test_nobody_or_everybody_has_it(value: int) -> None:
     found = table.tables["comparisons"]
     assert line(found, measure="difference")["estimate"] == 0
     assert np.isnan(line(found, measure="odds ratio")["estimate"])
-    assert "NE = not estimable." in table.notes
+    assert "NE, not estimable" in table.notes[-1]
 
 
 def test_all_values_are_equal() -> None:
     data = tiny(g=list("AAABBB"), y=[2.0] * 6)
     table = ts.summary(data, "y", by="g").stats("mean (sd)").compare("A").p_values()
     assert text(table)[-1][-1] == "NE"
-    assert "NE = not estimable." in table.notes
+    assert "NE, not estimable" in table.notes[-1]
 
 
 def test_one_subject_in_a_group_and_an_empty_group() -> None:
@@ -517,7 +517,7 @@ def test_ties_only() -> None:
             lambda: numbers().compare("Men", "odds ratio (ci)"),
             "does not fit this table",
         ),
-        (lambda: numbers().compare("Men", "mean ratio (ci)"), "geometric means"),
+        (lambda: numbers().compare("Men", "mean ratio (ci)"), "stats.'geometric mean'"),
         (lambda: numbers().compare("Men", "nonsense"), "names no comparison"),
         (lambda: numbers().compare("Men", strata="nope"), "nope"),
         (

@@ -26,6 +26,7 @@ from ._model import (
     KINDS,
     Kind,
     Known,
+    about_of,
     records,
     table_of,
     tables_of_fit,
@@ -33,7 +34,7 @@ from ._model import (
 from ._print import Places, places
 from ._words import ci
 
-ALLOWED = ("kind", "reference", "per")
+ALLOWED = ("kind", "reference", "per", "show")
 """Words of the call that still mean something for a fitted model."""
 
 
@@ -85,8 +86,8 @@ def read_fitted(
         if value and word not in ALLOWED and not (own and word == "means"):
             raise InputError(
                 f"{word}=: this model is fitted already, so only labels=, per=, "
-                "reference=, kind= and confidence= can follow. To fit it here, give "
-                "the data first: ts.model(df, kind=...)."
+                "reference=, kind=, show= and confidence= can follow. To fit it here, "
+                "give the data first: ts.model(df, kind=...)."
             )
     frame: Any = None
     if own:
@@ -153,7 +154,8 @@ def _own(fit: Any, said: Mapping[str, Any], confidence: float) -> Known:
 
     centres = [r.estimate for r in fit.estimates if r.columns != ("intercept",)]
     return Known(
-        fit.kind, KINDS[fit.kind].measure, fit.confidence, design.terms, levels,
+        fit.kind, about_of(fit.kind, bool(fit.ratios)).measure, fit.confidence,
+        design.terms, levels,
         {k: levels[k][i] for k, i in design.reference.items()}, (("", rows),),
         fit.fit.rows_used, fit.fit.events,
         {(r.column, str(r.level)): (r.rows, r.events) for r in fit.levels},

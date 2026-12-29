@@ -58,7 +58,7 @@ def test_the_four_columns_of_proc_freq(make: Any):
         "chol_status": [],
         "Borderline": ["1861", "36.80", "1861", "36.80"],
         "Desirable": ["1405", "27.78", "3266", "64.58"],
-        "High": ["1791", "35.42", "5057", "100"],
+        "High": ["1791", "35.42", "5057", "100.00"],
     }
     assert "chol_status: missing in 152 rows." in found.notes
     heads = [c.label for c in found._board.columns]
@@ -77,7 +77,7 @@ def test_proc_freq_with_missing_counts_the_empty_values_in():
         "Missing": ["152", "2.92", "152", "2.92"],
         "Borderline": ["1861", "35.73", "2013", "38.64"],
         "Desirable": ["1405", "26.97", "3418", "65.62"],
-        "High": ["1791", "34.38", "5209", "100"],
+        "High": ["1791", "34.38", "5209", "100.00"],
     }
 
 
@@ -85,7 +85,7 @@ def test_missing_values_that_belong_to_the_group_end_the_sum():
     found = ts.summary(HEART, ["chol_status"], percent_of="group", across="stats")
     found = lines(found.stats(categories=FOUR).precision(percent=".2f"))
     assert found["High"] == ["1791", "34.38", "5057", "97.08"]
-    assert found["Missing"] == ["152", "2.92", "5209", "100"]
+    assert found["Missing"] == ["152", "2.92", "5209", "100.00"]
 
 
 def test_the_last_percent_is_not_a_sum_of_rounded_ones():

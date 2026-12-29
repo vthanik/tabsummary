@@ -38,7 +38,7 @@ def test_what_prints_if_nothing_is_written():
     assert row(found, "high") == ["1 (33.3)", "2 (50.0)"]
     assert row(found, "Missing") == ["1", "0"]
     assert row(found, "smoker, n (%)") == ["1 (33.3)", "2 (50.0)"]
-    assert found.notes == (
+    assert found.notes[:-1] == (
         "Percentages are based on subjects with a non-missing value.",
     )
 
@@ -136,20 +136,21 @@ def test_a_logarithm_of_zero_does_not_exist_and_the_note_says_why():
     found = ts.summary(x, "x").stats(["geometric mean", "mean"])
     assert found.cell("Geometric mean") == "NE"
     assert found.notes[0].startswith("x: 2 values are 0 and 1 is negative; ")
-    assert ts.summary(x, "x", where={"x": ">0"}).stats("geometric mean").notes == ()
+    good = ts.summary(x, "x", where={"x": ">0"}).stats("geometric mean")
+    assert good.notes[:-1] == ()
 
 
 def test_dates():
     days = [dt.date(2024, 3, 1), None, dt.date(2023, 12, 31)]
     for native in (pd.DataFrame({"d": days}), pl.DataFrame({"d": days})):
         found = ts.summary(native, "d")
-        assert labels(found) == ["d", "  n", "  Min, Max"]
+        assert labels(found) == ["d", "  n", "  Median", "  Min, Max"]
         assert found.cell("Min, Max") == "2023-12-31, 2024-03-01"
         assert ts.summary(native, "d").stats("mean (sd)").cell("d, min, max") == (
             "2023-12-31, 2024-03-01"
         )
-    with pytest.raises(InputError, match=r"d holds dates. Use n, min, max"):
-        ts.summary(pd.DataFrame({"d": days}), "d").stats({"d": "mean"})
+    with pytest.raises(InputError, match=r"d holds dates\. Use n, mean, median"):
+        ts.summary(pd.DataFrame({"d": days}), "d").stats({"d": "sd"})
     empty = ts.summary(pd.DataFrame({"d": days, "g": [*"aba"]}), "d", by="g")
     assert empty.cell("Min, Max", "b") == "NE"
 
@@ -205,7 +206,7 @@ def test_flags_count_a_condition():
 def test_none_in_a_flag_counts_the_missing_ones_and_says_so():
     found = ts.summary(PEOPLE, by="arm", flags={"Low?": {"grade": ["low", None]}})
     assert row(found, "Low?, n (%)") == ["3 (75.0)", "2 (50.0)"]
-    assert found.notes == ("Low?: includes 1 row with missing grade.",)
+    assert found.notes[:-1] == ("Low?: includes 1 row with missing grade.",)
     only = ts.summary(PEOPLE, by="arm", flags={"No grade": {"grade": None}})
     assert row(only, "No grade, n (%)") == ["1 (25.0)", "0"]
 
@@ -270,15 +271,16 @@ def test_the_name_of_one_column_of_numbers_stands_above_its_blocks():
     assert two._board.stub == ""  # each has a line of its own
 
 
-def test_a_test_prints_only_the_levels_that_it_has():
+def test_a_test_prints_the_levels_of_its_kind():
     people = ts.subject_data(PEOPLE, id="id", by="arm")
     levels = {"word": ["low", "high", "pos", "neg"]}
     found = people.summary(LAB, "word", within="test", levels=levels)
     text = labels(found)
     assert text[text.index("K") :] == ["K", "  word, n (%)", "    low", "    high",
-                                       "pH", "  word, n (%)", "    neg"]  # fmt: skip
-    # nothing else is hidden: K never holds "pos"
-    assert found.notes == ("4 subjects have no row in the data.",)
+                                       "pH", "  word, n (%)", "    pos",
+                                       "    neg"]  # fmt: skip
+    # K never holds "pos". ALT and pH are of one kind: both hold "neg"
+    assert found.notes[:-1] == ("4 subjects have no row in the data.",)
 
 
 def test_parts_of_the_subjects_have_their_own_100_percent():
@@ -341,7 +343,7 @@ def test_statistics_as_columns():
     assert columns == ["n", "Mean", "n (%)"] * 2
     assert found.cell("age", "A | Mean") == "69.0"
     assert found.cell("F", "B | n (%)") == "2 (50.0)"
-    assert found.notes == ()  # "n" already says it
+    assert found.notes[:-1] == ()  # "n" already says it
     without = found.stats("mean")
     assert "age: missing in 1 row." in without.notes
     assert "Missing" not in "".join(labels(without))

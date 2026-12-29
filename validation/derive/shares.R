@@ -346,6 +346,23 @@ heart("frequencies([152, 1861, 1405, 1791], 5209)", list(
   "cumulative percent" = c(2.92, 38.64, 65.62, 100)
 ), "/ MISSING")
 
+## ---- Posterior with a beta prior ----------------------------------------
+# Printed for 437 girls among 980 births: mean .446, SD .016, 95% interval .415 to .477.
+add("beta_posterior(437, 980)", estimate = .446, std_error = .016, more.median = .446,
+    conf_low = .415, conf_high = .477, tol = 5.1e-4,
+    source = "Gelman et al., Bayesian Data Analysis, 3rd ed.", citation = "Section 2.4")
+posterior <- function(x, n, a, b, limit) {
+  p <- a + x; q <- b + n - x
+  add(sprintf("beta_posterior(%d, %d, (%g, %g), %g)", x, n, a, b, limit),
+      estimate = p / (p + q), std_error = sqrt(p * q / (p + q)^2 / (p + q + 1)),
+      more.median = qbeta(.5, p, q), conf_low = qbeta(.025, p, q),
+      conf_high = qbeta(.975, p, q),
+      more.above.0 = pbeta(limit, p, q, lower.tail = FALSE), source = base_r("qbeta, pbeta"))
+}
+posterior(7, 20, 1, 1, .3)
+posterior(7, 20, .5, .5, .2)
+posterior(0, 15, .25, .75, .1)
+
 out <- do.call(rbind, out)
 write.csv(out, file.path(dirname(dirname(sub("--file=", "", grep("--file=", commandArgs(), value = TRUE)))), "expected", "shares.csv"), row.names = FALSE, quote = c(1, 2, 5, 6))
 cat(nrow(out), "values\n")

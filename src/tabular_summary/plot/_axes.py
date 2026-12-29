@@ -9,8 +9,11 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .._errors import InputError, nearest, one_of
+from . import _dates
 
-KEYS = ("ticks", "label", "min", "max", "scale", "base", "show", "reverse")
+KEYS = (
+    "ticks", "label", "min", "max", "scale", "base", "show", "reverse", "format",
+)  # fmt: skip
 SCALES = ("linear", "log", "steps")
 """``"steps"`` is for visits only: each at the same distance from the next."""
 SHOW = ("number", "percent", "power", "exponent")
@@ -34,11 +37,49 @@ class Axis:
     base: float = 10
     show: str = "number"
     reverse: bool = False
+    format: str | None = None
+    """How dates are written, ``"%d %b %Y"``."""
     said: frozenset[str] = field(default_factory=frozenset)
+    dates: Mapping[str, bool] = field(default_factory=dict)
+    """For ``ticks``, ``min`` and ``max``: is it a date, or a number?"""
 
     @property
     def log(self) -> bool:
         return self.scale == "log"
+
+    def check(self, dates: bool) -> None:
+        """Do these words fit an axis of dates, or one of numbers?"""
+        word = self.word
+        if not dates:
+            wrong = [k for k, date in self.dates.items() if date]
+            if wrong or self.format is not None:
+                key = wrong[0] if wrong else "format"
+                instead = {
+                    "ticks": 'Write "every 3" or [0, 6, 12].',
+                    "format": "Leave it out.",
+                }
+                raise InputError(
+                    f'{word}=: "{key}" is written for dates, but this axis holds none. '
+                    + instead.get(key, f'Write a number, "{key}": 0.')
+                )
+            return
+        if self.log:
+            raise InputError(
+                f'{word}=: dates have no log scale. Leave out "scale", or calculate '
+                'the days first: df["days"] = df["date"] - df["start"].'
+            )
+        if more := sorted(self.said & {"base", "show"}):
+            raise InputError(
+                f'{word}=: "{more[0]}" is for numbers, but this axis holds dates. '
+                'Write for example "format": "%d %b %Y".'
+            )
+        for key, date in self.dates.items():
+            if not date:
+                raise InputError(
+                    f'{word}=: "{key}" is written for numbers, but this axis holds '
+                    "dates. "
+                    + (DATE_HELP if key == "ticks" else f'Write "{key}": "2024-01-31".')
+                )
 
 
 def read_axis(said: Any, word: str) -> Axis:
@@ -57,20 +98,63 @@ def read_axis(said: Any, word: str) -> Axis:
             raise InputError(
                 f"{word}=: {key!r} is not known. {nearest(key, KEYS, 'Words are')}"
             )
+    said = dict(said)
+    kinds: dict[str, bool] = {}
     for key in ("min", "max", "base"):
-        if key in said and not _is_number(said[key]):
-            raise InputError(f"{word}=: {key!r} must be a number, not {said[key]!r}.")
+        if key not in said:
+            continue
+        date = None if key == "base" else _dates.written(said[key])
+        if date is None and not _is_number(said[key]):
+            more = "" if key == "base" else ', or a date such as "2024-01-31"'
+            raise InputError(
+                f"{word}=: {key!r} must be a number{more}, not {said[key]!r}."
+            )
+        if key != "base":
+            kinds[key] = date is not None
+        said[key] = said[key] if date is None else date
+    if len({*kinds.values()}) > 1:
+        raise InputError(f"{word}=: min and max must both be dates, or both numbers.")
+    if (kind := _kind_of_ticks(said.get("ticks"))) is not None:
+        kinds["ticks"] = kind
+    form = said.get("format", "%Y")
+    if not isinstance(form, str) or "%" not in form:
+        raise InputError(
+            f'{word}=: "format" says how a date is written, such as "%d %b %Y" for '
+            f"31 Jan 2024, not {form!r}."
+        )
     one_of(said.get("scale", "linear"), SCALES, f"{word}: scale")
     one_of(said.get("show", "number"), SHOW, f"{word}: show")
     low, high = said.get("min"), said.get("max")
     if low is not None and high is not None and low >= high:
+        a, b = map(_dates.text_of, (low, high)) if kinds["min"] else (low, high)
         raise InputError(
-            f"{word}=: min ({low}) must be below max ({high}). To turn the axis "
+            f"{word}=: min ({a}) must be below max ({b}). To turn the axis "
             'round, write "reverse": True.'
         )
     if said.get("base", 10) <= 1:
         raise InputError(f"{word}=: the base of a log axis must be above 1.")
-    return Axis(word, **said, said=frozenset(said))
+    return Axis(word, **said, said=frozenset(said), dates=kinds)
+
+
+def _kind_of_ticks(said: Any) -> bool | None:
+    """Are these marks dates? ``None`` for names, such as those of visits."""
+    if isinstance(said, str):
+        return _every(said) is not None or _dates.written(said) is not None
+    if isinstance(said, Mapping):
+        said = [*_by_name(said).values()]
+    elif not (isinstance(said, Sequence) or hasattr(said, "tolist")):
+        return None
+    if any(_dates.written(v) is not None for v in said):
+        return True
+    numbers = any(_is_number(v.item() if hasattr(v, "item") else v) for v in said)
+    return False if numbers else None
+
+
+def _by_name(said: Mapping[Any, Any]) -> Mapping[Any, Any]:
+    """``{14: "Week 2"}``, written as in ``x_lines=``, is ``{"Week 2": 14}``."""
+    if all(map(_is_place, said)) and not any(map(_is_place, said.values())):
+        return {text: place for place, text in said.items()}
+    return said
 
 
 def _is_number(value: Any) -> bool:
@@ -85,38 +169,50 @@ def read_lines(said: Any, word: str) -> dict[float, str]:
     """``{20: "+20%"}`` or ``[20, -30]``: where a line stands, and its text."""
     if said is None:
         return {}
-    if _is_number(said):
+    if _is_number(said) or _dates.written(said) is not None:
         said = [said]
     if not isinstance(said, Mapping):
         said = dict.fromkeys(said, "") if isinstance(said, list | tuple) else said
-    if not isinstance(said, Mapping) or not all(map(_is_number, said)):
+    if not isinstance(said, Mapping) or (said and lines_hold_dates(said) is None):
         raise InputError(
-            f'{word}=: write the place first, then the text: {{20: "+20%"}}.'
+            f'{word}=: write the place first, then the text: {{20: "+20%"}}, or for '
+            'dates {"2024-06-01": "Amendment"}.'
         )
+    if lines_hold_dates(said):
+        return {_dates.written(k) or 0.0: str(v or "") for k, v in said.items()}
     return {float(k): str(v or "") for k, v in said.items()}
+
+
+def lines_hold_dates(said: Any) -> bool | None:
+    """``x_lines=`` at dates, or at numbers? ``None``: at nothing, or at both."""
+    many = [*said] if isinstance(said, Mapping | list | tuple) else [said]
+    if many and all(_dates.written(v) is not None for v in many):
+        return True
+    return False if many and all(map(_is_number, many)) else None
 
 
 # ---- ticks
 
 
 def ticks_of(
-    said: Any, low: float, high: float, word: str = "ticks"
+    said: Any, low: float, high: float, word: str = "ticks", dates: bool = False
 ) -> tuple[list[float], list[str] | None]:
     """Return the positions of the ticks, and their labels if there are any.
 
     ``ticks`` is ``"every 3"``, ``"0 to 24 by 3"``, ``"-5, 10 to 50 by 20, 75"``, a
-    list, or ``{"Week 2": 14}``.
+    list, or ``{"Week 2": 14}``. With ``dates`` it is ``"every 3 months"``, a list of
+    dates, or ``{"Start": "2024-01-01"}``.
     """
     texts: list[str] | None = None
+    place, spoken = (_date, _calendar) if dates else (_tick, _spoken)
     if isinstance(said, Mapping):
-        if all(map(_is_number, said)) and not any(map(_is_number, said.values())):
-            said = {text: place for place, text in said.items()}  # as in x_lines=
-        out = [_tick(v, word) for v in said.values()]
+        said = _by_name(said)
+        out = [place(v, word) for v in said.values()]
         texts = [str(k) for k in said]
     elif isinstance(said, str):
-        out = _spoken(said, low, high, word)
+        out = spoken(said, low, high, word)
     elif isinstance(said, Sequence) or hasattr(said, "tolist"):
-        out = [_tick(v, word) for v in said]
+        out = [place(v, word) for v in said]
     else:
         raise InputError(f"{word}: {said!r} is not known. {_HELP}")
     if not out:
@@ -127,6 +223,36 @@ def ticks_of(
 
 
 _HELP = 'Write "every 3", "0 to 24 by 3" or a list, [0, 6, 12].'
+DATE_HELP = (
+    'Write "every month", "every 3 months", "every 2 weeks", "every year", or a list, '
+    '["2024-01-01", "2024-06-01"].'
+)
+
+
+def _is_place(value: Any) -> bool:
+    return _is_number(value) or _dates.written(value) is not None
+
+
+def _date(value: Any, word: str) -> float:
+    """A date of the user, or a place that the figure calculated from one."""
+    date = float(value) if _is_number(value) else _dates.written(value)
+    if date is None:
+        raise InputError(f"{word}: {value!r} is not a date. {DATE_HELP}")
+    return date
+
+
+def _every(said: str) -> _dates.Step | None:
+    """``"every 3 months"``."""
+    first, _, rest = said.strip().partition(" ")
+    return _dates.step_of(rest) if first == "every" else None
+
+
+def _calendar(said: str, low: float, high: float, word: str) -> list[float]:
+    step = _every(said)
+    if step is None:
+        return [_date(said, word)]
+    _not_too_many(int((high - low) / _dates.length(step)), said, word)
+    return _dates.starts(step, low, high)
 
 
 def _tick(value: Any, word: str) -> float:

@@ -147,11 +147,11 @@ def test_a_flag_stays_if_its_terms_are_rare():
 def test_a_subject_counts_at_the_highest_level_only():
     found = count(WORST, highest="grade", top_rows={"Any": "any"})
     assert labels(found) == [
-        "Any", "  1", "  2", "  3", "  Missing",
-        "Head", "  1", "  2", "  3", "  Missing",
+        "Any", "    1", "    2", "    3", "    Missing",
+        "Head", "    1", "    2", "    3", "    Missing",
         "  Ache", "    1", "    2", "    3", "    Missing",
         "  Dizzy", "    1", "    2", "    3",
-        "Skin", "  1", "  2", "  3",
+        "Skin", "    1", "    2", "    3",
         "  Itch", "    1", "    2", "    3",
         "  Rash", "    1", "    2", "    3",
     ]  # fmt: skip

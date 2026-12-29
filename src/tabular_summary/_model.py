@@ -26,7 +26,7 @@ from ._data import Data, Mask, is_frame, same_value
 from ._errors import InputError, nearest, one_of, warn
 from ._groups import Level, People, levels_of, many, unnamed
 from ._result import Result
-from ._steps import Look
+from ._steps import Look, star_limits
 from ._words import Pattern
 
 FittedModel = Any
@@ -80,6 +80,10 @@ KINDS: dict[str, About] = {
         ("value",), "rate ratio", ("exposure",), "Adjusted rate"
     ),
 }
+LOGARITHMS = About(
+    ("value",), "mean ratio", mean="Adjusted geometric mean", has_events=False
+)
+"""``ts.linear(log=True)``."""
 OUTCOME = ("value", "event", "time", "strata", "exposure", "empty")
 """Words that fit some kinds only. ``empty=`` belongs to ``event=``."""
 
@@ -156,13 +160,23 @@ def cox(
     return Kind("cox", {"ties": ties, "ci": ci, "test": test, "robust": robust})
 
 
-def linear(*, weights: Literal["equal", "observed"] = "equal") -> Kind:
+def about_of(kind: str, ratios: bool) -> About:
+    """``ratios``: does a linear model show ratios, because it is one of logarithms?"""
+    return LOGARITHMS if kind == "linear" and ratios else KINDS[kind]
+
+
+def linear(
+    *, weights: Literal["equal", "observed"] = "equal", log: bool = False
+) -> Kind:
     """Set options of a linear model: ``kind=ts.linear(weights="observed")``.
 
     Args:
         weights: Weight of the categories of the other predictors in adjusted
             means. ``"equal"``: the same weight for each category.
             ``"observed"``: the frequency of the category in the data.
+        log: If ``True``, fits the logarithms of ``value``, for example of drug
+            concentrations. The table then shows adjusted geometric means and their
+            ratios. All values must be above 0.
 
     Returns:
         A value for the ``kind`` parameter of `ts.model`.
@@ -181,7 +195,7 @@ def linear(*, weights: Literal["equal", "observed"] = "equal") -> Kind:
         >>> table.cell("A", "Adjusted mean")
         '68.5 (66.4, 70.5)'
     """
-    return Kind("linear", {"weights": weights})
+    return Kind("linear", {"weights": weights, "log": log})
 
 
 def ordinal(
@@ -281,7 +295,7 @@ def negative_binomial(
 WORDS: dict[str, Any] = {
     "kind": None, "value": None, "event": None, "time": None, "predictors": None,
     "reference": None, "per": None, "alone": False, "means": None, "strata": None,
-    "exposure": None, "empty": None, "fitted": False,
+    "exposure": None, "empty": None, "show": None, "fitted": False,
 }  # fmt: skip
 
 
@@ -305,6 +319,7 @@ def model(
     empty: Literal["no"] | None = None,
     labels: Mapping[str, str] | None = None,
     confidence: float | None = None,
+    show: str | Sequence[str] | None = None,
     fitted: bool = False,
 ) -> ModelResult:
     """Fit a regression model and show the effect of each predictor.
@@ -320,8 +335,8 @@ def model(
               are left out, and a note counts them.
             - A fitted model from ``statsmodels``, ``lifelines`` or ``ts.stat``. The
               table shows its results. For the first two you can also pass ``labels``,
-              ``per``, ``reference``, ``confidence`` and ``kind``; for ``ts.stat``,
-              ``labels`` and ``means``.
+              ``per``, ``reference``, ``confidence``, ``kind`` and ``show``; for
+              ``ts.stat``, ``labels``, ``means`` and ``show``.
         kind: Type of model: ``"logistic"``, ``"cox"``, ``"linear"``, ``"mmrm"``,
             ``"ordinal"``, ``"poisson"`` or ``"negative binomial"``. For options, use
             the function of the model, such as ``ts.logistic(method="firth")``.
@@ -378,6 +393,9 @@ def model(
         confidence: Confidence level of the intervals, between 0 and 1:
             ``confidence=0.90`` gives 90% intervals. Default: 0.95. For a model of
             ``ts.stat``, set it there.
+        show: Predictors that the table shows, one or several:
+            ``show=["TREATMENT"]``. The others stay in the model, and a note names them.
+            Default: all predictors.
         fitted: If ``True``, also computes the fitted value of each row, with its
             interval and the residual, in ``.tables["fitted"]``. The table itself does
             not change. Not available for ``"cox"`` and ``"ordinal"``.
@@ -417,7 +435,7 @@ def model(
         "kind": kind, "value": value, "event": event, "time": time,
         "predictors": predictors, "reference": reference, "per": per, "alone": alone,
         "means": means, "strata": strata, "exposure": exposure, "empty": empty,
-        "fitted": fitted,
+        "show": show, "fitted": fitted,
     }  # fmt: skip
     if not is_frame(data):
         from ._fitted import read_fitted
@@ -612,7 +630,8 @@ def _read(ask: Ask) -> Read:
         else {}
     )
     out = Read(
-        kind.name, dict(kind.options), KINDS[kind.name], _listed(predictors),
+        kind.name, dict(kind.options),
+        about_of(kind.name, bool(kind.options.get("log"))), _listed(predictors),
         {n: data.label(n) for n in data.names} | own, {}, {}, {},
         dict(said["per"] or {}),
     )  # fmt: skip
@@ -906,6 +925,10 @@ class Known:
     not_made: Mapping[str, Any] = field(default_factory=dict)
     tests: Callable[[str], Mapping[str, tuple[Any, ...]]] | None = None
     """The type 3 tests of each part, by the way to test."""
+
+    @property
+    def about(self) -> About:
+        return about_of(self.kind, self.measure == LOGARITHMS.measure)
 
 
 def known(ask: Ask) -> Known:
@@ -1397,7 +1420,7 @@ class Line:
 def make(ask: Ask, look: Look, after: Sequence[Any] = ()) -> Board:
     """Fill the board."""
     board = ask.board(look)
-    one = known(ask)
+    one, hidden = _shown(known(ask), ask.options["show"])
     board.confidence = one.confidence
     labels = ask.options.get("labels said") or read(ask).labels
     per = ask.options["per"] or {}
@@ -1405,6 +1428,9 @@ def make(ask: Ask, look: Look, after: Sequence[Any] = ()) -> Board:
     texts = look.patterns("numbers", None, RowsBehind(ask.data, _nobody(ask)))
     patterns = [_checked(p, one) for p in texts or ()]
     tests: Mapping[str, tuple[Any, ...]] = {}
+    if limits := after and after[-1].options["stars"]:
+        board.limits, board.p_cell = limits, board.p_cell.with_stars()
+        patterns = [p.with_stars() for p in patterns]
     for step in after:
         tests = one.tests(step.options["tests"]) if one.tests else {}
     where = _place(board, one, patterns, tests)
@@ -1416,10 +1442,37 @@ def make(ask: Ask, look: Look, after: Sequence[Any] = ()) -> Board:
         )
     for text in one.notes:
         board.note(_asked_test(text, after))
+    if hidden:
+        others = ", ".join(_name(labels, term) for term in hidden)
+        board.note(f"Other terms in the model: {others}.")
     _more_notes(board, one, labels)
+    board.note_stars()
     board.tables |= one.tables
     board.not_made |= one.not_made
     return board
+
+
+def _shown(one: Known, show: Any) -> tuple[Known, list[Term]]:
+    """The model with the terms of ``show=`` only, and the terms that are left out."""
+    if show is None:
+        return one, []
+    if one.visits:
+        raise InputError(
+            "show= does not fit a table by visit. It shows only the comparison at each "
+            "visit, and a note names the other predictors. Leave show= out."
+        )
+    all_ = {"*".join(term): term for term in one.terms}
+    wanted = {"*".join(_parts(name)) for name in _listed(show)}
+    if not wanted:
+        raise InputError('show=: name a predictor, for example show=["sex"].')
+    for name in wanted:
+        if name not in all_:
+            raise InputError(
+                f"show=: {name!r} is not one of the predictors. "
+                + nearest(name, dict.fromkeys(all_), "They are")
+            )
+    keep = tuple(term for name, term in all_.items() if name in wanted)
+    return replace(one, terms=keep), [t for t in one.terms if t not in keep]
 
 
 def _asked_test(note: str, after: Sequence[Any]) -> str:
@@ -1527,7 +1580,7 @@ def _lines(
         name = "*".join(term)
         text = _name(labels, term)
         if term in one.terms:  # the effects stand below this name already
-            mean = KINDS[one.kind].mean
+            mean = one.about.mean
             text += f", {mean[0].lower()}{mean[1:]}"
         out.append(Line(text, 0, "heading", f"means|{name}", name))
         for row in one.means:
@@ -1599,7 +1652,7 @@ def _checked(pattern: Pattern, one: Known) -> Pattern:
     """Does this column fit the model?"""
     if pattern.call is not None:
         raise InputError(".stats(): a model has no single values for your function.")
-    fits = {"n", "N", one.measure, "estimate", "p", "statistic"}
+    fits = {"n", "N", one.measure, "estimate", "p", "statistic", "stars"}
     if one.events is not None:
         fits |= {"events", "percent"}
     ratio = one.measure != "difference"
@@ -1615,7 +1668,7 @@ def _checked(pattern: Pattern, one: Known) -> Pattern:
                 f".stats(): {one.measure} has no standard error of its own. The one of "
                 'its logarithm is in .tables["estimates"].'
             )
-        if slot.base == "mean" and not KINDS[one.kind].has_means:
+        if slot.base == "mean" and not one.about.has_means:
             raise InputError(
                 f".stats(): a model of kind {one.kind!r} has no adjusted means, only "
                 f"{one.measure}s."
@@ -1625,7 +1678,7 @@ def _checked(pattern: Pattern, one: Known) -> Pattern:
                 ".stats(): for adjusted means say whose: means= with one of the "
                 "predictors."
             )
-        listed = ", ".join(sorted(fits - {"N", "estimate"}, key=str.lower))
+        listed = ", ".join(sorted(fits - {"N", "estimate", "stars"}, key=str.lower))
         raise InputError(
             f".stats(): {pattern.text!r} does not fit this model, which gives "
             f"{one.measure}s. Use {listed}, and ci."
@@ -1644,7 +1697,7 @@ def _group(base: str) -> str:
 
 
 def _is_effect(pattern: Pattern) -> bool:
-    return _group(pattern.slots[0].base) == "effect" and pattern.names != ("p",)
+    return _group(pattern.slots[0].base) == "effect" and not pattern.only_p
 
 
 @dataclass(frozen=True)
@@ -1675,7 +1728,7 @@ def _place(
         while any(c.key == key for c in board.columns):
             key += " "
         role = "effect" if pattern is None else _group(pattern.slots[0].base)
-        role = "p" if pattern is None or pattern.names == ("p",) else role
+        role = "p" if pattern is None or pattern.only_p else role
         board.columns.append(Column(key, label, (part,) if part else (), role=role))
         out.append(Place(key, part, pattern, first))
 
@@ -1701,7 +1754,7 @@ def _label(pattern: Pattern, one: Known) -> str:
         return pattern.own_label
     text = pattern.label(one.confidence)
     if _group(pattern.slots[0].base) == "mean":
-        return re.sub(r"^Mean", KINDS[one.kind].mean, text)
+        return re.sub(r"^Mean", one.about.mean, text)
     return "p" if text == "P" else text
 
 
@@ -1754,7 +1807,7 @@ def _write(
             if math.isnan(row.estimate):
                 said = board.look._last("no value")
                 text = "not estimable" if said is None else said
-                cells[place.key] = text if place.pattern.names != ("p",) else ""
+                cells[place.key] = "" if place.pattern.only_p else text
             have_ = _effect(one, row)
         if have_ is None:
             continue
@@ -1800,10 +1853,8 @@ def _own_lines(board: Board, one: Known, keys: Sequence[str]) -> None:
 
 
 def _p(board: Board, have: Have, context: Any, line: Line, part: str) -> str:
-    from ._words import read as read_cell
-
     return board.write(
-        read_cell("p"), have, context, table="tests", column=line.column, group=part
+        board.p_cell, have, context, table="tests", column=line.column, group=part
     )
 
 
@@ -1905,6 +1956,8 @@ def _more_notes(board: Board, one: Known, labels: Mapping[str, str]) -> None:
 class ModelResult(Result):
     """The table of a regression model, created by `ts.model`."""
 
+    _has_p = True
+
     def _build(self) -> Board:
         one = known(self._ask)
         if "numbers" not in self._look.defaults:
@@ -1960,11 +2013,19 @@ class ModelResult(Result):
             'and look at .tables["differences"].'
         )
 
-    def p_values(self, tests: Any = None, **options: Any) -> Self:
+    def p_values(
+        self,
+        tests: Any = None,
+        *,
+        stars: bool | Sequence[float] = False,
+        **options: Any,
+    ) -> Self:
         """Add one p-value for each predictor, which tests all its categories together.
 
         Args:
             tests: ``"wald"`` or ``"likelihood ratio"``. Default: the test of the model.
+            stars: Stars behind every p-value of the table, as in `Result.p_values`.
+                The limits also apply to ``{stars}`` in ``.stats()``.
             **options: Not available for a model.
 
         Raises:
@@ -1972,8 +2033,9 @@ class ModelResult(Result):
                 package.
         """
         if options or not (tests is None or isinstance(tests, str)):
+            more = f" {next(iter(options))}= is not for a model." if options else ""
             raise InputError(
-                '.p_values(): write nothing, "wald" or "likelihood ratio".'
+                f'.p_values(): write nothing, "wald" or "likelihood ratio".{more}'
             )
         if tests is not None:
             one_of(tests, ("wald", "likelihood ratio"), "tests")
@@ -1982,4 +2044,6 @@ class ModelResult(Result):
                 ".p_values(): the model was fitted elsewhere, so there is no test of "
                 "all categories together."
             )
-        return self._then("p_values", tests=tests or "as fitted")
+        return self._then(
+            "p_values", tests=tests or "as fitted", stars=star_limits(stars)
+        )

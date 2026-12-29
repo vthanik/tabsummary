@@ -6,16 +6,30 @@ import math
 import re
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from . import _print
+from . import _abbreviations, _print
 from ._data import Data, Mask, same_value, text_of
 from ._errors import InputError
 from ._groups import Group
-from ._steps import Look, check_percent, default_places
-from ._words import BOTH_WAYS, CUMULATIVE, SHARE, WHOLE, Pattern, Slot, ci, kind_of
+from ._stars import LIMITS, note, stars
+from ._steps import PERCENT, Look, check_percent, default_places
+from ._words import (
+    BOTH_WAYS,
+    CUMULATIVE,
+    SHARE,
+    WHOLE,
+    Pattern,
+    Slot,
+    ci,
+    kind_of,
+    read,
+)
+
+if TYPE_CHECKING:
+    from ._ask import Block
 
 NUMBER_COLUMNS = (
     "table", "column", "level", "within", "group", "versus", "statistic", "value",
@@ -25,6 +39,16 @@ NUMBER_COLUMNS = (
 
 COUNT = "N = {n}"
 """The number of subjects in a heading. In ``.texts()`` the user writes it like this."""
+
+
+_MISSING = re.compile(r"(?P<label>.+): missing in (?P<rows>\d+ rows?)(?P<where>.*)\.")
+_NOT_SHOWN = re.compile(
+    r"Not shown(?P<where>.*?): (?P<count>\d+) rows? with another value of "
+    r"(?P<label>[^()]+)\."
+)
+
+RAISED = "\u202f"
+"""Stands between a mean and its letters. On a page the letters are raised."""
 
 
 class RowsBehind:
@@ -81,12 +105,14 @@ class Column:
     """The N of the heading."""
     group: Group | None = None
     role: str = "group"
-    """``"group"``, ``"effect"`` or ``"p"``."""
+    """``"group"``, ``"effect"``, ``"p"``, ``"statistic"`` or ``"missing"``."""
     ref: Group | None = None
     """What an effect is compared with."""
     align: str = ""
     """``"left"`` for text. Numbers line up below each other in the rows with the same
     ``Row.line``, or with ``"all rows"`` in the whole table."""
+    about: str = ""
+    """Whose p-value it is: the key of a group that is compared with another one."""
     finished: bool = False
     """A group of finished numbers: only its name is known, not who is in it."""
 
@@ -98,7 +124,7 @@ class Row:
     indent: int = 0
     kind: str = "value"
     """``"heading"``, ``"value"``, ``"level"``, ``"outer"``, ``"any"``, ``"missing"``,
-    ``"effect"``, ``"p"``."""
+    ``"known"``, ``"effect"``, ``"p"``, ``"block"``."""
     block: str = ""
     """Rows of one block stay together and line up."""
     source: Any = None
@@ -113,6 +139,36 @@ class Row:
     statistic: str = ""
     """What the row shows, if ``label`` is only the visit and the heading of the table
     says the statistic. See ``Board.unfold``."""
+    by_effect: bool = False
+    """Does the size of its effect decide where it stands? See ``sort="effect"``."""
+    lines: dict[str, str] = field(default_factory=dict)
+    """Another ``line`` for these columns: they come from a table of their own, which
+    stands beside the others."""
+    part: tuple[int, ...] = ()
+    """Which of the tables of ``ts.combine`` it comes from."""
+    others: dict[str, Any] = field(default_factory=dict)
+    """Several columns of the data beside each other, such as the value and its change:
+    the ``source`` of each, by its name."""
+    shows: tuple[str, ...] = ()
+    """In a survival table: the statistics of the row, so that a difference of two
+    medians can stand beside the medians."""
+    moment: float | None = None
+    """The time that the numbers of the row belong to: the 6 of "At 6 months"."""
+    skip: int = 0
+    """How many columns of ``.headings("column")`` stay empty behind this name."""
+
+
+def section(row: Row, key: str) -> str:
+    """In this column, rows with the same text line up.
+
+    An interval alone, "(1.1, 9.3)", has no number in front of its bracket, so it stands
+    apart from "3 (3.3)".
+    """
+    if key in row.lines:
+        return row.lines[key]
+    cells = [c for c in row.cells.values() if c]
+    alone = bool(cells) and all(c.startswith(("(", "[")) for c in cells)
+    return row.line or ("(" if alone else "")
 
 
 class Board:
@@ -124,6 +180,8 @@ class Board:
         self.rows: list[Row] = []
         self.numbers: list[dict[str, Any]] = []
         self.notes: list[str] = []
+        self.short: dict[str, str] = {}
+        """The abbreviations of this table, and what they mean."""
         self.unknown: set[str] = set()
         """Cells that hold a number which cannot be calculated."""
         self.stub = ""
@@ -139,8 +197,16 @@ class Board:
         self.not_made: dict[str, tuple[str, ...]] = {}
         self.page: dict[str, Any] = {}
         """What `tabular_report` sets for the page, if the table is a wide one."""
+        self.limits: tuple[float, ...] = LIMITS
+        """A p-value below each of them gets a star."""
+        self.p_cell = read("p")
+        """How a p-value prints, with or without stars."""
+        self.starred = False
+        """Does a cell ask for stars? Then a note explains them."""
         self.heading: tuple[str, ...] = ()
         """The names of the block that is written now."""
+        self.sizes: list[tuple[Row, dict[str, int]]] = []
+        """The N of blocks that are not printed yet."""
 
     def count_of(self, column: Column) -> str:
         """The N below a heading, or an empty text."""
@@ -151,6 +217,43 @@ class Board:
         if text not in self.notes:
             self.notes.append(text)
 
+    def join_notes(self) -> None:
+        """One line for what is the same in several columns.
+
+        "ALT: missing in 7 rows." and "AST: missing in 7 rows." are one note.
+        """
+        from ._adjust import listed
+
+        alike: dict[tuple[str, str], list[tuple[str, str]]] = {}
+        out: dict[Any, str] = {}
+        for text in self.notes:
+            key: Any = text
+            if found := _MISSING.fullmatch(text):
+                key = ("missing", found["rows"] + found["where"])
+                alike.setdefault(key, []).append((found["label"], found["rows"]))
+            elif found := _NOT_SHOWN.fullmatch(text):
+                key = ("not shown", found["where"])
+                alike.setdefault(key, []).append((found["label"], found["count"]))
+            out.setdefault(key, text)
+        for key, own in alike.items():
+            if len(own) == 1:
+                continue
+            if key[0] == "missing":
+                out[key] = f"{listed(x for x, _ in own)}: missing in {key[1]}."
+            else:
+                names = listed(f"{label} ({count})" for label, count in own)
+                out[key] = f"Not shown{key[1]}: rows with another value of {names}."
+        self.notes = [*out.values()]
+
+    @property
+    def all_notes(self) -> list[str]:
+        """The notes, and last the abbreviations."""
+        return [*self.notes, *filter(None, [_abbreviations.line(self.short)])]
+
+    def note_stars(self) -> None:
+        if self.starred:
+            self.note(note(self.limits))
+
     def unfold(self) -> None:
         """Give each visit a heading of its own, and its row the name of the statistic.
 
@@ -158,10 +261,12 @@ class Board:
         """
         rows: list[Row] = []
         for row in self.rows:
-            if row.kind == "outer" and row.said:
+            if row.kind in ("outer", "block") and row.said:
                 row.label, row.said = row.said, ""
             if row.statistic:
-                rows.append(Row(row.label, {}, row.indent, "heading", row.block))
+                heading = Row(row.label, {}, row.indent, "heading", row.block)
+                heading.skip, row.skip = row.skip, 0
+                rows.append(heading)
                 row.label, row.statistic = row.statistic, ""
                 row.indent += 1
             rows.append(row)
@@ -171,12 +276,52 @@ class Board:
             visit = self.heads[-1].rpartition("\n")[2]
             self.heads = [*self.heads[:-1], visit, self.stub.partition("\n")[0]]
 
-    def block_heading(self, labels: tuple[str, ...], block: str) -> None:
-        """The names of a block, without those that stand above it already."""
-        for i, label in enumerate(labels):
+    def block_heading(self, block: Block) -> None:
+        """The names of a block, without those that stand above it already.
+
+        A part of the subjects, such as the women, has its own N in every group.
+        """
+        labels = block.labels
+        for i, (label, sizes) in enumerate(zip(labels, block.sizes, strict=True)):
             if self.heading[: i + 1] != labels[: i + 1]:
-                self.rows.append(Row(label, indent=i, kind="outer", block=block))
+                row = Row(label, {}, i, "block", block.text, line="N")
+                self.rows.append(row)
+                self.sizes.append((row, sizes))
         self.heading = labels
+        self.write_sizes()
+
+    def write_sizes(self) -> None:
+        """Print the N of the blocks, as soon as the columns are known."""
+        first: dict[str, str] = {}
+        for c in self.columns:
+            if c.group is not None:
+                first.setdefault(c.group.key, c.key)
+        if first:
+            for row, sizes in self.sizes:
+                row.cells = {
+                    first[key]: self.count_text.replace("{n}", str(n))
+                    for key, n in sizes.items()
+                    if key in first
+                }
+            self.sizes = []
+
+    def sizes_behind(self) -> None:
+        """Put the N of a section behind its name, if it would stand below a level.
+
+        "N = 4" below "High" reads as if four women were high. Headings in a column of
+        their own do this themselves.
+        """
+        if self.look.headings[0] != "row":
+            return
+        for row in self.rows:
+            if row.kind == "block" and row.line == "N" and len(row.cells) == 1:
+                ((key, size),) = row.cells.items()
+                own = next((c.group for c in self.columns if c.key == key), None)
+                same = [c for c in self.columns if own is not None and c.group is own]
+                alone = {c.group.key for c in self.columns if c.group is not None}
+                if len(same or self.columns) > 1 and len(alone) < 2:
+                    row.said = row.label  # ``.cell("Women > High", ...)`` finds it
+                    row.label, row.cells = f"{row.label} ({size})", {}
 
     def note_no_value(self, cells: Iterable[str]) -> None:
         """What ``NE`` means, if one of these cells is it, or holds it as a word."""
@@ -185,7 +330,10 @@ class Board:
             return
         word = re.compile(rf"(?<![^\s(,\[]){re.escape(sign)}(?![^\s),;\]])")
         if any(word.search(text) for text in cells):
-            self.note(f"{sign} = not estimable.")
+            if sign.isalpha():
+                self.short[sign] = "not estimable"
+            else:
+                self.note(f"{sign} = not estimable.")
 
     def write(
         self,
@@ -213,10 +361,22 @@ class Board:
             self._choose_interval(have)
         texts: dict[Slot, str] = {}
         for slot in pattern.slots:
+            if slot.name == "stars":
+                texts[slot] = self._stars(have, base, keep="p" not in pattern.names)
+                continue
             text = self._text(slot, have, column, context)
             texts[slot] = text
             self._keep(slot, have, text, base)
         return self._fill(pattern, texts, have)
+
+    def _stars(self, have: Have, base: dict[str, Any], keep: bool) -> str:
+        """``keep``: the p-value does not print. Its number is recorded here."""
+        self.starred = True
+        p = have.values.get("p")
+        text = "" if p is None else stars(p, self.limits)
+        if keep:
+            self._add("p", p, text, have.methods.get("p"), base, have)
+        return text
 
     def _choose_interval(self, have: Have) -> None:
         """The interval of a percent that ``.stats(percent_ci=)`` asks for."""
@@ -270,13 +430,16 @@ class Board:
             return value
         kind = kind_of(slot.name)
         if not isinstance(value, int | float | np.number):
-            return text_of(value)  # a date
+            style = self.look.date_style  # a date
+            return value.strftime(style) if style else text_of(value)
         if kind == WHOLE:
             return _print.rounded(float(value), 0)
         if math.isinf(value):
             return "∞" if value > 0 else "-∞"
         own = self._places(have, column, context)
         said = self.look.precision(slot, column, context, have.effect, have.measure)
+        if short := said == SHARE:
+            said = PERCENT
         if SHARE not in (kind, have.effect) and kind != "cv":
             check_percent(slot.name, said)
         if kind == "p":
@@ -285,7 +448,7 @@ class Board:
         if slot.name == "percent":
             part, whole = have.count, have.out_of
         if part is not None and whole and 0 <= part <= whole:
-            return _print.percent(part, whole, said, own)
+            return _print.percent(part, whole, said, own, short=short)
         decimals = default_places(said, own)
 
         def text(number: float) -> str:
@@ -309,19 +472,22 @@ class Board:
 
     def _fill(self, pattern: Pattern, texts: dict[Slot, str], have: Have) -> str:
         nothing = self.look.no_value
+        if have.out_of == 0 and "percent" in pattern.names and self.look.said_no_value:
+            return nothing  # nobody is in this group
         if (
             have.count == 0
             and {"percent", "percent of sum", *BOTH_WAYS} & {*pattern.names}
             and not any(s.name.startswith("percent ci") for s in pattern.slots)
             and not pattern.has(CUMULATIVE)
         ):
-            if self.look.zero is not None:
+            if self.look.zero is not None and have.out_of != 0:
                 return self.look.zero
             if "N" not in pattern.names:
                 return "0"
             if before := _before_percent(pattern, texts):
                 return before
-        if texts and all(t == nothing for t in texts.values()):
+        own = [text for slot, text in texts.items() if slot.name != "stars"]
+        if own and all(text == nothing for text in own):
             self.unknown.add(nothing)
             return nothing
         if pattern.lone_interval:

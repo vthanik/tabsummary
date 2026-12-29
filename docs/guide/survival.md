@@ -73,10 +73,40 @@ overall.stats(["events (%)", "median (ci)", "follow-up"])
 |---|---|
 | `events (%)`, `censored (%)` | Subjects with the event, and censored subjects |
 | `median (ci)`, `q1, q3` | The median and quartiles of the time to the event |
-| `event-free (ci)` | Percentage without the event at each time in `at` |
+| `event-free (ci)`, `event-free (se)` | Percentage without the event at each time in `at` |
+| `cumulative events` | Subjects with the event up to each time in `at` |
 | `at risk` | Subjects still under observation at each time in `at` |
 | `follow-up` | Median follow-up time, by the reverse Kaplan-Meier method |
 | `"mean time to 12 (ci)"` | Restricted mean event-free time up to month 12 |
+
+## Show the results at fixed time points
+
+Tumor assessments often take place every few months, and the report shows the percentage of patients
+without progression at some of these times. Name the times in `at`. In a list, `"ci"` after a statistic
+puts its interval into a row of its own:
+
+```python
+adtte = pd.read_csv("data/cancer_adtte.csv")
+progression = patients.survival(
+    adtte,
+    time={"AVAL": "Progression-free survival (months)"},
+    event={"CNSR": 0},
+    where={"PARAMCD": "PFS"},
+    at=[6, 9, 12],
+).stats(["events (%)", "censored (%)", "median", "ci", "event-free", "ci"])
+progression
+```
+
+`"difference at 12 (ci)"` compares the groups at one of these times:
+
+```python
+progression.compare("Chemotherapy", "difference at 12 (ci)")
+```
+
+After 12 months, 26.8 percentage points more patients were without progression in the new drug group.
+`"median difference (ci)"` compares the medians. With `across="stats"`, the times are the rows and the
+statistics are columns, see [an example](../reference/survival.md#across-the-statistics-as-columns).
+For a page for each subgroup, see [Subgroups](subgroups.md#make-a-table-for-each-subgroup).
 
 ## Plot the curves
 

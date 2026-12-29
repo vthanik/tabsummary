@@ -144,6 +144,7 @@ OTHERS = [
     ("years", "Total time at risk in years", "`127.4`"),
     ("event-free", "Percentage without the event at a given time", "`62.4`"),
     ("at risk", "Number of subjects at risk at a given time", "`41`"),
+    ("cumulative events", "Subjects with the event up to a given time", "`14`"),
     ("mean time to 24", "Restricted mean event-free time up to 24", "`20.9`"),
     ("follow-up", "Median follow-up time", "`21.8`"),
     ("censored", "Number of censored subjects", "`63`"),
@@ -160,4 +161,10 @@ OTHERS = [
     ("estimate", "Estimated effect in a model of any type", "`1.12`"),
     ("statistic", "Test statistic in a model: t, z or chi-square", "`2.18`"),
     ("p", "The p-value", "`0.029`"),
+    ("r", "Correlation of two columns, in `ts.correlations`", "`0.66`"),
+    (
+        "stars",
+        "Stars for a small p-value, behind an effect: `difference{stars}`",
+        "`7.0*`",
+    ),
 ]

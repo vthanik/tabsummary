@@ -9,6 +9,7 @@ settings are put back afterwards, and no window opens.
 from __future__ import annotations
 
 import base64
+import datetime as dt
 import functools
 import html
 import inspect
@@ -26,10 +27,10 @@ import narwhals.stable.v2 as nw
 import numpy as np
 from narwhals.stable.v2.typing import IntoDataFrame
 
-from .._data import Data
+from .._data import Data, Floats
 from .._errors import InputError, SummaryError, nearest, one_of
 from .._print import rounded
-from . import _axes, _own_texts
+from . import _axes, _dates, _own_texts
 from ._colors import EDGE, GRID, INK, SCALE, SOFT, Style, hatch_color
 
 if TYPE_CHECKING:
@@ -61,8 +62,8 @@ class Words(TypedDict, total=False):
     symbols: Mapping[str, str] | str
     x_axis: Mapping[str, Any] | str
     y_axis: Mapping[str, Any] | str
-    x_lines: Mapping[float, str] | Sequence[float] | float
-    y_lines: Mapping[float, str] | Sequence[float] | float
+    x_lines: Mapping[float | str, str] | Sequence[float | str] | float | str
+    y_lines: Mapping[float | str, str] | Sequence[float | str] | float | str
     panels: str
     marks: Mapping[str, Mapping[str, Any]]
     numbers_below: Sequence[str] | str | bool
@@ -106,10 +107,12 @@ SAYS = {
     "x_axis": 'Settings of the horizontal axis: ``{"label": "Week", "max": 24}``. '
     'Keys: ``"label"``, ``"ticks"``, ``"min"``, ``"max"``, ``"scale"``, ``"base"``,'
     ' ``"show"``, ``"reverse"``. ``"log"`` is short for ``{"scale": "log"}``.'
-    ' For visits, ``{"scale": "steps"}`` spaces them equally.',
+    ' For visits, ``{"scale": "steps"}`` spaces them equally. For dates, also '
+    '``"format"``, and ``{"ticks": "every 3 months", "min": "2024-01-01"}``.',
     "y_axis": "Settings of the vertical axis, with the same keys as ``x_axis``: "
     '``{"label": "Change (mmHg)", "min": -20, "max": 10}``.',
-    "x_lines": 'Vertical reference lines. For example ``{24: "End of treatment"}``.',
+    "x_lines": 'Vertical reference lines. For example ``{24: "End of treatment"}``, '
+    'or ``{"2024-06-01": "Amendment"}`` on an axis of dates.',
     "y_lines": 'Horizontal reference lines, written as in ``x_lines``: ``{0: "No'
     ' change"}``.',
     "panels": "Column that splits the figure into panels, one for each value: "
@@ -460,6 +463,7 @@ class _Legend:
 
 PAD = 5.0
 """Free edge around everything, in points."""
+WHOLE_DAYS = "Bars extend from the start of the first day to the end of the last day."
 APART = {"top": 6.0, "bottom": 12.0}
 """Between the legend and the plot. Below, the legend stands under the numbers too."""
 LEAST = 6.5
@@ -735,6 +739,16 @@ class Draft:
             "x": _axes.read_lines(words.get("x_lines"), "x_lines"),
             "y": _axes.read_lines(words.get("y_lines"), "y_lines"),
         }
+        self.dated: dict[str, bool | None] = {"x": None, "y": None}
+        """Does this axis hold dates, or numbers? ``None``: nobody knows yet."""
+        self._hours: set[str] = set()
+        """Axes of dates with a time."""
+        self._empty: set[str] = set()
+        """Axes with a column that could hold dates, if it held anything."""
+        self._lines_dated = {
+            w: _axes.lines_hold_dates(words[f"{w}_lines"]) if self.lines[w] else None
+            for w in "xy"
+        }
         self.mark = words.get("decimal_mark") or "."
         one_of(self.mark, (".", ","), "decimal_mark")
         place = words.get("legend")
@@ -753,12 +767,16 @@ class Draft:
         self.under = 0.0
         """Height of the rows of numbers below each plot, in points."""
         self.closer = CLOSER
+        self.date_columns: set[str] = set()
+        """Columns of the numbers that hold dates."""
         self.pages: list[Any] = []
         self.tips: dict[str, str] = {}
         self._place: dict[Any, tuple[int, int, int, int]] = {}
         self._tagged: list[tuple[str, Any]] = []
         self._counted: dict[str, int] = {}
         self._at_lines: dict[tuple[Any, str], list[tuple[Any, float]]] = {}
+        self._thinned: set[str] = set()
+        """Labels of dates that were set when the places were known."""
 
     # ---- pages and panels
 
@@ -786,6 +804,65 @@ class Draft:
     def hook(self, function: Callable[[], None]) -> None:
         """Do this on the last page when the places are known, at each drawing."""
         self.pages[-1].hooks = [*self.pages[-1].hooks, function]
+
+    # ---- numbers, or dates
+
+    def column(self, which: str, data: Data, name: str, word: str) -> Floats:
+        """A column that stands on this axis. Dates make it the axis of a calendar.
+
+        They come as numbers, the days since 1970. An axis holds dates or numbers, so
+        all columns of an axis must agree.
+        """
+        values, dates = _dates.read(data, name, word)
+        if dates is None:
+            self._empty.add(which)
+        else:
+            self.holds(which, dates, f"{word}: {name}")
+        if dates and (values[~np.isnan(values)] % 1).any():
+            self._hours.add(which)
+        return values
+
+    def holds(self, which: str, dates: bool, what: str = "") -> None:
+        """What this axis holds. The words of the user must fit."""
+        if self.dated[which] is (not dates):
+            kinds = ("numbers", "dates")
+            raise InputError(
+                f"{what} holds {kinds[dates]}, but the rest of this axis holds "
+                f"{kinds[not dates]}. Use dates everywhere, or days everywhere: "
+                'df["day"] = df["date"] - df["start"].'
+            )
+        self.dated[which] = dates
+        getattr(self, which).check(dates)
+        if self._lines_dated[which] is (not dates):
+            raise InputError(
+                f"{which}_lines=: "
+                + (
+                    'this axis holds dates. Write {"2024-06-01": "Amendment"}.'
+                    if dates
+                    else 'this axis holds no dates. Write {24: "End of treatment"}.'
+                )
+            )
+
+    def place_text(self, which: str, value: float, decimals: int) -> str:
+        """A place on this axis as text: ``2024-06-01``, or a number."""
+        if self.dated[which]:
+            return _dates.text_of(value)
+        return self.number(value, decimals)
+
+    def plain_place(self, which: str, value: float) -> str:
+        """The same, but a number as short as possible."""
+        return _dates.text_of(value) if self.dated[which] else f"{value:g}"
+
+    def through(self, end: Floats) -> Floats:
+        """The ends of bars. A bar that ends at a date holds this whole day."""
+        whole = end % 1 == 0
+        if whole.any():
+            self.note(WHOLE_DAYS)
+        return np.where(whole, end + 1, end)
+
+    def last(self, end: float) -> float:
+        """The end of a bar as it is in the data: the reverse of `through`."""
+        return end - 1 if self.dated["x"] and end % 1 == 0 else end
 
     # ---- axes
 
@@ -819,8 +896,11 @@ class Draft:
         ``grid``: light lines behind the data. ``False`` for the axis of time or
         classes under a curve, where nobody reads a value from it.
         """
+        if self.dated[which] is None:
+            words = [*getattr(self, which).dates.values(), self._lines_dated[which]]
+            self.holds(which, which in self._empty and any(words))
         says: _axes.Axis = getattr(self, which)
-        word = says.word
+        word, dates = says.word, bool(self.dated[which])
         if says.scale == "steps":
             raise InputError(
                 f'{word}=: the scale "steps" is for visits, the time axis of means, '
@@ -828,6 +908,10 @@ class Draft:
             )
         lines = [v for v in self.lines[which] if np.isfinite(v)]
         low, high = min([low, *lines]), max([high, *lines])
+        if dates and ends == "ticks":
+            # To the next start of a month, an axis would be half empty.
+            room = 0.02 * (high - low) or 1.0
+            low, high = low - room, high + room
         low = low if says.min is None else says.min
         high = high if says.max is None else says.max
         if says.log and low <= 0:
@@ -839,7 +923,9 @@ class Draft:
             high = low * says.base if says.log else low + 1
         texts = None
         if says.ticks is not None:
-            ticks, texts = _axes.ticks_of(says.ticks, low, high, f"{word}: ticks")
+            ticks, texts = _axes.ticks_of(
+                says.ticks, low, high, f"{word}: ticks", dates
+            )
             beyond = [
                 t
                 for t in ticks
@@ -848,9 +934,14 @@ class Draft:
             ]
             if beyond:
                 raise InputError(
-                    f"{word}=: the mark {beyond[0]:g} lies beyond min or max."
+                    f"{word}=: the mark {self.plain_place(which, beyond[0])} lies "
+                    "beyond min or max."
                 )
             low, high = min(low, *ticks), max(high, *ticks)
+        elif dates:
+            if which == "x":  # A mark needs about half an inch.
+                most = max(2, int(1.5 * self.size[0] / self._place[ax][3]))
+            ticks = _dates.good_ticks(low, high, most, which in self._hours)
         elif says.log:
             if ends == "ticks":
                 low, high = self._to_powers(says, low, high)
@@ -864,16 +955,59 @@ class Draft:
                 if says.max is None:
                     high = float(np.ceil(round(high / step, 9)) * step)
                 ticks = _axes.good_ticks(low, high, round((high - low) / step), unit)
-        if texts is None:
+        own = texts is not None
+        if texts is None and dates:
+            texts = self._calendar_texts(which, ticks)
+        elif texts is None:
             texts = _axes.tick_texts(ticks, says.show, self.mark, says.base)
             if says.log and says.show == "number":
                 texts = [_axes.plain_text(v, self.mark) for v in ticks]
         self._set(ax, which, says, (low, high), ticks, texts, label)
+        if dates and not own:
+            self.hook(lambda: self._thin(ax, which, ticks))
         if grid:
             ax.set_axisbelow(True)
             ax.grid(True, axis=which, color=GRID, lw=0.6)
         self._draw_lines(ax, which, low, high)
         return ticks
+
+    def _calendar_texts(
+        self, which: str, ticks: Sequence[float], places: Sequence[float] = ()
+    ) -> list[str]:
+        """The texts of dates. ``places``: in points, to leave out what has no room."""
+        says: _axes.Axis = getattr(self, which)
+        turn = slice(None, None, -1 if says.reverse else 1)
+        between = "\n" if which == "x" else " "
+        if not len(places):
+            return _dates.tick_texts(ticks[turn], says.format, between)[turn]
+
+        def size(text: str) -> float:
+            if which == "x":
+                return wide(text) + 5
+            return 1.3 * SIZE * (text.count("\n") + 1)
+
+        return _dates.fitting(ticks[turn], says.format, places[turn], size, between)[
+            turn
+        ]
+
+    def _thin(self, ax: Any, which: str, ticks: Sequence[float]) -> None:
+        """Now that the places are known: no date lies on another."""
+        axis = getattr(ax, f"{which}axis")
+        now = [t.get_text() for t in axis.get_majorticklabels()]
+        i = 0 if which == "x" else 1
+        ends = ax.get_xlim()[0], ax.get_ylim()[0]
+        dots = 72 / ax.figure.dpi
+        places = [
+            float(ax.transData.transform((v, ends[1]) if i == 0 else (ends[0], v))[i])
+            * dots
+            for v in ticks
+        ]
+        every = self._calendar_texts(which, ticks)
+        new = self._calendar_texts(which, ticks, places)
+        # Texts that the user wrote, with texts= or in matplotlib, stay as they are.
+        if now != new and len(now) == len(every) and {*now} <= {*every, *self._thinned}:
+            self._thinned |= {*new}
+            axis.set_ticklabels(new)
 
     def _to_powers(
         self, says: _axes.Axis, low: float, high: float
@@ -910,7 +1044,8 @@ class Draft:
         row, column, _, across = self._place[ax]
         for at, text in sorted(self.lines[which].items()):
             if not low <= at <= high:
-                raise InputError(f"{which}_lines=: {at:g} lies beyond the axis.")
+                place = self.plain_place(which, at)
+                raise InputError(f"{which}_lines=: {place} lies beyond the axis.")
             draw = ax.axvline if which == "x" else ax.axhline
             draw(at, color=SOFT, lw=0.8, ls=dashed, zorder=2.6)
             if not text:
@@ -984,8 +1119,15 @@ class Draft:
 
     # ---- the end
 
-    def finish(self, rows: Sequence[Mapping[str, Any]], alt: str = "") -> Figure:
-        """Compare what is drawn with what was counted, and give the figure."""
+    def finish(
+        self, rows: Sequence[Mapping[str, Any]], alt: str = "", *,
+        x: Sequence[str] = (), y: Sequence[str] = (),
+    ) -> Figure:  # fmt: skip
+        """Compare what is drawn with what was counted, and give the figure.
+
+        ``x``, ``y``: the columns of ``rows`` that hold places on this axis. They are
+        dates in ``.numbers``, if the axis holds dates.
+        """
         from matplotlib.patches import Patch
 
         self._compare()
@@ -1004,6 +1146,15 @@ class Draft:
                 see_hatch(one)
             page.made = tuple(float(v) for v in page.get_size_inches())
             page.in_points, page.closer = self.in_points, self.closer
+        rows = [dict(r) for r in rows]
+        self.date_columns = {
+            *(x if self.dated["x"] else ()),
+            *(y if self.dated["y"] else ()),
+        }
+        for name in self.date_columns:
+            dates = _dates.objects([r[name] for r in rows])
+            for row, date in zip(rows, dates, strict=True):
+                row[name] = date
         return Figure(self, rows, alt)
 
     def _compare(self) -> None:
@@ -1287,11 +1438,17 @@ class Figure:
         names = list(dict.fromkeys(k for r in rows for k in r))
         columns = {k: [_plain(r.get(k)) for r in rows] for k in names}
         schema = {k: _kind_of(v) for k, v in columns.items()}
+        for k in self._draft.date_columns & schema.keys():
+            if not any(v is not None for v in columns[k]):
+                schema[k] = nw.Date()
         for k, kind in schema.items():
             if kind == nw.Float64():
                 columns[k] = [None if v is None else float(v) for v in columns[k]]
         data = self._draft.data
         own: Any = nw.get_native_namespace(data.frame) if data is not None else "pandas"
+        if data is None or hasattr(data.native, "loc"):  # pandas has no days
+            for k, kind in schema.items():
+                schema[k] = nw.Datetime() if kind == nw.Date() else kind
         return nw.from_dict(columns, schema=schema, backend=own).to_native()
 
     frame = numbers
@@ -1447,4 +1604,6 @@ def _kind_of(values: Sequence[Any]) -> Any:
         return nw.Int64()
     if kinds <= {int, float}:
         return nw.Float64()
+    if kinds <= {dt.date, dt.datetime}:
+        return nw.Datetime() if dt.datetime in kinds else nw.Date()
     return nw.String()

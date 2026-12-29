@@ -7,6 +7,7 @@
 from . import plot, stat
 from ._adjust import mmrm
 from ._combine import combine
+from ._correlations import correlations
 from ._counts import counts
 from ._crosstab import crosstab
 from ._describe import describe
@@ -26,6 +27,7 @@ __all__ = [
     "SummaryError",
     "SummaryWarning",
     "combine",
+    "correlations",
     "counts",
     "cox",
     "crosstab",

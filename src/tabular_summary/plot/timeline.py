@@ -12,7 +12,7 @@ from narwhals.stable.v2.typing import IntoDataFrame
 from .._errors import InputError
 from . import _one_subject as one
 from . import _read
-from ._base import WIDE, Draft, Entry, Figure, figure
+from ._base import WHOLE_DAYS, WIDE, Draft, Entry, Figure, figure
 from ._colors import HAIR
 from ._marks import Drawn, Mark, read_marks, stack
 
@@ -33,7 +33,8 @@ def timeline(
 
     Each period is a bar. An arrow marks a period without a recorded end, or one that
     started before day 1. Use ``marks`` for events of a single day, and
-    ``x_axis={"min": -30}`` to include the time before day 1.
+    ``x_axis={"min": -30}`` to include the time before day 1. If the columns hold dates,
+    the axis is a calendar that begins at the first date.
 
     Args:
         data: Data frame with the subjects, or with the bars. After ``ts.subject_data``,
@@ -47,7 +48,8 @@ def timeline(
             ``"id"``.
         time_unit: Unit of the time in the data: ``"days"``, ``"weeks"``, ``"months"``
             or ``"years"``. With days, a bar includes its last day, and there is no day
-            0. ``None`` leaves the times as they are and labels the axis "Time".
+            0. ``None`` leaves the times as they are and labels the axis "Time". Dates
+            have no unit.
         show_in: Unit to convert the times to, for example
             ``time_unit="days", show_in="months"``. Requires ``time_unit``. A month has
             30.4375 days, a year 365.25 days. It also converts ``marks``. Numbers in
@@ -90,20 +92,25 @@ def timeline(
     sections = [
         one.read_section(
             asked, str(name), said, who, time, draft,
-            f"bars=, {name!r}" if name else "bars=",
+            f"bars=, {name!r}" if name else "bars=", calendar=True,
         )
         for name, said in bars.items()
     ]  # fmt: skip
-    if time.days:
-        draft.note(
-            "Bars extend from the start of the first day to the end of the last day."
-        )
+    if draft.dated["x"]:
+        _read.no_unit(time_unit, show_in, "days")
+        time = _read.Time()
+    elif time.days:
+        draft.note(WHOLE_DAYS)
     look = one.looks(sections, words.get("colors"))
     chart = _Chart(draft, sections, time, one.Bars(draft, look, time))
     shown = np.zeros(asked.people.count, bool)
     shown[who] = True
     ends = np.full(asked.people.count, np.nan)
-    ends[who] = [one.last_known(sections, s) / time.factor for s in who]
+    if draft.dated["x"]:
+        known = [one.times_known(sections, s) for s in who]
+        ends[who] = [draft.last(max(v)) if v else np.nan for v in known]
+    else:
+        ends[who] = [one.last_known(sections, s) / time.factor for s in who]
     chart.marks = [
         replace(m, day=m.day * time.factor)
         for m in read_marks(asked, words.get("marks"), draft, shown, ends)
@@ -115,7 +122,8 @@ def timeline(
     draft.legend([Entry(m.name, "point", m.look) for m in chart.marks], "Events")
     titles = "; ".join(one.title_of(asked, s) for s in who)
     many = sum(r["part"] == "bar" for r in chart.bars.rows)
-    return draft.finish(chart.bars.rows, f"Timeline of {titles}: {many} bars")
+    alt = f"Timeline of {titles}: {many} bars"
+    return draft.finish(chart.bars.rows, alt, x=("start", "end"))
 
 
 @dataclass
@@ -130,17 +138,21 @@ class _Chart:
     def page(self, subject: int, title: str, size: Any) -> None:
         draft = self.draft
         days = [d for m in self.marks for d in m.day[m.subject == subject]]
-        self.low = min([0.0, *days]) if draft.x.min is None else draft.x.min
+        known, first = one.times_known(self.sections, subject), 0.0
+        if draft.dated["x"]:
+            first = min([*known, *days], default=draft.x.max or 0.0)
+        self.low = min([first, *days]) if draft.x.min is None else draft.x.min
         lanes, sizes = self._lanes(subject)
         self._not_shown(subject)
         if size is None:
             draft.size = (WIDE, max(1.3, len(lanes) * one.LANE + 0.75))
         (ax,) = draft.page([title])
-        high = max([one.last_known(self.sections, subject), *days, self.low + 1])
+        high = max([*known, *days, self.low + 1, first])
         high += one.room_for_open(self.sections, subject, high - self.low)
         draft.axis(
-            ax, "x", self.low, high, one.time_label(self.time), unit=self.time.unit,
-            ends="data",
+            ax, "x", self.low, high,
+            "Date" if draft.dated["x"] else one.time_label(self.time),
+            unit=self.time.unit, ends="data",
         )  # fmt: skip
         height = [float(len(lanes) - 1 - i) for i in range(len(lanes))]
         ax.set(ylim=(-0.6, len(lanes) - 0.4), yticks=[])
@@ -183,7 +195,7 @@ class _Chart:
         placed = []
         for mark in self.marks:
             for day in mark.day[mark.subject == subject]:
-                text = f"{mark.name}, {self.draft.number(day, 1)}"
+                text = f"{mark.name}, {self.draft.place_text('x', day, 1)}"
                 line = self.draft.points(ax, mark.name, [day], [y], mark.look, text)
                 self.draft.count(mark.name, 1)
                 placed.append(Drawn(line, y, float(day), mark.marker))

@@ -333,7 +333,7 @@ def test_notes_on_intervals_read_as_english() -> None:
 def test_a_plain_table_explains_ne() -> None:
     few = pd.DataFrame({"g": ["a", "b", "b"], "x": [1.0, 2.0, 4.0]})
     table = ts.summary(few, "x", by="g").stats("mean (sd)")
-    assert table.notes[-1] == "NE = not estimable."
+    assert "; NE, not estimable; " in table.notes[-1]
     assert "NE" not in str(table.stats("mean (sd)", no_value="").notes)
     assert "NE" not in str(ts.summary(few, "x").stats("mean (sd)").notes)
     dash = ts.summary(few, "x").stats("min - max", no_value="-")
@@ -351,3 +351,14 @@ def test_subgroups_take_the_text_of_a_dictionary() -> None:
     assert heads == ["Half of the data", "Part"]
     with pytest.raises(ts.InputError, match="text"):
         str(good().compare("Men").subgroups({"half": ["First"]}))
+
+
+def test_a_difference_without_its_statistic_says_what_is_missing() -> None:
+    table = ts.summary(LUNG, "age", by="sex").stats("n")
+    needs = {"difference": "mean", "median difference (ci)": "median",
+             "mean ratio": "geometric mean"}  # fmt: skip
+    for text, shown in needs.items():
+        with pytest.raises(ts.InputError, match=f"Show it first: .stats.'{shown}'"):
+            table.compare(1, text)
+    with pytest.raises(ts.InputError, match="What fits"):
+        table.compare(1, "odds ratio")

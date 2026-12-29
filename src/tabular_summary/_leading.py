@@ -41,13 +41,19 @@ def gaps(board: Board, lead: Leading | None) -> list[bool]:
     """Does an empty line stand above this row? Only for ``.blank_lines()``."""
     rows, levels = board.rows, board.look.blank_lines
     out = [False] * len(rows)
+    if isinstance(levels, str):  # between all rows, but not below a heading
+        out = [
+            i > 0 and rows[i - 1].indent >= row.indent for i, row in enumerate(rows)
+        ]
+        levels = 0
     last: dict[int, bool] = {}  # at each indent: does the row above it hold others?
     for i, row in enumerate(rows):
         deeper = i + 1 < len(rows) and rows[i + 1].indent > row.indent
         # An interval below a mean does not make a group.
         group = deeper and not (row.cells and row.kind == "value")
         if i and row.indent < levels and rows[i - 1].indent >= row.indent:
-            out[i] = group or last.get(row.indent, False)
+            other = rows[i - 1].part[:1] != row.part[:1]  # another table begins
+            out[i] = group or other or last.get(row.indent, False)
         last = {k: v for k, v in last.items() if k < row.indent} | {row.indent: group}
     if lead is None:
         return out
@@ -56,6 +62,26 @@ def gaps(board: Board, lead: Leading | None) -> list[bool]:
     return [
         any(out[start : i + 1]) for start, i in zip(starts, lead.kept, strict=False)
     ]
+
+
+def _name(row: Row, display: str) -> str:
+    """The name of a row. A single N of a block stands behind it: "Placebo (N = 86)".
+
+    With several groups there is one N for each, and no place for them.
+    """
+    if display == "column" and row.kind == "block" and row.line == "N":
+        sizes = [text for text in row.cells.values() if text]
+        if len(sizes) == 1:
+            size = sizes[0].replace(" ", NBSP)
+            return f"{row.label} {size if size.startswith('(') else f'({size})'}"
+    return row.label
+
+
+def name_first(board: Board) -> None:
+    """``.headings("row", names=["Characteristic"])`` names the only column."""
+    display, names = board.look.headings
+    if display == "row" and names:
+        board.stub, board.plain_stub = names[0] or "", None
 
 
 def leading(board: Board) -> Leading | None:
@@ -67,22 +93,38 @@ def leading(board: Board) -> Leading | None:
     rows: list[Row] = []
     kept: list[int] = []
     path: list[tuple[int, Row, str]] = []  # the indent, the row, and what it prints
+
+    def texts(of: list[tuple[int, Row, str]], block: str) -> list[str]:
+        out = []
+        for _, one, name in of:
+            out += [name, *[""] * (one.skip if one.block == block else 0)]
+        return out
+
     for i, row in enumerate(board.rows):
         path = [one for one in path if one[0] < row.indent]
         below = path[-1] if path else None
-        if below is not None and below[1].cells and below[1].kind == "value":
+        if (
+            below is not None
+            and below[1].cells
+            and below[1].kind == "value"
+            and below[1].block == row.block
+        ):
             # The interval below a mean stays in the column of the mean.
             text = NBSP * 2 * (row.indent - below[0]) + row.label
-            paths.append([*(p[2] for p in path[:-1]), text])
+            paths.append([*texts(path[:-1], row.block), text])
         else:
-            path.append((row.indent, row, row.label))
+            path.append((row.indent, row, _name(row, display)))
             following = board.rows[i + 1] if i + 1 < len(board.rows) else None
-            if not row.cells and following and following.indent > row.indent:
+            heading = not row.cells or row.kind == "block"
+            if heading and following and following.indent > row.indent:
                 continue
-            paths.append([p[2] for p in path])
+            paths.append(texts(path, row.block))
         rows.append(row)
         kept.append(i)
     deep = max(map(len, paths), default=1)
     columns = [[p[k] if k < len(p) else "" for p in paths] for k in range(deep)]
-    heads = [*names, *board.heads[len(names) :], *[""] * deep][:deep]
+    said = [*names, *board.heads[len(names) :], *[""] * deep][:deep]
+    # names=["Test", None, "Visit"]: this column does not print.
+    shown = [k for k, name in enumerate(said) if name is not None]
+    heads, columns = [said[k] or "" for k in shown], [columns[k] for k in shown]
     return Leading(heads, columns, rows, kept, display == "column")

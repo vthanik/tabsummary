@@ -15,6 +15,7 @@ from .._errors import InputError, nearest
 from . import _read
 from ._base import (
     ON_A_PAGE,
+    WHOLE_DAYS,
     WIDE,
     Draft,
     Entry,
@@ -87,6 +88,8 @@ def swimmer(
             can leave it out: ``patients.plot.swimmer("TRTDURM")``.
         bars: Length of the lanes. The longest is at the top. Keys of a dictionary:
             ``"end"``, ``"start"``, ``"color"``, ``"data"``, ``"where"`` and ``"id"``.
+            If the start and the end are dates, the axis is a calendar, and the days in
+            ``marks`` must be dates too.
         color: Color of the lanes, if ``bars`` is a column. Default: the groups in
             ``by``.
         inner_bars: Thinner bars inside the lanes, such as the time in response, in the
@@ -98,7 +101,7 @@ def swimmer(
         time_unit: Unit of the time in the data: ``"days"``, ``"weeks"``, ``"months"``
             or ``"years"``. It labels the axis and sets suitable ticks, such as 28 days
             or 12 weeks. Default: the axis shows the label of the column in ``bars``, or
-            "Time".
+            "Time". Dates have no unit.
         show_in: Unit to convert the times to, for example
             ``time_unit="days", show_in="months"``. Requires ``time_unit``. A month has
             30.4375 days, a year 365.25 days. It also converts ``inner_bars`` and
@@ -138,6 +141,8 @@ def swimmer(
         if isinstance(inner_bars, str):
             inner_bars = {"end": inner_bars}
         inner = _read_bars(asked, inner_bars, None, "inner_bars=", time, draft, words)
+    if draft.dated["x"]:
+        _read.no_unit(time_unit, show_in, None)
     _check_colors(words.get("colors"), outer, inner)
     end = np.full(asked.people.count, np.nan)
     for piece in outer.pieces:
@@ -149,10 +154,17 @@ def swimmer(
         shown &= panel.code >= 0
     lost = int((inside & ~shown).sum())
     draft.note(_read.not_shown(int(inside.sum()), {"with no bar": lost}))
-    marks = read_marks(asked, words.get("marks"), draft, shown, end / time.factor)
+    last = np.array([draft.last(v / time.factor) for v in end])
+    marks = read_marks(asked, words.get("marks"), draft, shown, last)
     lanes = _Lanes(asked, draft, outer, inner, marks, end, time, end_text, left_columns)
-    lanes.label = _time_label(asked, bars, time)
-    order = np.array(sorted(np.flatnonzero(shown), key=lambda s: -end[s]), np.int64)
+    lanes.label = "Date" if draft.dated["x"] else _time_label(asked, bars, time)
+    length = end
+    if draft.dated["x"]:  # The lanes do not start at 0.
+        first = np.full(len(end), np.inf)
+        for piece in outer.pieces:
+            first[piece.subject] = min(first[piece.subject], piece.start)
+        length = end - first
+    order = np.array(sorted(np.flatnonzero(shown), key=lambda s: -length[s]), np.int64)
     lists = [order if panel is None else order[panel.code[order] == i]
              for i in range(len(names))]  # fmt: skip
     longest = max([1, *map(len, lists)])
@@ -168,7 +180,7 @@ def swimmer(
             lanes.draw(ax, name, part, slots, many)
     _legend(draft, outer, inner, marks, shown)
     alt = f"Swimmer plot, {_read.people_text(int(shown.sum()))}"
-    return draft.finish(lanes.rows, alt)
+    return draft.finish(lanes.rows, alt, x=("start", "end"))
 
 
 def _size(
@@ -187,6 +199,13 @@ def _read_bars(
     words: Mapping[str, Any],
 ) -> Bars:  # fmt: skip
     if isinstance(said, str):
+        table = asked.people.table if said in asked.people.table.names else asked.data
+        if said in table.names and table.is_date(said):
+            raise InputError(
+                f"{word}: {said} holds dates, so a bar needs its start too: "
+                f'{word}{{"start": "first_date", "end": "{said}"}}.'
+            )
+        draft.holds("x", False, f"{word}: {said}")
         length = _read.subject_numbers(asked, said, word) * time.factor
         if (length < 0).any():
             raise InputError(f"{word}: {said} holds a length below 0.")
@@ -223,24 +242,29 @@ def _pieces(
         table, subject = _read.other_table(
             asked, said["data"], said.get("id"), said, word
         )
-    end = table.floats(said["end"], f"{word}: end")
+    end = draft.column("x", table, said["end"], f"{word}: end")
     start = np.zeros(table.count)
-    if said.get("start") is not None:
-        start = table.floats(said["start"], f"{word}: start")
+    if said.get("start") is None:
+        if draft.dated["x"]:
+            raise InputError(
+                f'{word}: with dates, a bar needs a "start" too: '
+                f'{{"start": "first_date", "end": "{said["end"]}"}}.'
+            )
+    else:
+        start = draft.column("x", table, said["start"], f"{word}: start")
         if (end < start).any():
             i = int(np.flatnonzero(end < start)[0])
             who = text_of(table.values(str(said.get("id") or asked.people.id))[i])
             raise InputError(f"{word}: a bar of subject {who} ends before it starts.")
-        if time.days:
+        if draft.dated["x"]:
+            end = draft.through(end)
+        elif time.days:
             # Day 5 to day 7 are three days. There is no day 0.
             start, end = (
                 np.where(start > 0, start - 1, start),
                 np.where(end < 0, end + 1, end),
             )
-            draft.note(
-                "Bars extend from the start of the first day to the end of the last "
-                "day."
-            )
+            draft.note(WHOLE_DAYS)
     use = (subject >= 0) & _read.in_groups(asked)[subject]
     lost = int((use & (np.isnan(start) | np.isnan(end))).sum())
     if lost:
@@ -356,10 +380,12 @@ class _Lanes:
     def _axes(self, ax: Any, slots: int) -> None:
         pieces = [*self.outer.pieces, *(self.inner.pieces if self.inner else ())]
         days = [d for m in self.marks for d in m.day]
-        low = min([0.0, *(p.start for p in pieces), *days])
-        high = max([0.0, *(p.end for p in pieces), *days])
+        zero = [] if self.draft.dated["x"] else [0.0]
+        low = min([*zero, *(p.start for p in pieces), *days], default=0.0)
+        high = max([*zero, *(p.end for p in pieces), *days], default=0.0)
+        high += 0.01 * (high - low if self.draft.dated["x"] else high)
         self.draft.axis(
-            ax, "x", low, high * 1.01, self.label, unit=self.time.unit, ends="data"
+            ax, "x", low, high, self.label, unit=self.time.unit, ends="data"
         )
         if self.draft.only_label("y") is not None:
             ax.set_ylabel(self.draft.y.label)
@@ -382,17 +408,21 @@ class _Lanes:
                 lane[p.subject], max(end - start, 0), left=start, height=height,
                 zorder=2 if name == "bars" else 2.3, **look,
             )  # fmt: skip
+            last = self.draft.last(p.end)
+            text = self.draft.place_text("x", last, 1)
             length = self.draft.number(p.end - p.start, 1)
+            if self.draft.dated["x"]:
+                length = f"{self.draft.plain_place('x', p.start)} to {text}"
             tip = f"{self.names[p.subject]}: {length} {self.time.unit}".strip()
             self.draft.tag(patch, name, tip + (f", {p.level}" if p.level else ""))
             self.draft.count(name, 1)
             if p.end > x_high:
-                text = f"\N{RIGHTWARDS ARROW} {self.draft.number(p.end, 1)}"
+                text = f"\N{RIGHTWARDS ARROW} {text}"
                 put(ax, text, x_high, lane[p.subject], 4, 0, ha="left")
             self.rows.append(
                 {
                     "part": name[:-1], "panel": panel, "subject": self.names[p.subject],
-                    "color": p.level, "mark": None, "start": p.start, "end": p.end,
+                    "color": p.level, "mark": None, "start": p.start, "end": last,
                 }
             )  # fmt: skip
 
@@ -405,9 +435,8 @@ class _Lanes:
                 if int(subject) not in lane:
                     continue
                 y = lane[int(subject)]
-                text = (
-                    f"{self.names[subject]}: {mark.name}, {self.draft.number(day, 1)}"
-                )
+                text = f"{self.names[subject]}: {mark.name}, "
+                text += self.draft.place_text("x", day, 1)
                 line = self.draft.points(ax, mark.name, [day], [y], mark.look, text)
                 self.draft.count(mark.name, 1)
                 out.setdefault(int(subject), []).append(

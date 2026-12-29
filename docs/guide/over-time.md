@@ -67,6 +67,32 @@ safety.over_time(
 `levels` selects the visits and their order. Without it, the visits follow the numeric column `AVISITN`
 or `VISITNUM` if your data have one. For a single visit, `at="Week 24"` is enough.
 
+## Show the statistics in columns
+
+`across="stats"` gives each statistic a column of its own. To print the treatments below each other,
+leave `by` out of `ts.subject_data` and name the treatment in `within`:
+
+```python
+everybody = ts.subject_data(adsl, id="USUBJID", where={"SAFFL": "Y"})
+everybody.over_time(
+    advs,
+    "AVAL",
+    time="AVISIT",
+    within=["PARAM", "TRT01A"],
+    where={"PARAMCD": "SYSBP"},
+    levels={
+        "AVISIT": ["Baseline", "Week 24"],
+        "TRT01A": {"Placebo": "Placebo", "High Dose": "High Dose", "Both": ["Placebo", "High Dose"]},
+    },
+    across="stats",
+).stats(["n", "mean", "sd", "median", "min", "max"]).headings(
+    "column", names=["Test", "Treatment", "Visit"]
+)
+```
+
+An entry of `levels` with several values, here `"Both"`, adds a block for all of them together.
+[A complete example](../examples/vital-statistics.md) has its files.
+
 ## Compare with placebo at each visit
 
 ```python
@@ -116,6 +142,31 @@ safety.over_time(
     missing=False,
 )
 ```
+
+`known=True` adds the row `n`, the number of subjects with a value at the visit. Two text columns, such as
+a finding and its change from baseline, stand one below the other:
+
+```python
+adegint = pd.read_csv("data/adegint.csv")
+safety.over_time(
+    adegint,
+    {"AVALC": "ECG finding", "CHGCAT": "Change from baseline"},
+    time="AVISIT",
+    levels={
+        "AVISIT": ["Baseline", "Week 24"],
+        "AVALC": [
+            "Normal",
+            "Abnormal, not clinically significant",
+            "Abnormal, clinically significant",
+        ],
+        "CHGCAT": ["Worse", "No change", "Better"],
+    },
+    known=True,
+    missing=False,
+)
+```
+
+[The complete example](../examples/ecg-findings.md) also has the worst finding on treatment.
 
 ## Use it for an article
 

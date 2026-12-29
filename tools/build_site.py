@@ -54,32 +54,38 @@ LONG = 40
 EXAMPLES = {
     "Clinical trial": {
         "Disposition": "screening enrolment enrolment-month disposition deviations "
-        "populations populations-site figure-flow",
+        "populations populations-site figure-flow figure-dates",
         "Demographics and baseline": "demographics frequency medical-history "
         "medications",
         "Exposure": "exposure",
-        "Efficacy": "response survival-trial subgroups ancova figure-survival "
+        "Efficacy": "response response-subgroups survival-trial survival-time-points "
+        "survival-stage subgroups ancova ancova-visits figure-survival "
         "figure-forest figure-waterfall figure-swimmer figure-spider figure-ecdf",
         "Adverse events": "adverse-events-overview "
         "adverse-events-overview-severe adverse-events-class-term "
-        "adverse-events-subjects-events adverse-events-how-often "
-        "adverse-events-severity adverse-events-grade adverse-events-related "
+        "adverse-events-subjects-events adverse-events-columns "
+        "adverse-events-sex adverse-events-how-often "
+        "adverse-events-severity adverse-events-severity-class "
+        "adverse-events-grade adverse-events-related "
         "adverse-events-difference adverse-events-men adverse-events-exposure "
-        "adverse-events-event-rate adverse-events-time adverse-events-age deaths "
+        "adverse-events-event-rate application-site-events "
+        "adverse-events-time adverse-events-age deaths "
         "figure-dots figure-incidence figure-heatmap figure-venn figure-upset "
         "figure-timeline figure-profile",
-        "Laboratory": "lab-by-visit lab-shift lab-shift-grade lab-grade lab-worsening "
+        "Laboratory": "lab-by-visit lab-shift lab-shift-grade lab-grade-visit "
+        "lab-grade lab-worsening "
         "lab-marked lab-liver figure-shift figure-liver",
-        "Vital signs and ECG": "vital-below vital-beside vital-columns vital-listing "
-        "ecg ecg-by-visit figure-means",
-        "Pharmacokinetics": "concentration-time concentration",
+        "Vital signs and ECG": "vital-below vital-beside vital-columns "
+        "vital-statistics vital-listing "
+        "ecg ecg-by-visit ecg-categories ecg-findings figure-means",
+        "Pharmacokinetics": "concentration-time concentration crossover",
         "Listings": "listing",
     },
     "Articles": {
         "Participants": "table-one table-one-journal table-one-balance every-column "
         "figure-flow-article",
-        "Comparing groups": "means-groups by-outcome before-after correlations growth "
-        "injuries injury-rates combined figure-scatter",
+        "Comparing groups": "means-groups means-letters by-outcome before-after "
+        "correlations growth injuries injury-rates combined figure-scatter",
         "Regression": "models-beside factors-yes-no figure-odds",
         "Survival": "survival-article factors-survival figure-survival-article",
         "Agreement and diagnosis": "diagnosis figure-roc figure-agreement",
@@ -99,8 +105,8 @@ REFERENCE = {
             "Create a table",
             "One function for each type of table. If you create several tables of the "
             "same study, start with `subject_data`.",
-            "subject_data describe summary counts over_time survival crosstab model "
-            "combine from_numbers",
+            "subject_data describe summary counts over_time survival crosstab "
+            "correlations model combine from_numbers",
         ),
         "model_options": (
             "Options of a model",
@@ -111,7 +117,7 @@ REFERENCE = {
             "Change a table",
             "Methods of a table. They set its statistics, decimals and labels. Each "
             "returns a new table, so you can chain them.",
-            "stats precision headings texts blank_lines pipe",
+            "stats precision headings texts abbreviations blank_lines pipe",
         ),
         "comparing": (
             "Compare groups",
@@ -420,7 +426,7 @@ STATISTICS = {
     "Rank tests": "wilcoxon signed_rank sign_test hodges_lehmann kruskal_wallis "
     "van_der_waerden median_test jonckheere friedman ks_test ansari_bradley mood_test",
     "Percentages": "proportion binomial_test risk_difference risk_ratio odds_ratio "
-    "number_needed chi_square fisher barnard boschloo cochran_armitage "
+    "beta_posterior number_needed chi_square fisher barnard boschloo cochran_armitage "
     "goodness_of_fit mcnemar bowker cochran_q standardized_difference_shares",
     "Stratified analyses": "cmh common_risk_difference common_risk_ratio "
     "common_odds_ratio stratified_proportion breslow_day zelen gail_simon "
@@ -428,8 +434,9 @@ STATISTICS = {
     "Event rates": "rate rate_difference rate_ratio stratified_rate_ratio "
     "poisson_test time_at_risk",
     "Survival": "kaplan_meier life_table log_rank log_rank_one_sample hazard_ratio "
-    "survival_difference rmst proportional_hazards follow_up mean_events "
-    "recurrent_ratio win_ratio cumulative_incidence gray_test fine_gray",
+    "survival_difference survival_quantile_difference rmst proportional_hazards "
+    "follow_up mean_events recurrent_ratio win_ratio cumulative_incidence "
+    "gray_test fine_gray",
     "Models": "linear logistic ordinal poisson negative_binomial cox mmrm crossover "
     "emax pool_imputations",
     "Multiple comparisons": "adjust_p dunnett tukey",
@@ -1121,7 +1128,7 @@ def default_of(word: str) -> str:
     kind = _words.kind_of(word)
     plain = {
         "whole": "integer", "centre": "`data+1`", "spread": "`data+2`",
-        "same": "`data`",
+        "same": "`data`", "stars": "none",
     }  # fmt: skip
     return plain.get(kind) or f"`{DEFAULTS['ratio' if kind == 'effect' else kind]}`"
 

@@ -1,7 +1,8 @@
 """Footnotes, marks and symbols
 
-A footnote attached to a cell or heading gets a mark, which is also printed there. `tr.markdown` sets the 2
-of kg/m² as a superscript. Other symbols, such as ≥, are typed directly.
+A footnote attached to a cell or heading gets a mark, which is also printed there. The source of the data
+comes first and the explanation of the abbreviations last. `tr.markdown` sets the 2 of kg/m² as a
+superscript. Other symbols, such as ≥, are typed directly.
 """
 
 import pandas as pd
@@ -24,7 +25,7 @@ report = (
     .title(
         "Table 14.1.10", "Baseline characteristics and exposure", "Safety population"
     )
-    .footnote("SD = standard deviation.")
+    .footnote("Source: ADSL.", position="first")
     .footnote(
         tr.markdown("Weight divided by the square of the height, in kg/m^2^."),
         rows={"label": "Body mass index"},

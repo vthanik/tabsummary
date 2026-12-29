@@ -7,6 +7,7 @@
 | [`plot.dots`](dots.md) | Percents of the groups, with the difference between them |
 | [`plot.bars`](bars.md) | Percent of subjects in each category, as bars |
 | [`plot.scatter`](scatter.md) | Two numeric columns against each other |
+| [`correlations`](../correlations.md) | The same correlations as a table |
 | [Shared parameters](index.md#shared-parameters) | Colors, axes, legend and size, for all figures |
 | [Counts and distributions](../../guide/figures/counts.md) | User guide |
 

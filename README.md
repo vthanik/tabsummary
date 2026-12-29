@@ -55,6 +55,8 @@ Percentages are based on subjects with a non-missing value.
 p-value: Welch t test for Age (years).
 p-value: Wilcoxon rank sum test for Weight loss (pounds).
 p-value: chi-square test for ECOG 2 or more.
+Abbreviations: n, number of subjects in the category; N, number of subjects in
+the group; Q1, first quartile; Q3, third quartile; SD, standard deviation.
 ```
 
 ## A table for a clinical trial
@@ -97,6 +99,7 @@ Nervous system disorders                               8 ( 9.3)  22 (22.9)  23 (
 ─────────────────────────────────────────────────────────────────────────────────────
 Each subject is counted once per row.
 Rows with at least 12% in any group are shown.
+Abbreviations: N, number of subjects in the group.
 ```
 
 ## Save the results
@@ -122,6 +125,7 @@ In Jupyter, Quarto and marimo the table is displayed automatically.
 | Summarize values at each visit | `ts.over_time()` |
 | Analyze the time to an event | `ts.survival()` |
 | Create shift tables and cross tables | `ts.crosstab()` |
+| Show the correlation of measurements | `ts.correlations()` |
 | Fit a regression model | `ts.model()` |
 | Create a table from existing results | `ts.from_numbers()` |
 | Draw a figure | `ts.plot`, for example `ts.plot.waterfall()`. See [all figures](https://vthanik.github.io/tabular-summary/guide/figures.html) |

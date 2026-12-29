@@ -55,6 +55,7 @@ Most figures share these parameters:
 | Symbols | `symbols={"Placebo": "circle", "Drug": "triangle"}` |
 | Order and labels of the categories | `levels={"BOR": ["CR", "PR", "SD", "PD"]}` |
 | Axis ticks, label and range | `x_axis={"ticks": "every 3", "label": "Months", "min": 0, "max": 24}` |
+| [Dates](#dates-on-an-axis) | `x_axis={"ticks": "every 3 months", "min": "2024-01-01"}` |
 | Logarithmic axis | `y_axis={"scale": "log"}` |
 | Visits at equal distances | `x_axis={"scale": "steps"}` |
 | Reference lines with a label | `x_lines={12: "End of dosing"}`, `y_lines={0: ""}` |
@@ -65,6 +66,65 @@ Most figures share these parameters:
 | Decimal comma | `decimal_mark=","` |
 
 For any other change, `figure.axes` gives access to the Matplotlib axes.
+
+## Dates on an axis
+
+If a column contains dates, the axis is a calendar. This works in
+[`scatter`](../reference/plot/scatter.md), [`ecdf`](../reference/plot/ecdf.md),
+[`histogram`](../reference/plot/histogram.md), [`swimmer`](../reference/plot/swimmer.md) and
+[`timeline`](../reference/plot/timeline.md), and for the visits (`time`) in
+[`means`](../reference/plot/means.md), [`lines`](../reference/plot/lines.md),
+[`boxplot`](../reference/plot/boxplot.md) and [`concentration`](../reference/plot/concentration.md).
+
+Dates in a CSV file are text at first. `parse_dates` converts them:
+
+```python
+screening = pd.read_csv("data/adscreen.csv", parse_dates=["RANDDT"])
+randomized = screening[screening["RANDDT"].notna()]
+ts.plot.ecdf(
+    randomized,
+    "RANDDT",
+    id="USUBJID",
+    x_axis={"label": "Date of randomization"},
+    y_axis={"label": "Cumulative percent of subjects"},
+)
+```
+
+In a data frame that you already have, convert the column: `df["RANDDT"] =
+pd.to_datetime(df["RANDDT"])`, or in Polars `pl.col("RANDDT").str.to_date()`.
+
+The ticks are at the start of a year, month, week or day, whichever fits the period and the width of the
+figure. The year is printed below the first label, and again where it changes. If there is no room for
+all labels, some ticks have none.
+
+To choose the ticks, the limits and the form of the labels yourself, use `x_axis`. `x_lines` draws a line
+at a date:
+
+```python
+ts.plot.ecdf(
+    randomized,
+    "RANDDT",
+    id="USUBJID",
+    x_axis={
+        "label": "Date of randomization",
+        "ticks": "every 6 months",
+        "min": "2012-07-01",
+        "max": "2014-12-31",
+        "format": "%b %Y",
+    },
+    x_lines={"2013-07-01": "After one year"},
+)
+```
+
+- Write a date as `"2013-07-01"`, or use a date object of Python.
+- `"ticks"` accepts `"every month"`, `"every 3 months"`, `"every 2 weeks"`, `"every 10 days"`, `"every
+  year"`, or a list of dates. Weeks start on Monday.
+- `"format"` uses the [codes of Python](https://docs.python.org/3/library/datetime.html#format-codes):
+  `"%d %b %Y"` prints 01 Jul 2013.
+
+All other figures need numbers. If they receive a date, the message says how to calculate the days:
+`df["days"] = df["end"] - df["start"]`. Such a difference between two dates is used as a number of days,
+in tables too.
 
 ## Save a figure
 

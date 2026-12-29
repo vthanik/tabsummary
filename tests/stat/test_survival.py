@@ -784,3 +784,97 @@ def test_a_missing_value_of_pandas_is_missing(column: Any) -> None:
     curve = sv.kaplan_meier(time, event)
     assert curve.time.tolist() == [0, 1, 4, 5]
     np.testing.assert_allclose(curve.survival, [1, 2 / 3, 1 / 3, 0])
+
+
+# ---- Quantiles of two curves ----
+
+# Growth of tumors in mice, tables 5 and 6 of "Confidence intervals for the difference
+# of median failure times applied to censored tumor growth delay data" (2017),
+# https://pmc.ncbi.nlm.nih.gov/articles/PMC5621763/ : medians 24.9 and 8.7, difference
+# 16.2, interval by the method of Kosorok 7.7 to 24.7.
+CONTROL = [12.4, 7.8, 8.2, 15.1, 10.3, 7.5, 8.0, 9.2, 9.8, 7.2]
+DRUG = [42, 29.1, 14.0, 24.9, 21, 42, 25.8, 19.1, 14.6, 23.5]
+DRUG_EVENT = [0, 1, 1, 1, 0, 0, 1, 1, 1, 1]
+TUMOR = ([*DRUG, *CONTROL], [*DRUG_EVENT, *[1] * 10], [1] * 10 + [0] * 10)
+
+
+def test_difference_of_medians_as_published() -> None:
+    a = sv.survival_quantile_difference(*TUMOR)
+    assert round(a.estimate or 0, 1) == 16.2
+    assert (round(a.conf_low or 0, 1), round(a.conf_high or 0, 1)) == (7.7, 24.7)
+    assert (a.measure, a.conf_method, a.n) == ("difference in medians", "Kosorok", 20)
+    assert (a.more["first"].estimate, a.more["second"].estimate) == (24.9, 8.7)
+    other = sv.survival_quantile_difference(
+        TUMOR[0], TUMOR[1], ["drug"] * 10 + ["water"] * 10, reference="drug"
+    )
+    assert other.estimate == pytest.approx(-(a.estimate or 0))
+    assert other.conf_low == pytest.approx(-(a.conf_high or 0))
+    assert other.std_error == a.std_error
+
+
+@pytest.mark.parametrize("p", [0.25, 0.5])
+def test_difference_of_quantiles_as_the_formula_in_r(p: float) -> None:
+    a = sv.survival_quantile_difference(LUNG["time"], LUNG["event"], ARM, p)
+    every(f"quantile difference {p}", {
+        "difference": a.estimate, "se": a.std_error,
+        "low": a.conf_low, "high": a.conf_high,
+    })  # fmt: skip
+
+
+def test_the_interval_of_a_quantile_difference_holds_what_it_promises() -> None:
+    # Two exponential curves with medians 10 and 7, a fifth of the times censored.
+    rng, hit, many = np.random.default_rng(5), 0, 1000
+    for _ in range(many):
+        t = np.r_[rng.exponential(10, 120), rng.exponential(7, 120)] / math.log(2)
+        c = rng.exponential(50, 240)
+        a = sv.survival_quantile_difference(
+            np.minimum(t, c), t <= c, np.r_[np.ones(120), np.zeros(120)]
+        )
+        hit += (a.conf_low or 0) <= 3 <= (a.conf_high or 0)
+    assert 0.93 <= hit / many <= 0.98
+
+
+def test_a_quantile_difference_that_cannot_be_estimated() -> None:
+    # Of the second group half have the event, so its third quartile is unknown.
+    time, event = [1, 2, 3, 4, 5, 6, 7, 8], [1, 1, 1, 1, 1, 1, 0, 0]
+    group = [1, 1, 1, 1, 0, 0, 0, 0]
+    a = sv.survival_quantile_difference(time, event, group, 0.25)
+    assert a.estimate == -4
+    assert math.isnan(a.conf_low or 0)
+    assert "window=" in (a.note or "")
+    b = sv.survival_quantile_difference(time, event, group, 0.25, window=3)
+    assert (b.conf_low or 0) < -4 < (b.conf_high or 0)
+    c = sv.survival_quantile_difference(time, event, group, 0.75)
+    assert math.isnan(c.estimate or 0)
+    assert c.note == "Not reached in one group: its curve does not fall to this level."
+    assert c.measure == "difference in times until 75%"
+    for bad in (0, -1, math.nan, True, "wide"):
+        with pytest.raises(InputError, match="window="):
+            sv.survival_quantile_difference(time, event, group, window=bad)
+    with pytest.raises(InputError, match="share"):
+        sv.survival_quantile_difference(time, event, group, 50)
+
+
+def test_the_curve_at_the_start_and_before_the_first_event() -> None:
+    curve = sv.kaplan_meier([2, 3, 4], [1, 1, 0])
+    start, before = curve.at([0, 1])
+    assert (start.estimate, start.std_error) == (1, 0)
+    assert (start.conf_low, start.conf_high) == (1, 1)
+    # Later, a curve that is still at 1 is an estimate: it has no interval.
+    assert before.std_error == 0
+    assert math.isnan(before.conf_low or 0)
+
+
+def test_life_table_with_intervals_closed_on_the_right() -> None:
+    time, event = [0, 1, 2, 2, 5, 7], [1, 1, 1, 0, 1, 0]
+    left = sv.life_table(time, event, [0, 2, 5])
+    right = sv.life_table(time, event, [0, 2, 5], closed="right")
+    # R: table(cut(time, c(0, 2, 5, Inf), right = TRUE, include.lowest = TRUE), event)
+    assert left.events.tolist() == [2, 1, 1]
+    assert left.censored.tolist() == [0, 1, 1]
+    assert right.events.tolist() == [3, 1, 0]
+    assert right.censored.tolist() == [1, 0, 1]
+    assert right.at_risk.tolist() == [6, 2, 1]
+    assert right.effective.tolist() == [5.5, 2, 0.5]
+    with pytest.raises(InputError, match="'left', 'right'"):
+        sv.life_table(time, event, [0, 2], closed="both")

@@ -238,7 +238,7 @@ def test_who_shares_a_correction(family: str, want: list[Any], said: str) -> Non
         for i in many:
             by_hand = min(1, fixed[np.searchsorted(own, plain[i])])
             assert p[order[i]]["p_corrected"] == pytest.approx(by_hand)
-    note = base.p_values(correct_for="fdr", family=family).notes[-1]
+    note = base.p_values(correct_for="fdr", family=family).notes[-2]
     assert note == (
         f"p-values are adjusted for multiple testing across {said} "
         "(Benjamini-Hochberg false discovery rate). Intervals are not adjusted."
@@ -390,7 +390,7 @@ def test_a_group_that_the_model_cannot_use() -> None:
     table = adas(data=data).stats("mean (sd)").compare("Placebo", adjust="base")
     found = table.tables["comparisons"]
     assert np.isnan(line(found, group="Low")["estimate"])
-    assert "NE = not estimable." in table.notes
+    assert "NE, not estimable" in table.notes[-1]
     own = ts.summary(
         data[data["arm"] != "Low"],
         "change",

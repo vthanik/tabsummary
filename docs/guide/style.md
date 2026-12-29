@@ -56,6 +56,12 @@ safety.summary(["BMIBL", "WEIGHTBL"]).stats({"WEIGHTBL": "median (q1, q3)"})
 safety.summary(["AGE", "SEX"]).texts({"Mean (SD)": "Average (SD)", "F": "Female", "M": "Male"})
 ```
 
+The last footnote explains the abbreviations. `.abbreviations()` adds those of your data:
+
+```python
+safety.summary(["BMIBL"]).abbreviations({"BMI": "body mass index"})
+```
+
 `.headings("column")` shows the section headings in a column of their own instead of above the rows.
 `.blank_lines()` adds an empty line between the sections:
 
@@ -69,7 +75,8 @@ vitals = safety.over_time(
 vitals.headings("column").blank_lines()
 ```
 
-See [`Result.texts`](../reference/texts.md), [`Result.headings`](../reference/headings.md) and
+See [`Result.texts`](../reference/texts.md),
+[`Result.abbreviations`](../reference/abbreviations.md), [`Result.headings`](../reference/headings.md) and
 [`Result.blank_lines`](../reference/blank_lines.md).
 
 ## Share it in a module

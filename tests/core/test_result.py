@@ -147,6 +147,8 @@ def test_notes_are_those_of_the_print():
     found = SUBJECTS.summary("grade")
     assert found.notes == (
         "Percentages are based on subjects with a non-missing value.",
+        "Abbreviations: n, number of subjects in the category; "
+        "N, number of subjects in the group.",
     )
     assert found.notes[0] in str(found)
 
@@ -189,6 +191,8 @@ def test_the_print():
         "  F           2 (50.0)     2 (50.0)     4 (50.0)",
         "  M           2 (50.0)     2 (50.0)     4 (50.0)",
         "─" * 50,
+        "Abbreviations: n, number of subjects with a value, or in the category;",
+        "N, number of subjects in the group; SD, standard deviation.",
     ]
 
 

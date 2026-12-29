@@ -17,8 +17,9 @@
     `where={"AVISIT": "Week 24"}`, or draw a panel for each visit with `panels="AVISIT"`.
 
 `value`
-:   Numeric column, for example `"CHG"`. The percentages are based on the subjects with a value. A
-    note counts the others.
+:   Column of numbers or dates, for example `"CHG"`. Dates give a [calendar
+    axis](../../guide/figures.md#dates-on-an-axis), for example for the enrollment of a trial. The
+    percentages are based on the subjects with a value. A note counts the others.
 
 `count`
 :   Direction of the cumulative percent. The numbers that `x_lines` adds to the legend use the same

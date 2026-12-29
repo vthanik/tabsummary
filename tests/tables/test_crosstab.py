@@ -162,8 +162,11 @@ def test_a_crossover_has_a_worst_value_in_each_group() -> None:
 
 def test_values_that_are_not_shown_are_told() -> None:
     levels = {"start": ["L", "N"], "end": ["L", "N"]}
-    result = cross(where={"visit": [1, 2]}, levels=levels, lowest="end")
+    rows = {"visit": [1, 2], "end": "!=H"}
+    result = cross(where=rows, levels=levels, lowest="end")
     assert result.cell("Missing", "B | N") == "1 (33.3)"
+    with pytest.raises(ts.InputError, match="the lowest value of 1 subject is not"):
+        cross(where={"visit": [1, 2]}, levels=levels, lowest="end")
     one = LAB.assign(end=["N", "N", "X", "N", "N", "N"]).iloc[:4]
     assert (
         "Not shown: 1 row with another value of end "
@@ -174,7 +177,8 @@ def test_values_that_are_not_shown_are_told() -> None:
 def test_the_notes_say_who_counts_and_what_100_percent_is() -> None:
     def notes(**options: Any) -> tuple[str, ...]:
         words = options.pop("words", "n (%)")
-        return cross(**options).stats(categories=words).notes
+        table = cross(**options).stats(categories=words)
+        return table.abbreviations(False).notes
 
     highest = "Each subject is counted once, at the highest value."
     assert notes(highest="end") == (
@@ -184,7 +188,7 @@ def test_the_notes_say_who_counts_and_what_100_percent_is() -> None:
     assert notes(highest="end", words="n") == (highest,)
     assert notes(lowest="end", within="visit", percent_of="known") == (
         "Each subject is counted once in each block, at the lowest value.",
-        "Percentages are based on all subjects in the table.",
+        "Percentages are based on all subjects in the table with the same visit.",
     )
     assert notes(highest="end", by=None, percent_of="start") == (
         highest,
@@ -209,7 +213,7 @@ def test_one_note_counts_the_rows_that_missing_false_leaves_out() -> None:
 
     def last(**options: Any) -> str:
         table = ts.crosstab(data, "a", "b", missing=False, **options)
-        return table.notes[-1]
+        return table.abbreviations(False).notes[-1]
 
     assert last(percent_of="known") == "Excluded: 3 rows with missing values."
     assert last(percent_of="row") == "Excluded: 3 rows with missing values."

@@ -22,7 +22,7 @@
 
 `time`
 :   Column with the time to the event, or to the last contact for subjects without the event. It
-    must contain numbers from 0 upwards, not dates.
+    must contain numbers from 0 upwards, or the difference of two dates, which is a number of days.
 
     - `time="days"`: the label is the label of the column, or its name.
     - `time={"days": "Survival (days)"}`: a dictionary with your own label.
@@ -85,6 +85,7 @@
 
     - `within="PARAM"`, a column that names the endpoint: survival and progression in one table.
     - `within="sex"`, a column of the subjects: separate curves for women and men.
+    - `within={"PARAM": "Endpoint"}`: the same blocks, and the label is printed above the rows.
 
     To see the treatment effect in subgroups, use [`.subgroups()`](subgroups.md).
 
@@ -98,7 +99,13 @@
 
     The numbers are in the unit of the table: months if you set `show_in="months"`. A time after the
     last time of a group often cannot be estimated, and the cell shows `NE`. Without `at`, the table
-    has no such rows, and `.stats()` does not accept `at risk` and `event-free`.
+    has no such rows, and `.stats()` does not accept `at risk`, `cumulative events` and `event-free`.
+
+`across`
+:   `across="stats"` puts the statistics of each time into columns of their own below each group: the
+    times are the rows. Requires `at`. It shows the statistics that belong to a time: `at risk`,
+    `cumulative events` and `event-free`. Default: `None`, everything in rows.
+    [Example](#across-the-statistics-as-columns).
 
 `time_unit`
 :   Unit of the time in the data: `time_unit="days"`. It appears in the labels, such as "At 180
@@ -230,6 +237,23 @@ In equal steps up to the last time:
 
 ```python
 ts.survival(lung, time="days", event={"died": 1}, by="sex", at="every 365")
+```
+
+### `across=`: the statistics as columns
+
+Each time has one row:
+
+```python
+by_time = ts.survival(
+    lung, time="days", event={"died": 1}, by="sex", at=[180, 365], across="stats"
+)
+by_time
+```
+
+`.stats()` chooses the columns:
+
+```python
+by_time.stats(["at risk", "event-free (se)"])
 ```
 
 ### `time_unit=`: the unit of time
@@ -468,11 +492,20 @@ up to month 24:
 overall.stats(["follow-up (ci)", "mean time to 24 (ci)"])
 ```
 
-`at risk` and `event-free` require times in `at`:
+`at risk`, `cumulative events` and `event-free` require times in `at`. `cumulative events` is the number of
+subjects with the event up to this time:
 
 ```python
 ts.survival(lung, time="days", event={"died": 1}, by="sex", at=[180, 365]).stats(
-    ["at risk", "event-free (ci)"]
+    ["at risk", "cumulative events", "event-free (ci)"]
+)
+```
+
+`event-free (se)` shows the standard error (Greenwood) instead of the interval:
+
+```python
+ts.survival(lung, time="days", event={"died": 1}, by="sex", at=[180, 365]).stats(
+    "event-free (se)"
 )
 ```
 

@@ -61,6 +61,7 @@
     - `within="PARAM"`, a column of `data`: one block for each laboratory test.
     - `within="SEX"`, a column of the subjects: one block for women and one for men. The denominator
       is then the subjects of the block.
+    - `within={"PARAM": "Laboratory test"}`: the same blocks, and the label is printed above the rows.
 
 `where`
 :   Selects rows of `data`. Default: all rows.

@@ -18,18 +18,21 @@
     another `ts.combine`, also after steps such as `.stats()`. A table after `.gt()` is not
     accepted. Combine first and style the result.
 
-    An empty heading, `""`, is not shown, and the rows of its table are not indented. It cannot be
-    used with `beside=True`. [Example](#tables-an-empty-heading).
+    An empty heading, `""`, is not shown, and the rows of its table are not indented. A list of
+    tables, `[baseline, events]`, has no headings at all. Neither can be used with `beside=True`.
+    [Example](#tables-an-empty-heading).
 
-    Notes that all tables share are shown once. Any other note is preceded by the heading of its
-    table.
+    If the heading is also the label of the only block of the table, it is printed once.
+
+    A note of all tables is shown once. Any other note is preceded by the headings of its tables.
 
 `beside`
 :   Position of the tables.
 
     - `False`: one below the other, with the headings as rows. All tables need the same groups, so
       pass the same `by`, `levels` and `total`. N is in the heading if it is the same in all tables,
-      otherwise in a row of each part. A table of `ts.from_numbers` may lack a group.
+      otherwise in a row of each part. `.texts({"N": None})` on the result leaves these rows out. A
+      table of `ts.from_numbers` may lack a group.
     - `True`: side by side, with the headings above the columns. The groups may differ, but the
       tables need at least one row label in common. Cells without a counterpart stay empty. A table
       without groups has a single column with the heading as its name.
@@ -78,6 +81,12 @@ The first table needs no heading, because its rows are clear without one:
 
 ```python
 ts.combine({"": start, "Adverse events": events})
+```
+
+With a list, no table has a heading:
+
+```python
+ts.combine([start, safety.summary({"RACE": "Race"})])
 ```
 
 ### `beside=`: place tables side by side

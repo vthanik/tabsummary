@@ -4,16 +4,27 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 from inspect import signature
+from itertools import product
 from typing import TYPE_CHECKING, Any, Self
 
+import numpy as np
 from narwhals.stable.v2.typing import IntoDataFrame
 
-from . import _counts, _crosstab, _describe, _model, _over_time, _summary, _survival
+from . import (
+    _correlations,
+    _counts,
+    _crosstab,
+    _describe,
+    _model,
+    _over_time,
+    _summary,
+    _survival,
+)
 from ._ask import Ask, ask
 from ._board import Board
 from ._data import Data, is_frame
-from ._errors import InputError, nearest
-from ._groups import People
+from ._errors import InputError, nearest, warn
+from ._groups import Level, People, levels_of, many
 from ._result import Result
 from ._steps import Look, Steps
 
@@ -36,7 +47,14 @@ def _defaults(question: Callable[..., Any]) -> dict[str, Any]:
     }
 
 
+def _values(table: Data, name: str, level: Level) -> list[Any]:
+    """The values of the data that this level stands for."""
+    values = table.codes(name)[1]
+    return [value for value, hit in zip(values, level.hits, strict=False) if hit]
+
+
 _SUMMARY = _defaults(_summary.summary)
+_CORRELATIONS = _defaults(_correlations.correlations)
 _COUNTS = _defaults(_counts.counts)
 _OVER_TIME = _defaults(_over_time.over_time)
 _CROSSTAB = _defaults(_crosstab.crosstab) | {"totals": False}
@@ -52,11 +70,104 @@ class SubjectData(Steps):
         self._data, self._options, self._look = data, dict(options), look
         self._people = self._groups_of({}, None)
         self._people.check_one_row()
+        self._known: dict[str, Any] = {}
+        """After ``split_by()``: the categories of all subjects."""
 
     def _with_look(self, look: Look) -> Self:
         new = object.__new__(type(self))
         new.__dict__.update(self.__dict__)
         new._look = look
+        return new
+
+    def split_by(self, column: str | Sequence[str]) -> dict[Any, SubjectData]:
+        """Split the subjects into subgroups, such as women and men.
+
+        Each subgroup is a `SubjectData` object with its own N, so its tables have the
+        same columns as a table of all subjects. Use it for one page per subgroup:
+        ``for sex, group in safety.split_by("SEX").items():``.
+
+        Args:
+            column: Column of the subjects that defines the subgroups.
+                - ``"SEX"``: one subgroup for each value. The keys are the values.
+                - ``["SEX", "AGEGR1"]``: one for each combination that occurs. The keys
+                  are tuples, such as ``("F", ">64")``.
+
+        Returns:
+            A dictionary with a `SubjectData` object for each subgroup, in the order of
+            ``levels``. A warning counts the subjects with a missing value: they are in
+            no subgroup.
+
+        Raises:
+            InputError: The column does not exist, or stands twice.
+
+        Examples:
+            >>> import pandas as pd, tabular_summary as ts
+            >>> people = pd.DataFrame(
+            ...     {"id": [1, 2, 3], "arm": ["A", "B", "B"], "sex": ["F", "F", "M"]}
+            ... )
+            >>> subjects = ts.subject_data(people, id="id", by="arm")
+            >>> subjects.split_by("sex")["F"]
+            2 subjects
+            by arm: A (N = 1), B (N = 1)
+        """
+        names = [column] if isinstance(column, str) else [*column]
+        table, said = self._people.table, self._options["levels"] or {}
+        for name in names:
+            table.need(name, "split_by()")
+        if not names or len(set(names)) < len(names):
+            raise InputError(
+                'split_by(): name each column once, for example ["sex", "stage"].'
+            )
+        parts = [levels_of(table, name, said) for name in names]
+        rows = np.zeros(table.count, bool)
+        out: dict[Any, SubjectData] = {}
+        for chosen in product(*parts):
+            mask = np.all([one.mask for one in chosen], axis=0)
+            if mask.any():
+                rows |= mask
+                key = tuple(one.label for one in chosen)
+                where = {
+                    n: _values(table, n, one)
+                    for n, one in zip(names, chosen, strict=True)
+                }
+                out[key[0] if isinstance(column, str) else key] = self._part(where)
+        if lost := int((~rows).sum()):
+            what = " or ".join(table.label(name) for name in names)
+            warn(
+                f"split_by(): {many(lost, 'subject')} without {what}, or with a value "
+                "that levels= leaves out, in no subgroup."
+            )
+        return out
+
+    def _part(self, where: Mapping[str, Any]) -> SubjectData:
+        """These subjects, with the groups and categories of all subjects."""
+        table, options = self._people.table, self._options
+        known = {
+            name: {x.label: _values(table, name, x) for x in levels_of(table, name)}
+            for name in table.names
+            if name not in where
+            and not (table.is_number(name) and name not in self._people.by)
+            and not table.is_date(name)
+            and not table.is_yes_no(name)
+        }  # fmt: skip
+        groups = {name: known[name] for name in self._people.by if name in known}
+        levels = {**groups, **(options["levels"] or {})}
+        for name in {*self._people.by} & {*where}:  # its own group only
+            labels = [
+                x.label for x in levels_of(table, name, options["levels"])
+                if {*map(str, _values(table, name, x))} & {*map(str, where[name])}
+            ]  # fmt: skip
+            levels[name] = {labels[0]: where[name]} if len(labels) == 1 else where[name]
+        new = SubjectData(
+            self._data,
+            options
+            | {
+                "where": {**(options["where"] or {}), **where},
+                "levels": levels,
+            },
+            self._look,
+        )
+        new._known = {**self._known, **known}
         return new
 
     def _groups_of(
@@ -107,11 +218,17 @@ class SubjectData(Steps):
             raise InputError(f".{name}(): {word}= is not known. {nearest(word, known)}")
         where, id = options.pop("where", None), options.pop("id", None)
         own = {k: options.pop(k) for k in _GROUPS if k in options}
+        if not own.get("levels", True):  # None and {} say nothing new
+            del own["levels"]
         levels = own.get("levels")
         if levels is not None and not isinstance(levels, Mapping):
             raise InputError('levels=: write {"sex": ["female", "male"]}.')
         if levels:
             own["levels"] = {**(self._options["levels"] or {}), **levels}
+        if data is None and self._known:  # a subgroup prints all categories
+            own["levels"] = {
+                **self._known, **(self._options["levels"] or {}), **(levels or {}),
+            }  # fmt: skip
         labels = options.pop("labels", None)
         out_of = options.pop("out_of", None)
         if data is None:
@@ -133,6 +250,7 @@ class SubjectData(Steps):
                 **(self._options["labels"] or {}), **(labels or {}),
             }  # fmt: skip
             self._check_names(table, id, own, where, out_of)
+            table.other = self._data
             table = table.chosen(where)
             if out_of is None:
                 people = self._groups_of(own, None) if own else self._people
@@ -197,6 +315,22 @@ class SubjectData(Steps):
         question = self._question("describe", what, _DESCRIBE, options)
         return Result(_describe.make, question, _describe.look_of(self._look))
 
+    def correlations(self, *what: Any, **options: Any) -> Result:
+        """Show the correlation of each pair: ``.correlations(["AGE", "BMIBL"])``.
+
+        All subjects count together, whatever their group. For one group, use
+        ``where``. Takes all parameters of `ts.correlations`.
+        """
+        for word in ("by", "pool", "total", "within", "levels", "out_of"):
+            if options.get(word) is not None:
+                raise InputError(
+                    f".correlations(): {word}= does not work here, because each column "
+                    "is a measurement. Choose one group with where=. ts.combine() puts "
+                    "the tables of several groups below each other."
+                )
+        question = self._question("correlations", what, _CORRELATIONS, options)
+        return Result(_correlations.make, question, _correlations.look_of(self._look))
+
     def counts(self, *what: Any, **options: Any) -> Result:
         """Count subjects with events: ``.counts(adae, {"AEDECOD": "Term"})``.
 
@@ -237,7 +371,8 @@ class SubjectData(Steps):
                 'time="months", event={"died": 1}.'
             )
         question = self._question("survival", what, _SURVIVAL, options, "time")
-        return Result(_survival.make, question, _survival.look_of(self._look))
+        look = _survival.look_of(self._look, options.get("across"))
+        return Result(_survival.make, question, look)
 
     def model(self, *what: Any, **options: Any) -> _model.ModelResult:
         """Fit a regression model: ``.model(kind="logistic", event=...)``.
@@ -335,9 +470,9 @@ def subject_data(
 
     Returns:
         A `SubjectData` object with the methods ``.summary()``, ``.describe()``,
-        ``.counts()``, ``.over_time()``, ``.crosstab()``, ``.survival()``, ``.model()``
-        and ``.plot``. Steps such as ``.stats()`` apply to all tables that you make from
-        it.
+        ``.correlations()``, ``.counts()``, ``.over_time()``, ``.crosstab()``,
+        ``.survival()``, ``.model()`` and ``.plot``. Steps such as ``.stats()`` apply to
+        all tables that you make from it.
 
     Raises:
         InputError: A column does not exist, a subject has two rows, or a group in

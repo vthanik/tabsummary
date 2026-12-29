@@ -334,7 +334,7 @@ def test_a_part_that_the_test_cannot_use() -> None:
     done = base.compare("Men", adjust=["age"]).p_values().subgroups(["part"])
     rows = {row[0].strip(): row for row in text(done)}
     assert rows["women"][1:] == ["0", "4", "NE", "NE"]
-    assert "NE = not estimable." in done._board.notes
+    assert "NE, not estimable" in done.notes[-1]
 
 
 def test_a_model_without_a_complete_row_in_one_part() -> None:

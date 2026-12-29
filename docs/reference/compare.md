@@ -20,9 +20,11 @@
     - Left out: the first group of the table. Set the order with `levels` when you make the table.
 
 `measure`
-:   Measure of the difference between the groups. `(ci)` adds the confidence interval. A list,
+:   Measure of the difference between the groups. `(ci)` adds the confidence interval, and `(se)` the
+    standard error, which only differences have. [Example](#se-the-standard-error). A list,
     `["difference (ci)", "risk ratio (ci)"]`, gives a column for each. By default, each row gets the
-    measure that fits it, the first of each list below.
+    measure that fits it, the first of each list below. `{stars}` adds stars for a small p-value,
+    [with an example](#stars-stars-behind-the-difference).
 
     Percentages:
 
@@ -38,6 +40,9 @@
     - `"mean ratio (ci)"`: ratio of the geometric means. The table must show `geometric mean`.
       The p-value is calculated on the logarithms, as the interval is.
     - `"standardized difference"`: difference of the means in units of the SD.
+    - `"adjusted mean (se)"` or `"adjusted mean (ci)"`: what stands beside the adjusted mean of each
+      group, with `adjust` or `strata`. Name a difference too.
+      [Example](#adjust-an-adjusted-comparison).
 
     Time to an event, [with an example](#measure-for-time-to-an-event):
 
@@ -45,6 +50,8 @@
     - `"difference at 12 (ci)"`: difference of the percentages without the event at time 12.
     - `"mean time difference to 24 (ci)"`, `"mean time ratio to 24 (ci)"`: restricted mean survival
       time up to time 24, for hazards that are not proportional.
+    - `"median difference (ci)"`, `"q1 difference (ci)"`, `"q3 difference (ci)"`: difference of the
+      medians or of the quartiles of two curves.
 
     Rates, [with an example](#measure-for-rates):
 
@@ -140,6 +147,9 @@
       `"exact"`. [Example](#ties-tied-event-times).
     - `use`: groups in the model, with `adjust` or `strata`. `"all groups"` fits one model,
       `"compared groups"` one for each pair. [Example](#use-the-groups-in-the-model).
+    - `window=6`: width of the time window for the interval of a difference of medians or quartiles.
+      Without it, the width comes from the quartiles of each group. Use it if a curve does not reach
+      the third quartile. [Example](#measure-for-time-to-an-event).
     - `weights`: weights of the categories in adjusted means. `"equal"` or `"observed"`, their
       frequency. [Example](#weights-weights-of-the-adjusted-means).
 
@@ -247,6 +257,36 @@ A list gives several measures:
 events.compare("Placebo", ["difference (ci)", "risk ratio (ci)"], groups=["High Dose"])
 ```
 
+### `(se)`: the standard error
+
+`"difference (se)"` shows the standard error instead of the confidence interval:
+
+```python
+events.compare("Placebo", "difference (se)")
+```
+
+It has one decimal more than the difference. `.precision(se=".3f")` changes that.
+
+A ratio has no standard error in the table. The one that SAS (PROC LOGISTIC, PROC PHREG) and the R package
+`broom` report belongs to the logarithm of the ratio, so it would be misleading beside the ratio. Use
+`(ci)`. For calculations, the data frame has the standard error of the logarithm:
+
+```python
+events.compare("Placebo", "odds ratio (ci)").tables["comparisons"][
+    ["level", "group", "estimate", "log_std_error"]
+]
+```
+
+### `{stars}`: stars behind the difference
+
+The stars belong to the p-value that `.p_values()` would show. A footnote names the test:
+
+```python
+events.compare("Placebo", "difference (ci){stars}")
+```
+
+For your own limits, or to show the p-values too, add `.p_values(stars=[0.1, 0.05, 0.01])`.
+
 ### `measure` for numbers
 
 For a mean, the default is the difference of the means:
@@ -314,6 +354,25 @@ survival.compare(
     ],
 )
 ```
+
+The difference of the medians says how much later half of the subjects have the event. `q1 difference`
+and `q3 difference` do the same for the times by which 25% and 75% have had it:
+
+```python
+survival.compare("Chemotherapy", ["median difference (ci)", "q1 difference (ci)"])
+```
+
+The interval is the one of Kosorok (1999). It does not assume proportional hazards. It is
+calculated from the number of events near the median, so it is only approximate in small groups. If the curve of a
+group does not reach the median, the cell shows `NE`. If it does not reach the third quartile, only the
+interval is missing. Then set the width of the time window around the median yourself, here three months
+on each side:
+
+```python
+survival.compare("Chemotherapy", "median difference (ci)", window=3)
+```
+
+The p-value of `.p_values()` remains the log-rank test, which compares the whole curves.
 
 ### `measure` for rates
 
@@ -412,6 +471,15 @@ change = efficacy.over_time(
     labels={"BASE": "baseline score", "SITEGR1": "site group"},
 ).stats(["n", "mean (sd)"])
 change.compare("Placebo", adjust=["BASE"])
+```
+
+The adjusted means have their standard error in brackets. `"adjusted mean (ci)"` shows the confidence
+interval instead. The row stands below the other statistics:
+
+```python
+change.compare(
+    "Placebo", ["adjusted mean (ci)", "difference (ci)"], adjust=["BASE"]
+)
 ```
 
 For yes or no, the adjusted measure is an odds ratio, and for the time to an event a hazard
@@ -714,6 +782,12 @@ The reference must be one of your groups. The message lists them:
 
 ```{.python .error}
 response.compare("Placebo")
+```
+
+A ratio has no standard error:
+
+```{.python .error}
+response.compare("Chemotherapy", "odds ratio (se)")
 ```
 
 The measure must match the table. A hazard ratio requires a table of

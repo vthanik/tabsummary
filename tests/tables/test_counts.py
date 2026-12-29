@@ -223,10 +223,10 @@ def test_the_notes_say_how_it_was_counted() -> None:
         percent_of="any event", at_risk={"Itch": {"sex": ["M", None]}}, at_least=1,
         missing=False,
     ).stats(categories="n [events]")  # fmt: skip
-    assert result.notes == (
+    assert result.notes[:-1] == (
         "Each subject is counted once per row.",
         "Events = all recorded events, including repeated events in a subject.",
-        "Percentages are based on subjects with at least one event.",
+        "Percentages are based on subjects with at least one record in the data.",
         "Itch: percentages are based only on subjects with sex = M or no value.",
         "Rows with at least 1 subject in any group are shown.",
         "term: missing in 1 row.",
@@ -235,7 +235,7 @@ def test_the_notes_say_how_it_was_counted() -> None:
         ["term", "grade"], highest="grade", percent_of="row",
         levels=GRADES | {"term": ["Itch"]},
     ).stats(categories="n (ci)")  # fmt: skip
-    assert worst.notes == (
+    assert worst.notes[:-1] == (
         "Each subject is counted once per row, at the highest grade.",
         "Percentages are based on all subjects in the row.",
         "Not shown: 3 rows with another value of term (Beat, Rash).",

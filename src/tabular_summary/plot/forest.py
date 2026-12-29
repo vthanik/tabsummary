@@ -369,7 +369,7 @@ def _from_result(result: Result, decimals: int | None, measure: str | None) -> S
     amount = _amounts(board)
     items, above = [], ""
     for row in board.rows:
-        heading = row.kind in ("heading", "outer")
+        heading = row.kind in ("heading", "outer", "block")
         above = row.label if heading else above if row.indent else ""
         key = _key(row, compared)
         item = Item(

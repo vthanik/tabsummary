@@ -104,6 +104,7 @@ def spider(
     scale = _read.time_of(time_unit, show_in)
     draft = Draft("spider", words, asked.data, notes=asked.people.notes)
     lines = _lines(asked, value, time, scale.factor, from_zero, draft)
+    draft.holds("x", False)
     split = _read.group_split(asked)
     split = split if color is None else _read.split_by(asked, color, "color=")
     names, panel = _read.panels_of(asked, words.get("panels"), [split])

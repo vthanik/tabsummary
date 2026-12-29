@@ -38,6 +38,9 @@
     - `"where"`: condition that selects rows, `{"AESER": "Y"}`.
     - `"id"`: the subject column of `"data"`, if it has another name there.
 
+    If the columns contain dates, the axis is a [calendar](../../guide/figures.md#dates-on-an-axis) that
+    starts at the first date. The days in `marks` must be dates too.
+
     Duplicate bars are drawn once. A row without start and end is not drawn, and a note counts it.
 
 `time_unit`
@@ -49,6 +52,8 @@
 :   Unit to convert the times to, for example `time_unit="days", show_in="months"`. Requires
     `time_unit`. A month has 30.4375 days, a year 365.25 days. It also converts `marks`. Numbers in
     `x_axis` and `x_lines` are in the converted unit.
+
+    `time_unit` and `show_in` are not for dates.
 
 ## Examples
 
@@ -217,6 +222,23 @@ safety.plot.timeline(subject="01-702-1082", bars=events)
 ```python
 safety.plot.timeline(
     subject="01-702-1082", bars=events, x_axis={"min": -28, "ticks": "every 14"}
+)
+```
+
+With dates, the axis is a calendar and starts at the first date. The data are made up:
+
+```python
+medication = pd.DataFrame({
+    "patient": "P-1",
+    "name": ["Paracetamol", "Amoxicillin", "Metformin"],
+    "start": pd.to_datetime(["2024-01-22", "2024-02-26", "2024-01-08"]),
+    "end": pd.to_datetime(["2024-02-02", "2024-03-06", None]),
+})
+ts.plot.timeline(
+    medication,
+    id="patient",
+    bars={"start": "start", "end": "end", "text": "name"},
+    x_axis={"ticks": "every 2 weeks"},
 )
 ```
 

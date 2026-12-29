@@ -27,9 +27,10 @@ The examples read small files from a folder named `data`.
 - The high dose in **`adpc`** and **`adpp`** is partly simulated. The public files have the same drug
   concentrations for both doses, so the concentrations of the high dose (81 mg instead of 54 mg) were
   multiplied by 1.5. The sampling times are unchanged.
-- **`addv`, `adeg`**: simulated, for the patients of the same study. `addv` has protocol deviations,
+- **`addv`, `adeg`, `adegint`**: simulated, for the patients of the same study. `addv` has protocol deviations,
   because the public files have none. `adeg` has a QTcF value for each visit, because in the public
-  files nearly every value is longer than 500 ms.
+  files nearly every value is longer than 500 ms. `adegint` has the assessment of the ECG by a doctor at
+  each visit.
 - **`adqs`** and the column `EFFFL` of `adsl`: the cognitive score (ADAS-Cog) and the efficacy
   population of the same study, from the [files that CDISC and PHUSE
   published](https://github.com/phuse-org/phuse-scripts/tree/master/data/adam/cdiscpilot01).

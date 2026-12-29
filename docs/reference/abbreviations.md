@@ -1,0 +1,91 @@
+{{signature}}
+
+## See also
+
+| | |
+|---|---|
+| [`Result.texts`](texts.md) | Replace any other text of the table |
+| [Apply a house style](../guide/style.md) | User guide |
+
+## Parameters
+
+`meanings`
+:   Dictionary with each abbreviation and its meaning: `{"AE": "adverse event"}`.
+
+    - The abbreviations that the package prints itself are explained without this method, for example
+      `CI`, `SD`, `n`, `N` and `NE`. Your own meaning replaces that of the package.
+    - `None` as the meaning leaves an abbreviation out: `{"n": None}`.
+    - `False` instead of a dictionary removes the footnote.
+
+    An abbreviation that is not in the table raises an error. With `ts.subject_data(...).abbreviations()`
+    it does not: the dictionary applies to many tables, and each explains only those that it contains.
+
+## Examples
+
+The data come from a public CDISC study, with one row for each subject.
+
+```python
+import pandas as pd
+import tabular_summary as ts
+
+adsl = pd.read_csv("data/adsl.csv")
+safety = ts.subject_data(
+    adsl,
+    id="USUBJID",
+    by="TRT01A",
+    where={"SAFFL": "Y"},
+    levels={"TRT01A": ["Placebo", "Low Dose", "High Dose"]},
+    labels={"BMIBL": "BMI", "AGE": "Age (years)"},
+)
+table = safety.summary(["AGE", "BMIBL"]).stats(["n", "mean (sd)"])
+```
+
+### Explain an abbreviation of your data
+
+The last footnote lists all abbreviations in alphabetical order:
+
+```python
+table.abbreviations({"BMI": "body mass index"})
+```
+
+### Use your own words, or leave one out
+
+```python
+table.abbreviations({"SD": "std. deviation", "n": None, "N": None})
+```
+
+### Remove the footnote
+
+```python
+table.abbreviations(False)
+```
+
+### Set the abbreviations of a whole study
+
+Each table explains only the abbreviations that it contains:
+
+```python
+study = safety.abbreviations({"BMI": "body mass index", "AE": "adverse event"})
+study.summary(["BMIBL"]).stats("mean (ci)")
+```
+
+### In a report
+
+The abbreviations stay below your own footnotes. `position="first"` prints the source above all others:
+
+```python
+import tabular_report as tr
+
+(
+    tr.Report(table.abbreviations({"BMI": "body mass index"}))
+    .title("Table 1", "Age and body mass index")
+    .footnote("Source: ADSL.", position="first")
+    .footnote("BMI is the weight divided by the square of the height.")
+)
+```
+
+### Errors
+
+```{.python .error}
+table.abbreviations({"BMII": "body mass index"})
+```

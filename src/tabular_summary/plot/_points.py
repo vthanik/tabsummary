@@ -336,6 +336,8 @@ def one_scale(draft: Draft, label_x: str, label_y: str, x: Floats, y: Floats) ->
     Not if the user made them different, and not if the values of one axis would fill
     less than a third of it.
     """
+    if draft.dated["x"] or draft.dated["y"]:
+        return False
     labels = (draft.x.label or label_x, draft.y.label or label_y)
     units = [_IN_BRACKETS.search(v.strip()) for v in labels]
     if None in units or len({u[1] for u in units if u}) > 1 or not len(x):

@@ -8,37 +8,117 @@ from html import escape
 from itertools import accumulate
 from typing import Any
 
-from ._board import Board, Row
+from . import _abbreviations
+from ._board import RAISED, Board, section
 from ._leading import gaps, leading
 
 NBSP = "\u00a0"
 FONTS = ["Arial", "Helvetica", "sans-serif"]
 
 
-def _section(row: Row) -> str:
-    """Rows with the same text line up.
+_TAIL = re.compile(rf"(?:{RAISED}[A-Za-z]+|\*+)$")
+"""Letters or stars behind the numbers of a cell."""
 
-    An interval alone, "(1.1, 9.3)", has no number in front of its bracket, so it stands
-    apart from "3 (3.3)".
-    """
-    cells = [c for c in row.cells.values() if c]
-    alone = bool(cells) and all(c.startswith(("(", "[")) for c in cells)
-    return row.line or ("(" if alone else "")
+
+def _without_tail(text: str) -> tuple[str, str]:
+    found = _TAIL.search(text)
+    return (text[: found.start()], found[0]) if found else (text, "")
 
 
 def aligned(board: Board, measure: Callable[[str], int]) -> list[list[str]]:
     """The cells of each column, with the numbers below each other."""
     from tabular_report._align import align
 
-    lines = [_section(r) for r in board.rows]
-    sections = [lines.index(line) for line in lines]
     out = []
     for column in board.columns:
         texts = [r.cells.get(column.key, "") for r in board.rows]
-        plain = column.align == "left" or not texts
+        if column.align == "left" or not texts:
+            out.append(texts)
+            continue
+        lines = [section(r, column.key) for r in board.rows]
+        sections = [lines.index(line) for line in lines]
         own = [0] * len(texts) if column.align == "all rows" else sections
-        out.append(texts if plain else align(texts, own, measure))
+        # The N of a section stands in the middle.
+        sizes = {i: x for i, x in enumerate(texts) if board.rows[i].kind == "block"}
+        both = [_without_tail("" if i in sizes else x) for i, x in enumerate(texts)]
+        found = align([text for text, _ in both], own, measure)
+        tails = [tail for _, tail in both]
+        widest = max(map(measure, tails))
+        for i, tail in enumerate(tails):
+            number = found[i].rstrip(NBSP)
+            room = found[i][len(number) :] + NBSP * (widest - measure(tail))
+            found[i] = sizes.get(i, number + tail + room)
+        out.append(found)
     return out
+
+
+FIGURE, SIGN = "\u2007", "\u2004"
+"""Spaces as wide as a digit, and as wide as a minus."""
+
+
+def _level(texts: list[str], sections: list[str]) -> list[str]:
+    """Put the second number of each cell below the others, and so on.
+
+    `tabular_report` does it for cells that end in the same way. Of the others, with
+    ``*`` and with ``**``, it lines up only the first number.
+    """
+    from tabular_report._align import _NUMBER, align
+
+    both = [_without_tail(text) for text in texts]
+    if not any(tail for _, tail in both) or any("\n" in text for text in texts):
+        return texts
+    found = [_NUMBER.search(text) for text, _ in both]
+    ends = [
+        one.end() if one else len(text)
+        for one, (text, _) in zip(found, both, strict=True)
+    ]
+    rest = align(
+        ["0" + text[end:] for end, (text, _) in zip(ends, both, strict=True)],
+        [sections.index(one) for one in sections],
+        _width,
+    )
+    return [
+        text[:end] + re.sub(f"{NBSP}+", _spaces, more[1:].rstrip(NBSP)) + tail
+        for end, more, (text, tail) in zip(ends, rest, both, strict=True)
+    ]
+
+
+def _spaces(found: re.Match[str]) -> str:
+    """The same room, in spaces that stay."""
+    digits, sign = divmod(len(found[0]), 2)
+    return FIGURE * digits + SIGN * sign
+
+
+def _raised(text: str) -> Any:
+    """A cell for `tabular_report` with raised letters.
+
+    Cells without letters, and empty ones, get the same signs. `tabular_report` counts
+    the signs, so that a column would otherwise be too wide.
+    """
+    import tabular_report as tr
+
+    number, letters = _without_tail(text)
+    if not letters.startswith(RAISED):
+        number, letters = text, ""
+    number = re.sub(r"([\\*_`~^\[\]&]|<(?=[A-Za-z/!]))", r"\\\1", number)
+    return tr.markdown(f"{number}<sup>{letters[1:]}</sup>")
+
+
+def _html(text: str) -> str:
+    number, letters = _without_tail(text.rstrip(NBSP))
+    if not letters.startswith(RAISED):
+        return escape(text)
+    room = text[len(number) + len(letters) :]
+    return f"{escape(number)}<sup>{letters[1:]}</sup>{room}"
+
+
+def _with_tail(board: Board, sign: str) -> list[str]:
+    """The columns with letters (``RAISED``) or with stars (``"*"``) in a cell."""
+    return [
+        c.key
+        for c in board.columns
+        if any(_without_tail(r.cells.get(c.key, ""))[1][:1] == sign for r in board.rows)
+    ]
 
 
 def free(board: Board, name: str) -> str:
@@ -50,7 +130,8 @@ def free(board: Board, name: str) -> str:
 
 def _width(text: str) -> int:
     """In spaces of Arial: a digit is two wide, a point one."""
-    return sum(2 if c.isdigit() or c in "<>=+" else 1 for c in text)
+    wide = sum(2 if c.isdigit() or c in "<>=+" else 1 for c in text)
+    return wide + round(0.4 * text.count("*"))
 
 
 def _heading(text: str) -> Any:
@@ -91,6 +172,8 @@ def to_gt(board: Board, native: Callable[[dict[str, list[Any]], Any], Any]) -> A
     table = table.cols_label(labels).cols_align("left", names)
     if keys:
         table = table.cols_align("center", keys)
+    if raised := _with_tail(board, RAISED):
+        table = table.fmt(_html, columns=raised)
     if left := [c.key for c in board.columns if c.align == "left"]:
         table = table.cols_align("left", left)
     deep = max((len(c.spanners) for c in board.columns), default=0)
@@ -105,7 +188,7 @@ def to_gt(board: Board, native: Callable[[dict[str, list[Any]], Any], Any]) -> A
             style.css(f"padding-left: {0.4 + 1.2 * depth:.1f}em;"),
             loc.body(columns=name, rows=rows),
         )
-    for note in board.notes:
+    for note in board.all_notes:
         table = table.tab_source_note(note)
     return table.opt_table_font(font=FONTS).tab_options(
         table_font_size="14px",
@@ -209,13 +292,22 @@ def to_report(board: Board, native: Callable[[dict[str, list[Any]], Any], Any]) 
             for r in board.rows
         ],
         indent: [r.indent for r in board.rows],
-        line: [_section(r) for r in board.rows],
         piece: _pieces([r.indent for r in board.rows]),
     }
+    below: dict[str, list[str]] = {}
+    """The columns whose numbers line up in the same rows, by the name of the rows."""
     for c in board.columns:
+        lines = [section(r, c.key) for r in board.rows]
+        same = next((k for k in below if columns[k] == lines), None)
+        if same is None:
+            same = f"{line}_{len(below)}" if below else line
+            columns[same] = lines
+        below.setdefault(same, []).append(c.key)
         texts = [r.cells.get(c.key, "") for r in board.rows]
         if c.align == "left":  # a count stays beside its name
             texts = [x.replace(" (", f"{NBSP}(") for x in texts]
+        elif not c.align:
+            texts = _level(texts, lines)
         columns[c.key] = texts
     names = [name]
     if lead:
@@ -236,7 +328,12 @@ def to_report(board: Board, native: Callable[[dict[str, list[Any]], Any], Any]) 
     } | {c.key: _whole(_unbroken(c.label) if few else c.label) for c in board.columns}
     report = tr.Report(native(columns, None), columns=shown)
     counts = {c.key: c.count for c in board.columns if c.count is not None}
-    if counts and board.count_text:
+    if counts and "{n}" not in board.count_text:  # another text, or none
+        for c in board.columns if board.count_text else ():
+            if c.count is not None:
+                shown[c.key] = f"{shown[c.key]}\n{board.count_text}"
+        report, counts = tr.Report(native(columns, None), columns=shown), {}
+    if counts:
         report = report.big_n(counts, _unbroken(board.count_text))
     if headings := _tree(board):
         report = report.spanners(headings)
@@ -253,13 +350,33 @@ def to_report(board: Board, native: Callable[[dict[str, list[Any]], Any], Any]) 
         report = report.style(columns=name, indent_by=indent)
         # An indent always means a group here.
         report = report.page(repeat_groups=True, keep_together=piece)
-    if keys := [c.key for c in board.columns if not c.align]:
-        # A mean and a range do not line up with each other.
-        report = report.style(columns=keys, align="decimal", align_by=line)
+    for rows, own in below.items():
+        if keys := [c.key for c in board.columns if c.key in own and not c.align]:
+            # A mean and a range do not line up with each other.
+            report = report.style(columns=keys, align="decimal", align_by=rows)
     if keys := [c.key for c in board.columns if c.align == "all rows"]:
         report = report.style(columns=keys, align="decimal")
+    for rows, own in below.items() if not lead else ():
+        # The N of a section in the middle, as the N of the headings
+        sizes = {
+            section(r, own[0]) for r in board.rows if r.kind == "block" and r.cells
+        }
+        if keys := [c.key for c in board.columns if c.key in own and c.align != "left"]:
+            if sizes:
+                report = report.style(
+                    rows={rows: sorted(sizes)}, columns=keys, align="center"
+                )
     if keys := [c.key for c in board.columns if c.align == "left"]:
         report = report.style(columns=keys, align="left")
+    if raised := _with_tail(board, RAISED):
+        report = report.style(columns=raised, format=_raised)
+        # The marks of notes must not look like letters, or like stars.
+        marks: Any = "numbers" if _with_tail(board, "*") else "symbols"
+        report = report.page(footnote_marks=marks)
     if board.page:
         report = report.page(**board.page)
-    return report.footnote(*board.notes) if board.notes else report
+    if board.notes:
+        report = report.footnote(*board.notes)
+    if last := _abbreviations.line(board.short):
+        report = report.footnote(last, position="last")
+    return report

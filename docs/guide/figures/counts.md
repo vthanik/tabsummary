@@ -120,7 +120,8 @@ safety.plot.heatmap(
 )
 ```
 
-With a list of numeric columns, the heat map shows their correlations:
+With a list of numeric columns, the heat map shows their correlations.
+[`ts.correlations`](../../reference/correlations.md) gives the same numbers as a table:
 
 ```python
 liver = pd.read_csv("data/liver.csv")

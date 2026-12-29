@@ -31,7 +31,8 @@
       `min`, `max`, `range`, `cv`, `geometric mean`. [All statistics and their
       formulas](../guide/precision.md#all-statistics-with-formula-and-default-format).
     - `p` and a number for a percentile: `"p10, p90"`.
-    - `(ci)` after a mean, median, geometric mean or SD for its confidence interval. The level is
+    - `r`: the correlation, only for [`ts.correlations`](correlations.md).
+    - `(ci)` after a mean, median, geometric mean, SD or `r` for its confidence interval. The level is
       set with `confidence` when you make the table.
     - A label for the row, followed by a colon and a space: `"Average (SD): mean (sd)"`.
     - A Python format: `"{mean:.2f} ({sd:.3f})"`. These decimals are final. A later `.precision()`
@@ -79,6 +80,15 @@
     - `"jeffreys"`, `"agresti-coull"`: similar to Wilson.
     - `"mid-p"`, `"blaker"`: close to the exact method, but narrower.
     - `"wilson corrected"`, `"wald corrected"`: with a continuity correction, slightly wider.
+
+`rate_ci`
+:   Method for the confidence interval of a rate in [`ts.counts`](counts.md). It has an effect only if
+    a cell shows the interval, for example with `.stats("event rate (ci)")`. A note names the method.
+
+    - `"exact"`: the default, from the Poisson distribution. Never too narrow.
+    - `"byar"`: an approximation that is close to the exact method.
+    - `"normal"`: the normal approximation. Inaccurate for few events, and the lower limit can be 0.
+    - `"log"`: the normal approximation of the logarithm of the rate.
 
 ## Examples
 
@@ -182,7 +192,8 @@ safety.summary("WEIGHTBL").stats(["n", "missing", "mean (se)", "iqr", "range", "
 safety.summary("WEIGHTBL").stats(["p10, p90", "p2.5, p97.5"])
 ```
 
-Geometric statistics are common for drug concentrations. They are calculated from the logarithms
+Geometric statistics are common for drug concentrations. A name of two words can have a space or an
+underscore: `"geometric mean"` and `"geometric_mean"` are the same. They are calculated from the logarithms
 of the values:
 
 ```python
@@ -193,6 +204,23 @@ treated = ts.subject_data(
 treated.summary(
     adpp, "AVAL", within="PARAM", where={"PARAMCD": ["CMAX", "AUCLST"]}
 ).stats(["n", "geometric mean (geometric cv)", "geometric mean (ci)"])
+```
+
+A column of dates can show `n`, `missing`, `min`, `max`, `mean`, `median`, `q1`, `q3` and percentiles. Each
+is a date again, and a mean between two days is the earlier one:
+
+```python
+dm = pd.read_csv("data/dm.csv", parse_dates=["RFXSTDTC"])
+ts.summary(dm, {"RFXSTDTC": "First dose"}, by="ACTARM").stats(
+    ["n", "median", "min", "max"]
+)
+```
+
+The difference of two dates is a number of days, so it has all statistics:
+
+```python
+dm["waited"] = dm["RFXSTDTC"] - dm["RFXSTDTC"].min()
+ts.summary(dm, {"waited": "Days after the first patient"}, by="ACTARM")
 ```
 
 [All statistics, with their
@@ -295,6 +323,12 @@ rates = safety.counts(
 rates.stats(categories="event rate (ci)")
 ```
 
+Each statistic can also have a row of its own. `"ci"` belongs to the statistic before it:
+
+```python
+rates.stats(categories=["events", "event rate", "ci"])
+```
+
 `years` shows the denominator of the rate, so readers can verify the rate:
 
 ```python
@@ -335,6 +369,19 @@ pd.DataFrame(
         "High Dose": [table.cell("Women", "High Dose") for table in intervals],
     }
 )
+```
+
+### `rate_ci=`: the interval method for a rate
+
+```python
+safety.counts(
+    adae[adae["TRTEMFL"] == "Y"],
+    {"AEDECOD": "Adverse event"},
+    time_at_risk="TRTDURD",
+    time_unit="days",
+    per=100,
+    at_least="20%",
+).stats("event rate (ci)", rate_ci="byar")
 ```
 
 ### `zero=`: the text for a count of 0

@@ -36,7 +36,8 @@ def test_n_as_a_top_row_is_only_the_number() -> None:
         ["  Grade 3-4", "1 (50.0)", "0"],
         ["Na", "", ""],
         ["  N", str(n["Na", "A"]), str(n["Na", "B"])],
-        ["  Any grade", "0", "1 (50.0)"],  # nobody has grade 3 or 4 here
+        ["  Any grade", "0", "1 (50.0)"],
+        ["  Grade 3-4", "0", "0"],  # nobody has it, and levels= asks for it
     ]
     assert table.rows_behind("K > N", "A")["id"].tolist() == [1, 1, 2]
     numbers = [x for x in table._board.numbers if "K" in x["within"]][:2]
@@ -110,7 +111,7 @@ def test_distinct_values_of_the_events_and_of_the_people() -> None:
         ({"grade": "n"}, "'distinct', not 'n'"),
         ({"grade": "distinct", "test": "distinct"}, "one column"),
         ({"grad": "distinct"}, "Did you mean 'grade'"),
-        ("number", "'any', 'events', 'none', 'n'"),
+        ("number", "'any', 'overall', 'events', 'none', 'n'"),
     ],
 )
 def test_a_top_row_that_does_not_work(what: Any, say: str) -> None:

@@ -17,13 +17,16 @@
     `where={"AVISIT": "Week 24"}`.
 
 `value`
-:   Numeric column, for example `"birth_weight"`. Missing values are excluded, and a note counts
-    them.
+:   Column of numbers or dates, for example `"birth_weight"`. Dates give a [calendar
+    axis](../../guide/figures.md#dates-on-an-axis). Missing values are excluded, and a note counts them.
 
 `width`
 :   Width of the bars, in the unit of the data: `width=10` places ages 60 to 69 in one bar. A value
     on a boundary belongs to the bar at its right. Default: chosen from the spread and the number of
     values.
+
+    For dates: `"day"`, `"week"` (from Monday), `"month"`, `"year"`, a number of them such as `"3
+    months"`, or a number of days, `width=10`.
 
 `curve`
 :   Curve drawn over the bars. Default: none. A group with fewer than 2 different values has no
@@ -88,6 +91,20 @@ safety.plot.histogram("AGE", width=2)
 
 ```python
 safety.plot.histogram("AGE", width=10)
+```
+
+For dates, a bar can be a month. The first of a month belongs to the bar that starts there:
+
+```python
+screening = pd.read_csv("data/adscreen.csv", parse_dates=["RANDDT"])
+ts.plot.histogram(
+    screening,
+    "RANDDT",
+    id="USUBJID",
+    width="month",
+    stats="n",
+    labels={"RANDDT": "Month of randomization"},
+)
 ```
 
 ### `curve="normal"`: compare with a normal distribution

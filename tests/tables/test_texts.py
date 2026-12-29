@@ -9,6 +9,7 @@ from typing import Any
 import pandas as pd
 import pytest
 import tabular_report as tr
+from reference import LUNG
 
 import tabular_summary as ts
 
@@ -70,7 +71,7 @@ def test_other_words_change_inside_the_longer_texts() -> None:
     table = model().texts({"Odds ratio": "OR", "Wald": "WALD"})
     assert "OR (95% CI)" in str(table)
     assert "Odds ratio" not in str(table)
-    assert "WALD confidence limits, WALD tests" in table.notes[-1]
+    assert "WALD confidence limits, WALD tests" in table.notes[-2]
 
 
 def test_a_part_of_a_word_never_changes() -> None:
@@ -93,7 +94,8 @@ def test_an_empty_text_takes_a_note_away() -> None:
     table = base().summary("age").stats("mean (ci)")
     note = "95% CI for means: t interval."
     assert note in table.notes
-    assert table.texts({note: ""}).notes == table.texts({note: None}).notes == ()
+    for empty in ("", None):
+        assert table.texts({note: empty}).notes == table.notes[1:]
 
 
 def test_a_text_that_is_not_there_stops_with_help() -> None:
@@ -101,7 +103,7 @@ def test_a_text_that_is_not_there_stops_with_help() -> None:
         model().texts({"refrence": "Ref."})
 
 
-@pytest.mark.parametrize("bad", [{}, "Ref.", {"n": 3}, {3: "n"}, {" ": "n"}])
+@pytest.mark.parametrize("bad", ["Ref.", {"n": 3}, {3: "n"}, {" ": "n"}])
 def test_what_is_no_dictionary_of_texts(bad: Any) -> None:
     with pytest.raises(ts.InputError, match=r"\.texts\(\)"):
         base().summary("age").texts(bad)
@@ -247,7 +249,7 @@ def test_a_count_of_a_class_stands_beside_its_name() -> None:
 
 def test_an_interval_stays_below_its_mean() -> None:
     frame = base().summary(["age"]).stats(["mean", "mean ci"]).headings().frame
-    assert [*frame["label_2"]] == ["Mean", "\u00a0\u00a095% CI"]
+    assert [*frame["label_2"]] == ["Mean", "  95% CI"]
 
 
 def test_comparisons_models_and_combined_tables_take_it_too() -> None:
@@ -265,10 +267,33 @@ def test_a_file_of_every_display(tmp_path: Any) -> None:
         assert (tmp_path / f"{display}.rtf").stat().st_size > 1000
 
 
+def test_none_leaves_a_column_of_names_out() -> None:
+    whole = visits().headings("repeat").frame
+    table = visits().headings("repeat", names=["Test", None, "Statistic"])
+    assert [*table.frame["label_1"]] == [*whole["label_1"]]
+    assert [*table.frame["label_2"]] == [*whole["label_3"]]
+    assert "label_3" not in table.frame
+    assert [*table.frame["Drug"]] == [*whole["Drug"]]
+    page = tr.Report(table.headings(names=["Test", None, "Statistic"]))._repr_html_()
+    assert "Statistic" in page
+    assert ">visit<" not in page
+    both = ts.combine({"One": visits(), "Two": visits()})
+    assert "label_4" in both.headings().frame
+    frame = both.headings(names=["Part", "Test", None, "Statistic"]).frame
+    assert "label_4" not in frame
+
+
 def test_wrong_words_of_headings() -> None:
     with pytest.raises(ts.InputError, match="display= must be one of"):
         visits().headings("side")
     with pytest.raises(ts.InputError, match="list of texts"):
         visits().headings(names="Parameter")
-    with pytest.raises(ts.InputError, match="titles of columns"):
-        visits().headings("row", names=["Parameter"])
+    with pytest.raises(ts.InputError, match="only one column of labels"):
+        visits().headings("row", names=["Parameter", "Visit"])
+
+
+def test_an_unknown_word_in_the_text_of_n() -> None:
+    table = ts.summary(LUNG, "age", by="sex")
+    with pytest.raises(ts.InputError, match=r"\{years\} is not known"):
+        table.texts({"N = {n}": "N = {n}; {years}"})
+    assert "n=137" in str(table.texts({"N = {n}": "n={n}"}))

@@ -27,8 +27,12 @@
       more groups. Medians alone: Wilcoxon, or Kruskal-Wallis. Percentages: chi-square. Times:
       log-rank. Rates: an exact test, which requires `.compare()`. The test for means runs on the
       logarithms if the comparison is `"mean ratio (ci)"`, or if the table shows a geometric mean and
-      no mean or median.
+      no mean or median. The p-value of a `"median difference (ci)"` is always the Wilcoxon test. If
+      the table compares means and medians, each has its own p-value.
+      [Example](#means-and-medians-in-one-table).
     - `"fisher"`: one test for the whole table. [All names](#names-of-the-tests).
+    - `"wilcoxon"`: also for a column of ordered categories, if `levels` gives their order.
+      [Example](#wilcoxon-for-ordered-categories).
     - `{"AGE": "wilcoxon", "SEX": "fisher"}`: a dictionary with a test for each column. Other
       columns keep the default.
     - A function that receives a list with the values of each group and returns the p-value. It can
@@ -40,6 +44,41 @@
     [Example](#the-test-that-matches-compare).
 
     A second `.p_values()` replaces the first.
+
+`stars`
+:   Stars behind small p-values, with a footnote that explains them. Default: `False`, no stars.
+
+    - `True`: `*` for p < 0.05, `**` for p < 0.01, `***` for p < 0.001.
+    - `[0.1, 0.05, 0.01]`: your own limits. The p-value gets one star for each limit that it is
+      below.
+
+    The exact p-value decides, not the rounded one. With `correct_for`, the corrected p-value
+    decides. [Example](#stars-mark-small-p-values).
+
+`letters`
+:   Letters behind the mean of each group. Groups in a row that share a letter do not differ
+    significantly at the 5% level. The largest mean has the letter `a`. Default: no letters.
+
+    - `"tukey"`: Tukey test of all pairs. For groups of different size, it is the Tukey-Kramer test.
+    - `"holm"`, `"bonferroni"`, `"hochberg"`, `"hommel"`, `"sidak"`, `"fdr"`, `"by"`: t tests of all
+      pairs with a common variance, corrected by this method.
+
+    Other rows of the table, such as percentages and medians, stay without letters. Not available
+    with `adjust`, `strata` or weights. [Example](#letters-which-means-differ).
+
+`statistic`
+:   `True` shows the test statistic beside each p-value, in a column `Statistic`. It is t, z, F or
+    chi-square, depending on the test. A test without a statistic, such as `"fisher"`, leaves the cell
+    empty. The degrees of freedom are in `.tables["tests"]`. Default: `False`.
+    [Example](#statistic-show-the-test-statistic).
+
+`place`
+:   Position of the p-values.
+
+    - `"beside"`: in a column at the right. This is the default, unless `.compare(place="below")` puts
+      the comparison below.
+    - `"below"`: in a row of their own, below the rows of the column. Without `.compare()`, the
+      p-value stands in the column of the last group. [Example](#place-a-row-for-the-p-value).
 
 `options`
 :   Further options, passed by name.
@@ -135,6 +174,19 @@ response = cancer.summary(flags={"Response": {"BOR": ["CR", "PR"]}})
 response.compare("Chemotherapy", method="miettinen-nurminen").p_values()
 ```
 
+### Means and medians in one table
+
+If a table compares the means and the medians, there are two p-values. The one beside the difference of
+the means is from the t test, the one beside the median difference from the Wilcoxon test. The notes name
+both:
+
+```python
+two = cancer.summary("AGE").stats(["n", "mean (sd)", "median"])
+two.compare("Chemotherapy").p_values()
+```
+
+### A test that you name
+
 A test that you name has precedence:
 
 ```python
@@ -187,6 +239,26 @@ age.p_values("wilcoxon", method="t")
 age.p_values("wilcoxon", correction=False)
 ```
 
+### `"wilcoxon"` for ordered categories
+
+The stage of a disease is ordered: 1 is better than 4. If `levels` gives the order, the test compares the
+ranks of the categories:
+
+```python
+liver = pd.read_csv("data/liver.csv")
+stage = ts.summary(
+    liver,
+    {"stage": "Stage"},
+    by="treatment",
+    levels={"treatment": ["Placebo", "Drug"], "stage": [1, 2, 3, 4]},
+)
+stage.p_values("wilcoxon")
+```
+
+`"chi-square"` ignores the order, and [`"row means"`](#row-means-ordered-categories) uses the numbers 1, 2,
+3 and 4 as scores. If the table also has numeric columns, name the column of the categories in a
+dictionary: `{"stage": "wilcoxon"}`.
+
 ### `"kruskal-wallis"`: compare several groups by ranks
 
 ```python
@@ -231,17 +303,9 @@ events.p_values("trend")
 
 ### `"row means"`: ordered categories
 
-The stage of a disease is ordered: 1 is better than 4. This test compares the mean scores of the
-groups, while `"chi-square"` ignores the order:
+This test compares the mean scores of the groups, while `"chi-square"` ignores the order:
 
 ```python
-liver = pd.read_csv("data/liver.csv")
-stage = ts.summary(
-    liver,
-    {"stage": "Stage"},
-    by="treatment",
-    levels={"treatment": ["Placebo", "Drug"], "stage": [1, 2, 3, 4]},
-)
 stage.p_values("row means")
 ```
 
@@ -476,12 +540,108 @@ With `adjust`, the Tukey-Kramer method is applied to the adjusted means:
 change.compare("all pairs", adjust=["BASE"]).p_values(correct_for="tukey")
 ```
 
+### `statistic=`: show the test statistic
+
+```python
+table.p_values(statistic=True)
+```
+
+After `.compare()`, there is one for each comparison. The sign is the one of the difference:
+
+```python
+age.compare("Chemotherapy").p_values(statistic=True)
+```
+
+The degrees of freedom are in `.tables`:
+
+```python
+table.p_values(statistic=True).tables["tests"][
+    ["column", "method", "statistic", "df", "df2", "p_value"]
+]
+```
+
+`.precision(statistic=".3f")` sets the decimals.
+
+### `place=`: a row for the p-value
+
+```python
+age.p_values(place="below", statistic=True)
+```
+
+For three or more groups, the label says that the p-value belongs to all of them:
+
+```python
+change.p_values(place="below")
+```
+
+### `stars=`: mark small p-values
+
+```python
+table.p_values(stars=True)
+```
+
+With your own limits:
+
+```python
+table.p_values(stars=[0.1, 0.05, 0.01])
+```
+
+To put the stars behind the difference, write `{stars}` in the cell of `.compare()`. They belong to
+the p-value that `.p_values()` would show:
+
+```python
+weight.compare("Placebo", "difference (ci){stars}")
+```
+
+### `letters=`: which means differ
+
+The analysis of variance tests whether all means are equal. The letters show which groups differ:
+
+```python
+chicks = pd.read_csv("data/chicks.csv")
+grown = ts.summary(
+    chicks, {"weight": "Weight on day 21 (g)"}, by="diet", where={"day": 21}
+).stats("mean (sd)")
+lettered = grown.p_values("anova", letters="tukey")
+lettered
+```
+
+Diet 1 and diet 3 share no letter, so they differ. Diet 2 has both letters, so it differs from neither
+of them. This does not mean that the diets are equal: the data may be too few to show a difference.
+
+The p-values of all pairs are in `.tables`:
+
+```python
+lettered.tables["letters"][["group", "reference", "p_value"]]
+```
+
+`letters="holm"` uses t tests with the Holm correction instead of the Tukey test:
+
+```python
+grown.p_values("anova", letters="holm")
+```
+
+In a PDF, Word, RTF or HTML file, the letters are raised. The footnote marks of `tabular_report` are then
+symbols, or numbers if the table also has stars, so that they cannot be mistaken for the letters.
+
 ### Errors
 
 The test must match the table. The message lists the possible ones:
 
 ```{.python .error}
 sex.p_values("t test")
+```
+
+A column of categories needs its order for a rank test:
+
+```{.python .error}
+sex.p_values("wilcoxon")
+```
+
+Letters require means:
+
+```{.python .error}
+sex.p_values(letters="tukey")
 ```
 
 `correct_for` requires `family`:

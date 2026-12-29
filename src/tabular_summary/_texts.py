@@ -11,6 +11,7 @@ from ._errors import InputError, nearest
 from ._steps import Look
 
 _COUNT = re.compile(r"N = (\d+)")
+_BRACES = re.compile(r"\{[^}]*\}?")
 _ALIKE = str.maketrans("\N{MINUS SIGN}\N{NO-BREAK SPACE}", "- ")
 """Signs that look like those of the keyboard."""
 
@@ -29,6 +30,11 @@ def check(texts: Any, word: str) -> dict[str, str]:
             raise InputError(f"{word}: {old!r} must be a text that you see.")
         if new is not None and not isinstance(new, str):
             raise InputError(f"{word}: the new text for {old!r} must be a text.")
+        if old == COUNT and new and (wrong := _BRACES.findall(new.replace("{n}", ""))):
+            raise InputError(
+                f"{word}: {wrong[0]} is not known in the text for {COUNT!r}. Only "
+                "{n} is replaced, with the number of subjects."
+            )
     return {old: new or "" for old, new in texts.items()}
 
 
@@ -52,8 +58,7 @@ class Texts:
             t for t in self.said if t in self.seen or (t == COUNT and counted)
         }
         inside = sorted({*self.said} - self.whole, key=len, reverse=True)
-        words = "|".join(map(_pattern, inside))
-        self._inside = re.compile(rf"(?<!\w)(?:{words})(?!\w)") if inside else None
+        self._inside = re.compile("|".join(map(_pattern, inside))) if inside else None
 
     def __call__(self, text: str) -> str:
         """The text that prints."""
@@ -65,9 +70,16 @@ class Texts:
             return self.said[COUNT].replace("{n}", found[1])
         if self._inside is None:
             return text
-        return self._inside.sub(
-            lambda found: self.said[found[0].translate(_ALIKE)], text
-        )
+        return self._inside.sub(self._new, text)
+
+    def _new(self, found: re.Match[str]) -> str:
+        old = found[0].translate(_ALIKE)
+        if old in self.said:
+            return self.said[old]
+        size = re.search(r"\d+", old)  # "N = 86", also as "(N = 86)"
+        assert size is not None
+        new = self.said[COUNT].replace("{n}", size[0])
+        return f"({new})" if old[0] == "(" and new[:1] != "(" else new
 
     def check(self, word: str) -> None:
         """Every text of the user must be there."""
@@ -80,13 +92,21 @@ class Texts:
             )
 
     def _with(self, old: str) -> list[str]:
+        if old == COUNT:
+            return [one for one in self.seen if _COUNT.search(one)]
         return [one for one in self.seen if old in one]
 
 
 def _pattern(old: str) -> str:
-    """Finds this text, also with the signs that only look like it."""
+    """Finds this text as a word, also with the signs that only look like it."""
+    if old == COUNT:
+        return r"\(N[ \N{NO-BREAK SPACE}]=[ \N{NO-BREAK SPACE}]\d+\)|" + (
+            r"(?<!\w)N[ \N{NO-BREAK SPACE}]=[ \N{NO-BREAK SPACE}]\d+"
+        )
     alike = {"-": "[-\N{MINUS SIGN}]", " ": "[ \N{NO-BREAK SPACE}]"}
-    return "".join(alike.get(one) or re.escape(one) for one in old)
+    text = "".join(alike.get(one) or re.escape(one) for one in old)
+    before = r"(?<!\w)" if re.match(r"\w", old) else ""
+    return before + text + (r"(?!\w)" if re.search(r"\w$", old) else "")
 
 
 def change(board: Board, said: Said, word: str | None) -> None:
@@ -105,6 +125,14 @@ def change(board: Board, said: Said, word: str | None) -> None:
 
     _each(board, look, look)
     texts = Texts(said, seen)
+    hidden = board.heads if board.look.headings[0] == "row" else []
+    for old in (one for one in said if word and one in hidden):
+        if old not in texts.whole and not texts._with(old):
+            raise InputError(
+                f'{word}: {old!r} is a heading that prints only with '
+                '.headings("column"). To name the column of the labels, write '
+                f'.headings("row", names=[{said[old] or old!r}]).'
+            )
     if word:
         texts.check(word)
     # A cell changes only as a whole: a word is never changed between numbers.
@@ -117,9 +145,13 @@ def apply(board: Board, look: Look, own: int) -> None:
 
     The steps before ``own`` are from ``subject_data``, and may be about another table.
     """
-    for i, step in enumerate(look.steps):
-        if step.kind == "texts":
-            change(board, dict(step.what), step.word if i >= own else None)
+    said = [(i, s, dict(s.what)) for i, s in enumerate(look.steps) if s.kind == "texts"]
+    for k, (i, step, texts) in enumerate(said):
+        # The same text again, for one table: the last word counts
+        later = {old for _, _, more in said[k + 1 :] for old in more}
+        texts = {old: new for old, new in texts.items() if old not in later}
+        if texts:
+            change(board, texts, step.word if i >= own else None)
 
 
 def _each(board: Board, text: Callable[[str], str], cell: Callable[[str], str]) -> None:
@@ -127,11 +159,13 @@ def _each(board: Board, text: Callable[[str], str], cell: Callable[[str], str]) 
     if any(c.count is not None for c in board.columns):
         board.count_text = text(board.count_text)
     board.stub = text(board.stub)
-    board.heads = [*map(text, board.heads)]
+    if board.look.headings[0] != "row":
+        board.heads = [*map(text, board.heads)]
     for column in board.columns:
         column.label = text(column.label)
         column.spanners = tuple(map(text, column.spanners))
     for row in board.rows:
         row.label = text(row.label)
-        row.cells = {key: cell(one) for key, one in row.cells.items()}
+        one_of = text if row.kind == "block" else cell  # an N, as in the headings
+        row.cells = {key: one_of(one) for key, one in row.cells.items()}
     board.notes = [*map(text, board.notes)]

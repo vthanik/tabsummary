@@ -349,3 +349,37 @@ start <- subset(heart, AVISITN == 1)
 heart$BASE <- start$AVAL[match(heart$USUBJID, start$USUBJID)]
 heart$CHG <- ifelse(later, heart$AVAL - heart$BASE, NA)
 save(heart[c("USUBJID", "PARAMCD", "PARAM", "AVISIT", "AVISITN", "AVAL", "BASE", "CHG")], "adeg")
+
+# What the doctor says about the ECG of each visit. Own seed: the tables above stay as they are.
+set.seed(20261229)
+finding <- c("Normal", "Abnormal, not clinically significant", "Abnormal, clinically significant")
+visits <- heart[c("USUBJID", "AVISIT", "AVISITN")]
+usual <- setNames(rnorm(nrow(people)), people$USUBJID)
+visits$grade <- findInterval(
+  usual[visits$USUBJID] + rnorm(nrow(visits), 0, .7) +
+    (visits$AVISITN > 1) * c(0, .1, .2)[people$TRT01AN[match(visits$USUBJID, people$USUBJID)]],
+  c(.7, 2.4)
+)
+first <- subset(visits, AVISITN == 1)
+worst <- aggregate(grade ~ USUBJID, subset(visits, AVISITN > 1), max)
+worst <- data.frame(USUBJID = worst$USUBJID, AVISIT = "Worst on treatment", AVISITN = 99, grade = worst$grade)
+visits <- rbind(visits, worst)
+visits <- visits[order(visits$USUBJID, visits$AVISITN), ]
+step <- sign(visits$grade - first$grade[match(visits$USUBJID, first$USUBJID)])
+visits$AVALC <- finding[visits$grade + 1]
+visits$CHGCAT <- ifelse(visits$AVISITN > 1, c("Better", "No change", "Worse")[step + 2], NA)
+save(visits[c("USUBJID", "AVISIT", "AVISITN", "AVALC", "CHGCAT")], "adegint")
+
+# A crossover trial of two formulations of a drug. Own seed, as above.
+set.seed(20261230)
+who <- data.frame(SUBJECT = sprintf("S%02d", 1:24), SEQUENCE = rep(c("RT", "TR"), 12))
+usual <- rnorm(24, 0, .30)
+crossover <- do.call(rbind, lapply(1:2, function(period) {
+  drug <- ifelse(substr(who$SEQUENCE, period, period) == "T", "Test", "Reference")
+  size <- usual + rnorm(24, 0, .12) + .04 * (drug == "Test") + .03 * (period == 2)
+  data.frame(
+    who, PERIOD = period, TREATMENT = drug,
+    AUC = round(exp(log(850) + size), 1), CMAX = round(exp(log(96) + size + rnorm(24, 0, .10)), 1)
+  )
+}))
+save(crossover[order(crossover$SUBJECT, crossover$PERIOD), ], "crossover")

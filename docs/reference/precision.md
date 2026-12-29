@@ -46,6 +46,11 @@ Use these strings in `what`, or for a single statistic:
     - `data="DECIMALS"`: a column of the data with the number of decimals, a whole number from 0 to
       12.
 
+`date`
+:   How a date is written, with the [format codes of
+    Python](https://docs.python.org/3/library/datetime.html#format-codes): `date="%d %b %Y"` gives
+    17 Jan 2024. Default: `"%Y-%m-%d"`, which gives 2024-01-17. [Example](#date-the-format-of-dates).
+
 `statistics`
 :   Precision of single statistics, passed by name: `.precision(mean=".2f", sd=".3f")`. Statistics
     that you do not name keep their precision. In a name with a space or a hyphen, use `_`:
@@ -55,7 +60,8 @@ Use these strings in `what`, or for a single statistic:
       `.stats()`](../guide/precision.md#all-statistics-with-formula-and-default-format).
       [Example](#statistics-one-statistic-for-example-mean).
     - `ci`: limits of the confidence intervals. [Example](#ci-only-the-limits-of-an-interval).
-    - `percent`: percentages, and differences of percentages. [Example](#percent-compare-percents).
+    - `percent`: percentages, and differences of percentages. If you set it, 100 percent also has
+      the decimals, `86 (100.0)`. Otherwise it is `86 (100)`. [Example](#percent-compare-percents).
     - `difference`: differences of `.compare()`. Default: the decimals of the compared numbers.
       [Example](#difference-p-comparisons-and-p-values).
     - `ratio`: all ratios, or one type with `risk_ratio`, `odds_ratio`, `hazard_ratio`, `rate_ratio`
@@ -234,6 +240,18 @@ adlb["DECIMALS"] = adlb["PARAMCD"].map({"ALT": 0, "K": 1})
 safety.summary(adlb, "AVAL", within="PARAM", where=week_8).stats("mean (sd)").precision(
     data="DECIMALS"
 )
+```
+
+### `date=`: the format of dates
+
+```python
+dm = pd.read_csv("data/dm.csv", parse_dates=["RFXSTDTC"])
+first = ts.summary(dm, {"RFXSTDTC": "First dose"}, by="ACTARM").stats("min, max")
+first
+```
+
+```python
+first.precision(date="%d %b %Y")
 ```
 
 ### `ci=`: only the limits of an interval

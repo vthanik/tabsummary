@@ -7,12 +7,14 @@ changes only what it names.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol, Self
 
 from ._errors import OTHER_NAMES, InputError, nearest, one_of, warn
 from ._print import Places, is_precision
+from ._stars import LIMITS
 from ._words import (
     BOTH_WAYS,
     CENTRE,
@@ -24,6 +26,7 @@ from ._words import (
     SAME,
     SHARE,
     SPREAD,
+    STARS,
     SUMS,
     WHOLE,
     Pattern,
@@ -37,8 +40,11 @@ NUMBERS = ("n", "mean (sd)", "median", "min, max")
 """The rows of a column of numbers, if nothing is written."""
 CATEGORIES = "n (%)"
 
+PERCENT = ".1f"
+"""A percent, if nobody says otherwise. Then 100 has no decimals: "86 (100)"."""
+
 DEFAULTS = {
-    "share": ".1f",
+    "share": SHARE,
     "cv": ".1f",
     "ratio": ".2f",
     "p": ".3f",
@@ -47,6 +53,11 @@ DEFAULTS = {
     SPREAD: SPREAD,
     SAME: SAME,
 }
+
+
+ERRORS = {SHARE: ".2f", "ratio": ".3f"}
+"""A standard error on the scale of a percent, or of a number without a unit: one
+decimal more than the estimate has."""
 
 
 class Context(Protocol):
@@ -73,7 +84,7 @@ class Step:
     @property
     def word(self) -> str:
         """The step that the user wrote."""
-        if self.kind in ("headings", "blank lines", "texts"):
+        if self.kind in ("headings", "blank lines", "texts", "abbreviations"):
             return f".{self.kind.replace(' ', '_')}()"
         return ".precision()" if self.kind.startswith(("prec", "data")) else ".stats()"
 
@@ -83,6 +94,7 @@ _GENERAL = {
     "categories": "categories",
     "precision of all": "measured numbers",
     "percent ci": "interval of a percent for percent_ci=",
+    "rate ci": "interval of a rate for rate_ci=",
 }
 """Steps for the whole table, and what they need."""
 
@@ -198,6 +210,8 @@ class Look:
         if slot.precision is not None:
             return slot.precision
         effect = kind_of(slot.name) == "effect"
+        if slot.name == "se" and kind in ERRORS:
+            return self._error(kind, column, context)
         kind = kind if effect and kind else kind_of(slot.name)
         name = measure if effect and measure else slot.base
         words = [name]  # from the general word to the special one
@@ -206,6 +220,8 @@ class Look:
             words = ["ratio", name]
         elif effect:
             beside = {SHARE: "percent", CENTRE: "mean"}.get(kind)
+            if name in ("median difference", "q1 difference", "q3 difference"):
+                beside = name.split()[0]
             words = ["difference", name]
         elif kind == SHARE:
             words = ["percent", name]
@@ -227,6 +243,17 @@ class Look:
                 if found and (kind != SHARE or found.direct):
                     out = found.value
         return out
+
+    def _error(self, kind: str, column: str | None, context: Context) -> str:
+        """The precision of the standard error of a percent, or of a ratio."""
+        out: str = ERRORS[kind]
+        for i, step in enumerate(self.steps):
+            if step.kind == "precision":
+                out = step.what.get("se", out)
+            elif step.kind == "precision by column" and kind == SHARE:
+                found = self._look_up(i, column, context)
+                out = found.value if found and found.direct else out
+        return str(_without_sign(out))
 
     def said_places(self, column: str | None, context: Context) -> Any:
         """The decimals of the data, if the user said them. A name is a column."""
@@ -250,6 +277,15 @@ class Look:
         return "NE" if found is None else found
 
     @property
+    def said_no_value(self) -> bool:
+        """Did the user choose the text for it?"""
+        return self._last("no value") is not None
+
+    @property
+    def date_style(self) -> str | None:
+        return self._last("date style")
+
+    @property
     def percent_ci(self) -> str:
         """The interval of a percent, as ``ts.stat.proportion`` calls it."""
         for i, step in enumerate(self.steps):
@@ -258,14 +294,33 @@ class Look:
         return self._last("percent ci") or "wilson"
 
     @property
-    def headings(self) -> tuple[str, tuple[str, ...]]:
-        """How the headings of the rows stand, and the names of their columns."""
-        found: Any = self._last("headings")
-        return found or ("row", ())
+    def rate_ci(self) -> str:
+        """The interval of a rate, as ``ts.stat.rate`` calls it."""
+        for i, step in enumerate(self.steps):
+            if step.kind == "rate ci":
+                self.used.add((i, ()))
+        return self._last("rate ci") or "exact"
 
     @property
-    def blank_lines(self) -> int:
-        """For how many levels of headings an empty line stands between two groups."""
+    def headings(self) -> tuple[str, tuple[str | None, ...]]:
+        """How the headings of the rows stand, and the names of their columns."""
+        found: Any = self._last("headings")
+        return found[:2] if found else ("row", ())
+
+    @property
+    def groups_in_rows(self) -> int | None:
+        """The place of the last ``.headings()``, if it said ``groups="rows"``."""
+        for i in reversed(range(len(self.steps))):
+            if self.steps[i].kind == "headings":
+                return i if self.steps[i].what[2] == "rows" else None
+        return None
+
+    @property
+    def blank_lines(self) -> int | str:
+        """For how many levels of headings an empty line stands between two groups.
+
+        ``"rows"``: between all rows.
+        """
         found: Any = self._last("blank lines")
         return found or 0
 
@@ -338,6 +393,8 @@ class Steps:
     _look: Look
     _all_counts = False
     """Does the whole table hold only counts? Then ``.stats("n (%)")`` is clear."""
+    _has_p = False
+    """Is there a p-value that a cell of ``.stats()`` can use?"""
 
     def _with_look(self, look: Look) -> Self:
         raise NotImplementedError
@@ -358,6 +415,7 @@ class Steps:
         zero: str | None = None,
         no_value: str | None = None,
         percent_ci: str | None = None,
+        rate_ci: str | None = None,
     ) -> Self:
         """Set the statistics in the cells and their format.
 
@@ -381,12 +439,22 @@ class Steps:
                 ``"exact"``, ``"wald"``, ``"jeffreys"``, ``"agresti-coull"``,
                 ``"mid-p"``, ``"blaker"``, ``"wilson corrected"`` or
                 ``"wald corrected"``.
+            rate_ci: Method for the confidence interval of a rate in ``ts.counts``. A
+                note names the method. One of ``"exact"`` (default), ``"byar"``,
+                ``"normal"`` or ``"log"``, the normal approximation on the log scale.
 
         Raises:
             InputError: A statistic does not exist, or does not apply to categories or
                 to numbers.
         """
         steps: list[Step] = []
+        if not self._has_p:
+            for _, one in (*_paths(rows), *_paths(categories)):
+                if any(p.has(("stars",)) for p in read_all(one) or ()):
+                    raise InputError(
+                        f".stats(): {STARS} needs a p-value, and only ts.model() has "
+                        "one here. Write .p_values(stars=True)."
+                    )
         if rows is not None:
             steps.append(self._rows_step(rows))
         if categories is not None:
@@ -405,6 +473,11 @@ class Steps:
 
             one_of(percent_ci, SHARE_INTERVALS, ".stats(): percent_ci")
             steps.append(Step("percent ci", percent_ci))
+        if rate_ci is not None:
+            from .stat.rates import RATE_INTERVALS
+
+            one_of(rate_ci, RATE_INTERVALS, ".stats(): rate_ci")
+            steps.append(Step("rate ci", rate_ci))
         if not steps:
             raise InputError(
                 ".stats(): say what stands in the cells, for example "
@@ -416,7 +489,8 @@ class Steps:
         self,
         display: Literal["row", "column", "repeat"] = "column",
         *,
-        names: Sequence[str] | None = None,
+        names: Sequence[str | None] | None = None,
+        groups: Literal["columns", "rows"] = "columns",
     ) -> Self:
         """Set where the labels of parameters, visits and classes are placed.
 
@@ -425,43 +499,54 @@ class Steps:
                 ``"row"``, ``"column"`` or ``"repeat"``.
             names: Headings of these columns, from left to right:
                 ``["Parameter", "Visit", "Statistic"]``. Default: the labels of your
-                columns. Not available for ``"row"``, which has no such columns.
+                columns. ``None`` for a column leaves it out. ``"row"`` has only one
+                column of labels: ``.headings("row", names=["Characteristic"])``.
+            groups: Position of the groups of ``by``.
+                - ``"columns"``: beside each other.
+                - ``"rows"``: below each other, with the statistics, the comparison and
+                  the p-value of a group in one row. Needs ``across="stats"``.
 
         Raises:
             InputError: ``display`` is not one of these, or the number of ``names`` does
                 not match the number of columns.
         """
         one_of(display, HEADINGS, ".headings(): display")
-        if isinstance(names, str) or not all(isinstance(n, str) for n in names or ()):
+        one_of(groups, ("columns", "rows"), ".headings(): groups")
+        if isinstance(names, str) or not all(
+            n is None or isinstance(n, str) for n in names or ()
+        ):
             raise InputError(
                 '.headings(): names= is a list of texts, ["Parameter", "Visit"].'
             )
-        if names and display == "row":
+        if names and display == "row" and len(names) > 1:
             raise InputError(
-                '.headings(): names= are the titles of columns, and "row" has none. '
-                'Write "column" or "repeat".'
+                '.headings(): "row" has only one column of labels, so names= takes one '
+                f'heading, [{names[0]!r}]. For {len(names)} columns write "column" or '
+                '"repeat".'
             )
-        return self._add(Step("headings", (display, tuple(names or ()))))
+        return self._add(Step("headings", (display, tuple(names or ()), groups)))
 
-    def blank_lines(self, levels: int = 1) -> Self:
+    def blank_lines(self, levels: int | Literal["rows"] = 1) -> Self:
         """Add empty rows between blocks of the table.
 
         Args:
             levels: Number of heading levels after which an empty row is added.
                 - ``1``: after each outer block, for example each laboratory test.
                 - ``2``: also after each block within it, for example each visit.
+                - ``"rows"``: between all rows, for a list without blocks.
                 - ``0``: none. This is how every table starts. Use it to undo an earlier
                   ``.blank_lines()``.
 
         Raises:
             InputError: ``levels`` is negative or not a whole number.
         """
-        if not isinstance(levels, int) or levels < 0:
+        if levels != "rows" and (not isinstance(levels, int) or levels < 0):
             raise InputError(
                 f".blank_lines(): {levels!r} is not a number of levels. Write 1 for "
-                "the outer groups, 2 for the groups inside them too, 0 for none."
+                "the outer groups, 2 for the groups inside them too, 0 for none, "
+                '"rows" for a line between all rows.'
             )
-        return self._add(Step("blank lines", int(levels)))
+        return self._add(Step("blank lines", levels))
 
     def texts(self, texts: Mapping[str, str | None]) -> Self:
         """Replace texts of the table: labels, headings and notes.
@@ -479,7 +564,34 @@ class Steps:
         """
         from ._texts import check
 
+        if texts == {}:
+            return self._add()
         return self._add(Step("texts", tuple(check(texts, ".texts()").items())))
+
+    def abbreviations(
+        self, meanings: Mapping[str, str | None] | bool = True
+    ) -> Self:
+        """Explain abbreviations in the last footnote.
+
+        The abbreviations that the package prints itself, such as SD and CI, are
+        explained without this method: ``Abbreviations: CI, confidence interval; SD,
+        standard deviation.`` Use it for those in your data and labels.
+
+        Args:
+            meanings: Dictionary with each abbreviation and its meaning:
+                ``{"AE": "adverse event"}``. It also replaces a meaning that the
+                package writes. ``None`` as the meaning leaves one out, ``False``
+                removes the footnote. After `ts.subject_data`, a table explains only
+                those that it contains.
+
+        Raises:
+            InputError: The table does not contain the abbreviation.
+        """
+        from ._abbreviations import check
+
+        said = check(meanings)
+        what = tuple(said.items()) if isinstance(said, dict) else said
+        return self._add(Step("abbreviations", what))
 
     def _rows_step(self, rows: Any) -> Step:
         if isinstance(rows, Mapping):
@@ -508,6 +620,7 @@ class Steps:
         what: str | Mapping[str, Any] | None = None,
         *,
         data: int | str | Mapping[str, Any] | None = None,
+        date: str | None = None,
         **statistics: str,
     ) -> Self:
         """Set the number of decimals.
@@ -527,6 +640,8 @@ class Steps:
                 the SD with two more, and minimum and maximum with the same number. By
                 default, it is detected from the values. Set it if that is not possible,
                 for example after a conversion of units.
+            date: How a date is written, with the codes of Python: ``"%d %b %Y"`` gives
+                17 Jan 2024. Default: ``"%Y-%m-%d"``, which gives 2024-01-17.
             **statistics: Precision of single statistics, passed by name:
                 ``.precision(mean=".2f", sd=".3f")``. Statistics that you do not name
                 keep their precision. In a name with a space or a hyphen, use ``_``:
@@ -569,6 +684,8 @@ class Steps:
         if data is not None:
             _check_data(data)
             steps.append(Step("data", data))
+        if date is not None:
+            steps.append(Step("date style", _check_date_style(date)))
         if isinstance(what, Mapping):
             steps.append(Step("precision by column", dict(what)))
         elif what is not None:
@@ -660,8 +777,27 @@ def _only_counts(pattern: Pattern) -> None:
             )
 
 
+def star_limits(stars: Any) -> tuple[float, ...]:
+    """The limits of ``stars=``, the largest first. Empty: no stars."""
+    if stars is None or isinstance(stars, bool):
+        return LIMITS if stars else ()
+    many = [*stars] if isinstance(stars, Iterable) else []
+    fine = all(isinstance(x, int | float) and 0 < x < 1 for x in many)
+    if not many or not fine or len({*many}) < len(many):
+        raise InputError(
+            f"stars={stars!r} is not clear. Write stars=True, or a list of your limits "
+            "between 0 and 1: stars=[0.05, 0.01, 0.001]."
+        )
+    return tuple(sorted(map(float, many), reverse=True))
+
+
 def _check_fits(name: str, text: str) -> None:
     """Precisions that would do nothing, or nothing that makes sense."""
+    if name == "stars":
+        raise InputError(
+            ".precision(): stars have no decimals. For other limits write "
+            ".p_values(stars=[0.05, 0.01, 0.001])."
+        )
     kind = CENTRE if name == "ci" else kind_of(name)
     if kind == WHOLE:
         raise InputError(f".precision(): {name} is a whole number and has no decimals.")
@@ -695,6 +831,15 @@ def _check_precision(text: Any) -> None:
         f".precision(): {text!r} is not a precision. "
         "Write for example '.1f', '.0%', '.3g' or 'data+1'."
     )
+
+
+def _check_date_style(text: Any) -> str:
+    if not isinstance(text, str) or not re.search(r"%[A-Za-z]", text):
+        raise InputError(
+            f".precision(date=): {text!r} is not the style of a date. "
+            "Write for example '%d %b %Y' for 17 Jan 2024."
+        )
+    return text
 
 
 def _check_data(data: Any) -> None:

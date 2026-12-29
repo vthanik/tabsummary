@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import re
 import warnings
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from copy import copy
+from dataclasses import dataclass, field, replace
 from functools import partial
+from itertools import groupby
 from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
@@ -15,17 +18,23 @@ from ._ask import (
     Ask,
     Block,
     ask,
+    asks_for_missing,
     block_levels,
     check_flags,
+    check_rows_above,
     columns_of,
+    condition,
+    levels_inside,
     missing_line,
     named,
     note_empty,
     one_table,
+    said_as,
+    unit_of,
 )  # fmt: skip
-from ._board import Board, Row, RowsBehind, columns_for
+from ._board import Board, Column, Row, RowsBehind, columns_for
 from ._compare import Source
-from ._data import Codes, Mask, text_of
+from ._data import Codes, Data, Mask, text_of
 from ._errors import InputError, nearest, one_of
 from ._groups import Group, Level, levels_of, many, natural, not_shown
 from ._order import (
@@ -50,6 +59,7 @@ if TYPE_CHECKING:
 BASES = ("group", "any event", "row")
 TOP = {
     "any": "one or more",
+    "overall": "one or more, once above all blocks",
     "events": "number of events",
     "none": "nobody",
     "n": "the number of subjects, without a percent",
@@ -67,7 +77,7 @@ def counts(
     out_of: IntoDataFrame | SubjectData | None = None,
     flags: Mapping[str, Mapping[str, Any]] | None = None,
     where: Mapping[str, Any] | None = None,
-    within: str | Sequence[str] | None = None,
+    within: str | Sequence[str] | Mapping[str, str] | None = None,
     highest: str | None = None,
     lowest: str | None = None,
     top_rows: Mapping[str, Any] | None = None,
@@ -81,11 +91,13 @@ def counts(
     until: str | None = None,
     time_unit: Literal["days", "weeks", "months", "years"] | None = None,
     per: float = 100,
+    unit: str | None = None,
     levels: Mapping[str, Any] | None = None,
     pool: Mapping[str, Sequence[str]] | None = None,
     total: bool | str = False,
-    missing: bool | str = "Missing",
-    across: Literal["stats", "levels"] | None = None,
+    missing: bool | str | Sequence[str] = "Missing",
+    across: Literal["stats", "levels"] | Sequence[str] | None = None,
+    place: Literal["beside", "below"] = "beside",
     labels: Mapping[str, str] | None = None,
     confidence: float = 0.95,
 ) -> Result:
@@ -120,15 +132,18 @@ def counts(
             change. Default: all events.
         within: Column that splits the table into blocks, one below the other. For a
             column of the subjects, the denominator is the subjects of the block. For a
-            column of the events, it is all subjects of the group.
+            column of the events, it is all subjects of the group. A dictionary,
+            ``{"AESEV": "Severity"}``, also names the column above the rows.
         highest: Counts each subject once, at the highest value of this column, for
             example the worst severity: ``highest="AESEV"``. For text, set the order in
-            ``levels``, from the lowest to the highest.
+            ``levels``, from the lowest to the highest, and name all values. The highest
+            of all values counts, also if ``levels`` does not show it.
         lowest: Same as ``highest``, but at the lowest value. You can use only one of
             the two.
         top_rows: Rows above the list. The key is the label, for example ``{"Any adverse
             event": "any", "Number of events": "events"}``. The value is one of:
-            - ``"any"``: subjects with at least one event.
+            - ``"any"``: subjects with at least one event, in each block of ``within``.
+            - ``"overall"``: the same once, above all blocks.
             - ``"events"``: number of events.
             - ``"none"``: subjects without an event.
             - ``"n"``: number of subjects without a percent.
@@ -140,7 +155,10 @@ def counts(
             - The name of a numeric column: the smallest value first.
             - ``["High Dose", "events"]``: a list. The second rule breaks ties of the
               first.
+            - ``"missing"``: the row of the empty cells first, for example
+              ``["missing", "alphabet"]``.
             - ``{"AEBODSYS": "alphabet"}``: a dictionary with a rule for each column.
+              It can also name the column of ``within``, to sort the blocks.
         at_least: Shows only rows that reach this frequency in at least one group: a
             percent, ``at_least="5%"``, or a number of subjects, ``at_least=10``. A note
             states the limit.
@@ -163,21 +181,30 @@ def counts(
             note names the restriction.
         time_at_risk: Column of the subjects with the time under observation, the
             denominator of a rate: ``time_at_risk="TRTDURD"``. Also set ``time_unit``,
-            and ask for a rate, for example with ``.stats("event rate (ci)")``.
+            and ask for a rate, for example with ``.stats("event rate (ci)")``. If a
+            subject has several rows in ``out_of``, one for each period or interval, the
+            times of the same group and block are added up.
         until: Column of the events with the day of the event, counted from the start of
             the observation. With it, ``.stats("rate (ci)")`` gives subjects with an
-            event, divided by the time to the first event.
+            event, divided by the time to the first event. Without it, the full time
+            counts, also after the event.
         time_unit: Unit of ``time_at_risk`` and ``until``: ``"days"``, ``"weeks"``,
             ``"months"`` or ``"years"``.
         per: Number of years that a rate refers to: ``per=100`` gives events per 100
             years.
+        unit: What one row of ``data`` is, if you want to count rows and not subjects:
+            ``unit="doses"``. n and the percentages then refer to the doses, and N in
+            the heading stays the number of subjects. The word is used in the notes.
         levels: Order and names of the values of a column, for the rows, the groups and
-            the blocks. A value that you do not list is excluded, and a note counts it.
+            the blocks. A value that you list is always shown, with 0 if nobody has it.
+            A value that you do not list is excluded, and a note counts it.
             - ``{"AESEV": ["MILD", "MODERATE", "SEVERE"]}``: a list sets the order.
             - ``{"AESEV": {"Mild": "MILD", "Severe": "SEVERE"}}``: a dictionary also
               renames. The new name comes first, then the value in the data.
             - ``{"AEDECOD": {"Itching": ["Pruritus", "Pruritus generalised"]}}``: a list
               on the right combines values.
+            - ``{"DCSREAS": {"Adverse event": {"Related": "RELATED"}}}``: a dictionary
+              in the dictionary holds the values below one row or in one block.
         pool: Adds a column that combines groups: ``pool={"Any dose": ["Low Dose", "High
             Dose"]}``. The original groups stay in the table. To replace them, use
             ``levels``.
@@ -185,12 +212,17 @@ def counts(
             a string is your own heading.
         missing: Label of the row that counts events with an empty cell in ``columns``.
             The row appears only if there are empty cells. ``False``: no such row; a
-            note then counts them.
+            note then counts them. A list names the columns that get the row:
+            ``missing=["DCSREAS"]``.
         across: Places statistics or categories in columns of their own below each
             group. Default: everything is in rows.
             - ``"stats"``: one column for each statistic, such as subjects and events.
             - ``"levels"``: one column for each value of the last of the ``columns``,
               such as the severities.
+            - ``["levels", "stats"]``: both, the statistics below each value.
+        place: Position of the groups if ``across`` shows the values as columns:
+            ``"beside"`` each other, or ``"below"`` each other as rows, with N behind
+            the name of the group.
         labels: Labels for your columns: ``labels={"AEDECOD": "Adverse event"}``. Not
             needed if the data frame has its labels in ``data.attrs["labels"]``.
         confidence: Confidence level of the intervals, between 0 and 1:
@@ -231,6 +263,7 @@ def counts(
         lowest=lowest, top_rows=top_rows, sort=sort, at_least=at_least, others=others,
         percent_of=percent_of, at_risk=at_risk, missing=missing, across=across,
         keep=keep, time_at_risk=time_at_risk, until=until, time_unit=time_unit, per=per,
+        unit=unit, place=place,
     )  # fmt: skip
     return Result(make, question, Look())
 
@@ -257,9 +290,13 @@ class Line:
     """The rows of the line above."""
     risk: Mapping[str, Any] | None = None
     """Rows or subjects that can have it."""
+    bases: Mapping[str, Mask] = field(default_factory=dict)
+    """The columns of the lines above it, each with the rows of its line."""
     top: bool = False
     others: bool = False
     """Is it the line of ``others=``?"""
+    joins: Callable[[str], bool] | None = None
+    """The line of ``others=``: does it hold this level?"""
     above: Mask | None = None
     """For cumulative numbers: its rows and those of the lines above it. Only where a
     subject is in one line."""
@@ -274,6 +311,7 @@ class Counter:
         self.groups = {g.key: rows & block.mask for g, rows in pairs}
         self.subject = ask.rows.subject
         self.size = ask.people.count
+        self.unit = unit_of(ask)
         self.people = {g.key: g.members for g in block.people.groups}
         self.single = single_groups(ask)
 
@@ -282,8 +320,27 @@ class Counter:
         n, events = {}, {}
         for key, mask in self.groups.items():
             found = self.subject[mask & rows]
-            n[key], events[key] = len(np.unique(found)), len(found)
+            events[key] = len(found)
+            n[key] = len(np.unique(found)) if self.unit is None else len(found)
         return n, events
+
+    def size_of(self, rows: Mask) -> int:
+        """The subjects in these rows, or with ``unit=`` the rows."""
+        if self.unit is None:
+            return self.ask.rows.subjects(rows)
+        return int((rows & (self.subject >= 0)).sum())
+
+    def everybody(self, key: str, who: Mask | None = None) -> int:
+        """The subjects of a group in this block, or with ``unit=`` all their rows.
+
+        A block of the data, such as one test, does not make it smaller.
+        """
+        people = self.people[key] if who is None else self.people[key] & who
+        if self.unit is None:
+            return int(people.sum())
+        place = [g.key for g in self.ask.groups].index(key)
+        of_people = np.append(people, False)[self.subject]
+        return self.size_of(self.ask.rows.groups[place] & of_people)
 
     def by_code(self, codes: Codes, size: int) -> tuple[dict[str, Any], dict[str, Any]]:
         """The same for each code at once: fast for many terms."""
@@ -291,9 +348,12 @@ class Counter:
         for key, mask in self.groups.items():
             rows = mask & (codes >= 0)
             code, who = codes[rows], self.subject[rows]
+            events[key] = np.bincount(code, minlength=size)
+            if self.unit is not None:
+                n[key] = events[key]
+                continue
             pairs = np.unique(code.astype(np.int64) * self.size + who)
             n[key] = np.bincount(pairs // max(self.size, 1), minlength=size)
-            events[key] = np.bincount(code, minlength=size)
         return n, events
 
 
@@ -301,11 +361,12 @@ def make(ask: Ask, look: Look) -> Board:
     board = ask.board(look)
     options = ask.options
     columns = columns_of(ask, options["columns"])
-    flags = check_flags(options["flags"])
-    if not columns and not flags:
-        raise InputError("Name at least one column, or a line with flags=.")
-    if options["across"] is not None:
-        one_of(options["across"], ("stats", "levels"), "across")
+    flags = _flat(check_flags(options["flags"]))
+    if not columns and not flags and not options["top_rows"]:
+        raise InputError(
+            "Name at least one column, or a line with flags= or top_rows=."
+        )
+    sides = _sides(ask)
     extreme = _extreme(ask, columns)
     if extreme is not None and not extreme.shown and not flags:
         word = "highest" if options["highest"] is not None else "lowest"
@@ -321,16 +382,33 @@ def make(ask: Ask, look: Look) -> Board:
     last = path[-1] if path else None
     patterns = look.patterns("categories", last, _all(ask), True) or ()
     inner = None
-    if options["across"] == "stats":
-        inner = [(p.label(ask.confidence), p.label(ask.confidence)) for p in patterns]
-    elif options["across"] == "levels":
+    stats = [(p.label(ask.confidence), p.label(ask.confidence)) for p in patterns]
+    if "levels" in sides:
         inner = [(x.label, x.label) for x in _levels_beside(ask, path, extreme)]
+    elif sides:
+        inner = stats
     board.columns = columns_for(ask.groups, counts, inner)
-    rows = [*columns][:-1] if options["across"] == "levels" else [*columns]
+    if len(sides) == 2:
+        board.columns = [
+            replace(
+                c, key=f"{c.key} | {key}", label=text, spanners=(*c.spanners, c.label)
+            )
+            for c in board.columns
+            for key, text in stats
+        ]
+    rows = [*columns][:-1] if "levels" in sides else [*columns]
     board.stub = "\n".join("  " * i + columns[c] for i, c in enumerate(rows))
     board.heads = [columns[c] for c in rows]
+    if _is_below(ask):
+        _groups_below(ask, board, columns)
     joined = False
-    for block in ask.blocks():
+    # The depth of the last column, where the levels of highest= stand
+    bottom = len(ask.within) + bool(flags) + len(path)
+    if ask.within:
+        for counter, line in _overall(ask):
+            _write(ask, board, look, counter, line, extreme, time, bottom)
+    check_sort(options["sort"], [*ask.within, *path])
+    for block in _blocks_in_order(ask):
         counter = ask.once(("counter", block.text), partial(Counter, ask, block))
         lines = ask.once(
             ("lines", block.text),
@@ -339,25 +417,150 @@ def make(ask: Ask, look: Look) -> Board:
         shown = _sorted(ask, board, counter, lines, path)
         _look_above(ask, shown, path)
         joined |= any(line.others for line in shown)
+        if options["at_least"] is not None and any(not line.top for line in lines):
+            if all(line.top for line in shown):
+                continue  # as a class without a frequent term
         if block.labels and (shown or not lines):
-            board.block_heading(block.labels, block.text)
+            board.block_heading(block)
         for line in shown:
-            _write(ask, board, look, counter, line, extreme, time)
+            _write(ask, board, look, counter, line, extreme, time, bottom)
     _notes(ask, board, columns, patterns, extreme, joined)
     if time is not None:
-        _note_rates(ask, board, time, patterns)
+        _note_rates(ask, board, time, patterns, look)
     if not any(r.cells for r in board.rows):
         board.rows.append(Row("No subjects with an event", {}, 0, "empty"))
     return board
+
+
+def _groups_below(ask: Ask, board: Board, columns: Mapping[str, str]) -> None:
+    """With ``place="below"`` the groups are rows, so the levels stand alone above."""
+    out: dict[str, Column] = {}
+    title = [*columns.values()][-1]
+    for c in board.columns:
+        key = c.key.removeprefix(f"{ask.groups[0].key} | ")
+        if key != c.key:
+            above = (title, *c.spanners[len(ask.people.by) :])
+            out[key] = replace(c, key=key, spanners=above, group=None)
+    board.columns = [*out.values()]
+
+
+def _overall(ask: Ask) -> list[tuple[Counter, Line]]:
+    """The lines of ``"overall"``: everybody who is in one of the blocks."""
+    texts = [t for t, w in (ask.options["top_rows"] or {}).items() if w == "overall"]
+    blocks = ask.blocks()
+    if not texts or not blocks:
+        return []
+    who = np.any([np.any([g.members for g in b.people.groups], 0) for b in blocks], 0)
+    rows = np.any([b.mask for b in blocks], axis=0)
+    every = Block((), (), rows, ask.people.only(who))
+    counter = ask.once(("counter", "overall"), partial(Counter, ask, every))
+    inside = rows & (ask.rows.subject >= 0)
+    n, events = counter.of(inside)
+    return [
+        (counter, Line(text, "any", None, 0, "any", inside, n, events, top=True))
+        for text in texts
+    ]
+
+
+def _blocks_in_order(ask: Ask) -> list[Block]:
+    """The blocks as ``sort=`` wants them, if it names a column of ``within=``."""
+    sort, blocks = ask.options["sort"], ask.blocks()
+    asked = [n for n in ask.within if isinstance(sort, Mapping) and n in sort]
+    if not asked:
+        return blocks
+    whole = Counter(ask, Block((), (), np.ones(ask.data.count, bool), ask.people))
+    weights: dict[tuple[str, ...], Any] = {}
+
+    def position(block: Block) -> list[Any]:
+        out = []
+        for i, name in enumerate(ask.within):
+            keys = block.labels[: i + 1]
+            if keys not in weights:
+                same = [b for b in blocks if b.labels[: i + 1] == keys]
+                rows = np.any([b.mask for b in same], axis=0)
+                line = Line(keys[-1], name, None, 0, "", rows, *whole.of(rows))
+                words = words_of(ask, name) if name in asked else []
+                weights[keys] = (
+                    [weight(ask, line, word) for word in words],
+                    blocks.index(same[0]) if name not in asked else 0,
+                    natural(line.label) if name in asked else natural(""),
+                )
+            out.append(weights[keys])
+        return out
+
+    return sorted(blocks, key=position)
+
+
+def _sides(ask: Ask) -> tuple[str, ...]:
+    """What stands in columns of its own: ``("levels", "stats")``."""
+
+    def read() -> tuple[str, ...]:
+        said = ask.options["across"]
+        if said is None:
+            return ()
+        if isinstance(said, list | tuple):
+            if tuple(said) == ("levels", "stats"):
+                return ("levels", "stats")
+            raise InputError(
+                'across=: a list is for both, across=["levels", "stats"]: the '
+                f"statistics stand below each level. Not {said!r}."
+            )
+        return (one_of(said, ("stats", "levels"), "across"),)
+
+    out: tuple[str, ...] = ask.once("across", read)
+    return out
+
+
+def _is_below(ask: Ask) -> bool:
+    """Are the groups rows? Figures ask for counts without this option."""
+    place = ask.options.get("place", "beside")
+    return one_of(place, ("beside", "below"), "place") == "below"
 
 
 def _all(ask: Ask) -> RowsBehind:
     return RowsBehind(ask.data, np.ones(ask.data.count, bool))
 
 
-def _check_words(ask: Ask, path: list[str], flags: Mapping[str, Any]) -> None:
+def _flat(
+    flags: Mapping[str, Any], above: tuple[str, ...] = ()
+) -> dict[tuple[str, ...], dict[str, Any]]:
+    """The rows of ``flags=`` with the names above them, and their own conditions.
+
+    A dictionary in a condition is a row below: ``{"Serious": {"serious": "Y", "Fatal":
+    {"died": "Y"}}}``.
+    """
+    out = {}
+    for text, rules in flags.items():
+        keys = (*above, str(text))
+        out[keys] = {k: v for k, v in rules.items() if not isinstance(v, Mapping)}
+        below = {k: v for k, v in rules.items() if isinstance(v, Mapping)}
+        out |= _flat(below, keys)
+    return out
+
+
+def _check_words(
+    ask: Ask, path: list[str], flags: Mapping[tuple[str, ...], Any]
+) -> None:
     options = ask.options
     missing_line(ask)
+    if _is_below(ask) and "levels" not in _sides(ask):
+        raise InputError(
+            'place="below" puts the groups in rows, and something must stand in the '
+            'columns: across="levels", or across=["levels", "stats"].'
+        )
+    _check_unit(ask)
+    check_rows_above(
+        ask,
+        [*(keys[-1] for keys in flags)]
+        + [x.label for name in path for x in _path_levels(ask, name)],
+    )
+    if path and any(len(keys) > 1 for keys in flags):
+        deep = next(keys for keys in flags if len(keys) > 1)
+        raise InputError(
+            f"flags=: {deep[-1]!r} stands below another one, {deep[-2]!r}, and "
+            f"{path[0]!r} should too. Leave out one of them: make a table for each and "
+            "join them with ts.combine()."
+        )
     if not isinstance(options["top_rows"] or {}, Mapping):
         raise InputError('top_rows=: write {"Any event": "any", "Events": "events"}.')
     for what in (options["top_rows"] or {}).values():
@@ -370,7 +573,7 @@ def _check_words(ask: Ask, path: list[str], flags: Mapping[str, Any]) -> None:
             )
         else:
             one_of(what, TOP, "top_rows")
-        if options["across"] == "levels" and what != "any":
+        if "levels" in _sides(ask) and what not in ("any", "overall"):
             raise InputError(
                 f"top_rows=: {what!r} is one number for a group, and with "
                 'across="levels" each group has a column for each level. Only "any" '
@@ -381,6 +584,24 @@ def _check_words(ask: Ask, path: list[str], flags: Mapping[str, Any]) -> None:
         for name in _base_columns(options["percent_of"]):
             _check_base(ask, path, name)
     ask.once("risk", partial(_risks, ask, path, flags))
+
+
+def _check_unit(ask: Ask) -> None:
+    """What counts each subject once has no meaning if rows are counted."""
+    unit, said = unit_of(ask), ask.options
+    if unit is None:
+        return
+    for word in ("highest", "lowest", "time_at_risk"):
+        if said[word] is not None:
+            raise InputError(
+                f"unit={unit!r} counts rows of the data, and {word}= is about "
+                "subjects. Leave one of them out."
+            )
+    if "none" in [w for w in (said["top_rows"] or {}).values() if isinstance(w, str)]:
+        raise InputError(
+            f'top_rows=: "none" counts subjects, and unit={unit!r} counts rows of the '
+            "data. Leave one of them out."
+        )
 
 
 def _check_distinct(ask: Ask, what: Mapping[str, Any]) -> str:
@@ -443,11 +664,7 @@ def _base_columns(base: Any) -> tuple[str, ...]:
 
 def _joined_base(ask: Ask, names: tuple[str, ...]) -> Codes:
     """One number for each combination of these columns, -1 if one is empty."""
-    each = []
-    for name in names:
-        mine = _base_of_rows(ask, name)
-        each.append(ask.data.codes(name)[0] if mine is None else mine)
-    table = np.stack(each, axis=1)
+    table = np.stack([_base_of_rows(ask, name) for name in names], axis=1)
     out: Codes = np.unique(table, axis=0, return_inverse=True)[1].reshape(-1)
     return np.where((table < 0).any(axis=1), -1, out)
 
@@ -463,8 +680,6 @@ def _check_base(ask: Ask, path: list[str], base: Any) -> None:
     if base in path or base in ask.within:
         return
     mine = _base_of_rows(ask, base)
-    if mine is None:
-        mine = ask.data.codes(base)[0]
     lines, names = ask.data.codes(path[-1]) if path else (np.zeros_like(mine), [""])
     ok = (ask.rows.subject >= 0) & (lines >= 0)
     pairs = np.unique(np.stack([lines[ok], mine[ok]]), axis=1)[0]
@@ -477,15 +692,47 @@ def _check_base(ask: Ask, path: list[str], base: Any) -> None:
         )
 
 
-def _base_of_rows(ask: Ask, base: str) -> Codes | None:
-    """What the subject of each row has in this column of the subjects."""
-    people = ask.people
-    if base not in people.table.names:
-        return None
-    of_subject = np.full(people.count + 1, -1)
-    of_subject[people.subject] = people.table.codes(base)[0]
-    out: Codes = of_subject[ask.rows.subject]
+def _base_of_rows(ask: Ask, base: str) -> Codes:
+    """What each row has in this column, from its subject if the subjects have it."""
+    if not ask.of_subject(base):
+        return _by_level(ask, base, ask.data)
+    out: Codes = np.append(_base_of_people(ask, base), -1)[ask.rows.subject]
     return out
+
+
+def _base_of_people(ask: Ask, base: str) -> Codes:
+    out: Codes = np.full(ask.people.count, -1)
+    out[ask.people.subject] = _by_level(ask, base, _subjects(ask))
+    return out
+
+
+def _subjects(ask: Ask) -> Data:
+    """The table of the subjects. A value that only the events have is no mistake."""
+
+    def table() -> Data:
+        out = copy(ask.people.table)
+        out.other = None if ask.same_table else ask.data
+        return out
+
+    found: Data = ask.once("subjects", table)
+    return found
+
+
+def _by_level(ask: Ask, name: str, table: Data) -> Codes:
+    """A number for each value, and one for all values of a level of ``levels=``."""
+
+    def codes() -> Codes:
+        out: Codes = table.codes(name)[0].copy()
+        levels = levels_of(table, name, ask.levels) if name in ask.levels else []
+        if levels and np.sum([one.mask for one in levels], axis=0).max(initial=0) > 1:
+            return out  # a row has several levels, such as "Grade 3" and "Any grade"
+        start = out.max(initial=-1) + 1
+        for i, one in enumerate(levels):
+            out[one.mask & (out >= 0)] = start + i
+        return out
+
+    found: Codes = ask.once(("codes by level", name, table is ask.data), codes)
+    return found
 
 
 # ---- the highest level
@@ -516,6 +763,9 @@ def _extreme(ask: Ask, columns: Mapping[str, str]) -> Extreme | None:
         raise InputError(f"{word}: {name} must be the last of the columns.")
     codes, values = ask.data.codes(name)
     order = _ranked(ask, name, word, values, shown)
+    if left := [v for v in values if v not in order]:
+        _check_order_known(ask, name, word, order, left)
+        order = [*order, *left]
     position = {v: i for i, v in enumerate(order)}
     ranks = np.array([position.get(v, -1) for v in values] + [-1])
     if low is not None:
@@ -524,10 +774,44 @@ def _extreme(ask: Ask, columns: Mapping[str, str]) -> Extreme | None:
     return Extreme(name, levels, ranks[codes], shown)
 
 
+def _check_order_known(
+    ask: Ask, name: str, word: str, order: list[Any], left: list[Any]
+) -> None:
+    """Stop if a text that ``levels=`` does not name could be the highest one.
+
+    Somebody with a mild and an "other" event is not mild at the highest: nobody knows.
+    """
+    codes, values = ask.data.codes(name)
+    subject = np.where(np.any(ask.rows.groups, axis=0), ask.rows.subject, -1)
+
+    def who(some: list[Any]) -> set[int]:
+        hit = np.array([v in some for v in values] + [False])[codes]
+        return {*subject[hit & (subject >= 0)].tolist()}
+
+    both = who(left) & who(order)
+    if not both:
+        return
+    names = [text_of(v) for v in left]
+    rules = [f"!={text}" for text in names]
+    rule = rules[0] if len(rules) == 1 else rules[:5]
+    kind = word.rstrip("=")
+    raise InputError(
+        f"{word}: {name} also holds {', '.join(map(repr, names[:5]))}. levels= does "
+        f"not say where in the order, so the {kind} value of "
+        f"{many(len(both), 'subject')} is not known. Name all values in "
+        "levels=, the lowest first. To leave these "
+        f"rows out, write where={{{name!r}: {rule!r}}}."
+    )
+
+
 def _ranked(
     ask: Ask, name: str, word: str, values: list[Any], shown: bool
 ) -> list[Any]:
-    """The values from the lowest to the highest."""
+    """The values from the lowest to the highest.
+
+    Values that ``levels=`` does not name are in it too, if the data know their place.
+    The highest of all values counts: grade 4 is not grade 2 because 4 is not shown.
+    """
     both = False  # below and above 0: is -3 or 2 the worst grade?
     if all(isinstance(v, int | float) for v in values):
         both = shown and any(v < 0 for v in values) and any(v > 0 for v in values)
@@ -559,11 +843,14 @@ def _ranked(
             )
         ranges = both and all(str(x).strip().startswith((">", "<")) for x in rules)
         if (ranges or not both) and all(_number(v) is not None for v in out):
+            out += [v for v in values if v not in out and _number(v) is not None]
             out.sort(key=lambda v: _number(v) or 0.0)
+        elif len(out) < len(values) and _has_order(data, name):
+            all_of = _in_order_of(data, name, values)
+            if [v for v in all_of if v in out] == out:
+                return all_of
         return out
-    ordered = (
-        data.declared(name) is not None or data.partner(name, strict=True) is not None
-    )
+    ordered = _has_order(data, name)
     numbers = all(_number(v) is not None for v in values)
     if not ordered and not numbers:
         listed = [repr(text_of(v)) for v in sorted(values, key=natural)]
@@ -573,6 +860,17 @@ def _ranked(
             f"{', '.join(listed[:12])}{more}. Write all of them in "
             f"levels={{{name!r}: [...]}}, the lowest first."
         )
+    return _in_order_of(data, name, values)
+
+
+def _has_order(data: Data, name: str) -> bool:
+    """Do the data say which text is the higher one?"""
+    return (
+        data.declared(name) is not None or data.partner(name, strict=True) is not None
+    )
+
+
+def _in_order_of(data: Data, name: str, values: list[Any]) -> list[Any]:
     levels = levels_of(data, name)
     return [
         v for one in levels for v, hit in zip(values, one.hits, strict=False) if hit
@@ -634,7 +932,7 @@ def _lines(
     ask: Ask,
     counter: Counter,
     path: list[str],
-    flags: Mapping[str, Mapping[str, Any]],
+    flags: Mapping[tuple[str, ...], Mapping[str, Any]],
     extreme: Extreme | None,
 ) -> list[Line]:
     data, block = ask.data, counter.block
@@ -646,6 +944,10 @@ def _lines(
             (name,) = what
             out.append(_distinct(ask, counter, text, name, inside))
             continue
+        if what == "overall":
+            if ask.within:
+                continue  # it stands above the blocks
+            what = "any"
         n, events = counter.of(inside)
         if what == "none":
             n = {k: int(counter.people[k].sum()) - v for k, v in n.items()}
@@ -657,9 +959,11 @@ def _lines(
         )
     if not flags and not path and extreme is not None and extreme.shown:
         name = extreme.column
+        if any(line.kind == "any" for line in out):
+            return out  # the levels stand below this row
         text = named(ask.options["columns"], data)[name]
         whole = Line(text, name, None, 0, "level", inside, *counter.of(inside), (text,))
-        if ask.options["across"] == "levels":
+        if "levels" in _sides(ask):
             return [*out, whole]
         for label, rows in _parts(ask, counter, whole, extreme, False):
             found = counter.of(rows)
@@ -668,21 +972,24 @@ def _lines(
     if not flags:
         out += _tree(ask, counter, path, inside, (), 0)
         return out
-    for text, rules in flags.items():
-        rows = base & data.where(rules, "flags=")
+    whole_of: dict[tuple[str, ...], Mask] = {(): base}
+    for keys, rules in flags.items():
+        text, deep = keys[-1], len(keys) - 1
+        inside = whole_of[keys[:-1]]
+        rows = whole_of[keys] = inside & data.where(rules, "flags=")
         risk = _risk(ask, text)
         if risk is not None:
             rows = rows & _risk_rows(ask, risk)
         n, events = counter.of(rows)
-        line = Line(text, None, text, 0, "flag", rows, n, events, (text,), base, risk)
+        line = Line(text, None, text, deep, "flag", rows, n, events, keys, inside, risk)
         out.append(line)
-        out += _tree(ask, counter, path, rows, (text,), 1)
+        out += _tree(ask, counter, path, rows, keys, deep + 1)
     return out
 
 
 def _beside(ask: Ask, extreme: Extreme | None) -> bool:
     """Is the last column of the path shown as columns?"""
-    across = ask.options["across"] == "levels"
+    across = "levels" in _sides(ask)
     return across and (extreme is None or not extreme.shown)
 
 
@@ -693,8 +1000,10 @@ def _tree(
     rows: Mask,
     above: tuple[str, ...],
     depth: int,
+    bases: Mapping[str, Mask] | None = None,
 ) -> list[Line]:
     """Class, and below it its terms, as one flat list."""
+    bases = bases or {}
     if not path:
         return []
     levels, codes, fast = ask.once(
@@ -702,6 +1011,20 @@ def _tree(
         lambda: _coded(ask, counter.block, path[0]),
     )
     codes = np.where(rows, codes, -1)
+    order = [*range(len(levels))]
+    inside = levels_inside(ask, path[0], (*counter.block.labels, *above))
+    if inside is not None:
+        place = {one.label: i for i, one in enumerate(levels)}
+        order = [place[text] for text in inside]
+        others = [i for i in range(len(levels)) if i not in order]
+        added = [i for i in others if _is_added_level(ask, path[0], levels[i])]
+        empty = [i for i in added if not (rows & levels[i].mask).any()]
+        # Values that belong below another row. The note counts them
+        lost = np.any([rows & levels[i].mask for i in others if i not in added], 0)
+        some = ask.once(("elsewhere", path[0]), lambda: {})
+        some[counter.block.text, above] = lost
+        if order or np.any(lost):
+            order += [i for i in added if i not in empty]
     n, events = counter.by_code(codes, len(levels)) if fast else ({}, {})
     out = []
     named = path[0] in ask.levels
@@ -709,7 +1032,8 @@ def _tree(
     if not named and missing is not None and len(np.unique(codes[codes >= 0])) == 1:
         if codes.max() == len(levels) - 1:
             return []  # nothing is known below this line, so there is no line
-    for i, one in enumerate(levels):
+    for i in order:
+        one = levels[i]
         own_n = {k: int(v[i]) for k, v in n.items()}
         own_events = {k: int(v[i]) for k, v in events.items()}
         if fast and not named and not any(own_events.values()):
@@ -736,9 +1060,11 @@ def _tree(
                 keys,
                 rows,
                 risk,
+                bases,
             )
         )
-        out += _tree(ask, counter, path[1:], mask, keys, depth + 1)
+        below = {**bases, path[0]: mask}
+        out += _tree(ask, counter, path[1:], mask, keys, depth + 1, below)
     return out
 
 
@@ -747,7 +1073,9 @@ def _coded(ask: Ask, block: Block, name: str) -> tuple[list[Level], Codes, bool]
 
     Also says whether each row has one level only.
     """
-    levels = block_levels(ask, block, _path_levels(ask, name))
+    levels = _path_levels(ask, name)
+    if name not in ask.below:
+        levels = block_levels(ask, block, levels, name)
     codes, values = ask.data.codes(name)
     level = np.full(len(values) + 1, -1)
     often = np.zeros(len(values) + 1, int)
@@ -757,10 +1085,17 @@ def _coded(ask: Ask, block: Block, name: str) -> tuple[list[Level], Codes, bool]
     return levels, level[codes], often.max() <= 1
 
 
+def _is_added_level(ask: Ask, name: str, one: Level) -> bool:
+    """Is it the line of the empty values, which ``levels=`` does not name?"""
+    own = ask.levels.get(name)
+    said = own if isinstance(own, Mapping) else map(text_of, own or ())
+    return bool(one.hits[-1]) and one.label not in said
+
+
 def _path_levels(ask: Ask, name: str) -> list[Level]:
     levels = levels_of(ask.data, name, ask.levels)
     codes, values = ask.data.codes(name)
-    label = missing_line(ask)
+    label = missing_line(ask, name)
     known = any(one.hits[-1] for one in levels)
     if (codes < 0).any() and label is not None and not known:
         hits = np.zeros(len(values) + 1, bool)
@@ -772,7 +1107,9 @@ def _path_levels(ask: Ask, name: str) -> list[Level]:
 # ---- who can have it
 
 
-def _risks(ask: Ask, path: list[str], flags: Mapping[str, Any]) -> dict[str, Any]:
+def _risks(
+    ask: Ask, path: list[str], flags: Mapping[tuple[str, ...], Any]
+) -> dict[str, Any]:
     """``at_risk=`` by the name that the line prints.
 
     A value of the data that has another name in ``levels=`` also finds its line.
@@ -782,7 +1119,7 @@ def _risks(ask: Ask, path: list[str], flags: Mapping[str, Any]) -> dict[str, Any
         raise InputError('at_risk=: write {"Pregnancy": {"sex": "female"}}.')
     if not said:
         return {}
-    lines = dict.fromkeys(flags)
+    lines: dict[str, None] = dict.fromkeys(keys[-1] for keys in flags)
     values: dict[str, tuple[str, bool]] = {}  # the line of a value; is it alone there?
     for name in path:
         known = ask.data.codes(name)[1]
@@ -847,7 +1184,11 @@ def _who(ask: Ask, counter: Counter, line: Line, key: str) -> Mask:
     """The subjects that can have it, for the time at risk."""
     who = counter.people[key]
     if line.risk is None:
-        return who
+        base = _base_columns(ask.options["percent_of"])
+        if line.top or not all(ask.of_subject(name) for name in base):
+            return who
+        names = [name for name in base if name not in counter.block.names]
+        return who & _same_people(ask, line, names)
     if _of_people(ask, line.risk):
         return who & _risk_people(ask, line.risk)
     rows = ask.data.where(line.risk, "at_risk=") & counter.groups[key]
@@ -863,33 +1204,130 @@ def _out_of(ask: Ask, counter: Counter, line: Line, key: str) -> int:
     if line.risk is not None:
         if not _of_people(ask, line.risk):
             rows = data.where(line.risk, "at_risk=") & group
-            return ask.rows.subjects(rows)
-        return int((_risk_people(ask, line.risk) & counter.people[key]).sum())
+            return counter.size_of(rows)
+        return counter.everybody(key, _risk_people(ask, line.risk))
     if line.top or base == "group":
-        return int(counter.people[key].sum())
+        return counter.everybody(key)
     if base == "row":
         return sum(line.n[k] for k in counter.single)
     if base == "any event":
-        return ask.rows.subjects(group)
-    rows = line.rows
-    names = _base_columns(base)
-    if not rows.any() and line.inside is not None and line.column not in names:
-        rows = line.inside  # nobody has it: 100% is that of the line above
-    if len(names) > 1:
-        both = ask.once(("base", names), partial(_joined_base, ask, names))
-        return ask.rows.subjects(
-            group & np.isin(both, np.unique(both[rows & (both >= 0)]))
-        )
-    mine = _base_of_rows(ask, base)
-    if mine is None:
-        codes = data.codes(base)[0]
-        return ask.rows.subjects(group & np.isin(codes, np.unique(codes[rows])))
-    if base in block.names:
-        return int(counter.people[key].sum())
-    table = ask.people.table.codes(base)[0]
-    who = np.zeros(ask.people.count, bool)
-    who[ask.people.subject[np.isin(table, np.unique(mine[rows]))]] = True
-    return int((counter.people[key] & who).sum())
+        return counter.size_of(group)
+    if base in block.names and base in ask.people.table.names:
+        return counter.everybody(key)
+    names = tuple(n for n in _base_columns(base) if n not in block.names)
+    if all(ask.of_subject(name) for name in _base_columns(base)):
+        return counter.everybody(key, _same_people(ask, line, names))
+    for name in names:
+        group = group & _same_level(ask, line, name)
+    known = _levels_of(ask, line)
+    names = tuple(name for name in names if name not in known)
+    if names:
+        codes = ask.once(("base", names), partial(_joined_base, ask, names))
+        rows = _seen(line, names)
+        group = group & np.isin(codes, np.unique(codes[rows & (codes >= 0)]))
+    return counter.size_of(group)
+
+
+def _part_of(ask: Ask, line: Line, name: str, level: str) -> Line:
+    """A level inside a line, below it or in a column of its own, as a line."""
+    bases = dict(line.bases)
+    if line.column is not None and line.level is not None:
+        bases[line.column] = line.rows
+    one = replace(
+        line, column=name, level=level, keys=(*line.keys, level), bases=bases,
+        inside=line.rows, joins=None,
+    )  # fmt: skip
+    one.rows = line.rows & _in_level(ask, one, name, ask.data)
+    return one
+
+
+def _levels_of(ask: Ask, line: Line) -> dict[str, str | None]:
+    """The columns of the table, each with the level that this line has.
+
+    ``None``: the line has all levels of the column, as "Rash" above "Women" and "Men".
+    """
+    out: dict[str, str | None] = dict.fromkeys(
+        named(ask.options["columns"], ask.data) if ask.options["columns"] else ()
+    )
+    names, keys = [*line.bases], [*line.keys]
+    if line.column is not None:
+        out[line.column] = line.level
+        keys = keys[:-1]
+    return out | dict(zip(reversed(names), reversed(keys), strict=False))
+
+
+def _seen(line: Line, names: Sequence[str]) -> Mask:
+    """The rows that say what 100% is: those of the line, or of the line above."""
+    if not line.rows.any() and line.inside is not None and line.column not in names:
+        return line.inside
+    return line.rows
+
+
+def _same_level(ask: Ask, line: Line, name: str) -> Mask:
+    """The rows of the data with the level that this line has in the column ``name``.
+
+    The level says which values it holds, also those that no row of this line has.
+    """
+    levels = _levels_of(ask, line)
+    if name not in levels or levels[name] is None:
+        return np.broadcast_to(np.True_, ask.data.count)
+    if ask.of_subject(name):
+        who = np.append(_same_people(ask, line, [name]), False)
+        return np.asarray(who[ask.rows.subject])
+    return _in_level(ask, line, name, ask.data)
+
+
+def _in_level(ask: Ask, line: Line, name: str, table: Data) -> Mask:
+    """The rows of a table with the level that this line has in the column ``name``."""
+
+    def masks() -> dict[str, Mask]:
+        found = {x.label: x.mask for x in levels_of(table, name, ask.levels)}
+        empty = missing_line(ask, name)
+        if empty is not None:
+            found.setdefault(empty, table.codes(name)[0] < 0)
+        return found
+
+    found: dict[str, Mask] = ask.once(("level", name, table is ask.data), masks)
+    label = _levels_of(ask, line)[name]
+    if line.joins is not None and name == line.column:
+        left = [mask for text, mask in found.items() if line.joins(text)]
+        return np.any(left, axis=0) if left else np.zeros(table.count, bool)
+    return found.get(str(label), np.zeros(table.count, bool))
+
+
+def _same_people(ask: Ask, line: Line, names: Sequence[str]) -> Mask:
+    """All women for a line of women, also those without a row of the data."""
+    levels = _levels_of(ask, line)
+    who = np.ones(ask.people.count, bool)
+    for name in names:
+        if name not in levels:
+            who &= _with_values_of(ask, name, _seen(line, [name]))
+        elif levels[name] is None:
+            continue
+        elif line.joins is not None and name == line.column:
+            who &= _with_level(ask, line, name)
+        else:
+            who &= ask.once(
+                ("people of", name, levels[name]),
+                partial(_with_level, ask, line, name),
+            )
+    return who
+
+
+def _with_level(ask: Ask, line: Line, name: str) -> Mask:
+    out = np.zeros(ask.people.count, bool)
+    out[ask.people.subject[_in_level(ask, line, name, _subjects(ask))]] = True
+    if name in ask.data.names and ask.data is not ask.people.table:
+        # The data can spell a value in another way than the table of the subjects
+        out |= _with_values_of(ask, name, _in_level(ask, line, name, ask.data))
+    return out
+
+
+def _with_values_of(ask: Ask, name: str, rows: Mask) -> Mask:
+    """The subjects with the same values as those of these rows."""
+    mine = _base_of_people(ask, name)
+    values = np.append(mine, -1)[ask.rows.subject[rows]]
+    return np.isin(mine, np.unique(values[values >= 0]))
 
 
 # ---- the order
@@ -905,8 +1343,7 @@ def _sorted(
         last = path[-2] if len(path) > 1 else None
     rest = _frequent_ones(ask, board, counter, rest, last)
     sort = ask.options["sort"]
-    check_sort(sort, path)
-    order = {name: words_of(ask, name) for name in path}
+    order = {name: _words_of(ask, name) for name in path}
     fixed = {n for n in ask.levels if not (isinstance(sort, Mapping) and n in sort)}
     by_keys = {line.keys: line for line in rest}
     place = {line.keys: i for i, line in enumerate(rest)}
@@ -920,12 +1357,95 @@ def _sorted(
                 out.append((end, [place[one.keys]], natural("")))
                 continue
             empty = one.rows.any() and _is_missing(ask, one)
-            end = 1 if one.others else 2 if empty else 0
-            how = [weight(ask, one, w) for w in order[str(one.column)]]
+            words = order[str(one.column)]
+            end = 1 if one.others else 2 if empty and "missing" not in words else 0
+            how = [
+                not empty if word == "missing" else weight(ask, one, word)
+                for word in words
+            ]
             out.append((end, how, natural(one.label)))
         return out
 
     return [*top, *sorted(rest, key=position)]
+
+
+def _words_of(ask: Ask, name: str) -> list[str]:
+    """The words of ``sort=``. The comparison comes later, see `by_effect`."""
+    words = words_of(ask, name, ["missing", "effect"])
+    if "effect" not in words:
+        return words
+    if words[0] != "effect":
+        raise InputError(
+            'sort=: "effect" stands first in a list. The words behind it order the '
+            "rows with the same difference."
+        )
+    return words[1:] or ["subjects"]
+
+
+def _is_by_effect(ask: Ask, line: Line) -> bool:
+    """Does the comparison decide where this line stands?"""
+    name, sort = line.column, ask.options["sort"]
+    if name is None or name not in columns_of(ask, ask.options["columns"]):
+        return False
+    said = sort.get(name) if isinstance(sort, Mapping) else sort
+    if "effect" not in (said if isinstance(said, list | tuple) else [said]):
+        return False
+    if name in ask.levels and not (isinstance(sort, Mapping) and name in sort):
+        return False
+    return not (line.others or line.top or _is_missing(ask, line))
+
+
+def by_effect(ask: Ask, board: Board) -> str | None:
+    """Put the rows of ``sort="effect"`` in the order of the comparison.
+
+    Returns what to write if there is no comparison yet.
+    """
+    sort = ask.options.get("sort")
+    said = [*sort.values()] if isinstance(sort, Mapping) else [sort]
+    words = [w for x in said for w in (x if isinstance(x, list | tuple) else [x])]
+    if ask.name != "counts" or "effect" not in words or "subgroups" in board.tables:
+        return None
+    found = board.tables.get("comparisons", {}).get("rows", [])
+    if not found:
+        return (
+            'sort="effect" puts the row with the largest difference first. '
+            "The table needs a comparison: "
+            'ts.counts(..., sort="effect").compare("Placebo").'
+        )
+    first = {key: found[0][key] for key in ("group", "reference", "measure")}
+    size: dict[tuple[Any, ...], float] = {}
+    for one in found:
+        value = one["estimate"]
+        if value is None or value != value or first.items() - one.items():
+            continue
+        size.setdefault((one["column"], one["level"], one["within"]), value)
+
+    def largest(row: Row) -> float:
+        at = row.source
+        return -size.get((at.column, at.level, at.within), -np.inf)
+
+    def arrange(rows: list[Row]) -> list[Row]:
+        """Each row with all that stands below it. The other rows keep their place."""
+        blocks: list[list[Row]] = []
+        for row in rows:
+            if not blocks or row.indent <= blocks[-1][0].indent:
+                blocks.append([])
+            blocks[-1].append(row)
+        blocks = [[own[0], *arrange(own[1:])] for own in blocks]
+        out: list[list[Row]] = []
+        for moves, some in groupby(blocks, lambda own: own[0].by_effect):
+            if moves:
+                out += sorted(some, key=lambda own: largest(own[0]))
+            else:
+                out += some
+        return [row for own in out for row in own]
+
+    board.rows = arrange(board.rows)
+    what = first["measure"]
+    several = len({(one["group"], one["reference"]) for one in found}) > 1
+    of = f" for {first['group']}" if several else ""
+    board.note(f"Rows are ordered by the {what}{of}, largest first.")
+    return None
 
 
 def _frequent_ones(
@@ -1002,11 +1522,27 @@ def _joined(
         out.append(
             Line(
                 others, first.column, others, first.depth, kind, rows,
-                *counter.of(rows), (*above, others), first.inside, others=True,
+                *counter.of(rows), (*above, others), first.inside, bases=first.bases,
+                others=True, joins=_left_out(ask, counter, first, keep),
             )
         )  # fmt: skip
     keep |= {line.keys for line in out}
     return [line for line in out if any(line.events.values())]
+
+
+def _left_out(
+    ask: Ask, counter: Counter, line: Line, keep: set[tuple[str, ...]]
+) -> Callable[[str], bool]:
+    """The levels without a row of their own beside this line, but not the empty one."""
+    name, above = str(line.column), line.keys[:-1]
+    inside = levels_inside(ask, name, (*counter.block.labels, *above))
+    shown = {keys[-1] for keys in keep if keys and keys[:-1] == above}
+    shown |= {str(missing_line(ask, name))}
+
+    def out(text: str) -> bool:
+        return text not in shown and (inside is None or text in inside)
+
+    return out
 
 
 def _look_above(ask: Ask, lines: list[Line], path: list[str]) -> None:
@@ -1027,12 +1563,12 @@ def _look_above(ask: Ask, lines: list[Line], path: list[str]) -> None:
 
 
 def _one_line_each(ask: Ask) -> bool:
-    """Has every subject one row, and so one line?"""
-    return ask.same_table and not ask.people.twice
+    """Has every subject one row, and so one line? A row of the data always has."""
+    return unit_of(ask) is not None or (ask.same_table and not ask.people.twice)
 
 
 def _beside_path(ask: Ask) -> bool:
-    return ask.options["across"] == "levels" and not (
+    return "levels" in _sides(ask) and not (
         ask.options["highest"] or ask.options["lowest"]
     )
 
@@ -1068,6 +1604,17 @@ class Facts:
     n: Mapping[str, float]
     percent: Mapping[str, float]
     events: Mapping[str, float]
+    rates: Callable[[str], Mapping[str, float]] = field(repr=False)
+
+    @property
+    def rate(self) -> Mapping[str, float]:
+        """Subjects with the event for ``per=`` years."""
+        return self.rates("rate")
+
+    @property
+    def event_rate(self) -> Mapping[str, float]:
+        """All events for ``per=`` years."""
+        return self.rates("event rate")
 
 
 def _facts(ask: Ask, counter: Counter, line: Line) -> Facts:
@@ -1077,7 +1624,21 @@ def _facts(ask: Ask, counter: Counter, line: Line) -> Facts:
     def named(values: Mapping[str, float]) -> _ByGroup:
         return _ByGroup(values)
 
-    return Facts(line.label, named(line.n), named(percent), named(line.events))
+    def rates(word: str) -> _ByGroup:
+        time: Exposure | None = ask.memo["time"]
+        if time is None:
+            raise InputError(
+                f"keep=: row.{word.replace(' ', '_')} needs the time of each subject: "
+                'time_at_risk="days_followed", time_unit="days".'
+            )
+        out = {}
+        for key in counter.groups:
+            who = _who(ask, counter, line, key)
+            events, years = time.of(counter, line, key, who)[word]
+            out[key] = events / years * time.per if years else 0.0
+        return named(out)
+
+    return Facts(line.label, named(line.n), named(percent), named(line.events), rates)
 
 
 # ---- writing
@@ -1093,11 +1654,6 @@ def _cells(
         raise InputError(
             f".stats(): {sorted(words)[0]!r} needs the time of each subject: "
             'time_at_risk="days_followed", time_unit="days".'
-        )
-    if "rate" in words and time is not None and time.day is None:
-        raise InputError(
-            '.stats(): "rate" counts the time until the first event, so it needs its '
-            'day: until="day". For all events over all time write "event rate".'
         )
     only_counts(
         tuple(
@@ -1118,7 +1674,13 @@ def _write(
     line: Line,
     extreme: Extreme | None,
     time: Exposure | None,
+    bottom: int,
 ) -> None:
+    """Write one line, and what stands inside it.
+
+    ``bottom``: the depth of the last column. The levels of ``highest=`` stand there in
+    every line, so that they line up below a class and below a term.
+    """
     block, deep = counter.block, len(counter.block.labels) + line.depth
     behind = ask.behind(block, line.rows)
     patterns = _cells(look, line, behind, time)
@@ -1128,7 +1690,7 @@ def _write(
         # Who has no event has no rate
         plain = tuple(p for p in patterns if not rate_words([p]))
         patterns = plain or read_all("n")
-    across = ask.options["across"]
+    sides = _sides(ask)
     inside = patterns  # of the levels inside the line
     if patterns and any(p.has(CUMULATIVE) for p in patterns):
         _check_cumulative(ask, counter, patterns, extreme)
@@ -1139,9 +1701,27 @@ def _write(
     name = f"{block.text}|{name}"
     whole = {k: _out_of(ask, counter, line, k) for k in counter.groups}
 
-    def rates(key: str, rows: Mask) -> dict[str, Any]:
+    parts: dict[str, tuple[Line, dict[str, int]]] = {}
+
+    def of_level(part: str, level: str | None) -> tuple[Line, dict[str, int]]:
+        """What says who 100% is for a level inside the line, and the numbers.
+
+        It is the line itself, but not if ``percent_of=`` names the column of the
+        levels.
+        """
+        if level is None or line.top or line.risk is not None:
+            return line, whole
+        if part not in _base_columns(ask.options["percent_of"]):
+            return line, whole
+        if level not in parts:
+            one = _part_of(ask, line, part, level)
+            out_of = {key: _out_of(ask, counter, one, key) for key in counter.groups}
+            parts[level] = one, out_of
+        return parts[level]
+
+    def rates(key: str, rows: Mask, one: Line = line) -> dict[str, Any]:
         assert time is not None
-        who = _who(ask, counter, line, key)
+        who = _who(ask, counter, one, key)
         return time.of(counter, replace(line, rows=rows), key, who)
 
     def write(
@@ -1153,16 +1733,17 @@ def _write(
         ``part``: the column whose levels stand inside the line. ``so_far``: the
         subjects of this line and of those above it.
         """
-        have = share_of(n, whole[g.key], ask.confidence)
+        one, everybody = of_level(part, level)
+        have = share_of(n, everybody[g.key], ask.confidence)
         have.values["events"] = have.values["distinct"] = events
         if so_far is not None:
-            add_up(have, so_far[g.key], whole[g.key])
+            add_up(have, so_far[g.key], everybody[g.key])
         words = rate_words([p])
         found: dict[str, Any] = {}
         if time is not None and words and line.kind != "none":
-            found = rates(g.key, line.rows if rows is None else rows)
+            found = rates(g.key, line.rows if rows is None else rows, one)
             years = years_of(p, patterns or (), time) if "years" in words else None
-            time.add(have, found, ask.confidence, years)
+            time.add(have, found, ask.confidence, years, look.rate_ci)
         text = board.write(
             p, have, behind, table="counts", column=part or line.column, level=level,
             within=_where(block, line, bool(part)), group=g.key,
@@ -1176,54 +1757,68 @@ def _write(
         return text
 
     cells: dict[str, str] = {}
-    beside = across == "levels"
-    if patterns is not None and not beside:
+    beside = "levels" in sides
+    first, more = _split(patterns or (), sides)
+    if not beside:
         for g in ask.groups:
-            for i, p in enumerate(patterns):
-                key = g.key
-                if across == "stats":
-                    key = _inner(ask, board, g, p, line.kind)
-                elif i:
-                    break
+            for p in first:
+                key = _inner(ask, board, g, p, line.kind) if sides else g.key
                 n, events = line.n[g.key], line.events[g.key]
                 cells[key] = write(p, g, n, events, line.level)
-    source = Source(
-        "share", lambda g: (line.n[g.key], whole[g.key]), column=line.column,
-        level=line.level, within=_where(block, line), behind=behind,
-        rows=lambda g: counter.groups[g.key] & line.rows, hit=line.rows,
-        label=line.label if line.top else "",
-    )  # fmt: skip
+
+    def comparable(
+        n: Mapping[str, int], rows: Callable[[], Mask], level: str | None,
+        part: str = "",
+    ) -> tuple[Source, Callable[[Pattern], Source | None]]:  # fmt: skip
+        """What a comparison of this line needs: its shares, and its rates if any.
+
+        ``rows`` makes the mask of its rows: many of them would fill the memory.
+        """
+        one, everybody = of_level(part, level)
+        source = Source(
+            "share", lambda g: (n[g.key], everybody[g.key]), column=part or line.column,
+            level=level, within=_where(block, line, bool(part)), behind=behind,
+            rows=lambda g: counter.groups[g.key] & rows(),
+            hit=np.broadcast_to(np.True_, ask.data.count),  # all of these rows
+            label=line.label if (line.top or line.column is None) and not part else "",
+        )  # fmt: skip
+
+        def of_rates(p: Pattern) -> Source | None:
+            """A row with a rate compares rates."""
+            words = rate_words([p]) & RATES
+            if not words or time is None or line.kind == "none":
+                return None
+            word = "rate" if "rate" in words else "event rate"
+
+            def of(g: Group) -> tuple[int, float]:
+                events, years = rates(g.key, rows(), one)[word]
+                return events, years * 100 / time.per  # a difference prints for ``per``
+
+            return replace(source, kind="rate", of=of)
+
+        if first:
+            main = first[0]
+            if sides and not any(s.base == "percent" for p in first for s in p.slots):
+                main = next((p for p in first if rate_words([p]) & RATES), main)
+            source = of_rates(main) or source
+        return source, of_rates
+
     rows_behind: dict[str, Callable[[], Mask]] = {
         g.key: partial(np.logical_and, counter.groups[g.key], line.rows)
         for g in ask.groups
     }
+    source, of_rates = comparable(line.n, lambda: line.rows, line.level)
     usable = source if line.kind not in ONE_NUMBER and patterns is not None else None
-
-    def of_rates(p: Pattern) -> Source | None:
-        """A row with a rate compares rates."""
-        words = rate_words([p]) & RATES
-        if not words or time is None or line.kind == "none":
-            return None
-        word = "rate" if "rate" in words else "event rate"
-
-        def of(g: Group) -> tuple[int, float]:
-            events, years = rates(g.key, line.rows)[word]
-            return events, years * 100 / time.per  # a difference prints for ``per``
-
-        return replace(source, kind="rate", of=of)
-
-    if usable is not None and patterns:
-        first = patterns[0]
-        if across == "stats" and not any(
-            s.base == "percent" for p in patterns for s in p.slots
-        ):
-            first = next((p for p in patterns if rate_words([p]) & RATES), first)
-        usable = of_rates(first) or usable
+    if more and not first and of_rates(more[0]):
+        usable = None  # the first statistic has a row of its own
     row = Row(line.label, cells, deep, line.kind, name, usable, rows_behind)
+    row.by_effect = usable is not None and _is_by_effect(ask, line)
     if line.top:
         row.kind = "any"
     board.rows.append(row)
-    more = patterns[1:] if patterns and across is None else ()
+    if beside:
+        _beside_cells(ask, board, counter, line, extreme, inside or (), row, write)
+        return
     for p in more:
         cells = {
             g.key: write(p, g, line.n[g.key], line.events[g.key], line.level)
@@ -1231,14 +1826,31 @@ def _write(
         }
         text = p.label(ask.confidence)
         board.rows.append(Row(text, cells, deep + 1, "value", name, of_rates(p)))
-    if beside:
-        _beside_cells(ask, counter, line, extreme, inside or (), row, write)
-    elif (
+    if (
         extreme is not None
         and extreme.shown
         and line.kind not in (*ONE_NUMBER, "none", "part")
     ):
-        _below_cells(ask, board, counter, line, extreme, inside or (), name, write)
+        deep = max(deep + 1, bottom)
+        _below_cells(
+            ask, board, counter, line, extreme, inside or (), name, write, comparable,
+            deep,
+        )  # fmt: skip
+
+
+def _split(
+    patterns: Sequence[Pattern], sides: Sequence[str]
+) -> tuple[Sequence[Pattern], Sequence[Pattern]]:
+    """The cells beside the name of a row, and those in rows of their own below it.
+
+    The first one stands beside the name. If the user gave it a name of its own, as in
+    ``["Complete: n", "Expected: N"]``, that name needs a row too.
+    """
+    if "stats" in sides:
+        return patterns, ()
+    if len(patterns) > 1 and patterns[0].own_label is not None:
+        return (), patterns
+    return patterns[:1], patterns[1:]
 
 
 def _check_cumulative(
@@ -1265,16 +1877,28 @@ def _where(block: Block, line: Line, inside: bool = False) -> str:
     return " | ".join(x for x in (block.text, above) if x)
 
 
-def _inner(ask: Ask, board: Board, g: Group, p: Pattern, kind: str) -> str:
-    """The column of this statistic. A line with its own ``.stats()`` can add one."""
+def _inner(
+    ask: Ask, board: Board, g: Group, p: Pattern, kind: str, level: str | None = None
+) -> str:
+    """The column of this statistic. A line with its own ``.stats()`` can add one.
+
+    ``level``: with ``across=["levels", "stats"]``, the level above the statistic.
+    """
     label = p.label(ask.confidence)
-    own = [c for c in board.columns if c.group is not None and c.group.key == g.key]
+    own = [
+        c
+        for c in board.columns
+        if c.group is not None
+        and c.group.key == g.key
+        and (level is None or c.spanners[-1:] == (level,))
+    ]
     found = next((c for c in own if c.label == label), None)
     if found is not None:
         return found.key
     if kind in ONE_NUMBER:  # its name says what it counts
         return next((c for c in own if c.label.startswith(f"{kind} ")), own[0]).key
-    new = replace(own[-1], key=f"{g.key} | {label}", label=label)
+    key = " | ".join(x for x in (g.key, level, label) if x is not None)
+    new = replace(own[-1], key=key, label=label)
     place = next(i for i, c in enumerate(board.columns) if c is own[-1])
     board.columns.insert(place + 1, new)
     return new.key
@@ -1283,24 +1907,28 @@ def _inner(ask: Ask, board: Board, g: Group, p: Pattern, kind: str) -> str:
 def _parts(
     ask: Ask, counter: Counter, line: Line, extreme: Extreme | None, beside: bool
 ) -> list[tuple[str, Mask]]:
-    """The levels inside a line, each subject once if ``highest=``."""
+    """The levels inside a line, each subject once if ``highest=``.
+
+    ``beside``: they are columns, and those are the same in the whole table.
+    """
     if extreme is not None and extreme.shown:
         key = np.where(line.rows, 0, -1)
         chosen = _chosen(extreme, key, ask.rows.subject, counter.size)
-        return [
-            (one.label, chosen & one.mask)
-            for one in block_levels(ask, counter.block, extreme.levels)
-            if beside or not _is_added(ask, extreme.column, one, chosen)
-        ]
+        levels, name = extreme.levels, extreme.column
+        if not beside:
+            levels = [
+                one
+                for one in block_levels(ask, counter.block, levels, name, line.keys)
+                if not _is_added(ask, name, one, chosen)
+            ]
+        return [(one.label, chosen & one.mask) for one in levels]
     levels = _path_levels(ask, _last(ask))
     return [(o.label, line.rows & o.mask) for o in levels]
 
 
 def _is_added(ask: Ask, name: str, one: Level, rows: Mask) -> bool:
     """Is it the line of the missing values, which nobody asked for, and empty?"""
-    own = ask.levels.get(name)
-    said = own if isinstance(own, Mapping) else map(text_of, own or ())
-    return bool(one.hits[-1]) and one.label not in said and not (rows & one.mask).any()
+    return _is_added_level(ask, name, one) and not (rows & one.mask).any()
 
 
 def _last(ask: Ask) -> str:
@@ -1309,6 +1937,7 @@ def _last(ask: Ask) -> str:
 
 def _beside_cells(
     ask: Ask,
+    board: Board,
     counter: Counter,
     line: Line,
     extreme: Extreme | None,
@@ -1316,17 +1945,53 @@ def _beside_cells(
     row: Row,
     write: Callable[..., str],
 ) -> None:
+    """The levels as columns, in the row of the line and in rows below it.
+
+    With ``place="below"`` every group has a row, and its N stands behind its name.
+    """
     if not patterns:
         return
+    sides, below = _sides(ask), _is_below(ask)
     part, above = _last(ask), np.zeros(ask.data.count, bool)
+    found: dict[tuple[str, Pattern], dict[str, str]] = {}
     for label, rows in _parts(ask, counter, line, extreme, True):
         n, events = counter.of(rows)
         above |= rows
         so_far = counter.of(above)[0]
         for g in ask.groups:
-            row.cells[f"{g.key} | {label}"] = write(
-                patterns[0], g, n[g.key], events[g.key], label, part, rows, so_far
-            )
+            for p in patterns:
+                text = write(p, g, n[g.key], events[g.key], label, part, rows, so_far)
+                key = label if below else f"{g.key} | {label}"
+                if below and "stats" in sides:
+                    key = f"{label} | {p.label(ask.confidence)}"
+                elif "stats" in sides:
+                    key = _inner(ask, board, g, p, line.kind, label)
+                found.setdefault((g.key, p), {})[key] = text
+    first, more = _split(patterns, sides)
+
+    def cells(groups: Sequence[Group], some: Sequence[Pattern]) -> dict[str, str]:
+        out: dict[str, str] = {}
+        for g in groups:
+            for p in some:
+                out |= found.get((g.key, p), {})
+        return out
+
+    def rest(groups: Sequence[Group], deep: int) -> None:
+        for p in more:
+            text = p.label(ask.confidence)
+            own = cells(groups, [p])
+            board.rows.append(Row(text, own, deep, "value", row.block))
+
+    if not below:
+        row.cells = cells(ask.groups, first)
+        rest(ask.groups, row.indent + 1)
+        return
+    for g in ask.groups:
+        text = f"{g.key} (N = {int(counter.people[g.key].sum())})"
+        board.rows.append(
+            Row(text, cells([g], first), row.indent + 1, "level", row.block)
+        )
+        rest([g], row.indent + 2)
 
 
 def _below_cells(
@@ -1338,40 +2003,48 @@ def _below_cells(
     patterns: Sequence[Pattern],
     name: str,
     write: Callable[..., str],
+    comparable: Callable[..., tuple[Source, Callable[[Pattern], Source | None]]],
+    deep: int,
 ) -> None:
     if not patterns:
         return
-    deep = len(counter.block.labels) + line.depth + 1
-    stats = ask.options["across"] == "stats"
+    sides = _sides(ask)
+    first, more = _split(patterns, sides)
     above = np.zeros(ask.data.count, bool)
     for label, rows in _parts(ask, counter, line, extreme, False):
         n, events = counter.of(rows)
         above |= rows
-        so_far = counter.of(above)[0]
-        cells: dict[str, str] = {}
-        below: list[Row] = []
-        for i, p in enumerate(patterns):
-            own = {
-                g.key: write(
-                    p, g, n[g.key], events[g.key], label, extreme.column, rows, so_far
-                )
+        together = counter.of(above)[0]
+
+        def own(
+            p: Pattern, label: str = label, rows: Mask = rows, n: Any = n,
+            events: Any = events, so_far: Any = together,
+        ) -> dict[str, str]:  # fmt: skip
+            part = extreme.column
+            return {
+                g.key: write(p, g, n[g.key], events[g.key], label, part, rows, so_far)
                 for g in ask.groups
             }
-            if stats:
-                cells |= {
-                    _inner(ask, board, g, p, "part"): own[g.key] for g in ask.groups
-                }
-            elif i:
-                text = p.label(ask.confidence)
-                below.append(Row(text, own, deep + 1, "value", name))
-            else:
-                cells = own
+
+        cells: dict[str, str] = {}
+        for p in first:
+            one = own(p)
+            for g in ask.groups:
+                key = _inner(ask, board, g, p, "part") if sides else g.key
+                cells[key] = one[g.key]
         where = np.flatnonzero(rows)  # a mask for each part would fill the memory
         behind: dict[str, Callable[[], Mask]] = {
             g.key: partial(_only, counter.groups[g.key], where) for g in ask.groups
         }
-        board.rows.append(Row(label, cells, deep, "part", name, None, behind))
-        board.rows += below
+        everybody = np.broadcast_to(np.True_, ask.data.count)
+        source, of_rates = comparable(
+            n, partial(_only, everybody, where), label, extreme.column
+        )
+        usable = None if more and not first and of_rates(more[0]) else source
+        board.rows.append(Row(label, cells, deep, "part", name, usable, behind))
+        for p in more:
+            text = p.label(ask.confidence)
+            board.rows.append(Row(text, own(p), deep + 1, "value", name, of_rates(p)))
 
 
 def _only(group: Mask, rows: Codes) -> Mask:
@@ -1395,64 +2068,240 @@ def _notes(
     extreme: Extreme | None,
     joined: bool,
 ) -> None:
-    options = ask.options
+    options, unit = ask.options, unit_of(ask)
     words = {s.base for p in patterns for s in p.slots}
     people = extreme is not None or not words or words - {*ROWS_COUNT}
-    if people and (not ask.same_table or ask.people.twice):
+    if unit is not None:
+        board.note(f"n = number of {unit}.")
+    elif people and (not ask.same_table or ask.people.twice):
         text = "Each subject is counted once per row"
         if extreme is not None:
             word = "highest" if options["highest"] else "lowest"
-            name = extreme.column
-            label = ask.data.label(name)
-            if len(columns) > 1:
-                label = columns.get(name, label)
-            elif label == name and columns.get(name, name) != name:
-                label = "level"  # "Worst grade" is a title, not the name of a grade
-            text += f", at the {word} {label}"
+            text += f", at the {word} {_name_of_extreme(ask, columns, extreme, word)}"
         board.note(f"{text}.")
     elif ask.people.id is None:
         board.note("Each row of the data is counted as one subject.")
     names = {s.name for p in patterns for s in p.slots}
-    if "events" in names:
+    if "events" in names and unit is None:
         board.note(
             "Events = all recorded events, including repeated events in a subject."
         )
-    base = options["percent_of"]
-    if base == "any event":
-        board.note("Percentages are based on subjects with at least one event.")
-    elif base == "row":
-        board.note("Percentages are based on all subjects in the row.")
-    elif base != "group":
-        names_of = (columns.get(b, ask.data.label(b)) for b in _base_columns(base))
-        text = " and ".join([*names_of, *_cut_whole(ask, _base_columns(base))])
-        board.note(f"Percentages are based on subjects with the same {text}.")
-    note_empty(ask, board, check_flags(options["flags"]))
-    for label, rules in ask.memo["risk"].items():
-        what = ", ".join(f"{k} = {_said(v)}" for k, v in rules.items())
-        board.note(f"{label}: percentages are based only on subjects with {what}.")
-    note_least(board, ask, joined)
+    if said := _base_text(ask, columns, unit):
+        board.note(f"Percentages are based on {said}.")
+        # The rows at the top have another 100%
+        tops = [
+            text.strip()
+            for text, what in (options["top_rows"] or {}).items()
+            if what in ("any", "overall", "none")
+        ]
+        if tops and any("percent" in name for name in names):
+            whole = f"all {unit or 'subjects'}" + " in the group" * bool(ask.people.by)
+            board.note(f"{_some(tops)}: percentages are based on {whole}.")
+    flat = _flat(check_flags(options["flags"]))
+    note_empty(ask, board, {keys[-1]: _flat_rules(flat, keys) for keys in flat})
+    if any("percent" in name or name == "N" for name in names):
+        _note_no_value(ask, board, flat, unit)
+    _note_risks(ask, board, unit)
+    note_least(board, ask, joined, unit)
     counted = np.any([*ask.rows.groups], axis=0)
     for name in columns:
-        codes = ask.data.codes(name)[0]
-        gone = int((counted & (codes < 0)).sum())
-        if gone and options["missing"] is False:
-            board.note(f"{columns[name]}: missing in {many(gone, 'row')}.")
-        if name in ask.levels:
-            levels = levels_of(ask.data, name, ask.levels)
-            if said := not_shown(ask.data, name, levels, counted, columns[name]):
-                board.note(said)
+        own = name in ask.levels
+        levels = levels_of(ask.data, name, ask.levels) if own else []
+        gone = int((counted & _lost_empty(ask, [*columns], name, extreme)).sum())
+        if gone and missing_line(ask, name) is None:
+            if not any(one.hits[-1] for one in levels):
+                board.note(f"{columns[name]}: missing in {many(gone, 'row')}.")
+        if own:
+            also = [*ask.memo.get(("elsewhere", name), {}).values()]
+            elsewhere = np.any(also, axis=0) if also else None
+            more = not_shown(
+                ask.data, name, levels, counted, columns[name], also=elsewhere
+            )
+            if more and extreme is not None and extreme.column == name:
+                word = "highest" if options["highest"] else "lowest"
+                other = "lower" if options["highest"] else "higher"
+                more += (
+                    f" A subject whose {word} value is one of them is not shown at a "
+                    f"{other} one."
+                )
+            if more:
+                board.note(more)
     if any(n.startswith("percent ci") for n in names):
         board.note_percent_ci(ask.confidence)
 
 
-def _note_rates(
-    ask: Ask, board: Board, time: Exposure, patterns: Sequence[Pattern]
+def _note_risks(ask: Ask, board: Board, unit: str | None) -> None:
+    """Who 100% is in the rows of ``at_risk=``: one note for all rows that are alike."""
+
+    def label(name: str) -> str:
+        table = ask.data if name in ask.data.names else ask.people.table
+        return table.label(name)
+
+    alike: dict[Any, dict[str, Mapping[str, Any]]] = {}
+    for text, rules in ask.memo["risk"].items():
+        kind: Any = tuple(rules)
+        if _of_people(ask, rules):  # "sex = F" does not follow from the row
+            kind = tuple((name, said_as(want)) for name, want in rules.items())
+        alike.setdefault(kind, {})[text.strip()] = rules
+    for own in alike.values():
+        columns = [*next(iter(own.values()))]
+        said = {n: {said_as(rules[n]) for rules in own.values()} for n in columns}
+        same = " and ".join(label(n) for n, texts in said.items() if len(texts) > 1)
+        what = [f"the same {same}"] if same else []
+        first = next(iter(own.values()))
+        what += [condition(label(n), first[n]) for n in columns if len(said[n]) == 1]
+        who = f"{unit or 'subjects'} with {', '.join(what)}"
+        board.note(f"{_some([*own])}: percentages are based only on {who}.")
+
+
+def _note_no_value(
+    ask: Ask, board: Board, flat: Mapping[tuple[str, ...], Any], unit: str | None
 ) -> None:
+    """``{"Low": {"value": "<3"}}``: who has no value is in 100%, and not in the row."""
+    if ask.options["percent_of"] == "row":
+        return
+    gone: dict[str, dict[str, Mask]] = {}
+    subject = ask.rows.subject
+    for keys in flat:
+        rules = _flat_rules(flat, keys)
+        for name, want in rules.items():
+            if not _is_limit(want):
+                continue
+            others = {k: v for k, v in rules.items() if k != name}
+            known = ask.data.codes(name)[0] >= 0
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")  # the counts have said it
+                rows = ask.data.where(others, "flags=") & (subject >= 0)
+            risk = _risk(ask, keys[-1])
+            if risk is not None:
+                rows = rows & _risk_rows(ask, risk)
+            for block in ask.blocks():
+                here = rows & block.mask & np.any(ask.rows.groups, axis=0)
+                lost = here & ~known
+                if unit is None:
+                    who = np.zeros(ask.people.count + 1, bool)
+                    who[subject[lost]] = True
+                    who[subject[here & known]] = False
+                    lost = who[:-1]
+                if lost.any():
+                    text = ", ".join([*block.labels, keys[-1].strip()])
+                    gone.setdefault(name, {})[text] = lost
+    for name, own in gone.items():
+        sizes = [int(lost.sum()) for lost in own.values()]
+        label, what = ask.data.label(name), unit or "subjects"
+        first, *more = own.values()
+        if all((first == lost).all() for lost in more):
+            size = many(sizes[0], "subject") if unit is None else f"{sizes[0]} {unit}"
+            text = f"{size} with missing {label}"
+        elif len(sizes) > 5:
+            text = (
+                f"{what} with missing {label}: {min(sizes)} to {max(sizes)} in "
+                f"{len(sizes)} rows"
+            )
+        else:
+            each = ", ".join(f"{k} ({v})" for k, v in zip(own, sizes, strict=True))
+            text = f"{what} with missing {label}: {each}"
+        board.note(f"Percentages include {text}.")
+
+
+def _is_limit(want: Any) -> bool:
+    """Is it a rule such as ``"<-2"``, which an empty cell cannot meet or miss?"""
+    said = want if isinstance(want, list | tuple | set | frozenset) else [want]
+    limits = [
+        isinstance(one, range)
+        or (isinstance(one, str) and one.lstrip()[:1] in ("<", ">", "≤", "≥"))
+        for one in said
+    ]
+    return any(limits) and not asks_for_missing(want)
+
+
+def _flat_rules(
+    flags: Mapping[tuple[str, ...], dict[str, Any]], keys: tuple[str, ...]
+) -> dict[str, Any]:
+    """The conditions of a row together with those of the rows above it."""
+    out: dict[str, Any] = {}
+    for i in range(1, len(keys) + 1):
+        out |= flags[keys[:i]]
+    return out
+
+
+def _name_of_extreme(
+    ask: Ask, columns: Mapping[str, str], extreme: Extreme, word: str
+) -> str:
+    """How the note calls the column of ``highest=``, without a second "highest"."""
+    name = extreme.column
+    label = ask.data.label(name)
+    if len(columns) > 1:
+        label = columns.get(name, label)
+    elif label == name and columns.get(name, name) != name:
+        label = "level"  # "Worst grade" is a title, not the name of a grade
+    bare = re.sub(rf"(?i)^({word}|maximum|minimum|worst)\s+", "", label.strip())
+    return bare or "level"
+
+
+def _base_text(ask: Ask, columns: Mapping[str, str], unit: str | None) -> str:
+    """What 100% is, if it is not the N of the heading."""
+    base, who = ask.options["percent_of"], unit or "subjects"
+    if base == "group":
+        if unit is None:
+            return ""
+        return f"all {unit}" + " in the group" * bool(ask.people.by)
+    if base == "row":
+        return f"all {who} in the row"
+    if base == "any event":
+        # A block of the data, such as one test, has its own
+        own = [x for x in ask.within if not ask.of_subject(x)]
+        same = " and ".join(map(ask.data.label, own))
+        same = f" for the same {same}" if same else ""
+        if unit is not None:
+            return f"all {unit}{same}" + " in the group" * bool(ask.people.by)
+        return f"subjects with at least one record in the data{same}"
+    names = _base_columns(base)
+    names_of = (columns.get(b, ask.data.label(b)) for b in names)
+    # Columns of the subjects have all of them, whatever where= says
+    every = all(ask.of_subject(name) for name in names)
+    cut = [] if every else _cut_whole(ask, names)
+    text = " and ".join([*names_of, *cut])
+    return f"{who} with the same {text}"
+
+
+def _some(labels: Sequence[str]) -> str:
+    """``"A, B and C"``, and not more than five."""
+    if len(labels) > 5:
+        return f"{', '.join(labels[:4])} and {len(labels) - 4} more rows"
+    return " and ".join(x for x in (", ".join(labels[:-1]), labels[-1]) if x)
+
+
+def _lost_empty(
+    ask: Ask, columns: Sequence[str], name: str, extreme: Extreme | None
+) -> Mask:
+    """The rows without a value in this column, where others beside them have one.
+
+    A reason that has no subreasons ends there, so nothing is missing.
+    """
+    codes = ask.data.codes(name)[0]
+    empty: Mask = codes < 0
+    above = columns[: columns.index(name)]
+    if not above or (extreme is not None and extreme.column == name):
+        return empty
+    table = np.stack([ask.data.codes(one)[0] for one in above], axis=1)
+    branch = np.unique(table, axis=0, return_inverse=True)[1].reshape(-1)
+    return empty & np.isin(branch, np.unique(branch[~empty]))
+
+
+def _note_rates(
+    ask: Ask, board: Board, time: Exposure, patterns: Sequence[Pattern], look: Look
+) -> None:
+    from .stat.rates import RATE_INTERVALS
+
     words = rate_words(patterns)
     if words:
         rows = np.any([block.mask for block in ask.blocks()], axis=0)
         names = {name for p in patterns for name in p.names}
-        interval = any(f"{word} ci" in name for word in words for name in names)
+        shown = any(f"{word} ci" in name for word in words for name in names)
+        interval = RATE_INTERVALS[look.rate_ci][1] if shown else ""
+        if interval != "Byar":  # a name
+            interval = interval[:1].lower() + interval[1:]
         with_years = [p for p in patterns if p.has(["years"])]
         years = {years_of(p, patterns, time) for p in with_years}
         time.note(board, words, rows, interval, years)
@@ -1480,13 +2329,5 @@ def _cut_whole(ask: Ask, base: Sequence[str]) -> list[str]:
             kept = full.where({name: want})
         same = np.isin(whole, whole[kept])
         if len(np.unique(pair[same])) > len(np.unique(pair[kept])):
-            said.append(f"{ask.data.label(name)} = {_said(want)}")
+            said.append(condition(ask.data.label(name), want))
     return said
-
-
-def _said(value: Any) -> str:
-    if value is None:
-        return "no value"
-    if isinstance(value, list | tuple):
-        return " or ".join(_said(v) for v in value)
-    return text_of(value)

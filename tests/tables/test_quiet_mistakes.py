@@ -155,7 +155,7 @@ def test_no_value_sign_is_not_searched_in_numbers():
 def test_no_value_note_stays_when_it_is_printed():
     df = pd.DataFrame({"arm": ["A", "B"], "x": [1, 2]})
     table = ts.summary(df, ["x"], by="arm").stats("mean (sd)").compare("B")
-    assert any(n.startswith("NE = not estimable") for n in table.notes)
+    assert "NE, not estimable" in table.notes[-1]
 
 
 def test_shell_text_with_percent_sign_in_a_comparison():
@@ -421,8 +421,9 @@ def test_a_mean_without_a_logarithm_has_one_note_for_its_sign(sign):
         ts.summary(df, "x", by="arm").stats(**cells).compare("B"),
     ):
         assert sign in table.frame["A"].str.strip().tolist()
-        with_sign = [n for n in table.notes if "= not" in n]
-        assert with_sign == ([f"{sign} = not estimable."] if sign else [])
+        *notes, short = table.notes
+        assert (f"{sign} = not estimable." in notes) == (sign == "-")
+        assert ("not estimable" in short) == (sign == "NE")
         assert "x: 1 value is 0; the logarithm is not defined." in table.notes
 
 

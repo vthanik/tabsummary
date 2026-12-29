@@ -164,7 +164,8 @@ def concentration(
     alt = f"{chart.label} over {seen.time_label}, {people_text(seen.shown())}"
     if len(seen.groups) > 1:
         alt += ", by group: " + ", ".join(seen.names)
-    return draft.finish(chart.rows, alt)
+    chart.on_dates()
+    return draft.finish(chart.rows, alt, x=("x",))
 
 
 class _Rule:

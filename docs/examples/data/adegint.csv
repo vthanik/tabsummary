@@ -1,0 +1,895 @@
+"USUBJID","AVISIT","AVISITN","AVALC","CHGCAT"
+"01-701-1015","Baseline",1,"Abnormal, not clinically significant",
+"01-701-1015","Week 8",2,"Abnormal, not clinically significant","No change"
+"01-701-1015","Week 16",3,"Normal","Better"
+"01-701-1015","Week 24",4,"Abnormal, not clinically significant","No change"
+"01-701-1015","Worst on treatment",99,"Abnormal, not clinically significant","No change"
+"01-701-1023","Baseline",1,"Normal",
+"01-701-1028","Baseline",1,"Normal",
+"01-701-1028","Week 8",2,"Normal","No change"
+"01-701-1028","Week 16",3,"Normal","No change"
+"01-701-1028","Week 24",4,"Abnormal, not clinically significant","Worse"
+"01-701-1028","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-701-1033","Baseline",1,"Normal",
+"01-701-1034","Baseline",1,"Normal",
+"01-701-1034","Week 8",2,"Normal","No change"
+"01-701-1034","Week 16",3,"Normal","No change"
+"01-701-1034","Week 24",4,"Normal","No change"
+"01-701-1034","Worst on treatment",99,"Normal","No change"
+"01-701-1047","Baseline",1,"Normal",
+"01-701-1097","Baseline",1,"Normal",
+"01-701-1097","Week 8",2,"Abnormal, not clinically significant","Worse"
+"01-701-1097","Week 16",3,"Normal","No change"
+"01-701-1097","Week 24",4,"Abnormal, not clinically significant","Worse"
+"01-701-1097","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-701-1111","Baseline",1,"Normal",
+"01-701-1115","Baseline",1,"Normal",
+"01-701-1115","Week 8",2,"Normal","No change"
+"01-701-1115","Worst on treatment",99,"Normal","No change"
+"01-701-1118","Baseline",1,"Normal",
+"01-701-1118","Week 8",2,"Normal","No change"
+"01-701-1118","Week 16",3,"Normal","No change"
+"01-701-1118","Week 24",4,"Normal","No change"
+"01-701-1118","Worst on treatment",99,"Normal","No change"
+"01-701-1130","Baseline",1,"Normal",
+"01-701-1130","Week 8",2,"Normal","No change"
+"01-701-1130","Week 16",3,"Normal","No change"
+"01-701-1130","Week 24",4,"Normal","No change"
+"01-701-1130","Worst on treatment",99,"Normal","No change"
+"01-701-1133","Baseline",1,"Normal",
+"01-701-1133","Week 8",2,"Abnormal, not clinically significant","Worse"
+"01-701-1133","Week 16",3,"Normal","No change"
+"01-701-1133","Week 24",4,"Abnormal, not clinically significant","Worse"
+"01-701-1133","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-701-1146","Baseline",1,"Normal",
+"01-701-1148","Baseline",1,"Normal",
+"01-701-1148","Week 8",2,"Abnormal, not clinically significant","Worse"
+"01-701-1148","Week 16",3,"Normal","No change"
+"01-701-1148","Week 24",4,"Normal","No change"
+"01-701-1148","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-701-1153","Baseline",1,"Normal",
+"01-701-1153","Week 8",2,"Normal","No change"
+"01-701-1153","Week 16",3,"Normal","No change"
+"01-701-1153","Week 24",4,"Normal","No change"
+"01-701-1153","Worst on treatment",99,"Normal","No change"
+"01-701-1180","Baseline",1,"Normal",
+"01-701-1181","Baseline",1,"Abnormal, not clinically significant",
+"01-701-1188","Baseline",1,"Abnormal, not clinically significant",
+"01-701-1192","Baseline",1,"Abnormal, not clinically significant",
+"01-701-1192","Week 8",2,"Normal","Better"
+"01-701-1192","Week 16",3,"Abnormal, not clinically significant","No change"
+"01-701-1192","Week 24",4,"Abnormal, not clinically significant","No change"
+"01-701-1192","Worst on treatment",99,"Abnormal, not clinically significant","No change"
+"01-701-1203","Baseline",1,"Normal",
+"01-701-1203","Week 8",2,"Normal","No change"
+"01-701-1203","Week 16",3,"Normal","No change"
+"01-701-1203","Week 24",4,"Normal","No change"
+"01-701-1203","Worst on treatment",99,"Normal","No change"
+"01-701-1211","Baseline",1,"Normal",
+"01-701-1211","Week 8",2,"Normal","No change"
+"01-701-1211","Worst on treatment",99,"Normal","No change"
+"01-701-1234","Baseline",1,"Normal",
+"01-701-1234","Week 8",2,"Normal","No change"
+"01-701-1234","Week 16",3,"Normal","No change"
+"01-701-1234","Week 24",4,"Normal","No change"
+"01-701-1234","Worst on treatment",99,"Normal","No change"
+"01-701-1239","Baseline",1,"Normal",
+"01-701-1239","Week 8",2,"Abnormal, not clinically significant","Worse"
+"01-701-1239","Week 16",3,"Normal","No change"
+"01-701-1239","Week 24",4,"Normal","No change"
+"01-701-1239","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-701-1275","Baseline",1,"Normal",
+"01-701-1275","Week 8",2,"Normal","No change"
+"01-701-1275","Week 16",3,"Normal","No change"
+"01-701-1275","Worst on treatment",99,"Normal","No change"
+"01-701-1287","Baseline",1,"Normal",
+"01-701-1287","Week 8",2,"Normal","No change"
+"01-701-1287","Week 16",3,"Normal","No change"
+"01-701-1287","Week 24",4,"Normal","No change"
+"01-701-1287","Worst on treatment",99,"Normal","No change"
+"01-701-1294","Baseline",1,"Normal",
+"01-701-1294","Week 8",2,"Normal","No change"
+"01-701-1294","Worst on treatment",99,"Normal","No change"
+"01-701-1302","Baseline",1,"Normal",
+"01-701-1302","Week 8",2,"Normal","No change"
+"01-701-1302","Worst on treatment",99,"Normal","No change"
+"01-701-1317","Baseline",1,"Normal",
+"01-701-1317","Week 8",2,"Normal","No change"
+"01-701-1317","Week 16",3,"Normal","No change"
+"01-701-1317","Week 24",4,"Normal","No change"
+"01-701-1317","Worst on treatment",99,"Normal","No change"
+"01-701-1324","Baseline",1,"Normal",
+"01-701-1324","Week 8",2,"Normal","No change"
+"01-701-1324","Week 16",3,"Abnormal, not clinically significant","Worse"
+"01-701-1324","Week 24",4,"Normal","No change"
+"01-701-1324","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-701-1341","Baseline",1,"Abnormal, not clinically significant",
+"01-701-1345","Baseline",1,"Normal",
+"01-701-1345","Week 8",2,"Normal","No change"
+"01-701-1345","Week 16",3,"Normal","No change"
+"01-701-1345","Week 24",4,"Normal","No change"
+"01-701-1345","Worst on treatment",99,"Normal","No change"
+"01-701-1360","Baseline",1,"Normal",
+"01-701-1363","Baseline",1,"Abnormal, not clinically significant",
+"01-701-1363","Week 8",2,"Normal","Better"
+"01-701-1363","Week 16",3,"Normal","Better"
+"01-701-1363","Week 24",4,"Normal","Better"
+"01-701-1363","Worst on treatment",99,"Normal","Better"
+"01-701-1383","Baseline",1,"Normal",
+"01-701-1383","Week 8",2,"Abnormal, not clinically significant","Worse"
+"01-701-1383","Week 16",3,"Abnormal, not clinically significant","Worse"
+"01-701-1383","Week 24",4,"Abnormal, not clinically significant","Worse"
+"01-701-1383","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-701-1387","Baseline",1,"Normal",
+"01-701-1392","Baseline",1,"Normal",
+"01-701-1392","Week 8",2,"Normal","No change"
+"01-701-1392","Week 16",3,"Normal","No change"
+"01-701-1392","Week 24",4,"Normal","No change"
+"01-701-1392","Worst on treatment",99,"Normal","No change"
+"01-701-1415","Baseline",1,"Abnormal, not clinically significant",
+"01-701-1415","Week 8",2,"Abnormal, not clinically significant","No change"
+"01-701-1415","Week 16",3,"Normal","Better"
+"01-701-1415","Week 24",4,"Normal","Better"
+"01-701-1415","Worst on treatment",99,"Abnormal, not clinically significant","No change"
+"01-701-1429","Baseline",1,"Normal",
+"01-701-1440","Baseline",1,"Normal",
+"01-701-1440","Week 8",2,"Normal","No change"
+"01-701-1440","Week 16",3,"Abnormal, not clinically significant","Worse"
+"01-701-1440","Week 24",4,"Normal","No change"
+"01-701-1440","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-701-1442","Baseline",1,"Abnormal, not clinically significant",
+"01-701-1442","Week 8",2,"Abnormal, not clinically significant","No change"
+"01-701-1442","Week 16",3,"Normal","Better"
+"01-701-1442","Week 24",4,"Abnormal, not clinically significant","No change"
+"01-701-1442","Worst on treatment",99,"Abnormal, not clinically significant","No change"
+"01-701-1444","Baseline",1,"Abnormal, not clinically significant",
+"01-702-1082","Baseline",1,"Abnormal, not clinically significant",
+"01-702-1082","Week 8",2,"Normal","Better"
+"01-702-1082","Worst on treatment",99,"Normal","Better"
+"01-703-1042","Baseline",1,"Normal",
+"01-703-1042","Week 8",2,"Normal","No change"
+"01-703-1042","Week 16",3,"Normal","No change"
+"01-703-1042","Week 24",4,"Normal","No change"
+"01-703-1042","Worst on treatment",99,"Normal","No change"
+"01-703-1076","Baseline",1,"Normal",
+"01-703-1076","Week 8",2,"Normal","No change"
+"01-703-1076","Worst on treatment",99,"Normal","No change"
+"01-703-1086","Baseline",1,"Normal",
+"01-703-1086","Week 8",2,"Normal","No change"
+"01-703-1086","Week 16",3,"Normal","No change"
+"01-703-1086","Worst on treatment",99,"Normal","No change"
+"01-703-1096","Baseline",1,"Normal",
+"01-703-1100","Baseline",1,"Normal",
+"01-703-1100","Week 8",2,"Normal","No change"
+"01-703-1100","Week 16",3,"Normal","No change"
+"01-703-1100","Week 24",4,"Normal","No change"
+"01-703-1100","Worst on treatment",99,"Normal","No change"
+"01-703-1119","Baseline",1,"Normal",
+"01-703-1119","Week 8",2,"Abnormal, not clinically significant","Worse"
+"01-703-1119","Week 16",3,"Abnormal, not clinically significant","Worse"
+"01-703-1119","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-703-1175","Baseline",1,"Abnormal, clinically significant",
+"01-703-1182","Baseline",1,"Abnormal, not clinically significant",
+"01-703-1182","Week 8",2,"Abnormal, not clinically significant","No change"
+"01-703-1182","Worst on treatment",99,"Abnormal, not clinically significant","No change"
+"01-703-1197","Baseline",1,"Normal",
+"01-703-1210","Baseline",1,"Normal",
+"01-703-1210","Week 8",2,"Normal","No change"
+"01-703-1210","Week 16",3,"Normal","No change"
+"01-703-1210","Week 24",4,"Normal","No change"
+"01-703-1210","Worst on treatment",99,"Normal","No change"
+"01-703-1258","Baseline",1,"Normal",
+"01-703-1258","Week 8",2,"Normal","No change"
+"01-703-1258","Week 16",3,"Normal","No change"
+"01-703-1258","Week 24",4,"Normal","No change"
+"01-703-1258","Worst on treatment",99,"Normal","No change"
+"01-703-1279","Baseline",1,"Normal",
+"01-703-1295","Baseline",1,"Abnormal, not clinically significant",
+"01-703-1295","Week 8",2,"Abnormal, not clinically significant","No change"
+"01-703-1295","Week 16",3,"Abnormal, clinically significant","Worse"
+"01-703-1295","Worst on treatment",99,"Abnormal, clinically significant","Worse"
+"01-703-1299","Baseline",1,"Normal",
+"01-703-1299","Week 8",2,"Abnormal, not clinically significant","Worse"
+"01-703-1299","Week 16",3,"Abnormal, not clinically significant","Worse"
+"01-703-1299","Week 24",4,"Abnormal, not clinically significant","Worse"
+"01-703-1299","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-703-1335","Baseline",1,"Abnormal, not clinically significant",
+"01-703-1379","Baseline",1,"Normal",
+"01-703-1379","Week 8",2,"Normal","No change"
+"01-703-1379","Week 16",3,"Abnormal, not clinically significant","Worse"
+"01-703-1379","Week 24",4,"Normal","No change"
+"01-703-1379","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-703-1403","Baseline",1,"Abnormal, not clinically significant",
+"01-703-1439","Baseline",1,"Normal",
+"01-703-1439","Week 8",2,"Normal","No change"
+"01-703-1439","Week 16",3,"Normal","No change"
+"01-703-1439","Week 24",4,"Normal","No change"
+"01-703-1439","Worst on treatment",99,"Normal","No change"
+"01-704-1008","Baseline",1,"Normal",
+"01-704-1009","Baseline",1,"Normal",
+"01-704-1010","Baseline",1,"Normal",
+"01-704-1010","Week 8",2,"Normal","No change"
+"01-704-1010","Week 16",3,"Normal","No change"
+"01-704-1010","Worst on treatment",99,"Normal","No change"
+"01-704-1017","Baseline",1,"Abnormal, not clinically significant",
+"01-704-1025","Baseline",1,"Abnormal, not clinically significant",
+"01-704-1065","Baseline",1,"Normal",
+"01-704-1065","Week 8",2,"Normal","No change"
+"01-704-1065","Worst on treatment",99,"Normal","No change"
+"01-704-1074","Baseline",1,"Normal",
+"01-704-1074","Week 8",2,"Normal","No change"
+"01-704-1074","Worst on treatment",99,"Normal","No change"
+"01-704-1093","Baseline",1,"Normal",
+"01-704-1093","Week 8",2,"Normal","No change"
+"01-704-1093","Week 16",3,"Normal","No change"
+"01-704-1093","Worst on treatment",99,"Normal","No change"
+"01-704-1114","Baseline",1,"Normal",
+"01-704-1114","Week 8",2,"Normal","No change"
+"01-704-1114","Week 16",3,"Normal","No change"
+"01-704-1114","Week 24",4,"Normal","No change"
+"01-704-1114","Worst on treatment",99,"Normal","No change"
+"01-704-1120","Baseline",1,"Abnormal, not clinically significant",
+"01-704-1120","Week 8",2,"Abnormal, clinically significant","Worse"
+"01-704-1120","Worst on treatment",99,"Abnormal, clinically significant","Worse"
+"01-704-1127","Baseline",1,"Normal",
+"01-704-1127","Week 8",2,"Normal","No change"
+"01-704-1127","Week 16",3,"Abnormal, not clinically significant","Worse"
+"01-704-1127","Week 24",4,"Normal","No change"
+"01-704-1127","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-704-1135","Baseline",1,"Normal",
+"01-704-1135","Week 8",2,"Normal","No change"
+"01-704-1135","Week 16",3,"Normal","No change"
+"01-704-1135","Week 24",4,"Normal","No change"
+"01-704-1135","Worst on treatment",99,"Normal","No change"
+"01-704-1164","Baseline",1,"Abnormal, not clinically significant",
+"01-704-1164","Week 8",2,"Normal","Better"
+"01-704-1164","Week 16",3,"Abnormal, not clinically significant","No change"
+"01-704-1164","Week 24",4,"Normal","Better"
+"01-704-1164","Worst on treatment",99,"Abnormal, not clinically significant","No change"
+"01-704-1218","Baseline",1,"Abnormal, not clinically significant",
+"01-704-1218","Week 8",2,"Normal","Better"
+"01-704-1218","Week 16",3,"Abnormal, not clinically significant","No change"
+"01-704-1218","Week 24",4,"Abnormal, not clinically significant","No change"
+"01-704-1218","Worst on treatment",99,"Abnormal, not clinically significant","No change"
+"01-704-1233","Baseline",1,"Normal",
+"01-704-1233","Week 8",2,"Normal","No change"
+"01-704-1233","Week 16",3,"Normal","No change"
+"01-704-1233","Worst on treatment",99,"Normal","No change"
+"01-704-1241","Baseline",1,"Abnormal, clinically significant",
+"01-704-1241","Week 8",2,"Abnormal, clinically significant","No change"
+"01-704-1241","Worst on treatment",99,"Abnormal, clinically significant","No change"
+"01-704-1260","Baseline",1,"Normal",
+"01-704-1260","Week 8",2,"Normal","No change"
+"01-704-1260","Worst on treatment",99,"Normal","No change"
+"01-704-1266","Baseline",1,"Normal",
+"01-704-1266","Week 8",2,"Abnormal, not clinically significant","Worse"
+"01-704-1266","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-704-1323","Baseline",1,"Normal",
+"01-704-1325","Baseline",1,"Normal",
+"01-704-1325","Week 8",2,"Normal","No change"
+"01-704-1325","Week 16",3,"Normal","No change"
+"01-704-1325","Worst on treatment",99,"Normal","No change"
+"01-704-1332","Baseline",1,"Abnormal, not clinically significant",
+"01-704-1332","Week 8",2,"Normal","Better"
+"01-704-1332","Worst on treatment",99,"Normal","Better"
+"01-704-1351","Baseline",1,"Abnormal, not clinically significant",
+"01-704-1351","Week 8",2,"Abnormal, not clinically significant","No change"
+"01-704-1351","Week 16",3,"Abnormal, not clinically significant","No change"
+"01-704-1351","Week 24",4,"Normal","Better"
+"01-704-1351","Worst on treatment",99,"Abnormal, not clinically significant","No change"
+"01-704-1388","Baseline",1,"Abnormal, not clinically significant",
+"01-704-1388","Week 8",2,"Normal","Better"
+"01-704-1388","Week 16",3,"Abnormal, not clinically significant","No change"
+"01-704-1388","Week 24",4,"Normal","Better"
+"01-704-1388","Worst on treatment",99,"Abnormal, not clinically significant","No change"
+"01-704-1435","Baseline",1,"Normal",
+"01-704-1435","Week 8",2,"Normal","No change"
+"01-704-1435","Worst on treatment",99,"Normal","No change"
+"01-704-1445","Baseline",1,"Normal",
+"01-704-1445","Week 8",2,"Normal","No change"
+"01-704-1445","Week 16",3,"Normal","No change"
+"01-704-1445","Worst on treatment",99,"Normal","No change"
+"01-705-1018","Baseline",1,"Normal",
+"01-705-1031","Baseline",1,"Normal",
+"01-705-1031","Week 8",2,"Normal","No change"
+"01-705-1031","Week 16",3,"Normal","No change"
+"01-705-1031","Week 24",4,"Normal","No change"
+"01-705-1031","Worst on treatment",99,"Normal","No change"
+"01-705-1059","Baseline",1,"Abnormal, not clinically significant",
+"01-705-1059","Week 8",2,"Normal","Better"
+"01-705-1059","Week 16",3,"Normal","Better"
+"01-705-1059","Worst on treatment",99,"Normal","Better"
+"01-705-1186","Baseline",1,"Abnormal, not clinically significant",
+"01-705-1199","Baseline",1,"Normal",
+"01-705-1280","Baseline",1,"Abnormal, clinically significant",
+"01-705-1280","Week 8",2,"Abnormal, not clinically significant","Better"
+"01-705-1280","Week 16",3,"Abnormal, not clinically significant","Better"
+"01-705-1280","Week 24",4,"Normal","Better"
+"01-705-1280","Worst on treatment",99,"Abnormal, not clinically significant","Better"
+"01-705-1281","Baseline",1,"Normal",
+"01-705-1281","Week 8",2,"Normal","No change"
+"01-705-1281","Week 16",3,"Normal","No change"
+"01-705-1281","Worst on treatment",99,"Normal","No change"
+"01-705-1282","Baseline",1,"Normal",
+"01-705-1282","Week 8",2,"Normal","No change"
+"01-705-1282","Week 16",3,"Normal","No change"
+"01-705-1282","Week 24",4,"Normal","No change"
+"01-705-1282","Worst on treatment",99,"Normal","No change"
+"01-705-1292","Baseline",1,"Normal",
+"01-705-1292","Week 8",2,"Normal","No change"
+"01-705-1292","Week 16",3,"Normal","No change"
+"01-705-1292","Week 24",4,"Normal","No change"
+"01-705-1292","Worst on treatment",99,"Normal","No change"
+"01-705-1303","Baseline",1,"Normal",
+"01-705-1303","Week 8",2,"Normal","No change"
+"01-705-1303","Week 16",3,"Normal","No change"
+"01-705-1303","Worst on treatment",99,"Normal","No change"
+"01-705-1310","Baseline",1,"Normal",
+"01-705-1310","Week 8",2,"Normal","No change"
+"01-705-1310","Worst on treatment",99,"Normal","No change"
+"01-705-1349","Baseline",1,"Normal",
+"01-705-1349","Week 8",2,"Normal","No change"
+"01-705-1349","Week 16",3,"Abnormal, not clinically significant","Worse"
+"01-705-1349","Week 24",4,"Normal","No change"
+"01-705-1349","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-705-1377","Baseline",1,"Normal",
+"01-705-1382","Baseline",1,"Abnormal, not clinically significant",
+"01-705-1393","Baseline",1,"Normal",
+"01-705-1393","Week 8",2,"Normal","No change"
+"01-705-1393","Week 16",3,"Normal","No change"
+"01-705-1393","Worst on treatment",99,"Normal","No change"
+"01-705-1431","Baseline",1,"Normal",
+"01-705-1431","Week 8",2,"Abnormal, not clinically significant","Worse"
+"01-705-1431","Week 16",3,"Normal","No change"
+"01-705-1431","Week 24",4,"Normal","No change"
+"01-705-1431","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-706-1041","Baseline",1,"Normal",
+"01-706-1041","Week 8",2,"Normal","No change"
+"01-706-1041","Week 16",3,"Normal","No change"
+"01-706-1041","Week 24",4,"Normal","No change"
+"01-706-1041","Worst on treatment",99,"Normal","No change"
+"01-706-1049","Baseline",1,"Abnormal, not clinically significant",
+"01-706-1384","Baseline",1,"Normal",
+"01-707-1037","Baseline",1,"Normal",
+"01-707-1206","Baseline",1,"Normal",
+"01-707-1206","Week 8",2,"Normal","No change"
+"01-707-1206","Week 16",3,"Normal","No change"
+"01-707-1206","Week 24",4,"Normal","No change"
+"01-707-1206","Worst on treatment",99,"Normal","No change"
+"01-708-1019","Baseline",1,"Normal",
+"01-708-1032","Baseline",1,"Normal",
+"01-708-1084","Baseline",1,"Normal",
+"01-708-1084","Week 8",2,"Normal","No change"
+"01-708-1084","Week 16",3,"Normal","No change"
+"01-708-1084","Week 24",4,"Normal","No change"
+"01-708-1084","Worst on treatment",99,"Normal","No change"
+"01-708-1087","Baseline",1,"Abnormal, not clinically significant",
+"01-708-1087","Week 8",2,"Normal","Better"
+"01-708-1087","Week 16",3,"Normal","Better"
+"01-708-1087","Week 24",4,"Normal","Better"
+"01-708-1087","Worst on treatment",99,"Normal","Better"
+"01-708-1158","Baseline",1,"Normal",
+"01-708-1171","Baseline",1,"Normal",
+"01-708-1171","Week 8",2,"Abnormal, not clinically significant","Worse"
+"01-708-1171","Week 16",3,"Normal","No change"
+"01-708-1171","Week 24",4,"Normal","No change"
+"01-708-1171","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-708-1178","Baseline",1,"Abnormal, not clinically significant",
+"01-708-1178","Week 8",2,"Abnormal, not clinically significant","No change"
+"01-708-1178","Worst on treatment",99,"Abnormal, not clinically significant","No change"
+"01-708-1213","Baseline",1,"Normal",
+"01-708-1216","Baseline",1,"Abnormal, not clinically significant",
+"01-708-1236","Baseline",1,"Normal",
+"01-708-1253","Baseline",1,"Normal",
+"01-708-1253","Week 8",2,"Normal","No change"
+"01-708-1253","Week 16",3,"Normal","No change"
+"01-708-1253","Week 24",4,"Normal","No change"
+"01-708-1253","Worst on treatment",99,"Normal","No change"
+"01-708-1272","Baseline",1,"Normal",
+"01-708-1272","Week 8",2,"Normal","No change"
+"01-708-1272","Worst on treatment",99,"Normal","No change"
+"01-708-1286","Baseline",1,"Normal",
+"01-708-1286","Week 8",2,"Normal","No change"
+"01-708-1286","Week 16",3,"Normal","No change"
+"01-708-1286","Week 24",4,"Normal","No change"
+"01-708-1286","Worst on treatment",99,"Normal","No change"
+"01-708-1296","Baseline",1,"Normal",
+"01-708-1296","Week 8",2,"Normal","No change"
+"01-708-1296","Week 16",3,"Normal","No change"
+"01-708-1296","Week 24",4,"Normal","No change"
+"01-708-1296","Worst on treatment",99,"Normal","No change"
+"01-708-1297","Baseline",1,"Normal",
+"01-708-1297","Week 8",2,"Abnormal, not clinically significant","Worse"
+"01-708-1297","Week 16",3,"Abnormal, not clinically significant","Worse"
+"01-708-1297","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-708-1316","Baseline",1,"Abnormal, clinically significant",
+"01-708-1316","Week 8",2,"Normal","Better"
+"01-708-1316","Week 16",3,"Abnormal, clinically significant","No change"
+"01-708-1316","Week 24",4,"Abnormal, not clinically significant","Better"
+"01-708-1316","Worst on treatment",99,"Abnormal, clinically significant","No change"
+"01-708-1336","Baseline",1,"Normal",
+"01-708-1336","Week 8",2,"Normal","No change"
+"01-708-1336","Week 16",3,"Normal","No change"
+"01-708-1336","Week 24",4,"Normal","No change"
+"01-708-1336","Worst on treatment",99,"Normal","No change"
+"01-708-1342","Baseline",1,"Normal",
+"01-708-1342","Week 8",2,"Normal","No change"
+"01-708-1342","Week 16",3,"Normal","No change"
+"01-708-1342","Week 24",4,"Normal","No change"
+"01-708-1342","Worst on treatment",99,"Normal","No change"
+"01-708-1347","Baseline",1,"Normal",
+"01-708-1347","Week 8",2,"Normal","No change"
+"01-708-1347","Worst on treatment",99,"Normal","No change"
+"01-708-1348","Baseline",1,"Normal",
+"01-708-1348","Week 8",2,"Normal","No change"
+"01-708-1348","Week 16",3,"Normal","No change"
+"01-708-1348","Week 24",4,"Normal","No change"
+"01-708-1348","Worst on treatment",99,"Normal","No change"
+"01-708-1353","Baseline",1,"Normal",
+"01-708-1353","Week 8",2,"Normal","No change"
+"01-708-1353","Worst on treatment",99,"Normal","No change"
+"01-708-1372","Baseline",1,"Abnormal, not clinically significant",
+"01-708-1378","Baseline",1,"Abnormal, not clinically significant",
+"01-708-1378","Week 8",2,"Normal","Better"
+"01-708-1378","Week 16",3,"Normal","Better"
+"01-708-1378","Worst on treatment",99,"Normal","Better"
+"01-708-1406","Baseline",1,"Normal",
+"01-708-1406","Week 8",2,"Abnormal, not clinically significant","Worse"
+"01-708-1406","Week 16",3,"Abnormal, not clinically significant","Worse"
+"01-708-1406","Week 24",4,"Normal","No change"
+"01-708-1406","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-708-1428","Baseline",1,"Normal",
+"01-708-1428","Week 8",2,"Abnormal, not clinically significant","Worse"
+"01-708-1428","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-709-1001","Baseline",1,"Abnormal, not clinically significant",
+"01-709-1001","Week 8",2,"Abnormal, clinically significant","Worse"
+"01-709-1001","Week 16",3,"Abnormal, not clinically significant","No change"
+"01-709-1001","Week 24",4,"Abnormal, not clinically significant","No change"
+"01-709-1001","Worst on treatment",99,"Abnormal, clinically significant","Worse"
+"01-709-1007","Baseline",1,"Normal",
+"01-709-1020","Baseline",1,"Normal",
+"01-709-1020","Week 8",2,"Normal","No change"
+"01-709-1020","Week 16",3,"Normal","No change"
+"01-709-1020","Week 24",4,"Normal","No change"
+"01-709-1020","Worst on treatment",99,"Normal","No change"
+"01-709-1029","Baseline",1,"Normal",
+"01-709-1029","Week 8",2,"Normal","No change"
+"01-709-1029","Week 16",3,"Normal","No change"
+"01-709-1029","Week 24",4,"Normal","No change"
+"01-709-1029","Worst on treatment",99,"Normal","No change"
+"01-709-1081","Baseline",1,"Normal",
+"01-709-1081","Week 8",2,"Normal","No change"
+"01-709-1081","Week 16",3,"Normal","No change"
+"01-709-1081","Worst on treatment",99,"Normal","No change"
+"01-709-1088","Baseline",1,"Normal",
+"01-709-1088","Week 8",2,"Normal","No change"
+"01-709-1088","Week 16",3,"Normal","No change"
+"01-709-1088","Week 24",4,"Normal","No change"
+"01-709-1088","Worst on treatment",99,"Normal","No change"
+"01-709-1099","Baseline",1,"Normal",
+"01-709-1099","Week 8",2,"Normal","No change"
+"01-709-1099","Week 16",3,"Abnormal, not clinically significant","Worse"
+"01-709-1099","Week 24",4,"Normal","No change"
+"01-709-1099","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-709-1102","Baseline",1,"Abnormal, not clinically significant",
+"01-709-1102","Week 8",2,"Normal","Better"
+"01-709-1102","Worst on treatment",99,"Normal","Better"
+"01-709-1168","Baseline",1,"Normal",
+"01-709-1168","Week 8",2,"Normal","No change"
+"01-709-1168","Worst on treatment",99,"Normal","No change"
+"01-709-1217","Baseline",1,"Normal",
+"01-709-1217","Week 8",2,"Normal","No change"
+"01-709-1217","Week 16",3,"Normal","No change"
+"01-709-1217","Worst on treatment",99,"Normal","No change"
+"01-709-1238","Baseline",1,"Abnormal, not clinically significant",
+"01-709-1238","Week 8",2,"Abnormal, not clinically significant","No change"
+"01-709-1238","Worst on treatment",99,"Abnormal, not clinically significant","No change"
+"01-709-1259","Baseline",1,"Normal",
+"01-709-1259","Week 8",2,"Normal","No change"
+"01-709-1259","Week 16",3,"Normal","No change"
+"01-709-1259","Worst on treatment",99,"Normal","No change"
+"01-709-1285","Baseline",1,"Normal",
+"01-709-1285","Week 8",2,"Normal","No change"
+"01-709-1285","Worst on treatment",99,"Normal","No change"
+"01-709-1301","Baseline",1,"Abnormal, not clinically significant",
+"01-709-1301","Week 8",2,"Normal","Better"
+"01-709-1301","Week 16",3,"Normal","Better"
+"01-709-1301","Week 24",4,"Abnormal, clinically significant","Worse"
+"01-709-1301","Worst on treatment",99,"Abnormal, clinically significant","Worse"
+"01-709-1306","Baseline",1,"Normal",
+"01-709-1306","Week 8",2,"Normal","No change"
+"01-709-1306","Week 16",3,"Normal","No change"
+"01-709-1306","Worst on treatment",99,"Normal","No change"
+"01-709-1309","Baseline",1,"Normal",
+"01-709-1309","Week 8",2,"Normal","No change"
+"01-709-1309","Week 16",3,"Normal","No change"
+"01-709-1309","Week 24",4,"Normal","No change"
+"01-709-1309","Worst on treatment",99,"Normal","No change"
+"01-709-1312","Baseline",1,"Normal",
+"01-709-1312","Week 8",2,"Normal","No change"
+"01-709-1312","Week 16",3,"Normal","No change"
+"01-709-1312","Week 24",4,"Normal","No change"
+"01-709-1312","Worst on treatment",99,"Normal","No change"
+"01-709-1326","Baseline",1,"Normal",
+"01-709-1326","Week 8",2,"Normal","No change"
+"01-709-1326","Week 16",3,"Normal","No change"
+"01-709-1326","Week 24",4,"Normal","No change"
+"01-709-1326","Worst on treatment",99,"Normal","No change"
+"01-709-1329","Baseline",1,"Abnormal, not clinically significant",
+"01-709-1339","Baseline",1,"Normal",
+"01-709-1339","Week 8",2,"Normal","No change"
+"01-709-1339","Week 16",3,"Normal","No change"
+"01-709-1339","Week 24",4,"Normal","No change"
+"01-709-1339","Worst on treatment",99,"Normal","No change"
+"01-709-1424","Baseline",1,"Normal",
+"01-710-1002","Baseline",1,"Normal",
+"01-710-1006","Baseline",1,"Normal",
+"01-710-1006","Week 8",2,"Normal","No change"
+"01-710-1006","Week 16",3,"Normal","No change"
+"01-710-1006","Week 24",4,"Normal","No change"
+"01-710-1006","Worst on treatment",99,"Normal","No change"
+"01-710-1021","Baseline",1,"Normal",
+"01-710-1027","Baseline",1,"Normal",
+"01-710-1027","Week 8",2,"Normal","No change"
+"01-710-1027","Week 16",3,"Normal","No change"
+"01-710-1027","Week 24",4,"Normal","No change"
+"01-710-1027","Worst on treatment",99,"Normal","No change"
+"01-710-1045","Baseline",1,"Normal",
+"01-710-1045","Week 8",2,"Abnormal, not clinically significant","Worse"
+"01-710-1045","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-710-1053","Baseline",1,"Normal",
+"01-710-1053","Week 8",2,"Normal","No change"
+"01-710-1053","Worst on treatment",99,"Normal","No change"
+"01-710-1060","Baseline",1,"Normal",
+"01-710-1060","Week 8",2,"Normal","No change"
+"01-710-1060","Week 16",3,"Normal","No change"
+"01-710-1060","Week 24",4,"Normal","No change"
+"01-710-1060","Worst on treatment",99,"Normal","No change"
+"01-710-1070","Baseline",1,"Abnormal, not clinically significant",
+"01-710-1070","Week 8",2,"Normal","Better"
+"01-710-1070","Week 16",3,"Abnormal, not clinically significant","No change"
+"01-710-1070","Worst on treatment",99,"Abnormal, not clinically significant","No change"
+"01-710-1077","Baseline",1,"Abnormal, not clinically significant",
+"01-710-1077","Week 8",2,"Abnormal, not clinically significant","No change"
+"01-710-1077","Week 16",3,"Normal","Better"
+"01-710-1077","Week 24",4,"Normal","Better"
+"01-710-1077","Worst on treatment",99,"Abnormal, not clinically significant","No change"
+"01-710-1078","Baseline",1,"Normal",
+"01-710-1078","Week 8",2,"Normal","No change"
+"01-710-1078","Week 16",3,"Normal","No change"
+"01-710-1078","Week 24",4,"Normal","No change"
+"01-710-1078","Worst on treatment",99,"Normal","No change"
+"01-710-1083","Baseline",1,"Abnormal, not clinically significant",
+"01-710-1137","Baseline",1,"Normal",
+"01-710-1142","Baseline",1,"Normal",
+"01-710-1154","Baseline",1,"Normal",
+"01-710-1166","Baseline",1,"Abnormal, not clinically significant",
+"01-710-1166","Week 8",2,"Abnormal, not clinically significant","No change"
+"01-710-1166","Week 16",3,"Abnormal, clinically significant","Worse"
+"01-710-1166","Worst on treatment",99,"Abnormal, clinically significant","Worse"
+"01-710-1183","Baseline",1,"Abnormal, not clinically significant",
+"01-710-1183","Week 8",2,"Normal","Better"
+"01-710-1183","Week 16",3,"Abnormal, not clinically significant","No change"
+"01-710-1183","Week 24",4,"Abnormal, not clinically significant","No change"
+"01-710-1183","Worst on treatment",99,"Abnormal, not clinically significant","No change"
+"01-710-1187","Baseline",1,"Normal",
+"01-710-1187","Week 8",2,"Normal","No change"
+"01-710-1187","Week 16",3,"Abnormal, not clinically significant","Worse"
+"01-710-1187","Week 24",4,"Normal","No change"
+"01-710-1187","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-710-1235","Baseline",1,"Normal",
+"01-710-1235","Week 8",2,"Normal","No change"
+"01-710-1235","Week 16",3,"Normal","No change"
+"01-710-1235","Week 24",4,"Normal","No change"
+"01-710-1235","Worst on treatment",99,"Normal","No change"
+"01-710-1249","Baseline",1,"Abnormal, not clinically significant",
+"01-710-1249","Week 8",2,"Normal","Better"
+"01-710-1249","Week 16",3,"Abnormal, not clinically significant","No change"
+"01-710-1249","Week 24",4,"Abnormal, not clinically significant","No change"
+"01-710-1249","Worst on treatment",99,"Abnormal, not clinically significant","No change"
+"01-710-1264","Baseline",1,"Normal",
+"01-710-1264","Week 8",2,"Abnormal, not clinically significant","Worse"
+"01-710-1264","Week 16",3,"Abnormal, not clinically significant","Worse"
+"01-710-1264","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-710-1270","Baseline",1,"Abnormal, not clinically significant",
+"01-710-1271","Baseline",1,"Abnormal, not clinically significant",
+"01-710-1278","Baseline",1,"Normal",
+"01-710-1278","Week 8",2,"Abnormal, not clinically significant","Worse"
+"01-710-1278","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-710-1300","Baseline",1,"Abnormal, clinically significant",
+"01-710-1300","Week 8",2,"Abnormal, not clinically significant","Better"
+"01-710-1300","Worst on treatment",99,"Abnormal, not clinically significant","Better"
+"01-710-1314","Baseline",1,"Normal",
+"01-710-1315","Baseline",1,"Normal",
+"01-710-1315","Week 8",2,"Normal","No change"
+"01-710-1315","Week 16",3,"Normal","No change"
+"01-710-1315","Worst on treatment",99,"Normal","No change"
+"01-710-1354","Baseline",1,"Normal",
+"01-710-1354","Week 8",2,"Abnormal, not clinically significant","Worse"
+"01-710-1354","Week 16",3,"Normal","No change"
+"01-710-1354","Week 24",4,"Normal","No change"
+"01-710-1354","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-710-1358","Baseline",1,"Normal",
+"01-710-1358","Week 8",2,"Normal","No change"
+"01-710-1358","Week 16",3,"Normal","No change"
+"01-710-1358","Worst on treatment",99,"Normal","No change"
+"01-710-1368","Baseline",1,"Normal",
+"01-710-1368","Week 8",2,"Normal","No change"
+"01-710-1368","Week 16",3,"Normal","No change"
+"01-710-1368","Week 24",4,"Normal","No change"
+"01-710-1368","Worst on treatment",99,"Normal","No change"
+"01-710-1385","Baseline",1,"Normal",
+"01-710-1385","Week 8",2,"Normal","No change"
+"01-710-1385","Week 16",3,"Normal","No change"
+"01-710-1385","Worst on treatment",99,"Normal","No change"
+"01-710-1408","Baseline",1,"Normal",
+"01-710-1408","Week 8",2,"Normal","No change"
+"01-710-1408","Week 16",3,"Abnormal, not clinically significant","Worse"
+"01-710-1408","Week 24",4,"Normal","No change"
+"01-710-1408","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-711-1012","Baseline",1,"Normal",
+"01-711-1036","Baseline",1,"Normal",
+"01-711-1036","Week 8",2,"Normal","No change"
+"01-711-1036","Week 16",3,"Normal","No change"
+"01-711-1036","Week 24",4,"Abnormal, not clinically significant","Worse"
+"01-711-1036","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-711-1143","Baseline",1,"Normal",
+"01-711-1143","Week 8",2,"Normal","No change"
+"01-711-1143","Worst on treatment",99,"Normal","No change"
+"01-711-1433","Baseline",1,"Normal",
+"01-713-1043","Baseline",1,"Normal",
+"01-713-1043","Week 8",2,"Normal","No change"
+"01-713-1043","Week 16",3,"Abnormal, not clinically significant","Worse"
+"01-713-1043","Week 24",4,"Abnormal, not clinically significant","Worse"
+"01-713-1043","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-713-1073","Baseline",1,"Normal",
+"01-713-1073","Week 8",2,"Normal","No change"
+"01-713-1073","Week 16",3,"Normal","No change"
+"01-713-1073","Week 24",4,"Normal","No change"
+"01-713-1073","Worst on treatment",99,"Normal","No change"
+"01-713-1106","Baseline",1,"Normal",
+"01-713-1106","Week 8",2,"Normal","No change"
+"01-713-1106","Week 16",3,"Normal","No change"
+"01-713-1106","Week 24",4,"Normal","No change"
+"01-713-1106","Worst on treatment",99,"Normal","No change"
+"01-713-1141","Baseline",1,"Abnormal, not clinically significant",
+"01-713-1179","Baseline",1,"Abnormal, not clinically significant",
+"01-713-1179","Week 8",2,"Normal","Better"
+"01-713-1179","Week 16",3,"Normal","Better"
+"01-713-1179","Week 24",4,"Normal","Better"
+"01-713-1179","Worst on treatment",99,"Normal","Better"
+"01-713-1209","Baseline",1,"Normal",
+"01-713-1209","Week 8",2,"Normal","No change"
+"01-713-1209","Week 16",3,"Abnormal, not clinically significant","Worse"
+"01-713-1209","Week 24",4,"Abnormal, not clinically significant","Worse"
+"01-713-1209","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-713-1256","Baseline",1,"Abnormal, not clinically significant",
+"01-713-1256","Week 8",2,"Normal","Better"
+"01-713-1256","Week 16",3,"Normal","Better"
+"01-713-1256","Week 24",4,"Normal","Better"
+"01-713-1256","Worst on treatment",99,"Normal","Better"
+"01-713-1269","Baseline",1,"Normal",
+"01-713-1269","Week 8",2,"Abnormal, not clinically significant","Worse"
+"01-713-1269","Week 16",3,"Abnormal, not clinically significant","Worse"
+"01-713-1269","Week 24",4,"Abnormal, not clinically significant","Worse"
+"01-713-1269","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-713-1448","Baseline",1,"Normal",
+"01-713-1448","Week 8",2,"Normal","No change"
+"01-713-1448","Week 16",3,"Normal","No change"
+"01-713-1448","Worst on treatment",99,"Normal","No change"
+"01-714-1035","Baseline",1,"Abnormal, not clinically significant",
+"01-714-1035","Week 8",2,"Abnormal, clinically significant","Worse"
+"01-714-1035","Week 16",3,"Abnormal, not clinically significant","No change"
+"01-714-1035","Week 24",4,"Abnormal, not clinically significant","No change"
+"01-714-1035","Worst on treatment",99,"Abnormal, clinically significant","Worse"
+"01-714-1068","Baseline",1,"Normal",
+"01-714-1068","Week 8",2,"Normal","No change"
+"01-714-1068","Worst on treatment",99,"Normal","No change"
+"01-714-1195","Baseline",1,"Normal",
+"01-714-1195","Week 8",2,"Normal","No change"
+"01-714-1195","Week 16",3,"Normal","No change"
+"01-714-1195","Week 24",4,"Normal","No change"
+"01-714-1195","Worst on treatment",99,"Normal","No change"
+"01-714-1288","Baseline",1,"Normal",
+"01-714-1288","Week 8",2,"Normal","No change"
+"01-714-1288","Week 16",3,"Abnormal, not clinically significant","Worse"
+"01-714-1288","Week 24",4,"Normal","No change"
+"01-714-1288","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-714-1375","Baseline",1,"Normal",
+"01-714-1375","Week 8",2,"Normal","No change"
+"01-714-1375","Week 16",3,"Normal","No change"
+"01-714-1375","Week 24",4,"Normal","No change"
+"01-714-1375","Worst on treatment",99,"Normal","No change"
+"01-714-1425","Baseline",1,"Normal",
+"01-715-1085","Baseline",1,"Normal",
+"01-715-1085","Week 8",2,"Abnormal, not clinically significant","Worse"
+"01-715-1085","Week 16",3,"Normal","No change"
+"01-715-1085","Week 24",4,"Normal","No change"
+"01-715-1085","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-715-1107","Baseline",1,"Abnormal, not clinically significant",
+"01-715-1107","Week 8",2,"Abnormal, not clinically significant","No change"
+"01-715-1107","Worst on treatment",99,"Abnormal, not clinically significant","No change"
+"01-715-1155","Baseline",1,"Normal",
+"01-715-1207","Baseline",1,"Normal",
+"01-715-1207","Week 8",2,"Normal","No change"
+"01-715-1207","Week 16",3,"Normal","No change"
+"01-715-1207","Week 24",4,"Normal","No change"
+"01-715-1207","Worst on treatment",99,"Normal","No change"
+"01-715-1319","Baseline",1,"Normal",
+"01-715-1321","Baseline",1,"Abnormal, not clinically significant",
+"01-715-1321","Week 8",2,"Abnormal, not clinically significant","No change"
+"01-715-1321","Worst on treatment",99,"Abnormal, not clinically significant","No change"
+"01-715-1397","Baseline",1,"Abnormal, not clinically significant",
+"01-715-1397","Week 8",2,"Abnormal, not clinically significant","No change"
+"01-715-1397","Week 16",3,"Abnormal, not clinically significant","No change"
+"01-715-1397","Week 24",4,"Normal","Better"
+"01-715-1397","Worst on treatment",99,"Abnormal, not clinically significant","No change"
+"01-715-1405","Baseline",1,"Abnormal, not clinically significant",
+"01-716-1024","Baseline",1,"Normal",
+"01-716-1024","Week 8",2,"Normal","No change"
+"01-716-1024","Week 16",3,"Abnormal, not clinically significant","Worse"
+"01-716-1024","Week 24",4,"Abnormal, not clinically significant","Worse"
+"01-716-1024","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-716-1026","Baseline",1,"Normal",
+"01-716-1026","Week 8",2,"Normal","No change"
+"01-716-1026","Week 16",3,"Abnormal, not clinically significant","Worse"
+"01-716-1026","Week 24",4,"Normal","No change"
+"01-716-1026","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-716-1030","Baseline",1,"Normal",
+"01-716-1044","Baseline",1,"Normal",
+"01-716-1044","Week 8",2,"Normal","No change"
+"01-716-1044","Week 16",3,"Normal","No change"
+"01-716-1044","Week 24",4,"Normal","No change"
+"01-716-1044","Worst on treatment",99,"Normal","No change"
+"01-716-1063","Baseline",1,"Abnormal, not clinically significant",
+"01-716-1063","Week 8",2,"Normal","Better"
+"01-716-1063","Week 16",3,"Abnormal, not clinically significant","No change"
+"01-716-1063","Worst on treatment",99,"Abnormal, not clinically significant","No change"
+"01-716-1071","Baseline",1,"Abnormal, not clinically significant",
+"01-716-1071","Week 8",2,"Normal","Better"
+"01-716-1071","Worst on treatment",99,"Normal","Better"
+"01-716-1094","Baseline",1,"Normal",
+"01-716-1103","Baseline",1,"Abnormal, not clinically significant",
+"01-716-1103","Week 8",2,"Normal","Better"
+"01-716-1103","Week 16",3,"Normal","Better"
+"01-716-1103","Week 24",4,"Abnormal, not clinically significant","No change"
+"01-716-1103","Worst on treatment",99,"Abnormal, not clinically significant","No change"
+"01-716-1108","Baseline",1,"Normal",
+"01-716-1108","Week 8",2,"Normal","No change"
+"01-716-1108","Week 16",3,"Normal","No change"
+"01-716-1108","Week 24",4,"Normal","No change"
+"01-716-1108","Worst on treatment",99,"Normal","No change"
+"01-716-1151","Baseline",1,"Abnormal, not clinically significant",
+"01-716-1151","Week 8",2,"Normal","Better"
+"01-716-1151","Week 16",3,"Normal","Better"
+"01-716-1151","Worst on treatment",99,"Normal","Better"
+"01-716-1157","Baseline",1,"Abnormal, not clinically significant",
+"01-716-1157","Week 8",2,"Normal","Better"
+"01-716-1157","Week 16",3,"Abnormal, not clinically significant","No change"
+"01-716-1157","Week 24",4,"Normal","Better"
+"01-716-1157","Worst on treatment",99,"Abnormal, not clinically significant","No change"
+"01-716-1160","Baseline",1,"Normal",
+"01-716-1160","Week 8",2,"Normal","No change"
+"01-716-1160","Week 16",3,"Abnormal, not clinically significant","Worse"
+"01-716-1160","Week 24",4,"Normal","No change"
+"01-716-1160","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-716-1167","Baseline",1,"Normal",
+"01-716-1167","Week 8",2,"Normal","No change"
+"01-716-1167","Week 16",3,"Normal","No change"
+"01-716-1167","Week 24",4,"Normal","No change"
+"01-716-1167","Worst on treatment",99,"Normal","No change"
+"01-716-1177","Baseline",1,"Abnormal, not clinically significant",
+"01-716-1177","Week 8",2,"Normal","Better"
+"01-716-1177","Week 16",3,"Abnormal, not clinically significant","No change"
+"01-716-1177","Week 24",4,"Abnormal, not clinically significant","No change"
+"01-716-1177","Worst on treatment",99,"Abnormal, not clinically significant","No change"
+"01-716-1189","Baseline",1,"Normal",
+"01-716-1189","Week 8",2,"Normal","No change"
+"01-716-1189","Week 16",3,"Normal","No change"
+"01-716-1189","Worst on treatment",99,"Normal","No change"
+"01-716-1229","Baseline",1,"Normal",
+"01-716-1298","Baseline",1,"Normal",
+"01-716-1298","Week 8",2,"Normal","No change"
+"01-716-1298","Worst on treatment",99,"Normal","No change"
+"01-716-1308","Baseline",1,"Normal",
+"01-716-1311","Baseline",1,"Normal",
+"01-716-1311","Week 8",2,"Normal","No change"
+"01-716-1311","Week 16",3,"Normal","No change"
+"01-716-1311","Worst on treatment",99,"Normal","No change"
+"01-716-1364","Baseline",1,"Normal",
+"01-716-1364","Week 8",2,"Normal","No change"
+"01-716-1364","Week 16",3,"Normal","No change"
+"01-716-1364","Week 24",4,"Normal","No change"
+"01-716-1364","Worst on treatment",99,"Normal","No change"
+"01-716-1373","Baseline",1,"Abnormal, not clinically significant",
+"01-716-1373","Week 8",2,"Abnormal, not clinically significant","No change"
+"01-716-1373","Worst on treatment",99,"Abnormal, not clinically significant","No change"
+"01-716-1418","Baseline",1,"Normal",
+"01-716-1418","Week 8",2,"Normal","No change"
+"01-716-1418","Week 16",3,"Abnormal, not clinically significant","Worse"
+"01-716-1418","Week 24",4,"Normal","No change"
+"01-716-1418","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-716-1441","Baseline",1,"Normal",
+"01-716-1441","Week 8",2,"Normal","No change"
+"01-716-1441","Week 16",3,"Normal","No change"
+"01-716-1441","Week 24",4,"Abnormal, not clinically significant","Worse"
+"01-716-1441","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-716-1447","Baseline",1,"Abnormal, not clinically significant",
+"01-716-1447","Week 8",2,"Normal","Better"
+"01-716-1447","Week 16",3,"Normal","Better"
+"01-716-1447","Week 24",4,"Normal","Better"
+"01-716-1447","Worst on treatment",99,"Normal","Better"
+"01-717-1004","Baseline",1,"Abnormal, clinically significant",
+"01-717-1004","Week 8",2,"Normal","Better"
+"01-717-1004","Week 16",3,"Abnormal, not clinically significant","Better"
+"01-717-1004","Week 24",4,"Abnormal, not clinically significant","Better"
+"01-717-1004","Worst on treatment",99,"Abnormal, not clinically significant","Better"
+"01-717-1109","Baseline",1,"Normal",
+"01-717-1109","Week 8",2,"Normal","No change"
+"01-717-1109","Week 16",3,"Normal","No change"
+"01-717-1109","Week 24",4,"Normal","No change"
+"01-717-1109","Worst on treatment",99,"Normal","No change"
+"01-717-1174","Baseline",1,"Abnormal, not clinically significant",
+"01-717-1174","Week 8",2,"Abnormal, not clinically significant","No change"
+"01-717-1174","Week 16",3,"Abnormal, not clinically significant","No change"
+"01-717-1174","Week 24",4,"Abnormal, clinically significant","Worse"
+"01-717-1174","Worst on treatment",99,"Abnormal, clinically significant","Worse"
+"01-717-1201","Baseline",1,"Normal",
+"01-717-1201","Week 8",2,"Abnormal, not clinically significant","Worse"
+"01-717-1201","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-717-1344","Baseline",1,"Normal",
+"01-717-1344","Week 8",2,"Normal","No change"
+"01-717-1344","Worst on treatment",99,"Normal","No change"
+"01-717-1357","Baseline",1,"Normal",
+"01-717-1357","Week 8",2,"Normal","No change"
+"01-717-1357","Week 16",3,"Normal","No change"
+"01-717-1357","Week 24",4,"Normal","No change"
+"01-717-1357","Worst on treatment",99,"Normal","No change"
+"01-717-1446","Baseline",1,"Normal",
+"01-717-1446","Week 8",2,"Abnormal, not clinically significant","Worse"
+"01-717-1446","Week 16",3,"Abnormal, not clinically significant","Worse"
+"01-717-1446","Week 24",4,"Abnormal, not clinically significant","Worse"
+"01-717-1446","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-718-1066","Baseline",1,"Abnormal, not clinically significant",
+"01-718-1079","Baseline",1,"Abnormal, not clinically significant",
+"01-718-1101","Baseline",1,"Abnormal, not clinically significant",
+"01-718-1101","Week 8",2,"Abnormal, not clinically significant","No change"
+"01-718-1101","Week 16",3,"Abnormal, not clinically significant","No change"
+"01-718-1101","Week 24",4,"Abnormal, not clinically significant","No change"
+"01-718-1101","Worst on treatment",99,"Abnormal, not clinically significant","No change"
+"01-718-1139","Baseline",1,"Normal",
+"01-718-1139","Week 8",2,"Normal","No change"
+"01-718-1139","Week 16",3,"Normal","No change"
+"01-718-1139","Week 24",4,"Normal","No change"
+"01-718-1139","Worst on treatment",99,"Normal","No change"
+"01-718-1150","Week 8",2,"Normal",
+"01-718-1150","Week 16",3,"Normal",
+"01-718-1150","Week 24",4,"Normal",
+"01-718-1150","Worst on treatment",99,"Normal",
+"01-718-1170","Baseline",1,"Abnormal, not clinically significant",
+"01-718-1172","Baseline",1,"Normal",
+"01-718-1172","Week 8",2,"Normal","No change"
+"01-718-1172","Worst on treatment",99,"Normal","No change"
+"01-718-1250","Baseline",1,"Normal",
+"01-718-1250","Week 8",2,"Normal","No change"
+"01-718-1250","Week 16",3,"Normal","No change"
+"01-718-1250","Worst on treatment",99,"Normal","No change"
+"01-718-1254","Baseline",1,"Normal",
+"01-718-1254","Week 8",2,"Abnormal, not clinically significant","Worse"
+"01-718-1254","Week 16",3,"Normal","No change"
+"01-718-1254","Week 24",4,"Abnormal, not clinically significant","Worse"
+"01-718-1254","Worst on treatment",99,"Abnormal, not clinically significant","Worse"
+"01-718-1328","Baseline",1,"Normal",
+"01-718-1328","Week 8",2,"Normal","No change"
+"01-718-1328","Worst on treatment",99,"Normal","No change"
+"01-718-1355","Baseline",1,"Normal",
+"01-718-1355","Week 8",2,"Normal","No change"
+"01-718-1355","Week 16",3,"Normal","No change"
+"01-718-1355","Week 24",4,"Normal","No change"
+"01-718-1355","Worst on treatment",99,"Normal","No change"
+"01-718-1371","Baseline",1,"Normal",
+"01-718-1371","Week 8",2,"Normal","No change"
+"01-718-1371","Worst on treatment",99,"Normal","No change"
+"01-718-1427","Baseline",1,"Abnormal, not clinically significant",
+"01-718-1427","Week 8",2,"Abnormal, not clinically significant","No change"
+"01-718-1427","Worst on treatment",99,"Abnormal, not clinically significant","No change"

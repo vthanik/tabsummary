@@ -35,11 +35,17 @@ The [examples](../examples/index.md) are arranged in similar groups. `tr` is the
 | | [Concomitant medications](../examples/medications.md) | `adcm` | `.counts` |
 | Efficacy | [Best overall response](../examples/response.md) | `adrs` | `.summary` |
 | | [Overall survival](../examples/survival-trial.md) | `adtte` | `.survival` |
+| | [Progression-free survival at fixed times](../examples/survival-time-points.md) | `adtte` | `.survival` |
+| | [One page for each subgroup](../examples/survival-stage.md) | `adtte` | `.split_by` |
+| | [Response in several subgroups](../examples/response-subgroups.md) | `adsl` or `adrs` | `ts.combine` |
 | | [Change from baseline](../examples/ancova.md) | `adqs` or similar | `.over_time` |
+| | [Change at each visit, one row for each treatment](../examples/ancova-visits.md) | `adqs` or similar | `.over_time` |
 | Adverse events | [Adverse events: overview](../examples/adverse-events-overview.md) | `adae` | `.counts` |
 | | [By system organ class and preferred term](../examples/adverse-events-class-term.md) | `adae` | `.counts` |
 | | [By maximum severity](../examples/adverse-events-severity.md) | `adae` | `.counts` |
+| | [By class, term and maximum severity](../examples/adverse-events-severity-class.md) | `adae` | `.counts` |
 | | [By grade group](../examples/adverse-events-grade.md) | `adae` | `.counts` |
+| | [Application site events, counted as events](../examples/application-site-events.md) | `adae` | `.summary` |
 | | [Per 100 patient-years](../examples/adverse-events-exposure.md) | `adae` | `.counts` |
 | | [By age group](../examples/adverse-events-age.md) | `adae` | `.counts` |
 | | [Deaths](../examples/deaths.md) | `adsl` | `.counts` |
@@ -47,11 +53,16 @@ The [examples](../examples/index.md) are arranged in similar groups. `tr` is the
 | Laboratory | [Laboratory values by visit](../examples/lab-by-visit.md) | `adlb` | `.over_time` |
 | | [Laboratory shift table](../examples/lab-shift.md) | `adlb` | `.crosstab` |
 | | [Shift table by toxicity grade](../examples/lab-shift-grade.md) | `adlb` with grades | `.crosstab` |
+| | [Grade at each visit](../examples/lab-grade-visit.md) | `adlb` with grades | `.crosstab` |
 | | [Worst grade](../examples/lab-grade.md) | `adlb` with grades | `.counts` |
 | | [Marked abnormalities](../examples/lab-marked.md) | `adlb` with limits | `.counts` |
 | Vital signs, ECG, pharmacokinetics | [Vital signs](../examples/vital-below.md) | `advs` | `.over_time` |
 | | [ECG: QTc interval](../examples/ecg.md) | `adeg` | `.counts` |
+| | [Statistics in columns, treatments below each other](../examples/vital-statistics.md) | `advs` | `.over_time` |
+| | [ECG: categories of the value and of the increase](../examples/ecg-categories.md) | `adeg` | `.over_time` |
+| | [ECG findings by visit](../examples/ecg-findings.md) | `adeg` | `.over_time` |
 | | [Pharmacokinetic parameters](../examples/concentration.md) | `adpp` | `.summary` |
+| | [Crossover trial: ratio of geometric means](../examples/crossover.md) | `adpp` | `ts.model` |
 
 The CDISC standard for collected data (SDTM) assigns most observations to three classes:
 
@@ -100,9 +111,10 @@ observational studies. Both start with the participants, then the results.
 | | The same table in a journal layout | [Table 1 in a journal layout](../examples/table-one-journal.md) | `tr.journal` |
 | | Balance between randomized groups | [Standardized differences](../examples/table-one-balance.md) | `.compare` |
 | Comparing groups | Mean ± SD of several groups | [Means of three groups](../examples/means-groups.md) | `ts.summary` |
+| | Means with letters that show which groups differ | [Means with letters](../examples/means-letters.md) | `.p_values` |
 | | Frequency of the outcome by characteristic | [With and without the outcome](../examples/by-outcome.md) | `ts.summary` |
 | | Measurements before and after treatment | [Before and after therapy](../examples/before-after.md) | `.compare` |
-| | Correlation between measurements | [Correlation matrix](../examples/correlations.md) | `ts.from_numbers` |
+| | Correlation between measurements | [Correlation matrix](../examples/correlations.md) | `ts.correlations` |
 | | Measurements at several times | [Body weight over time](../examples/growth.md) | `ts.over_time` |
 | | Number of participants with an event | [Injuries by sport](../examples/injuries.md) | `ts.counts` |
 | | Adverse events by treatment | [Adverse events compared with placebo](../examples/adverse-events-difference.md) | `ts.counts` |

@@ -367,3 +367,52 @@ def test_the_longley_data_as_certified_by_nist() -> None:
     assert fit.more["residual_sd"] == pytest.approx(304.854073561965, rel=1e-8)
     assert fit.more["r_squared"] == pytest.approx(0.995479004577296, rel=1e-12)
     assert fit.overall_test.statistic == pytest.approx(330.285339234588, rel=1e-8)
+
+
+# Two treatments in the same 12 subjects. Expected values: R 4.5,
+# m <- lm(log(auc) ~ subj + period + trt)
+# emmeans(m, "trt", type = "response", level = 0.9), and pairs() of it.
+CROSSOVER = pd.DataFrame(
+    {
+        "subj": [f"S{i:02d}" for i in range(1, 13) for _ in "12"],
+        "period": ["P1", "P2"] * 12,
+        "trt": ["Ref", "Test", "Test", "Ref"] * 6,
+        "auc": [
+            63.06, 70.1, 49.81, 47.39, 92.87, 91.82, 76.96, 69.82, 132.34, 127.62,
+            98.68, 91.74, 35.75, 37.15, 68.25, 60.41, 101.43, 166.44, 128.22, 136.8,
+            61.16, 65, 70.49, 54.36,
+        ],
+    }
+)  # fmt: skip
+
+
+def test_a_model_of_logarithms_shows_geometric_means_and_their_ratio_as_r() -> None:
+    fit = linear(
+        CROSSOVER["auc"], CROSSOVER, ["subj", "period", "trt"],
+        reference={"trt": "Ref"}, confidence=0.9, log=True,
+    )  # fmt: skip
+    means = {r.level: r for r in fit.adjusted_means("trt")}
+    want = {
+        "Ref": (73.14099, 2.350682, 69.00219, 77.52805),
+        "Test": (80.76534, 2.595722, 76.19510, 85.60971),
+    }
+    keys = ("estimate", "std_error", "conf_low", "conf_high")
+    for level, numbers in want.items():
+        assert [getattr(means[level], k) for k in keys] == pytest.approx(
+            numbers, rel=1e-6
+        )
+    assert fit.ratios is not None
+    (pair,) = fit.compare_means("trt", reference="Ref")
+    for ratio in (fit.ratios[-1], pair):
+        assert (ratio.level, ratio.measure) == ("Test", "mean ratio")
+        found = [ratio.estimate, ratio.conf_low, ratio.conf_high, ratio.p_value]
+        assert found == pytest.approx([1.104242, 1.016922, 1.19906, 0.05409], rel=1e-4)
+    tests = [row.statistic for row in fit.tests]
+    assert tests == pytest.approx([26.9279, 0.0449, 4.7596], rel=2e-3)
+
+
+@pytest.mark.parametrize("bad", [0.0, -1.0])
+def test_a_value_of_zero_has_no_logarithm(bad: float) -> None:
+    values = CROSSOVER["auc"].where(CROSSOVER.index != 3, bad)
+    with pytest.raises(InputError, match="Values of 0 or less: 1"):
+        linear(values, CROSSOVER, ["trt"], log=True)

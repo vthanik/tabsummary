@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import math
 import re
 from collections.abc import Callable, Mapping, Sequence
@@ -21,13 +22,15 @@ from ._ask import (  # fmt: skip
     blank_is_no,
     block_levels,
     check_flags,
+    check_rows_above,
     columns_of,
+    known_line,
     missing_line,
     names_people,
     note_empty,
     one_table,
 )
-from ._board import Board, Have, Row, columns_for
+from ._board import Board, Column, Have, Row, columns_for
 from ._compare import Source
 from ._data import Data, Mask, text_of
 from ._errors import InputError, one_of
@@ -50,6 +53,7 @@ from ._words import (
     COUNTED,
     CUMULATIVE,
     OF_COLUMNS,
+    OF_PAIRS,
     PERCENTILE,
     SUMS,
     Pattern,
@@ -64,7 +68,10 @@ if TYPE_CHECKING:
 MANY = 50
 """More different values than this is no category."""
 CATEGORIES = {"n", "N", "percent", "events", *CUMULATIVE, *UNWEIGHTED}
-DATES = {"n", "N", "missing", "missing percent", "min", "max", *UNWEIGHTED}
+_ISO = re.compile(r"\d{4}-\d\d-\d\d([T ]|$)")
+MIDDLE = {"mean", "median", "q1", "q3"}
+"""What a column of dates has as well, always a date again. Also percentiles."""
+DATES = {"n", "N", "missing", "missing percent", "min", "max", *MIDDLE, *UNWEIGHTED}
 BASES = ("known", "group", "row")
 
 
@@ -75,7 +82,7 @@ def summary(
     by: str | Sequence[str] | None = None,
     flags: Mapping[str, Mapping[str, Any]] | None = None,
     where: Mapping[str, Any] | None = None,
-    within: str | Sequence[str] | None = None,
+    within: str | Sequence[str] | Mapping[str, str] | None = None,
     sort: str | Sequence[str] | Mapping[str, str | Sequence[str]] | None = None,
     at_least: int | str | None = None,
     others: str | None = None,
@@ -84,7 +91,9 @@ def summary(
     pool: Mapping[str, Sequence[str]] | None = None,
     total: bool | str = False,
     percent_of: Literal["known", "group", "row"] = "known",
-    missing: bool | str = "Missing",
+    known: bool | str | Sequence[str] = False,
+    missing: bool | str | Sequence[str] = "Missing",
+    missing_column: bool | str = False,
     across: Literal["stats", "levels"] | None = None,
     labels: Mapping[str, str] | None = None,
     id: str | None = None,
@@ -121,7 +130,8 @@ def summary(
             Default: all rows.
         within: Column that splits the table into blocks, one below the other.
             ``within="SEX"`` repeats all rows for women and for men. A list nests the
-            blocks.
+            blocks. A dictionary, ``{"SEX": "Sex"}``, also names the column above the
+            rows.
         sort: Order of the categories. Default: the order of the values.
             - ``"subjects"``: most subjects first, over all groups.
             - ``"Placebo"``, the name of a group: most subjects in this group first.
@@ -156,9 +166,17 @@ def summary(
             - ``"group"``: all subjects of the group, which is the N in the heading.
             - ``"row"``: all subjects of the row, so that the groups of a row add up to
               100%.
+        known: Adds a row above the categories with the number of subjects who have a
+            value. ``True`` labels it "n"; a string is your own label, such as
+            ``known="Assessed"``. A list names the columns that get the row:
+            ``known=["RACE"]``. Default: no such row.
         missing: Label of the row that counts the missing values of a category. The row
             appears only if values are missing. ``False``: no such row; a note then
-            counts them.
+            counts them. A list names the columns that get the row:
+            ``missing=["RACE"]``.
+        missing_column: Adds a column with the number of subjects without a value for
+            each variable, over all groups. It replaces the rows and notes that count
+            them. ``True`` labels it "Missing"; a string is your own heading.
         across: Places statistics or categories in columns of their own below each
             group. Default: everything is in rows.
             - ``"stats"``: one column for each statistic, such as n, mean and SD.
@@ -209,8 +227,8 @@ def summary(
     question = ask(
         "summary", table, people, id=id, within=within, levels=levels,
         confidence=confidence, columns=columns, flags=flags, percent_of=percent_of,
-        missing=missing, across=across, sort=sort, at_least=at_least, others=others,
-        sum_of=sum_of,
+        known=known, missing=missing, missing_column=missing_column, across=across,
+        sort=sort, at_least=at_least, others=others, sum_of=sum_of,
     )  # fmt: skip
     return Result(make, question, Look())
 
@@ -245,6 +263,12 @@ def make(ask: Ask, look: Look) -> Board:
         one_of(across, ("stats", "levels"), "across")
     one_of(ask.options["percent_of"], BASES, "percent_of")
     missing_line(ask)
+    check_rows_above(ask)
+    if known_line(ask) and items and all(item.kind == "flag" for item in items):
+        raise InputError(
+            "known= counts the subjects with a value in a column, and this table has "
+            "only flags=. Leave known= out, or name a column."
+        )
     if not items:
         why = "; ".join(f"{w}: {', '.join(n)}" for w, n in left_out.items() if n)
         raise InputError(
@@ -254,6 +278,7 @@ def make(ask: Ask, look: Look) -> Board:
     _check_order(ask, items)
     if across == "levels":
         _levels_across(ask, board, look, items)
+        _add_missing_column(ask, board)
         _note_sums(ask, board, look, items)
         return board
     counts = _heading(ask, board)
@@ -268,6 +293,7 @@ def make(ask: Ask, look: Look) -> Board:
         board.columns = columns_for(ask.groups, counts, [(x, x) for x in inner])
     else:
         board.columns = columns_for(ask.groups, counts)
+    _add_missing_column(ask, board)
     board.heads = ["Characteristic", ""]
     if ask.within and len(items) == 1 and items[0].kind in ("numbers", "date"):
         board.heads = [items[0].label]
@@ -275,10 +301,10 @@ def make(ask: Ask, look: Look) -> Board:
     others, joined = others_of(ask), False
     for block in ask.blocks():
         if block.labels:
-            board.block_heading(block.labels, block.text)
+            board.block_heading(block)
         for item in items:
             if item.kind == "categories":
-                own = tuple(block_levels(ask, block, [*item.levels]))
+                own = tuple(block_levels(ask, block, [*item.levels], item.name))
                 item = _in_order(ask, block, replace(item, levels=own, tested=own))
                 joined |= others in {one.label for one in item.levels} - {None}
             _item(ask, board, look, block, item, alone=len(items) == 1)
@@ -324,9 +350,15 @@ def _patterns(ask: Ask, look: Look, item: Item, behind: Any) -> tuple[Pattern, .
     found = look.patterns(kind, item.name, behind, all_counts=only) or ()
     check_words(ask.people.weights, found)
     if item.kind == "date":
-        fit = tuple(p for p in found if p.slots and {s.name for s in p.slots} <= DATES)
-        if found and not fit and look.names_column(item.name):
-            raise InputError(f".stats(): {item.name} holds dates. Use n, min, max.")
+        wrong = {p: [s.name for s in p.slots if not _of_dates(s.name)] for p in found}
+        fit = tuple(p for p in found if p.slots and not wrong[p])
+        if len(fit) < len(found) and look.names_column(item.name):
+            words = [word for p in found for word in wrong[p]]
+            raise InputError(
+                f".stats(): {words[0] if words else 'your function'!r} does not fit, "
+                f"because {item.name} holds dates. Use n, mean, median, q1, q3, min "
+                "and max."
+            )
         return fit or (read("min, max"),) * bool(found)
     if not numbers:
         return cells_of(ask, found, item)
@@ -342,7 +374,16 @@ def _patterns(ask: Ask, look: Look, item: Item, behind: Any) -> tuple[Pattern, .
                     f".stats(): {slot.base!r} in {p.text!r} does not fit "
                     f"{item.name}, a column of numbers.{help}"
                 )
+            if slot.base in ("q1", "q3") and slot.name != slot.base:
+                raise InputError(
+                    f".stats(): {slot.base!r} in {p.text!r} has no interval here. "
+                    "Leave 'ci' out behind it, or use 'median (ci)'."
+                )
     return found
+
+
+def _of_dates(name: str) -> bool:
+    return name in DATES or PERCENTILE.fullmatch(name) is not None
 
 
 def cells_of(ask: Ask, found: tuple[Pattern, ...], item: Item) -> tuple[Pattern, ...]:
@@ -377,6 +418,8 @@ def no_same_whole(base: Any) -> str:
 def _check_of_columns(word: str) -> None:
     if word in OF_COLUMNS:
         raise InputError(f".stats(): {word!r} is a word of ts.describe().")
+    if word in OF_PAIRS:
+        raise InputError(f".stats(): {word!r} is a word of ts.correlations().")
     if word in BOTH_WAYS:
         raise InputError(
             f".stats(): {word!r} is a word of ts.crosstab(). Here percent_of= says "
@@ -445,6 +488,11 @@ def _one(ask: Ask, name: str, label: str) -> Item:
         levels = tuple(levels_of(data, name, ask.levels))
         few = name in ask.levels or ask.options.get("at_least") is not None
         if len(levels) > MANY and not few:
+            if all(_ISO.match(one.label) for one in levels):
+                raise InputError(
+                    f"{name} holds dates as text. Convert them first: pd.to_datetime("
+                    f"data[{name!r}]), or .str.to_date() in Polars."
+                )
             raise InputError(
                 f"{name} has {len(levels)} different values, too many for a table. "
                 "Name the ones to show in levels=, or use ts.counts()."
@@ -719,7 +767,7 @@ def _write_rows(
             for p in patterns:
                 cells[f"{g.key} | {p.label(ask.confidence)}"] = cell(p, g)
         above = board.rows[-1] if board.rows and plain else None
-        if above is not None and above.kind == "outer" and above.block == block.text:
+        if above is not None and above.kind == "block" and above.block == block.text:
             deep -= 1
             board.rows.pop()
             item = replace(item, label=above.label)
@@ -782,12 +830,12 @@ def _numbers(
             values = weights.numbers(
                 item.name, x, masks[g.key], known, () if date else names, ask.confidence
             )
-            values |= _dates(data, item.name, rows) if date else {}
+            values |= _dates(data, item.name, rows, names) if date else {}
             return Have(values, places=own, methods=SURVEY, confidence=ask.confidence)
         found = ask.once(
             ("numbers", key, g.key, tuple(names), ask.confidence),
             lambda: (
-                _dates(data, item.name, rows)
+                _dates(data, item.name, rows, names)
                 if date
                 else describe(x[rows], names, ask.confidence)
             ),
@@ -823,7 +871,7 @@ def _numbers(
         weighted=_weighted(ask, "numbers", x, masks, known, item.needs),
     )
     rows_behind = {g.key: _lazy(masks[g.key] & known) for g in ask.groups}
-    _write_rows(
+    row = _write_rows(
         ask, board, block, item, patterns, deep, plain, cell, source, rows_behind
     )
     if weights is None:
@@ -831,6 +879,8 @@ def _numbers(
     else:
         for text in weights.notes(names, ask.confidence):
             board.note(text)
+    if _in_column(ask, board, block, item, known, row):
+        return
     if not {"n", "missing", "missing percent"} & set(names):
         # The word "Missing" alone is clear below a heading only.
         alone = beside_name(patterns) and not plain
@@ -880,9 +930,10 @@ def _flag(
         weighted=_weighted(ask, "share", hit, masks, known, item.needs),
     )  # fmt: skip
     rows_behind = {g.key: _lazy(masks[g.key] & hit) for g in ask.groups}
-    _write_rows(
+    row = _write_rows(
         ask, board, block, item, patterns, deep, False, cell, source, rows_behind
     )
+    _in_column(ask, board, block, item, known, row)
     _note_shares(ask, board, patterns, bool((block.mask & ~item.known).any()))
 
 
@@ -898,7 +949,10 @@ def _categories(
     masks = _group_masks(ask, block)
     codes = ask.data.codes(item.name)[0]
     known = known_of(item, codes)
-    _one_row_each(ask, block, item, known)
+    # A sum adds up all rows. Then a subject can be in several categories
+    single = ask.options["sum_of"] is None or _has_one_row(ask, block, known)
+    if single:
+        _one_row_each(ask, block, item, known)
     behind = ask.behind(block)
     name = f"{block.text}|{item.name}"
     shares = {
@@ -925,7 +979,13 @@ def _categories(
     text = item.label
     if patterns and len(patterns) == 1 and not stats:
         text = _joined_name(item.label, patterns[0], ask.confidence)
-    board.rows.append(Row(text, {}, deep, "heading", name, table, said=item.label))
+    source = table if single else None
+    row = Row(text, {}, deep, "heading", name, source, said=item.label)
+    board.rows.append(row)
+    if label := known_line(ask, item.name):
+        have = {key: mask & known for key, mask in masks.items()}
+        _known(ask, board, block, item, have, label, deep + 1)
+    in_column = _in_column(ask, board, block, item, known, row)
     for one in item.levels:
         cells: dict[str, str] = {}
         so_far = so_far | one.mask
@@ -963,13 +1023,99 @@ def _categories(
                 label = p.label(ask.confidence)
                 board.rows.append(Row(label, cells, deep + 2, "value", name))
     inside = np.any([*masks.values()], axis=0)
-    if said := not_shown(ask.data, item.name, item.tested, inside, item.label):
+    if said := not_shown(
+        ask.data, item.name, item.tested, inside, item.label, block.text
+    ):
         board.note(said)
     share = patterns if ask.options["percent_of"] != "known" else ()
-    empty = _missing(
-        ask, board, block, item, masks, known, deep + 1, share=share, above=so_far
-    )
+    empty = bool((inside & ~known).any())
+    if not in_column:
+        _missing(
+            ask, board, block, item, masks, known, deep + 1, share=share, above=so_far
+        )
     _note_shares(ask, board, patterns, empty)
+
+
+def _known(
+    ask: Ask, board: Board, block: Block, item: Item, have: dict[str, Mask],
+    label: str, deep: int,
+) -> None:  # fmt: skip
+    """The line that counts the subjects with a value."""
+    weights = ask.people.weights
+    counts = {
+        key: weights.heading(mask) if weights else int(mask.sum())
+        for key, mask in have.items()
+    }
+    for key, count in counts.items():
+        board.numbers.append(
+            {
+                "table": "summary", "column": item.name, "within": block.text,
+                "group": key, "statistic": "known", "value": count,
+                "text": str(count), "count": count,
+            }
+        )  # fmt: skip
+    cells = {key: str(count) for key, count in counts.items()}
+    behind = {key: _lazy(mask) for key, mask in have.items()}
+    name = f"{block.text}|{item.name}"
+    board.rows.append(Row(label, cells, deep, "known", name, None, behind))
+
+
+def _missing_heading(ask: Ask) -> str | None:
+    """The heading of ``missing_column=``, ``None`` if there is to be none."""
+    text = ask.options.get("missing_column", False)
+    if text is False:
+        return None
+    if text is not True and (not isinstance(text, str) or not text.strip()):
+        raise InputError(
+            "missing_column=: write True, or the heading of the column as text, not "
+            f"{text!r}."
+        )
+    said = ask.options["missing"]
+    if isinstance(said, str) and said != "Missing":
+        raise InputError(
+            f"missing={ask.options['missing']!r} names a row, and with missing_column= "
+            "there is no such row. Write your heading in missing_column= and leave "
+            "missing= out."
+        )
+    return "Missing" if text is True else text
+
+
+def _add_missing_column(ask: Ask, board: Board) -> None:
+    """The column of ``missing_column=`` stands directly behind the names."""
+    text = _missing_heading(ask)
+    if text is None:
+        return
+    if any(c.key == text for c in board.columns):
+        raise InputError(
+            f"missing_column=: a group is called {text!r} too. Write another heading, "
+            'missing_column="Missing, n".'
+        )
+    board.columns.insert(0, Column(text, text, role="missing", align="all rows"))
+
+
+def _in_column(
+    ask: Ask, board: Board, block: Block, item: Item, known: Mask, row: Row
+) -> bool:
+    """Write into this row how many subjects have no value, over all groups.
+
+    Is there such a column?
+    """
+    heading = _missing_heading(ask)
+    if heading is None:
+        return False
+    inside = np.any([*_group_masks(ask, block).values()], axis=0)
+    empty = inside & ~known
+    if ask.people.weights is not None:
+        count = ask.people.weights.heading(empty)
+    else:
+        count = ask.rows.subjects(inside) - ask.rows.subjects(inside & known)
+    cell = board.write(
+        read("missing"), Have({"missing": count}), ask.behind(block), table="summary",
+        column=item.name, within=block.text,
+    )  # fmt: skip
+    row.cells = {heading: cell, **row.cells}
+    row.behind = {**row.behind, heading: _lazy(empty)}
+    return True
 
 
 def _missing(
@@ -982,7 +1128,7 @@ def _missing(
     ``alone``: no heading stands above it, so it says whose values are missing.
     ``share``: they belong to the 100%, so they print like the levels ``above``.
     """
-    label = missing_line(ask)
+    label = missing_line(ask, item.name)
     empty = {key: mask & ~known for key, mask in masks.items()}
     weights = ask.people.weights
     gone = {
@@ -1209,10 +1355,33 @@ def describe(x: Any, names: Sequence[str], confidence: float) -> dict[str, Any]:
     return dict(calculate(x, sorted(words), confidence))
 
 
-def _dates(data: Data, name: str, rows: Mask) -> dict[str, Any]:
+def _dates(data: Data, name: str, rows: Mask, names: Sequence[str]) -> dict[str, Any]:
+    """The middle of dates is a date again. Without times of day, it is a whole day."""
     values = data.values(name)
     found = [values[i] for i in np.flatnonzero(rows)]
-    return {"min": min(found), "max": max(found)} if found else {}
+    if not found:
+        return {}
+    first, day = min(found), dt.timedelta(days=1)
+    x = np.asarray([(value - first) / day for value in found])
+    whole = bool((x == np.floor(x)).all())
+    words = [n for n in names if _of_dates(n) and n not in ("min", "max")]
+
+    def date(days: float) -> Any:
+        if whole:
+            return first + math.floor(days) * day
+        return first + dt.timedelta(seconds=round(days * 86400))
+
+    middle = {k: date(v) for k, v in describe(x, words, 0.95).items() if k in words}
+    return {"min": first, "max": max(found), **middle}
+
+
+def _has_one_row(ask: Ask, block: Block, known: Mask) -> bool:
+    """Has no subject two rows with a value in one group of this block?"""
+    for rows in ask.rows.groups:
+        found = ask.rows.subject[rows & block.mask & known]
+        if len(np.unique(found)) < len(found):
+            return False
+    return True
 
 
 def _one_row_each(ask: Ask, block: Block, item: Item, known: Mask) -> None:
@@ -1281,6 +1450,11 @@ def _note_shares(
     base = ask.options["percent_of"]
     if missing and base == "known":
         board.note("Percentages are based on subjects with a non-missing value.")
+    if missing and base == "group" and ask.options.get("missing_column"):
+        board.note(
+            "Percentages are based on all subjects of the group, also those with a "
+            "missing value."
+        )
     if base == "row":
         board.note("Percentages are based on all subjects in the row.")
     if any(s.name.startswith("percent ci") for p in patterns for s in p.slots):
@@ -1301,13 +1475,16 @@ def _levels_across(ask: Ask, board: Board, look: Look, items: list[Item]) -> Non
     board.columns = columns_for(ask.groups, counts, [(x, x) for x in labels])
     for block in ask.blocks():
         if block.labels:
-            board.block_heading(block.labels, block.text)
+            board.block_heading(block)
         masks = _group_masks(ask, block)
         for item in items:
             known = known_of(item, ask.data.codes(item.name)[0])
-            _one_row_each(ask, block, item, known)
+            if ask.options["sum_of"] is None:
+                _one_row_each(ask, block, item, known)
             inside = np.any([*masks.values()], axis=0)
-            if said := not_shown(ask.data, item.name, item.levels, inside, item.label):
+            if said := not_shown(
+                ask.data, item.name, item.levels, inside, item.label, block.text
+            ):
                 board.note(said)
             behind = ask.behind(block)
             patterns = _patterns(ask, look, item, behind)
@@ -1330,5 +1507,8 @@ def _levels_across(ask: Ask, board: Board, look: Look, items: list[Item]) -> Non
                             group=g.key,
                         )  # fmt: skip
                 label = item.label if len(patterns) == 1 else f"{item.label}, {text[p]}"
-                board.rows.append(Row(label, cells, len(block.labels), "value", "all"))
+                row = Row(label, cells, len(block.labels), "value", "all")
+                board.rows.append(row)
+                if p is patterns[0]:
+                    _in_column(ask, board, block, item, known, row)
             _note_shares(ask, board, patterns, bool((block.mask & ~known).any()))

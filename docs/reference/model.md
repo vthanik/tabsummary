@@ -183,6 +183,10 @@
 :   Confidence level of the intervals, between 0 and 1: `confidence=0.90` gives 90% intervals.
     Default: 0.95. For a model of `ts.stat`, set it there.
 
+`show`
+:   Predictors that the table shows: `show=["TREATMENT"]`. The others stay in the model, and a note names
+    them. Default: all predictors.
+
 `fitted`
 :   If `True`, also computes the fitted value of each row, with its interval and the residual, in
     `.tables["fitted"]`. The table itself does not change. Not available for `"cox"` and
@@ -437,6 +441,14 @@ A logistic model gives adjusted percentages, and a model for counts gives adjust
 ts.model(births, **low, predictors=["smokes", "race"], means="smokes")
 ```
 
+### `show=`: hide the other predictors
+
+The model is adjusted for age and race, but the table shows only smoking. A note names the others:
+
+```python
+ts.model(births, **weight | {"predictors": ["smokes", "age", "race"]}, show="smokes")
+```
+
 ### `strata=`: a stratified model
 
 Each ECOG score has its own baseline hazard, and its effect is not estimated. For `kind="cox"`
@@ -609,6 +621,37 @@ weight["kind"] = ts.linear(weights="observed")
 ts.model(births, **weight, means="smokes")
 ```
 
+`log=True` fits the logarithms of `value`. The table then shows adjusted geometric means and their
+ratios, usual for drug concentrations. In this crossover study, each subject received both drugs, so the
+subject and the period are also in the model. All values must be above 0.
+
+```python
+exposure = pd.DataFrame(
+    {
+        "Subject": ["1", "1", "2", "2", "3", "3", "4", "4", "5", "5", "6", "6"],
+        "Period": ["1", "2"] * 6,
+        "Drug": ["Reference", "Test", "Test", "Reference"] * 3,
+        "AUC": [63.1, 70.1, 49.8, 47.4, 92.9, 91.8, 77.0, 69.8, 132, 128, 98.7, 91.7],
+    }
+)
+both = ts.model(
+    exposure,
+    kind=ts.linear(log=True),
+    value="AUC",
+    predictors=["Subject", "Period", "Drug"],
+    reference={"Drug": "Reference"},
+    means="Drug",
+    confidence=0.9,
+)
+both
+```
+
+The ratio of the two drugs alone, as numbers:
+
+```python
+both.tables["differences"]
+```
+
 ### `kind=ts.mmrm()`: options of an MMRM
 
 `covariance` is the covariance structure of the visits. The default, `"unstructured"`, makes no
@@ -708,6 +751,12 @@ model = ts.model(
 model.stats(["events/n (%)", "odds ratio (ci)", "p"]).precision(p=".4f")
 ```
 
+`{stars}` puts stars for a small p-value behind the effect, and a footnote explains them:
+
+```python
+model.stats("odds ratio (ci){stars}")
+```
+
 ### `.p_values()`: test each predictor
 
 `Overall p` is the test of all categories of a predictor together. `"likelihood ratio"` replaces
@@ -715,6 +764,12 @@ the default, `"wald"`.
 
 ```python
 model.stats(["odds ratio (ci)", "p"]).p_values("likelihood ratio")
+```
+
+`stars=True` puts stars behind all p-values. A list sets your own limits, also for `{stars}`:
+
+```python
+model.stats(["odds ratio (ci)", "p"]).p_values(stars=[0.1, 0.05, 0.01])
 ```
 
 ### `.plot()`: the figure

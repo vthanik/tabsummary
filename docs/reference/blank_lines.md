@@ -14,6 +14,7 @@
 
     - `1`: after each outer block, for example each laboratory test.
     - `2`: also after each block within it, for example each visit.
+    - `"rows"`: between all rows, for a list without blocks.
     - `0`: none. This is how every table starts. Use it to undo an earlier `.blank_lines()`.
 
     The empty rows appear in the printed table and in files, not in `.frame` and `.numbers`.

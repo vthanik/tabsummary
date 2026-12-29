@@ -26,6 +26,7 @@
     - Other names, such as `"Visit 2"`: equally spaced.
     - Numbers, such as the day or the week: drawn to scale. The actual day of each subject is
       possible, unless you use `stats`.
+    - Dates: drawn to scale on a [calendar axis](../../guide/figures.md#dates-on-an-axis).
 
     `x_axis={"scale": "steps"}` spaces all visits equally.
 

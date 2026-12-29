@@ -7,7 +7,7 @@ import decimal
 import math
 import re
 from collections import Counter
-from collections.abc import Hashable, Iterable, Mapping, Sequence
+from collections.abc import Collection, Hashable, Iterable, Mapping, Sequence
 from difflib import SequenceMatcher
 from typing import Any
 
@@ -56,10 +56,20 @@ def plain(value: Any) -> Any:
     """A plain Python value. Everything that means "no value" is ``None``."""
     if value is None:
         return None
+    if isinstance(value, range):  # 65 to 74 also holds 74.5
+        if value.step != 1 or not value:
+            raise InputError(
+                f"{value!r} is not clear here. Write the numbers as a list, or a rule "
+                'such as ">=65, <75".'
+            )
+        return f">={value.start}, <{value.stop}"
     if hasattr(value, "item"):
         value = value.item()
     if isinstance(value, decimal.Decimal):
         value = float(value)
+    if isinstance(value, dt.timedelta) and type(value).__name__ != "NaTType":
+        value = value / dt.timedelta(days=1)  # the time between two dates, in days
+        value = int(value) if value.is_integer() else value
     if isinstance(value, float):
         if math.isnan(value):
             return None
@@ -107,6 +117,8 @@ class Data:
         }
         self.before: tuple[Data, Mapping[str, Any]] | None = None
         """The data before ``where=``, and what it said."""
+        self.other: Data | None = None
+        """The table of the subjects. A value that stands there is no typing mistake."""
         self._lists: dict[str, list[Any]] = {}
         self._codes: dict[str, tuple[Codes, list[Any]]] = {}
 
@@ -153,6 +165,11 @@ class Data:
 
     def floats(self, name: str, word: str = "columns") -> Floats:
         """The numbers, ``nan`` where there is none."""
+        if self.is_date(name):
+            raise InputError(
+                f"{word}: {name} must hold numbers, but it holds dates. Calculate the "
+                'days first: df["days"] = df["end"] - df["start"].'
+            )
         out = []
         for value in self.values(name, word):
             try:
@@ -323,6 +340,7 @@ class Data:
             for text in unwanted:
                 keep &= ~self._unwanted(name, str(text), values, word)
             return keep[codes]
+        warn_every_number(name, wants, word)
         hit = np.zeros(len(values) + 1, bool)  # the last one is for "no value"
         so = "the count is 0" if len(wants) == 1 else "it adds nothing"
         for one in wants:
@@ -371,9 +389,12 @@ class Data:
 
     def _hits(
         self, name: str, want: Any, values: list[Any], word: str, quiet: bool = False,
-        so: str = "the count is 0",
+        so: str = "the count is 0", listed: Collection[str] = (),
     ) -> Mask:  # fmt: skip
-        """For each different value, and last for "no value": is it meant?"""
+        """For each different value, and last for "no value": is it meant?
+
+        ``listed``: the other levels, if this is one of several.
+        """
         out = np.zeros(len(values) + 1, bool)
         if want is None:
             out[-1] = True
@@ -413,12 +434,12 @@ class Data:
                 )
         out[:-1] = same
         if not any(same):
-            self._never(name, want, values, word, quiet, so)
+            self._never(name, want, values, word, quiet, so, listed)
         return out
 
     def _never(
         self, name: str, want: Any, values: list[Any], word: str, quiet: bool,
-        so: str = "the count is 0",
+        so: str = "the count is 0", listed: Collection[str] = (),
     ) -> None:  # fmt: skip
         """A value that is not in the data: a typing mistake, or nobody yet?"""
         if _other_kind(values, want):
@@ -428,9 +449,21 @@ class Data:
             )
             raise InputError(f"{word}: {name} holds {some}, not {want!r}.")
         texts = [text_of(v) for v in values]
+        other = self.other
+        if other is not None and name in other.names:
+            if any(same_value(v, want) for v in other.codes(name)[1]):
+                quiet, texts = True, []
         close = next((t for t in texts if _typing_mistake(t, text_of(want))), None)
         known = {text_of(v) for v in self.categories(name) or ()}
         if close is not None and text_of(want) not in known:
+            if close in listed:
+                return  # both are named, so it is another level that nobody has
+            if any(text in listed for text in texts):
+                warn(
+                    f"{word}: {name} never holds {want!r}, so {so}. Did you mean "
+                    f"{close!r}?"
+                )
+                return
             raise InputError(
                 f"{word}: {name} never holds {want!r}. Did you mean {close!r}?"
             )
@@ -499,6 +532,33 @@ def _rules(text: str) -> list[tuple[str, float]] | None:
             return None
         out.append((found[1], float(found[2])))
     return out
+
+
+def limits_of(text: str) -> list[tuple[str, str]] | None:
+    """The signs and limits of ``">=65, <75"`` or of dates, as they are written."""
+    for kind in (_RULE, _DATE_RULE):
+        found = [kind.fullmatch(part) for part in text.split(",")]
+        if None not in found:
+            return [(m[1], m[2]) for m in found if m is not None]
+    return None
+
+
+def warn_every_number(name: str, wants: Sequence[Any], word: str) -> None:
+    """``[">=39", "<=40"]`` means one or the other, and that is every number."""
+    single = []
+    for one in wants:
+        rules = _rules(one) if isinstance(one, str) else None
+        if rules and len(rules) == 1:
+            single.append((*rules[0], one.strip()))
+    for sign, low, above in single:
+        for other, high, below in single:
+            if sign[0] == ">" and other[0] == "<" and low < high:
+                warn(
+                    f"{word}: a list for {name} means one or the other, and every "
+                    f"number is {above} or {below}. For the numbers between them write "
+                    f'one text: "{above}, {below}".'
+                )
+                return
 
 
 def _date_rules(text: str) -> list[tuple[str, str]] | None:

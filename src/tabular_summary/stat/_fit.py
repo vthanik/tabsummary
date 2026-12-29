@@ -339,6 +339,11 @@ def _plural(name: str) -> str:
 
 
 LINEAR = Scale("difference", "slope", "adjusted mean")
+LOGARITHMS = Scale(
+    "difference of logarithms", "slope of the logarithms", "adjusted geometric mean",
+    "mean ratio", math.exp, math.exp,
+)  # fmt: skip
+"""A linear model of the logarithms, shown as ratios of geometric means."""
 
 
 @dataclass(frozen=True)

@@ -25,13 +25,14 @@ report.save("table-1.pdf", "table-1.docx", "table-1.rtf")
 
 ## Add a footnote or change the page
 
-Your footnotes follow those of the table:
+Your footnotes follow those of the table. The explanation of the abbreviations stays the last one:
 
 ```python
 (
     tr.Report(table)
     .title("Table 1", "Baseline characteristics")
-    .footnote("SD = standard deviation.")
+    .footnote("Source: ADSL.", position="first")
+    .footnote("Age is the age at the first dose.")
     .page(orientation="portrait", font_size=9)
 )
 ```
