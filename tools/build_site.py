@@ -701,6 +701,12 @@ def outputs(made: dict[str, Any]) -> str:
     return "\n\n".join(out)
 
 
+def short(name: str, title: str) -> str:
+    """The name of an example in the menu. ``Fig:`` tells it from the tables."""
+    said = MENU.get(name, title.removeprefix("Figure: "))
+    return f"Fig: {said}" if title.startswith("Figure: ") else said
+
+
 def menu(made: dict[str, Any]) -> str:
     """The examples, and the reference with a page that opens each group."""
     out = ["  - Examples:\n"]
@@ -712,8 +718,8 @@ def menu(made: dict[str, Any]) -> str:
             out.append(f'          - "{group}":\n')
             for n in names.split():
                 if n in made:
-                    short = MENU.get(n, made[n][0].removeprefix("Figure: "))
-                    out.append(f'              - "{short}": examples/{n}.md\n')
+                    said = short(n, made[n][0])
+                    out.append(f'              - "{said}": examples/{n}.md\n')
     out.append("  - API reference:\n")
     for part_, groups in REFERENCE.items():
         first = "index.md" if part_ == "Tables" else "plot/index.md"

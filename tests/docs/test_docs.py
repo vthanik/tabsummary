@@ -164,7 +164,10 @@ def test_the_menu_of_the_examples_is_short(site: Any) -> None:
     titles = {n: c.split("\n")[0].strip('"') for n, c in code.items()}
     for groups in site.EXAMPLES.values():
         for group, some in groups.items():
-            names = [site.MENU.get(name, titles[name]) for name in some.split()]
+            names = [site.short(name, titles[name]) for name in some.split()]
+            for name, said in zip(some.split(), names, strict=True):
+                plot = titles[name].startswith("Figure: ")
+                assert said.startswith("Fig: ") == plot, said
             assert len(set(names)) == len(names), group
             assert max(map(len, names)) <= 36, group
             assert not [n for n in names if n.startswith(f"{group} ")], group

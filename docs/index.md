@@ -1,14 +1,14 @@
 ---
-title: Tables for articles and clinical trials
+title: Tables and figures for articles and clinical trials
 ---
 
 <div class="hero" markdown>
 <div markdown>
 
-# Tables for articles and clinical trials
+# Tables and figures for articles and clinical trials
 
-Start from a data frame and get the finished table: descriptive statistics, adverse events,
-survival, group comparisons and regression models, with footnotes that state the methods.
+Start from a data frame and get the finished table or figure: descriptive statistics, adverse
+events, survival, group comparisons and regression models, with footnotes that state the methods.
 
 <div class="go" markdown>
 [Make your first table](start.md){ .md-button .md-button--primary }

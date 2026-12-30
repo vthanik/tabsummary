@@ -21,6 +21,7 @@ The newest changes are at the top:
   [select dates and times](guide/order.md#select-dates-and-times).
 - `help()` of `.compare()` lists every measure.
 - The menu of the examples has short names: "By severity" below "Adverse events". The full title is on the page.
+  Figures begin with "Fig:", so you can tell them from tables.
 - The guide shows printed pages of [tables that are too long or too
   wide](guide/files.md#tables-that-are-too-long): the headings that are repeated on the next page, and the columns
   of each page.

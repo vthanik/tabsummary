@@ -5,6 +5,10 @@ description = "Tables and figures for journal articles and clinical trials, calc
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
+keywords = [
+  "tables", "figures", "listings", "summary table", "clinical trials", "statistics",
+  "adverse events", "survival analysis", "kaplan-meier", "forest plot", "pandas", "polars",
+]
 license-files = ["LICENSE"]
 authors = [{ name = "Vignesh Thanikachalam", email = "about.vignesh@gmail.com" }]
 dependencies = [
