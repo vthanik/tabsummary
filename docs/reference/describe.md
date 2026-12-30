@@ -42,6 +42,11 @@
     - Left out: the order of the data, grouped into numbers, categories, dates, and columns of true
       and false.
 
+`ascending`
+:   Direction of `sort`, as in pandas. `True`: fewest missing values first, or A to Z. `False`: most
+    missing values first, or Z to A. By default, `"missing"` starts with the most and `"alphabet"`
+    with A. Requires `sort`.
+
 `at_least`
 :   Shows only columns with this many missing values in at least one group: `at_least=1` for one
     value, `at_least="5%"` for 5% of the rows. A note states the limit.
@@ -148,6 +153,14 @@ ts.describe(
 
 ```python
 ts.describe(lung, sort="missing").stats(["n", "missing", "missing %"])
+```
+
+### `ascending=`: the other direction
+
+The columns from Z to A:
+
+```python
+ts.describe(lung, sort="alphabet", ascending=False).stats(["n", "missing"])
 ```
 
 ### `at_least=`: only columns with missing values

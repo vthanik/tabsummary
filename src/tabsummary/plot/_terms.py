@@ -116,7 +116,8 @@ class Terms:
 def read_terms(
     name: str, data: Any, column: Any, words: Mapping[str, Any], *,
     heading: str | None = None, stack: str | None = None, at_least: Any = None,
-    sort: Any = None, at_risk: Any = None, percent_of: str = "group",
+    sort: Any = None, ascending: Any = None, at_risk: Any = None,
+    percent_of: str = "group",
     missing: bool | str = "Missing", confidence: float = 0.95, line: str = "line",
 ) -> tuple[Terms, Draft]:  # fmt: skip
     """Count the subjects.
@@ -158,6 +159,7 @@ def read_terms(
     asked.options |= {
         "columns": {c: asked.data.label(c) for c in columns}, "flags": None,
         "highest": stack, "lowest": None, "top_rows": None, "sort": sort,
+        "ascending": ascending, "missing_first": False,
         "at_least": at_least, "keep": None, "percent_of": percent_of,
         "at_risk": at_risk, "time_at_risk": None, "until": None, "time_unit": None,
         "per": 100, "missing": missing, "across": None,

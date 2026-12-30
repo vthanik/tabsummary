@@ -36,6 +36,16 @@
 
     If you list the values of the column in `levels`, that order is used.
 
+`ascending`
+:   Direction of `sort`, as in pandas. By default, each value of `sort` has the direction described
+    above.
+
+    - `True`: smallest number first, or A to Z.
+    - `False`: largest number first, or Z to A.
+    - A list with one value for each rule, if `sort` is a list: `sort=["Placebo", "High Dose"],
+      ascending=[False, True]`.
+
+
 `at_risk`
 :   For events that only some subjects can have. Give the name of the event first, then the condition
     for the subjects who can have it, for example `at_risk={"Prostate cancer": {"SEX": "M"}}`. The
@@ -102,6 +112,14 @@ By the percent in one group:
 
 ```python
 safety.plot.radar(adae, "AEDECOD", at_least="10%", sort="High Dose")
+```
+
+`ascending=True` starts with the smallest percent:
+
+```python
+safety.plot.radar(
+    adae, "AEDECOD", at_least="10%", sort="High Dose", ascending=True
+)
 ```
 
 ### `y_axis=`: the rings

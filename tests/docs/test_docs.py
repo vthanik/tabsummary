@@ -9,6 +9,7 @@ import contextlib
 import importlib
 import io
 import re
+import runpy
 import shutil
 import sys
 import warnings
@@ -21,6 +22,7 @@ ROOT = Path(__file__).parents[2]
 DOCS = ROOT / "docs"
 PAGES = sorted(path.relative_to(DOCS) for path in DOCS.rglob("*.md"))
 EXAMPLES = sorted(path.stem for path in (DOCS / "examples").glob("*.py"))
+SIMPLE = sorted(path.stem for path in (DOCS / "examples/simple").glob("*.py"))
 
 
 @pytest.fixture(scope="module")
@@ -55,6 +57,31 @@ def test_every_example_makes_its_files(site: Any, name: str) -> None:
     assert told == "", "an example must not warn"
     for kind in ("pdf", "docx", "rtf"):
         assert (site.OUT / f"examples/{name}.{kind}").stat().st_size > 1000
+
+
+@pytest.mark.parametrize("name", SIMPLE)
+def test_the_simple_version_makes_the_same_table(
+    monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    import tabreport as tr
+
+    made: list[str] = []
+
+    def keep(self: tr.Report, *_: str) -> None:
+        made.append(str(self))
+
+    def keep_all(reports: list[tr.Report], *_: str) -> None:
+        made.extend(map(str, reports))
+
+    monkeypatch.setattr(tr.Report, "save", keep)
+    monkeypatch.setattr(tr, "save", keep_all)
+    monkeypatch.chdir(DOCS / "examples")
+    runpy.run_path(f"{name}.py")
+    short = made[:]
+    made.clear()
+    runpy.run_path(f"simple/{name}.py")
+    assert len(made) == 1
+    assert made[0] == short[0]
 
 
 def test_a_table_made_smaller_keeps_the_thickness_of_its_lines(site: Any) -> None:

@@ -18,7 +18,7 @@ from ._board import Board, Column, Have, Row
 from ._data import Data, Mask, text_of
 from ._errors import InputError, nearest
 from ._groups import Rows, _order, levels_of, many, natural
-from ._order import frequent, least_of, least_text
+from ._order import directions, frequent, least_of, least_text, turned
 from ._result import Result
 from ._steps import Look
 from ._summary import MANY, METHODS, _note_numbers, _numbers_the_rows
@@ -58,6 +58,7 @@ def describe(
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
     sort: Literal["missing", "alphabet"] | None = None,
+    ascending: bool | None = None,
     at_least: int | str | None = None,
     levels: Mapping[str, Any] | None = None,
     pool: Mapping[str, Sequence[str]] | None = None,
@@ -86,6 +87,9 @@ def describe(
         where: Selects rows of the data, for example ``where={"SEX": "F"}``, ``{"AGE":
             ">=65"}``, or ``{"WEIGHTBL": None}`` for empty cells. Default: all rows.
         sort: Order of the columns. One of ``"missing"`` or ``"alphabet"``.
+        ascending: Direction of ``sort``, as in `ts.counts`: ``True`` for the smallest
+            number first or A to Z, ``False`` for the opposite. Default: the direction
+            that ``sort`` describes.
         at_least: Shows only columns with this many missing values in at least one
             group, for example ``at_least=1`` for one value, ``at_least="5%"`` for 5% of
             the rows. A note states the limit.
@@ -128,7 +132,7 @@ def describe(
     )  # fmt: skip
     question = ask(
         "describe", table, people, levels=levels, confidence=confidence,
-        columns=columns, sort=sort, at_least=at_least,
+        columns=columns, sort=sort, ascending=ascending, at_least=at_least,
     )  # fmt: skip
     return Result(make, question, look_of(Look()))
 
@@ -278,13 +282,23 @@ def _chosen(ask: Ask, items: list[Item]) -> list[Item]:
             if frequent(ask, n, lambda key, gone=gone: gone[key][1], least):  # type: ignore[misc]
                 kept.append(item)
         items = kept
+    up = directions(ask.options["ascending"], 1)[0]
     if sort is None:
+        if up is not None:
+            raise InputError(
+                'ascending= needs sort=, for example sort="missing", ascending=True: '
+                "fewest missing values first."
+            )
         return sorted(items, key=lambda item: KINDS.index(item.kind))
     if sort == "alphabet":
-        return sorted(items, key=lambda item: natural(item.label))
+        return sorted(
+            items, key=lambda item: turned(natural(item.label), up is not False)
+        )
     if sort == "missing":
         inside = np.any([*groups.values()], axis=0)
-        return sorted(items, key=lambda item: -item.missing(inside)[0])
+        return sorted(
+            items, key=lambda item: turned(item.missing(inside)[0], up is True)
+        )
     raise InputError(
         f"sort=: {sort!r} is not known. "
         + nearest(sort, ["missing", "alphabet"], "Known are")
@@ -423,6 +437,7 @@ def _in_full(ask: Ask, look: Look, item: Item) -> Board:
     options = {
         "columns": {item.name: item.label}, "flags": None, "percent_of": "known",
         "missing": False, "across": "stats" if categories else None, "sort": None,
+        "ascending": None,
         "at_least": None, "others": None, "sum_of": None, "id": None,
     }  # fmt: skip
 

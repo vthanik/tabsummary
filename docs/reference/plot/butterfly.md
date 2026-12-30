@@ -58,6 +58,16 @@
     For your own selection and order, list the events in `levels` instead: `{"AEDECOD": ["Nausea",
     "Vomiting"]}`.
 
+`ascending`
+:   Direction of `sort`, as in pandas. By default, each value of `sort` has the direction described
+    above.
+
+    - `True`: smallest number first, or A to Z.
+    - `False`: largest number first, or Z to A.
+    - A list with one value for each rule, if `sort` is a list: `sort=["Placebo", "High Dose"],
+      ascending=[False, True]`.
+
+
 `at_risk`
 :   For events that only some subjects can have. Give the name of the event first, then the condition
     for the subjects who can have it, for example `at_risk={"Prostate cancer": {"SEX": "M"}}`. The
@@ -204,6 +214,19 @@ The second value of a list is used for ties:
 ```python
 order = ["Placebo", "alphabet"]
 safety.plot.butterfly(adae, "AEDECOD", where=began, at_least="10%", sort=order)
+```
+
+`ascending=True` puts the smallest number at the top. With a list in `sort`, write a list here too:
+
+```python
+safety.plot.butterfly(
+    adae,
+    "AEDECOD",
+    where=began,
+    at_least="10%",
+    sort=["Placebo", "alphabet"],
+    ascending=[True, True],
+)
 ```
 
 With `levels`, you set the order and select the events:

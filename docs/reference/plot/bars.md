@@ -71,6 +71,16 @@
       response: the smallest value first.
     - A list of these, for example `["High Dose", "alphabet"]`: the second rule breaks ties of the first.
 
+`ascending`
+:   Direction of `sort`, as in pandas. By default, each value of `sort` has the direction described
+    above.
+
+    - `True`: smallest number first, or A to Z.
+    - `False`: largest number first, or Z to A.
+    - A list with one value for each rule, if `sort` is a list: `sort=["Placebo", "High Dose"],
+      ascending=[False, True]`.
+
+
 `at_risk`
 :   For events that only some subjects can have. Give the name of the event first, then the condition
     for the subjects who can have it, for example `at_risk={"Prostate cancer": {"SEX": "M"}}`. The
@@ -283,6 +293,12 @@ The name of a group sorts by this group:
 
 ```python
 safety.plot.bars(adae, "AEDECOD", at_least="12%", sort="Placebo")
+```
+
+`ascending=True` puts the smallest number first:
+
+```python
+safety.plot.bars(adae, "AEDECOD", at_least="12%", sort="Placebo", ascending=True)
 ```
 
 ### `at_risk=`: events that only some subjects can have

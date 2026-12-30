@@ -15,15 +15,12 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 
 shown = adae[(adae["TRTEMFL"] == "Y") & (adae["AESER"] == "N")]
 subjects = shown.groupby("AEDECOD")["USUBJID"].nunique()
-how = {
-    "where": {"AEDECOD": [*subjects[subjects >= 15].index]},
-    "flags": {"": {}},
-}
+frequent = shown[shown["AEDECOD"].map(subjects) >= 15]
 table = (
     ts.combine(
         {
-            "Any of these events": safety.counts(shown, **how),
-            "": safety.counts(shown, within=["AEBODSYS", "AEDECOD"], **how),
+            "Any of these events": safety.counts(frequent, flags={"": {}}),
+            "": safety.counts(frequent, flags={"": {}}, within=["AEBODSYS", "AEDECOD"]),
         }
     )
     .stats(categories=["Number of subjects: n (%)", "Number of events: events"])

@@ -52,6 +52,10 @@ def butterfly(
     numbers: bool = True,
     at_least: int | str | None = None,
     sort: str | Sequence[str] | Mapping[str, str | Sequence[str]] | None = None,
+    ascending: bool
+    | Sequence[bool]
+    | Mapping[str, bool | Sequence[bool]]
+    | None = None,
     at_risk: Mapping[str, Mapping[str, Any]] | None = None,
     per_page: int | None = None,
     **words: Any,
@@ -78,6 +82,9 @@ def butterfly(
             Default: all events. A note states the limit.
         sort: Order of the events, from top to bottom. One of ``"subjects"``,
             ``"events"`` or ``"alphabet"``.
+        ascending: Direction of ``sort``, as in `ts.counts`: ``True`` for the smallest
+            number first or A to Z, ``False`` for the opposite. Default: the direction
+            that ``sort`` describes.
         at_risk: For events that only some subjects can have: the name of the event,
             then the condition for the subjects who can have it, for example
             ``at_risk={"Prostate cancer": {"SEX": "M"}}``. Only these subjects count in
@@ -112,7 +119,7 @@ def butterfly(
     try:
         terms, draft = read_terms(
             "butterfly", data, column, words, stack=stack, at_least=at_least,
-            sort=sort, at_risk=at_risk,
+            sort=sort, ascending=ascending, at_risk=at_risk,
         )  # fmt: skip
     except InputError as error:
         if stack and str(error).startswith("highest="):

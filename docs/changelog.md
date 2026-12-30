@@ -19,6 +19,10 @@ New since the package became public on 29 December 2026:
   ones](examples/serious-adverse-events.md), [one event of interest](examples/adverse-events-of-interest.md),
   [events after each dose](examples/adverse-events-dose.md), vaccine reactions, liver events and the
   [effect of food](examples/food-effect.md) on a drug.
+- **Every order works in both directions.** `ascending=True` puts the smallest number first, and `ascending=False`
+  sorts from Z to A, as in pandas: `sort="High Dose", ascending=True`. It works in `ts.counts`, `ts.summary`,
+  `ts.describe` and in the figures with `sort`. With a list in `sort` it is a list, and with a dictionary a dictionary.
+- `ts.counts`: `missing_first=True` puts the row for missing values at the top. It replaces `"missing"` in `sort`.
 - "Percentages are based on ..." no longer prints if the table shows this number: in a row `n` or in a total.
 - `at_risk` in `ts.counts`: the rows below a restricted row, such as the severities of an event, had the
   denominator of the whole group. They now have that of the row.
@@ -28,6 +32,7 @@ New since the package became public on 29 December 2026:
 - `ts.over_time`: a change from baseline now has the decimals of its value in every test. With several tests, one
   of them could show one decimal more.
 - `ts.over_time`: if the data hold several tests, the error message now names `within`, which shows them all.
+- Twelve longer examples now show a simple version first, without loops, and the short version below it.
 - The documentation shows all tests of a dataset together, and examples with laboratory values, ECG, medications,
   medical history and protocol deviations. Many pages had only one test, such as the systolic blood pressure.
 - `ts.counts(unit="events")` shows `n (%)` below the heading of each group. A note explained "n = number of

@@ -60,6 +60,18 @@
     For your own selection and order, list the events in `levels` instead: `{"AEDECOD": ["Nausea",
     "Vomiting"]}`.
 
+`ascending`
+:   Direction of `sort`, as in pandas. By default, each value of `sort` has the direction described
+    above.
+
+    - `True`: smallest number first, or A to Z.
+    - `False`: largest number first, or Z to A.
+    - A list with one value for each rule, if `sort` is a list: `sort=["Placebo", "High Dose"],
+      ascending=[False, True]`.
+    - A dictionary with the same columns, if `sort` is a dictionary, for example
+      `{"AEBODSYS": False}`.
+
+
 `at_risk`
 :   For events that only some subjects can have. Give the name of the event first, then the condition
     for the subjects who can have it, for example `at_risk={"Prostate cancer": {"SEX": "M"}}`. The
@@ -270,6 +282,14 @@ safety.plot.dots(
     compare="Placebo",
     sort={"AEBODSYS": "alphabet", "AEDECOD": ["subjects", "alphabet"]},
     **two,
+)
+```
+
+`ascending=True` puts the smallest difference at the top:
+
+```python
+safety.plot.dots(
+    adae, "AEDECOD", compare="Placebo", sort="effect", ascending=True, **two
 )
 ```
 

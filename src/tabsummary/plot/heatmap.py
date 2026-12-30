@@ -31,7 +31,7 @@ from ._base import (
 STATS: dict[str, Callable[[Floats], Any]] = {"mean": np.mean, "median": np.median}
 FITS = {
     "rows": "means", "columns": "means", "stat": "means", "method": "correlations",
-    "sort": "percents", "at_least": "percents",
+    "sort": "percents", "ascending": "percents", "at_least": "percents",
 }  # fmt: skip
 """The kind of figure that each word is for."""
 PALE, BLUE, MIDDLE, RED = "#EEF3FA", "#1B3F7A", "#F6F6F6", "#A84300"
@@ -70,6 +70,10 @@ def heatmap(
     stat: Literal["mean", "median"] | None = None,
     method: Literal["pearson", "spearman", "kendall"] | None = None,
     sort: str | Sequence[str] | Mapping[str, str | Sequence[str]] | None = None,
+    ascending: bool
+    | Sequence[bool]
+    | Mapping[str, bool | Sequence[bool]]
+    | None = None,
     at_least: int | str | None = None,
     limits: tuple[float, float] | None = None,
     per_page: int | None = None,
@@ -111,6 +115,9 @@ def heatmap(
         sort: Order of the rows of a heat map of percentages. For means, use ``levels``,
             which always takes precedence. One of ``"subjects"``, ``"events"`` or
             ``"alphabet"``.
+        ascending: Direction of ``sort``, as in `ts.counts`: ``True`` for the smallest
+            number first or A to Z, ``False`` for the opposite. Default: the direction
+            that ``sort`` describes.
         at_least: Shows only rows that reach this frequency in at least one group: a
             percent, ``at_least="5%"``, or a number of subjects, ``at_least=10``. For
             percentages only.
@@ -146,7 +153,7 @@ def heatmap(
         data, value = None, data
     data, value = _read.split_first(data, value)
     said = {"rows": rows, "columns": columns, "stat": stat, "method": method,
-            "sort": sort, "at_least": at_least}  # fmt: skip
+            "sort": sort, "ascending": ascending, "at_least": at_least}  # fmt: skip
     listed = isinstance(value, list | tuple)
     kind = "correlations" if listed else "percents" if rows is None else "means"
     for word, what in said.items():
@@ -161,7 +168,7 @@ def heatmap(
         grid, draft = _correlations(data, value, method, words)
         limits = limits or (-1, 1)
     elif rows is None:
-        grid, draft = _percents(data, value, sort, at_least, words)
+        grid, draft = _percents(data, value, sort, ascending, at_least, words)
     else:
         grid, draft = _values(data, value, rows, columns, stat, words)
     chart = _Chart(draft, grid, _scale(grid, limits), words.get("size") is None)
@@ -218,13 +225,19 @@ def _correlations(
 
 
 def _percents(
-    data: Any, value: Any, sort: Any, at_least: Any, words: Mapping[str, Any]
+    data: Any,
+    value: Any,
+    sort: Any,
+    ascending: Any,
+    at_least: Any,
+    words: Mapping[str, Any],
 ) -> tuple[Grid, Draft]:
     """Percent of subjects, counted by the code of the tables."""
     from ._terms import read_terms
 
     terms, draft = read_terms(
-        "heatmap", data, value, words, line="row", at_least=at_least, sort=sort
+        "heatmap", data, value, words, line="row", at_least=at_least, sort=sort,
+        ascending=ascending,
     )
     names = [t.name for t in terms.lines]
     names = list(dict.fromkeys(names))

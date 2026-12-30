@@ -97,8 +97,8 @@ such a value.
 The row for missing values stands at the bottom, below all other rows. This is the default in every
 table, whatever `sort` says about the other rows.
 
-In `counts()`, `"missing"` as the first rule of `sort` puts it at the top. The second rule sorts the
-other rows. Here, the subjects without a reason did not leave the study:
+In `counts()`, `missing_first=True` puts it at the top. Here, the subjects without a reason did not leave
+the study:
 
 ```python
 ts.counts(
@@ -107,14 +107,10 @@ ts.counts(
     id="USUBJID",
     by="TRT01A",
     out_of=adsl,
-    sort=["missing", "subjects"],
+    missing_first=True,
     missing="Stayed to the end",
 )
 ```
-
-`sort="missing"` alone also puts it at the top, and sorts the other rows alphabetically. As the second
-rule, `["subjects", "missing"]`, the row has no fixed place: it is sorted by its number like any other
-row.
 
 In all other tables, name the missing values in `levels`. `None` stands for an empty cell, and the
 position in the dictionary is the position in the table:

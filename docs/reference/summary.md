@@ -151,6 +151,20 @@
 
     A column in `levels` keeps the order given there, unless the dictionary names it.
 
+`ascending`
+:   Direction of `sort`, as in pandas. By default, each value of `sort` has the direction described
+    above.
+
+    - `True`: smallest number first, or A to Z.
+    - `False`: largest number first, or Z to A.
+    - A list with one value for each rule, if `sort` is a list: `sort=["Placebo", "alphabet"],
+      ascending=[True, True]`.
+    - A dictionary with the same columns, if `sort` is a dictionary, for example
+      `{"RACE": True}`.
+
+    The row for missing values stays at the bottom. Requires `sort`.
+
+
 `at_least`
 :   Shows only categories that reach this frequency in at least one group: a percent, for example
     `at_least="5%"`, or a number of subjects, for example `at_least=10`. The other percentages do not
@@ -452,6 +466,20 @@ ts.summary(
     {"RACE": "Race", "DCSREAS": "Reason for discontinuation"},
     by="TRT01A",
     sort={"RACE": "alphabet", "DCSREAS": "Placebo"},
+)
+```
+
+### `ascending=`: the other direction
+
+`ascending=True` puts the category with the fewest subjects first:
+
+```python
+ts.summary(
+    adsl,
+    {"DCSREAS": "Reason for discontinuation"},
+    by="TRT01A",
+    sort="subjects",
+    ascending=True,
 )
 ```
 

@@ -61,6 +61,10 @@ def bars(
     numbers: bool = True,
     at_least: int | str | None = None,
     sort: str | Sequence[str] | Mapping[str, str | Sequence[str]] | None = None,
+    ascending: bool
+    | Sequence[bool]
+    | Mapping[str, bool | Sequence[bool]]
+    | None = None,
     at_risk: Mapping[str, Mapping[str, Any]] | None = None,
     percent_of: str = "group",
     percent_ci: str = "wilson",
@@ -98,6 +102,9 @@ def bars(
         sort: Order of the bars. If you list the values of the column in ``levels``,
             that order is used and ``sort`` has no effect. One of ``"subjects"``,
             ``"events"`` or ``"alphabet"``.
+        ascending: Direction of ``sort``, as in `ts.counts`: ``True`` for the smallest
+            number first or A to Z, ``False`` for the opposite. Default: the direction
+            that ``sort`` describes.
         at_risk: For events that only some subjects can have: the name of the event,
             then the condition for the subjects who can have it, for example
             ``at_risk={"Prostate cancer": {"SEX": "M"}}``. Only these subjects count in
@@ -154,6 +161,7 @@ def bars(
             raise InputError('percent_ci= needs stats="percent (ci)".')
     said: dict[str, Any] = {
         "sort": sort,
+        "ascending": ascending,
         "at_risk": at_risk,
         "percent_of": percent_of,
         "confidence": confidence,

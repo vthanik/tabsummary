@@ -146,6 +146,18 @@ safety.counts(
 )
 ```
 
+`ascending` turns an order round, as in pandas: `True` puts the smallest number first, and `False` sorts names
+from Z to A. Here, the medication classes with the fewest subjects in the high dose group come first:
+
+```python
+safety.counts(
+    adcm, {"CMCLAS": "Medication class"}, sort="High Dose", ascending=True
+)
+```
+
+With a list in `sort`, `ascending` is a list too, for example `[False, True]`. With a dictionary, it is a
+dictionary, for example `{"AEBODSYS": False}`. The rows for missing values and for `others` stay at the bottom.
+
 If your data have a numeric column with the standard order of the system organ classes, for example
 `ASOCN`, sort the classes by it: `sort={"AEBODSYS": "ASOCN"}`.
 

@@ -62,7 +62,7 @@ def test_the_blocks_stand_in_the_order_of_sort() -> None:
 
 
 def test_missing_first_or_last() -> None:
-    first = TRIAL.counts(EVENTS, "grade", sort=["missing", "subjects"])
+    first = TRIAL.counts(EVENTS, "grade", missing_first=True)
     last = TRIAL.counts(EVENTS, "grade")
     assert names(first)[0] == names(last)[-1] == "Missing"
     assert first.cell("Missing", "A") == cell(FULL[FULL["grade"].isna()], "A")

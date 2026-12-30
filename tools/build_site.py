@@ -425,10 +425,29 @@ def example(name: str) -> tuple[str, list[list[str]], str, Made] | str:
         made.put(show, f"examples-{name}"),
         links,
     ]
+    if simple := _simple(name):  # what comes out stands above the two programs
+        parts = [*parts[:2], *parts[3:], *simple, parts[2]]
     (into / f"{name}.md").write_text("\n\n".join(parts), "utf-8")
     rows = [_row(name, title, report) for report in saved]
     rows = [row for i, row in enumerate(rows) if row[0] not in [r[0] for r in rows[:i]]]
     return title, rows, "; ".join(told), made
+
+
+def _simple(name: str) -> list[str]:
+    """The same table without loops, if there is a program for it in ``simple/``."""
+    file = EXAMPLES_OF / f"simple/{name}.py"
+    if not file.exists():
+        return []
+    code = file.read_text("utf-8")
+    words = ast.get_docstring(ast.parse(code)) or "The same table, step by step."
+    if code.startswith('"""'):
+        code = code.split('"""', 2)[2]
+    return [
+        "Two programs for it: the first is easier to read, the second repeats less.",
+        f"## Simple version\n\n{words}",
+        f"```python\n{code.strip()}\n```",
+        "## Short version\n\nThe complete program, with what repeats written once.",
+    ]
 
 
 def _plain(words: str) -> str:

@@ -42,20 +42,71 @@ def single_groups(ask: Ask) -> list[str]:
     ]
 
 
-def check_sort(sort: Any, columns: Iterable[str]) -> None:
-    """A dictionary in ``sort=`` names columns of the table."""
-    names = [*columns]
-    for one in sort if isinstance(sort, Mapping) else ():
-        if one not in names:
-            raise InputError(
-                f"sort=: {one!r} is not one of the columns of the table. "
-                + nearest(one, names, "They are")
-            )
+class _Down:
+    """A value that stands where its opposite would stand, also a text."""
+
+    __slots__ = ("value",)
+
+    def __init__(self, value: Any) -> None:
+        self.value = value
+
+    def __eq__(self, other: object) -> bool:
+        return isinstance(other, _Down) and bool(self.value == other.value)
+
+    def __lt__(self, other: _Down) -> bool:
+        return bool(other.value < self.value)
+
+    __hash__ = None  # type: ignore[assignment]
 
 
-def words_of(ask: Ask, name: str, more: Sequence[str] = ()) -> list[str]:
-    """What ``sort=`` says for this column. ``more``: other words that work here."""
-    sort = ask.options["sort"]
+def turned(value: Any, up: bool) -> Any:
+    """``value`` for a sort with the smallest first, or with the largest first."""
+    return value if up else _Down(value)
+
+
+def check_sort(ask: Ask, columns: Iterable[str]) -> None:
+    """A dictionary in ``sort=`` or ``ascending=`` names columns of the table."""
+    sort, ascending, names = ask.options["sort"], ask.options["ascending"], [*columns]
+    for word, said in {"sort": sort, "ascending": ascending}.items():
+        for one in said if isinstance(said, Mapping) else ():
+            if one not in names:
+                raise InputError(
+                    f"{word}=: {one!r} is not one of the columns of the table. "
+                    + nearest(one, names, "They are")
+                )
+    if isinstance(sort, Mapping) and not isinstance(ascending, Mapping | None):
+        raise InputError(
+            "ascending=: sort= has a rule for each column, so write the column here "
+            f"too: ascending={{{next(iter(sort), names[0])!r}: True}}."
+        )
+
+
+def directions(said: Any, rules: int) -> list[bool | None]:
+    """``ascending=`` for each rule of ``sort=``. None: the usual direction."""
+    if said is None:
+        return [None] * rules
+    each = [*said] if isinstance(said, list | tuple) else [said]
+    if not all(isinstance(one, bool | np.bool_) for one in each):
+        raise InputError(f"ascending=: write True or False, not {said!r}.")
+    if len(each) != rules:
+        example = [i % 2 == 0 for i in range(rules)]
+        raise InputError(
+            f"ascending=: sort= has {many(rules, 'rule')}, so write one value for "
+            f"each: ascending={example if rules > 1 else True}."
+        )
+    return [bool(one) for one in each]
+
+
+def words_of(
+    ask: Ask, name: str, more: Sequence[str] = ()
+) -> list[tuple[str, bool | None]]:
+    """What ``sort=`` and ``ascending=`` say for this column.
+
+    ``more``: other words that work here.
+    """
+    sort, ascending = ask.options["sort"], ask.options["ascending"]
+    if isinstance(ascending, Mapping):
+        ascending = ascending.get(name)
     if isinstance(sort, Mapping):
         sort = sort.get(name)
     words = ["subjects"] if sort is None else sort
@@ -64,29 +115,52 @@ def words_of(ask: Ask, name: str, more: Sequence[str] = ()) -> list[str]:
     known = ["subjects", "events", "alphabet", *more, *sorted(groups)]
     for one in words:
         if one not in known and one not in ask.data.names:
+            if one in ("ascending", "descending", "asc", "desc"):
+                raise InputError(
+                    f"sort=: write the direction on its own: "
+                    f"ascending={one.startswith('asc')}."
+                )
+            if one == "missing" and "missing_first" in ask.options:
+                raise InputError(
+                    "sort=: to put the row of missing values at the top, write "
+                    "missing_first=True."
+                )
             raise InputError(
                 f"sort=: {one!r} is not known. Write a group, 'subjects', 'events', "
                 "'alphabet', or a column with numbers. "
                 + nearest(one, known, "Known are")
             )
-    return list(words)
+    return list(zip(words, directions(ascending, len(words)), strict=True))
 
 
-def weight(ask: Ask, line: Counted, word: str) -> Any:
-    """The smallest one stands first."""
+def weight(ask: Ask, line: Counted, word: str, up: bool | None = None) -> Any:
+    """The smallest one stands first. ``up``: False turns it round.
+
+    None: numbers of subjects and events with the largest first, all others with the
+    smallest first. A line without a value stands last in both directions.
+    """
     if word == "alphabet":
-        return natural(line.label)
+        return False, turned(natural(line.label), up is not False)
+    size = None
     if word == "subjects":
-        return -sum(line.n[k] for k in single_groups(ask))
-    if word == "events":
-        return -sum(line.events[k] for k in single_groups(ask))
-    for g in ask.groups:
-        if word in (g.key, g.names[-1]):
-            return -line.n[g.key]
-    if not line.rows.any():
-        return (True, 0)
-    found = ask.data.values(word)[int(np.argmax(line.rows))]
-    return (found is None, natural(found) if isinstance(found, str) else found or 0)
+        size = sum(line.n[k] for k in single_groups(ask))
+    elif word == "events":
+        size = sum(line.events[k] for k in single_groups(ask))
+    else:
+        for g in ask.groups:
+            if word in (g.key, g.names[-1]):
+                size = line.n[g.key]
+                break
+    if size is not None:
+        return False, turned(size, up is True)
+    found = None
+    if line.rows.any():
+        found = ask.data.values(word)[int(np.argmax(line.rows))]
+    if found is None or found != found:
+        return True, 0
+    return False, turned(
+        natural(found) if isinstance(found, str) else found, up is not False
+    )
 
 
 def least_of(value: Any) -> Least | None:

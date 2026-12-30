@@ -15,18 +15,17 @@ safety = ts.subject_data(
     adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"}, total=True
 )
 
-how = {"where": {"TRTEMFL": "Y"}}
+treated = adae[adae["TRTEMFL"] == "Y"]  # events that started under treatment
 table = (
     ts.combine(
         [
-            safety.counts(adae, flags={"Any event": {}}, **how),
+            safety.counts(treated, flags={"Any event": {}}),
             safety.counts(
-                adae,
+                treated,
                 {"AEDECOD": "Preferred term"},
                 within="AEBODSYS",
                 at_least="5%",
                 top_rows={"Any event": "any"},
-                **how,
             ),
         ]
     )

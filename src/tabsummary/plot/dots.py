@@ -11,6 +11,7 @@ from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._errors import InputError, nearest, one_of, warn
 from .._groups import Group, many
+from .._order import directions
 from . import _axes
 from ._base import (
     HIGH,
@@ -72,6 +73,10 @@ def dots(
     heading: str | None = None,
     at_least: int | str | None = None,
     sort: str | Sequence[str] | Mapping[str, str | Sequence[str]] | None = None,
+    ascending: bool
+    | Sequence[bool]
+    | Mapping[str, bool | Sequence[bool]]
+    | None = None,
     at_risk: Mapping[str, Mapping[str, Any]] | None = None,
     percents: Literal["beside", "columns", False] = False,
     numbers_beside: bool = True,
@@ -107,6 +112,9 @@ def dots(
             Default: all events. A note states the limit.
         sort: Order of the events, from top to bottom. One of ``"effect"``,
             ``"subjects"``, ``"events"`` or ``"alphabet"``.
+        ascending: Direction of ``sort``, as in `ts.counts`: ``True`` for the smallest
+            number first or A to Z, ``False`` for the opposite. Default: the direction
+            that ``sort`` describes.
         at_risk: For events that only some subjects can have: the name of the event,
             then the condition for the subjects who can have it, for example
             ``at_risk={"Prostate cancer": {"SEX": "M"}}``. Only these subjects count in
@@ -162,6 +170,7 @@ def dots(
     by_effect = compare is not None and (
         sort == "effect" or (sort is None and column not in (words.get("levels") or {}))
     )
+    up = directions(ascending, 1)[0] is True if by_effect else False
     needs = {
         'sort="effect"': sort == "effect", "effect_axis=": effect_axis is not None,
         "effect_line=": effect_line is not None,
@@ -173,7 +182,9 @@ def dots(
             raise InputError(f"{word} needs compare=, the group to compare with.")
     terms, draft = read_terms(
         "dots", data, column, words, heading=heading, at_least=at_least,
-        sort=None if sort == "effect" else sort, at_risk=at_risk, confidence=confidence,
+        sort=None if sort == "effect" else sort,
+        ascending=None if by_effect else ascending, at_risk=at_risk,
+        confidence=confidence,
     )  # fmt: skip
     ref = None
     others: list[Group] = []
@@ -183,7 +194,7 @@ def dots(
     chart.line = _line_look(effect_line)
     chart.calculate(confidence, method)
     if by_effect:
-        chart.sort()
+        chart.sort(up)
     right = _axes.read_axis(effect_axis, "effect_axis")
     if words.get("size") is None:
         # Between two plots and a column of numbers there is no room for a legend.
@@ -284,12 +295,14 @@ class _Chart:
                     self.methods[found.conf_method] = None
                 row.effects[g.key] = drawn_effect(self.measure, a, b, found)
 
-    def sort(self) -> None:
-        """The largest effect on top, inside each class."""
+    def sort(self, up: bool) -> None:
+        """The largest effect on top, or the smallest, inside each class."""
 
-        def largest(row: _Row) -> float:
+        def place(row: _Row) -> tuple[bool, float]:
             found = [v[0] for v in row.effects.values() if v[0] == v[0]]
-            return -max(found, default=-np.inf)
+            if not found:
+                return True, 0
+            return False, min(found) if up else -max(found)
 
         blocks: list[list[_Row]] = []
         for row in self.lines:
@@ -299,7 +312,7 @@ class _Chart:
         self.lines = []
         for block in blocks:
             first = block[:1] if block[0].term.is_heading else []
-            self.lines += first + sorted(block[len(first) :], key=largest)
+            self.lines += first + sorted(block[len(first) :], key=place)
 
     # ---- drawing
 

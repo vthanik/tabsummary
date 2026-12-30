@@ -83,6 +83,10 @@ def counts(
     lowest: str | None = None,
     top_rows: Mapping[str, Any] | None = None,
     sort: str | Sequence[str] | Mapping[str, str | Sequence[str]] | None = None,
+    ascending: bool
+    | Sequence[bool]
+    | Mapping[str, bool | Sequence[bool]]
+    | None = None,
     at_least: int | str | None = None,
     others: str | None = None,
     keep: Callable[[Any], Any] | None = None,
@@ -97,6 +101,7 @@ def counts(
     pool: Mapping[str, Sequence[str]] | None = None,
     total: bool | str = False,
     missing: bool | str | Sequence[str] = "Missing",
+    missing_first: bool = False,
     across: Literal["stats", "levels"] | Sequence[str] | None = None,
     place: Literal["beside", "below"] = "beside",
     labels: Mapping[str, str] | None = None,
@@ -162,12 +167,16 @@ def counts(
             - The name of a numeric column of your data: the smallest value first.
             - A list of these, for example ``["High Dose", "events"]``: the second rule
               breaks ties of the first.
-            - ``"missing"`` as the first rule puts the row for missing values at the
-              top, for example ``["missing", "subjects"]``. By default it is at the
-              bottom.
             - A dictionary with a rule for each column, for example ``{"AEBODSYS":
               "alphabet"}``. It can also name the column of ``within``, to sort the
               blocks.
+        ascending: Direction of ``sort``. ``True``: smallest number first, or A to Z.
+            ``False``: largest number first, or Z to A. Default: the direction that
+            ``sort`` describes for each rule.
+            - With a list in ``sort``, a list with one value for each rule, for example
+              ``[False, True]``.
+            - With a dictionary in ``sort``, a dictionary with the same columns, for
+              example ``{"AEBODSYS": False}``.
         at_least: Shows only rows that reach this frequency in at least one group: a
             percent, ``at_least="5%"``, or a number of subjects, ``at_least=10``. A note
             states the limit.
@@ -231,6 +240,8 @@ def counts(
             The row appears only if there are empty cells. ``False``: no such row; a
             note then counts them. A list names the columns that get the row, for
             example ``missing=["DCSREAS"]``.
+        missing_first: ``True`` puts the row for missing values at the top. Default:
+            at the bottom, whatever ``sort`` and ``ascending`` say.
         across: Places statistics or categories in columns of their own below each
             group. Default: everything is in rows.
             - ``"stats"``: one column for each statistic, such as subjects and events.
@@ -278,7 +289,8 @@ def counts(
     question = ask(
         "counts", table, people, id=id, within=within, levels=levels,
         confidence=confidence, columns=columns, flags=flags, highest=highest,
-        lowest=lowest, top_rows=top_rows, sort=sort, at_least=at_least, others=others,
+        lowest=lowest, top_rows=top_rows, sort=sort, ascending=ascending,
+        missing_first=missing_first, at_least=at_least, others=others,
         percent_of=percent_of, at_risk=at_risk, missing=missing, across=across,
         keep=keep, time_at_risk=time_at_risk, until=until, time_unit=time_unit, per=per,
         unit=unit, place=place,
@@ -429,14 +441,17 @@ def make(ask: Ask, look: Look) -> Board:
     if ask.within:
         for counter, line in _overall(ask):
             _write(ask, board, look, counter, line, extreme, time, bottom)
-    if extreme is not None and extreme.shown and isinstance(options["sort"], Mapping):
-        if extreme.column in options["sort"]:
+    for word in ("sort", "ascending"):
+        if extreme is None or not extreme.shown:
+            break
+        if isinstance(options[word], Mapping) and extreme.column in options[word]:
             raise InputError(
-                f"sort=: the rows of {extreme.column} stand from the lowest to the "
+                f"{word}=: the rows of {extreme.column} stand from the lowest to the "
                 f"highest value, because highest= or lowest= names it. Leave "
-                f"{extreme.column} out of sort=."
+                f"{extreme.column} out of {word}=."
             )
-    check_sort(options["sort"], [*ask.within, *path])
+    check_sort(ask, [*ask.within, *path])
+    _check_directions(ask, path)
     for block in _blocks_in_order(ask):
         counter = ask.once(("counter", block.text), partial(Counter, ask, block))
         lines = ask.once(
@@ -517,6 +532,22 @@ def _overall(ask: Ask) -> list[tuple[Counter, Line]]:
     ]
 
 
+def _check_directions(ask: Ask, path: Sequence[str]) -> None:
+    """``ascending=`` turns an order that ``sort=`` makes, and no other one."""
+    sort, ascending = ask.options["sort"], ask.options["ascending"]
+    if not isinstance(ask.options["missing_first"], bool | np.bool_):
+        raise InputError("missing_first=: write True or False.")
+    for name in ascending if isinstance(ascending, Mapping) else ():
+        if isinstance(sort, Mapping) and name in sort:
+            continue
+        if name in ask.levels or name not in path:
+            why = "levels= gives" if name in ask.levels else "the data give"
+            raise InputError(
+                f"ascending=: {why} the order of {name}. To sort it, name it in sort= "
+                f'too: sort={{{name!r}: "alphabet"}}.'
+            )
+
+
 def _blocks_in_order(ask: Ask) -> list[Block]:
     """The blocks as ``sort=`` wants them, if it names a column of ``within=``."""
     sort, blocks = ask.options["sort"], ask.blocks()
@@ -536,7 +567,7 @@ def _blocks_in_order(ask: Ask) -> list[Block]:
                 line = Line(keys[-1], name, None, 0, "", rows, *whole.of(rows))
                 words = words_of(ask, name) if name in asked else []
                 weights[keys] = (
-                    [weight(ask, line, word) for word in words],
+                    [weight(ask, line, word, up) for word, up in words],
                     blocks.index(same[0]) if name not in asked else 0,
                     natural(line.label) if name in asked else natural(""),
                 )
@@ -1475,6 +1506,7 @@ def _sorted(
     rest = _frequent_ones(ask, board, counter, rest, last)
     sort = ask.options["sort"]
     order = {name: _words_of(ask, name) for name in path}
+    at_missing = -1 if ask.options["missing_first"] else 2
     fixed = {n for n in ask.levels if not (isinstance(sort, Mapping) and n in sort)}
     by_keys = {line.keys: line for line in rest}
     place = {line.keys: i for i, line in enumerate(rest)}
@@ -1489,28 +1521,25 @@ def _sorted(
                 continue
             empty = one.rows.any() and _is_missing(ask, one)
             words = order[str(one.column)]
-            end = 1 if one.others else 2 if empty and "missing" not in words else 0
-            how = [
-                not empty if word == "missing" else weight(ask, one, word)
-                for word in words
-            ]
+            end = 1 if one.others else at_missing if empty else 0
+            how = [weight(ask, one, word, up) for word, up in words]
             out.append((end, how, natural(one.label)))
         return out
 
     return [*top, *sorted(rest, key=position)]
 
 
-def _words_of(ask: Ask, name: str) -> list[str]:
-    """The words of ``sort=``. The comparison comes later, see `by_effect`."""
-    words = words_of(ask, name, ["missing", "effect"])
-    if "effect" not in words:
+def _words_of(ask: Ask, name: str) -> list[tuple[str, bool | None]]:
+    """The rules of ``sort=``. The comparison comes later, see `by_effect`."""
+    words = words_of(ask, name, ["effect"])
+    if "effect" not in [word for word, _ in words]:
         return words
-    if words[0] != "effect":
+    if words[0][0] != "effect":
         raise InputError(
             'sort=: "effect" stands first in a list. The words behind it order the '
             "rows with the same difference."
         )
-    return words[1:] or ["subjects"]
+    return words[1:] or [("subjects", None)]
 
 
 def _is_by_effect(ask: Ask, line: Line) -> bool:
@@ -1551,9 +1580,18 @@ def by_effect(ask: Ask, board: Board) -> str | None:
             continue
         size.setdefault((one["column"], one["level"], one["within"]), value)
 
-    def largest(row: Row) -> float:
+    up = {
+        name: words_of(ask, name, ["effect"])[0][1] is True
+        for name in {r.source.column for r in board.rows if r.by_effect and r.source}
+    }
+
+    def place(row: Row) -> tuple[bool, float]:
+        """A row without a difference stands last in both directions."""
         at = row.source
-        return -size.get((at.column, at.level, at.within), -np.inf)
+        found = size.get((at.column, at.level, at.within))
+        if found is None:
+            return True, 0
+        return False, found if up[at.column] else -found
 
     def arrange(rows: list[Row]) -> list[Row]:
         """Each row with all that stands below it. The other rows keep their place."""
@@ -1566,7 +1604,7 @@ def by_effect(ask: Ask, board: Board) -> str | None:
         out: list[list[Row]] = []
         for moves, some in groupby(blocks, lambda own: own[0].by_effect):
             if moves:
-                out += sorted(some, key=lambda own: largest(own[0]))
+                out += sorted(some, key=lambda own: place(own[0]))
             else:
                 out += some
         return [row for own in out for row in own]
@@ -1578,10 +1616,11 @@ def by_effect(ask: Ask, board: Board) -> str | None:
     several = len({(one["group"], one["reference"]) for one in found}) > 1
     of = f" for {first['group']}" if several else ""
     order = columns_of(ask, ask.options["columns"])
-    moved = {r.source.column for r in board.rows if r.by_effect and r.source}
-    fixed = [text for name, text in order.items() if name in moved]
-    rows = "Rows" if len(fixed) == len(order) else f"{_some(fixed)}: rows"
-    board.note(f"{rows} are ordered by the {what}{of}, largest first.")
+    for way, first_one in ((False, "largest"), (True, "smallest")):
+        own = [text for name, text in order.items() if up.get(name) is way]
+        if own:
+            rows = "Rows" if len(own) == len(order) else f"{_some(own)}: rows"
+            board.note(f"{rows} are ordered by the {what}{of}, {first_one} first.")
     return None
 
 

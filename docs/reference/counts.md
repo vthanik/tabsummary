@@ -148,14 +148,27 @@
     - The name of a numeric column of your data, for example `"CLASSN"` with the standard order of the
       classes: the smallest value first.
     - A list of these, for example `["High Dose", "events"]`: the second rule breaks ties of the first.
-      A list can also start with `"missing"`, for example `["missing", "subjects"]`: the row for missing
-      values comes first. Without `"missing"` it is last.
     - A dictionary with a rule for each column, for example `{"AEBODSYS": "alphabet", "AEDECOD":
       "events"}`: the classes are alphabetical, and the terms with the most events come first. It can
       also name the column of `within`, to sort the blocks.
 
     Remaining ties are sorted alphabetically. A column in `levels` keeps the order given there, unless
     the dictionary names it.
+
+`ascending`
+:   Direction of `sort`, as in pandas. By default, each value of `sort` has the direction described
+    above.
+
+    - `True`: smallest number first, or A to Z.
+    - `False`: largest number first, or Z to A.
+    - A list with one value for each rule, if `sort` is a list: `sort=["Placebo", "High Dose"],
+      ascending=[False, True]`.
+    - A dictionary with the same columns, if `sort` is a dictionary, for example
+      `{"AEBODSYS": False}`.
+
+    Remaining ties are always sorted from A to Z. The rows for missing values and for `others` stay at
+    the bottom, and so does a row without a value in the numeric column.
+
 
 `at_least`
 :   Shows only rows that reach this frequency in at least one group.
@@ -308,7 +321,11 @@
     - A string: your own label, for example `missing="No answer"`.
     - A list of columns: only these have the row, for example `missing=["DCSREAS"]`.
 
-    The row is at the bottom. `"missing"` in `sort` [moves it to the top](../guide/order.md#put-the-missing-values-first-or-last).
+    The row is at the bottom. `missing_first=True` [moves it to the top](../guide/order.md#put-the-missing-values-first-or-last).
+
+`missing_first`
+:   `True` puts the row for missing values at the top. By default it is at the bottom, whatever `sort`
+    and `ascending` say.
 
 `across`
 :   Places statistics or categories in columns of their own below each group. By default, everything
@@ -693,12 +710,64 @@ safety.counts(adcm, {"CMCLAS": "Medication class"}, sort=["Placebo", "High Dose"
 safety.counts(adae, term, at_least="15%", sort="effect").compare("Placebo")
 ```
 
-`"missing"` puts the row for missing values first. Here, they are the subjects who did not
-discontinue:
+### `ascending=`: the other direction
+
+Numbers of subjects start with the largest one, and names with A. `ascending=True` puts the smallest
+number first:
 
 ```python
-safety.counts(adsl, {"DCSREAS": "Reason"}, sort=["missing", "subjects"])
+safety.counts(admh, {"MHDECOD": "Disease"}, at_least="12%", sort="Placebo", ascending=True)
 ```
+
+`ascending=False` sorts names from Z to A:
+
+```python
+safety.counts(adcm, {"CMCLAS": "Medication class"}, sort="alphabet", ascending=False)
+```
+
+With a list in `sort`, give one value for each rule. Here, ties in the placebo group start with the smallest
+number in the high dose group:
+
+```python
+safety.counts(
+    adcm,
+    {"CMCLAS": "Medication class"},
+    sort=["Placebo", "High Dose"],
+    ascending=[False, True],
+)
+```
+
+With a dictionary in `sort`, give a dictionary. Here, the classes go from Z to A, and the terms
+keep their usual direction:
+
+```python
+safety.counts(
+    adae,
+    terms,
+    at_least="12%",
+    sort={"AEBODSYS": "alphabet", "AEDECOD": "High Dose"},
+    ascending={"AEBODSYS": False},
+)
+```
+
+With `sort="effect"`, the smallest difference of the first comparison comes
+first:
+
+```python
+safety.counts(
+    adae, term, at_least="15%", sort="effect", ascending=True
+).compare("Placebo")
+```
+
+### `missing_first=`: the row for missing values at the top
+
+Here, the missing values are the subjects who did not discontinue:
+
+```python
+safety.counts(adsl, {"DCSREAS": "Reason"}, missing_first=True)
+```
+
+### `sort=` with a dictionary: a rule for each column
 
 A dictionary sets the order of each column separately. Here, the most frequent class comes first, and
 the terms of each class are alphabetical:

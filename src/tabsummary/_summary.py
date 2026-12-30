@@ -42,6 +42,7 @@ from ._order import (
     least_of,
     note_least,
     others_of,
+    turned,
     weight,
     words_of,
 )
@@ -85,6 +86,10 @@ def summary(
     where: Mapping[str, Any] | None = None,
     within: str | Sequence[str] | Mapping[str, str] | None = None,
     sort: str | Sequence[str] | Mapping[str, str | Sequence[str]] | None = None,
+    ascending: bool
+    | Sequence[bool]
+    | Mapping[str, bool | Sequence[bool]]
+    | None = None,
     at_least: int | str | None = None,
     others: str | None = None,
     sum_of: str | None = None,
@@ -146,6 +151,9 @@ def summary(
               breaks ties of the first.
             - A dictionary with a rule for each column, for example ``{"RACE":
               "subjects"}``.
+        ascending: Direction of ``sort``, as in `ts.counts`: ``True`` for the smallest
+            number first or A to Z, ``False`` for the opposite. Default: the direction
+            that ``sort`` describes.
         at_least: Shows only categories that reach this frequency in at least one group:
             a percent, ``at_least="5%"``, or a number of subjects, ``at_least=10``. The
             other percentages do not change. A note states the limit.
@@ -238,7 +246,8 @@ def summary(
         "summary", table, people, id=id, within=within, levels=levels,
         confidence=confidence, columns=columns, flags=flags, percent_of=percent_of,
         known=known, missing=missing, missing_column=missing_column, across=across,
-        sort=sort, at_least=at_least, others=others, sum_of=sum_of, unit=unit,
+        sort=sort, ascending=ascending, at_least=at_least, others=others,
+        sum_of=sum_of, unit=unit,
     )  # fmt: skip
     return Result(make, question, Look())
 
@@ -635,6 +644,11 @@ def _check_order(ask: Ask, items: Sequence[Item]) -> None:
     names = [item.name for item in items if item.kind == "categories"]
     others_of(ask)
     least_of(options["at_least"])
+    if options["ascending"] is not None and options["sort"] is None:
+        raise InputError(
+            "ascending= needs sort=, for example "
+            'sort="subjects", ascending=True: fewest subjects first.'
+        )
     asked = [w for w in ("sort", "at_least") if options[w] is not None]
     if not asked:
         return
@@ -647,7 +661,7 @@ def _check_order(ask: Ask, items: Sequence[Item]) -> None:
             f'{asked[0]}= is about lines, and with across="levels" the categories '
             "stand beside each other. Say in levels= which ones, and in which order."
         )
-    check_sort(options["sort"], names)
+    check_sort(ask, names)
     if options["sort"] is None:
         return
     if not isinstance(options["sort"], Mapping) and all(n in ask.levels for n in names):
@@ -682,12 +696,17 @@ def _in_order(ask: Ask, block: Block, item: Item) -> Item:
         if own or not isinstance(sort, Mapping):
             words = words_of(ask, item.name, SUMS[:1])
 
+            def amount(line: _Line) -> float:
+                return sum(
+                    _amount(ask, masks[g.key] & line.rows) for g in ask.groups
+                )
+
             def place(line: _Line) -> list[Any]:
                 how = [
-                    -sum(_amount(ask, masks[g.key] & line.rows) for g in ask.groups)
+                    turned(amount(line), up is True)
                     if word == "sum"
-                    else weight(ask, line, word)
-                    for word in words
+                    else weight(ask, line, word, up)
+                    for word, up in words
                 ]
                 return [bool(line.level.hits[-1]), how, natural(line.label)]
 

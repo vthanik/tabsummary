@@ -61,6 +61,18 @@
     - The name of a numeric column of your data: the smallest value first.
     - A list of these, for example `["Placebo", "alphabet"]`: the second rule breaks ties of the first.
 
+`ascending`
+:   Direction of `sort`, as in pandas. By default, each value of `sort` has the direction described
+    above.
+
+    - `True`: smallest number first, or A to Z.
+    - `False`: largest number first, or Z to A.
+    - A list with one value for each rule, if `sort` is a list: `sort=["Placebo", "High Dose"],
+      ascending=[False, True]`.
+
+    For percentages only.
+
+
 `at_least`
 :   Shows only rows that reach this frequency in at least one group: a percent, `at_least="5%"`, or
     a number of subjects, `at_least=10`. For percentages only.
@@ -222,6 +234,12 @@ The name of a group sorts by this group:
 
 ```python
 safety.plot.heatmap(adae, "AEDECOD", at_least=12, sort="Placebo")
+```
+
+`ascending=True` puts the smallest number at the top:
+
+```python
+safety.plot.heatmap(adae, "AEDECOD", at_least=12, sort="Placebo", ascending=True)
 ```
 
 ### `per_page=`: several pages

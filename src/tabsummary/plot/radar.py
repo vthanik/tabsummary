@@ -42,6 +42,10 @@ def radar(
     *,
     at_least: int | str | None = None,
     sort: str | Sequence[str] | Mapping[str, str | Sequence[str]] | None = None,
+    ascending: bool
+    | Sequence[bool]
+    | Mapping[str, bool | Sequence[bool]]
+    | None = None,
     at_risk: Mapping[str, Mapping[str, Any]] | None = None,
     percent_of: str = "group",
     fill: Literal[True, False] = True,
@@ -64,6 +68,9 @@ def radar(
         sort: Order of the spokes, as in ``bars``: ``"subjects"``, ``"events"``,
             ``"alphabet"``, or the name of a group. If you list the values of the column
             in ``levels``, that order is used.
+        ascending: Direction of ``sort``, as in `ts.counts`: ``True`` for the smallest
+            number first or A to Z, ``False`` for the opposite. Default: the direction
+            that ``sort`` describes.
         at_risk: For events that only some subjects can have: the name of the event,
             then the condition for the subjects who can have it, for example
             ``at_risk={"Prostate cancer": {"SEX": "M"}}``. Only these subjects count in
@@ -93,7 +100,8 @@ def radar(
         [50.0, 25.0, 25.0]
     """
     said: dict[str, Any] = {
-        "line": "spoke", "sort": sort, "at_risk": at_risk, "percent_of": percent_of,
+        "line": "spoke", "sort": sort, "ascending": ascending, "at_risk": at_risk,
+        "percent_of": percent_of,
     }  # fmt: skip
     terms, draft = read_terms("radar", data, column, words, at_least=at_least, **said)
     names = list(dict.fromkeys(t.name for t in terms.lines))
