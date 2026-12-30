@@ -44,10 +44,10 @@ def test_the_middle_of_dates_is_a_date():
         "Mean": "2024-01-19",
         "Median (Q1, Q3)": "2024-01-04 (2024-01-02, 2024-01-31)",
         "P90": "2024-03-01",
-        "Missing": "1",
     }
     kept = table.numbers.set_index("statistic")["text"]
     assert kept["median"] == "2024-01-04"
+    assert any(note.startswith("start: missing in 1 row (") for note in table.notes)
 
 
 def test_python_dates_polars_and_times_of_day():

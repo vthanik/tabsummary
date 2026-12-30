@@ -113,18 +113,21 @@
     Default: no such row. It is not available with `across`.
 
 `missing`
-:   Label of the row that counts the missing values of a category. The row appears only if values
-    are missing.
+:   Label of the row that counts missing values. The row appears only if values are missing.
 
-    - `False`: no such row. A note then counts the missing values.
+    By default, only categories have this row, with the label `Missing`. If a numeric column has missing
+    values and the table does not show `n`, a note counts them for each group.
+
+    - `True`: numeric columns have the row too.
+    - `False`: no such row for any column. A note then counts the missing values.
     - A string: your own label, for example `missing="Not known"`.
     - A list of columns: only these have the row, for example `missing=["RACE"]`.
 
     The row is at the bottom. `levels` can [put it in another place](../guide/order.md#put-the-missing-values-first-or-last).
 
     The row has a percent only if missing values are part of the denominator, that is, with
-    `percent_of="group"` or `"row"`. A numeric column has this row only if the table does not show
-    `n`. Rows of `flags` never have one.
+    `percent_of="group"` or `"row"`. If the table shows `n`, numeric columns have neither the row nor the
+    note. Rows of `flags` never have the row.
 
 `missing_column`
 :   Adds a column directly after the row labels with the number of subjects without a value, over all
@@ -431,7 +434,15 @@ ts.summary(
 )
 ```
 
-`False` removes the row. A note then gives the number of missing values:
+A numeric column has no such row, only a note. `True` prints the row for it too:
+
+```python
+ts.summary(lung, {"weight_loss": "Weight loss (pounds)"}, by="sex", missing=True).stats(
+    "mean (sd)"
+)
+```
+
+`False` removes the row of the categories. A note then gives the number of missing values:
 
 ```python
 ts.summary(lung, {"ecog": "ECOG score"}, by="sex", levels=ecog, missing=False)

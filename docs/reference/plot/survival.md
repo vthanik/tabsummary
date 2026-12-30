@@ -75,6 +75,16 @@
     curve starts there, it stands at the upper left corner. If a line runs through the corner, the key
     moves to the legend.
 
+    To choose the place of the key yourself, write one of these instead of `True`:
+
+    - A position inside the plot: `"top right"`, `"top"`, `"top left"`, `"left"`, `"center"`, `"right"`,
+      `"bottom left"`, `"bottom"` or `"bottom right"`.
+    - Two numbers for any other place: `(0, 0)` is the lower left corner of the plot, `(1, 1)` the upper
+      right one, and `(0.5, 0.9)` is near the top, in the middle.
+    - `"legend"`: always in the legend.
+
+    The key stays where you put it, also over a curve, so choose a place without lines.
+
 `legend_numbers`
 :   Results in the legend, beside the name of each group.
 
@@ -253,7 +263,32 @@ overall.plot(legend_numbers=False, x_axis=months)
 overall.plot(medians=False, x_axis=months)
 ```
 
-### `censored=`: remove the censoring marks
+### `censored=`: place the key, or remove the marks
+
+`censored` sets the place of the key, `symbols` its symbol and `texts` its label:
+
+```python
+overall.plot(
+    censored="top right",
+    symbols="plus",
+    texts={"Censored": "Lost to follow-up"},
+    x_axis=months,
+)
+```
+
+Two numbers for a place of your own, here at the right and a little below the top:
+
+```python
+overall.plot(censored=(1, 0.85), x_axis=months)
+```
+
+In the legend:
+
+```python
+overall.plot(censored="legend", x_axis=months)
+```
+
+Without marks and without a key:
 
 ```python
 overall.plot(censored=False, x_axis=months)
@@ -266,6 +301,8 @@ A symbol for each group:
 ```python
 overall.plot(symbols={"Chemotherapy": "circle", "New drug": "triangle"}, x_axis=months)
 ```
+
+With different symbols, a note below the figure explains them, and there is no key.
 
 The same symbol for all groups:
 

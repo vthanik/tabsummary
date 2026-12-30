@@ -9,13 +9,17 @@
 
 ## Parameters
 
-`levels`
-:   Number of heading levels after which an empty row is added.
+`after`
+:   Column of your data, for example `"AVISIT"`: an empty row is added after each of its blocks, and
+    after each block around them.
 
-    - `1`: after each outer block, for example each laboratory test.
-    - `2`: also after each block within it, for example each visit.
-    - `"rows"`: between all rows, for a list without blocks.
-    - `0`: none. This is how every table starts. Use it to undo an earlier `.blank_lines()`.
+    - `True`, the default: after each outer block, whatever its column.
+    - `False`: no empty rows. This is how every table starts. Use it to undo an earlier `.blank_lines()`.
+
+`every`
+:   Number of rows: `every=5` adds an empty row after every 5 rows, and `every=1` between all rows. The
+    count starts again in each block, and an empty row stands between two blocks. Headings do not count.
+    Write a column or `every`, not both.
 
     The empty rows appear in the printed table and in files, not in `.frame` and `.numbers`.
 
@@ -49,22 +53,49 @@ labs = safety.over_time(
 ### One empty row after each parameter
 
 ```python
-labs.blank_lines()
+labs.blank_lines(after="PARAM")
 ```
+
+`labs.blank_lines()` gives the same table, because `PARAM` makes the outer blocks.
 
 ### One empty row after each visit
 
 ```python
-labs.blank_lines(2)
+labs.blank_lines(after="AVISIT")
 ```
 
 ### With labels in columns
 
+Every call works in the same way if the labels stand in columns. Write the name of the column in your
+data, `"AVISIT"`, not the heading `"Visit"`:
+
 ```python
-labs.headings("column", names=["Parameter", "Visit", "Statistic"]).blank_lines()
+labs.headings("column", names=["Parameter", "Visit", "Statistic"]).blank_lines(
+    after="AVISIT"
+)
+```
+
+### One empty row after a number of rows
+
+`every` is for long lists:
+
+```python
+adae = pd.read_csv("data/adae.csv")
+events = safety.counts(adae, {"AEDECOD": "Preferred term"}, at_least=8)
+events.blank_lines(every=5)
+```
+
+In a table with blocks, the count starts again in each block. Here every visit has two rows, so this is
+the same as `after="AVISIT"`:
+
+```python
+labs.blank_lines(every=2)
 ```
 
 ### All tables of a study except one
+
+`safety.blank_lines()` adds an empty row after each outer block of every table. With a column, tables
+that do not have it stay as they are.
 
 ```python
 study = safety.blank_lines()
@@ -72,11 +103,15 @@ study.summary(["AGE", "SEX"])
 ```
 
 ```python
-study.summary(["AGE", "SEX"]).blank_lines(0)
+study.summary(["AGE", "SEX"]).blank_lines(False)
 ```
 
 ### Errors
 
 ```{.python .error}
-labs.blank_lines("AVISIT")
+labs.blank_lines(after="SEX")
+```
+
+```{.python .error}
+labs.blank_lines(2)
 ```

@@ -108,7 +108,8 @@ def test_demographics_in_another_way():
 
 def test_labels_of_the_file():
     names = {"AGE": "Age", "WEIGHTBL": "Baseline Weight (kg)", "SEX": "Sex"}
-    found = safety(labels=names).summary(["AGE", "WEIGHTBL", "SEX"]).stats("mean (sd)")
+    study = safety(labels=names)
+    found = study.summary(["AGE", "WEIGHTBL", "SEX"], missing=True).stats("mean (sd)")
     assert labels(found)[:4] == [
         "Age, mean (SD)",
         "Baseline Weight (kg), mean (SD)",
@@ -166,6 +167,7 @@ def test_the_journal_table():
             {"age": "Age (years)", "wt_loss": "Weight loss (pounds)"},
             by="sex",
             flags={"ECOG 2 or more": {"ph_ecog": ">=2"}},
+            missing=True,
         )
         .stats({"age": "mean (sd)", "wt_loss": "median (q1, q3)"})
         .precision(sd="data+1", percent=".0%", p=".2f")

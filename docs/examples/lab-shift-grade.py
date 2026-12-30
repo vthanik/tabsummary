@@ -37,7 +37,7 @@ for arm in ["Placebo", "Low Dose", "High Dose"]:
         levels={"BTOXGR": grades, "ATOXGR": grades},
         percent_of="BTOXGR",
         total={"first column": "N"},
-    ).blank_lines(2)
+    ).blank_lines(after="PARAM")
     reports.append(
         tr.Report(table)
         .title(

@@ -37,7 +37,7 @@ table = (
         total={"first column": "n"},
     )
     .headings("column")
-    .blank_lines(2)
+    .blank_lines(after="AVISIT")
 )
 
 report = tr.Report(table).title(

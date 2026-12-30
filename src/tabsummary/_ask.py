@@ -726,6 +726,8 @@ def missing_line(ask: Ask, name: str | None = None) -> str | None:
     text = _only_for(ask, "missing", name)
     if text is False:
         return None
+    if text is None and ask.name == "summary":  # its default
+        return "Missing"
     if text is not True and (not isinstance(text, str) or not text.strip()):
         raise InputError(
             "missing=: write the name of the line as text, or False for no line, "

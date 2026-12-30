@@ -41,7 +41,7 @@ table = (
         total={"first column": "N", "last row": "Any grade"},
     )
     .headings("column")
-    .blank_lines(3)
+    .blank_lines(after="AVISIT")
 )
 
 report = (

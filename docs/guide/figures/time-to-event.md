@@ -51,6 +51,8 @@ overall.compare("Chemotherapy").plot(
 | Show only the group names in the legend | `legend_numbers=False` |
 | Remove the legend | `legend=False` |
 | Use the same symbol for all groups | `symbols="plus"` |
+| Move the key "Censored" | `censored="top right"`, `censored=(1, 0.85)` or `censored="legend"` |
+| Change the label of the key | `texts={"Censored": "Lost to follow-up"}` |
 | Remove the symbols and the dotted lines at the median | `censored=False`, `medians=False` |
 | Remove the numbers below the curves | `numbers_below=False` |
 

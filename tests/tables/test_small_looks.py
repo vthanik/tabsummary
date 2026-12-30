@@ -79,13 +79,13 @@ def test_a_text_that_starts_with_a_sign():
 def test_lines_between_all_rows():
     flags = {"Women": {"sex": "F"}, "Men": {"sex": "M"}, "Alive": {"alive": "yes"}}
     table = people.summary(flags=flags)
-    lines = str(table.blank_lines("rows")).split("\n")
+    lines = str(table.blank_lines(every=1)).split("\n")
     start = next(i for i, line in enumerate(lines) if line.startswith("Women"))
     first = [line.split(",")[0] for line in lines[start : start + 5]]
     assert first == ["Women", "", "Men", "", "Alive"]
-    with pytest.warns(ts.SummaryWarning, match=r'write \.blank_lines\("rows"\)'):
+    with pytest.warns(ts.SummaryWarning, match=r'write \.blank_lines\(every=1\)'):
         table.blank_lines()
-    with pytest.raises(ts.InputError, match='"rows" for a line between all rows'):
+    with pytest.raises(ts.InputError, match="for a number of rows every="):
         table.blank_lines("all")
 
 

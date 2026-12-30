@@ -75,16 +75,15 @@ def read(said: Any) -> Place | None:
     more = {k: said[k] for k in ("columns", "rows", "border") if k in said}
     where = said.get("position", "top right" if said.get("inside") else "bottom")
     if not isinstance(where, str):
-        return Place("inside", point=_point(where, said), **more)
+        if said.get("inside") is False:
+            raise InputError(
+                "legend=: two numbers are a place inside the plot. For a legend "
+                'outside, write a word such as "top right".'
+            )
+        return Place("inside", point=point(where, 'legend=: "position": ', ()), **more)
     where = " ".join(where.lower().split())
     if said.get("inside"):
-        turned = " ".join(reversed(where.split()))
-        where = turned if turned in INSIDE else where
-        _known(where, INSIDE)
-        words = where.split()
-        x = next((ACROSS[w] for w in words if w in ("left", "right")), 0.5)
-        y = next((UP[w] for w in words if w in ("top", "bottom")), 0.5)
-        return Place("inside", point=(x, y), **more)
+        return Place("inside", point=point(where, "legend=: ", INSIDE), **more)
     if where == "center":
         raise InputError(
             'legend=: "center" is inside the plot. Write '
@@ -97,28 +96,33 @@ def read(said: Any) -> Place | None:
     return Place(side, UP[end or "top"], **more)
 
 
-def _known(where: str, places: Sequence[str]) -> None:
+def point(where: Any, start: str, places: Sequence[str]) -> tuple[float, float]:
+    """A place inside the plot, in words or in two numbers. ``start``: of the error."""
+    if not isinstance(where, str):
+        try:
+            x, y = (float(v) for v in where)
+        except (TypeError, ValueError):
+            x = y = -1.0
+        if not (0 <= x <= 1 and 0 <= y <= 1):
+            raise InputError(
+                f'{start}write a word such as "top right", or two numbers from 0 to 1: '
+                "(0, 0) is the lower left corner of the plot, (1, 1) the upper right "
+                f"one. Not {where!r}."
+            )
+        return x, y
+    where = " ".join(where.lower().split())
+    turned = " ".join(reversed(where.split()))
+    where = turned if turned in INSIDE else where
+    _known(where, places, start)
+    words = where.split()
+    x = next((ACROSS[w] for w in words if w in ("left", "right")), 0.5)
+    y = next((UP[w] for w in words if w in ("top", "bottom")), 0.5)
+    return x, y
+
+
+def _known(where: str, places: Sequence[str], start: str = "legend=: ") -> None:
     if where not in places:
         raise InputError(
-            f"legend=: {where!r} is not a position. "
+            f"{start}{where!r} is not a position. "
             f"{nearest(where, places, 'Positions are')}"
         )
-
-
-def _point(where: Any, said: Mapping[str, Any]) -> tuple[float, float]:
-    try:
-        x, y = (float(v) for v in where)
-    except (TypeError, ValueError):
-        x = y = -1.0
-    if not (0 <= x <= 1 and 0 <= y <= 1):
-        raise InputError(
-            'legend=: "position" is a word such as "top right", or two numbers from 0 '
-            "to 1: (0, 0) is the lower left corner of the plot, (1, 1) the upper "
-            f"right one. Not {where!r}."
-        )
-    if said.get("inside") is False:
-        raise InputError(
-            "legend=: two numbers are a place inside the plot. For a legend outside, "
-            'write a word such as "top right".'
-        )
-    return x, y

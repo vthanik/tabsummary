@@ -329,13 +329,14 @@ class Look:
         return None
 
     @property
-    def blank_lines(self) -> int | str:
-        """For how many levels of headings an empty line stands between two groups.
+    def blank_lines(self) -> str | int | bool:
+        """Which blocks have an empty line between them.
 
-        ``"rows"``: between all rows.
+        A column, ``True`` for the outer blocks, ``False`` for none, or the number of
+        rows of ``every=``.
         """
         found: Any = self._last("blank lines")
-        return found or 0
+        return False if found is None else found
 
     def _last(self, kind: str) -> str | None:
         return next((s.what for s in reversed(self.steps) if s.kind == kind), None)
@@ -558,27 +559,62 @@ class Steps:
         what = (display, tuple(names or ()), groups, levels)
         return self._add(Step("headings", what))
 
-    def blank_lines(self, levels: int | Literal["rows"] = 1) -> Self:
-        """Add empty rows between blocks of the table.
+    def blank_lines(
+        self, after: str | bool = True, *, every: int | None = None
+    ) -> Self:
+        """Add empty rows between blocks of the table, or after a number of rows.
 
         Args:
-            levels: Number of heading levels after which an empty row is added.
-                - ``1``: after each outer block, for example each laboratory test.
-                - ``2``: also after each block within it, for example each visit.
-                - ``"rows"``: between all rows, for a list without blocks.
-                - ``0``: none. This is how every table starts. Use it to undo an earlier
-                  ``.blank_lines()``.
+            after: Column of your data, for example ``"AVISIT"``: an empty row is added
+                after each of its blocks, and after each block around them. ``True``:
+                after each outer block, whatever its column. ``False``: no empty rows.
+                This is how every table starts.
+            every: Number of rows: ``every=5`` adds an empty row after every 5 rows, and
+                ``every=1`` between all rows. The count starts again in each block, and
+                an empty row stands between two blocks. Headings do not count.
 
         Raises:
-            InputError: ``levels`` is negative or not a whole number.
+            InputError: The column makes no blocks in this table, ``every`` is not a
+                whole number from 1, or a column stands together with ``every``.
         """
-        if levels != "rows" and (not isinstance(levels, int) or levels < 0):
-            raise InputError(
-                f".blank_lines(): {levels!r} is not a number of levels. Write 1 for "
-                "the outer groups, 2 for the groups inside them too, 0 for none, "
-                '"rows" for a line between all rows.'
+        if every is not None:
+            if isinstance(every, bool) or not isinstance(every, int) or every < 1:
+                word = f" For a column write .blank_lines({every!r})."
+                raise InputError(
+                    f".blank_lines(): every={every!r} is not a number of rows from 1."
+                    + word * isinstance(every, str)
+                )
+            if after is not True:
+                raise InputError(
+                    f".blank_lines(): write after={after!r} or every={every}, not both."
+                )
+            return self._add(Step("blank lines", every))
+        if not isinstance(after, str | bool):
+            rows = isinstance(after, int) and after > 0
+            instead = f"every {after} rows write every={after}" if rows else (
+                "no empty rows write False"
             )
-        return self._add(Step("blank lines", levels))
+            raise InputError(
+                f".blank_lines(): after={after!r} is not a column. For {instead}."
+            )
+        if isinstance(after, str) and (known := self._block_columns()) is not None:
+            self._check_block(after, known)
+        return self._add(Step("blank lines", after))
+
+    def _block_columns(self) -> dict[str, int] | None:
+        """How many levels each column closes. ``None``: not known before the table."""
+        return None
+
+    def _check_block(self, after: str, known: Mapping[str, int]) -> None:
+        if after in known:
+            return
+        names = sorted(known, key=known.__getitem__)
+        raise InputError(
+            f".blank_lines(): {after!r} makes no block in this table. "
+            + nearest(after, names, "Blocks are of")
+            + (" " if names else "")
+            + "For the outer blocks write .blank_lines(), for a number of rows every=."
+        )
 
     def show_n(self, show: bool | str = True) -> Self:
         """Show or hide the numbers of subjects in the headings.

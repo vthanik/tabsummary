@@ -118,7 +118,7 @@ def test_equal_notes_on_missing_values_are_one_line() -> None:
     options: Any = {"levels": levels, "missing": False}
     summary = trial.summary(labs, names, **options).notes
     assert [x for x in summary if "missing in" in x] == [
-        "ALT and AST: missing in 1 row.", "ALP: missing in 2 rows.",
+        "ALT and AST: missing in 1 row (A: 1).", "ALP: missing in 2 rows (A: 1, B: 1).",
     ]  # fmt: skip
 
 

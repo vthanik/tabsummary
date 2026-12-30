@@ -64,7 +64,7 @@ safety.summary(["BMIBL"]).abbreviations({"BMI": "body mass index"})
 ```
 
 `.headings("column")` shows the section headings in a column of their own instead of above the rows.
-`.blank_lines()` adds an empty line between the sections:
+`.blank_lines()` adds an empty line between the sections. `.blank_lines(after="AVISIT")` adds one after each visit too:
 
 ```python
 advs = pd.read_csv("data/advs.csv")

@@ -34,7 +34,7 @@ for arm in ["Placebo", "Low Dose", "High Dose"]:
             total=True,
         )
         .headings("column")
-        .blank_lines(2)
+        .blank_lines(after="AVISIT")
     )
     reports.append(
         tr.Report(table).title(

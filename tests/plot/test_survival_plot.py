@@ -357,6 +357,66 @@ def test_the_word_of_the_key_can_change():
     assert "Lost" in words(plot.pages[0]) and "Censored" not in words(plot.pages[0])
 
 
+@pytest.mark.parametrize("label", ["Censored", "Lost to follow-up"])
+@pytest.mark.parametrize(
+    ("where", "point"),
+    [
+        ("top right", (1, 1)),
+        ("right top", (1, 1)),
+        ("bottom right", (1, 0)),
+        ("center", (0.5, 0.5)),
+        ((0.3, 0.9), (0.3, 0.9)),
+        ((0, 0), (0, 0)),
+    ],
+)
+def test_the_key_stands_where_the_user_wants(where, point, label):
+    plot = draw(censored=where, symbols="plus", texts={"Censored": label})
+    ax = plot.axes
+    renderer = drawn(plot.pages[0])
+    (word,) = [t for t in ax.texts if t.get_text() == label]
+    (mark,) = [v for v in ax.lines if v.get_gid() == "censored-key"]
+    assert mark.get_marker() == "+"
+    box, own = word.get_window_extent(renderer), mark.get_window_extent()
+    own = [own.x0, box.y0, box.x1, box.y1]
+    all_of = ax.get_window_extent()
+    assert all_of.x0 < own[0] and own[2] < all_of.x1
+    assert all_of.y0 < own[1] and own[3] < all_of.y1
+    # As far from the left as the point says, of the room that is left over
+    free = (own[0] - all_of.x0) / (all_of.width - (own[2] - own[0]))
+    up = (own[1] - all_of.y0) / (all_of.height - (own[3] - own[1]))
+    assert (free, up) == pytest.approx(point, abs=0.06)
+
+
+def test_a_chosen_place_of_the_key_counts_without_a_legend_and_when_it_rises():
+    for more in ({"legend": False}, {"one_minus": True}):
+        place, _ = key_of_censored(draw(censored="bottom right", **more))
+        assert place[0] > 0.8 and place[1] < 0.1
+    plot = draw(censored="legend")
+    assert key_of_censored(plot) is None
+    assert "Censored" in str(plot.pages[0].sections)
+    table = ts.survival(PEOPLE, by="arm", levels=ARMS, time_unit="days", **WORDS)
+    place, _ = key_of_censored(table.plot(censored="top right"))
+    assert place[0] > 0.8 and place[1] > 0.9
+
+
+@pytest.mark.parametrize(
+    ("more", "text"),
+    [
+        ({"censored": "top rigth"}, "'top rigth' is not a position.*'top right'"),
+        ({"censored": (2, 0)}, "censored=: write a word.*two numbers from 0 to 1"),
+        ({"censored": 1.5}, "censored=: write a word"),
+        ({"censored": "legend", "legend": False}, "there is no legend"),
+        (
+            {"censored": "top", "symbols": {"Drug": "plus", "Placebo": "circle"}},
+            "different symbols",
+        ),
+    ],
+)
+def test_a_wrong_place_of_the_key_is_an_error(more, text):
+    with pytest.raises(InputError, match=text):
+        draw(**more)
+
+
 def test_the_numbers_of_the_legend_can_be_chosen():
     whole, _ = legend(draw(compare="Placebo"))
     assert [h.split(" (")[0] for h in whole.heads[1:]] == [

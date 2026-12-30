@@ -35,7 +35,7 @@ def column(table: Any, name: str = "Missing") -> dict[str, str]:
 @pytest.mark.parametrize("engine", [pd.DataFrame, pl.from_pandas])
 def test_the_first_row_of_each_variable_has_the_number(engine: Any) -> None:
     data = engine(PENGUINS)
-    off = ts.summary(data, SHOWN, by="species").stats("mean ± sd")
+    off = ts.summary(data, SHOWN, by="species", missing=True).stats("mean ± sd")
     on = ts.summary(data, SHOWN, by="species", missing_column=True).stats("mean ± sd")
     assert [c.key for c in on._board.columns] == [
         "Missing", "Adelie", "Chinstrap", "Gentoo",

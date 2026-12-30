@@ -78,6 +78,10 @@ table = ts.summary(
 table
 ```
 
+The table shows only the statistics that you choose. One weight is missing, so a note counts it. If you
+want this number in a row of the table, add `missing=True` to `ts.summary()`. If you want the number of
+values, add `"n"`: `.stats(["n", "mean (sd)"])`.
+
 Other examples are `"median (q1, q3)"` and `"n/N (%)"`. [See all statistics](guide/stats.md).
 
 ## 6. Set the decimal places

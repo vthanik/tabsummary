@@ -257,11 +257,11 @@ class Combined(Result):
         ]
         return Combined(parts, self._beside, self._said)
 
-    def blank_lines(self, levels: int | Literal["rows"] = 1) -> Combined:
-        """Add empty rows between the blocks of all tables. See `Result.blank_lines`."""
+    def _add(self, *steps: Step) -> Combined:
+        """The step in every table, also in those that it does not change."""
         with warnings.catch_warnings():  # a part may be a list without blocks
             warnings.simplefilter("ignore", SummaryWarning)
-            parts = [(k, v.blank_lines(levels)) for k, v in self._parts]
+            parts = [(k, v._add(*steps)) for k, v in self._parts]
         return Combined(parts, self._beside, self._said)
 
     def show_n(self, show: bool | str = True) -> Combined:
@@ -421,6 +421,8 @@ def _below(whole: Combined, board: Board) -> None:
             )  # fmt: skip
             whole._take(part, row, new_row, keys)
             board.rows.append(new_row)
+        for own, levels in part._board.blocks.items():
+            board.blocks[i, *own] = {name: n + deep for name, n in levels.items()}
 
 
 def _named_as(heading: str, rows: Sequence[Row]) -> bool:
@@ -530,6 +532,8 @@ def _beside(whole: Combined, board: Board) -> None:
                 "before it. Without beside=True the tables stand below each other."
             )
     board.rows = [rows[path] for path in order]
+    for _, part in reversed(whole._parts):
+        board.blocks |= part._board.blocks
 
 
 def _paths(rows: Sequence[Row]) -> list[tuple[tuple[Any, ...], Row]]:

@@ -23,6 +23,12 @@ New since the package became public on 29 December 2026:
   sorts from Z to A, as in pandas: `sort="High Dose", ascending=True`. It works in `ts.counts`, `ts.summary`,
   `ts.describe` and in the figures with `sort`. With a list in `sort` it is a list, and with a dictionary a dictionary.
 - `ts.plot.survival`: the key "Censored" stands inside the plot, beside 0, and no longer in the legend.
+  `censored="top right"`, `censored=(1, 0.85)` or `censored="legend"` puts it elsewhere.
+- `ts.summary`: `.stats("mean (sd)")` no longer adds a row such as "Weight (kg), missing", which nobody asked for.
+  A note counts the missing values for each group. `missing=True` prints the row.
+- `.blank_lines(after="AVISIT")` adds an empty row after each block of a column of your data, and
+  `.blank_lines(every=5)` after every 5 rows. `False` removes them. These replace the numbers of heading levels and
+  the word `"rows"`: instead of `.blank_lines(2)` name the inner column, instead of `"rows"` write `every=1`.
 - New example: [best overall response by dose, one page for each line of therapy](examples/response-dose.md).
 - `split_by`: a subgroup without a value that other subjects have, such as no complete response, no longer gives a
   warning.
@@ -307,7 +313,7 @@ Added since the package became public:
 - Conditions in notes are written in words, such as `Age of 65 or more`, and equal notes of several columns
   are one note.
 - `ts.crosstab(rows="TRT01A")`, a column of the subjects, prints N behind each row.
-- `.blank_lines("rows")`: an empty row between all rows, for a list without blocks.
+- `.blank_lines(every=1)`: an empty row between all rows, for a list without blocks.
 - `.stats(no_value="NA")` also prints `NA` for a percentage of an empty group. Without it, the cell stays `0`.
 - `.headings("column", names=["Test", None, "Category"])`: `None` leaves out a column of labels.
 - `safety.split_by("SEX")`: the subjects of each subgroup, for a table or a page of its own.

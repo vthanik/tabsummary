@@ -15,7 +15,7 @@ from .._data import Floats
 from .._errors import InputError, nearest
 from .._result import Result
 from .._steps import Look
-from . import _read
+from . import _legend_place, _read
 from ._base import (
     GAP,
     HIGH,
@@ -73,7 +73,7 @@ def survival(
     bands: bool = False,
     bars_at: float | Sequence[float] | None = None,
     medians: bool = True,
-    censored: bool = True,
+    censored: bool | str | tuple[float, float] = True,
     legend_numbers: bool | str | Sequence[str] | Mapping[str, str] = True,
     one_minus: bool = False,
     time_unit: Literal["days", "weeks", "months", "years"] | None = None,
@@ -120,7 +120,9 @@ def survival(
             stays above 50% has no median.
         censored: If ``True``, marks each censored subject on the curve. Choose the mark
             with ``symbols``. The key stands inside the plot at its lower left corner,
-            or in the legend if that corner is not free.
+            or in the legend if that corner is not free. For another place, write
+            ``"legend"``, a position inside the plot such as ``"top right"``, or two
+            numbers from ``(0, 0)``, the lower left corner, to ``(1, 1)``.
         legend_numbers: Results in the legend, beside the name of each group. One of
             ``"median"``, ``True`` or ``False``.
         one_minus: If ``True``, draws the percent with the event, which rises from 0%.
@@ -211,9 +213,10 @@ def _ask(data: Any, words: Mapping[str, Any], **said: Any) -> Result:
 
 def _draw(
     result: Result, groups: Sequence[str] | None, bands: bool, bars_at: Sequence[float],
-    medians: bool, censored: bool, legend_numbers: Any, one_minus: bool,
+    medians: bool, censored: Any, legend_numbers: Any, one_minus: bool,
     words: Mapping[str, Any],
 ) -> Figure:  # fmt: skip
+    key_at = _key_place(censored, words)
     asked = result._ask
     if asked.name != "survival":
         raise InputError("survival(): this table has no times. Make it with survival.")
@@ -224,7 +227,7 @@ def _draw(
     look = styled(names, words, places=asked.people.places)
     signs = dict.fromkeys(names, "|")
     signs |= said_for(words.get("symbols"), names, "symbols=", group_symbol)
-    if words.get("symbols") is not None and not censored:
+    if words.get("symbols") is not None and censored is False:
         raise InputError("symbols=: with censored=False the curves have no symbols.")
     shown: list[str] = []
     if words.get("legend") is not False:
@@ -240,7 +243,7 @@ def _draw(
         draft.note("Percentage with the event = 100% minus the Kaplan-Meier estimate.")
     last = max([0.0, *(float(v.curve.time[-1]) for v in lines)])
     _only_notes_of(draft, lines, shown, bands or bool(bars_at))
-    chart = _Chart(draft, look, signs, bands, medians, censored)
+    chart = _Chart(draft, look, signs, bands, medians, censored is not False)
     bars = Bars(draft, bars_at, times.unit, asked.confidence)
     share = "With the event (%)" if one_minus else "Without the event (%)"
     for panel, ax in zip(panels, draft.page(panels), strict=True):
@@ -261,7 +264,7 @@ def _draw(
         risk_rows(ax, curves, ticks, words.get("numbers_below"))
     _cut(draft, lines)
     bars.say()
-    _legend(draft, lines, look, panels, chart, shown, one_minus)
+    _legend(draft, lines, look, panels, chart, shown, one_minus, key_at)
     alt = f"Kaplan-Meier curves of {times.label}, " if lines else "No data, "
     many = "1 group" if len(names) == 1 else f"{len(names)} groups"
     return draft.finish(chart.rows, alt + many)
@@ -540,6 +543,7 @@ def _cut(draft: Draft, lines: Sequence[Line]) -> None:
 def _legend(
     draft: Draft, lines: Sequence[Line], look: Mapping[str, Style],
     panels: Sequence[str], chart: _Chart, shown: Sequence[str], one_minus: bool,
+    key_at: str | tuple[float, float] | None,
 ) -> None:  # fmt: skip
     """A small table: how many events, the median, and the comparison."""
 
@@ -582,14 +586,23 @@ def _legend(
     if len(panels) > MANY:
         first = {v.group: v for v in reversed(lines)}
         draft.legend([Entry(k, "line", key(first[k])) for k in look if k in first])
+    if apart and key_at:
+        raise InputError(
+            "censored=: the groups have different symbols, so a note explains them and "
+            'there is no key to place. Write one symbol for all: symbols="plus".'
+        )
     if apart:
         draft.note("Symbols on the curves = censored observations.")
     elif signs:
         last = Entry("Censored", "line", censor_look(INK, *signs))
         first = draft.pages[0].axes[0]
         here = [v for v in lines if v.panel == panels[0]]
-        if _corner_is_free(draft, first, here, chart, one_minus, len(panels)):
-            _key_in_corner(first, last, one_minus)
+        if isinstance(key_at, tuple):
+            _key_inside(first, last, key_at, over=True)
+        elif not key_at and _corner_is_free(
+            draft, first, here, chart, one_minus, len(panels)
+        ):
+            _key_inside(first, last, (0, int(one_minus)))
         elif len(draft.sections) == 1 and not shown:
             (one,) = draft.sections
             draft.sections = [replace(one, entries=(*one.entries, last))]
@@ -644,17 +657,50 @@ def _corner_is_free(
     return True
 
 
-def _key_in_corner(ax: Any, key: Entry, top: bool) -> None:
-    """The mark and its word, directly inside the plot."""
-    from matplotlib.lines import Line2D
-    from matplotlib.transforms import offset_copy
+def _key_place(censored: Any, words: Mapping[str, Any]) -> Any:
+    """``"legend"``, a point of the plot, or ``None`` for the automatic place."""
+    if isinstance(censored, bool):
+        return None
+    if censored != "legend":
+        places = ("legend", *_legend_place.INSIDE)
+        return _legend_place.point(censored, "censored=: ", places)
+    if words.get("legend") is False:
+        raise InputError('censored="legend": with legend=False there is no legend.')
+    return censored
 
-    y = int(top)
-    up = (BESIDE + SIZE / 2) * (-1 if top else 1)
-    at = offset_copy(ax.transAxes, ax.figure, BESIDE + SIGN / 2, up, units="points")
-    mark = Line2D([0], [y], transform=at, gid=KEY, **drawn_marker(key.look))
+
+def _key_inside(
+    ax: Any, key: Entry, at: tuple[float, float], over: bool = False
+) -> None:
+    """The mark and its word, directly inside the plot.
+
+    ``at``: from (0, 0) to (1, 1). It places the whole key, so the key never leaves the
+    plot. ``over``: it can cover a curve, so it gets a light ground as a legend does.
+    """
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Rectangle
+    from matplotlib.transforms import ScaledTranslation, offset_copy
+
+    x, y = at
+    width = SIGN + GAP + wide(key.label)
+    left = BESIDE * (1 - 2 * x) - x * width
+    up = (BESIDE + SIZE / 2) * (1 - 2 * y)
+    if over:
+        high = SIZE + BESIDE
+        inches = ax.figure.dpi_scale_trans + ScaledTranslation(x, y, ax.transAxes)
+        box = Rectangle(
+            ((left - BESIDE / 2) / 72, (up - high / 2) / 72),
+            (width + BESIDE) / 72, high / 72, transform=inches, linewidth=0,
+            facecolor=(1, 1, 1, 0.85), zorder=3.5,
+        )  # fmt: skip
+        ax.add_artist(box)
+    place = offset_copy(ax.transAxes, ax.figure, left + SIGN / 2, up, units="points")
+    mark = Line2D([x], [y], transform=place, gid=KEY, **drawn_marker(key.look))
     ax.add_artist(mark)
-    put(
-        ax, key.label, 0, y, BESIDE + SIGN + GAP, up, across="axes", up="axes",
+    word = put(
+        ax, key.label, x, y, left + SIGN + GAP, up, across="axes", up="axes",
         ha="left", va="center_baseline",
     )  # fmt: skip
+    if over:
+        mark.set_zorder(3.6)
+        word.set_zorder(3.6)

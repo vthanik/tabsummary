@@ -36,7 +36,7 @@ def lab():
 def test_a_dictionary_names_columns():
     found = table().stats({"age": "mean", "weight": "median (min, max)", "sex": "n"})
     assert labels(found) == [
-        "age, mean", "age, missing", "weight, median (min, max)", "sex, n", "  F",
+        "age, mean", "weight, median (min, max)", "sex, n", "  F",
         "  M",
     ]  # fmt: skip
     assert row(found, "F") == ["2", "2"]

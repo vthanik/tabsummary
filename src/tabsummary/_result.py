@@ -18,7 +18,7 @@ from ._board import NUMBER_COLUMNS, RAISED, Board, Row
 from ._data import Data, plain, same_value, text_of
 from ._errors import InputError, nearest, warn
 from ._group_rows import groups_in_rows
-from ._leading import gaps, leading, name_first
+from ._leading import block_columns, gaps, leading, name_first
 from ._steps import Look, Steps, star_limits
 
 NBSP = "\u00a0"
@@ -54,6 +54,7 @@ class Result(Steps):
         self._own_from = len(look.steps) if own_from is None else own_from
         self._check_columns()
         board = self._board = self._build()
+        board.blocks[()] = block_columns(ask)
         if (step := self._look.groups_in_rows) is not None:
             groups_in_rows(self._ask, board, must=step >= self._own_from)
         name_first(board)
@@ -74,16 +75,20 @@ class Result(Steps):
 
     # ---- steps
 
+    def _block_columns(self) -> dict[str, int]:
+        return {k: n for one in self._made.blocks.values() for k, n in one.items()}
+
     def _with_look(self, look: Look) -> Self:
         new = type(self)(self._make, self._ask, look, self._after, self._own_from)
         for text in look.did_nothing(len(self._look.steps)):
             warn(text)
         if len(look.steps) > len(self._look.steps):
             last, flat = look.steps[-1], not any(r.indent for r in new._made.rows)
-            if last.kind == "blank lines" and last.what not in (0, "rows") and flat:
+            blocks = last.kind == "blank lines" and isinstance(last.what, str | bool)
+            if blocks and last.what is not False and flat:
                 warn(
                     ".blank_lines(): this table has no blocks, so this step changes "
-                    'nothing. For a line between all rows write .blank_lines("rows").'
+                    'nothing. For a line between all rows write .blank_lines(every=1).'
                 )
         return new
 

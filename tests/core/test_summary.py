@@ -185,7 +185,8 @@ def test_the_missing_have_a_percent_if_they_belong_to_the_100_percent():
     more = table("group").stats(categories=["n/N", "%"])
     assert labels(more)[-3:] == ["  Missing", "    n/N", "    %"]
     assert row(more, "Missing > n/N") == ["1/4", "0/4"]
-    ages = ts.summary(PEOPLE, "age", by="arm", percent_of="group").stats("mean")
+    ages = ts.summary(PEOPLE, "age", by="arm", percent_of="group", missing=True)
+    ages = ages.stats("mean")
     assert row(ages, "age, missing") == ["0", "1"]  # beside means, a plain number
 
 
@@ -219,9 +220,9 @@ def test_the_line_of_the_missing_values():
     assert row(found, "Not known") == ["1", "0"]
     hidden = ts.summary(PEOPLE, "grade", by="arm", missing=False)
     assert "Missing" not in "".join(labels(hidden))
-    assert "grade: missing in 1 row." in hidden.notes
+    assert "grade: missing in 1 row (A: 1)." in hidden.notes
     assert labels(ts.summary(PEOPLE, "grade", missing=True))[-1] == "  Missing"
-    for wrong in (None, 3, "", " "):
+    for wrong in (3, "", " "):
         with pytest.raises(InputError, match=r"missing=: write the name"):
             ts.summary(PEOPLE, "grade", missing=wrong)
 
@@ -229,7 +230,12 @@ def test_the_line_of_the_missing_values():
 def test_n_already_counts_the_missing_numbers():
     found = ts.summary(PEOPLE, "age", by="arm")
     assert "  Missing" not in labels(found)
-    assert labels(found.stats("mean")) == ["age, mean", "age, missing"]
+    mean = found.stats("mean")
+    assert labels(mean) == ["age, mean"]  # a row that nobody asked for does not print
+    assert mean.notes == ("age: missing in 1 row (B: 1).",)
+    assert number(mean, "missing", "B")["value"] == 1
+    asked = ts.summary(PEOPLE, "age", by="arm", missing=["age"]).stats("mean")
+    assert labels(asked) == ["age, mean", "age, missing"]
     assert labels(found.stats("mean, missing")) == ["age, mean, missing"]
 
 
@@ -237,7 +243,7 @@ def test_missing_does_not_count_who_has_no_row_in_another_table():
     """Two subjects have no laboratory value at all, one an empty one."""
     lab = pd.DataFrame({"id": [1, 2, 5, 6], "x": [1, None, 3, 4]})
     people = ts.subject_data(PEOPLE, id="id", by="arm")
-    found = people.summary(lab, "x").stats("mean")
+    found = people.summary(lab, "x", missing=True).stats("mean")
     assert row(found, "Missing") == ["1", "0"]
 
 
@@ -302,7 +308,7 @@ def test_rows_in_no_block_are_named():
 
 def test_the_line_of_missing_values_says_whose_they_are():
     """Alone below "weight, mean (SD)" the word "Missing" could belong to anything."""
-    one = ts.summary(PEOPLE, ["sex", "age"], by="arm").stats("mean")
+    one = ts.summary(PEOPLE, ["sex", "age"], by="arm", missing=True).stats("mean")
     assert labels(one)[-2:] == ["age, mean", "age, missing"]
     assert one.cell("age, missing", "B") == one.cell("Missing", "B") == "1"
     own = ts.summary(PEOPLE, {"age": "Age"}, by="arm", missing="Not known").stats(
@@ -310,13 +316,14 @@ def test_the_line_of_missing_values_says_whose_they_are():
     )
     assert labels(own) == ["Age, mean", "Age, Not known"]
     # below a heading it is clear, also with one statistic for a category
-    block = ts.summary(PEOPLE, ["age", "grade"], by="arm").stats(["mean", "sd"])
+    block = ts.summary(PEOPLE, ["age", "grade"], by="arm", missing=True)
+    block = block.stats(["mean", "sd"])
     assert labels(block)[:4] == ["age", "  Mean", "  SD", "  Missing"]
     assert labels(block)[-1] == "  Missing"
 
 
 def test_two_columns_make_blocks_in_blocks():
-    found = ts.summary(PEOPLE, "age", within=["arm", "sex"]).stats("mean")
+    found = ts.summary(PEOPLE, "age", within=["arm", "sex"], missing=True).stats("mean")
     assert labels(found) == [
         "A", "  F", "    Mean", "  M", "    Mean",
         "B", "  F", "    Mean", "  M", "    Mean", "    Missing",
@@ -349,7 +356,7 @@ def test_statistics_as_columns():
     assert found.cell("F", "B | n (%)") == "2 (50.0)"
     assert found.notes == ()  # "n" already says it
     without = found.stats("mean")
-    assert "age: missing in 1 row." in without.notes
+    assert "age: missing in 1 row (B: 1)." in without.notes
     assert "Missing" not in "".join(labels(without))
 
 

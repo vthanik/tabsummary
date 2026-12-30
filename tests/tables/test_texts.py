@@ -154,8 +154,8 @@ def empty_before(table: Any) -> list[str]:
 def test_an_empty_line_between_the_groups() -> None:
     assert empty_before(visits()) == []
     assert empty_before(visits().blank_lines()) == ["AST"]
-    assert empty_before(visits().blank_lines(2)) == ["2", "AST", "2"]
-    assert empty_before(visits().blank_lines().blank_lines(0)) == []
+    assert empty_before(visits().blank_lines("visit")) == ["2", "AST", "2"]
+    assert empty_before(visits().blank_lines().blank_lines(False)) == []
 
 
 def test_rows_without_a_group_stay_together() -> None:
@@ -193,14 +193,112 @@ def test_empty_lines_in_the_other_outputs(headings: str) -> None:
 
 
 def test_two_levels_do_not_print_a_name_twice() -> None:
-    page = visits().headings().blank_lines(2)._repr_html_()
+    page = visits().headings().blank_lines("visit")._repr_html_()
     assert page.count("ALT") == page.count("AST") == 1
 
 
-@pytest.mark.parametrize("bad", [-1, "test", 1.5])
-def test_blank_lines_takes_a_number_of_levels(bad: Any) -> None:
-    with pytest.raises(ts.InputError, match="is not a number of levels"):
+@pytest.mark.parametrize("bad", [-1, 0, 1.5, ["test"], None])
+def test_blank_lines_takes_a_column(bad: Any) -> None:
+    with pytest.raises(ts.InputError, match=r"is not a column\. For no empty rows"):
         visits().blank_lines(bad)
+    with pytest.raises(ts.InputError, match=r"For every 2 rows write every=2"):
+        visits().blank_lines(2)
+
+
+def test_an_empty_line_after_a_number_of_rows() -> None:
+    long = pd.DataFrame({"id": [1, 2, 3, 4, 5], "term": list("abcde")})
+    flat = base().counts(long, "term", sort="alphabet")
+    assert empty_before(flat.blank_lines(every=2)) == ["c", "e"]
+    assert empty_before(flat.blank_lines(every=2).blank_lines(False)) == []
+    assert empty_before(ts.combine([flat]).blank_lines(every=3)) == ["d"]
+    # Two statistics for each visit, so it is the same as after each visit
+    for headings in ("row", "column", "repeat"):
+        table = visits().headings(headings)
+        assert str(table.blank_lines(every=2)) == str(table.blank_lines("visit"))
+        html = rows_of(table.blank_lines(every=2)._repr_html_())
+        assert html == rows_of(table.blank_lines("visit")._repr_html_())
+    # A third statistic: counted anew in each block, and no block without its line
+    three = visits().stats(["n", "mean (sd)", "median"])
+    assert empty_before(three.blank_lines(every=2)) == [
+        "Median", "2", "Median", "AST", "Median", "2", "Median",
+    ]  # fmt: skip
+    # A row stays with the interval below it, and a class with its first term
+    age = base().summary("age").stats(["mean", "mean ci", "median", "sd"])
+    assert empty_before(age.blank_lines(every=1)) == ["Median", "SD"]
+    two = base().summary("age").stats(["mean", "mean ci", "median ci", "sd", "n"])
+    assert "SD" in empty_before(two.blank_lines(every=1))
+    tree = long.assign(soc=list("AAABB"))
+    events = base().counts(tree, ["soc", "term"], sort="alphabet")
+    assert empty_before(events.blank_lines(every=2)) == ["c", "B"]
+    # Rows without a heading behind a block do not belong to it
+    mixed = base().summary(["sex", "age"]).stats("mean")
+    assert empty_before(mixed.blank_lines(every=5)) == ["Age,"]
+
+
+@pytest.mark.parametrize(
+    ("said", "text"),
+    [
+        ({"every": 0}, "every=0 is not a number of rows"),
+        ({"every": True}, "every=True is not a number of rows"),
+        ({"every": "visit"}, r"write \.blank_lines\('visit'\)"),
+        ({"after": "visit", "every": 2}, "not both"),
+        ({"after": False, "every": 2}, "not both"),
+    ],
+)
+def test_a_wrong_number_of_rows_is_an_error(said: Any, text: str) -> None:
+    with pytest.raises(ts.InputError, match=text):
+        visits().blank_lines(**said)
+
+
+def test_a_column_says_after_which_block_the_empty_line_stands() -> None:
+    for headings in ("row", "column", "repeat"):
+        table = visits().headings(headings)
+        assert str(table.blank_lines("test")) == str(table.blank_lines())
+        assert str(table.blank_lines("visit")) != str(table.blank_lines("test"))
+    with pytest.raises(ts.InputError, match=r"'tets' makes no block.*mean 'test'"):
+        visits().blank_lines("tets")
+    with pytest.raises(ts.InputError, match=r"'sex' makes no block.*'test', 'visit'"):
+        visits().blank_lines("sex")
+
+
+def test_the_column_of_a_class_makes_a_block() -> None:
+    events = pd.DataFrame({
+        "id": [1, 2, 3, 1], "soc": ["A", "A", "B", "B"], "term": ["x", "y", "z", "v"],
+    })
+    table = base().counts(events, ["soc", "term"])
+    assert empty_before(table.blank_lines("soc")) == ["B"]
+    under = base().counts(events, ["soc", "term"], flags={"Any": {"id": [1, 2, 3]}})
+    assert empty_before(under.blank_lines("soc")) == ["B"]
+
+
+def test_a_column_works_for_a_study_and_for_combined_tables() -> None:
+    study = base().blank_lines("visit")
+    table = study.over_time(VISITS, {"value": "Result"}, time="visit", within="test")
+    assert str(table.stats(["n", "mean (sd)"])) == str(visits().blank_lines("visit"))
+    assert str(study.summary("age")) == str(base().summary("age"))  # has no visits
+    ages = base().summary(["age", "sex"])
+    both = ts.combine({"Who": ages, "Labs": visits()}).blank_lines("visit")
+    assert empty_before(both) == ["Labs", "2", "AST", "2"]
+    both = ts.combine({"Labs": visits(), "Who": ages}).blank_lines("visit")
+    assert empty_before(both) == ["2", "AST", "2", "Who"]  # though Who has no visits
+    assert empty_before(ts.combine([ages, visits()]).blank_lines("test")) == [
+        "ALT", "AST",
+    ]  # fmt: skip
+    with pytest.raises(ts.InputError, match="'site' makes no block"):
+        ts.combine([ages, visits()]).blank_lines("site")
+
+
+def test_a_column_works_for_listings_and_ready_numbers() -> None:
+    numbers = pd.DataFrame({
+        "part": ["P", "P", "Q", "Q"], "row": ["a", "b", "a", "b"], "x": [1, 2, 3, 4],
+    })
+    table = ts.from_numbers(numbers, rows=["part", "row"]).stats("{x}")
+    assert empty_before(table.blank_lines("part")) == ["Q"]
+    table = ts.from_numbers(numbers, rows="row", within="part").stats("{x}")
+    assert empty_before(table.blank_lines("part")) == ["Q"]
+    days = numbers.assign(day=1)
+    table = ts.listing(days, "x", rows="row", columns="day", within="part")
+    assert empty_before(table.blank_lines("part")) == ["Q"]
 
 
 # ---- .headings()

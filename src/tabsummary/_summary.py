@@ -99,7 +99,7 @@ def summary(
     total: bool | str = False,
     percent_of: Literal["known", "group", "row"] = "known",
     known: bool | str | Sequence[str] = False,
-    missing: bool | str | Sequence[str] = "Missing",
+    missing: bool | str | Sequence[str] | None = None,
     missing_column: bool | str = False,
     across: Literal["stats", "levels"] | None = None,
     labels: Mapping[str, str] | None = None,
@@ -188,10 +188,11 @@ def summary(
             value. ``True`` labels it "n"; a string is your own label, such as
             ``known="Assessed"``. A list names the columns that get the row, for example
             ``known=["RACE"]``. Default: no such row.
-        missing: Label of the row that counts the missing values of a category. The row
-            appears only if values are missing. ``False``: no such row; a note then
-            counts them. A list names the columns that get the row, for example
-            ``missing=["RACE"]``.
+        missing: Label of the row that counts missing values. The row appears only if
+            values are missing. Default: categories have the row "Missing", and for a
+            numeric column without ``n`` in the table a note counts them. ``True``: a
+            numeric column has the row too. ``False``: no such row, only a note. A list
+            names the columns that get the row, for example ``missing=["RACE"]``.
         missing_column: Adds a column with the number of subjects without a value for
             each variable, over all groups. It replaces the rows and notes that count
             them. ``True`` labels it "Missing"; a string is your own heading.
@@ -1198,6 +1199,8 @@ def _missing(
     ``share``: they belong to the 100%, so they print like the levels ``above``.
     """
     label = missing_line(ask, item.name)
+    if item.kind != "categories" and ask.options["missing"] is None:
+        label = None  # nobody asked for this row, so a note is enough
     empty = {key: mask & ~known for key, mask in masks.items()}
     weights = ask.people.weights
     gone = {
@@ -1206,13 +1209,6 @@ def _missing(
     }
     if not any(mask.any() for mask in empty.values()):
         return False
-    stats = ask.options["across"] == "stats"
-    if label is None or (stats and not share):
-        count = int(np.any([*empty.values()], axis=0).sum())
-        where = f" ({block.text})" if block.text else ""
-        name = item.label.strip() or item.name
-        board.note(f"{name}: missing in {many(count, 'row')}{where}.")
-        return True
     cells = {}
     for g in ask.groups:
         cells[g.key] = str(gone[g.key])
@@ -1223,6 +1219,17 @@ def _missing(
                 "text": str(gone[g.key]), "count": gone[g.key],
             }
         )  # fmt: skip
+    stats = ask.options["across"] == "stats"
+    if label is None or (stats and not share):
+        count = int(np.any([*empty.values()], axis=0).sum())
+        some = [g for g in ask.groups if g.kind != "total" and gone[g.key]]
+        each = ", ".join(f"{', '.join(g.names)}: {gone[g.key]}" for g in some)
+        each = each if ask.people.by else ""
+        where = "; ".join(filter(None, (block.text, each)))
+        where = f" ({where})" if where else ""
+        name = item.label.strip() or item.name
+        board.note(f"{name}: missing in {many(count, 'row')}{where}.")
+        return True
     name = f"{block.text}|{item.name}"
     behind = {key: _lazy(mask) for key, mask in empty.items()}
     text = label

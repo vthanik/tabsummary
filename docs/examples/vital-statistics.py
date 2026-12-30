@@ -29,7 +29,7 @@ table = (
     )
     .stats(["n", "mean", "sd", "median", "min", "max"])
     .headings("column", names=["Test", "Treatment", "Visit"])
-    .blank_lines(2)
+    .blank_lines(after="TRT01A")
 )
 
 report = tr.Report(table).title(

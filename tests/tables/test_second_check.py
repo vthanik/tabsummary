@@ -116,7 +116,7 @@ def test_a_missing_term_is_counted_as_often_as_it_is_missing() -> None:
 
 def test_a_note_names_the_column_if_its_label_is_empty() -> None:
     table = base().summary({"time": ""}, missing=False).stats("median")
-    assert "time: missing in 2 rows." in table.notes
+    assert "time: missing in 2 rows (A: 1, B: 1)." in table.notes
 
 
 def test_no_note_about_percentages_without_percentages() -> None:

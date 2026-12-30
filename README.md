@@ -73,9 +73,9 @@ print(table)
 ───────────────────────────────────────────────────────────────────────────────
 Age (years), mean (SD)                 63.3 (9.14)       61.1 (8.85)       0.06
 Weight loss (pounds), median (Q1, Q3)   8.0 (0.5, 19.0)   4.0 (0.0, 11.0)  0.03
-Weight loss (pounds), missing          10                 4
 ECOG 2 or more, n (%)                  30 (22%)          21 (23%)          0.80
 ───────────────────────────────────────────────────────────────────────────────
+Weight loss (pounds): missing in 14 rows (Men: 10, Women: 4).
 Percentages are based on subjects with a non-missing value.
 p-value: Welch t test for Age (years).
 p-value: Wilcoxon rank sum test for Weight loss (pounds).

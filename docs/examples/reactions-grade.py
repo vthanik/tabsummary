@@ -41,7 +41,7 @@ def reactions(names):
         )
         .stats(categories=["n (%)", "percent ci"], percent_ci="exact")
         .headings("column", names=["Reaction", "Dose", "Highest grade"])
-        .blank_lines(2)
+        .blank_lines(after="DOSE")
     )
 
 

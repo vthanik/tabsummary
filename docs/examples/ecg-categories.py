@@ -41,7 +41,7 @@ table = (
         missing=False,
     )
     .headings("column", names=["Test", "Visit", "Measure", "Category"])
-    .blank_lines(2)
+    .blank_lines(after="AVISIT")
 )
 
 report = (

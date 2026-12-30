@@ -32,7 +32,7 @@ table = (
     .compare("European", "mean ratio (ci)", confidence=0.90)
     .headings("column", groups="rows", names=["Dose", "Parameter", "Cohort"])
     .show_n(False)
-    .blank_lines(2)
+    .blank_lines(every=3)
 )
 
 report = tr.Report(table).title(

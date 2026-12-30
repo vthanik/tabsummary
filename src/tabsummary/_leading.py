@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ._ask import Ask, named
 from ._board import Board, Row
 
 NBSP = "\u00a0"
@@ -37,20 +38,59 @@ class Leading:
         return out
 
 
+def block_columns(ask: Ask) -> dict[str, int]:
+    """The columns that make blocks, and how many levels of headings each closes."""
+    names: list[str | None] = [*ask.within]
+    if ask.name == "over_time":
+        time = ask.options["time"]
+        names += [time] if isinstance(time, str) else time
+    elif ask.name == "counts":
+        # A row of flags= stands above the first column.
+        names += [None] if ask.options["flags"] else []
+        names += named(ask.options["columns"], ask.data)
+    elif ask.name in ("listing", "from_numbers"):
+        names += [*ask.options["where"]["within"], *ask.options["where"]["rows"]]
+    return {name: i for i, name in enumerate(names, 1) if name is not None}
+
+
+def _every(rows: list[Row], most: int) -> list[bool]:
+    """``.blank_lines(every=5)``: the rows with an empty line above them."""
+    out, count = [False] * len(rows), 0
+    counted: Row | None = None  # the row before, without the intervals below it
+    for i, row in enumerate(rows):
+        if counted and row.indent > counted.indent and counted.cells:
+            continue  # an interval below a mean
+        deeper = i + 1 < len(rows) and rows[i + 1].indent > row.indent
+        if deeper and not (row.cells and row.kind == "value"):  # a heading
+            out[i] = i > 0 and rows[i - 1].indent >= row.indent
+            count, counted = 0, None
+            continue
+        if counted:
+            ended = counted.indent > row.indent or counted.part[:1] != row.part[:1]
+            if ended or count == most:
+                out[i], count = True, 0
+        count, counted = count + 1, row
+    return out
+
+
 def gaps(board: Board, lead: Leading | None) -> list[bool]:
     """Does an empty line stand above this row? ``.blank_lines()``, ``Row.apart``."""
-    rows, levels = board.rows, board.look.blank_lines
+    rows, after = board.rows, board.look.blank_lines
     out = [False] * len(rows)
-    if isinstance(levels, str):  # between all rows, but not below a heading
-        out = [i > 0 and rows[i - 1].indent >= row.indent for i, row in enumerate(rows)]
-        levels = 0
+    name, most = (after, 0) if isinstance(after, str) else (None, int(after is True))
+    if not isinstance(after, str | bool):
+        out = _every(rows, after)
     last: dict[int, bool] = {}  # at each indent: does the row above it hold others?
     for i, row in enumerate(rows):
         deeper = i + 1 < len(rows) and rows[i + 1].indent > row.indent
         # An interval below a mean does not make a group.
         group = deeper and not (row.cells and row.kind == "value")
-        if i and row.indent < levels and rows[i - 1].indent >= row.indent:
-            other = rows[i - 1].part[:1] != row.part[:1]  # another table begins
+        other = i > 0 and rows[i - 1].part[:1] != row.part[:1]  # another table begins
+        if name:
+            most = board.blocks.get(row.part, {}).get(name, 0)
+        if i and (row.indent < most or (name and other)) and (
+            rows[i - 1].indent >= row.indent
+        ):
             out[i] = group or other or last.get(row.indent, False)
         last = {k: v for k, v in last.items() if k < row.indent} | {row.indent: group}
     out = [gap or row.apart for gap, row in zip(out, rows, strict=True)]

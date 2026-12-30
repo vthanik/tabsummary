@@ -216,6 +216,9 @@ class Board:
         """Does a cell ask for stars? Then a note explains them."""
         self.heading: tuple[str, ...] = ()
         """The names of the block that is written now."""
+        self.blocks: dict[tuple[int, ...], Mapping[str, int]] = {}
+        """How many levels of headings each column of the data closes, for each table of
+        ``ts.combine``: see ``Row.part``."""
         self.sizes: list[tuple[Row, dict[str, int]]] = []
         """The N of blocks that are not printed yet."""
 

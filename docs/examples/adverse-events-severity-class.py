@@ -26,7 +26,7 @@ table = safety.counts(
     levels={"AESEV": {"Mild": "MILD", "Moderate": "MODERATE", "Severe": "SEVERE"}},
     top_rows={"Any adverse event": "any"},
     at_least="12%",
-).blank_lines(2)
+).blank_lines(after="AEDECOD")
 
 report = tr.Report(table).title(
     "Table 14.3.1.5",
