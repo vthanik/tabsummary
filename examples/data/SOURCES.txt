@@ -59,5 +59,6 @@ adcoa
     An extract of adqsadas of the pilot study: which visits have an ADAS-Cog score.
 adds, adexcl, adice, adie, adliver, adsu, adur
     Made up, for the patients of the pilot study. No answer, event or result in them is real.
-cancer_adae, cancer_adex, vax_adsl, vax_diary, vax_doses, inj_doses, inj_events, pk_dose, pk_food
+cancer_adae, cancer_adex, vax_adsl, vax_diary, vax_doses, inj_doses, inj_events, pk_dose, pk_food,
+dose_adsl
     Made up. No patient or volunteer in them exists.

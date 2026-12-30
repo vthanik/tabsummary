@@ -2988,6 +2988,8 @@
       
         
       
+        
+      
     
     
     
@@ -3074,6 +3076,33 @@
     
   
   Response in several subgroups
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./examples/response-dose.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Best overall response by dose, one page for each line of therapy
 
     
   </span>
@@ -12135,6 +12164,13 @@
 <li><strong>Every order works in both directions.</strong> <code>ascending=True</code> puts the smallest number first, and <code>ascending=False</code>
   sorts from Z to A, as in pandas: <code>sort="High Dose", ascending=True</code>. It works in <code>ts.counts</code>, <code>ts.summary</code>,
   <code>ts.describe</code> and in the figures with <code>sort</code>. With a list in <code>sort</code> it is a list, and with a dictionary a dictionary.</li>
+<li><code>ts.plot.survival</code>: the key "Censored" stands inside the plot, beside 0, and no longer in the legend.</li>
+<li>New example: <a href="examples/response-dose.html">best overall response by dose, one page for each line of therapy</a>.</li>
+<li><code>split_by</code>: a subgroup without a value that other subjects have, such as no complete response, no longer gives a
+  warning.</li>
+<li><a href="guide/subjects.html#group-by-a-column-of-the-analysis-data">Group by a column of the analysis data</a> shows what to
+  do if the group has another name there, and if the subjects do not have it at all. The error message now says
+  it too.</li>
 <li><code>ts.counts</code>: <code>missing_first=True</code> puts the row for missing values at the top. It replaces <code>"missing"</code> in <code>sort</code>.</li>
 <li>"Percentages are based on ..." no longer prints if the table shows this number: in a row <code>n</code> or in a total.</li>
 <li><code>at_risk</code> in <code>ts.counts</code>: the rows below a restricted row, such as the severities of an event, had the

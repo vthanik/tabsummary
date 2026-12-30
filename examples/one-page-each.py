@@ -1,7 +1,7 @@
 """One page for each laboratory test
 
-A loop creates one table per test, and the list of tables is saved to one file. The title of each page names
-the test.
+This is known as "page by". A loop creates one table per test, and the list of tables is saved to one
+document. The title of each page names the test.
 """
 
 import pandas as pd
