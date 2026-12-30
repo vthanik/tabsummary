@@ -157,3 +157,6 @@
 .md-typeset .statistics dt code { background: none; padding: 0; font-size: .85em; }
 .md-typeset .statistics dt b { color: var(--main); font-weight: 700; }
 .md-typeset .statistics dd { margin: .1em 0 .9em 1.2rem; }
+
+/* In the menu of the examples: a grey T for a table, a blue F for a figure */
+.md-nav__link .lucide-square-letter-f { color: var(--main); opacity: .75; }

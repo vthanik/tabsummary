@@ -166,8 +166,9 @@ def test_the_menu_of_the_examples_is_short(site: Any) -> None:
         for group, some in groups.items():
             names = [site.short(name, titles[name]) for name in some.split()]
             for name, said in zip(some.split(), names, strict=True):
+                mark = site.icon(name, titles[name])
                 plot = titles[name].startswith("Figure: ")
-                assert said.startswith("Fig: ") == plot, said
+                assert (mark == "lucide/square-letter-f") == plot, said
             assert len(set(names)) == len(names), group
             assert max(map(len, names)) <= 36, group
             assert not [n for n in names if n.startswith(f"{group} ")], group

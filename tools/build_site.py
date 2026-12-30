@@ -600,7 +600,7 @@ def example(name: str) -> tuple[str, list[list[str]], str, Made] | str:
     else:
         show = table(saved[0], WIDE_PAGE)
     parts = [
-        f"---\nhide: [toc]\n---\n\n# {title}",
+        f"---\nhide: [toc]\nicon: {icon(name, title)}\n---\n\n# {title}",
         words,
         f"```python\n{code}\n```",
         made.put(show, f"examples-{name}"),
@@ -702,9 +702,14 @@ def outputs(made: dict[str, Any]) -> str:
 
 
 def short(name: str, title: str) -> str:
-    """The name of an example in the menu. ``Fig:`` tells it from the tables."""
-    said = MENU.get(name, title.removeprefix("Figure: "))
-    return f"Fig: {said}" if title.startswith("Figure: ") else said
+    """The name of an example in the menu."""
+    return MENU.get(name, title.removeprefix("Figure: "))
+
+
+def icon(name: str, title: str) -> str:
+    """The letter before that name: T for a table, F for a figure, L for a listing."""
+    letter = "l" if name.startswith("listing") else "t"
+    return f"lucide/square-letter-{'f' if title.startswith('Figure: ') else letter}"
 
 
 def menu(made: dict[str, Any]) -> str:
