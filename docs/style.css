@@ -160,3 +160,5 @@
 
 /* In the menu of the examples: a grey T for a table, a blue F for a figure */
 .md-nav__link .lucide-square-letter-f { color: var(--main); opacity: .75; }
+.md-nav__link svg[class*="lucide-square-letter"] { width: 1em; height: 1em; margin: .22em -.15rem 0 0; }
+@media (min-width: 76.25em) { .md-nav__link:has(> svg[class*="lucide-square-letter"]) { padding-block: .22rem; } }
