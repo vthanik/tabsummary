@@ -9,10 +9,10 @@ from typing import Any
 import pandas as pd
 import polars as pl
 import pytest
-import tabular_report as tr
+import tabreport as tr
 from scipy import stats
 
-import tabular_summary as ts
+import tabsummary as ts
 
 DATA = Path(__file__).resolve().parents[2] / "docs/examples/data"
 LUNG = pd.read_csv(DATA / "lung.csv")
@@ -299,7 +299,7 @@ def with_stars_of_many() -> ts.Result:
 
 @pytest.mark.parametrize("font", ["Courier New"])  # the others are centered
 def test_all_numbers_of_a_cell_stay_below_each_other_on_a_page(font: str) -> None:
-    from tabular_report._measure import em
+    from tabreport._measure import em
 
     table = births().stats("difference (se){stars}").precision(se=".1f")
     report = tr.Report(table).page(font=font)

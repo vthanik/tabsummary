@@ -7,14 +7,14 @@ import numpy as np
 import pytest
 from make import PEOPLE
 
-import tabular_summary as ts
-from tabular_summary import InputError
-from tabular_summary._board import Board, Have, RowsBehind, columns_for
-from tabular_summary._data import Data
-from tabular_summary._groups import People
-from tabular_summary._print import Places
-from tabular_summary._steps import Look
-from tabular_summary._words import read
+import tabsummary as ts
+from tabsummary import InputError
+from tabsummary._board import Board, Have, RowsBehind, columns_for
+from tabsummary._data import Data
+from tabsummary._groups import People
+from tabsummary._print import Places
+from tabsummary._steps import Look
+from tabsummary._words import read
 
 BEHIND = RowsBehind(Data(PEOPLE), np.ones(8, bool), {"block": "First"})
 

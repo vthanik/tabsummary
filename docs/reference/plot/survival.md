@@ -116,7 +116,7 @@ come from a simulated cancer trial with two treatments.
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 lung = pd.read_csv("data/lung.csv")
 adsl = pd.read_csv("data/cancer_adsl.csv")

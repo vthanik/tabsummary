@@ -5,6 +5,7 @@
 | | |
 |---|---|
 | [`Result.stats`](stats.md) | Choose the statistics |
+| [`Result.show_n`](show_n.md) | Change or hide the numbers of subjects |
 | [`texts` in a figure](plot/index.md#shared-parameters) | Replace the texts of a figure |
 | [Order, labels and combined groups](../guide/order.md) | User guide |
 
@@ -17,7 +18,7 @@
       `n` in `Sex, n (%)` does not change.
     - A part of longer texts, such as `"Odds ratio"`, is replaced everywhere, also in headings and
       notes. Numbers in the cells never change.
-    - `"N = {n}"` is the number of subjects in the headings: `{"N = {n}": "(N={n})"}`.
+    - For the number of subjects in the headings, use [`.show_n("(N={n})")`](show_n.md).
     - `{n}` in the new text for a group is its number of subjects: `{"Placebo": "Placebo (N = {n})"}`.
       Use it for the upper heading of subgroups. [Example](#show-n-above-subgroups).
     - An empty string removes a note.
@@ -32,7 +33,7 @@ The data come from a public CDISC study, with one row for each subject.
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 safety = ts.subject_data(
@@ -53,7 +54,6 @@ safety.summary(["AGE", "SEX"]).texts(
         "Mean (SD)": "Average (SD)",
         "F": "Female",
         "M": "Male",
-        "N = {n}": "(N={n})",
     }
 )
 ```

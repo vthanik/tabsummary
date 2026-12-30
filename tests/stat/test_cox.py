@@ -12,8 +12,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from tabular_summary import _errors
-from tabular_summary.stat._cox import CoxFit, fit_cox
+from tabsummary import _errors
+from tabsummary.stat._cox import CoxFit, fit_cox
 
 ROOT = Path(__file__).parents[2] / "validation"
 

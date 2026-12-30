@@ -9,7 +9,7 @@ from typing import Any
 import pandas as pd
 from helpers import limits, one_by_one, p
 
-import tabular_summary as ts
+import tabsummary as ts
 
 ONLY_REML = "This package fits this model by restricted likelihood only (REML)"
 INFORMATION = (

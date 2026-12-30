@@ -2,8 +2,8 @@
 
 import pytest
 
-from tabular_summary import InputError
-from tabular_summary._words import (
+from tabsummary import InputError
+from tabsummary._words import (
     NAMES,
     is_statistic,
     kind_of,

@@ -1,12 +1,11 @@
-"""What goes from a table to ``tabular_report``."""
+"""What goes from a table to ``tabreport``."""
 
-import re
 
 import pandas as pd
 import pytest
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 PEOPLE = pd.DataFrame(
     {
@@ -142,7 +141,7 @@ def test_a_long_table_shows_in_pages_in_a_notebook():
 
 
 def test_short_blocks_stay_whole_and_long_ones_leave_no_row_alone():
-    from tabular_summary._great_tables import _pieces
+    from tabsummary._great_tables import _pieces
 
     assert _pieces([0, 1, 1, 1, 0, 1, 1]) == [0, 0, 0, 0, 1, 1, 1]
     assert _pieces([0, 1, 2, 2, 1, 2, 2]) == [0, 0, 0, 0, 1, 1, 1]
@@ -168,7 +167,7 @@ def test_the_statistics_of_a_visit_are_never_on_two_pages(tmp_path):
 
 def values_of(report):
     """The printed cells of the first group."""
-    from tabular_report._resolve import resolve
+    from tabreport._resolve import resolve
 
     (table,) = resolve(report._data, report._says)
     return ["".join(p.text for p in row.cells[1].text) for row in table.body]
@@ -193,9 +192,15 @@ def test_values_are_centered_in_the_fonts_of_an_article():
     assert any(text != text.strip("\xa0 ") for text in usual)
 
 
-def test_values_are_centered_on_the_screen():
-    people = pd.DataFrame({"g": ["a"] * 12, "age": range(40, 52), "s": ["x"] * 12})
-    page = ts.summary(people, ["age", "s"], by="g").gt().as_raw_html()
-    cells = re.findall(r'<td [^>]*gt_center">(.*?)</td>', page)
-    assert "12" in cells
-    assert all(cell == cell.strip("\xa0 ") for cell in cells)
+def test_a_table_on_a_screen_has_the_system_font_and_lined_up_numbers() -> None:
+    people = pd.DataFrame({"arm": ["A"] * 12, "sex": ["F"] * 3 + ["M"] * 9})
+    table = ts.summary(people, "sex", by="arm")
+    text = table.gt().as_raw_html()
+    assert "-apple-system" in text and "Courier" not in text
+    assert ".gt_table {font-variant-numeric: tabular-nums;}" in text
+    # The percents have one or two digits. The room is as wide as a digit.
+    seldom = pd.DataFrame({"arm": ["A"] * 100, "sex": ["F"] * 3 + ["M"] * 97})
+    text = ts.summary(seldom, "sex", by="arm").gt().as_raw_html()
+    digit, space = "\u2007", "\u00a0"
+    assert f"{digit}3{space}({digit}3.0)" in text
+    assert f"97{space}(97.0)" in text

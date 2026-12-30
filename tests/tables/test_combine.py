@@ -10,7 +10,7 @@ import polars as pl
 import pytest
 from reference import LUNG, SEX, text
 
-import tabular_summary as ts
+import tabsummary as ts
 
 PATIENTS = LUNG.assign(good=(LUNG["ecog"] <= 1).map({True: "yes", False: "no"}))
 
@@ -51,7 +51,7 @@ def test_below(engine: str) -> None:
     assert len(behind) == ((PATIENTS["sex"] == 2) & (PATIENTS["good"] == "yes")).sum()
     assert table.cell("Well > good, n (%) > yes", "Men") == good().cell("yes", "Men")
     assert type(table.gt()).__name__ == "GT"
-    assert type(table.__tabular_report__()).__name__ == "Report"
+    assert type(table.__tabreport__()).__name__ == "Report"
 
 
 def test_another_n_has_its_own_row() -> None:
@@ -132,7 +132,6 @@ def test_two_models() -> None:
     beside = ts.combine(parts, beside=True)
     one, two = text(model()), text(model(0))
     assert text(beside) == [[*a, *b[1:]] for a, b in zip(one, two, strict=True)]
-    assert {"Dead: Event: event = 1.", "Alive: Event: event = 0."} <= {*beside.notes}
     below = ts.combine(parts)
     assert len(below._board.columns) == len(model()._board.columns)
     assert "Dead: odds ratios" in below.tables
@@ -360,3 +359,12 @@ def test_tables_without_groups_beside_each_other_have_no_line_all() -> None:
     total = alone("age", by="sex", total="All")
     both = ts.combine({"a": total, "b": total}, beside=True)
     assert ("All", ("a",), 227) in heads(both)
+
+
+def test_a_note_without_its_words_goes_with_the_name_in_front() -> None:
+    years = ts.summary(PATIENTS, flags={"All": {}}, sum_of="age", by="sex", levels=SEX)
+    table = ts.combine({"Age": age(), "Status": years})
+    those = [note for note in table.notes if note.startswith("Status: ")]
+    assert those
+    less = table.texts({note.removeprefix("Status: "): "" for note in those})
+    assert [*less.notes] == [n for n in table.notes if n not in those]

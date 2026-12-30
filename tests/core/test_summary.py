@@ -9,8 +9,8 @@ import polars as pl
 import pytest
 from make import EVENTS, PEOPLE, labels, row
 
-import tabular_summary as ts
-from tabular_summary import InputError, SummaryWarning
+import tabsummary as ts
+from tabsummary import InputError, SummaryWarning
 
 
 def number(table, statistic, group="All", column=None, level=None):

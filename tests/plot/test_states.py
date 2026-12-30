@@ -7,8 +7,8 @@ import pandas as pd
 import pytest
 from reading import check_readable, words
 
-import tabular_summary as ts
-from tabular_summary import InputError
+import tabsummary as ts
+from tabsummary import InputError
 
 RNG = np.random.default_rng(8)
 ORDER = ["Dead", "Stopped", "On treatment"]
@@ -85,8 +85,7 @@ def test_days_and_dates_hold_their_last_day() -> None:
     said = {"start": "a", "end": "b", "id": "id"}
     plot = ts.plot.states(table, "s", **said, time_unit="days")
     assert sorted(set(plot.numbers["time"])) == [0, 7]
-    text = "Periods extend from the start of the first day to the end"
-    assert text in str(plot.notes)
+    assert "extend" not in str(plot.notes)
     day = pd.Timestamp("2023-12-31")
     dated = table.assign(**{k: day + pd.to_timedelta(table[k], "D") for k in "ab"})
     plot = ts.plot.states(dated, "s", **said)

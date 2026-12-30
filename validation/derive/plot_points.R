@@ -2,7 +2,7 @@
 #
 #   Rscript validation/derive/plot_points.R
 #
-# Only base R and stats. This script never imports tabular_summary.
+# Only base R and stats. This script never imports tabsummary.
 
 here <- normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(), value = TRUE)))
 root <- dirname(dirname(here))

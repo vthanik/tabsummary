@@ -8,8 +8,8 @@ import numpy as np
 import pytest
 from model_values import by_name, data, mirrored, one, r_name, same
 
-from tabular_summary._errors import InputError
-from tabular_summary.stat.cox_model import cox
+from tabsummary._errors import InputError
+from tabsummary.stat.cox_model import cox
 
 LUNG, HEART = data("lung"), data("heart")
 HOME = {"sex": 1, "ecog": 0}

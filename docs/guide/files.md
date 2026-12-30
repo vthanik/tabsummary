@@ -1,12 +1,12 @@
 # Save to PDF, Word and RTF
 
-The companion package `tabular-report` lays out a table on pages. It adds the title, footnotes and page
+The companion package `tabreport` lays out a table on pages. It adds the title, footnotes and page
 numbers, and repeats the column headings on every page.
 
 ```python
 import pandas as pd
-import tabular_report as tr
-import tabular_summary as ts
+import tabreport as tr
+import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
@@ -37,13 +37,14 @@ Your footnotes follow those of the table. If the table explains abbreviations, t
 )
 ```
 
-The website of `tabular-report` describes all options: page numbers, headers, bold rows, colors, and a
+The website of `tabreport` describes all options: page numbers, headers, bold rows, colors, and a
 journal layout with `.pipe(tr.journal)`.
 
 ## Center the values or line up the numbers
 
-In Courier New, the usual font of study reports, the numbers of a column stand below each other. In
-Times New Roman and Arial, each value is centered below its heading. To line up the numbers in these
+A table has the system font of your computer on a screen, with 10 points, and Courier New in PDF, Word and
+RTF, with 9 points. In both, the numbers of a column stand below each other. In Times New Roman and Arial,
+each value is centered below its heading. To line up the numbers in these
 fonts too, name the groups as they are in your data:
 
 ```{.python .skip}
@@ -71,6 +72,25 @@ curves = ts.survival(
 tr.figure(curves).title("Figure 1", "Survival of men and women")
 ```
 
+## Insert final tables into your own Word document
+
+When the tables are reviewed and final, `.to_docx()` of the report puts them into an article or report
+that you wrote in Word. Write a mark such as `[Table 1]` on a line of its own there. The table or figure
+takes its place:
+
+```{.python .skip}
+import docx  # pip install python-docx
+
+document = docx.Document("article.docx")
+tr.Report(table).title("Table 1", "Baseline characteristics").to_docx(document, at="[Table 1]")
+tr.figure(figure).title("Figure 1").to_docx(document, at="[Figure 1]")
+document.save("article-with-tables.docx")
+```
+
+To store an approved report and insert it later, from any program, use `pickle`. [How to do
+it](https://vthanik.github.io/tabreport/guide/files.html#keep-a-finished-report-for-later) is in the
+documentation of `tabreport`.
+
 ## HTML
 
 ```{.python .skip}
@@ -87,7 +107,7 @@ In `python` or `ipython`, enter the name of the table. It is shown as text:
 
     ```{.text .no-copy}
     >>> import pandas as pd
-    >>> import tabular_summary as ts
+    >>> import tabsummary as ts
     >>> patients = pd.read_csv("data/lung.csv")
     >>> table = ts.summary(patients, ["age", "weight_loss"], by="sex")
     >>> table
@@ -113,7 +133,7 @@ In `python` or `ipython`, enter the name of the table. It is shown as text:
     ```{.text .no-copy}
     In [1]: import pandas as pd
 
-    In [2]: import tabular_summary as ts
+    In [2]: import tabsummary as ts
 
     In [3]: patients = pd.read_csv("data/lung.csv")
 

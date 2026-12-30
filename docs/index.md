@@ -20,7 +20,7 @@ survival, group comparisons and regression models, with footnotes that state the
 
 ```{.python .quiet}
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 lung = pd.read_csv("data/lung.csv")
 (
@@ -50,7 +50,7 @@ Start with one call and refine the table step by step. The highlighted lines are
 
     ```{.python .skip hl_lines="5"}
     import pandas as pd
-    import tabular_summary as ts
+    import tabsummary as ts
 
     lung = pd.read_csv("data/lung.csv")
     ts.summary(lung, ["age", "weight_loss"], by="sex")
@@ -188,14 +188,14 @@ Start with one call and refine the table step by step. The highlighted lines are
 === "6. Files"
 
     ```{.python .skip hl_lines="3 4 5"}
-    import tabular_report as tr
+    import tabreport as tr
 
     table = ts.summary(lung, {...}, by="sex", flags={...}).stats({...}).p_values()
     report = tr.Report(table).title("Table 1", "Patients at the start")
     report.save("table-1.pdf", "table-1.docx", "table-1.rtf")
     ```
 
-    The companion package `tabular-report` lays out the table on pages for PDF, Word and RTF.
+    The companion package `tabreport` lays out the table on pages for PDF, Word and RTF.
 
     [More about output files](guide/files.md)
 
@@ -206,7 +206,7 @@ headaches is counted once, and a subject without an event still counts in the de
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 adae = pd.read_csv("data/adae.csv")
@@ -264,10 +264,11 @@ with their sources. Where a source gives a different result, the reason is docum
 
 ## Installation
 
-This is a first version and it is not on PyPI yet. Install it from GitHub:
+You type `tabsummary` to install and to import it, and you say "tabular summary". This is a first
+version and it is not on PyPI yet. Install it from GitHub:
 
 ```bash
-pip install git+https://github.com/vthanik/tabular-summary pandas
+pip install git+https://github.com/vthanik/tabsummary pandas
 ```
 
 Python 3.11 or later is required. Both pandas and Polars data frames are supported.

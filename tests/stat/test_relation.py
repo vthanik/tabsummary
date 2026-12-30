@@ -12,8 +12,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from tabular_summary._errors import InputError
-from tabular_summary.stat import relation as S
+from tabsummary._errors import InputError
+from tabsummary.stat import relation as S
 
 ROOT = Path(__file__).parents[2] / "validation"
 ROWS = list(csv.DictReader((ROOT / "expected/relation.csv").read_text().splitlines()))

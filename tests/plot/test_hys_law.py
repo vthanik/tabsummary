@@ -9,8 +9,8 @@ import pytest
 from odd import LONG, in_order, points
 from reading import check_readable, words
 
-import tabular_summary as ts
-from tabular_summary import InputError, SummaryWarning
+import tabsummary as ts
+from tabsummary import InputError, SummaryWarning
 
 ASK = {"id": "id", "test": "test", "liver": ["ALT", "AST"], "bilirubin": "BILI"}
 

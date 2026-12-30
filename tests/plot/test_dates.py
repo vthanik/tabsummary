@@ -15,9 +15,9 @@ import polars as pl
 import pytest
 from reading import drawn
 
-import tabular_summary as ts
-from tabular_summary._errors import InputError
-from tabular_summary.plot import _dates
+import tabsummary as ts
+from tabsummary._errors import InputError
+from tabsummary.plot import _dates
 
 DAYS = ["2024-01-05", "2024-02-10", "2024-03-01", "2024-05-20", "2024-08-30",
         "2025-01-15"]  # fmt: skip
@@ -342,7 +342,7 @@ def test_a_bar_holds_its_last_day(name: str) -> None:
     want = DATA.iloc[2 if name == "swimmer" else 3]
     assert (row["start"], row["end"]) == (want["date"], want["end"])
     assert plot.axes.get_xlabel() == "Date"
-    assert "Bars extend from the start of the first day" in plot.notes[0]
+    assert not any("extend" in note for note in plot.notes)
 
 
 def test_the_longest_lane_stands_at_the_top() -> None:

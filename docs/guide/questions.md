@@ -5,7 +5,7 @@ problem and how to correct it. These are the most common cases:
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 lung = pd.read_csv("data/lung.csv")
 adsl = pd.read_csv("data/adsl.csv")
@@ -82,7 +82,7 @@ its stated meaning. Choose the test in advance and document it in the analysis p
 MMRM with 1,000 patients and 9 visits.
 
 **How do I report a problem?** Open an issue on
-[GitHub](https://github.com/vthanik/tabular-summary/issues) with the call, the output and the result that
+[GitHub](https://github.com/vthanik/tabsummary/issues) with the call, the output and the result that
 you expected. Use a small simulated data frame. Never send data of real patients.
 
 ### Does the package work with Polars?

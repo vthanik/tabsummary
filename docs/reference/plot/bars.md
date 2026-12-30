@@ -98,7 +98,7 @@ events that began after the first dose are used.
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 cancer = pd.read_csv("data/cancer_adsl.csv")
 adsl = pd.read_csv("data/adsl.csv")

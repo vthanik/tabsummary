@@ -10,9 +10,9 @@ from expected import ARMS, data, from_r
 from reading import check_readable, drawn, words
 from scipy import stats
 
-import tabular_summary as ts
-from tabular_summary import InputError
-from tabular_summary.plot import _labels
+import tabsummary as ts
+from tabsummary import InputError
+from tabsummary.plot import _labels
 
 TWO = ["Placebo", "High dose"]
 MINUS = "\N{MINUS SIGN}"

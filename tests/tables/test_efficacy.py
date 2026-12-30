@@ -12,7 +12,7 @@ import pandas as pd
 import pytest
 from reference import ADAS, LUNG, SEX, VISITS, expected, line, same, text
 
-import tabular_summary as ts
+import tabsummary as ts
 
 SEXES: dict[str, Any] = {"by": "sex", "levels": SEX}
 ARMS: dict[str, Any] = {"by": "arm", "levels": {"arm": ["Placebo", "Low", "High"]}}

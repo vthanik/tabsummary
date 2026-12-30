@@ -70,7 +70,7 @@ pairs, and the note gives the lowest and the highest.
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 penguins = pd.read_csv("data/penguins.csv")
 body = {

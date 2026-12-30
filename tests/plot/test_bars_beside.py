@@ -8,9 +8,9 @@ import pandas as pd
 import pytest
 from reading import check_readable, drawn, texts, words
 
-import tabular_summary as ts
-from tabular_summary import InputError
-from tabular_summary.stat import shares
+import tabsummary as ts
+from tabsummary import InputError
+from tabsummary.stat import shares
 
 ARMS = ["Placebo", "Drug"]
 VISITS = ["Baseline", "Week 4", "Week 8"]

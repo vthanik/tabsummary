@@ -2852,9 +2852,9 @@ wheels = [
 ]
 
 [[package]]
-name = "tabular-report"
+name = "tabreport"
 version = "0.1.0.dev0"
-source = { editable = "../tabular-report" }
+source = { editable = "../tabreport" }
 dependencies = [
     { name = "markdown-it-py" },
     { name = "narwhals" },
@@ -2899,7 +2899,7 @@ dev = [
 docs = [{ name = "zensical", specifier = ">=0.1.8" }]
 
 [[package]]
-name = "tabular-summary"
+name = "tabsummary"
 version = "0.1.0.dev0"
 source = { editable = "." }
 dependencies = [
@@ -2910,7 +2910,7 @@ dependencies = [
     { name = "numpy", version = "2.6.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-    { name = "tabular-report" },
+    { name = "tabreport" },
 ]
 
 [package.optional-dependencies]
@@ -2951,7 +2951,7 @@ requires-dist = [
     { name = "numpy", specifier = ">=1.26" },
     { name = "pyreadstat", marker = "extra == 'files'", specifier = ">=1.2" },
     { name = "scipy", specifier = ">=1.12" },
-    { name = "tabular-report", editable = "../tabular-report" },
+    { name = "tabreport", editable = "../tabreport" },
 ]
 provides-extras = ["files"]
 

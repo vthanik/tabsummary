@@ -16,10 +16,10 @@ from typing import Any
 import pandas as pd
 import pytest
 
-import tabular_summary as ts
-from tabular_summary import _compare, _steps, _words
-from tabular_summary.stat import _find
-from tabular_summary.stat._catalogue import Entry
+import tabsummary as ts
+from tabsummary import _compare, _steps, _words
+from tabsummary.stat import _find
+from tabsummary.stat._catalogue import Entry
 
 ENTRIES: tuple[Entry, ...] = ts.stat.CATALOGUE
 NAMES = [n for n in ts.stat.__all__ if n not in ("Answer", "find")]
@@ -100,9 +100,9 @@ def test_every_function_is_in_the_catalogue() -> None:
 
 def test_a_name_is_the_function_also_after_its_module() -> None:
     code = (
-        "import tabular_summary as ts, tabular_summary.stat.mmrm as m, types;"
+        "import tabsummary as ts, tabsummary.stat.mmrm as m, types;"
         "assert isinstance(ts.stat.mmrm, types.FunctionType);"
-        "from tabular_summary.stat import shares, linear;"
+        "from tabsummary.stat import shares, linear;"
         "assert isinstance(shares, types.ModuleType);"
         "assert isinstance(linear, types.FunctionType)"
     )
@@ -119,7 +119,7 @@ def test_a_wrong_name_gets_help() -> None:
 def test_the_package_loads_without_scipy() -> None:
     """That is what makes it slow. The time itself depends on the computer."""
     code = (
-        "import sys, tabular_summary;"
+        "import sys, tabsummary;"
         "print([m for m in ('scipy', 'statsmodels', 'lifelines', 'great_tables')"
         " if m in sys.modules])"
     )

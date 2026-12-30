@@ -6,7 +6,7 @@ from typing import Any
 
 from helpers import limits
 
-import tabular_summary as ts
+import tabsummary as ts
 
 PAIRS = (("weight", "oxygen"), ("weight", "runtime"), ("oxygen", "runtime"))
 

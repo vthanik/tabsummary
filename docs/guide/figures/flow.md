@@ -5,7 +5,7 @@ are missing.
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 adae = pd.read_csv("data/adae.csv")

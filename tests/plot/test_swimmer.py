@@ -11,9 +11,9 @@ from patients import doses, people
 from pilot import pilot
 from reading import check_readable, words
 
-import tabular_summary as ts
-from tabular_summary import InputError
-from tabular_summary.plot._colors import CHOICE, MARKS, brightness
+import tabsummary as ts
+from tabsummary import InputError
+from tabsummary.plot._colors import CHOICE, MARKS, brightness
 
 SUBJECTS = people()
 DOSES = doses(SUBJECTS)

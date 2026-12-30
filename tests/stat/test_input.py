@@ -8,8 +8,8 @@ import pandas as pd
 import polars as pl
 import pytest
 
-from tabular_summary import InputError
-from tabular_summary.stat._input import numbers
+from tabsummary import InputError
+from tabsummary.stat._input import numbers
 
 
 @pytest.mark.parametrize(

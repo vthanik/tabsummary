@@ -9,10 +9,10 @@ from expected import ARMS, data, from_r
 from matplotlib.colors import to_hex
 from reading import check_readable, drawn, words
 
-import tabular_summary as ts
-from tabular_summary import InputError
-from tabular_summary.plot._colors import styles
-from tabular_summary.plot._levels import SEVERITY
+import tabsummary as ts
+from tabsummary import InputError
+from tabsummary.plot._colors import styles
+from tabsummary.plot._levels import SEVERITY
 
 TWO = ["Placebo", "High dose"]
 LEVELS = ["MILD", "MODERATE", "SEVERE"]

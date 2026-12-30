@@ -12,8 +12,8 @@ import pandas as pd
 import polars as pl
 import pytest
 
-import tabular_summary as ts
-from tabular_summary._errors import InputError
+import tabsummary as ts
+from tabsummary._errors import InputError
 
 ROOT = Path(__file__).parents[2] / "validation"
 

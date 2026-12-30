@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import tabular_summary as ts
+import tabsummary as ts
 
 SUBJECTS = pd.DataFrame(
     {
@@ -110,11 +110,13 @@ def test_a_range_is_read_as_its_limits() -> None:
             TRIAL.summary("age", levels={"age": {"X": wrong}})
 
 
-def test_a_table_without_rows_says_so_when_it_is_compared() -> None:
+def test_a_table_without_rows_compares_any_event() -> None:
     events = pd.DataFrame({"id": [1, 2, 3], "term": "Rash"})
     table = TRIAL.counts(events, "term", keep=lambda row: row.percent["A"] > 90)
-    with pytest.raises(ts.InputError, match=r"has no rows.* keep= took all"):
-        table.compare("A")
+    every = TRIAL.counts(events, "term", top_rows={"Any event": "any"})
+    of_any = table.compare("A").frame
+    assert len(of_any) == 1
+    pd.testing.assert_frame_equal(of_any, every.compare("A").frame.iloc[:1])
 
 
 def test_keep_reads_rates() -> None:

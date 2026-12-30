@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-import tabular_summary as ts
+import tabsummary as ts
 
 PEOPLE = pd.DataFrame(
     {

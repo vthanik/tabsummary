@@ -5,9 +5,9 @@ rows, so column 1 is bill length. Each pair is shown once, and the stars mark sm
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 penguins = pd.read_csv("data/penguins.csv")
 

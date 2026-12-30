@@ -114,7 +114,7 @@ The examples use two trials. `adsl` and `adae` come from a public CDISC study wi
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 adae = pd.read_csv("data/adae.csv")
@@ -633,7 +633,7 @@ lettered.tables["letters"][["group", "reference", "p_value"]]
 grown.p_values("anova", letters="holm")
 ```
 
-In a PDF, Word, RTF or HTML file, the letters are raised. The footnote marks of `tabular_report` are then
+In a PDF, Word, RTF or HTML file, the letters are raised. The footnote marks of `tabreport` are then
 symbols, or numbers if the table also has stars, so that they cannot be mistaken for the letters.
 
 ### Errors

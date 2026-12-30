@@ -5,9 +5,9 @@ so a patient with three events counts three times. An event number takes the pla
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 adae = pd.read_csv("data/adae.csv").merge(adsl[["USUBJID", "TRT01A", "SAFFL"]])
@@ -44,16 +44,12 @@ table = (
         },
     )
     .stats(["n", "mean (sd)", "median (min, max)"])
-    .texts({"N = {n}": "{n} events"})
+    .show_n("{n} events")
     .abbreviations({"n": "number of events"})
 )
 
-report = (
-    tr.Report(table)
-    .title("Table 14.3.1.9", "Application site events", "Safety population")
-    .footnote(
-        "Each event is counted, also if one patient had several.", position="first"
-    )
+report = tr.Report(table).title(
+    "Table 14.3.1.9", "Application site events", "Safety population"
 )
 report.save(
     "application-site-events.pdf",

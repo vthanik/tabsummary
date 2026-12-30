@@ -9,7 +9,7 @@ import polars as pl
 import pytest
 from reference import text
 
-import tabular_summary as ts
+import tabsummary as ts
 
 PEOPLE = pd.DataFrame(
     {

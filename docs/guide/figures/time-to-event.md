@@ -5,7 +5,7 @@ example are simulated. The second example uses the public CDISC pilot study.
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/cancer_adsl.csv")
 patients = ts.subject_data(

@@ -201,7 +201,7 @@ their injuries.
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 births = pd.read_csv("data/births.csv")
 lung = pd.read_csv("data/lung.csv")

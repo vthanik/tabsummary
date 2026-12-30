@@ -10,9 +10,9 @@ import polars as pl
 import pytest
 from reading import check_readable, words
 
-import tabular_summary as ts
-from tabular_summary import InputError
-from tabular_summary.plot.upset import upset
+import tabsummary as ts
+from tabsummary import InputError
+from tabsummary.plot.upset import upset
 
 RNG = np.random.default_rng(8)
 KINDS = ["Pain", "Rash", "Cough", "Fever", "Fall"]

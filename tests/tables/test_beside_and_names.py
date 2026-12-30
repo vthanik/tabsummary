@@ -2,9 +2,9 @@
 
 import pandas as pd
 import pytest
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 PEOPLE = pd.DataFrame(
     {"id": range(1, 21), "arm": ["A", "B"] * 10, "sex": ["F", "F", "M", "M"] * 5}

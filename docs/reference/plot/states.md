@@ -44,7 +44,7 @@ who died stays in it until then:
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/cancer_adsl.csv")
 adtte = pd.read_csv("data/cancer_adtte.csv")

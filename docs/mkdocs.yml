@@ -1,8 +1,8 @@
-site_name: tabular-summary
-site_url: https://vthanik.github.io/tabular-summary/
+site_name: tabsummary
+site_url: https://vthanik.github.io/tabsummary/
 site_description: Tables and figures for journal articles and clinical trials, with the default methods of SAS.
-repo_url: https://github.com/vthanik/tabular-summary
-repo_name: vthanik/tabular-summary
+repo_url: https://github.com/vthanik/tabsummary
+repo_name: vthanik/tabsummary
 copyright: MIT license. Vignesh Thanikachalam.
 docs_dir: pages
 site_dir: _site

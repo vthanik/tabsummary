@@ -8,9 +8,9 @@ patients with a normal baseline.
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 adlb = pd.read_csv("data/adlb.csv")
@@ -48,6 +48,5 @@ report = (
     tr.Report(table)
     .title("Table 14.3.4.7", "Liver function: grade at each visit", "Safety population")
     .footnote("ALT = alanine aminotransferase. BILI = total bilirubin.")
-    .page(font_size=8)
 )
 report.save("lab-grade-visit.pdf", "lab-grade-visit.docx", "lab-grade-visit.rtf")

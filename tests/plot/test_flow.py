@@ -16,9 +16,9 @@ from hypothesis import strategies as st
 from matplotlib.patches import Rectangle
 from reading import check_readable, words
 
-import tabular_summary as ts
-from tabular_summary import InputError
-from tabular_summary.plot.flow import flow
+import tabsummary as ts
+from tabsummary import InputError
+from tabsummary.plot.flow import flow
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "tables"))
 from pilot import pilot

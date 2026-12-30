@@ -33,7 +33,7 @@ The data come from a public CDISC study, with one row for each subject.
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 safety = ts.subject_data(
@@ -109,7 +109,7 @@ safety.summary("AGE").stats("mean (sd)").pipe(sentence, "Placebo")
 Or a report with a title, ready to save:
 
 ```python
-import tabular_report as tr
+import tabreport as tr
 
 def report(table, *titles):
     return tr.Report(table).title(*titles)

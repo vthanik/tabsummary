@@ -1,8 +1,8 @@
-# Expected values for tabular_summary.stat.relation.
+# Expected values for tabsummary.stat.relation.
 #
 #   Rscript validation/derive/relation.R
 #
-# Only base R. This script never imports tabular_summary.
+# Only base R. This script never imports tabsummary.
 
 here <- normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(), value = TRUE)))
 root <- dirname(dirname(here))

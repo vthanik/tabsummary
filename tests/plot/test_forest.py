@@ -9,8 +9,8 @@ import pytest
 from pilot import pilot
 from reading import check_readable, drawn, words
 
-import tabular_summary as ts
-from tabular_summary import InputError
+import tabsummary as ts
+from tabsummary import InputError
 
 ROWS = pd.DataFrame(
     {

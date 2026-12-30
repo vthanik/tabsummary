@@ -8,9 +8,9 @@ import numpy as np
 import pytest
 from model_values import SAS, data, one, printed, same
 
-from tabular_summary._errors import InputError, SummaryWarning
-from tabular_summary.stat.linear import linear
-from tabular_summary.stat.other_models import crossover, emax, pool_imputations
+from tabsummary._errors import InputError, SummaryWarning
+from tabsummary.stat.linear import linear
+from tabsummary.stat.other_models import crossover, emax, pool_imputations
 
 NAMES = {"E0": "e0", "Emax": "em", "ED50": "ed", "hill": "h"}
 

@@ -4,9 +4,9 @@ Each point is one birth, with a regression line for each group. The legend gives
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 births = pd.read_csv("data/births.csv")
 births["mother_kg"] = births["mother_weight"] * 0.4536

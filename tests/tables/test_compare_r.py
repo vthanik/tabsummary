@@ -16,7 +16,7 @@ import pytest
 from reference import ADAS, ARMS, LUNG, SEX, VISITS, check, expected, line, same, text
 from test_counts_rates import rates
 
-import tabular_summary as ts
+import tabsummary as ts
 
 SHARES = LUNG.assign(good=(LUNG["ecog"] <= 1).astype(int))
 BETTER = ADAS.assign(better=np.where(ADAS["cibic"].isna(), None, ADAS["cibic"] <= 3))

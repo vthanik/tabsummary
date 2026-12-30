@@ -19,10 +19,10 @@ import pandas as pd
 import polars as pl
 import pytest
 
-from tabular_summary._errors import InputError
-from tabular_summary.stat import ranks as R
-from tabular_summary.stat._answer import Answer
-from tabular_summary.stat.numbers import read_groups
+from tabsummary._errors import InputError
+from tabsummary.stat import ranks as R
+from tabsummary.stat._answer import Answer
+from tabsummary.stat.numbers import read_groups
 
 ROOT = Path(__file__).parents[2] / "validation"
 ROWS = list(csv.DictReader((ROOT / "expected/ranks.csv").read_text().splitlines()))

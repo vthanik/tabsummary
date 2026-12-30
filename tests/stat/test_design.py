@@ -13,13 +13,13 @@ import pandas as pd
 import polars as pl
 import pytest
 
-from tabular_summary._errors import InputError
-from tabular_summary.stat._design import is_missing, make_design, parse_terms
-from tabular_summary.stat.count import poisson
-from tabular_summary.stat.cox_model import cox
-from tabular_summary.stat.linear import linear
-from tabular_summary.stat.logistic import logistic
-from tabular_summary.stat.mmrm import mmrm
+from tabsummary._errors import InputError
+from tabsummary.stat._design import is_missing, make_design, parse_terms
+from tabsummary.stat.count import poisson
+from tabsummary.stat.cox_model import cox
+from tabsummary.stat.linear import linear
+from tabsummary.stat.logistic import logistic
+from tabsummary.stat.mmrm import mmrm
 
 
 @pytest.mark.parametrize(

@@ -15,7 +15,7 @@ occur? `ts.describe` answers this in one line. You do not need to name any colum
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 births = pd.read_csv("data/births.csv")
 ts.describe(births)

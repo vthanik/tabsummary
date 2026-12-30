@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 from scipy.stats import chi2, norm
 
-import tabular_summary as ts
+import tabsummary as ts
 
 PEOPLE = pd.DataFrame({"id": [1, 2, 3, 4], "arm": list("AABB"),
                        "days": [100, 200, 300, 410]})  # fmt: skip
@@ -41,7 +41,6 @@ def test_subjects_per_total_time_without_a_stop_at_the_first_event() -> None:
         "Rate = subjects with the event per 100 subject-years at risk. The full time "
         "at risk counts, also after the event."
     ) in table.notes
-    assert "Years = total time at risk of all subjects." in table.notes
     assert "first event" not in " ".join(table.notes)
 
 

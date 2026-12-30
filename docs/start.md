@@ -19,7 +19,7 @@ The package is not on PyPI yet, so install it from GitHub. Python 3.11 or later 
 this in a terminal:
 
 ```bash
-pip install git+https://github.com/vthanik/tabular-summary pandas
+pip install git+https://github.com/vthanik/tabsummary pandas
 ```
 
 ## 2. Prepare data with one row per person
@@ -28,7 +28,7 @@ Copy this block into a script or a notebook cell. It creates a small data set wi
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 people = pd.DataFrame({
     "group":  ["Exercise"] * 6 + ["No exercise"] * 6,
@@ -101,10 +101,10 @@ meaning. They only show how the step works.
 
 ## 8. Save the table
 
-The package `tabular-report` was installed together with this one. It writes the files:
+The package `tabreport` was installed together with this one. It writes the files:
 
 ```{.python .skip}
-import tabular_report as tr
+import tabreport as tr
 
 report = tr.Report(table.p_values()).title("Table 1", "People at the start")
 report.save("table-1.docx", "table-1.pdf")
@@ -116,7 +116,7 @@ Copy this block and replace the parts in `<angle brackets>`:
 
 ```{.python .skip}
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 data = pd.read_csv("<your file>.csv")
 ts.summary(data, ["<a column>", "<another column>"], by="<the column with the groups>")

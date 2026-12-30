@@ -5,9 +5,9 @@ condition twice is counted once.
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 admh = pd.read_csv("data/admh.csv")

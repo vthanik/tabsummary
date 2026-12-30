@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 from helpers import crossed, limits, one_by_one, p
 
-import tabular_summary as ts
+import tabsummary as ts
 
 SHARES = "This package has no {} interval of one share"
 RATIOS = "This package has no likelihood ratio interval for this"

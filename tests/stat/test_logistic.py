@@ -18,8 +18,8 @@ from model_values import (
     same,
 )
 
-from tabular_summary._errors import InputError
-from tabular_summary.stat.logistic import logistic, ordinal
+from tabsummary._errors import InputError
+from tabsummary.stat.logistic import logistic, ordinal
 
 BIRTH = data("birth")
 MODEL = ["race", "smoke", "age", "lwt"]

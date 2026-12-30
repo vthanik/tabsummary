@@ -7,11 +7,11 @@ from typing import Any
 import numpy as np
 import pandas as pd
 import pytest
-import tabular_report as tr
+import tabreport as tr
 from reference import LUNG, SEX, line
 from scipy import stats
 
-import tabular_summary as ts
+import tabsummary as ts
 
 GOOD = {"Good": {"good": 1}}
 DATA = LUNG.assign(

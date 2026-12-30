@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import pandas as pd
 import pytest
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
-from tabular_summary._abbreviations import of_figure
-from tabular_summary.plot._base import note_lines
+import tabsummary as ts
+from tabsummary._abbreviations import of_figure
+from tabsummary.plot._base import note_lines
 
 LAB = pd.DataFrame(
     {
@@ -86,7 +86,7 @@ def test_your_own_text_replaces_or_removes_the_line():
 
 def test_a_report_prints_it_below_the_footnotes_of_the_user(tmp_path):
     plot = with_line()
-    _, said = plot.__tabular_report__()
+    _, said = plot.__tabreport__()
     assert said["last_footnotes"] == [plot.notes[-1]]
     assert plot.notes[-1] not in said["footnotes"]
     path = tmp_path / "one.rtf"

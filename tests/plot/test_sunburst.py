@@ -14,9 +14,9 @@ from matplotlib.colors import to_hex
 from matplotlib.patches import Wedge
 from reading import check_readable, drawn, texts, words
 
-import tabular_summary as ts
-from tabular_summary import InputError
-from tabular_summary.plot.sunburst import sunburst
+import tabsummary as ts
+from tabsummary import InputError
+from tabsummary.plot.sunburst import sunburst
 
 RNG = np.random.default_rng(5)
 ROWS = pd.DataFrame(

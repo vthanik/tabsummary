@@ -9,9 +9,9 @@ import pandas as pd
 import pytest
 from reading import check_readable
 
-import tabular_summary as ts
-from tabular_summary import InputError
-from tabular_summary.plot._base import SOME
+import tabsummary as ts
+from tabsummary import InputError
+from tabsummary.plot._base import SOME
 
 rng = np.random.default_rng(5)
 N = 24

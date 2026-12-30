@@ -38,7 +38,7 @@ printed.
     [See the example](#printtable-print-it-as-text)
 
 `tr.Report(table)`
-:   Creates a page with the package `tabular_report`. It adds titles, footnotes, a page header and
+:   Creates a page with the package `tabreport`. It adds titles, footnotes, a page header and
     page breaks. Its `.save()` method writes a PDF, Word or RTF file, depending on the extension.
 
     [See the example](#trreporttable-a-report-page)
@@ -153,7 +153,7 @@ frames in `table.tables` and the result of `table.rows_behind()`.
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 lung = pd.read_csv("data/lung.csv")
 people = ts.subject_data(
@@ -188,10 +188,10 @@ print(table)
 
 ### `tr.Report(table)`: a report page
 
-`tabular_report` writes PDF, Word and RTF files. Titles and footnotes are methods of the report:
+`tabreport` writes PDF, Word and RTF files. Titles and footnotes are methods of the report:
 
 ```python
-import tabular_report as tr
+import tabreport as tr
 
 report = tr.Report(table).title("Table 1", "Patients with advanced lung cancer")
 report

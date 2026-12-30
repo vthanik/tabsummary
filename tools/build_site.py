@@ -35,9 +35,10 @@ from unittest import mock
 
 import matplotlib
 import pypdfium2
-import tabular_report as tr
+import stat_words
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 matplotlib.use("Agg")  # Plots need no window.
 
@@ -53,34 +54,51 @@ LONG = 40
 
 EXAMPLES = {
     "Clinical trial": {
-        "Disposition": "screening enrolment enrolment-month disposition deviations "
-        "populations populations-site figure-flow figure-dates",
+        "Disposition": "screening enrolment enrolment-month disposition "
+        "disposition-reasons disposition-periods visits criteria deviations "
+        "populations populations-treated populations-site populations-reasons "
+        "questionnaires figure-flow figure-dates",
         "Demographics and baseline": "demographics frequency medical-history "
-        "medications",
-        "Exposure": "exposure",
+        "medications substance-use",
+        "Exposure": "exposure exposure-dose exposure-cycles exposure-changes "
+        "exposure-vaccine",
         "Efficacy": "response response-subgroups survival-trial survival-time-points "
-        "survival-stage subgroups ancova ancova-visits figure-survival "
+        "survival-stage subgroups ancova ancova-visits intercurrent-events "
+        "intercurrent-events-visits figure-survival "
         "figure-hazard figure-states figure-forest figure-waterfall figure-swimmer "
         "figure-spider figure-ecdf",
         "Adverse events": "adverse-events-overview "
-        "adverse-events-overview-severe adverse-events-class-term "
+        "adverse-events-overview-severe adverse-events-overview-serious "
+        "serious-adverse-events adverse-events-of-interest "
+        "adverse-events-special-interest adverse-events-class-term "
+        "adverse-events-any-event adverse-events-rows "
         "adverse-events-descending "
         "adverse-events-subjects-events adverse-events-columns "
         "adverse-events-sex adverse-events-how-often "
         "adverse-events-severity adverse-events-severity-class "
-        "adverse-events-grade adverse-events-related "
+        "adverse-events-grade adverse-events-grade-columns adverse-events-related "
         "adverse-events-difference adverse-events-men adverse-events-exposure "
-        "adverse-events-event-rate application-site-events "
-        "adverse-events-time adverse-events-age deaths "
+        "adverse-events-exposure-grade adverse-events-event-rate "
+        "adverse-events-dose dose-limiting-toxicity application-site-events "
+        "adverse-events-time adverse-events-age deaths deaths-subjects "
         "figure-dots figure-radar figure-incidence figure-heatmap figure-venn "
         "figure-upset figure-timeline figure-profile",
-        "Laboratory": "lab-by-visit lab-shift lab-shift-grade lab-grade-visit "
+        "Vaccine reactions": "reactions-grade reactions-any reactions-fever "
+        "reactions-duration diary diary-days diary-staff",
+        "Injection site": "injection-events injection-size injection-subjects "
+        "injection-visits",
+        "Laboratory": "lab-by-visit lab-shift lab-shift-visits lab-shift-missing "
+        "lab-shift-grade lab-grade-visit lab-change-range lab-grade-increase "
+        "urinalysis "
         "lab-grade lab-worsening "
-        "lab-marked lab-liver figure-shift figure-liver figure-with-table",
+        "lab-marked lab-liver liver-events liver-biopsy liver-restart "
+        "liver-restart-times figure-shift figure-liver figure-with-table",
         "Vital signs and ECG": "vital-below vital-beside vital-columns "
-        "vital-statistics vital-listing "
-        "ecg ecg-by-visit ecg-categories ecg-findings figure-means",
-        "Pharmacokinetics": "concentration-time concentration crossover",
+        "vital-statistics vital-change-rows vital-listing "
+        "ecg ecg-by-visit ecg-categories ecg-increase-rows ecg-findings figure-means",
+        "Pharmacokinetics": "concentration-time concentration-subjects "
+        "concentration-statistics concentration "
+        "pk-parameters pk-cohorts dose-proportionality food-effect crossover",
         "Listings": "listing",
     },
     "Articles": {
@@ -109,7 +127,7 @@ REFERENCE = {
             "One function for each type of table. If you create several tables of the "
             "same study, start with `subject_data`.",
             "subject_data describe summary counts over_time survival crosstab "
-            "correlations model combine from_numbers",
+            "correlations model listing combine from_numbers",
         ),
         "model_options": (
             "Options of a model",
@@ -120,7 +138,7 @@ REFERENCE = {
             "Change a table",
             "Methods of a table. They set its statistics, decimals and labels. Each "
             "returns a new table, so you can chain them.",
-            "stats precision headings texts abbreviations blank_lines pipe",
+            "stats precision headings show_n texts abbreviations blank_lines pipe",
         ),
         "comparing": (
             "Compare groups",
@@ -219,7 +237,7 @@ def shown(value: Any, room: int = PAGE) -> str:
     """HTML of what a block of code ends with."""
     if isinstance(value, ts.stat.Answer | list):
         return text(repr(value))
-    if type(value).__name__ == "Figure" and hasattr(value, "__tabular_report__"):
+    if type(value).__name__ == "Figure" and hasattr(value, "__tabreport__"):
         return picture(value)
     if isinstance(value, tr.Report):
         return table(value, room)
@@ -235,7 +253,8 @@ def shown(value: Any, room: int = PAGE) -> str:
 
 
 def text(words: str) -> str:
-    return f'<pre class="says">{escape(words.rstrip())}</pre>'
+    wide = " wide" * (max(map(len, words.splitlines()), default=0) > 83)
+    return f'<pre class="says{wide}">{escape(words.rstrip())}</pre>'
 
 
 def _as_text(frame: Any) -> Any:
@@ -501,7 +520,8 @@ def menu(made: dict[str, Any]) -> str:
                 label = _called(name, part_ == "Figures")
                 out.append(f'              - "{label}": {link}\n')
     out.append("      - Single statistics:\n          - reference/stat.md\n")
-    out.append("          - guide/names.md\n")
+    some = [f"reference/stat/{slug(g)}.md" for g in STATISTICS if g != "Search"]
+    out += [f"          - {one}\n" for one in (*some, "guide/names.md")]
     out.append("      - Releases:\n          - changelog.md\n")
     return "".join(out)
 
@@ -567,7 +587,8 @@ def reference() -> dict[str, str]:
         if not drawn:
             boxes.append("- [Single statistics](stat.md)\n")
             for group in STATISTICS:
-                boxes.append(f"    - [{group}](stat.md#{slug(group)})\n")
+                if group != "Search":
+                    boxes.append(f"    - [{group}](stat/{slug(group)}.md)\n")
         inside = "".join(boxes)
         pages["plot/index" if drawn else "index"] = (
             f'<div class="boxes" markdown>\n\n{inside}\n</div>'
@@ -624,6 +645,7 @@ def page(path: Path) -> tuple[Made, list[str]]:
         text_ = re.sub(r"\A.*?(?=\{\{signature\}\})", "", text_, flags=re.S)
     names = "|".join(LISTS)
     text_ = re.sub(rf"\{{\{{({names})\}}\}}", lambda m: LISTS[m[1]](path), text_)
+    text_ = re.sub(r"\{\{stat (\w+)\}\}", lambda m: statistic(m[1]), text_)
     (OUT / path).write_text(text_, "utf-8")
     return made, late
 
@@ -772,7 +794,7 @@ def signature(path: Path) -> str:
     step = not drawn and not hasattr(ts, name)
     what = getattr(ts.plot if drawn else ts.Result if step else ts, name)
     path_ = _called(name, drawn)
-    title = f"# `tabular_summary.{path_}`\n\n"
+    title = f"# `tabsummary.{path_}`\n\n"
     text_, args, gives, fails = _prose(what)
     text_ = _linked(text_, path)
     own = own_words(path)
@@ -797,7 +819,7 @@ def signature(path: Path) -> str:
         about, default = _default(about, None)
         about = _about(about, path, key)
         rows.append(f"`{key}`{default}\n:   {about}\n")
-    line = call(path_ if step else f"tabular_summary.{path_}", what)
+    line = call(path_ if step else f"tabsummary.{path_}", what)
     if step and hasattr(ts.SubjectData, name):
         text_ += (
             "\n\nYou can also call it on the result of "
@@ -866,35 +888,86 @@ def options(name: str, path: Path) -> str:
         rows.append(f"`{key}`{_kind(one)}{default}\n:   {about}\n")
     lines = "\n".join(rows)
     return (
-        f"{call(f'tabular_summary.{name}', what)}\n\n{_linked(text_, path)}\n\n"
+        f"{call(f'tabsummary.{name}', what)}\n\n{_linked(text_, path)}\n\n"
         f'<div class="parameters" markdown>\n\n{lines}\n</div>'
     )
 
 
 def statistics(_: Path) -> str:
-    """Every function of ``ts.stat``: how it is called, and what it does."""
+    """The functions of ``ts.stat`` by subject, each with a link to its place."""
     grouped = [name for names in STATISTICS.values() for name in names.split()]
     there = {n for n in ts.stat.__all__ if inspect.isfunction(getattr(ts.stat, n))}
     if wrong := there.symmetric_difference(grouped):
         sys.exit(f"STATISTICS and ts.stat differ: {', '.join(sorted(wrong))}")
     out = []
     for group, names in STATISTICS.items():
-        out.append(f'## {group}\n\n<div class="statistics" markdown>\n')
+        if group == "Search":  # `find` stands on the page itself
+            continue
+        out.append(f'## {group}\n\n<div class="functions" markdown>\n')
+        out.append("| Name | What it does |\n|---|---|")
         for name in names.split():
-            what = getattr(ts.stat, name)
-            here = inspect.signature(what)
-            plain = [
-                one.replace(annotation=one.empty) for one in here.parameters.values()
-            ]
-            words = str(inspect.Signature(plain)).replace("'", '"')
-            back = re.sub(r"\b(Floats)\b", "NDArray", str(here.return_annotation))
-            says = _ticks((inspect.getdoc(what) or "").split("\n\n")[0])
-            out.append(
-                f"<code><b>{name}</b>{escape(words, quote=False)} \u2192 "
-                f"<i>{escape(back, quote=False)}</i></code>\n:   {says}\n"
-            )
-        out.append("</div>\n")
+            what = inspect.getdoc(getattr(ts.stat, name)) or ""
+            says = " ".join(_ticks(what.split("\n\n")[0]).split())
+            out.append(f"| [`{name}`](stat/{slug(group)}.md#{name}) | {says} |")
+        out.append("\n</div>\n")
     return "\n".join(out)
+
+
+def statistic(name: str) -> str:
+    """One function of ``ts.stat``: its call, what it does, and all its parameters."""
+    what = getattr(ts.stat, name)
+    doc = inspect.getdoc(what) or ""
+    about = re.split(r"\n(?:Parameters\n-+|Args:)\n", doc)[0]
+    rows = []
+    for key, one in inspect.signature(what).parameters.items():
+        star = "*" if one.kind is one.VAR_POSITIONAL else ""
+        says, default = _default(_word_of(name, key), one)
+        rows.append(f"`{star}{key}`{_kind(one)}{default}\n:   {says}\n")
+    lines = "\n".join(rows)
+    return (
+        f"{call(f'tabsummary.stat.{name}', what)}\n\n{_linked_stat(about, name)}"
+        f'\n\n<div class="parameters" markdown>\n\n{lines}\n</div>'
+    )
+
+
+def _word_of(name: str, key: str) -> str:
+    """What a parameter means, from the first place that says it."""
+    if own := stat_words.OWN.get(f"{name}.{key}"):
+        return own
+    also = [n for n, some in stat_words.MODELS.items() if name in some.split()]
+    for one in (name, *reversed(also)):
+        doc = inspect.getdoc(getattr(ts.stat, one)) or ""
+        told = _says(doc.partition("\nArgs:\n")[2])
+        table = doc.partition("\nParameters\n----------\n")[2]
+        for part_ in re.split(r"\n(?=\S)", table):
+            keys, _, about = part_.partition("\n")
+            told |= dict.fromkeys(keys.split(", "), about)
+        if key in told:
+            return _ticks(" ".join(told[key].split()))
+    if key not in stat_words.SHARED:
+        sys.exit(f"ts.stat.{name}: the parameter {key} is not explained")
+    return stat_words.SHARED[key]
+
+
+def _linked_stat(words: str, here: str) -> str:
+    """A docstring as Markdown. The name of another function leads to its place."""
+    pages = {n: slug(g) for g, some in STATISTICS.items() for n in some.split()}
+    own = inspect.signature(getattr(ts.stat, here)).parameters
+
+    def link(found: re.Match[str]) -> str:
+        name = found[1]
+        if name not in pages or name in (here, *own):
+            return found[0]
+        page = "../stat" if name == "find" else pages[name]
+        return f"[{found[0]}]({page}.md#{name})"
+
+    words = words.replace("``", "`").replace("The words are those of `poisson`.", "")
+    lines: list[str] = []
+    for line in words.split("\n"):
+        if line.startswith("- ") and lines and not lines[-1].startswith(("- ", "  ")):
+            lines.append("")  # Markdown wants a gap above a list.
+        lines.append(line)
+    return re.sub(r"`(\w+)(?:\(\))?`", link, "\n".join(lines))
 
 
 _PARAMETERS = re.compile(r"^## Parameters\n(.*?)(?=^## )", re.M | re.S)
@@ -1015,7 +1088,7 @@ def _entries() -> dict[str, tuple[Any, ...]]:
     out = {}
     for module in pkgutil.iter_modules(ts.stat.__path__):
         if not module.name.startswith("_"):
-            one = importlib.import_module(f"tabular_summary.stat.{module.name}")
+            one = importlib.import_module(f"tabsummary.stat.{module.name}")
             if entries := getattr(one, "CATALOGUE", ()):
                 out[module.name] = entries
     return out
@@ -1131,8 +1204,8 @@ def words(_: Path) -> str:
 
 
 def default_of(word: str) -> str:
-    from tabular_summary import _words
-    from tabular_summary._steps import DEFAULTS
+    from tabsummary import _words
+    from tabsummary._steps import DEFAULTS
 
     kind = _words.kind_of(word)
     plain = {

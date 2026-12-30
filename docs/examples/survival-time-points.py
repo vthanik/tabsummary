@@ -6,9 +6,9 @@ months.
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/cancer_adsl.csv")
 adtte = pd.read_csv("data/cancer_adtte.csv")

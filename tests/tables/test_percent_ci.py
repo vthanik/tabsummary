@@ -3,8 +3,8 @@
 import pandas as pd
 import pytest
 
-import tabular_summary as ts
-from tabular_summary import InputError
+import tabsummary as ts
+from tabsummary import InputError
 
 PEOPLE = pd.DataFrame(
     {

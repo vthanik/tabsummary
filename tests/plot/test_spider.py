@@ -9,10 +9,10 @@ import pytest
 from patients import best, people, response, scans
 from reading import check_readable, words
 
-import tabular_summary as ts
-from tabular_summary import InputError
-from tabular_summary.plot._colors import RESPONSES
-from tabular_summary.plot.spider import QUIET
+import tabsummary as ts
+from tabsummary import InputError
+from tabsummary.plot._colors import RESPONSES
+from tabsummary.plot.spider import QUIET
 
 SUBJECTS = people()
 BEST = best(SUBJECTS)

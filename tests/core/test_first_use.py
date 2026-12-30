@@ -9,7 +9,7 @@ from typing import Any
 import pandas as pd
 import pytest
 
-import tabular_summary as ts
+import tabsummary as ts
 
 
 def people(**columns: Any) -> pd.DataFrame:

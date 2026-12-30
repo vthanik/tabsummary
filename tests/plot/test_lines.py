@@ -9,8 +9,8 @@ import pytest
 from expected import ARMS, alt, data, from_r
 from reading import check_readable, words
 
-import tabular_summary as ts
-from tabular_summary import InputError
+import tabsummary as ts
+from tabsummary import InputError
 
 LEVELS = {"group": ARMS}
 

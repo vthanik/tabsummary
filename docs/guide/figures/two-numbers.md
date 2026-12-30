@@ -4,7 +4,7 @@ Figures for correlation, agreement between two methods, dose-response, diagnosti
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 ```
 
 ## Scatter plot

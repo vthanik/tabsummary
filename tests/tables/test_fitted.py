@@ -15,7 +15,7 @@ import pytest
 from reference import ADAS, HOME, LUNG, line
 from reference import text as printed
 
-import tabular_summary as ts
+import tabsummary as ts
 
 BIRTH = pd.read_csv(HOME / "data/models_birth.csv")
 smf = pytest.importorskip("statsmodels.formula.api")

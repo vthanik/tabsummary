@@ -148,8 +148,21 @@ def test_every_setting_of_a_function_has_an_example(site: Any, path: Path) -> No
     settings = re.findall(r"^`(\w+)`.*\n:   ", site.signature(path), re.M)
     block = r"```(?:python|\{\.python[^}]*\})\n(.*?)```"
     code = "".join(re.findall(block, examples, re.S))
-    first = {"data", "columns", "what", "tables", "rows", "to", "measure", "function",
-             "display", "texts", "meanings"}
+    first = {
+        "data",
+        "columns",
+        "what",
+        "tables",
+        "rows",
+        "to",
+        "measure",
+        "function",
+        "display",
+        "texts",
+        "meanings",
+        "show",
+        "value",
+    }
     missing = [
         word for word in settings
         if word not in first and not re.search(rf"\b{word}=|\"{word}\":", code)
@@ -160,8 +173,19 @@ def test_every_setting_of_a_function_has_an_example(site: Any, path: Path) -> No
     assert ".error" in examples, "show one mistake and its message"
 
 
+def test_every_statistic_has_its_place_and_an_example(site: Any) -> None:
+    """The group of a function names its page, and the page calls the function."""
+    for group, names in site.STATISTICS.items():
+        page = "stat" if group == "Search" else f"stat/{site.slug(group)}"
+        text = (DOCS / f"reference/{page}.md").read_text("utf-8")
+        for name in names.split():
+            part = text.partition(f"## `{name}`\n")[2].split("\n## ")[0]
+            assert f"{{{{stat {name}}}}}" in part, f"{name} is not on {page}.md"
+            assert f"ts.stat.{name}(" in part, f"{name} has no example"
+
+
 def test_every_word_of_a_cell_is_explained() -> None:
-    from tabular_summary._words import NAMES
+    from tabsummary._words import NAMES
 
     sys.path.insert(0, str(ROOT / "tools"))
     try:
@@ -182,7 +206,7 @@ def test_every_word_of_a_cell_is_explained() -> None:
 def test_the_table_of_calls_in_the_reference_runs(page: str, least: int) -> None:
     import pandas as pd
 
-    import tabular_summary as ts
+    import tabsummary as ts
 
     data = DOCS / "examples/data"
     files = ("adsl", "adae", "adcm", "adlb", "advs")

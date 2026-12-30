@@ -13,10 +13,10 @@ from matplotlib.colors import to_hex
 from reading import check_readable, words
 from reading import drawn as render
 
-import tabular_summary as ts
-from tabular_summary import InputError
-from tabular_summary.plot._colors import styles
-from tabular_summary.plot._levels import SEVERITY
+import tabsummary as ts
+from tabsummary import InputError
+from tabsummary.plot._colors import styles
+from tabsummary.plot._levels import SEVERITY
 
 AGES = ["below 65", "65 to 74", "75 and more"]
 BAD = ["MILD", "MODERATE", "SEVERE"]

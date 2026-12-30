@@ -1,4 +1,4 @@
-# Expected values for tabular_summary.stat.numbers.
+# Expected values for tabsummary.stat.numbers.
 #
 #   Rscript validation/derive/numbers.R <library with nortest, effectsize, smd, DescTools>
 #
@@ -6,7 +6,7 @@
 #   source "SAS": read by eye from the printed output in a SAS manual or in a
 #                 public document that shows SAS output. Never calculated here.
 #   source "R":   calculated below.
-# This script never imports tabular_summary.
+# This script never imports tabsummary.
 
 args <- commandArgs(trailingOnly = TRUE)
 if (length(args)) .libPaths(c(args[1], .libPaths()))

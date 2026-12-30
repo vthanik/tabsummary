@@ -6,9 +6,9 @@ are simulated.
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 pressure = pd.DataFrame(
     {

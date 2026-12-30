@@ -12,7 +12,7 @@ from matplotlib.image import imread
 from matplotlib.patches import Rectangle
 from reading import drawn, texts
 
-import tabular_summary as ts
+import tabsummary as ts
 
 PEOPLE = pd.DataFrame(
     {

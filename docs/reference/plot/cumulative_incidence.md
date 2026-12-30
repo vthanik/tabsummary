@@ -94,7 +94,7 @@ treatment.
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 liver = pd.read_csv("data/liver.csv")
 adsl = pd.read_csv("data/adsl.csv")

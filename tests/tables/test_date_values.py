@@ -9,7 +9,7 @@ import pandas as pd
 import polars as pl
 import pytest
 
-import tabular_summary as ts
+import tabsummary as ts
 
 DAYS = ["2024-01-01", "2024-01-02", "2024-01-04", "2024-01-31", "2024-03-01"]
 

@@ -17,7 +17,7 @@ import pytest
 from make import labels, row
 from pilot import pilot
 
-import tabular_summary as ts
+import tabsummary as ts
 
 ARMS = {
     "Placebo": "Placebo",

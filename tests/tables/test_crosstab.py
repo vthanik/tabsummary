@@ -11,7 +11,7 @@ import polars as pl
 import pytest
 from pilot import ARMS, pilot
 
-import tabular_summary as ts
+import tabsummary as ts
 
 LAB = pd.DataFrame(
     {
@@ -190,6 +190,9 @@ def test_the_notes_say_who_counts_and_what_100_percent_is() -> None:
         "Each subject is counted once in each block, at the lowest value.",
         "Percentages are based on all subjects in the table with the same visit.",
     )
+    # the label that you write, not the name of the column
+    named = notes(within={"visit": "Study visit"}, percent_of="known")
+    assert named[-1].endswith("with the same Study visit.")
     assert notes(highest="end", by=None, percent_of="start") == (
         highest,
         "Percentages are based on subjects with the same start.",
@@ -366,3 +369,23 @@ def test_100_percent_of_a_block_names_all_its_columns() -> None:
     assert "row for the same test and week" in both.gt().as_raw_html()
     with pytest.raises(ts.InputError, match=r"percent_of=\['test', 'week'\]"):
         table("test")
+
+
+def test_no_note_says_what_100_percent_is_if_a_column_shows_its_number() -> None:
+    based = "Percentages are based on"
+    for total in ({"first column": "n"}, {"last column": "All"}, True):
+        for base in ("row", "start"):
+            found = cross(highest="end", percent_of=base, total=total)
+            assert based not in str(found.notes), (total, base)
+    whole = cross(highest="end", percent_of="known", total=True)
+    assert based not in str(whole.notes)  # the sum of both is 100%
+    half = cross(highest="end", percent_of="known", total={"last column": "All"})
+    assert based in str(half.notes)
+    # the sum of the rows is not 100% of these cells
+    assert based in str(
+        cross(highest="end", percent_of="row", total={"last row": "All"}).notes
+    )
+    assert based in str(
+        cross(highest="end", percent_of="end", total={"last column": "All"}).notes
+    )
+    assert based in str(cross(highest="end", percent_of="group", total=True).notes)

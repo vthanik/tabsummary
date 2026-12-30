@@ -5,7 +5,7 @@ and `total`. They are available in `ts.subject_data` and in the functions that c
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 ```

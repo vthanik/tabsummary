@@ -28,7 +28,7 @@ The data come from a public CDISC study, with one row for each subject.
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 safety = ts.subject_data(
@@ -82,7 +82,7 @@ study.summary(["BMIBL"]).stats("mean (ci)")
 The abbreviations stay below your own footnotes. `position="first"` prints the source above all others:
 
 ```python
-import tabular_report as tr
+import tabreport as tr
 
 (
     tr.Report(table.abbreviations({"BMI": "body mass index"}))

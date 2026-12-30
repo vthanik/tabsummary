@@ -10,8 +10,8 @@ from reading import check_readable
 from test_numbers_below import SAID, curves
 from test_rules import PEOPLE, UP
 
-import tabular_summary as ts
-from tabular_summary import InputError, stat
+import tabsummary as ts
+from tabsummary import InputError, stat
 
 TIMES = [56, 112, 224]
 

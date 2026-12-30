@@ -14,9 +14,9 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from scipy import stats
 
-from tabular_summary._errors import InputError
-from tabular_summary.stat import shares
-from tabular_summary.stat._answer import Answer
+from tabsummary._errors import InputError
+from tabsummary.stat import shares
+from tabsummary.stat._answer import Answer
 
 FILE = Path(__file__).parents[2] / "validation" / "expected" / "shares.csv"
 with FILE.open(encoding="utf-8") as f:

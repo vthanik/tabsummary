@@ -13,10 +13,10 @@ from typing import Any
 import pandas as pd
 import polars as pl
 import pytest
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
-from tabular_summary.stat.multiple import shared_letters
+import tabsummary as ts
+from tabsummary.stat.multiple import shared_letters
 
 DATA = Path(__file__).resolve().parents[2] / "docs/examples/data"
 PENGUINS = pd.read_csv(DATA / "penguins.csv")

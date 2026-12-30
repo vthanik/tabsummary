@@ -13,9 +13,9 @@ from matplotlib.colors import to_hex
 from matplotlib.patches import Rectangle
 from reading import check_readable, drawn, texts, words
 
-import tabular_summary as ts
-from tabular_summary import InputError
-from tabular_summary.plot.profile import profile
+import tabsummary as ts
+from tabsummary import InputError
+from tabsummary.plot.profile import profile
 
 LABS = pd.DataFrame(
     [
@@ -242,7 +242,7 @@ def test_a_smaller_page_in_a_report_shows_the_same_picture() -> None:
         out.seek(0)
         return imread(out)
 
-    page.set_size_inches(size * 0.85, forward=False)  # as tabular_report does it
+    page.set_size_inches(size * 0.85, forward=False)  # as tabreport does it
     small = picture(100 / 0.85)
     assert list(page.get_size_inches()) == list(size * 0.85)
     page.set_size_inches(size, forward=False)

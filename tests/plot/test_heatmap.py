@@ -12,8 +12,8 @@ from odd import LONG, made, read
 from reading import check_readable
 from reference import HOME, expected, same
 
-import tabular_summary as ts
-from tabular_summary import InputError, SummaryWarning
+import tabsummary as ts
+from tabsummary import InputError, SummaryWarning
 
 ARMS = ["Placebo", "Low dose", "High dose"]
 LABS = read("plot_labs")

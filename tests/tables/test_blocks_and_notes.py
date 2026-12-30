@@ -7,8 +7,8 @@ from typing import Any
 import pandas as pd
 import pytest
 
-import tabular_summary as ts
-from tabular_summary import InputError
+import tabsummary as ts
+from tabsummary import InputError
 
 PEOPLE = pd.DataFrame({"id": range(8), "arm": ["A", "B"] * 4})
 SAFETY = ts.subject_data(PEOPLE, id="id", by="arm")
@@ -115,7 +115,7 @@ def test_the_blocks_belong_to_the_percentages_of_a_crosstab() -> None:
     )
     table = ts.crosstab(
         data, "arm", "r", within="week", id="id", percent_of="row",
-        total={"first column": "n"},
+        total={"last row": "n"},
     )  # fmt: skip
     assert "Percentages are based on subjects with the same week and arm." in (
         table.notes
@@ -226,7 +226,9 @@ def test_a_summary_of_events() -> None:
     assert (table.cell("R", "A"), table.cell("R", "B")) == ("2 (100)", "2 (66.7)")
     assert (table.cell("Missing", "A"), table.cell("Missing", "B")) == ("1", "0")
     assert "n = number of events." in table.notes
-    assert "Percentages are based on events with a non-missing value." in table.notes
+    assert "Percentages are based on" not in notes(table)  # the row n shows it
+    plain = SAFETY.summary(EVENTS, "outcome", unit="events")
+    assert "Percentages are based on events with a non-missing value." in plain.notes
     assert "no row in the data" not in notes(table)
     whole = SAFETY.summary(EVENTS, "outcome", unit="events", percent_of="group")
     assert whole.cell("R", "A") == "2 (66.7)"

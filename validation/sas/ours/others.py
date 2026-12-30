@@ -6,7 +6,7 @@ from typing import Any
 
 from helpers import limits
 
-import tabular_summary as ts
+import tabsummary as ts
 
 
 def stdrate_florida(d: Any) -> dict[str, float]:

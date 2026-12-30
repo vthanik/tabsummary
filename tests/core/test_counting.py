@@ -6,8 +6,8 @@ import polars as pl
 import pytest
 from make import EVENTS, PEOPLE, labels, row
 
-import tabular_summary as ts
-from tabular_summary import InputError, SummaryWarning
+import tabsummary as ts
+from tabsummary import InputError, SummaryWarning
 
 SUBJECTS = ts.subject_data(PEOPLE, id="id", by="arm")
 TREE = {"group": "Class", "term": "Term"}
@@ -97,7 +97,8 @@ def test_the_subjects_themselves_can_be_counted():
 def test_no_event_at_all_still_prints_the_table():
     with pytest.warns(SummaryWarning, match="so the count is 0"):
         found = count("term", where={"term": "Cough"})
-    assert labels(found) == ["No subjects with an event"]
+    assert labels(found) == ["Any event"]
+    assert row(found, "Any event") == ["0", "0"]
     assert [c.count for c in found._board.columns] == [4, 4]
     empty = SUBJECTS.counts(EVENTS.iloc[:0], "term", levels={"term": ["Rash"]})
     assert row(empty, "Rash") == ["0", "0"]
@@ -413,7 +414,11 @@ def test_only_the_frequent_lines():
     )
     assert labels(count("term", at_least="25%")) == labels(count("term"))  # the limit
     assert labels(count({"grade": "G"}, highest="grade", at_least=2)) == ["2"]
-    assert labels(count("term", at_least=9)) == ["No subjects with an event"]
+    # no term is so frequent, but the table still says how many had any event
+    rare, every = count("term", at_least=9), count("term", top_rows={"Any": "any"})
+    assert labels(rare) == ["Any event"]
+    assert row(rare, "Any event") == row(every, "Any")
+    assert row(rare, "Any event") != ["0", "0"]
 
 
 @pytest.mark.parametrize("wrong", ["5", 0.05, True, "5 percent"])
@@ -499,7 +504,7 @@ def test_the_rows_are_searched_once_for_each_term_and_not_again_in_each_class(
     monkeypatch,
 ):
     """100,000 events with 1,000 terms in 25 classes took five seconds."""
-    from tabular_summary._groups import Level
+    from tabsummary._groups import Level
 
     asked, look = [], Level.mask.fget
     monkeypatch.setattr(Level, "mask", property(lambda s: asked.append(1) or look(s)))

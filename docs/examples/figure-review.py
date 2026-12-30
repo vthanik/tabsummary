@@ -4,9 +4,9 @@ One square per study, larger for larger studies. The results are those of the ta
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 trials = pd.read_csv("data/vaccine.csv")
 

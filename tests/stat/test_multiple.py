@@ -18,11 +18,11 @@ import numpy as np
 import pytest
 from scipy import integrate, stats
 
-from tabular_summary._errors import InputError
-from tabular_summary.stat import multiple as M
-from tabular_summary.stat._answer import Answer
-from tabular_summary.stat.linear import linear
-from tabular_summary.stat.numbers import t_test
+from tabsummary._errors import InputError
+from tabsummary.stat import multiple as M
+from tabsummary.stat._answer import Answer
+from tabsummary.stat.linear import linear
+from tabsummary.stat.numbers import t_test
 
 ROOT = Path(__file__).parents[2] / "validation"
 ROWS = list(csv.DictReader((ROOT / "expected/multiple.csv").read_text().splitlines()))

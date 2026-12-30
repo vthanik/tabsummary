@@ -6,9 +6,9 @@ after adjustment for the baseline score.
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 adqs = pd.read_csv("data/adqs.csv")

@@ -8,8 +8,8 @@ import pytest
 from odd import LONG, expected, made, points, read
 from reading import check_readable, words
 
-import tabular_summary as ts
-from tabular_summary import InputError, SummaryWarning
+import tabsummary as ts
+from tabsummary import InputError, SummaryWarning
 
 LABS = read("plot_labs").query("test.str.startswith('Alanine') and week == 2")
 LABS = LABS.assign(start=LABS["value"] - LABS["change"])

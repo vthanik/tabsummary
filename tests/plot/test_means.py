@@ -9,9 +9,9 @@ import pytest
 from expected import ARMS, alt, data, from_r
 from reading import check_readable, drawn, texts, words
 
-import tabular_summary as ts
-from tabular_summary import InputError
-from tabular_summary.plot._colors import styles
+import tabsummary as ts
+from tabsummary import InputError
+from tabsummary.plot._colors import styles
 
 WEEKS = [0, 2, 4, 6, 8, 12, 16, 20, 24, 26]
 LEVELS = {"group": ARMS}
@@ -151,8 +151,7 @@ def test_named_visits_stand_at_their_week_and_one_apart():
     assert ticks["End"] > 8
     lines = [x for x in ax.lines if len(x.get_xdata()) == 3]
     assert len(lines) == 3  # no line leads to the visit that stands apart
-    left_out = int((~table["visit"].isin(order) & table["value"].notna()).sum())
-    assert f"Not shown: {left_out} values at other visits." in plot.notes
+    assert not any("other visits" in note for note in plot.notes)
 
 
 def test_panels_with_far_scales_have_their_own_axis():
@@ -212,13 +211,11 @@ def test_a_geometric_mean_of_zero_is_not_drawn_and_the_note_says_why():
     assert not any("logarithm is" in n for n in good.notes)
 
 
-def test_the_note_about_moved_groups_says_what_is_there():
-    said = "Groups are offset horizontally for readability."
-    assert said in draw().notes
+def test_points_without_error_bars_stand_at_their_visit():
+    assert set(draw().numbers["x"]) >= set(WEEKS)
     # Without error bars nothing is hidden, so every point stands at its visit.
     for more in ({"stats": "mean"}, {"offset": False}):
         plot = draw(**more)
-        assert said not in plot.notes
         assert set(plot.numbers["x"]) == set(WEEKS)
 
 

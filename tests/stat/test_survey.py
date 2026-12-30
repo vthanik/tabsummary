@@ -13,8 +13,8 @@ import pandas as pd
 import polars as pl
 import pytest
 
-from tabular_summary._errors import InputError
-from tabular_summary.stat import survey as sv
+from tabsummary._errors import InputError
+from tabsummary.stat import survey as sv
 
 ROOT = Path(__file__).parents[2] / "validation"
 LEVELS = (0.95, 0.9)

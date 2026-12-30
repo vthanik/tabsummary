@@ -6,9 +6,9 @@ the SD. Values above 0.1 are often taken as a sign of imbalance.
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 liver = pd.read_csv("data/liver.csv")
 

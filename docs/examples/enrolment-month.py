@@ -5,9 +5,9 @@ without enrollment has a row too, because `levels` lists every month.
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 adscreen = pd.read_csv("data/adscreen.csv", parse_dates=["RANDDT"])
 randomized = adscreen[adscreen["RANDDT"].notna()]
@@ -30,6 +30,5 @@ report = (
     .title(
         "Table 14.1.1.1", "Enrollment by month, cumulative", "All randomized patients"
     )
-    .page(font_size=9)
 )
 report.save("enrolment-month.pdf", "enrolment-month.docx", "enrolment-month.rtf")

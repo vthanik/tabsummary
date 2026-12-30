@@ -8,10 +8,10 @@ import polars as pl
 import pytest
 from make import EVENTS, PEOPLE, labels, row
 
-import tabular_summary as ts
-from tabular_summary import InputError
-from tabular_summary._data import Data
-from tabular_summary._groups import levels_of, natural
+import tabsummary as ts
+from tabsummary import InputError
+from tabsummary._data import Data
+from tabsummary._groups import levels_of, natural
 
 
 def heads(table):

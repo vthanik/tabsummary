@@ -36,6 +36,7 @@ In the calls below, `safety` is `ts.subject_data(adsl, id="USUBJID", by="TRT01A"
 | Laboratory values and their change from baseline | `safety.over_time(adlb, ["AVAL", "CHG"], time="AVISIT", within="PARAM")` |
 | Correlation of each pair of measurements | `safety.correlations(["AGE", "WEIGHTBL", "HEIGHTBL"])` |
 | Laboratory shift table | `safety.crosstab(adlb, rows="BNRIND", columns="ANRIND", within="PARAM", where={"AVISIT": "Week 24"})` |
+| Each single value, with statistics below | `ts.listing(adpc, "AVAL", rows="USUBJID", columns="HOUR").stats(["n", "mean (sd)"])` |
 | Time to an event with the hazard ratio | `safety.survival(adtte, time="AVAL", event={"CNSR": 0}).compare("Placebo")` |
 | Subgroup analysis | the same, then `.subgroups(["SEX", "AGEGR1"])` |
 

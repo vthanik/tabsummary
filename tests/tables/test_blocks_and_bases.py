@@ -10,7 +10,7 @@ from typing import Any
 import pandas as pd
 import pytest
 
-import tabular_summary as ts
+import tabsummary as ts
 
 TEN = pd.DataFrame({"id": range(1, 11), "arm": ["A"] * 6 + ["B"] * 4})
 SHIFT = pd.DataFrame(

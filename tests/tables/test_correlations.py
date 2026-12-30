@@ -10,9 +10,9 @@ import polars as pl
 import pytest
 from reference import HOME
 
-import tabular_summary as ts
-from tabular_summary import InputError, SummaryWarning
-from tabular_summary._stars import note, stars
+import tabsummary as ts
+from tabsummary import InputError, SummaryWarning
+from tabsummary._stars import note, stars
 
 PENGUINS = pd.read_csv(HOME.parent / "docs/examples/data/penguins.csv")
 NAMES = {

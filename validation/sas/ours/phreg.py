@@ -7,7 +7,7 @@ from typing import Any
 
 from helpers import limits
 
-import tabular_summary as ts
+import tabsummary as ts
 
 NOT_COMPARED = {
     "phreg_firth": {"*": "This package has no Firth correction for a Cox model"},

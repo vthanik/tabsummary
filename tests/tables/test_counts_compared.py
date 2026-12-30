@@ -9,8 +9,8 @@ import pandas as pd
 import polars as pl
 import pytest
 
-import tabular_summary as ts
-from tabular_summary import stat
+import tabsummary as ts
+from tabsummary import stat
 
 RANDOM = np.random.default_rng(7)
 PEOPLE = pd.DataFrame(

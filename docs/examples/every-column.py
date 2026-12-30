@@ -5,9 +5,9 @@ missing values and implausible extremes.
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 lung = pd.read_csv("data/lung.csv").drop(columns="patient")
 

@@ -10,7 +10,7 @@ import pytest
 from pilot import pilot
 from reference import LUNG, SEX, check, expected, line, same, text
 
-import tabular_summary as ts
+import tabsummary as ts
 
 
 def lung(data: Any = LUNG, **options: Any) -> ts.Result:

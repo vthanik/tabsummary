@@ -26,7 +26,7 @@ decimals, so nobody can check a fifth one against it.
 prints a difference of 0.0779, with the limits -0.0271 and 0.1830:
 
 ```python
-import tabular_summary as ts
+import tabsummary as ts
 
 ts.stat.risk_difference([36, 12], out_of=[154, 77], method="wald")
 ```
@@ -61,7 +61,7 @@ an MMRM where R and SAS count the degrees of freedom in another way.
 
 Change of the ADAS-Cog score at week 24, analysis of covariance:
 
-| | SAS | R | `tabular_summary` |
+| | SAS | R | `tabsummary` |
 |---|---|---|---|
 | Adjusted mean, placebo | 2.473676 | 2.473676 | 2.473676 |
 | Adjusted mean, low dose | 2.006893 | 2.006893 | 2.006893 |
@@ -100,7 +100,7 @@ The full list, with the reason for each one, is the file `validation/FINDINGS.md
 ## Run the checks yourself
 
 The data, the scripts and the expected numbers are in the folder
-[`validation`](https://github.com/vthanik/tabular-summary/tree/main/validation) of the source code.
+[`validation`](https://github.com/vthanik/tabsummary/tree/main/validation) of the source code.
 `pip install` leaves them out, so the package stays small. In the folder of the source code:
 
 ```bash

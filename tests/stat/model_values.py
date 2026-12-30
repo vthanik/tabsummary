@@ -15,7 +15,7 @@ from typing import Any
 
 import pytest
 
-from tabular_summary.stat._fit import Fit, Row, TestRow
+from tabsummary.stat._fit import Fit, Row, TestRow
 
 ROOT = Path(__file__).parents[2] / "validation"
 Values = dict[str, tuple[float, float]]

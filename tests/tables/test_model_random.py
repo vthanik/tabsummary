@@ -12,7 +12,7 @@ import pandas as pd
 import pytest
 from reference import HOME, check, expected, line, same, text
 
-import tabular_summary as ts
+import tabsummary as ts
 
 FILE = "models_random"
 

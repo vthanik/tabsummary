@@ -52,7 +52,7 @@ response.
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/cancer_adsl.csv")
 adtr = pd.read_csv("data/cancer_adtr.csv")

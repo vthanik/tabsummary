@@ -5,7 +5,7 @@ value for no effect, the data are also compatible with no effect.
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/cancer_adsl.csv")
 patients = ts.subject_data(

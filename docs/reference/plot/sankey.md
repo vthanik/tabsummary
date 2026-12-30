@@ -37,7 +37,7 @@ progressive disease. `adlb` contains the laboratory values of a public CDISC stu
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 cancer = pd.read_csv("data/cancer_adsl.csv")
 tumors = pd.read_csv("data/cancer_adtr.csv")

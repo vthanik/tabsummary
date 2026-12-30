@@ -11,10 +11,10 @@ from typing import Any
 import pandas as pd
 import polars as pl
 import pytest
-import tabular_report as tr
+import tabreport as tr
 from pilot import ARMS, pilot
 
-import tabular_summary as ts
+import tabsummary as ts
 
 PEOPLE = pd.DataFrame(
     {"who": [1, 2, 3, 4, 5], "arm": list("AAABB"), "sex": list("MFMMF")}
@@ -213,7 +213,11 @@ def test_each_week_alone_and_two_headings() -> None:
 
 def test_nobody_has_an_event_and_polars() -> None:
     none = count(data=EVENTS.head(0))
-    assert [r[1] for r in rows(none)] == ["No subjects with an event"]
+    assert rows(none) == [(0, "Any event", ["0", "0"])]
+    named = none.texts({"Any event": "Any death"})
+    assert rows(named) == [(0, "Any death", ["0", "0"])]
+    two = none.stats(categories=["n (%)", "events"])
+    assert [r[2] for r in rows(two) if r[2] != ["", ""]] == [["0", "0"]] * 2
     subjects = ts.subject_data(pl.from_pandas(PEOPLE), id="who", by="arm")
     ours = subjects.counts(pl.from_pandas(EVENTS), ["kind", "term"])
     assert rows(ours) == rows(count(["kind", "term"]))
@@ -357,6 +361,15 @@ def test_the_heading_stays_short_if_the_table_says_it_already() -> None:
         assert table._board.cell_text == ""
 
 
+def test_the_heading_does_not_name_the_cells_if_the_rows_differ() -> None:
+    events = count({"term": "Term"}).stats(categories="events")
+    assert events._board.cell_text == "Events"
+    term = next(r.label for r in events._board.rows)
+    mixed = events.stats({"term": {term: "n (%)"}})
+    assert any("(" in cell for cell in mixed._board.rows[0].cells.values())
+    assert mixed._board.cell_text == ""
+
+
 def test_tables_with_other_cells_below_each_other_name_them_in_a_note() -> None:
     events = count({"term": "Term"}).stats(categories="n (%) [events]")
     mixed = ts.combine({"All": count({"term": "Term"}), "Events": events})
@@ -421,3 +434,29 @@ def test_several_columns_for_100_percent_must_be_clear() -> None:
         count("flag", MEASURED, percent_of=["group", "week"])
     with pytest.raises(ts.InputError, match="at least one column"):
         count("flag", MEASURED, percent_of=[])
+
+
+def test_no_note_says_what_100_percent_is_if_a_row_shows_its_number() -> None:
+    visits = pd.DataFrame(
+        {"who": [1, 2, 3, 1, 2], "week": [1, 1, 1, 2, 2], "ill": list("YNYNY")}
+    )
+    seen = ts.subject_data(pd.DataFrame({"who": [1, 2, 3, 4]}), id="who")
+    how: dict[str, Any] = {
+        "within": "week",
+        "percent_of": "week",
+        "flags": {"Ill": {"ill": "Y"}},
+    }
+    bare = seen.counts(visits, **how)
+    assert any("Percentages are based" in note for note in bare.notes)
+    shown = seen.counts(visits, top_rows={"Seen": "n"}, **how)
+    assert not any("Percentages are based" in note for note in shown.notes)
+    # Here the row counts who was ill, and 100% is everybody of this age
+    old = pd.DataFrame({"who": [1, 2, 3, 4], "age": ["old", "old", "new", "new"]})
+    by_age = ts.subject_data(old, id="who").counts(
+        visits[visits["ill"] == "Y"],
+        within="age",
+        percent_of="age",
+        flags={"Ill": {"ill": "Y"}},
+        top_rows={"Seen": "n"},
+    )
+    assert any("Percentages are based" in note for note in by_age.notes)

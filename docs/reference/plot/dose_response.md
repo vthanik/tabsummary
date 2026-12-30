@@ -74,7 +74,7 @@ as orange juice or as ascorbic acid.
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 teeth = pd.read_csv("data/teeth.csv")
 names = {

@@ -10,7 +10,7 @@ import polars as pl
 import pytest
 from pilot import ARMS, pilot
 
-import tabular_summary as ts
+import tabsummary as ts
 
 LAB = pd.DataFrame(
     {
@@ -233,12 +233,9 @@ def test_wrong_calls_say_what_to_write(options: Any, text: str) -> None:
 def test_the_notes_say_who_is_counted() -> None:
     lab = LAB.assign(week=[0, 4, 0, 4, 0, None, 8])
     result = over(lab, ["x", "c"], levels={"week": [0, 4], "c": ["CR"]})
-    each = "Statistics at each visit are based on subjects with a value at that visit."
     assert result.notes[:-1] == (
-        each,
         "Percentages are based on subjects with a non-missing value at that visit.",
         "Excluded: 1 row with missing week.",
-        "Not shown: 1 row at other visits.",
         "Not shown: 2 rows with another value of c (PR).",
     )
     assert over(percent_of="group", columns="c").notes == (
@@ -249,11 +246,6 @@ def test_the_notes_say_who_is_counted() -> None:
         "Percentages are based on subjects with a non-missing value at that visit.",
         "95% CI for percentages: Wilson.",
     )
-    left = "Excluded at each visit: subjects with missing values."
-    assert over(columns="c", missing=False).notes[0] == left
-    for across in ("levels", "stats"):  # they have no line for the missing
-        assert over(columns="c", across=across).notes[0] == left
-        assert left not in over(columns="c", across=across, at=0).notes
 
 
 def test_numbers_and_text_together() -> None:
@@ -338,7 +330,7 @@ def test_an_adjusted_p_value_at_a_visit_without_values() -> None:
 
 def test_the_sign_for_no_value_is_explained() -> None:
     assert "NE, not estimable" in over().stats("mean").notes[-1]
-    assert "NE, not estimable" not in over(at=0).stats("mean").notes[-1]
+    assert "NE, not estimable" not in str(over(at=0).stats("mean").notes)
     empty = over().stats("mean").stats(no_value="")
     assert not any("cannot" in note for note in empty.notes)
 

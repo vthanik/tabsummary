@@ -48,7 +48,7 @@ CDISC study.
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 births = pd.read_csv("data/births.csv")
 adsl = pd.read_csv("data/adsl.csv")

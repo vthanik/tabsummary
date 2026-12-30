@@ -2,8 +2,8 @@
 
 import pytest
 
-from tabular_summary import InputError
-from tabular_summary._words import read_times
+from tabsummary import InputError
+from tabsummary._words import read_times
 
 
 @pytest.mark.parametrize(

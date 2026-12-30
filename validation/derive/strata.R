@@ -1,4 +1,4 @@
-# Expected values for stat/strata.py. Never imports tabular_summary.
+# Expected values for stat/strata.py. Never imports tabsummary.
 # Run: Rscript validation/derive/strata.R
 # The column "test" is the call in Python, "element" the field of the answer.
 

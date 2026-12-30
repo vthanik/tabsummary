@@ -119,8 +119,8 @@
     - `"overall"`: the same, but once above all blocks.
     - `"events"`: number of events, including repeated events of a subject.
     - `"none"`: subjects without an event.
-    - `"n"`: number of subjects without a percent. With `within`, it is the N of the block, for
-      example of one laboratory test.
+    - `"n"`: number of subjects with a row in the data, without a percent. With `within`, it is the
+      N of the block, for example of one laboratory test.
     - `{"SITEID": "distinct"}`: number of distinct values of a column. The column can be in `data` or
       in the data frame of the subjects.
 
@@ -309,7 +309,7 @@ for each adverse event. The examples use treatment-emergent events only.
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 adae = pd.read_csv("data/adae.csv")

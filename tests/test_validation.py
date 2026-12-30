@@ -311,7 +311,7 @@ def test_the_published_examples_agree(folder):
 @pytest.fixture(scope="module")
 def pdf():
     """make_pdf.py, what calls.toml shows, and every number by its name."""
-    for name in ("statsmodels", "lifelines", "tabular_report"):
+    for name in ("statsmodels", "lifelines", "tabreport"):
         pytest.importorskip(name)
     if not all(
         (FOLDER / p / "cache" / f"{f}.csv").exists()

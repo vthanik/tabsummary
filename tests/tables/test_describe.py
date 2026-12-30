@@ -9,7 +9,7 @@ import pandas as pd
 import polars as pl
 import pytest
 
-import tabular_summary as ts
+import tabsummary as ts
 
 ROWS: dict[str, list[Any]] = {
     "who": ["p1", "p2", "p3", "p4", "p5", "p6"],
@@ -205,7 +205,7 @@ def test_what_does_not_fit_stops_with_help(ask: Any, say: str):
 
 
 def test_it_prints_everywhere(tmp_path: Any):
-    import tabular_report as tr
+    import tabreport as tr
 
     found = ts.describe(DATA, by="arm")
     assert "F (2), M (1)" in repr(found)

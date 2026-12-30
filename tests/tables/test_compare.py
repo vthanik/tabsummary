@@ -22,7 +22,7 @@ from reference import (
     text,
 )
 
-import tabular_summary as ts
+import tabsummary as ts
 
 GOOD = {"Good": {"good": 1}}
 SHARES = LUNG.assign(good=(LUNG["ecog"] <= 1).astype(int))
@@ -560,10 +560,7 @@ def test_dashes_are_plain() -> None:
 
 def test_a_number_that_may_be_a_category() -> None:
     data = LUNG.assign(site=np.resize([701, 702, 703], len(LUNG)))
-    note = (
-        "site has only 3 distinct values and is used as a number. "
-        "Name it in levels= to make it a category."
-    )
+    note = "site is used as a number."
     table = numbers(data).compare("Men", adjust=["site"])
     assert note in table._board.notes
     levels = SEX | {"site": [701, 702, 703]}

@@ -15,11 +15,11 @@ import pandas as pd
 import pytest
 from reading import drawn
 
-import tabular_summary as ts
-from tabular_summary._errors import InputError
-from tabular_summary.plot import _colors
-from tabular_summary.plot._read import time_label
-from tabular_summary.plot._visits import times_in
+import tabsummary as ts
+from tabsummary._errors import InputError
+from tabsummary.plot import _colors
+from tabsummary.plot._read import time_label
+from tabsummary.plot._visits import times_in
 
 N = 60
 RNG = np.random.default_rng(3)

@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import tabular_summary as ts
+import tabsummary as ts
 
 THREE = pd.DataFrame(
     {
@@ -107,7 +107,11 @@ def test_a_flag_that_is_not_equal_also_counts_the_empty_cells():
 
 def test_words_of_other_packages_point_to_the_right_place():
     table = ts.summary(TWO, ["x"], by="g")
-    for name, where in (("to_word", r"\.save\("), ("to_csv", r"\.frame\.to_csv")):
+    for name, where in (
+        ("to_word", r"\.save\("),
+        ("to_docx", r"tr\.Report\(table\)\.to_docx\("),
+        ("to_csv", r"\.frame\.to_csv"),
+    ):
         with pytest.raises(AttributeError, match=where):
             getattr(table, name)
 

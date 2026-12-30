@@ -70,7 +70,7 @@ laboratory values at each visit.
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 chicks = pd.read_csv("data/chicks.csv")
 adsl = pd.read_csv("data/adsl.csv")

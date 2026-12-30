@@ -12,7 +12,7 @@ import pandas as pd
 import polars as pl
 import pytest
 
-import tabular_summary as ts
+import tabsummary as ts
 
 FOUR = ["n", "%", "cumulative n", "cumulative %"]
 HEART = pd.DataFrame(

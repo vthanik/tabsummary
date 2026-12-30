@@ -10,7 +10,7 @@ import pytest
 from matplotlib.colors import to_hex
 from reading import drawn as drawing
 
-import tabular_summary as ts
+import tabsummary as ts
 
 SCALE = {"id": range(8), "arm": ["A", "B"] * 4, "x": [1.0, 3, 2, 5, 3, 4, 4, 8]}
 PEOPLE = pd.DataFrame(SCALE)

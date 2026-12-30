@@ -12,7 +12,7 @@ import polars as pl
 import pytest
 from pilot import pilot
 
-import tabular_summary as ts
+import tabsummary as ts
 
 PEOPLE = pd.DataFrame(
     {
@@ -209,7 +209,8 @@ def test_time_without_a_rate_in_a_cell_is_a_note() -> None:
 
 def test_no_events_at_all() -> None:
     result = rates(events=EVENTS.head(0)).stats("rate (ci)")
-    assert labels(result) == ["No subjects with an event"]
+    assert labels(result) == ["Any event"]
+    assert result.cell("Any event", "A").startswith("0")
 
 
 def test_keep_takes_a_rule_for_a_row() -> None:
@@ -363,12 +364,12 @@ def test_years_of_two_rates_stand_in_the_cell_of_their_rate() -> None:
 def test_years_need_a_time_and_say_which_one() -> None:
     with pytest.raises(ts.InputError, match="'years' needs the time of each subject"):
         rates(time_at_risk=None, until=None).stats(["n", "years"])
-    until = "Years = total time at risk of all subjects. Time at risk ends at the first"
+    until = "Years: time at risk ends at the first event."
     notes = rates().stats(["n", "years"]).notes
-    assert f"{until} event." in notes
+    assert until in notes
     assert any("with missing day" in n for n in notes)
     notes = rates(until=None).stats(["n", "years"]).notes
-    assert "Years = total time at risk of all subjects." in notes
+    assert until not in notes
     assert not any("rate" in n and "Excluded" not in n for n in notes)
     assert "Years" not in "".join(rates().stats("rate").notes)
 

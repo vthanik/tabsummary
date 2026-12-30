@@ -5,9 +5,9 @@ randomization, so the table has a single column.
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 adscreen = pd.read_csv("data/adscreen.csv")
 adscreen["RANDFL"] = adscreen["RANDDT"].notna().map({True: "Y", False: "N"})

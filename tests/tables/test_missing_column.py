@@ -12,8 +12,8 @@ import polars as pl
 import pytest
 from reference import HOME
 
-import tabular_summary as ts
-from tabular_summary import InputError
+import tabsummary as ts
+from tabsummary import InputError
 
 PENGUINS = pd.read_csv(HOME.parent / "docs/examples/data/penguins.csv").assign(
     id=lambda d: range(len(d)), big=lambda d: d["body_mass"].gt(4000)

@@ -4,7 +4,7 @@ Three standard figures for oncology trials. The data of these 160 patients are s
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/cancer_adsl.csv")
 patients = ts.subject_data(

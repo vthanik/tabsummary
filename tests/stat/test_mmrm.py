@@ -13,9 +13,9 @@ import pandas as pd
 import pytest
 from model_values import FIELDS, SAS, R, by_test, data, mirrored, one, printed, same
 
-from tabular_summary._errors import InputError, SummaryError
-from tabular_summary.stat.linear import linear
-from tabular_summary.stat.mmrm import COVARIANCES, mmrm
+from tabsummary._errors import InputError, SummaryError
+from tabsummary.stat.linear import linear
+from tabsummary.stat.mmrm import COVARIANCES, mmrm
 
 ADAS = data("adas_visits")
 MODEL = ["arm*visit", "site", "base*visit"]

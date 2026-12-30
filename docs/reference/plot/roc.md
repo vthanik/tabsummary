@@ -58,7 +58,7 @@ how well a baseline value predicts death during the study.
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 liver = pd.read_csv("data/liver.csv")
 names = {

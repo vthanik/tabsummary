@@ -16,7 +16,7 @@ from pilot import pilot
 from reference import ADAS, ARMS, HOME, LUNG, SEX, VISITS, check, expected, line, same
 from reference import text as printed
 
-import tabular_summary as ts
+import tabsummary as ts
 
 BIRTH = pd.read_csv(HOME / "data/models_birth.csv")
 INSURE = pd.read_csv(HOME / "data/models_insure.csv")
@@ -421,12 +421,12 @@ def test_no_event_in_a_category() -> None:
 
 
 def test_a_number_that_may_be_a_category() -> None:
-    note = "is used as a number. Name it in reference= to make it a category."
     data = BIRTH.assign(site=np.resize([701, 702, 703], 189))
     table = birth(data, predictors=["age", "site"], reference=None)
-    assert [n for n in table._board.notes if note in n]
+    # one line for a number, so the table shows it without a note
+    assert [r[0] for r in printed(table)] == ["age", "site"]
+    assert not [n for n in table._board.notes if "number" in n]
     named = birth(data, predictors=["age", "site"], reference={"site": 702})
-    assert not [n for n in named._board.notes if note in n]
     assert [r[0] for r in printed(named)] == ["age", "site", "  701", "  702", "  703"]
 
 
@@ -602,7 +602,6 @@ def test_a_yes_or_no_is_compared_with_no() -> None:
 def test_an_event_of_several_values() -> None:
     table = birth(event={"race": ["black", "other"]}, predictors=["age"], reference={})
     assert printed(table)[0][1:3] == ["189", str((BIRTH["race"] != "white").sum())]
-    assert "Event: race = black or other." in table.notes
 
 
 def test_what_only_the_subjects_know() -> None:
@@ -1051,7 +1050,7 @@ def test_tables_that_cost_time_wait_until_somebody_asks(
 ) -> None:
     asked = []
     for home, name in (("logistic", "hosmer_lemeshow"), ("linear", "inflation")):
-        module = import_module(f"tabular_summary.stat.{home}")
+        module = import_module(f"tabsummary.stat.{home}")
         own = getattr(module, name)
 
         def counted(*args: Any, own: Any = own, name: str = name) -> Any:

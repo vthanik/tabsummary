@@ -85,7 +85,7 @@ published study in lung cancer. Both have one row for each subject.
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 lung = pd.read_csv("data/lung.csv")

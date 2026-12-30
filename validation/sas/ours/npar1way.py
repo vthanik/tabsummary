@@ -6,7 +6,7 @@ from typing import Any
 
 from helpers import limits, one_by_one, p
 
-import tabular_summary as ts
+import tabsummary as ts
 
 OTHER = "This package has no test on Savage scores"
 NOT_COMPARED = {

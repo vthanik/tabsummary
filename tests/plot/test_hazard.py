@@ -7,8 +7,8 @@ import pandas as pd
 import pytest
 from reading import check_readable, words
 
-import tabular_summary as ts
-from tabular_summary import InputError
+import tabsummary as ts
+from tabsummary import InputError
 
 RNG = np.random.default_rng(5)
 N = 200

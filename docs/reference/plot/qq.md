@@ -33,7 +33,7 @@ a liver disease.
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 births = pd.read_csv("data/births.csv")
 liver = pd.read_csv("data/liver.csv")

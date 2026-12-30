@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 from reference import text
 
-import tabular_summary as ts
+import tabsummary as ts
 
 LAB = pd.DataFrame(
     [(1, "K", 1), (1, "K", 3), (1, "Na", 0), (2, "K", 0), (3, "K", 2), (3, "Na", 1),

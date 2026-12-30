@@ -7,7 +7,7 @@ from typing import Any
 
 from helpers import limits, p
 
-import tabular_summary as ts
+import tabsummary as ts
 
 
 def t(a: Any, name: str = "", tail: str = "") -> dict[str, float]:

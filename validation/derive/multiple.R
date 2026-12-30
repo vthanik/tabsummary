@@ -1,9 +1,9 @@
-# Expected values for tabular_summary.stat.multiple.
+# Expected values for tabsummary.stat.multiple.
 #
 #   Rscript validation/derive/multiple.R <library with multcomp>
 #
 # Rows with source "SAS" are read by eye from printed output. Rows with source "R"
-# are calculated below. This script never imports tabular_summary.
+# are calculated below. This script never imports tabsummary.
 
 args <- commandArgs(trailingOnly = TRUE)
 if (length(args)) .libPaths(c(args[1], .libPaths()))

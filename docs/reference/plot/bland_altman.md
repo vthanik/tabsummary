@@ -39,7 +39,7 @@ the wrist. They are simulated. There is one row for each subject and one column 
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 pressure = pd.DataFrame({
     "person": range(1, 16),

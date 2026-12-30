@@ -12,10 +12,10 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from tabular_summary._errors import InputError
-from tabular_summary.stat import agreement as ag
-from tabular_summary.stat import shares
-from tabular_summary.stat._answer import Answer
+from tabsummary._errors import InputError
+from tabsummary.stat import agreement as ag
+from tabsummary.stat import shares
+from tabsummary.stat._answer import Answer
 
 VALIDATION = Path(__file__).parents[2] / "validation"
 with (VALIDATION / "expected" / "agreement.csv").open(encoding="utf-8") as f:
@@ -67,7 +67,8 @@ def test_catalogue_names_every_function_and_its_calls_run() -> None:
     }
     for entry in ag.CATALOGUE:
         got = eval(entry.direct, space)
-        assert all(isinstance(a, Answer) for a in (got if type(got) is list else [got]))
+        answers = got if isinstance(got, list) else [got]
+        assert all(isinstance(a, Answer) for a in answers)
 
 
 def explained(got: Answer) -> None:

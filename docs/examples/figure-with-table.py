@@ -6,9 +6,9 @@ beside each other.
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 adlb = pd.read_csv("data/adlb.csv")
@@ -34,6 +34,6 @@ table = safety.over_time(adlb, {"AVAL": "ALT (U/L)"}, **test).stats(
 report = (
     tr.one_page([figure, table])
     .title("Figure 14.3.4.9", "Alanine aminotransferase by visit", "Safety population")
-    .page(orientation="portrait", font_size=9)
+    .page(orientation="portrait")
 )
 report.save("figure-with-table.pdf", "figure-with-table.docx", "figure-with-table.rtf")

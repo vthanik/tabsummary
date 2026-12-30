@@ -11,7 +11,7 @@ import pandas as pd
 import pytest
 from reading import check_readable, texts
 
-import tabular_summary as ts
+import tabsummary as ts
 
 RNG = np.random.default_rng(3)
 PEOPLE = pd.DataFrame(
@@ -88,7 +88,7 @@ def wide_pages() -> dict[str, Any]:
 def test_every_page_can_be_read_in_a_report_with_titles_and_footnotes(
     name: str, tmp_path: Any
 ) -> None:
-    import tabular_report as tr
+    import tabreport as tr
 
     plot = wide_pages()[name]()
     seen: dict[int, tuple[float, Any]] = {}

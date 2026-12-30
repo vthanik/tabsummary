@@ -6,7 +6,7 @@ in the subgroup, and the percentages are based on it.
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/cancer_adsl.csv")
 adtte = pd.read_csv("data/cancer_adtte.csv")
@@ -79,7 +79,7 @@ stages["III"].survival(
 A loop makes all pages and saves them in one file:
 
 ```{.python .skip}
-import tabular_report as tr
+import tabreport as tr
 
 reports = []
 for stage, patients in efficacy.split_by("STAGE").items():

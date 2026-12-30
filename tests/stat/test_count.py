@@ -7,8 +7,8 @@ import math
 import pytest
 from model_values import by_name, by_test, data, mirrored, one, printed, same
 
-from tabular_summary._errors import InputError
-from tabular_summary.stat.count import negative_binomial, poisson
+from tabsummary._errors import InputError
+from tabsummary.stat.count import negative_binomial, poisson
 
 MADE = data("made")
 HOME = {"arm": "Placebo"}

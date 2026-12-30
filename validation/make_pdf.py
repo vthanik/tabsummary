@@ -23,10 +23,10 @@ if str(HERE) not in sys.path:
 
 import pandas as pd  # noqa: E402
 import run  # noqa: E402
-import tabular_report as tr  # noqa: E402
+import tabreport as tr  # noqa: E402
 from run import DIFFERENT, EQUAL, SAS_RUN, SKIPPED, SOURCES, Line  # noqa: E402
 
-import tabular_summary as ts  # noqa: E402
+import tabsummary as ts  # noqa: E402
 
 NAMES = {"SAS": "SAS manual"} | {s: s for s in SOURCES[1:]}
 PDF = HERE / "how-we-validate.pdf"
@@ -241,7 +241,7 @@ def rows_of(
 
 
 def paper(report: tr.Report, size: float = 7, **more: Any) -> tr.Report:
-    packages = ("tabular-summary", "scipy", "statsmodels", "lifelines")
+    packages = ("tabsummary", "scipy", "statsmodels", "lifelines")
     made = ", ".join(f"{p} {version(p)}" for p in packages)
     of_r = {r["from"] for r in run.rows(HERE / "sas" / "r_results.csv")}
     made += "".join(f", {w[:-6]}" for w in of_r if re.fullmatch(r"R [\d.]+ stats", w))
@@ -249,7 +249,7 @@ def paper(report: tr.Report, size: float = 7, **more: Any) -> tr.Report:
         report.page(
             size="a4", orientation="landscape", margins=[0.4, 0.4, 0.4, 0.4],
             font="Arial", font_size=size,
-            page_header={"left": "How we validate tabular-summary"},
+            page_header={"left": "How we validate tabsummary"},
             page_footer={
                 "left": f"Made on {date.today():%d %B %Y} with {made}",
                 "right": "Page {page} of {npages}",
@@ -314,8 +314,8 @@ def first_page(lines: Lines) -> tr.Report:
     call |= {"Python": "stats.ttest_ind(x, y)"}
     call |= {"ours": "ts.stat.t_test(x, y,\nequal_variances=True)"}
     title = [
-        "How we check the numbers of tabular-summary",
-        "tabular-summary is a Python package. It calculates the numbers for the tables "
+        "How we check the numbers of tabsummary",
+        "tabsummary is a Python package. It calculates the numbers for the tables "
         "of a clinical study, such as means and p-values. This paper shows how we "
         "check them, test by test.",
         "",
@@ -324,7 +324,7 @@ def first_page(lines: Lines) -> tr.Report:
         "SAS in a manual or on a public web page, with its data.",
         "2. We run the same steps in SAS ourselves, to see more digits than the manual "
         "prints.",
-        "3. We calculate the same result from the same data with tabular-summary.",
+        "3. We calculate the same result from the same data with tabsummary.",
         "4. We calculate it again in R, and in Python where a package has the test.",
         "5. A program puts the numbers beside each other and compares them digit by "
         "digit. The same program fills this paper, so nobody types our "
@@ -339,8 +339,7 @@ def first_page(lines: Lines) -> tr.Report:
         "again with other people.",
         "df (degrees of freedom): how much information is behind a test. It "
         "goes into the p-value.",
-        "Call: the line that you type to get the result. ts is short for "
-        "tabular_summary.",
+        "Call: the line that you type to get the result. ts is short for tabsummary.",
         "",
         "One example from the data to the result",
         f"Seven women and seven men have a score. Women: {scores['f']}. "
@@ -363,7 +362,7 @@ def first_page(lines: Lines) -> tr.Report:
         "SAS run": "SAS (run by us)",
         "R": "R (run by us)",
         "Python": "Python (run by us)",
-        "ours": "tabular-summary",
+        "ours": "tabsummary",
         "same": "Same?",
     }
     r = page(tr.Report(pd.DataFrame([call, *body]), columns=labels), 9.5)
@@ -406,7 +405,7 @@ def totals_page(groups: dict[str, list[Line]], calls: Calls) -> tr.Report:
     r = page(tr.Report(d, columns=labels), 7.5)
     r = r.title(
         "Table 1. How many numbers we compared",
-        "Each number of tabular-summary against the same number of SAS, R and Python. "
+        "Each number of tabsummary against the same number of SAS, R and Python. "
         f"SAS manual: printed by somebody else. SAS run: SAS {SAS_RUN}.",
     ).style(part="title", rows=2, bold=False)
     r = r.groups("group", display="row", blank_line=False)
@@ -425,7 +424,7 @@ def totals_page(groups: dict[str, list[Line]], calls: Calls) -> tr.Report:
         f"SAS run: {early} of the {gone} numbers that differ are equal if SAS gets "
         "stricter limits for the end of its steps.",
         "Not compared: the manual did not print this number, we did not run it "
-        "in SAS, the Python packages have no such test, or tabular-summary does "
+        "in SAS, the Python packages have no such test, or tabsummary does "
         "not offer it. Table 5 says which.",
         "Python is equal only if every Python package that has the number agrees.",
     )
@@ -439,7 +438,7 @@ def tests_pages(
     r = page(r, 7, keep_together="block").groups("method", display="column")
     r = r.title(
         "Table 2. Test by test: the call and the number in SAS, R, Python and "
-        "tabular-summary",
+        "tabsummary",
         f"{len(calls['test'])} tests with the numbers that a reader looks for first. "
         f"All {len(lines)} numbers stand in validation/report.html and report.csv.",
     ).style(part="title", rows=2, bold=False)
@@ -484,7 +483,7 @@ def weighted_page(lines: Lines) -> tr.Report:
         f"The Peto test of SAS (TEST=PETO) gives {peto.sas}. In R, survdiff with rho = "
         f"1 is also called a test of Peto. It gives {number(first.r, first, 0)}, and "
         f"that is the Fleming-Harrington (1, 0) test of SAS: {first.sas}. "
-        f'method="peto" of tabular-summary is the test of SAS: '
+        f'method="peto" of tabsummary is the test of SAS: '
         f"{number(peto.ours, peto, 0)}. If you want the number of survdiff, use "
         f'method="fleming-harrington" with rho=1 and gamma=0: '
         f"{number(first.ours, first, 0)}.",
@@ -497,7 +496,7 @@ def weighted_page(lines: Lines) -> tr.Report:
         "The CAMIS page with these tests does not name its data. We found the file in "
         "the public repository of CAMIS. We accepted it because R gives every number "
         "that the page prints for R.",
-        "tabular-summary has no MaxCombo test and no modestly weighted test. Table 2 "
+        "tabsummary has no MaxCombo test and no modestly weighted test. Table 2 "
         "shows what SAS and R give for them.",
     )
 
@@ -617,7 +616,7 @@ def left_out_page(lines: list[Line]) -> tr.Report:
             ours.setdefault(x.why["ours"], []).append(x)
         elif not x.python:
             python.setdefault(x.no_python, []).append(x)
-    kinds.append(("tabular-summary has no such number, or another formula", ours))
+    kinds.append(("tabsummary has no such number, or another formula", ours))
     left = [x for x in lines if "ours" not in x.why]
     of_sas = {
         "No manual prints it, and we did not run it in SAS": [
@@ -663,7 +662,7 @@ def limits_page() -> tr.Report:
          "the fifth."),
         ("", "Most numbers of the pilot study were not run in SAS again. Its data is "
          "fetched and not kept in this repository."),
-        ("", "scipy is not independent of us. tabular-summary uses it for the normal, "
+        ("", "scipy is not independent of us. tabsummary uses it for the normal, "
          "t, F and chi-square distributions and to look for the best fit. An error "
          "there would stand in both columns. SAS and R do not use scipy."),
         ("", "Some R columns are our own R code, because R has no function for the "
@@ -676,9 +675,9 @@ def limits_page() -> tr.Report:
         ("Run it yourself", "You need no SAS and no R. If you have SAS, the "
          "programs are in validation/sas/programs. Run "
          "macros.sas first, and then any other."),
-        ("", "1. Put the folders tabular-report and tabular-summary beside each "
+        ("", "1. Put the folders tabreport and tabsummary beside each "
          "other."),
-        ("", f"2. Install uv ({fine}). Open a terminal in the folder tabular-summary "
+        ("", f"2. Install uv ({fine}). Open a terminal in the folder tabsummary "
          "and type:  uv sync"),
         ("", "3. Get the data that may not be copied. Type:  uv run python "
          "validation/sas/fetch.py   and then:  uv run python "

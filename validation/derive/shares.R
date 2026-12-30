@@ -1,4 +1,4 @@
-# Expected values for stat/shares.py. Never imports tabular_summary.
+# Expected values for stat/shares.py. Never imports tabsummary.
 # Run: Rscript validation/derive/shares.R
 # The column "test" is the call in Python, "element" the field of the answer.
 

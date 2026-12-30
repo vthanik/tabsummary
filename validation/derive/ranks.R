@@ -1,10 +1,10 @@
-# Expected values for tabular_summary.stat.ranks.
+# Expected values for tabsummary.stat.ranks.
 #
 #   Rscript validation/derive/ranks.R <library with coin, exactRankTests, clinfun>
 #
 # Rows with source "SAS" are read by eye from printed output. Rows with source "R"
 # are calculated below. The larger data sets are in validation/sas/examples.
-# This script never imports tabular_summary.
+# This script never imports tabsummary.
 
 args <- commandArgs(trailingOnly = TRUE)
 if (length(args)) .libPaths(c(args[1], .libPaths()))

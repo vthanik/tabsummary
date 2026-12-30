@@ -7,8 +7,8 @@ import pandas as pd
 import pytest
 from make import EVENTS, PEOPLE, labels, row
 
-import tabular_summary as ts
-from tabular_summary import InputError, SummaryWarning
+import tabsummary as ts
+from tabsummary import InputError, SummaryWarning
 
 LAB = pd.DataFrame(
     {

@@ -13,9 +13,9 @@ from matplotlib.colors import to_hex
 from matplotlib.patches import PathPatch
 from reading import check_readable, words
 
-import tabular_summary as ts
-from tabular_summary import InputError
-from tabular_summary.plot._colors import styles
+import tabsummary as ts
+from tabsummary import InputError
+from tabsummary.plot._colors import styles
 
 WEEKS = [0, 2, 4, 6, 8, 12, 16, 20, 24, 26]
 

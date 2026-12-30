@@ -10,8 +10,8 @@ from pilot import pilot
 from reading import check_readable, drawn, words
 from scipy.stats import CensoredData, ecdf
 
-import tabular_summary as ts
-from tabular_summary import InputError, SummaryWarning
+import tabsummary as ts
+from tabsummary import InputError, SummaryWarning
 
 rng = np.random.default_rng(3)
 PEOPLE = pd.DataFrame(

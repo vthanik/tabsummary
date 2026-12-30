@@ -6,16 +6,51 @@ The first version. Names can still change until version 1.0.
 
 New since the package became public on 29 December 2026:
 
-- Tables in a notebook use the font of your computer, as `great_tables` does: San Francisco on a Mac, Segoe
-  UI on Windows. Before, they were always in Arial. Files and figures keep their fonts.
+- **The package has a shorter name: `tabsummary`.** It was `tabular-summary`, with the import `tabular_summary`. Now
+  both are the same word. Change the line to `import tabsummary as ts`; everything after `ts.` stays as it was. The
+  companion package is now `tabreport`. Remove the old packages first:
+  `pip uninstall tabular-summary tabular-report`.
+- [`ts.listing`](reference/listing.md) shows each single value in a grid, for example the
+  [drug concentrations of each subject](examples/concentration-subjects.md), with statistics below or beside the
+  values. A value can print as text, such as `BLQ`, and letters mark values with a reason, also those that the
+  statistics leave out.
+- 52 new [example pages](examples/index.md), for example an [overview with serious events in their own
+  block](examples/adverse-events-overview-serious.md), [serious events with related and fatal
+  ones](examples/serious-adverse-events.md), [one event of interest](examples/adverse-events-of-interest.md),
+  [events after each dose](examples/adverse-events-dose.md), vaccine reactions, liver events and the
+  [effect of food](examples/food-effect.md) on a drug.
+- "Percentages are based on ..." no longer prints if the table shows this number: in a row `n` or in a total.
+- `.show_n(False)` also hides the rows with N of a combined table, and a note removed with `.texts()` in one part
+  of a combined table no longer leaves the name of the part behind.
+- [`.show_n(False)`](reference/show_n.md) hides the numbers of subjects in the headings, and
+  `.show_n("(N={n})")` prints them in your own words.
+- A combined table can change `N = {n}` with `.texts()`, also if `ts.subject_data(...).texts()` changed it
+  before. That stopped with an error.
+- If `.stats()` gives some rows of `ts.counts` a cell of their own, the headings no longer name the cell of the
+  other rows.
+- [`.to_docx()`](guide/files.md#insert-final-tables-into-your-own-word-document) of a report inserts a final
+  table or figure into your own Word document, where you wrote a mark such as `[Table 1]`.
+- [Each function of `ts.stat`](reference/stat.md) has its own place in the reference, with all parameters and
+  examples.
+- The results of [`ts.stat`](reference/stat.md) print a title and one line for each value, or a table if
+  there are several. Before, everything stood in one long line.
+- If nobody had an event, `ts.counts` prints the row `Any event` with `0` in each group.
+  [Before](examples/no-data.md), it printed "No subjects with an event". `.texts()` changes the name of the row.
+- Tables have 9 points in PDF, Word and RTF, and 10 points on a screen, as in the new version of
+  `tabreport`. [`.page(font_size=8)`](guide/files.md) sets another size for both.
+- Notes that a reader knows anyway no longer print, for example how many values each visit is based on, that
+  bars hold whole days, or that groups in a figure stand beside each other to be readable.
+- Tables on a screen use the system font of your computer, as `great_tables` does: San Francisco on a Mac,
+  Segoe UI on Windows, for example Ubuntu on Linux. The numbers stand below each other. Files and figures
+  keep their fonts.
 - Tables and figures have fewer footnotes. "Each subject is counted once per row.", "Events = all recorded
   events" and the line of abbreviations no longer print. Only a sign in place of a value is explained, such
   as `NE, not estimable`. [`.abbreviations()`](reference/abbreviations.md) explains the statistics for a
   journal, and `.abbreviations({"AE": "adverse event"})` your own words.
 - If the cells of `ts.counts` show something else than `n (%)`, the heading of each group
   [names it](guide/events.md#count-subjects-and-events), for example `n (%) [events]` below `N = 86`.
-- Values are centered below their heading in Times New Roman and Arial, for example with `tr.journal` and in a
-  notebook. In Courier New the numbers still stand below each other.
+- Values are centered below their heading in Times New Roman and Arial, for example with `tr.journal`. In
+  the usual fonts, on a screen and in files, the numbers stand below each other.
 - `ts.summary(..., unit="events")` summarizes [all events of a subject](reference/summary.md#unit-summarize-events-and-not-subjects),
   for example the mean duration of all adverse events. N in the heading stays the number of subjects.
 - `not_worse_by` and `equal_within` also work for a difference of means, with or without `adjust`, `strata`

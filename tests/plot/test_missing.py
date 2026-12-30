@@ -10,9 +10,9 @@ from matplotlib.patches import Rectangle
 from odd import LONG, made, read
 from reading import check_readable, words
 
-import tabular_summary as ts
-from tabular_summary import InputError
-from tabular_summary.plot.missing import GONE, ROW, THERE
+import tabsummary as ts
+from tabsummary import InputError
+from tabsummary.plot.missing import GONE, ROW, THERE
 
 LABS = read("plot_labs").query("test.str.startswith('Alanine')")
 PEOPLE = ts.subject_data(read("plot_people"), id="id", by="group")

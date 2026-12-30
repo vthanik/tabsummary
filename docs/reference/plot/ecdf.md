@@ -47,7 +47,7 @@ for each memory test. A lower score is better, so a negative change is an improv
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 adqs = pd.read_csv("data/adqs.csv")

@@ -8,8 +8,8 @@ import pytest
 from reading import check_readable, texts, words
 from test_rules import PEOPLE, UP, VISITS
 
-import tabular_summary as ts
-from tabular_summary import InputError
+import tabsummary as ts
+from tabsummary import InputError
 
 TWO = {"arm": {"Placebo": "Arm A", "Drug\n54 mg": "Arm B", "Drug\n81 mg": "Arm C"}}
 SAID: dict[str, Any] = {"id": "id", "by": "arm"}

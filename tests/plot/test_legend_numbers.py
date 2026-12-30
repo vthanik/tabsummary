@@ -10,8 +10,8 @@ from reading import check_readable
 from test_dose_response import trial
 from test_line_types import BY, DRAW, LABS, PEOPLE
 
-import tabular_summary as ts
-from tabular_summary import InputError
+import tabsummary as ts
+from tabsummary import InputError
 
 
 def legend(plot: ts.plot.Figure) -> tuple[tuple[str, ...], list[tuple[str, ...]]]:

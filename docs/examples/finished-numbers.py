@@ -5,9 +5,9 @@ It arranges the results in a table.
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 numbers = pd.DataFrame(
     {

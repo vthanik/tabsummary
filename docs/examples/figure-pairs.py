@@ -5,9 +5,9 @@ penguins a longer bill is less deep. Within each species it is deeper.
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 penguins = pd.read_csv("data/penguins.csv")
 

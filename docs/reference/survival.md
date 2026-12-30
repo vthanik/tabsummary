@@ -175,7 +175,7 @@ subject: overall survival (`OS`) and progression-free survival (`PFS`).
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 lung = pd.read_csv("data/lung.csv")
 adsl = pd.read_csv("data/cancer_adsl.csv")

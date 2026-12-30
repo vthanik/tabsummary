@@ -5,8 +5,8 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-import tabular_summary as ts
-from tabular_summary import InputError
+import tabsummary as ts
+from tabsummary import InputError
 
 MEDIANS = {"Baseline": 12.5, "Week 8": 22.0, "Week 24": 31.5, "Last": 31.0}
 COUNTS = {"Baseline": 6, "Week 8": 5, "Week 24": 4, "Last": 5}

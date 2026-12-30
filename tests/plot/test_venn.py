@@ -11,9 +11,9 @@ import pytest
 from matplotlib.patches import Circle
 from reading import check_readable, words
 
-import tabular_summary as ts
-from tabular_summary import InputError
-from tabular_summary.plot.venn import venn
+import tabsummary as ts
+from tabsummary import InputError
+from tabsummary.plot.venn import venn
 
 RNG = np.random.default_rng(5)
 EFFECTS = pd.DataFrame(

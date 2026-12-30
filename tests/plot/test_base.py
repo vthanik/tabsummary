@@ -19,10 +19,10 @@ from patients import best, people, response
 from PIL import Image
 from reading import check_readable, texts, words
 
-import tabular_summary as ts
-from tabular_summary import InputError, SummaryError
-from tabular_summary.plot import _axes, _colors, _read
-from tabular_summary.plot._base import (
+import tabsummary as ts
+from tabsummary import InputError, SummaryError
+from tabsummary.plot import _axes, _colors, _read
+from tabsummary.plot._base import (
     PAD,
     SMALL,
     Draft,
@@ -97,7 +97,7 @@ def test_notes_are_in_the_file_and_can_be_left_out(tmp_path):
 
 
 def test_a_report_takes_the_figure(tmp_path):
-    tr = pytest.importorskip("tabular_report")
+    tr = pytest.importorskip("tabreport")
     report = tr.figure(waterfall(per_page=20)).title("Best change")
     report.save(tmp_path / "a.pdf")
     pdfplumber = pytest.importorskip("pdfplumber")
@@ -128,7 +128,7 @@ def test_matplotlib_keeps_its_settings(tmp_path):
 
 def test_import_does_not_load_matplotlib_or_open_a_window():
     code = (
-        "import sys, tabular_summary as ts; "
+        "import sys, tabsummary as ts; "
         "assert 'matplotlib' not in sys.modules; import pandas as pd; "
         "ts.plot.waterfall(pd.DataFrame({'a': [1, 2]}), 'a'); "
         "assert 'matplotlib' in sys.modules; "
@@ -404,7 +404,7 @@ def test_a_text_is_as_wide_as_it_was_measured():
 
 
 def test_a_short_bracket_stays_on_one_line():
-    from tabular_summary.plot import _base
+    from tabsummary.plot import _base
 
     text = "Change of the blood pressure (mmHg), mean (95% CI)"
     for room in range(60, 260, 5):

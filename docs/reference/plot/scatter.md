@@ -66,7 +66,7 @@ a liver disease.
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 births = pd.read_csv("data/births.csv")
 births["mother_kg"] = births["mother_weight"] * 0.4536

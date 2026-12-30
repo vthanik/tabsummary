@@ -1,14 +1,14 @@
-"""The same table for great_tables and for tabular_report."""
+"""The same table for great_tables and for tabreport."""
 
 import re
 from html import unescape
 
 import pandas as pd
 import pytest
-import tabular_report as tr
+import tabreport as tr
 from make import EVENTS, PEOPLE, both
 
-import tabular_summary as ts
+import tabsummary as ts
 
 SUBJECTS = ts.subject_data(PEOPLE, id="id", by="arm")
 SPACES = re.compile(r"[\s\u00a0\u2007\u2008\u2002-\u200a]+")
@@ -28,8 +28,8 @@ def lines(html: str, part: str) -> list[list[str]]:
 
 
 def page(found) -> str:
-    """The page of tabular_report, with small letters: some tables are wide."""
-    html = str(found.__tabular_report__().page(font_size=7)._repr_html_())
+    """The page of tabreport, with small letters: some tables are wide."""
+    html = str(found.__tabreport__().page(font_size=7)._repr_html_())
     return html.replace("\u00a0", " ")
 
 

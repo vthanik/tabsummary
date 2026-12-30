@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 from helpers import limits
 
-import tabular_summary as ts
+import tabsummary as ts
 
 ARMS = {"Placebo": 1, "Low": 2, "High": 3}
 

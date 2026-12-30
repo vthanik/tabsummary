@@ -16,7 +16,7 @@ A call names the data, the type of model, the outcome and the predictors.
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 births = pd.read_csv("data/births.csv")
 model = ts.model(

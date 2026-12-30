@@ -5,7 +5,7 @@ rounding, or the rows of data behind a count.
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 lung = pd.read_csv("data/lung.csv")
 table = ts.summary(

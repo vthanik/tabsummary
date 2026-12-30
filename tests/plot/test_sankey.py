@@ -11,9 +11,9 @@ import pytest
 from matplotlib.patches import PathPatch, Rectangle
 from reading import check_readable, words
 
-import tabular_summary as ts
-from tabular_summary import InputError
-from tabular_summary.plot.sankey import sankey
+import tabsummary as ts
+from tabsummary import InputError
+from tabsummary.plot.sankey import sankey
 
 RNG = np.random.default_rng(11)
 WEEKS = ["Baseline", "Week 4", "Week 12"]

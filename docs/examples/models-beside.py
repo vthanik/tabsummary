@@ -6,9 +6,9 @@ race.
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 births = pd.read_csv("data/births.csv")
 predictors = {"smokes": "Smokes", "race": "Race", "age": "Age (years)"}

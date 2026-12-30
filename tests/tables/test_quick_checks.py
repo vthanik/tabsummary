@@ -12,7 +12,7 @@ import polars as pl
 import pytest
 from reference import HOME, expected, same
 
-import tabular_summary as ts
+import tabsummary as ts
 
 # sex by arm: F 3 A, 1 B; M 2 A, 2 B; one F without an arm, one B without a sex
 SMALL = pd.DataFrame(

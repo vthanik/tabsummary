@@ -9,8 +9,8 @@ import pandas as pd
 import pytest
 from reading import check_readable, drawn
 
-import tabular_summary as ts
-from tabular_summary import InputError
+import tabsummary as ts
+from tabsummary import InputError
 
 DOSES = ["50 mg", "100 mg", "200 mg"]
 DATA = pd.DataFrame(

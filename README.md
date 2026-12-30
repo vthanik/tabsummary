@@ -1,18 +1,20 @@
-<img src="https://vthanik.github.io/tabular-summary/favicon.svg" alt="" width="96">
+<img src="https://vthanik.github.io/tabsummary/favicon.svg" alt="" width="96">
 
-# tabular-summary
+# tabsummary
 
-`tabular-summary` creates tables and figures for journal articles and clinical trials from a data frame:
+`tabsummary` creates tables and figures for journal articles and clinical trials from a data frame:
 descriptive statistics, adverse events, survival, group comparisons and regression models. The default
 methods follow SAS, and the footnotes of each table state the methods that were used.
+
+Say the name as "tabular summary". You type it as `tabsummary`.
 
 ## Installation
 
 This is a first version and it is not on PyPI yet. Install it from GitHub. The command also installs
-[`tabular-report`](https://github.com/vthanik/tabular-report), which lays out the tables on pages:
+[`tabreport`](https://github.com/vthanik/tabreport), which lays out the tables on pages:
 
 ```bash
-pip install git+https://github.com/vthanik/tabular-summary pandas
+pip install git+https://github.com/vthanik/tabsummary pandas
 ```
 
 Python 3.11 or later is required. Both pandas and Polars data frames are supported. The examples below read
@@ -25,7 +27,7 @@ tests:
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 lung = pd.read_csv("docs/examples/data/lung.csv")
 
@@ -103,7 +105,7 @@ Rows with at least 12% in any group are shown.
 ## Save the results
 
 ```python
-import tabular_report as tr
+import tabreport as tr
 
 tr.Report(table).title("Table 1", "Baseline characteristics").save("table-1.pdf", "table-1.docx")
 effects.numbers  # all results, without rounding
@@ -125,21 +127,22 @@ In Jupyter, Quarto and marimo the table is displayed automatically.
 | Create shift tables and cross tables | `ts.crosstab()` |
 | Show the correlation of measurements | `ts.correlations()` |
 | Fit a regression model | `ts.model()` |
+| Show each single value, with statistics below | `ts.listing()` |
 | Create a table from existing results | `ts.from_numbers()` |
-| Draw a figure | `ts.plot`, for example `ts.plot.waterfall()`. See [all figures](https://vthanik.github.io/tabular-summary/guide/figures.html) |
+| Draw a figure | `ts.plot`, for example `ts.plot.waterfall()`. See [all figures](https://vthanik.github.io/tabsummary/guide/figures.html) |
 
 The tables have methods to change and extend them, such as `.stats()`, `.precision()`, `.compare()`,
 `.p_values()`, `.subgroups()` and `.plot()`.
 
 ## Documentation
 
-The website shows the output of every example: <https://vthanik.github.io/tabular-summary/>
+The website shows the output of every example: <https://vthanik.github.io/tabsummary/>
 
-- [Your first table in five minutes](https://vthanik.github.io/tabular-summary/start.html)
-- [How the numbers are validated](https://vthanik.github.io/tabular-summary/guide/proof.html)
+- [Your first table in five minutes](https://vthanik.github.io/tabsummary/start.html)
+- [How the numbers are validated](https://vthanik.github.io/tabsummary/guide/proof.html)
 
-To build the website locally, clone `tabular-report` and `tabular-summary` into the same folder. Then run
-these commands in `tabular-summary` and open `site/_site/index.html`:
+To build the website locally, clone `tabreport` and `tabsummary` into the same folder. Then run
+these commands in `tabsummary` and open `site/_site/index.html`:
 
 ```bash
 uv sync --group docs

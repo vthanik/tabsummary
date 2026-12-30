@@ -7,8 +7,8 @@ import pytest
 from reading import check_readable, words
 from test_line_types import BY, DRAW, EVENTS, PEOPLE
 
-import tabular_summary as ts
-from tabular_summary import InputError
+import tabsummary as ts
+from tabsummary import InputError
 
 LONG = "A name that is much longer than before"
 

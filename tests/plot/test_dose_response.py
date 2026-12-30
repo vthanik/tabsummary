@@ -8,8 +8,8 @@ import pytest
 from odd import LONG, expected, made, points, read
 from reading import check_readable, words
 
-import tabular_summary as ts
-from tabular_summary import InputError
+import tabsummary as ts
+from tabsummary import InputError
 
 CURVE = read("models_curve")
 CURVE["id"] = range(len(CURVE))

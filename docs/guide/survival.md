@@ -16,7 +16,7 @@ The data need two columns: the time, and whether the event occurred.
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 lung = pd.read_csv("data/lung.csv")
 lung["months"] = lung["days"] / 30.4375

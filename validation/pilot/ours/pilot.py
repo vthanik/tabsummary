@@ -7,7 +7,7 @@ from typing import Any
 import numpy as np
 from helpers import limits, p
 
-import tabular_summary as ts
+import tabsummary as ts
 
 ARMS = ("placebo", "low", "high")
 SIZE = {"placebo": 86, "low": 84, "high": 84}

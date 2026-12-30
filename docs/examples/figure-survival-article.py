@@ -5,9 +5,9 @@ risk. The end of a curve is based on few patients and is therefore less precise.
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 lung = pd.read_csv("data/lung.csv")
 

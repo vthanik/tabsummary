@@ -6,7 +6,7 @@ of a clinical trial. The data need one row per subject. For a quick check of new
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 lung = pd.read_csv("data/lung.csv")
 ts.summary(lung, {"age": "Age (years)", "ecog": "ECOG score"}, by="sex")

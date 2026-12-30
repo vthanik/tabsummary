@@ -9,9 +9,9 @@ import polars as pl
 import pytest
 from make import PEOPLE, labels
 
-import tabular_summary as ts
-from tabular_summary import InputError, SummaryWarning
-from tabular_summary._data import Data, plain, same_value, text_of
+import tabsummary as ts
+from tabsummary import InputError, SummaryWarning
+from tabsummary._data import Data, plain, same_value, text_of
 
 
 def frame(**columns):

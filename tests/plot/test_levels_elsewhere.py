@@ -10,8 +10,8 @@ import polars as pl
 import pytest
 from reading import words
 
-import tabular_summary as ts
-from tabular_summary import InputError
+import tabsummary as ts
+from tabsummary import InputError
 
 PEOPLE = pd.DataFrame(
     {"id": range(8), "arm": list("AB") * 4, "weeks": range(10, 18), "best": range(8)}

@@ -3,7 +3,7 @@
 Use `ts.stat.find` to look up a statistic by its name in SAS or R:
 
 ```python
-import tabular_summary as ts
+import tabsummary as ts
 
 ts.stat.find("PROC FREQ RISKDIFF")
 ```

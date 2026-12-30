@@ -6,7 +6,7 @@ from typing import Any
 
 from helpers import limits, p
 
-import tabular_summary as ts
+import tabsummary as ts
 
 ONLY_MEDIAN = "This package gives an interval for the median, not for other quantiles"
 NOT_COMPARED = {

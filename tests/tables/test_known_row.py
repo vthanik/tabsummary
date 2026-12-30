@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-import tabular_summary as ts
+import tabsummary as ts
 
 PEOPLE = pd.DataFrame({"id": [1, 2, 3, 4, 5], "arm": list("AAABB")})
 ECG = pd.DataFrame(
@@ -77,3 +77,21 @@ def test_flags_have_no_such_row():
         ts.summary(data, by="arm", flags=flags, known="N")
     both = rows(ts.summary(data, ["finding"], by="arm", flags=flags, known="N"))
     assert ("N", "3", "2") in both
+
+
+def test_a_row_with_n_needs_no_note_about_100_percent() -> None:
+    people = pd.DataFrame({"id": range(6), "arm": ["A", "B"] * 3})
+    seen = pd.DataFrame({"id": range(5), "sex": ["F", "M", None, "F", "M"], "x": 1.5})
+    call = ts.subject_data(people, id="id", by="arm").summary
+    assert "Percentages are based on" in str(call(seen, "sex", missing=False).notes)
+    only = ("sex: missing in 1 row.",)
+    assert call(seen, "sex", known=True, missing=False).notes == only
+    assert call(seen, ["x", "sex"], known=True, missing=False).notes == only
+    # a table without n for the numbers says who has no row
+    found = call(seen, ["x", "sex"], known=True, missing=False).stats({"x": "mean"})
+    assert "1 subject has no row in the data." in found.notes
+    # the interval keeps its note
+    found = call(seen, "sex", known=True, missing=False).stats(
+        categories="percent (ci)"
+    )
+    assert "95% CI" in str(found.notes)

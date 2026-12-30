@@ -26,7 +26,7 @@ Every function returns a `Figure`. In a notebook, it is displayed at the end of 
 | `figure.numbers` | The numbers behind the figure, as a data frame |
 | `figure.notes` | The footnotes: subjects left out, the methods and the abbreviations |
 | `figure.axes`, `figure.pages` | The matplotlib axes and figures, for your own changes |
-| `tr.figure(figure)` | Put the figure on a page with a title in PDF, Word or RTF, with the package `tabular-report` |
+| `tr.figure(figure)` | Put the figure on a page with a title in PDF, Word or RTF, with the package `tabreport` |
 
 ## Parameters
 
@@ -216,7 +216,7 @@ that accepts them.
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 advs = pd.read_csv("data/advs.csv")

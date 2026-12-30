@@ -5,8 +5,8 @@ import polars as pl
 import pytest
 from make import EVENTS, PEOPLE, labels, row
 
-import tabular_summary as ts
-from tabular_summary import InputError
+import tabsummary as ts
+from tabsummary import InputError
 
 SUBJECTS = ts.subject_data(PEOPLE, id="id", by="arm")
 
@@ -129,7 +129,7 @@ def test_what_is_empty_is_empty_in_the_numbers():
 
 def test_a_table_without_rows_has_frames():
     found = SUBJECTS.counts(EVENTS.iloc[:0], "term")
-    assert len(found.numbers) == 0
+    assert set(found.numbers["value"]) == {0}  # the line "Any event"
     assert found.numbers.columns.tolist() == table().numbers.columns.tolist()
     assert len(found.frame) == 1
 

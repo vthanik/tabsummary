@@ -17,10 +17,10 @@ import pandas as pd
 import polars as pl
 import pytest
 
-from tabular_summary._errors import InputError
-from tabular_summary.stat import competing as cr
-from tabular_summary.stat import survival as sv
-from tabular_summary.stat._cox import fit_cox
+from tabsummary._errors import InputError
+from tabsummary.stat import competing as cr
+from tabsummary.stat import survival as sv
+from tabsummary.stat._cox import fit_cox
 
 ROOT = Path(__file__).parents[2] / "validation"
 

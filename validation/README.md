@@ -22,8 +22,8 @@ difference (see "Why some numbers differ").
 
 ## Run it
 
-1. Put the folders `tabular-report` and `tabular-summary` beside each other.
-2. Open a terminal in the folder `tabular-summary`.
+1. Put the folders `tabreport` and `tabsummary` beside each other.
+2. Open a terminal in the folder `tabsummary`.
 3. Install everything with [uv](https://docs.astral.sh/uv/):
 
    ```bash

@@ -18,9 +18,9 @@ import pandas as pd
 import polars as pl
 import pytest
 
-from tabular_summary._errors import InputError
-from tabular_summary.stat import numbers as N
-from tabular_summary.stat._answer import Answer
+from tabsummary._errors import InputError
+from tabsummary.stat import numbers as N
+from tabsummary.stat._answer import Answer
 
 EXPECTED = Path(__file__).parents[2] / "validation/expected/numbers.csv"
 ROWS = list(csv.DictReader(EXPECTED.read_text().splitlines()))

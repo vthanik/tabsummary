@@ -6,7 +6,7 @@ function within a method chain.
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 
 def house_style(table):
@@ -90,11 +90,11 @@ from house import house_style
 
 ## Style the page
 
-Fonts, borders and page numbers are set in `tabular-report`. Its reports also have `.pipe()`, so the
+Fonts, borders and page numbers are set in `tabreport`. Its reports also have `.pipe()`, so the
 module can contain two functions, one for the statistics and one for the page:
 
 ```python
-import tabular_report as tr
+import tabreport as tr
 
 
 def house_page(report):

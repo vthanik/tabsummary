@@ -91,7 +91,7 @@ stage III, on the new drug.
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/cancer_adsl.csv")
 adrs = pd.read_csv("data/cancer_adrs.csv")

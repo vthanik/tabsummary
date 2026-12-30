@@ -7,7 +7,7 @@ from typing import Any
 
 from helpers import limits, p
 
-import tabular_summary as ts
+import tabsummary as ts
 
 CELLS = ("adeno", "large", "small", "squamous")
 FLEMING = ((0, 1), (1, 0), (1, 1), (0.5, 0.5), (0.5, 2))

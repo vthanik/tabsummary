@@ -707,9 +707,9 @@ def write_html(
     out = [
         "<!doctype html><html lang='en'><head><meta charset='utf-8'>",
         "<meta name='viewport' content='width=device-width'>",
-        "<title>Validation of tabular-summary</title>",
+        "<title>Validation of tabsummary</title>",
         f"<style>{STYLE}</style></head><body>",
-        "<h1>Validation of tabular-summary</h1>",
+        "<h1>Validation of tabsummary</h1>",
         f"<p class='result {word.lower()}'>VALIDATION RESULT: {word}</p>",
         f"<p>{len(lines)} numbers from {examples} examples stand here side by side: "
         "SAS, R, established Python packages, and ours.</p>",
@@ -754,7 +754,7 @@ def write_html(
         f"<p>Versions: Python {sys.version.split()[0]}, "
         + ", ".join(
             f"{p} {version(p)}"
-            for p in ("tabular-summary", "numpy", "scipy", "statsmodels", "lifelines")
+            for p in ("tabsummary", "numpy", "scipy", "statsmodels", "lifelines")
         )
         + ". The version of each R package stands in its example.</p>"
     )

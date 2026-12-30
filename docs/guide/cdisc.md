@@ -36,7 +36,7 @@ data and data from any other source work in the same way.
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 dm = pd.read_csv("data/dm.csv")
 

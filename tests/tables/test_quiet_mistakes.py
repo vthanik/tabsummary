@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-import tabular_summary as ts
+import tabsummary as ts
 
 XY = {"arm": ["A"] * 4 + ["B"] * 4, "x": [1, 2, 3, 5, 4, 6, 7, 9]}
 

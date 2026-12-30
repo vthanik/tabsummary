@@ -1,4 +1,4 @@
-# Expected values for stat/agreement.py. Never imports tabular_summary.
+# Expected values for stat/agreement.py. Never imports tabsummary.
 # Run: Rscript validation/derive/agreement.R
 # The column "test" is the call in Python, "element" the field of the answer.
 

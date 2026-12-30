@@ -8,9 +8,9 @@ severe is 3, and a fatal event is 5.
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 adae = pd.read_csv("data/adae.csv")
@@ -37,12 +37,8 @@ table = safety.counts(
     at_least="10%",
 ).blank_lines()
 
-report = (
-    tr.Report(table)
-    .title("Table 14.3.1.4", "Adverse events by grade group", "Safety population")
-    .style(width=0.75)
-    .style(columns="label", width=2.2)
-    .page(font_size=7)
+report = tr.Report(table).title(
+    "Table 14.3.1.4", "Adverse events by grade group", "Safety population"
 )
 report.save(
     "adverse-events-grade.pdf",

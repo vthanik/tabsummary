@@ -6,7 +6,7 @@ from fractions import Fraction
 
 import pytest
 
-from tabular_summary._print import (
+from tabsummary._print import (
     Places,
     figures,
     fixed,

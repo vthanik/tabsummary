@@ -5,7 +5,7 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-import tabular_summary as ts
+import tabsummary as ts
 
 LONG = pd.DataFrame(
     {

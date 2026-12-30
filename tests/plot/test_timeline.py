@@ -12,9 +12,9 @@ import pytest
 from matplotlib.patches import Rectangle
 from reading import check_readable, texts, words
 
-import tabular_summary as ts
-from tabular_summary import InputError
-from tabular_summary.plot.timeline import timeline
+import tabsummary as ts
+from tabsummary import InputError
+from tabsummary.plot.timeline import timeline
 
 EFFECTS = pd.DataFrame(
     [

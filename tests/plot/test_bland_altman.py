@@ -8,8 +8,8 @@ import pytest
 from odd import LONG, expected, in_order, made, points, read
 from reading import check_readable, words
 
-import tabular_summary as ts
-from tabular_summary import InputError
+import tabsummary as ts
+from tabsummary import InputError
 
 ARMS = ["Placebo", "Low dose", "High dose"]
 LABS = read("plot_labs").query("test.str.startswith('Alanine') and week == 2")

@@ -8,10 +8,10 @@ from typing import Any
 
 import pandas as pd
 import pytest
-import tabular_report as tr
+import tabreport as tr
 from reference import LUNG
 
-import tabular_summary as ts
+import tabsummary as ts
 
 PEOPLE = pd.DataFrame(
     {

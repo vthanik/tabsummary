@@ -12,9 +12,9 @@ import polars as pl
 import pytest
 from reading import check_readable, drawn, words
 
-import tabular_summary as ts
-from tabular_summary import InputError, SummaryWarning
-from tabular_summary.plot.cumulative_incidence import cumulative_incidence
+import tabsummary as ts
+from tabsummary import InputError, SummaryWarning
+from tabsummary.plot.cumulative_incidence import cumulative_incidence
 
 ROOT = Path(__file__).parents[2] / "validation"
 NAMES = {1: "ALL", 2: "AML, low risk", 3: "AML, high risk"}

@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-import tabular_summary as ts
+import tabsummary as ts
 
 PEOPLE = pd.DataFrame(
     {
@@ -59,7 +59,7 @@ def test_n_with_a_line_break_and_without_a_number():
     assert text[2].split() == ["(N=4)", "(N=4)"]
     assert text[3].split() == ["n", "(%)", "n", "(%)"]
     assert len({len(line) for line in text if line.startswith("─")}) == 1
-    report = people.summary("sex").texts({SIZE: "n (%)"}).__tabular_report__()
+    report = people.summary("sex").texts({SIZE: "n (%)"}).__tabreport__()
     assert "(%)" in report._repr_html_().partition("</thead>")[0]
 
 

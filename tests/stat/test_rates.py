@@ -12,9 +12,9 @@ import pandas as pd
 import polars as pl
 import pytest
 
-from tabular_summary._errors import InputError
-from tabular_summary.stat import rates as rt
-from tabular_summary.stat._answer import Answer
+from tabsummary._errors import InputError
+from tabsummary.stat import rates as rt
+from tabsummary.stat._answer import Answer
 
 ROOT = Path(__file__).parents[2] / "validation"
 LEVELS = (0.95, 0.9)

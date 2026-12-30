@@ -40,7 +40,7 @@ The data come from a simulated cancer trial with the groups Chemotherapy and New
 
 ```python
 import pandas as pd
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/cancer_adsl.csv")
 adtte = pd.read_csv("data/cancer_adtte.csv")

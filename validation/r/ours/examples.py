@@ -7,7 +7,7 @@ from typing import Any
 import numpy as np
 from helpers import crossed, limits
 
-import tabular_summary as ts
+import tabsummary as ts
 
 NOT_COMPARED = {
     "mendel_binomial": {

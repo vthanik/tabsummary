@@ -8,8 +8,8 @@ import pandas as pd
 import pytest
 from reading import check_readable, words
 
-import tabular_summary as ts
-from tabular_summary import InputError
+import tabsummary as ts
+from tabsummary import InputError
 
 PEOPLE = pd.DataFrame(
     {"id": [1, 2, 3], "days": [90, 60, 30], "base": [1.0, 2, 3], "last": [2.0, 5, 3]}

@@ -9,7 +9,7 @@ import polars as pl
 import pytest
 from reference import ADAS, ARMS, LUNG, SEX, VISITS, check, expected, line, same, text
 
-import tabular_summary as ts
+import tabsummary as ts
 
 AGE = {"old": {"Under 65": False, "65 or older": True}}
 SHARES = LUNG.assign(good=(LUNG["ecog"] <= 1).astype(int))

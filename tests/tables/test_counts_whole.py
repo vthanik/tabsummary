@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import tabular_summary as ts
+import tabsummary as ts
 
 Rule = Callable[[pd.Series], pd.Series]
 
