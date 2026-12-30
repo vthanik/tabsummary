@@ -30,11 +30,12 @@
       no mean or median. The p-value of a `"median difference (ci)"` is always the Wilcoxon test. If
       the table compares means and medians, each has its own p-value.
       [Example](#means-and-medians-in-one-table).
-    - `"fisher"`: one test for the whole table. [All names](#names-of-the-tests).
+    - The name of a test, for example `"fisher"`: one test for the whole table. [All
+      names](#names-of-the-tests).
     - `"wilcoxon"`: also for a column of ordered categories, if `levels` gives their order.
       [Example](#wilcoxon-for-ordered-categories).
-    - `{"AGE": "wilcoxon", "SEX": "fisher"}`: a dictionary with a test for each column. Other
-      columns keep the default.
+    - A dictionary with a test for each column, for example `{"AGE": "wilcoxon", "SEX": "fisher"}`.
+      Other columns keep the default.
     - A function that returns the p-value. For numbers, it receives a list with the values of each
       group. For categories and flags, it receives the table of counts, one line for each group. It can
       also be a value of the dictionary. [Example](#your-own-test).
@@ -50,8 +51,8 @@
 :   Stars behind small p-values, with a footnote that explains them. Default: `False`, no stars.
 
     - `True`: `*` for p < 0.05, `**` for p < 0.01, `***` for p < 0.001.
-    - `[0.1, 0.05, 0.01]`: your own limits. The p-value gets one star for each limit that it is
-      below.
+    - A list with your own limits, for example `[0.1, 0.05, 0.01]`. The p-value gets one star for each
+      limit that it is below.
 
     The exact p-value decides, not the rounded one. With `correct_for`, the corrected p-value
     decides. [Example](#stars-mark-small-p-values).
@@ -84,10 +85,11 @@
 `options`
 :   Further options, passed by name.
 
-    - `strata=["STAGE"]`: stratified test. Percentages: Cochran-Mantel-Haenszel. Ranks: van Elteren.
-      Times: stratified log-rank. Means: linear model. [Example](#strata-a-stratified-test).
-    - `adjust=["BASE"]`: covariates. The p-value is the one of the model.
-      [Example](#adjust-the-test-of-a-model).
+    - `strata`: columns for a stratified test, for example `strata=["STAGE"]`. Percentages:
+      Cochran-Mantel-Haenszel. Ranks: van Elteren. Times: stratified log-rank. Means: linear model.
+      [Example](#strata-a-stratified-test).
+    - `adjust`: columns with covariates, for example `adjust=["BASE"]`, the baseline score. The
+      p-value is the one of the model. [Example](#adjust-the-test-of-a-model).
     - `correct_for`: correction for multiple tests. `"bonferroni"`, `"holm"`, `"hochberg"`,
       `"hommel"` and `"sidak"` control the family-wise error rate, `"fdr"` and `"by"` the false
       discovery rate. `"dunnett"` (all groups against one) and `"tukey"` (all pairs) are for means,
@@ -256,9 +258,9 @@ stage = ts.summary(
 stage.p_values("wilcoxon")
 ```
 
-`"chi-square"` ignores the order, and [`"row means"`](#row-means-ordered-categories) uses the numbers 1, 2,
-3 and 4 as scores. If the table also has numeric columns, name the column of the categories in a
-dictionary: `{"stage": "wilcoxon"}`.
+`"chi-square"` ignores the order, and [`"row means"`](#row-means-ordered-categories) uses the numbers
+1, 2, 3 and 4 as scores. If the table also has numeric columns, name the column of the categories in a
+dictionary, for example `{"stage": "wilcoxon"}`.
 
 ### `"kruskal-wallis"`: compare several groups by ranks
 

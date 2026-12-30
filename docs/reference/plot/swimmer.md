@@ -12,15 +12,16 @@
 ## Parameters
 
 `data`
-:   Data frame with one row for each subject. After `ts.subject_data`, you can leave it out:
-    `patients.plot.swimmer("TRTDURM")`.
+:   Data frame with one row for each subject. After `ts.subject_data`, you can leave it out, for
+    example `patients.plot.swimmer("TRTDURM")`.
 
 `bars`
 :   Length of the lanes. The longest is at the top.
 
-    - `bars="TRTDURM"`: a column with a duration. Each subject has one bar, which starts at 0.
-    - `bars={"data": doses, "start": "first_day", "end": "last_day", "color": "dose"}`: a
-      dictionary, for several bars in a lane, such as the doses.
+    - A column with a duration, for example `bars="TRTDURM"`. Each subject has one bar, which starts
+      at 0.
+    - A dictionary, for several bars in a lane, such as the doses. For example `bars={"data": doses,
+      "start": "first_day", "end": "last_day", "color": "dose"}`.
 
     The keys of the dictionary:
 
@@ -28,7 +29,7 @@
     - `"start"`: column with the start. Default: 0.
     - `"color"`: column whose values set the color.
     - `"data"`: data frame with the bars. Default: `data`.
-    - `"where"`: condition that selects rows, `{"AVALC": ["CR", "PR"]}`.
+    - `"where"`: condition that selects rows, for example `{"AVALC": ["CR", "PR"]}`.
     - `"id"`: the subject column of `"data"`, if it has another name there.
 
     A bar without a start or an end is not drawn, and a note counts it.
@@ -41,10 +42,10 @@
 `color`
 :   Color of the lanes, if `bars` is a column. Default: the groups in `by`.
 
-    - `color="BOR"`: a column of the subjects.
-    - `color={"data": adrs, "value": "AVALC"}`: a dictionary for a value in another data frame. It
-      can also contain `"where"` to select rows, and `"id"` if the subject column has another name
-      there.
+    - A column of the subjects, for example `color="BOR"`, the best response.
+    - A dictionary for a value in another data frame, for example `color={"data": adrs, "value":
+      "AVALC"}`. It can also contain `"where"` to select rows, and `"id"` if the subject column has
+      another name there.
 
     A subject can have only one value. Without a value, the lane is white. If `bars` is a
     dictionary, use its key `"color"` instead.
@@ -52,21 +53,23 @@
 `inner_bars`
 :   Thinner bars inside the lanes, such as the time in response, in the same unit of time as `bars`.
 
-    - `inner_bars="LASTSCAN"`: a column with a duration, from 0.
-    - `inner_bars={"data": adrs, "start": "STARTM", "end": "ENDM", "color": "AVALC"}`: a dictionary
-      with the same keys as `bars`.
+    - A column with a duration, for example `inner_bars="LASTSCAN"`. The bar starts at 0.
+    - A dictionary with the same keys as `bars`, for example `inner_bars={"data": adrs, "start":
+      "STARTM", "end": "ENDM", "color": "AVALC"}`.
 
     Without `"color"`, the bars are dark, and the legend shows the label of the column with the end.
 
 `end_text`
-:   Column whose text is printed at the end of each lane: `end_text="BOR"`. Default: no text.
+:   Column whose text is printed at the end of each lane, for example `end_text="BOR"`. Default: no text.
 
 `left_columns`
 :   Columns printed at the left of the lanes. Default: the id of the subject.
 
-    - `{"USUBJID": "Patient", "AGE": "Age"}`: a dictionary with the column and its heading.
-    - `["USUBJID", "BOR"]`, or a single name: the headings are the labels of the columns.
     - `False`: no columns.
+    - One column, or a list of columns, for example `["USUBJID", "BOR"]`. The headings are the labels of
+      the columns.
+    - A dictionary with each column and its heading, for example `{"USUBJID": "Patient", "AGE":
+      "Age"}`.
 
 `time_unit`
 :   Unit of the time in the data: `"days"`, `"weeks"`, `"months"` or `"years"`. It labels the axis

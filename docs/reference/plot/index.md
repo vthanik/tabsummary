@@ -40,8 +40,9 @@ Every function returns a `Figure`. In a notebook, it is displayed at the end of 
     many figures its own line type and symbol. Default: one group with all subjects, or the groups
     of `ts.subject_data`.
 
-    - `by="TRT01A"`: one column.
-    - `by=["TRT01A", "SEX"]`: two columns. Each combination, such as `Placebo, F`, is a group.
+    - One column, for example `by="TRT01A"`, the treatment.
+    - A list of columns, for example `by=["TRT01A", "SEX"]`. Each combination, such as `Placebo, F`, is
+      a group.
 
 `out_of`
 :   Data frame with all subjects, one row each: `out_of=adsl`. Use it if `data` does not contain the
@@ -51,11 +52,12 @@ Every function returns a `Figure`. In a notebook, it is displayed at the end of 
 `where`
 :   Selects rows of the data. Default: all rows.
 
-    - `{"PARAMCD": "SYSBP"}`: the column has this value.
-    - `{"AVISIT": ["Week 8", "Week 16"]}`: the column has one of these values.
-    - `{"AGE": ">=65, <75"}`: a numeric comparison with `>`, `>=`, `<` or `<=`. A comma joins two of
-      them.
-    - `{"DTHMONTH": None}`: the cell is empty.
+    - The column has one value, for example `{"PARAMCD": "SYSBP"}` for the systolic blood pressure.
+    - The column has one of several values, for example `{"AVISIT": ["Week 8", "Week 16"]}` for two
+      visits.
+    - A numeric comparison with `>`, `>=`, `<` or `<=`, for example `{"AGE": ">=65, <75"}`. A comma
+      joins two of them.
+    - The cell is empty, for example `{"DTHMONTH": None}` for subjects without a month of death.
 
     If you name several columns, all conditions must be true.
 
@@ -63,11 +65,11 @@ Every function returns a `Figure`. In a notebook, it is displayed at the end of 
 :   Order and names of the values of a column: groups, visits, the values of `panels` and those in
     `marks`.
 
-    - `{"TRT01A": ["Placebo", "Low Dose", "High Dose"]}`: a list sets the order.
-    - `{"SEX": {"Women": "F", "Men": "M"}}`: a dictionary also renames. The new name comes first,
-      then the value in the data.
-    - `{"TRT01A": {"Placebo": "Placebo", "Any dose": ["Low Dose", "High Dose"]}}`: a list on the
-      right combines values.
+    - A list sets the order, for example `{"TRT01A": ["Placebo", "Low Dose", "High Dose"]}`.
+    - A dictionary also renames, for example `{"SEX": {"Women": "F", "Men": "M"}}`. The new name comes
+      first, then the value in the data.
+    - A list inside this dictionary combines values, for example `{"TRT01A": {"Placebo": "Placebo",
+      "Any dose": ["Low Dose", "High Dose"]}}`.
 
     A value that you do not list is excluded, and a note counts it, so you can also use `levels` to
     select groups. `colors`, `line_types` and `symbols` refer to the new names.
@@ -95,18 +97,19 @@ Every function returns a `Figure`. In a notebook, it is displayed at the end of 
 :   Line type of each group: `"solid"`, `"dashed"`, `"dotted"`, `"dash-dot"` or `"long dash"`.
     Default: a different one for each group.
 
-    - `{"Placebo": "solid", "High Dose": "dotted"}`: a dictionary. Groups that you do not name keep
-      their line type.
-    - `"solid"`: one line type for all groups.
+    - One line type for all groups, for example `"solid"`.
+    - A dictionary with the names of your groups, for example `{"Placebo": "solid", "High Dose":
+      "dotted"}`. Groups that you do not name keep their line type.
 
 `symbols`
 :   Marker of each group: `"circle"`, `"square"`, `"triangle"`, `"down"` (a triangle that points
-    down), `"diamond"`, `"star"`, `"plus"`, `"cross"` or `"line"` (a short vertical line). `"open
-    circle"` draws only the edge, and so for the first six. Default: a different one for each group.
-    On survival curves, the symbols mark censored subjects.
+    down), `"diamond"`, `"star"`, `"plus"`, `"cross"` or `"line"` (a short vertical line). The first
+    six also exist with `open`: `"open circle"` draws only the edge. Default: a different one for each
+    group. On survival curves, the symbols mark censored subjects.
 
-    - `{"Placebo": "circle", "High Dose": "square"}`: a dictionary.
-    - `"circle"`: one symbol for all groups.
+    - One symbol for all groups, for example `"circle"`.
+    - A dictionary with the names of your groups, for example `{"Placebo": "circle", "High Dose":
+      "square"}`.
 
 `x_axis`
 :   Settings of the horizontal axis, as a dictionary with any of these keys. `"log"` is short for
@@ -119,7 +122,7 @@ Every function returns a `Figure`. In a notebook, it is displayed at the end of 
       `"every month"`, `"every 3 months"`, `"every 2 weeks"`, `"every 10 days"`, `"every year"`, or a
       list of dates.
     - `"min"` and `"max"`: axis limits. Values outside are not drawn, and in many figures a note
-      counts them. For dates: `"2024-01-31"`, or a date object.
+      counts them. For dates, a text such as `"2024-01-31"`, or a date object.
     - `"format"`: only for dates, how a label is written, in the codes of Python: `"%d %b %Y"` prints
       31 Jan 2024. Default: the month or day, with the year below it where it changes.
     - `"scale"`: `"linear"` (default) or `"log"`. A log axis cannot show 0 or negative values. For the
@@ -137,10 +140,10 @@ Every function returns a `Figure`. In a notebook, it is displayed at the end of 
 `x_lines`
 :   Vertical reference lines.
 
-    - `{24: "End of treatment"}`: a dictionary with the position and the label.
-    - `[8, 16]`: a list of positions, without labels.
-    - `24`: a single position.
-    - `{"2024-06-01": "Protocol amendment"}`: on an axis of dates, the position is a date.
+    - A dictionary with the position and the label, for example `{24: "End of treatment"}`. On an axis
+      of dates, the position is a date, for example `{"2024-06-01": "Protocol amendment"}`.
+    - A list of positions, without labels, for example `[8, 16]`.
+    - A single position, for example `24`.
 
     The axis is extended to include the lines. A line beyond a `"min"` or `"max"` that you set
     raises an error.
@@ -153,14 +156,14 @@ Every function returns a `Figure`. In a notebook, it is displayed at the end of 
     the same axes. Their order and names come from `levels`.
 
 `panel_columns`
-:   Number of panels in a row: `panel_columns=2`. The default is up to three. Not in
-    `ts.plot.heatmap` and `ts.plot.forest`, which draw all panels in one row.
+:   Number of panels in a row: `panel_columns=2`. The default is up to three, or two in figures with
+    wide panels. Not in `ts.plot.heatmap` and `ts.plot.forest`, which draw all panels in one row.
 
 `marks`
 :   Symbols for events, in figures with a lane, a bar or a line for each subject. The key is the
     name in the legend, the value a dictionary: `{"Death": {"day": "DTHMONTH", "symbol":
-    "square"}}`. The legend also shows the number of subjects. All keys of the inner dictionary are
-    optional:
+    "square"}}`, where `DTHMONTH` is the column with the month of death. The legend also shows the
+    number of subjects. All keys of the inner dictionary are optional:
 
     - `"day"`: column with the time of the event, in the unit of the figure. An empty cell means no
       event. Without `"day"`, the symbol is placed at the end of the lane. If the bars are drawn from
@@ -180,17 +183,19 @@ Every function returns a `Figure`. In a notebook, it is displayed at the end of 
 `numbers_below`
 :   Rows of numbers below the time axis, one row for each group. `False` removes them.
 
-    - Means and box plots: statistics as in [`.stats()`](../stats.md), `["n", "mean (sd)"]`.
-      Default: `"n"`, the number of subjects at each visit.
+    - Means and box plots: statistics as in [`.stats()`](../stats.md), for example `["n", "mean
+      (sd)"]`. Default: `"n"`, the number of subjects at each visit.
     - Survival and cumulative incidence: `"at risk"`, `"events"` and `"censored"` (cumulative
       numbers). Default: `"at risk"`.
     - Bars: `"n"`, `"n/N"` or `"n (%)"`, below upright bars. Default: no rows.
-    - `{"at risk": "Still in the trial"}`: a dictionary sets the headings. The key is the name of the
-      numbers, the value your text.
+    - A dictionary sets the headings, for example `{"at risk": "Still in the trial"}`. The key is the
+      name of the numbers, the value your text.
 
 `legend`
-:   Position of the legend: `"bottom"` (default), `"right"` or `"top"`. `False` removes it. The
-    legend never covers the data.
+:   Position of the legend: `"bottom"` (default), `"top"`, `"left"` or `"right"`. `False` removes it. A
+    second word aligns it: `"top right"` is above the plot, at its right end. A dictionary sets more, for
+    example `{"position": "right", "columns": 1}`. The legend covers no data, unless you place it in the
+    plot with `"inside": True`.
 
 `texts`
 :   Replaces any text of the figure: `texts={"Placebo": "Control"}`. The key is the text as printed,
@@ -268,7 +273,8 @@ safety.plot.means(advs, "AVAL", time="AVISIT", where=pressure)
 
 ### `where=`: select rows
 
-A string or a number selects equal values, and a list selects any of its values:
+A string or a number selects the rows with this value, and a list the rows with any of its values. Here,
+`PARAMCD` is the code of the measurement and `AVISIT` the visit:
 
 ```python
 some = {"PARAMCD": "SYSBP", "AVISIT": ["Baseline", "Week 24"]}

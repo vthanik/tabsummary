@@ -65,12 +65,12 @@ def butterfly(
         data: Data frame with one row for each event. A subject with several rows is
             counted once. Subjects without an event are not in it, so the figure also
             needs all subjects, from ``ts.subject_data`` or ``out_of``.
-        column: Column to count: ``"AEDECOD"``, or a column of the subjects such as
-            ``"AGEGR1"``. Each value becomes a row.
-        stack: Column with the severity of the event: ``stack="AESEV"``. Each bar is
-            divided from mild, in the middle, to severe, at the end. A subject with
-            several events of the same kind is counted once, at the worst, so the length
-            of the bar does not change.
+        column: Column to count, for example ``"AEDECOD"``, or a column of the subjects
+            such as ``"AGEGR1"``. Each value becomes a row.
+        stack: Column with the severity of the event, for example ``stack="AESEV"``.
+            Each bar is divided from mild, in the middle, to severe, at the end. A
+            subject with several events of the same kind is counted once, at the worst,
+            so the length of the bar does not change.
         stats: Length of the bars. One of ``"percent"`` or ``"n"``.
         numbers: If ``True``, prints the percent or the number at the end of each bar.
         at_least: Shows only events that reach this frequency in at least one group: a
@@ -79,12 +79,12 @@ def butterfly(
         sort: Order of the events, from top to bottom. One of ``"subjects"``,
             ``"events"`` or ``"alphabet"``.
         at_risk: Restricts the denominator of single events to the subjects who can have
-            them: ``at_risk={"Prostate cancer": {"SEX": "M"}}``. The key is the name of
-            the event, the value a condition on columns of the subjects, written as in
-            ``where``. Other events keep all subjects as the denominator.
-        per_page: Maximum number of events on a page: ``per_page=15``. The others
-            continue on the next page with the same axes. Default: 20. The events are
-            distributed evenly over the pages.
+            them, for example ``at_risk={"Prostate cancer": {"SEX": "M"}}``. The key is
+            the name of the event, the value a condition on columns of the subjects,
+            written as in ``where``. Other events keep all subjects as the denominator.
+        per_page: Maximum number of events on a page, for example ``per_page=15``. The
+            others continue on the next page with the same axes. Default: 20. The events
+            are distributed evenly over the pages.
         **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
             and ``colors``. ``help()`` lists those that this figure accepts.
 

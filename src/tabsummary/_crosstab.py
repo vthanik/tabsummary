@@ -71,11 +71,12 @@ def crosstab(
     Args:
         data: Data frame with both categories, usually with one row for each subject. If
             a subject has several rows, also pass ``id``.
-        rows: Column whose values are the rows: ``rows="BNRIND"``. A dictionary sets
-            your own heading: ``rows={"BNRIND": "Baseline"}``. A column that only
-            ``out_of`` has, such as the treatment, prints N behind its values.
-        columns: Column whose values are the columns. Written as in ``rows``:
-            ``columns={"ANRIND": "Week 8"}``.
+        rows: Column whose values are the rows, for example ``rows="BNRIND"``. A
+            dictionary sets your own heading, for example ``rows={"BNRIND":
+            "Baseline"}``. A column that only ``out_of`` has, such as the treatment,
+            prints N behind its values.
+        columns: Column whose values are the columns. Written as in ``rows``, for
+            example ``columns={"ANRIND": "Week 8"}``.
         by: Column that defines the groups, for example the treatment. Each group gets
             its own table, with N in the heading. A list of two columns gives two levels
             of headings. Default: one table with all subjects.
@@ -85,31 +86,33 @@ def crosstab(
             contain every subject, or does not contain the groups. N and the groups are
             then taken from this data frame.
         within: Column that splits the table into blocks, one below the other, for
-            example one for each laboratory test: ``within="PARAM"``. A list nests the
-            blocks. A dictionary, ``{"PARAM": "Test"}``, also names the column above
+            example one for each laboratory test, with ``within="PARAM"``. A list nests
+            the blocks. A dictionary, ``{"PARAM": "Test"}``, also names the column above
             the rows.
-        where: Selects rows of ``data``: ``where={"AVISIT": "Week 8"}``. If you name
-            several columns, all conditions must be true. Default: all rows.
+        where: Selects rows of ``data``, for example ``where={"AVISIT": "Week 8"}``. If
+            you name several columns, all conditions must be true. Default: all rows.
         levels: Order and names of the values of a column, for ``rows``, ``columns``,
             ``by`` and ``within``. A value that you list is always shown, with 0 if
             nobody has it. A value that you do not list is excluded, and a note counts
             it.
-            - ``{"ANRIND": ["LOW", "NORMAL", "HIGH"]}``: a list sets the order.
-            - ``{"ANRIND": {"Low": "LOW", "High": "HIGH"}}``: a dictionary also renames.
-              The new name comes first, then the value in the data.
-            - ``{"ANRIND": {"Not high": ["LOW", "NORMAL"], "High": "HIGH"}}``: a list on
-              the right combines values.
+            - A list sets the order, for example ``{"ANRIND": ["LOW", "NORMAL",
+              "HIGH"]}``.
+            - A dictionary also renames, for example ``{"ANRIND": {"Low": "LOW", "High":
+              "HIGH"}}``. The new name comes first, then the value in the data.
+            - A list on the right combines values, for example ``{"ANRIND": {"Not high":
+              ["LOW", "NORMAL"], "High": "HIGH"}}``.
         highest: For subjects with several rows: uses the row with the highest value of
-            this column, for example the worst value after baseline:
+            this column, for example the worst value after baseline, with
             ``highest="ANRIND"``. For text, set the order in ``levels``, from the lowest
             to the highest.
         lowest: Same as ``highest``, but with the lowest value. You can use only one of
             the two.
         total: Adds sums.
-            - ``True``: a last row and a last column, both labelled "Total". A string is
+            - ``True``: a last row and a last column, both labeled "Total". A string is
               your own label.
-            - ``{"first column": "N"}``: only this one, with your label. You can name
-              "first row", "last row", "first column" and "last column".
+            - A dictionary with single sums and your labels, for example ``{"first
+              column": "N"}``. You can name "first row", "last row", "first column" and
+              "last column".
         percent_of: Denominator of the percentages.
             - ``"group"``: all subjects of the group, also those without a value.
             - ``"known"``: all subjects shown in the table, so that the cells of a group
@@ -121,16 +124,16 @@ def crosstab(
               block. With two columns in ``within``, name both.
         missing: Label of the row and the column for missing values. They appear only if
             values are missing. ``False``: neither row nor column; a note then counts
-            the rows without a value. A list names the columns that get it:
+            the rows without a value. A list names the columns that get it, for example
             ``missing=["BNRIND"]``.
         place: Position of the groups in ``by``: ``"beside"`` or ``"below"`` each other.
-        pool: Adds a group that combines others: ``pool={"Any dose": ["Low Dose", "High
-            Dose"]}``. The original groups stay in the table. To replace them, use
-            ``levels``.
-        labels: Labels for your columns: ``labels={"race": "Race of the mother"}``.
-            Names that the table does not use are ignored. Not needed if the data frame
-            has its labels in ``data.attrs["labels"]``.
-        confidence: Confidence level of the intervals, between 0 and 1:
+        pool: Adds a group that combines others, for example ``pool={"Any dose": ["Low
+            Dose", "High Dose"]}``. The original groups stay in the table. To replace
+            them, use ``levels``.
+        labels: Labels for your columns, for example ``labels={"race": "Race of the
+            mother"}``. Names that the table does not use are ignored. Not needed if the
+            data frame has its labels in ``data.attrs["labels"]``.
+        confidence: Confidence level of the intervals, between 0 and 1. For example,
             ``confidence=0.90`` gives 90% intervals. It has an effect only if the cells
             show an interval, for example with ``.stats(categories="% (ci)")``.
 

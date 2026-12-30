@@ -12,15 +12,16 @@
 ## Parameters
 
 `texts`
-:   Dictionary with the text to replace and the new text: `{"Mean (SD)": "Average (SD)"}`.
+:   Dictionary with the text to replace and the new text, for example `{"Mean (SD)": "Average (SD)"}`.
 
     - A complete text, such as the row label `"n"`, is replaced only where it is the whole text. The
       `n` in `Sex, n (%)` does not change.
     - A part of longer texts, such as `"Odds ratio"`, is replaced everywhere, also in headings and
       notes. Numbers in the cells never change.
     - For the number of subjects in the headings, use [`.show_n("(N={n})")`](show_n.md).
-    - `{n}` in the new text for a group is its number of subjects: `{"Placebo": "Placebo (N = {n})"}`.
-      Use it for the upper heading of subgroups. [Example](#show-n-above-subgroups).
+    - `{n}` in the new text for a group is its number of subjects, for example
+      `{"Placebo": "Placebo (N = {n})"}`. Use it for the upper heading of subgroups.
+      [Example](#show-n-above-subgroups).
     - An empty string removes a note.
     - `\n` starts a new line.
 

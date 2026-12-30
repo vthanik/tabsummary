@@ -18,10 +18,10 @@
 `excluded`
 :   Why subjects were not randomized.
 
-    - `excluded={"Declined": 16, "Too ill": 5}`: numbers, if the data contain only randomized
-      subjects.
-    - `excluded="why_excluded"`: a column with the reason, or any other form of `stopped`, if the
-      data contain the others too.
+    - If the data contain only randomized subjects: a dictionary with your own reasons and their
+      numbers, for example `excluded={"Declined": 16, "Too ill": 5}`.
+    - If the data contain the others too: a column with the reason, for example
+      `excluded="why_excluded"`, or any other form of `stopped`.
 
     If you leave out `assessed` and `excluded`, and every subject has a group, the figure starts
     with the groups.
@@ -31,38 +31,41 @@
     contain all of them. Together with `excluded`, the numbers must add up.
 
 `received`
-:   Condition for the subjects who received the treatment: `received={"SAFFL": "Y"}`. The box of
-    each group then shows how many received it and how many did not.
+:   Condition for the subjects who received the treatment, for example `received={"SAFFL": "Y"}`. The box
+    of each group then shows how many received it and how many did not.
 
 `not_received`
-:   Why subjects did not receive the treatment, written in the forms of `stopped`:
-    `not_received="why_not"`. Without `received`, all other subjects count as treated. With both,
-    the two must agree.
+:   Why subjects did not receive the treatment, written in the forms of `stopped`, for example
+    `not_received="why_not"`, a column with the reason. Without `received`, all other subjects count
+    as treated. With both, the two must agree.
 
 `lost`
-:   Subjects lost to follow-up, usually a condition: `lost={"DCSREAS": "Lost to follow-up"}`. All
-    forms of `stopped` work. A subject in both `lost` and `stopped` is counted in `lost`.
+:   Subjects lost to follow-up, usually a condition, for example `lost={"DCSREAS": "Lost to
+    follow-up"}`, where `DCSREAS` is the reason for stopping. All forms of `stopped` work. A subject in
+    both `lost` and `stopped` is counted in `lost`.
 
 `stopped`
 :   Subjects who discontinued, and why. `excluded`, `not_received`, `lost` and `left_out` accept the
     same forms.
 
-    - `stopped="DCSREAS"`: a column with the reason, empty for all others.
-    - `stopped={"EOSSTT": "DISCONTINUED"}`: a condition, without a reason.
-    - `stopped={"Withdrew consent": {"DCSREAS": "Withdrawal by subject"}}`: your own text for each
-      reason, with its condition.
-    - `stopped={"value": "DCSREAS", "where": {"EOSSTT": "DISCONTINUED"}}`: a column and a condition
-      that selects rows. An empty reason is shown as `Reason not recorded`.
-    - `stopped={"data": ends, "value": "reason"}`: a column of another data frame. `"where"` selects
-      its rows, and `"id"` names its subject column if it differs.
+    - A column with the reason, empty for all others, for example `stopped="DCSREAS"`.
+    - A condition, without a reason, for example `stopped={"EOSSTT": "DISCONTINUED"}`, where `EOSSTT` is
+      the status at the end of the study.
+    - Your own text for each reason, with its condition, for example `stopped={"Withdrew consent":
+      {"DCSREAS": "Withdrawal by subject"}}`.
+    - A column and a condition that selects rows, for example `stopped={"value": "DCSREAS", "where":
+      {"EOSSTT": "DISCONTINUED"}}`. An empty reason is shown as `Reason not recorded`.
+    - A column of another data frame, for example `stopped={"data": ends, "value": "reason"}`. `"where"`
+      selects its rows, and `"id"` names its subject column if it differs.
 
     The most frequent reason comes first, `Other` last. Two reasons for one subject raise an error.
 
 `analyzed`
 :   Condition for the subjects in the analysis. The box also counts those who were excluded.
 
-    - `analyzed={"EFFFL": "Y"}`: one analysis.
-    - `analyzed={"Efficacy": {"EFFFL": "Y"}, "Safety": {"SAFFL": "Y"}}`: several, each with a name.
+    - One analysis, for example `analyzed={"EFFFL": "Y"}`.
+    - Several analyses, each with a name, for example `analyzed={"Efficacy": {"EFFFL": "Y"}, "Safety":
+      {"SAFFL": "Y"}}`.
 
     If you leave out `analyzed` and `left_out`, there is no such box.
 

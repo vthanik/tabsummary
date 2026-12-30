@@ -14,7 +14,7 @@
 
 `data`
 :   Data frame with one row for each subject. If a subject has several rows, select one with
-    `where={"AVISIT": "Week 24"}`.
+    `where`, for example the row of one visit with `where={"AVISIT": "Week 24"}`.
 
 `value`
 :   Column of numbers or dates, for example `"birth_weight"`. Dates give a [calendar

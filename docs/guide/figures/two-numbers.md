@@ -73,7 +73,7 @@ ts.plot.dose_response(
 
 With three doses or more, `fit="emax"` fits an Emax model, a curve that levels off at high doses. If the
 data do not show a plateau, no curve is drawn and a footnote says so. For percentages, use
-`event={"AVALC": "Y"}` instead of a column with values.
+`event` instead of a column with values, for example `event={"AVALC": "Y"}`.
 
 ## Diagnostic accuracy: ROC curve
 

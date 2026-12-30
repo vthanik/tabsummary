@@ -83,9 +83,9 @@ def cumulative_incidence(
     Args:
         data: Data frame with one row for each subject. After ``ts.subject_data``, you
             can leave it out if the times are in the data frame of the subjects.
-        time: Column with the time to the first event of any type, or to the last
-            contact for subjects without an event. A negative time raises an error. For
-            example ``time="days"``.
+        time: Column with the time to the first event of any type, for example
+            ``time="days"``. For subjects without an event, it is the time to the last
+            contact. A negative time raises an error.
         event: Condition that defines the event of interest. All other events belong in
             ``competing``.
         competing: Condition that defines the competing events, after which the event of
@@ -96,15 +96,15 @@ def cumulative_incidence(
             Such a subject is censored, and a note counts them. ``"no"`` confirms that
             no event occurred, for example for an empty reason for discontinuation, and
             removes the note.
-        at: Time at which the legend shows the cumulative incidence with its interval:
-            ``at=12``. It is in the unit of the axis, so in months with
+        at: Time at which the legend shows the cumulative incidence with its interval,
+            for example ``at=12``. It is in the unit of the axis, so in months with
             ``show_in="months"``.
         test: If ``True``, shows the p-value of Gray's test for a difference between the
             groups. Requires ``by``.
         bands: If ``True``, draws the confidence interval of each curve as a band,
             except for the curves of ``competing_curves``.
         bars_at: Times at which a vertical bar shows the confidence interval of each
-            curve: ``bars_at=[6, 12, 24]``, in the unit of the axis.
+            curve, for example ``bars_at=[6, 12, 24]``, in the unit of the axis.
         competing_curves: If ``True``, also draws the cumulative incidence of the
             competing events, as thin lines in the color of the group.
         legend_numbers: Results in the legend, beside the name of each group. One of
@@ -115,8 +115,8 @@ def cumulative_incidence(
         show_in: Unit to convert the times to, for example
             ``time_unit="days", show_in="months"``. Requires ``time_unit``. A month has
             30.4375 days, a year 365.25 days.
-        confidence: Confidence level, between 0 and 1: ``confidence=0.90`` gives 90%
-            intervals. They are shown with ``bands=True`` and with ``at``.
+        confidence: Confidence level, between 0 and 1. For example, ``confidence=0.90``
+            gives 90% intervals. They are shown with ``bands=True`` and with ``at``.
         **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
             and ``colors``. ``help()`` lists those that this figure accepts.
 

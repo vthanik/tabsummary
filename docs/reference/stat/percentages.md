@@ -65,8 +65,8 @@ With the method of Miettinen and Nurminen, which also gives a test:
 ts.stat.risk_difference([45, 28], out_of=[72, 86], method="miettinen-nurminen")
 ```
 
-Noninferiority: is the response with a new drug, 34 of 80, not lower than with chemotherapy, 19 of 80, by 10
-percentage points or more?
+Noninferiority: is the percentage with a response on a new drug, 34 of 80, higher than that on
+chemotherapy, 19 of 80, minus 10 percentage points?
 
 ```python
 ts.stat.risk_difference(

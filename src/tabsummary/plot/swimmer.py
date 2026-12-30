@@ -93,7 +93,7 @@ def swimmer(
             ``by``.
         inner_bars: Thinner bars inside the lanes, such as the time in response, in the
             same unit of time as ``bars``.
-        end_text: Column whose text is printed at the end of each lane:
+        end_text: Column whose text is printed at the end of each lane, for example
             ``end_text="BOR"``. Default: no text.
         left_columns: Columns printed at the left of the lanes. Default: the id of the
             subject. For example ``{"USUBJID": "Patient", "AGE": "Age"}``.

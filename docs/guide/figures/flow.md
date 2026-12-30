@@ -39,8 +39,9 @@ ts.plot.flow(
 )
 ```
 
-`stopped="DCSREAS"` names the column with the reason for discontinuation, which is empty for patients who
-completed the study. The counts must be consistent. If they are not, an error shows where they differ.
+`stopped` names the column with the reason for discontinuation, here `DCSREAS`. It is empty for patients
+who completed the study. The counts must be consistent. If they are not, an error shows where they
+differ.
 
 ## Sankey diagram: changes between categories
 
@@ -74,8 +75,8 @@ ts.plot.sunburst(
 )
 ```
 
-Parts smaller than 2% of the whole are combined as `Other`. The default limit is 1%, and `smallest=0`
-shows all parts. `by` creates one page for each group.
+Parts smaller than 2% of the whole are combined as `Other`. The default limit is 1%, or
+2% with three rings, and `smallest=0` shows all parts. `by` creates one page for each group.
 
 ## Venn diagram: two or three sets
 
@@ -126,7 +127,8 @@ safety.plot.missing(
 )
 ```
 
-Without `time`, the figure compares the columns of one data set: `ts.plot.missing(liver)`.
+Without `time`, the figure compares the columns of one data set, for example
+`ts.plot.missing(adsl)`.
 
 ## Parameters
 

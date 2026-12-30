@@ -17,7 +17,8 @@ safety = ts.subject_data(
 
 ## Summarize each visit
 
-Name the column with the values, then the column with the visits:
+Name the column with the values, here `AVAL`, then the column with the visits, here `AVISIT`. `where`
+selects one test, here the systolic blood pressure:
 
 ```python
 safety.over_time(advs, "AVAL", time="AVISIT", where={"PARAMCD": "SYSBP"})
@@ -34,8 +35,8 @@ safety.over_time(
 ).stats("mean (sd)")
 ```
 
-The change from baseline must be a column of your data. The package does not calculate it, because the
-definition of baseline is part of the analysis plan.
+The change from baseline must be a column of your data, here `CHG`. The package does not calculate it,
+because the definition of baseline is part of the analysis plan.
 
 To show both side by side:
 
@@ -64,8 +65,9 @@ safety.over_time(
 ).stats("mean (sd)")
 ```
 
-`levels` selects the visits and their order. Without it, the visits follow the numeric column `AVISITN`
-or `VISITNUM` if your data have one. For a single visit, `at="Week 24"` is enough.
+`levels` selects the visits and their order. Without it, the visits follow the matching numeric
+column if your data have one: `AVISITN` for `AVISIT`, or `VISITNUM` for `VISIT`. For a single visit, use
+`at`, for example `at="Week 24"`.
 
 ## Show the statistics in columns
 
@@ -124,7 +126,8 @@ safety.over_time(
 ).p_values()
 ```
 
-`BASE*AVISIT` allows the effect of the baseline value to differ between visits.
+The term `BASE*AVISIT`, the baseline value by visit, allows the effect of the baseline value to differ
+between visits.
 
 ## Summarize categories at each visit
 
@@ -198,7 +201,7 @@ ts.over_time(twice, "weight", time="day", by="diet", id="chick")
 ```
 
 Select one row with `where`, for example `where={"ANL01FL": "Y"}`, or show both with
-`time=["AVISIT", "ATPT"]`.
+a list of two columns, the visit and the time point within it, for example `time=["AVISIT", "ATPT"]`.
 
 ## Parameters
 

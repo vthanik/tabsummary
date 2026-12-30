@@ -14,10 +14,11 @@
 
 `data`
 :   Data frame with one row for each subject. If a subject has several rows, select one with
-    `where={"AVISIT": "Week 24"}`, or draw a panel for each visit with `panels="AVISIT"`.
+    `where`, for example the row of one visit with `where={"AVISIT": "Week 24"}`, or draw a panel for
+    each visit with `panels="AVISIT"`.
 
 `value`
-:   Column of numbers or dates, for example `"CHG"`. Dates give a [calendar
+:   Column of numbers or dates, for example `"CHG"`, the change from baseline. Dates give a [calendar
     axis](../../guide/figures.md#dates-on-an-axis), for example for the enrollment of a trial. The
     percentages are based on the subjects with a value. A note counts the others.
 
@@ -34,11 +35,12 @@
 :   Results in the legend, beside the name of each group.
 
     - `True`: all available results.
-    - `["n", "x_lines"]`: a list, or a single name. `"n"` is the number of subjects, `"x_lines"` the
-      number that reach each line of `x_lines`.
-    - `"{count}/{n} ({percent:.0f}%)"`: a Python format.
-    - A dictionary with your own headings. Each value is a name or a format.
     - `False`: names only.
+    - `"n"`: the number of subjects.
+    - `"x_lines"`: the number and percent of subjects who reach each line of `x_lines`.
+    - A list of these names, for example `["n", "x_lines"]`.
+    - A Python format, for example `"{count}/{n} ({percent:.0f}%)"`.
+    - A dictionary with your own headings. Each value is a name or a format.
 
 ## Examples
 
@@ -146,7 +148,7 @@ efficacy.plot.ecdf(
 
 ### `legend_numbers=`: statistics in the legend
 
-`"n"` is the number of subjects, and `"x_lines"` the percent that reaches each line.
+`"n"` is the number of subjects, and `"x_lines"` the number and percent of those who reach each line.
 `legend_numbers=False` shows only the names.
 
 ```python

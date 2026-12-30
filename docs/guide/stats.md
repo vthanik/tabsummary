@@ -109,7 +109,7 @@ column if all labels should have their own row.
 
 ## Different statistics for one laboratory test
 
-All tests share one value column, `AVAL`. Use a nested dictionary: the column that names the test,
+All tests share one value column, here `AVAL`. Use a nested dictionary: the column that names the test,
 then the test.
 
 ```python
@@ -120,8 +120,8 @@ week_8 = safety.summary(
 week_8.stats(["n", "mean (sd)"]).stats({"PARAMCD": {"K": "median (min, max)"}})
 ```
 
-`{"PARAMCD": {"K": ...}}` follows the same pattern as `where={"PARAMCD": "K"}`. The other test keeps
-its statistics.
+Here `K` is potassium. The dictionary `{"PARAMCD": {"K": ...}}` follows the same pattern as
+`where={"PARAMCD": "K"}`. The other test keeps its statistics.
 
 ## Change the row labels
 
@@ -168,8 +168,8 @@ safety.summary(["RACE"]).stats(zero="0 (0.0)")
 
 1. **The keys of a dictionary are columns of your data.** In a nested dictionary, the inner keys are
    values of that column.
-2. **Keyword arguments are statistics.** `.precision({"weight": ".2f"})` refers to your column
-   `weight`, and `.precision(sd=".2f")` to the SD.
+2. **Keyword arguments are statistics.** For example, `.precision({"weight": ".2f"})` refers to a column
+   `weight` of your data, and `.precision(sd=".2f")` to the SD.
 3. **The last call takes precedence.** Set the general format first, then the exceptions. A call
    changes only what it names.
 4. **A format inside curly brackets is fixed.**

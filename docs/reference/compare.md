@@ -15,13 +15,13 @@
 :   Reference group, as it appears in the heading of the table. Each result is the other group minus
     the reference, or divided by it, so a difference of -5 means that the other group is 5 lower.
 
-    - `"Placebo"`, the name of one of your groups. Case matters.
     - `"all pairs"`: compares every group with every other.
+    - The name of one of your groups, for example `"Placebo"`. Case matters.
     - Left out: the first group of the table. Set the order with `levels` when you make the table.
 
 `measure`
 :   Measure of the difference between the groups. `(ci)` adds the confidence interval, and `(se)` the
-    standard error, which only differences have. [Example](#se-the-standard-error). A list,
+    standard error, which ratios do not have. [Example](#se-the-standard-error). A list, such as
     `["difference (ci)", "risk ratio (ci)"]`, gives a column for each. By default, each row gets the
     measure that fits it, the first of each list below. `{stars}` adds stars for a small p-value,
     [with an example](#stars-stars-behind-the-difference).
@@ -47,9 +47,10 @@
     Time to an event, [with an example](#measure-for-time-to-an-event):
 
     - `"hazard ratio (ci)"`: a value below 1 means that the event occurs later or less often.
-    - `"difference at 12 (ci)"`: difference of the percentages without the event at time 12.
+    - `"difference at 12 (ci)"`: difference of the percentages without the event at a time that you
+      choose, here 12.
     - `"mean time difference to 24 (ci)"`, `"mean time ratio to 24 (ci)"`: restricted mean survival
-      time up to time 24, for hazards that are not proportional.
+      time up to a time that you choose, here 24. Use it for hazards that are not proportional.
     - `"median difference (ci)"`, `"q1 difference (ci)"`, `"q3 difference (ci)"`: difference of the
       medians or of the quartiles of two curves.
 
@@ -62,8 +63,8 @@
     with `unit` if a subject has several rows. `sort="effect"` puts the largest difference first.
 
 `groups`
-:   Groups to compare with the reference: `groups=["High Dose"]`. The other groups stay in the table
-    without a comparison. A group from `pool` also works. Default: all groups.
+:   Groups to compare with the reference, for example `groups=["High Dose"]`. The other groups stay in
+    the table without a comparison. A group from `pool` also works. Default: all groups.
 
 `place`
 :   Position of the comparisons.
@@ -75,9 +76,10 @@
     and within men. [Example](#two-columns-in-by).
 
 `strata`
-:   Columns for a stratified analysis: `strata=["STAGE"]`, usually the stratification factors of the
-    randomization. Subjects are compared within the same stratum, and the results are combined. Each
-    value of a column is a stratum, so do not use a column with many values, such as age.
+:   Columns for a stratified analysis, for example `strata=["STAGE"]`. Usually, these are the
+    stratification factors of the randomization. Subjects are compared within the same stratum, and
+    the results are combined. Each value of a column is a stratum, so do not use a column with many
+    values, such as age.
 
     - Percentages: Mantel-Haenszel.
     - Time to an event: stratified Cox model.
@@ -87,7 +89,7 @@
     The same column cannot be in both `strata` and `adjust`.
 
 `adjust`
-:   Columns to adjust for in a model: `adjust=["AGE", "STAGE"]`.
+:   Columns to adjust for in a model, for example `adjust=["AGE", "STAGE"]`.
 
     - Means: linear model (analysis of covariance). The table also shows the adjusted means.
     - Percentages: logistic model. The result is an odds ratio.
@@ -95,9 +97,9 @@
     - Medians and rates: not available, raises an error.
 
     A text column is a factor, a numeric column is a covariate with a linear effect. For numeric
-    codes, such as the sites 701 and 702, use `strata`, or list the values in `levels`.
-    `"BASE*AVISIT"` adds an interaction with the visit, for
-    [`ts.mmrm()`](#methodtsmmrm-a-mixed-model-for-all-visits).
+    codes, such as the sites 701 and 702, use `strata`, or list the values in `levels`. For
+    [`ts.mmrm()`](#methodtsmmrm-a-mixed-model-for-all-visits), a `*` adds an interaction with the
+    visit, for example `"BASE*AVISIT"`, the baseline score and the visit.
 
 `method`
 :   Method for the confidence interval, and for some measures also for the estimate. The first
@@ -124,7 +126,7 @@
 
     Two other forms:
 
-    - `method={"odds ratio": "exact"}`: a dictionary with a method for each measure.
+    - A dictionary with a method for each measure, for example `method={"odds ratio": "exact"}`.
     - `method=ts.mmrm()`: one model over all visits, for a table of [`ts.over_time`](over_time.md).
       Its options are `covariance` and `df`, see [`ts.mmrm`](model_options.md#mmrm).
 
@@ -136,7 +138,7 @@
 `options`
 :   Further options, passed by name. Each applies to one kind of table.
 
-    - `of="WEIGHTBL"`: compare only this column of the table, or a list of columns.
+    - `of`: compare only one column of the table, for example `of="WEIGHTBL"`, or a list of columns.
       [Example](#of-one-column-only).
     - `equal_variances=True`: pooled variance for a difference in means, as in the classical t test.
       Default: separate variances (Welch). A following `.p_values()` uses the same.
@@ -150,9 +152,9 @@
       `"exact"` or `"discrete"`. [Example](#ties-tied-event-times).
     - `use`: groups in the model, with `adjust` or `strata`. `"all groups"` fits one model,
       `"compared groups"` one for each pair. [Example](#use-the-groups-in-the-model).
-    - `window=6`: width of the time window for the interval of a difference of medians or quartiles.
-      Without it, the width comes from the quartiles of each group. Use it if a curve does not reach
-      the third quartile. [Example](#measure-for-time-to-an-event).
+    - `window`: width of the time window for the interval of a difference of medians or quartiles, for
+      example `window=6`. Without it, the width comes from the quartiles of each group. Use it if a
+      curve does not reach the third quartile. [Example](#measure-for-time-to-an-event).
     - `weights`: weights of the categories in adjusted means. `"equal"` or `"observed"`, their
       frequency. [Example](#weights-weights-of-the-adjusted-means).
 
@@ -343,9 +345,9 @@ survival = cancer.survival(
 survival.compare("Chemotherapy", "hazard ratio (ci)")
 ```
 
-Other measures require a time. `difference at 12` compares the percentages without the event at
-month 12. `mean time difference to 24` and `mean time ratio to 24` compare the restricted mean
-survival time up to month 24:
+Other measures require a time, which you write in the name. Here, `difference at 12` compares the
+percentages without the event at month 12. `mean time difference to 24` and `mean time ratio to 24`
+compare the restricted mean survival time up to month 24:
 
 ```python
 survival.compare(
@@ -715,8 +717,9 @@ response.compare(
 
 ### `method=ts.mmrm()`: a mixed model for all visits
 
-A mixed model for repeated measures (MMRM) uses all visits of a subject together. `BASE*AVISIT`
-allows a different effect of the baseline score at each visit:
+A mixed model for repeated measures (MMRM) uses all visits of a subject together. The interaction of
+the baseline score with the visit, `BASE*AVISIT`, allows a different effect of the score at each
+visit:
 
 ```python
 visits = efficacy.over_time(

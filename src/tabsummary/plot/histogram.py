@@ -44,10 +44,10 @@ def histogram(
             select one with ``where={"AVISIT": "Week 24"}``.
         value: Column of numbers or dates, for example ``"birth_weight"``. Dates give a
             calendar axis. Missing values are excluded, and a note counts them.
-        width: Width of the bars, in the unit of the data: ``width=10`` places ages 60
-            to 69 in one bar. A value on a boundary belongs to the bar at its right. For
-            dates: ``width="month"``, ``"2 weeks"`` or a number of days. Default: chosen
-            from the spread and the number of values.
+        width: Width of the bars, in the unit of the data. For example, ``width=10``
+            places ages 60 to 69 in one bar. A value on a boundary belongs to the bar at
+            its right. For dates, write ``width="month"``, ``"2 weeks"`` or a number of
+            days. Default: chosen from the spread and the number of values.
         curve: Curve drawn over the bars. Default: none. A group with fewer than 2
             different values has no curve. One of ``"normal"`` or ``"kernel"``.
         stats: Height of the bars. One of ``"percent"`` or ``"n"``.

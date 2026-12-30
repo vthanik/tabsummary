@@ -79,14 +79,14 @@ def profile(
         data: Data frame with the subjects, or the one that the panels use. After
             ``ts.subject_data``, you can leave it out and name the data frames in
             ``panels``.
-        subject: Id of the subject, as in the data: ``subject="01-701-1239"``. A list,
-            ``["01-701-1239", "01-709-1102"]``, draws a page for each. The group of the
-            subject is shown in the heading. You can leave it out only if the data
-            contain a single subject.
+        subject: Id of the subject, as in the data, for example
+            ``subject="01-701-1239"``. A list, ``["01-701-1239", "01-709-1102"]``, draws
+            a page for each. The group of the subject is shown in the heading. You can
+            leave it out only if the data contain a single subject.
         panels: Panels of the figure, from top to bottom. The key is the heading, the
-            value a dictionary with the columns:
-            ``panels={"ALT (U/L)": {"data": adlb, "value": "AVAL", "day": "ADY"}}``. In
-            other figures, ``panels`` is a single column.
+            value a dictionary with the columns, for example ``panels={"ALT (U/L)":
+            {"data": adlb, "value": "AVAL", "day": "ADY"}}``. In other figures,
+            ``panels`` is a single column.
         time_unit: Unit of the time in the data: ``"days"``, ``"weeks"``, ``"months"``
             or ``"years"``. With days, a bar includes its last day, and there is no day
             0. ``None`` leaves the times as they are and labels the axis "Time".

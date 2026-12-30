@@ -18,43 +18,44 @@
 `rows`
 :   Column with the row labels.
 
-    - `rows="PARAM"`: one column.
-    - `rows=["PARAM", "AVISIT"]`: a list. The second column is nested in the first. If it is empty,
-      the numbers are shown in the row of the first, as in `Discontinued` with the reasons below it.
+    - One column, for example `rows="PARAM"`.
+    - A list of two columns, for example `rows=["PARAM", "AVISIT"]`. The second column is nested in
+      the first. If the second is empty, the numbers are shown in the row of the first, for example in
+      a row `Discontinued` with the reasons below it.
 
 `columns`
 :   Column with the groups. Each of its values becomes a column of the table.
 
-    - `columns="TRT01A"`: one column.
-    - `columns=["AVISIT", "TRT01A"]`: a list. The headings of the first stand above those of the
-      second.
+    - One column, for example `columns="TRT01A"`.
+    - A list of two columns, for example `columns=["AVISIT", "TRT01A"]`. The headings of the first
+      stand above those of the second.
 
     If you leave it out, each cell of `.stats()` becomes a column, for example the hazard ratio and
     the p-value of a model.
 
 `within`
-:   Column that splits the table into blocks, one below the other: `within="PARAM"`. A list,
-    `["SEX", "PARAM"]`, nests the blocks.
+:   Column that splits the table into blocks, one below the other, for example `within="PARAM"`. A
+    list, for example `["SEX", "PARAM"]`, nests the blocks.
 
 `levels`
 :   Order and names of the values in `rows`, `columns` and `within`. Default: the order of the data.
 
-    - `{"arm": ["Placebo", "Low Dose"]}`: a list sets the order.
-    - `{"arm": {"Low Dose": 1, "High Dose": 2}}`: a dictionary also renames. The new name comes
-      first, then the value in the data.
+    - A list sets the order, for example `{"arm": ["Placebo", "Low Dose"]}`.
+    - A dictionary also renames, for example `{"arm": {"Low Dose": 1, "High Dose": 2}}`. The new name
+      comes first, then the value in the data.
 
     Rows with a value that you do not list are left out, and a note counts them. Values cannot be
     combined, because nothing is calculated.
 
 `labels`
-:   Labels for the columns with numbers: `labels={"sd": "SD"}`. They are used where a cell of
-    `.stats()` has no label of its own.
+:   Labels for the columns with numbers, for example `labels={"sd": "SD"}`. They are used where a cell
+    of `.stats()` has no label of its own.
 
 `group_n`
-:   Number of subjects in each group, shown as `N = 86` in the heading: `group_n={"Placebo": 86,
-    "High Dose": 72}`. The key is the value in the data or the new name from `levels`. Requires
-    `columns`; with two columns, it refers to the first. The number is only printed, not used in a
-    calculation.
+:   Number of subjects in each group, shown in the heading, such as `N = 86`. For example,
+    `group_n={"Placebo": 86, "High Dose": 72}` sets the number of two groups. The key is the value in
+    the data or the new name from `levels`. Requires `columns`; with two columns, it refers to the
+    first. The number is only printed, not used in a calculation.
 
 ## Examples
 

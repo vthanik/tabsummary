@@ -19,8 +19,9 @@
 `columns`
 :   Two or more numeric columns, in the order of the table.
 
-    - `["AGE", "WEIGHTBL"]`: a list. The row label is the label of the column, or its name.
-    - `{"AGE": "Age (years)"}`: a dictionary with your own labels.
+    - A list of columns, for example `["AGE", "WEIGHTBL"]`. The row label is the label of the column,
+      or its name.
+    - A dictionary with your own labels, for example `{"AGE": "Age (years)"}`.
 
 `method`
 :   Correlation coefficient.
@@ -41,11 +42,11 @@
     them.
 
 `where`
-:   Selects rows of the data: `where={"SEX": "F"}`. Default: all rows.
+:   Selects rows of the data, for example `where={"SEX": "F"}`. Default: all rows.
 
 `labels`
-:   Labels for your columns: `labels={"AGE": "Age (years)"}`. Not needed if the data frame has labels
-    already.
+:   Labels for your columns, for example `labels={"AGE": "Age (years)"}`. Not needed if the data frame
+    has labels already.
 
 `confidence`
 :   Confidence level of the intervals, between 0 and 1: `confidence=0.90` gives 90% intervals. It has

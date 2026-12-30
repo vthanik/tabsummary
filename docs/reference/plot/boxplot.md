@@ -16,8 +16,8 @@
 :   Data frame with one row for each subject or, with `time`, one row for each subject and visit.
 
 `value`
-:   Numeric column, for example `"AVAL"` or `"AGE"`. The box shows the quartiles and the median. A
-    group with fewer than 5 values is drawn as points instead of a box.
+:   Numeric column, for example `"AVAL"`, the measured value, or `"AGE"`. The box shows the quartiles
+    and the median. A group with fewer than 5 values is drawn as points instead of a box.
 
 `time`
 :   Column with the visits: `time="AVISIT"`. Each visit then has a box for each group. Default: one
@@ -63,8 +63,9 @@
     the right, separated by a line, and not connected to the other visits. At least one visit must
     remain on the axis. Requires `time`.
 
-    - `apart="Last value"`: one visit, or a list of visits, `["End of treatment", "Follow-up"]`.
-    - `apart={"End": "End of treatment"}`: a dictionary to rename. The new name comes first.
+    - One visit, for example `apart="Last value"`.
+    - A list of visits, for example `apart=["End of treatment", "Follow-up"]`.
+    - A dictionary to rename, for example `apart={"End": "End of treatment"}`. The new name comes first.
 
 ## Examples
 

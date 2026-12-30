@@ -80,7 +80,8 @@ patients.plot.spider(
 )
 ```
 
-`highlight=["..."]` emphasizes the lines of selected patients and shows the others in gray.
+`highlight` emphasizes the lines of selected patients and shows the others in gray. Write their ids as in
+the data, for example `highlight=["C-028", "C-114"]`.
 
 ## Parameters
 

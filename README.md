@@ -1,26 +1,47 @@
-<img src="https://vthanik.github.io/tabsummary/favicon.svg" alt="" width="96">
+<h1 align="center">
+  <a href="https://vthanik.github.io/tabsummary/">
+    <img src="https://vthanik.github.io/tabsummary/favicon.svg" alt="" width="96">
+  </a>
+  <br>
+  tabsummary
+</h1>
 
-# tabsummary
+<p align="center">
+  <b>Documentation</b>:
+  <a href="https://vthanik.github.io/tabsummary/start.html">Get started</a>
+  -
+  <a href="https://vthanik.github.io/tabsummary/guide/which-table.html">User guide</a>
+  -
+  <a href="https://vthanik.github.io/tabsummary/examples/">Examples</a>
+  -
+  <a href="https://vthanik.github.io/tabsummary/reference/">API reference</a>
+  |
+  <a href="https://vthanik.github.io/tabsummary/changelog.html">Changelog</a>
+</p>
 
-`tabsummary` creates tables and figures for journal articles and clinical trials from a data frame:
-descriptive statistics, adverse events, survival, group comparisons and regression models. The default
-methods follow SAS, and the footnotes of each table state the methods that were used.
+## tabsummary: tables and figures for clinical trials and journal articles
+
+tabsummary turns a pandas or Polars data frame into a finished table. It calculates the numbers, runs the
+tests and writes footnotes that name the methods. The default methods follow SAS. Key features are:
+
+- **Descriptive tables**: `ts.summary()` describes and compares groups, `ts.describe()` gives a first look at new data
+- **Adverse events**: `ts.counts()` counts each subject once, with the denominator from the study population
+- **Survival and models**: `ts.survival()` for the time to an event, `ts.model()` for regression models and MMRM
+- **Visits and shifts**: `ts.over_time()` for values at each visit, `ts.crosstab()` for shift tables
+- **Figures**: `ts.plot` draws forest, waterfall, Kaplan-Meier and
+  [other figures](https://vthanik.github.io/tabsummary/guide/figures.html)
+- **Files**: PDF, Word and RTF through [`tabreport`](https://github.com/vthanik/tabreport), and a live table in
+  Jupyter, Quarto and marimo
+- **Checked against SAS**: we ran 4,050 numbers in SAS 9.4 and
+  [explain each one that differs](https://vthanik.github.io/tabsummary/guide/proof.html)
 
 Say the name as "tabular summary". You type it as `tabsummary`.
 
-## Installation
+## tabsummary in action
 
-This is a first version and it is not on PyPI yet. Install it from GitHub. The command also installs
-[`tabreport`](https://github.com/vthanik/tabreport), which lays out the tables on pages:
+The examples read small public files from this repository. If you want to run them, clone it first.
 
-```bash
-pip install git+https://github.com/vthanik/tabsummary pandas
-```
-
-Python 3.11 or later is required. Both pandas and Polars data frames are supported. The examples below read
-small public files from this repository, so clone it first if you want to run them.
-
-## A table for an article
+### A table for an article
 
 Name the columns to describe and the grouping column. Then set the statistics, the decimal places and the
 tests:
@@ -61,11 +82,10 @@ p-value: Wilcoxon rank sum test for Weight loss (pounds).
 p-value: chi-square test for ECOG 2 or more.
 ```
 
-## A table for a clinical trial
+### A table for a clinical trial
 
-Define the study population once. Every table then uses the same subjects and the same treatment groups. A
-subject with three headaches is counted once, and a subject without an event still counts in the
-denominator.
+Define the study population once, and every table uses the same subjects and treatment groups. A subject
+with three headaches is counted once. A subject without an event still counts in the denominator.
 
 ```python
 adsl = pd.read_csv("docs/examples/data/adsl.csv")
@@ -102,7 +122,7 @@ Nervous system disorders                               8 ( 9.3)  22 (22.9)  23 (
 Rows with at least 12% in any group are shown.
 ```
 
-## Save the results
+### Save the results
 
 ```python
 import tabreport as tr
@@ -112,44 +132,37 @@ effects.numbers  # all results, without rounding
 effects.gt()  # a great_tables table
 ```
 
-In Jupyter, Quarto and marimo the table is displayed automatically.
+## Installation
 
-## Functions
+tabsummary is not on PyPI yet. Install it from GitHub, together with pandas or Polars:
 
-| Purpose | Function |
-|---|---|
-| Describe a new data set | `ts.describe()` |
-| Count the values of one column | `ts.describe(data, "race")` |
-| Describe and compare groups | `ts.summary()` |
-| Count subjects with adverse events or other events | `ts.counts()` |
-| Summarize values at each visit | `ts.over_time()` |
-| Analyze the time to an event | `ts.survival()` |
-| Create shift tables and cross tables | `ts.crosstab()` |
-| Show the correlation of measurements | `ts.correlations()` |
-| Fit a regression model | `ts.model()` |
-| Show each single value, with statistics below | `ts.listing()` |
-| Create a table from existing results | `ts.from_numbers()` |
-| Draw a figure | `ts.plot`, for example `ts.plot.waterfall()`. See [all figures](https://vthanik.github.io/tabsummary/guide/figures.html) |
+```sh
+pip install git+https://github.com/vthanik/tabsummary pandas
+```
 
-The tables have methods to change and extend them, such as `.stats()`, `.precision()`, `.compare()`,
-`.p_values()`, `.subgroups()` and `.plot()`.
+It needs Python 3.11 or later. This is a first version, and names can still change until version 1.0.
 
-## Documentation
+## Contributing
 
-The website shows the output of every example: <https://vthanik.github.io/tabsummary/>
+If a number or a table looks wrong, [open an issue](https://github.com/vthanik/tabsummary/issues) with the
+smallest data frame that shows it.
 
-- [Your first table in five minutes](https://vthanik.github.io/tabsummary/start.html)
-- [How the numbers are validated](https://vthanik.github.io/tabsummary/guide/proof.html)
+<details>
+<summary><b>Run the tests and build the website</b></summary>
 
-To build the website locally, clone `tabreport` and `tabsummary` into the same folder. Then run
-these commands in `tabsummary` and open `site/_site/index.html`:
-
-```bash
-uv sync --group docs
+```sh
+git clone https://github.com/vthanik/tabsummary
+cd tabsummary
+uv sync --all-groups
+uv run pytest -n 4
 uv run python tools/build_site.py
 ```
 
+The website is then in `site/_site/index.html`.
+
+</details>
+
 ## License
 
-MIT. The example data have their own licenses, see
+tabsummary is licensed under the [MIT License](LICENSE). The example data have their own licenses, listed in
 [SOURCES.txt](docs/examples/data/SOURCES.txt).

@@ -51,17 +51,17 @@ def from_numbers(
         rows: Column with the row labels. For example ``rows="PARAM"``.
         columns: Column with the groups. Each of its values becomes a column of the
             table. For example ``columns="TRT01A"``.
-        within: Column that splits the table into blocks, one below the other:
-            ``within="PARAM"``. A list, ``["SEX", "PARAM"]``, nests the blocks.
+        within: Column that splits the table into blocks, one below the other, for
+            example ``within="PARAM"``. A list, ``["SEX", "PARAM"]``, nests the blocks.
         levels: Order and names of the values in ``rows``, ``columns`` and ``within``.
             Default: the order of the data.
-        labels: Labels for the columns with numbers: ``labels={"sd": "SD"}``. They are
-            used where a cell of ``.stats()`` has no label of its own.
-        group_n: Number of subjects in each group, shown as ``N = 86`` in the heading:
-            ``group_n={"Placebo": 86, "High Dose": 72}``. The key is the value in the
-            data or the new name from ``levels``. Requires ``columns``; with two
-            columns, it refers to the first. The number is only printed, not used in a
-            calculation.
+        labels: Labels for the columns with numbers, for example ``labels={"sd":
+            "SD"}``. They are used where a cell of ``.stats()`` has no label of its own.
+        group_n: Number of subjects in each group, shown as ``N = 86`` in the heading,
+            for example ``group_n={"Placebo": 86, "High Dose": 72}``. The key is the
+            value in the data or the new name from ``levels``. Requires ``columns``;
+            with two columns, it refers to the first. The number is only printed, not
+            used in a calculation.
 
     Returns:
         A `Result`, with the same steps as a calculated table, except for ``.compare()``

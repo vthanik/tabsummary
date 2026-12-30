@@ -19,11 +19,11 @@
     `id` and `out_of`.
 
     After `ts.subject_data`, you can leave it out if the column is in the data frame of the
-    subjects: `safety.plot.bars("AGEGR1")`.
+    subjects, for example `safety.plot.bars("AGEGR1")` for the age groups.
 
 `column`
-:   Column to count, `"response"` or `"AEDECOD"`. Each value has a bar for each group in `by`. Order
-    and names come from `levels`.
+:   Column to count, for example `"BOR"`, the best response, or `"AEDECOD"`, the name of the adverse
+    event. Each value has a bar for each group in `by`. Order and names come from `levels`.
 
 `stack`
 :   Stacks the bars.
@@ -31,12 +31,14 @@
     - `False`: bars side by side.
     - `True`: one bar for each group, with all categories up to 100%. Each subject must have one
       value. Not available with `at_least`.
-    - `"AESEV"`, a column: divides each bar by severity, with a panel for each group. A subject is
-      counted once, at the worst event. Set the order in `levels`, from mild to severe.
+    - A column that divides each bar, for example `"AESEV"`, the severity of the event. Each group has
+      its own panel. A subject is counted once, at the worst event. Set the order in `levels`, from
+      mild to severe.
 
 `beside`
 :   If `True`, bars divided by a column in `stack` stand side by side, one for each group, in a
-    single panel. Each group keeps its color, from full to white for its parts.
+    single panel. Each group keeps its color, and its parts are lighter or darker: from the full color
+    to white, or for levels of severity from light to the full color.
 
 `stats`
 :   What the bars and their numbers show.
@@ -47,7 +49,7 @@
 
 `lying`
 :   Direction of the bars. `True`: horizontal, for long names. `False`: vertical. Default: vertical
-    if all names fit, and horizontal if `stack` is a column.
+    if all names fit, and horizontal if `stack` is a column and `beside` is not set.
 
 `numbers`
 :   If `True`, prints the number at each bar.
@@ -63,9 +65,11 @@
     - `"subjects"`: most subjects first. This is the default.
     - `"events"`: most rows first. A subject can count several times.
     - `"alphabet"`: alphabetical.
-    - `"High Dose"`, the name of a group: the highest percent in this group first.
-    - `"AVALN"`, a numeric column: the smallest value first.
-    - `["High Dose", "alphabet"]`: a list. The second rule breaks ties of the first.
+    - The name of one of your groups, for example `"High Dose"`: the highest percent in this group
+      first.
+    - The name of a numeric column of your data, for example `"AVALN"` with the code number of each
+      response: the smallest value first.
+    - A list of these, for example `["High Dose", "alphabet"]`: the second rule breaks ties of the first.
 
 `at_risk`
 :   Restricts the denominator of single events to the subjects who can have them:
@@ -78,8 +82,8 @@
 
     - `"group"`: all subjects of the group, also those without an event.
     - `"any event"`: the subjects of the group with at least one row in the data.
-    - `"STAGE"`, a column of the subjects: the subjects of the group with the same value in it, so
-      that each bar has its own 100%.
+    - A column of the subjects, for example `"STAGE"`, the stage of the disease: the subjects of the
+      group with the same value in it, so that each bar has its own 100%.
 
 `percent_ci`
 :   Method for the confidence interval of `stats="percent (ci)"`, with the same choices as in the

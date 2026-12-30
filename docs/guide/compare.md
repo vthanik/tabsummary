@@ -93,7 +93,7 @@ overview.compare("Placebo", "risk ratio (ci)")
 | `"mean ratio (ci)"` | The ratio of two geometric means, usual for drug concentrations |
 | `"standardized difference"` | The difference in units of the SD, without a p-value. Many journals ask for it in the baseline table. Values above 0.1 are often taken as a sign of imbalance |
 | `"hazard ratio (ci)"` | For [time-to-event data](survival.md) |
-| `["difference (ci)", "risk ratio (ci)"]` | Both measures |
+| A list, for example `["difference (ci)", "risk ratio (ci)"]` | All measures in the list |
 
 `place="below"` shows the comparison below each row instead of in a separate column:
 
@@ -101,8 +101,8 @@ overview.compare("Placebo", "risk ratio (ci)")
 overview.compare("Placebo", ["difference (ci)", "risk ratio (ci)"], place="below")
 ```
 
-`groups=["High Dose"]` compares only this group with the reference. `confidence=0.90` gives 90%
-confidence intervals.
+`groups` compares only some of the groups with the reference, for example only the high dose with
+`groups=["High Dose"]`. `confidence=0.90` gives 90% confidence intervals.
 
 ## Add p-values
 

@@ -344,32 +344,32 @@ def model(
             the function of the model, such as ``ts.logistic(method="firth")``.
         value: Column with the outcome, for ``"linear"``, ``"mmrm"``, ``"ordinal"``,
             ``"poisson"`` and ``"negative binomial"``.
-        event: Condition that defines the event, for ``"logistic"`` and ``"cox"``:
-            ``event={"died": 1}``. All other rows have no event.
+        event: Condition that defines the event, for ``"logistic"`` and ``"cox"``, for
+            example ``event={"died": 1}``. All other rows have no event.
         time: Depends on the type of model:
             - ``"cox"``: column with the time to the event or to the last contact. Any
               unit, but not negative.
             - ``"mmrm"``: column with the visit, ``time="AVISIT"``.
         predictors: Columns that explain the outcome. All of them enter the model
             together, so each effect is adjusted for the others.
-            - ``["age", "smokes"]``: a list.
-            - ``{"age": "Age (years)"}``: a dictionary with your own labels.
-            - ``["smokes*race"]``: both predictors and their interaction.
+            - A list of columns, for example ``["age", "smokes"]``.
+            - A dictionary with your own labels, for example ``{"age": "Age (years)"}``.
+            - Two predictors and their interaction, for example ``["smokes*race"]``.
               ``"smokes:race"`` is the interaction without the main effects, which is
               seldom useful.
-        reference: Reference category of each predictor:
+        reference: Reference category of each predictor, for example
             ``reference={"race": "White"}``. Default: the first category in the table,
             and ``False`` for a column of ``True`` and ``False``. A numeric column that
             you name here becomes a category: ``{"ecog": 0}``.
-        per: Size of the increase to which the effect of a numeric predictor refers:
-            ``per={"age": 10}`` shows the effect of 10 years. Default: 1. The p-value
-            does not change.
+        per: Size of the increase to which the effect of a numeric predictor refers. For
+            example, ``per={"age": 10}`` shows the effect of 10 years. Default: 1. The
+            p-value does not change.
         alone: If ``True``, shows two sets of columns: "Alone" with one model for each
             predictor (univariable), and "Together" with all predictors in one model
             (multivariable). Both use the same rows. Not available for ``"mmrm"`` or
             with an interaction.
-        means: Predictor for which adjusted means (least squares means) are added:
-            ``means="TRT01P"``.
+        means: Predictor for which adjusted means (least squares means) are added, for
+            example ``means="TRT01P"``.
         strata: Strata of a Cox model: one column, ``strata="ecog"``, or several,
             ``strata=["sex", "stage"]``. Subjects are compared only within the same
             stratum, and the table shows no effect for these columns. Use it for the
@@ -380,22 +380,22 @@ def model(
             is the unit of the rate: years give events per year. It must be greater than
             0 in every row. Leave it out only if all subjects were observed for the same
             time.
-        id: Column that identifies the subject: ``id="USUBJID"``. Required for
-            ``"mmrm"`` and for ``ts.cox(robust=True)``. Not needed after
+        id: Column that identifies the subject, for example ``id="USUBJID"``. Required
+            for ``"mmrm"`` and for ``ts.cox(robust=True)``. Not needed after
             ``ts.subject_data``.
         where: Selects rows of the data. Default: all rows. For example
             ``{"SEX": "F"}``.
         levels: Order and names of the categories of a column. For example
             ``{"race": ["White", "Black", "Other"]}``.
         empty: Meaning of an empty cell in the column of ``event``.
-        labels: Labels for your columns, in the table and in the notes:
+        labels: Labels for your columns, in the table and in the notes, for example
             ``labels={"age": "Age (years)"}``. A label in ``predictors`` takes
             precedence. Not needed if the data frame has its labels in
             ``data.attrs["labels"]``.
-        confidence: Confidence level of the intervals, between 0 and 1:
+        confidence: Confidence level of the intervals, between 0 and 1. For example,
             ``confidence=0.90`` gives 90% intervals. Default: 0.95. For a model of
             ``ts.stat``, set it there.
-        show: Predictors that the table shows, one or several:
+        show: Predictors that the table shows, one or several, for example
             ``show=["TREATMENT"]``. The others stay in the model, and a note names them.
             Default: all predictors.
         fitted: If ``True``, also computes the fitted value of each row, with its

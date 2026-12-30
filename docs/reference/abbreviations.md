@@ -9,14 +9,15 @@
 
 ## Parameters
 
-A table explains without this method only what stands in place of a value, such as `NE`, not estimable.
+Without this method, a table explains only an abbreviation that stands in place of a value, such as
+`NE`, not estimable.
 
 `meanings`
-:   Dictionary with each abbreviation and its meaning: `{"AE": "adverse event"}`.
+:   Dictionary with each abbreviation and its meaning, for example `{"AE": "adverse event"}`.
 
-    - Without a dictionary, `.abbreviations()`, the package explains its own statistics, such as `CI` and
-      `SD`. Many journals ask for this.
-    - `None` as the meaning leaves an abbreviation out: `{"SD": None}`.
+    - Without a dictionary, as in `.abbreviations()`, the package explains its own statistics, such as
+      `CI` and `SD`. Many journals ask for this.
+    - `None` as the meaning leaves an abbreviation out, for example `{"SD": None}`.
     - `False` instead of a dictionary removes the footnote.
 
     An abbreviation that is not in the table raises an error. With `ts.subject_data(...).abbreviations()`

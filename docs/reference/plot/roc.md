@@ -17,14 +17,14 @@
 `score`
 :   Column with the score that predicts the event, such as a laboratory value.
 
-    - `"bilirubin"`: one column. With `by`, there is a curve for each group.
-    - `["bilirubin", "copper"]`: a list, with a curve for each. All curves use the subjects with all
-      scores. For two scores, a note gives the DeLong test of the difference between the areas. For
-      groups, use `panels` instead of `by`.
+    - One column, for example `"bilirubin"`. With `by`, there is a curve for each group.
+    - A list of columns, for example `["bilirubin", "copper"]`, with a curve for each. All curves use
+      the subjects with all scores. For two scores, a note gives the DeLong test of the difference
+      between the areas. For groups, use `panels` instead of `by`.
 
 `event`
-:   Condition that defines who has the event: `event={"outcome": "died"}`. Required, written as in
-    `where`. All other subjects have no event. Subjects with an empty cell are excluded. A value
+:   Condition that defines who has the event, for example `event={"outcome": "died"}`. Required, written
+    as in `where`. All other subjects have no event. Subjects with an empty cell are excluded. A value
     that does not occur in the data raises an error.
 
 `event_when`
@@ -45,11 +45,12 @@
 :   Results in the legend, beside the name of each curve.
 
     - `True`: all available results.
-    - `["n", "area"]`: a list, or a single name: `"n"`, `"events"` and `"area"`, and with
-      `best_cut=True` also `"best cut"`, `"sensitivity"` and `"specificity"`.
-    - `"{area:.3f} ({low:.3f} to {high:.3f})"`: a Python format.
-    - A dictionary with your own headings. Each value is a name or a format.
     - `False`: names only.
+    - `"n"`, `"events"` or `"area"`, and with `best_cut=True` also `"best cut"`, `"sensitivity"` or
+      `"specificity"`: only this result.
+    - A list of these, for example `["n", "area"]`.
+    - A Python format, for example `"{area:.3f} ({low:.3f} to {high:.3f})"`.
+    - A dictionary with your own headings. Each value is the name of a result or a format.
 
 ## Examples
 

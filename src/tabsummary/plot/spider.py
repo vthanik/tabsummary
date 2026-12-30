@@ -61,10 +61,10 @@ def spider(
         time: Numeric column with the time, such as days or months, drawn to scale. For
             visits with names, such as "Week 8", use ``ts.plot.lines``.
         color: What the color of the lines shows. Default: the groups in ``by``.
-        highlight: Subjects to emphasize, with their ids as in the data:
+        highlight: Subjects to emphasize, with their ids as in the data, for example
             ``highlight=["C-028", "C-114"]``, or a single id. Their lines are bold and
-            labelled, all others are gray. Without groups, each of them has its own
-            color and symbol.
+            labeled, all others are gray. Without groups, each of them has its own color
+            and symbol.
         from_zero: If ``True``, each line starts at time 0 with a change of 0, which is
             added if the data start after baseline. A note says so. A line with a value
             at time 0 or before is not changed. Use ``False`` for values that are not a

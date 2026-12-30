@@ -66,8 +66,9 @@ def means(
         data: Data frame with one row for each subject and visit. If it contains several
             measurements, such as systolic and diastolic blood pressure, select one with
             ``where``, or use ``panels`` for one panel each.
-        value: Numeric column: the value, ``"AVAL"``, or the change from baseline,
-            ``"CHG"``, which is not calculated for you. Its label is shown at the axis.
+        value: Numeric column, for example ``"AVAL"``, the measured value, or ``"CHG"``,
+            the change from baseline, which is not calculated for you. Its label is
+            shown at the axis.
         time: Column with the planned visit. Do not use the actual day, because each
             point would then be the mean of very few subjects. More than 60 different
             values raise an error.
@@ -78,9 +79,9 @@ def means(
             parentheses. A note names the bar. One of ``"mean (ci)"``, ``"mean (se)"``,
             ``"mean (sd)"``, ``"median (q1, q3)"``, ``"median (ci)"``,
             ``"geometric mean (ci)"``, ``"mean"``, ``"median"`` or ``"geometric mean"``.
-        compare: Reference group: ``compare="Placebo"``. The figure then shows the
-            comparison of each other group with it at each visit, always with a
-            confidence interval. The measure depends on ``stats``:
+        compare: Reference group, for example ``compare="Placebo"``. The figure then
+            shows the comparison of each other group with it at each visit, always with
+            a confidence interval. The measure depends on ``stats``:
             - Mean: difference of the means, with an interval from Welch's t test.
             - Median: Hodges-Lehmann estimate of the difference.
             - Geometric mean: ratio of the geometric means.
@@ -97,8 +98,8 @@ def means(
             subject. They are placed at the right, separated by a line, and not
             connected to the other visits. At least one visit must remain on the axis.
             For example ``apart="End of treatment"``.
-        confidence: Confidence level, between 0 and 1: ``confidence=0.90`` gives 90%
-            intervals. It applies to ``(ci)`` in ``stats`` and to ``compare``.
+        confidence: Confidence level, between 0 and 1. For example, ``confidence=0.90``
+            gives 90% intervals. It applies to ``(ci)`` in ``stats`` and to ``compare``.
         **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
             and ``colors``. ``help()`` lists those that this figure accepts.
 

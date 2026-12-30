@@ -74,8 +74,8 @@ safety.plot.dots(
 )
 ```
 
-`measure="risk ratio"` shows the ratio instead of the difference. `heading="AEBODSYS"` groups the preferred
-terms by system organ class.
+`measure="risk ratio"` shows the ratio instead of the difference. `heading` groups the events by a
+column, for example the preferred terms by system organ class with `heading="AEBODSYS"`.
 
 ## Volcano plot of all adverse events
 

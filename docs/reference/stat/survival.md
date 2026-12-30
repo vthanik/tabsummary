@@ -14,7 +14,7 @@ adtte = pd.read_csv("data/cancer_adtte.csv")
 os = adtte.query("PARAMCD == 'OS'").merge(adsl, on="USUBJID")
 ```
 
-`CNSR` is 1 for a censored subject, so the event is `CNSR == 0`. The time is in months.
+The column `CNSR` is 1 for a censored subject, so the event is `CNSR == 0`. The time is in months.
 
 ```python
 months = os["AVAL"]
@@ -210,8 +210,8 @@ ts.stat.recurrent_ratio(start, stop, event, treated, subject)
 
 **Example**
 
-Survival decides first. If it cannot, the change in tumor size does. A smaller tumor is better, so the sign is
-turned:
+Survival decides first. If it cannot, the change in tumor size does. A smaller tumor is better, so the
+change gets a minus sign:
 
 ```python
 ts.stat.win_ratio(arm, [(months, died), -os["BESTCHG"]], reference="Chemotherapy")

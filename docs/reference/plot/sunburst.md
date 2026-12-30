@@ -15,9 +15,9 @@
     times. Select rows with `where`.
 
 `rings`
-:   Two or three columns, from the innermost to the outermost ring: `rings=["AEBODSYS", "AEDECOD"]`.
-    The first is the broadest category. The inner ring shows up to 8 categories; the others are
-    combined into `Other`. Empty cells are shown as `Not recorded`.
+:   Two or three columns, from the innermost to the outermost ring, for example `rings=["AEBODSYS",
+    "AEDECOD"]`. The first is the broadest category. The inner ring shows up to 8 categories; the
+    others are combined into `Other`. Empty cells are shown as `Not recorded`.
 
 `smallest`
 :   Share of the whole below which segments are combined into `Other`, from 0 to 0.5:
@@ -25,8 +25,8 @@
     outer rings. A note gives the number of combined segments.
 
 `unit`
-:   What a row represents: `unit="events"`. The word is shown in the center and in the notes.
-    Default: `subjects` if each subject has one row, otherwise `rows`.
+:   What a row represents, as a word of your own, for example `unit="events"`. The word is shown in
+    the center and in the notes. Default: `subjects` if each subject has one row, otherwise `rows`.
 
 ## Examples
 
@@ -156,7 +156,7 @@ ts.plot.sunburst(
 
 ### Get the numbers
 
-`percent` is the percent of the whole:
+The column `percent` is the percent of the whole:
 
 ```python
 figure = ts.plot.sunburst(cancer, ["STAGE", "BOR"], id="USUBJID")

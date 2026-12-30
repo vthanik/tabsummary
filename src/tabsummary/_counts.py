@@ -113,32 +113,33 @@ def counts(
             medication or a laboratory result. A subject can have many rows.
         columns: Columns that define the rows of the table, from the broadest to the
             most detailed. You can leave it out if you use ``flags``.
-            - ``{"AEDECOD": "Adverse event"}``: one row for each term. The value is the
-              heading.
-            - ``{"AEBODSYS": "Class", "AEDECOD": "Adverse event"}``: the terms are
-              nested in their class.
-            - ``["AEBODSYS", "AEDECOD"]``: a list. The heading is the label of the
-              column, or its name.
+            - A dictionary with one column, for example ``{"AEDECOD": "Adverse
+              event"}``: one row for each term. The value is the heading.
+            - A dictionary with two columns, for example ``{"AEBODSYS": "Class",
+              "AEDECOD": "Adverse event"}``: the terms are nested in their class.
+            - A list of columns, for example ``["AEBODSYS", "AEDECOD"]``. The heading is
+              the label of the column, or its name.
         by: Column that defines the groups, for example the treatment. It is a column of
             the subjects in ``out_of``, not of the events. A list of two columns gives
             two levels of headings. Default: one column with all subjects.
-        id: Column that identifies the subject, in both data frames: ``id="USUBJID"``.
+        id: Column that identifies the subject, in both data frames, for example
+            ``id="USUBJID"``.
         out_of: Data frame with all subjects, also those without an event. N, the groups
             and the percentages are based on it.
-        flags: Rows that count the subjects with an event that meets a condition:
-            ``flags={"Serious": {"AESER": "Y"}}``. The key is the label of the row. An
-            empty condition, ``{"Any": {}}``, counts any event. If you name several
-            columns, the same event must meet all conditions.
-        where: Selects events: ``where={"TRTEMFL": "Y"}``. N and the denominator do not
-            change. Default: all events.
+        flags: Rows that count the subjects with an event that meets a condition, for
+            example ``flags={"Serious": {"AESER": "Y"}}``. The key is the label of the
+            row. An empty condition, ``{"Any": {}}``, counts any event. If you name
+            several columns, the same event must meet all conditions.
+        where: Selects events, for example ``where={"TRTEMFL": "Y"}``. N and the
+            denominator do not change. Default: all events.
         within: Column that splits the table into blocks, one below the other. For a
             column of the subjects, the denominator is the subjects of the block. For a
             column of the events, it is all subjects of the group. A dictionary,
             ``{"AESEV": "Severity"}``, also names the column above the rows.
         highest: Counts each subject once, at the highest value of this column, for
-            example the worst severity: ``highest="AESEV"``. For text, set the order in
-            ``levels``, from the lowest to the highest, and name all values. The highest
-            of all values counts, also if ``levels`` does not show it.
+            example the worst severity, with ``highest="AESEV"``. For text, set the
+            order in ``levels``, from the lowest to the highest, and name all values.
+            The highest of all values counts, also if ``levels`` does not show it.
         lowest: Same as ``highest``, but at the lowest value. You can use only one of
             the two.
         top_rows: Rows above the list. The key is the label, for example ``{"Any adverse
@@ -148,25 +149,32 @@ def counts(
             - ``"events"``: number of events.
             - ``"none"``: subjects without an event.
             - ``"n"``: number of subjects with a row in the data, without a percent.
-            - ``{"SITEID": "distinct"}``: number of distinct values of a column.
+            - A dictionary with a column and ``"distinct"``, for example ``{"SITEID":
+              "distinct"}``: number of distinct values of this column.
         sort: Order of the rows. Default: ``"subjects"``, most subjects first, over all
             groups.
-            - ``"High Dose"``, the name of a group: most subjects in this group first.
             - ``"events"``: most events first.
             - ``"alphabet"``: alphabetical.
-            - The name of a numeric column: the smallest value first.
-            - ``["High Dose", "events"]``: a list. The second rule breaks ties of the
-              first.
-            - ``"missing"``: the row of the empty cells first, for example
-              ``["missing", "alphabet"]``.
-            - ``{"AEBODSYS": "alphabet"}``: a dictionary with a rule for each column.
-              It can also name the column of ``within``, to sort the blocks.
+            - ``"effect"``: the largest difference or ratio of the first comparison
+              first. Requires ``.compare()``.
+            - The name of one of your groups, for example ``"High Dose"``: most subjects
+              in this group first.
+            - The name of a numeric column of your data: the smallest value first.
+            - A list of these, for example ``["High Dose", "events"]``: the second rule
+              breaks ties of the first.
+            - ``"missing"`` as the first rule puts the row for missing values at the
+              top, for example ``["missing", "subjects"]``. By default it is at the
+              bottom.
+            - A dictionary with a rule for each column, for example ``{"AEBODSYS":
+              "alphabet"}``. It can also name the column of ``within``, to sort the
+              blocks.
         at_least: Shows only rows that reach this frequency in at least one group: a
             percent, ``at_least="5%"``, or a number of subjects, ``at_least=10``. A note
             states the limit.
         others: Label of a row that combines the rows excluded by ``at_least`` or
-            ``keep``: ``others="Other"``. A subject with two of them is counted once.
-        keep: Function that decides which rows are shown: ``keep=lambda row:
+            ``keep``, for example ``others="Other"``. A subject with two of them is
+            counted once.
+        keep: Function that decides which rows are shown, for example ``keep=lambda row:
             row.n["Placebo"] > 0``. A row has ``label``, and ``n``, ``percent`` and
             ``events`` for each group.
         percent_of: Denominator of the percentages.
@@ -174,48 +182,52 @@ def counts(
             - ``"any event"``: the subjects of the group with at least one event.
             - ``"row"``: all subjects of the row, so that the groups of a row add up to
               100%.
-            - The name of a column, ``"PARAM"``: the subjects of the group with the same
-              value in this column.
-            - Several columns, ``["PARAM", "AVISIT"]``: the subjects of the group with a
-              row for the same laboratory test at the same visit.
+            - The name of one of your columns, for example ``"PARAM"``: the subjects of
+              the group with the same value in this column.
+            - A list of columns, for example ``["PARAM", "AVISIT"]``: the subjects of
+              the group with a row for the same laboratory test at the same visit.
         at_risk: Restricts the denominator of single rows to the subjects who can have
-            the event: ``at_risk={"Benign prostatic hyperplasia": {"SEX": "M"}}``. A
-            note names the restriction.
+            the event, for example ``at_risk={"Benign prostatic hyperplasia": {"SEX":
+            "M"}}``. A note names the restriction.
         time_at_risk: Column of the subjects with the time under observation, the
-            denominator of a rate: ``time_at_risk="TRTDURD"``. Also set ``time_unit``,
-            and ask for a rate, for example with ``.stats("event rate (ci)")``. If a
-            subject has several rows in ``out_of``, one for each period or interval, the
-            times of the same group and block are added up.
+            denominator of a rate, for example ``time_at_risk="TRTDURD"``. Also set
+            ``time_unit``, and ask for a rate, for example with ``.stats("event rate
+            (ci)")``. If a subject has several rows in ``out_of``, one for each period
+            or interval, the times of the same group and block are added up.
         until: Column of the events with the day of the event, counted from the start of
             the observation. With it, ``.stats("rate (ci)")`` gives subjects with an
             event, divided by the time to the first event. Without it, the full time
             counts, also after the event.
         time_unit: Unit of ``time_at_risk`` and ``until``: ``"days"``, ``"weeks"``,
             ``"months"`` or ``"years"``.
-        per: Number of years that a rate refers to: ``per=100`` gives events per 100
-            years.
-        unit: What one row of ``data`` is, if you want to count rows and not subjects:
-            ``unit="doses"``. n and the percentages then refer to the doses, and N in
-            the heading stays the number of subjects. The word is used in the notes.
+        per: Number of years that a rate refers to. For example, ``per=100`` gives
+            events per 100 years.
+        unit: What one row of ``data`` is, if you want to count rows and not subjects,
+            for example ``unit="doses"``. n and the percentages then refer to the doses,
+            and N in the heading stays the number of subjects. The word is used in the
+            notes.
         levels: Order and names of the values of a column, for the rows, the groups and
             the blocks. A value that you list is always shown, with 0 if nobody has it.
             A value that you do not list is excluded, and a note counts it.
-            - ``{"AESEV": ["MILD", "MODERATE", "SEVERE"]}``: a list sets the order.
-            - ``{"AESEV": {"Mild": "MILD", "Severe": "SEVERE"}}``: a dictionary also
-              renames. The new name comes first, then the value in the data.
-            - ``{"AEDECOD": {"Itching": ["Pruritus", "Pruritus generalised"]}}``: a list
-              on the right combines values.
-            - ``{"DCSREAS": {"Adverse event": {"Related": "RELATED"}}}``: a dictionary
-              in the dictionary holds the values below one row or in one block.
-        pool: Adds a column that combines groups: ``pool={"Any dose": ["Low Dose", "High
-            Dose"]}``. The original groups stay in the table. To replace them, use
-            ``levels``.
+            - A list sets the order, for example ``{"AESEV": ["MILD", "MODERATE",
+              "SEVERE"]}``.
+            - A dictionary also renames, for example ``{"AESEV": {"Mild": "MILD",
+              "Severe": "SEVERE"}}``. The new name comes first, then the value in the
+              data.
+            - A list on the right combines values, for example ``{"AEDECOD": {"Itching":
+              ["Pruritus", "Pruritus generalised"]}}``.
+            - A dictionary in the dictionary holds the values below one row or in one
+              block, for example ``{"DCSREAS": {"Adverse event": {"Related":
+              "RELATED"}}}``.
+        pool: Adds a column that combines groups, for example ``pool={"Any dose": ["Low
+            Dose", "High Dose"]}``. The original groups stay in the table. To replace
+            them, use ``levels``.
         total: Adds a column with all subjects at the right. ``True`` labels it "Total";
             a string is your own heading.
         missing: Label of the row that counts events with an empty cell in ``columns``.
             The row appears only if there are empty cells. ``False``: no such row; a
-            note then counts them. A list names the columns that get the row:
-            ``missing=["DCSREAS"]``.
+            note then counts them. A list names the columns that get the row, for
+            example ``missing=["DCSREAS"]``.
         across: Places statistics or categories in columns of their own below each
             group. Default: everything is in rows.
             - ``"stats"``: one column for each statistic, such as subjects and events.
@@ -225,9 +237,10 @@ def counts(
         place: Position of the groups if ``across`` shows the values as columns:
             ``"beside"`` each other, or ``"below"`` each other as rows, with N behind
             the name of the group.
-        labels: Labels for your columns: ``labels={"AEDECOD": "Adverse event"}``. Not
-            needed if the data frame has its labels in ``data.attrs["labels"]``.
-        confidence: Confidence level of the intervals, between 0 and 1:
+        labels: Labels for your columns, for example ``labels={"AEDECOD": "Adverse
+            event"}``. Not needed if the data frame has its labels in
+            ``data.attrs["labels"]``.
+        confidence: Confidence level of the intervals, between 0 and 1. For example,
             ``confidence=0.90`` gives 90% intervals. It has an effect only if the table
             shows an interval, for example with ``.stats("n (%) (ci)")``.
 

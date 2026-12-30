@@ -28,7 +28,7 @@ printed.
     nothing until you print or save the table.
 
     Methods such as `.stats()` return a new table and do not change the original one. Assign the
-    result to a name: `table = table.stats("mean (sd)")`.
+    result to a name, for example `table = table.stats("mean (sd)")`.
 
     [See the example](#table-show-it-in-a-notebook)
 
@@ -71,7 +71,7 @@ printed.
     - `label`: the row label.
     - `indent_level`: the indentation of the label. 0 is a heading, 1 a row below it.
     - One column for each column of the table, named after its heading. With two levels of headings,
-      the name is `"Placebo | F"`.
+      the name has both, for example `"Placebo | F"`.
 
     Use it to export the table, for example to a CSV file. For calculations, use `table.numbers`,
     because these numbers are rounded.
@@ -120,10 +120,11 @@ printed.
 :   Returns the text of one cell, for example to quote it in a report. If the data change, the text
     changes too.
 
-    - The first argument is the row label as printed: `"Mean (SD)"`.
-    - The second is the column heading: `"Men"`. You can leave it out if the table has a single column.
+    - The first argument is the row label as printed, for example `"Mean (SD)"`.
+    - The second is the column heading, for example `"Men"`. You can leave it out if the table has a
+      single column.
     - If several rows have the same label, put the label of the row above in front, separated by
-      ` > `: `"Age (years) > Mean (SD)"`.
+      ` > `, for example `"Age (years) > Mean (SD)"`.
     - Columns with comparisons and p-values have names too, such as `"Women minus Men"` or `"p"`.
       They are the column names of `table.frame`.
 

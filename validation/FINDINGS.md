@@ -174,7 +174,7 @@ Where this package and a source disagree, or a source is wrong. By module.
 
 ## From the SAS examples
 
-`validation/run.py` compares 4879 numbers of 136 examples. 2818 of them were also run in SAS 9.4 M9 on
+`validation/run.py` compares 6111 numbers of 138 examples. 4050 of them were also run in SAS 9.4 M9 on
 29 December 2026, with full digits. Two mistakes of this package came out, and both are corrected:
 
 - **Error of the cumulative incidence with ties.** If two kinds of event happen on the same day, our

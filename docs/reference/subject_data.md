@@ -48,40 +48,40 @@ create from the object.
     study, also those without an event or a visit, because N and the percentages are based on it.
     Two rows for the same subject raise an error.
 
-    Data with several rows for a subject, such as events or visits, are passed later:
+    Data with several rows for a subject, such as events or visits, are passed later, for example
     `safety.counts(adae, ...)`.
 
 `id`
-:   Column that identifies the subject: `id="USUBJID"`. The other data frames are joined on this
-    column.
+:   Column that identifies the subject, for example `id="USUBJID"`. The other data frames are joined
+    on this column.
 
-    If a data frame uses another name for it, pass that name in the call: `safety.counts(other, ...,
-    id="patient_no")`. A subject that is only in the other data frame raises an error, because the
-    group is unknown.
+    If a data frame uses another name for it, pass that name in the call, for example
+    `safety.counts(other, ..., id="patient_no")`. A subject that is only in the other data frame
+    raises an error, because the group is unknown.
 
 `by`
 :   Column that defines the groups, for example the treatment. Each of its values becomes a column
     of the table, with N in the heading.
 
-    - `by="TRT01A"`: one column.
-    - `by=["TRT01A", "SEX"]`: two columns. The headings of the first stand above those of the
-      second.
+    - One column, for example `by="TRT01A"`.
+    - Two columns, for example `by=["TRT01A", "SEX"]`. The headings of the first stand above those of
+      the second.
 
     Default: one column with all subjects. The other data frames do not need this column. Subjects
     without a group are excluded, and a note counts them.
 
-    You can override `by`, `levels`, `pool`, `total` and `labels` for one table:
+    You can override `by`, `levels`, `pool`, `total` and `labels` for one table, for example
     `safety.summary("AGE", by="SEX")`.
 
 `where`
-:   Selects the subjects, for example the safety population: `where={"SAFFL": "Y"}`. Only these
+:   Selects the subjects, for example the safety population with `where={"SAFFL": "Y"}`. Only these
     subjects count in N, and only their events and visits are used.
 
-    - `{"SEX": "F"}`: the column has this value.
-    - `{"RACE": ["White", "Black"]}`: the column has one of these values.
-    - `{"AGE": ">=65, <75"}`: a numeric comparison with `>`, `>=`, `<` or `<=`. A comma joins two of
-      them.
-    - `{"WEIGHT": None}`: the cell is empty.
+    - The column has one value, for example `{"SEX": "F"}`.
+    - The column has one of several values, for example `{"RACE": ["White", "Black"]}`.
+    - A numeric comparison with `>`, `>=`, `<` or `<=`, for example `{"AGE": ">=65, <75"}`. A comma
+      joins two of them.
+    - The cell is empty, for example `{"WEIGHT": None}`.
 
     If you name several columns, all conditions must be true.
 
@@ -92,18 +92,19 @@ create from the object.
 :   Order and names of the values of a column, for the groups and for every other column of the
     subjects.
 
-    - `{"TRT01A": ["Placebo", "Low Dose", "High Dose"]}`: a list sets the order.
-    - `{"SEX": {"Women": "F", "Men": "M"}}`: a dictionary also renames. The new name comes first,
-      then the value in the data.
-    - `{"TRT01A": {"Any dose": ["Low Dose", "High Dose"]}}`: a list on the right combines values.
+    - A list sets the order, for example `{"TRT01A": ["Placebo", "Low Dose", "High Dose"]}`.
+    - A dictionary also renames, for example `{"SEX": {"Women": "F", "Men": "M"}}`. The new name comes
+      first, then the value in the data.
+    - A list on the right combines values, for example
+      `{"TRT01A": {"Any dose": ["Low Dose", "High Dose"]}}`.
 
     A value that you do not list is excluded, and a note counts it. By default, the order [comes
     from the data](../guide/order.md#set-the-order-of-the-values).
 
 `pool`
-:   Adds a column that combines groups: `pool={"Any dose": ["Low Dose", "High Dose"]}`. The key is
-    the heading of the new column. The original groups stay in the table. To replace them, use
-    `levels`.
+:   Adds a column that combines groups, for example `pool={"Any dose": ["Low Dose", "High Dose"]}`.
+    The key is the heading of the new column. The original groups stay in the table. To replace them,
+    use `levels`.
 
     If you rename the groups in `levels`, use the new names here.
 
@@ -111,19 +112,19 @@ create from the object.
 :   Adds a column with all subjects at the right.
 
     - `True`: with the heading `Total`.
-    - A string: with your own heading, `total="All patients"`.
+    - A string: with your own heading, for example `total="All patients"`.
     - `False`: no such column.
 
 `labels`
-:   Labels for your columns: `labels={"AGE": "Age (years)"}`. They apply to all tables, also to
-    columns of events and visits. Names that a table does not use are ignored. A label in the call
-    of a table takes precedence. An empty label counts as no label.
+:   Labels for your columns, for example `labels={"AGE": "Age (years)"}`. They apply to all tables,
+    also to columns of events and visits. Names that a table does not use are ignored. A label in the
+    call of a table takes precedence. An empty label counts as no label.
 
     You do not need `labels` if the data frame has its labels in `data.attrs["labels"]`. [Where
     labels come from](../guide/names.md).
 
 `weights`
-:   Column with the survey weight of each row, that is, how many people it represents:
+:   Column with the survey weight of each row, that is, how many people it represents, for example
     `weights="stands_for"`. The results then estimate the whole population.
 
     Weights work with `.summary()`, `.compare()` and `.p_values()` if all columns are in this data
@@ -304,9 +305,10 @@ parts = safety.split_by("SEX")
 parts["F"].summary("AGE")
 ```
 
-A list of columns gives every combination, `safety.split_by(["SEX", "AGEGR1"])`, and each key is then a
-pair. A group without subjects in a subgroup keeps its column, with `N = 0`. Subjects with a missing value
-are in no subgroup, and a warning gives their number. [More about subgroups](../guide/subgroups.md).
+A list of columns, for example `safety.split_by(["SEX", "AGEGR1"])`, gives every combination that
+occurs, and each key is then a pair. A group without subjects in a subgroup keeps its column, with
+`N = 0`. Subjects with a missing value are in no subgroup, and a warning gives their number. [More
+about subgroups](../guide/subgroups.md).
 
 ### One style for all tables
 

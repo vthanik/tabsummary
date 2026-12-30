@@ -24,16 +24,17 @@
 :   Column with the time to the event, or to the last contact for subjects without the event. A
     subject without a time is excluded, and a note counts them.
 
-    - `time="days"`: the axis shows the label of the column.
-    - `time={"days": "Days since randomization"}`: a dictionary with your own label.
+    - One column, for example `time="days"`. The axis shows the label of the column.
+    - A dictionary with your own label, for example `time={"days": "Days since randomization"}`.
 
 `event`
-:   Condition that defines the event: `event={"died": 1}`. All other subjects are censored. Compare
-    the number of events with your data: if the values are the wrong way round, the curve is wrong,
-    but no error is raised.
+:   Condition that defines the event, for example `event={"died": 1}`. All other subjects are censored.
+    Compare the number of events with your data: if the values are the wrong way round, the curve is
+    wrong, but no error is raised.
 
-    - `{"DCSREAS": ["Death", "Lack of efficacy"]}`: one of several values.
-    - `{"CNSR": 0}`: in ADaM data, `CNSR` is 0 for an event.
+    - If several values are the event, use a list, for example `{"DCSREAS": ["Death", "Lack of
+      efficacy"]}`.
+    - In ADaM data, the column `CNSR` is 0 for an event, so write `{"CNSR": 0}`.
 
 `empty`
 :   Meaning of an empty cell in the column of `event`. `"no"`: the event did not occur, for example
@@ -41,17 +42,17 @@
     counts them.
 
 `compare`
-:   Reference group for the comparison: `compare="Chemotherapy"`. `True` uses the first group. The
-    legend then also shows the hazard ratio with its interval and the p-value of the log-rank test.
-    Requires `by`.
+:   Reference group for the comparison, for example `compare="Chemotherapy"`. `True` uses the first
+    group. The legend then also shows the hazard ratio with its interval and the p-value of the
+    log-rank test. Requires `by`.
 
     For a table, use [`.compare()`](../compare.md) before `.plot()`. It can also adjust for other
     columns.
 
 `groups`
-:   Curves to draw: `groups=["0", "1"]`. Default: all groups. The selection does not change the
-    estimates. With `compare`, the reference group is always drawn: `compare="0", groups=["2"]`
-    shows two curves.
+:   Names of the groups to draw, for example `groups=["0", "1"]`. Default: all groups. The selection
+    does not change the estimates. With `compare`, the reference group is always drawn, so
+    `compare="0", groups=["2"]` shows two curves.
 
 `bands`
 :   If `True`, draws the confidence interval of each curve as a band. With more than two or three
@@ -74,10 +75,11 @@
 :   Results in the legend, beside the name of each group.
 
     - `True`: all available results.
-    - `["median", "hazard ratio"]`: a list, in the order to show. The names are `"events"` (events
-      and subjects), `"median"`, `"hazard ratio"` (both with their intervals) and `"p"`.
-    - `"median"`: a single one.
     - `False`: names only.
+    - `"events"`: the number of events and subjects.
+    - `"median"` or `"hazard ratio"`: this result with its interval.
+    - `"p"`: the p-value.
+    - A list of these, in the order to show, for example `["median", "hazard ratio"]`.
 
     `"hazard ratio"` and `"p"` require `compare`. For a table, they require `.compare()` and
     `.p_values()`.

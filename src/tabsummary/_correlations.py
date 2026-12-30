@@ -54,19 +54,20 @@ def correlations(
         data: Data frame with one row for each subject and one column for each
             measurement.
         columns: Two or more numeric columns, in the order of the table.
-            - ``["age", "weight"]``: a list. The row label is the label of the column,
-              or its name.
-            - ``{"age": "Age (years)"}``: a dictionary with your own labels.
+            - A list of columns, for example ``["age", "weight"]``. The row label is the
+              label of the column, or its name.
+            - A dictionary with your own labels, for example ``{"age": "Age (years)"}``.
         method: Correlation coefficient. One of ``"pearson"``, ``"spearman"`` or
             ``"kendall"``.
         triangle: Half of the table that is shown. One of ``"lower"``, ``"upper"`` or
             ``"both"``.
         stars: If ``True``, marks small p-values with stars: * p < 0.05, ** p < 0.01,
             *** p < 0.001. A note explains them.
-        where: Selects rows of the data: ``where={"sex": "F"}``. Default: all rows.
-        labels: Labels for your columns: ``labels={"age": "Age (years)"}``. Not needed
-            if the data frame has labels already.
-        confidence: Confidence level of the intervals, between 0 and 1:
+        where: Selects rows of the data, for example ``where={"sex": "F"}``. Default:
+            all rows.
+        labels: Labels for your columns, for example ``labels={"age": "Age (years)"}``.
+            Not needed if the data frame has labels already.
+        confidence: Confidence level of the intervals, between 0 and 1. For example,
             ``confidence=0.90`` gives 90% intervals. It has an effect only if the table
             shows an interval, for example with ``.stats("r (ci)")``.
 

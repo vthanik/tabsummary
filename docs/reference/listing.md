@@ -21,47 +21,51 @@
 `rows`
 :   Column with the row labels, usually the subject.
 
-    - `rows="USUBJID"`: the name of a column.
-    - `rows={"USUBJID": "Subject"}`: a dictionary with a label for the heading.
+    - The name of a column, for example `rows="USUBJID"`.
+    - A dictionary with a label for the heading, for example `rows={"USUBJID": "Subject"}`.
 
 `columns`
 :   Column whose values become the columns, usually the time.
 
-    - `columns="HOUR"`: one column. Its label stands above the times.
-    - `columns={"HOUR": "Hours after the dose"}`: a dictionary with a label.
-    - `columns=["PERIOD", "HOUR"]`: a list of two. The values of the first stand above those of the second.
+    - One column, for example `columns="HOUR"`. Its label stands above the times.
+    - A dictionary with a label, for example `columns={"HOUR": "Hours after the dose"}`.
+    - A list of two columns, for example `columns=["PERIOD", "HOUR"]`. The values of the first stand
+      above those of the second.
 
 `within`
-:   Column that splits the table into blocks, one below the other: `within="TRT01A"`. Each block has its own
-    statistics. A list, `["PARAM", "TRT01A"]`, nests the blocks, and a dictionary gives labels.
+:   Column that splits the table into blocks, one below the other, for example `within="TRT01A"`. Each
+    block has its own statistics. A list, for example `["PARAM", "TRT01A"]`, nests the blocks, and a
+    dictionary gives labels.
 
 `text`
-:   Column with the text of a value, such as `BLQ`: `text="AVALC"`. It is shown in place of the number, and
-    where it is empty, the number is shown. The statistics use the number, and a note says which one.
+:   Column with the text of a value, such as `BLQ`, for example `text="AVALC"`. The text is shown in
+    place of the number, and where it is empty, the number is shown. The statistics use the number,
+    and a note says which one.
 
 `marks`
-:   Values to mark with a raised letter. The reason comes first, then the condition, written as in `where`:
-    `marks={"Sample taken late": {"LATE": "Y"}}`. A note below the table explains each letter. Marked values
-    count in the statistics.
+:   Values to mark with a raised letter. The reason comes first, then the condition, written as in
+    `where`, for example `marks={"Sample taken late": {"LATE": "Y"}}`. A note below the table explains
+    each letter. Marked values count in the statistics.
 
 `exclude`
 :   Values to mark and to leave out of the statistics, written as `marks`. They stay visible.
 
 `where`
-:   Condition for the rows of `data`: `where={"PARAMCD": "DRUGX"}`. All other rows are left out.
+:   Condition for the rows of `data`, for example `where={"PARAMCD": "DRUGX"}`. All other rows are
+    left out.
 
 `levels`
 :   Order and names of the values in `rows`, `columns` and `within`. Default: in ascending order.
 
-    - `{"TRT01A": ["Low Dose", "High Dose"]}`: a list sets the order.
-    - `{"TRT01A": {"54 mg": "Low Dose"}}`: a dictionary also renames. The new name comes first, then the value
-      in the data.
+    - A list sets the order, for example `{"TRT01A": ["Low Dose", "High Dose"]}`.
+    - A dictionary also renames, for example `{"TRT01A": {"54 mg": "Low Dose"}}`. The new name comes
+      first, then the value in the data.
 
     Rows with a value that you do not list are left out, and a note counts them.
 
 `labels`
-:   Labels of columns: `labels={"HOUR": "Hours after the dose"}`. An empty label, `{"HOUR": ""}`, removes the
-    heading above the times.
+:   Labels of columns, for example `labels={"HOUR": "Hours after the dose"}`. An empty label, for
+    example `{"HOUR": ""}`, removes the heading above the times.
 
 `confidence`
 :   Confidence level of the intervals in `.stats()`, between 0 and 1. Default: `0.95`.

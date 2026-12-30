@@ -89,7 +89,7 @@ The full list, with the reason for each one, is the file `validation/FINDINGS.md
 
 ## What is not proven
 
-- Our own SAS run covers 2,818 numbers, not every option of every statistic. For the others, "SAS"
+- Our own SAS run covers 4,050 numbers, not every option of every statistic. For the others, "SAS"
   above means printed output. If no output was found, the number is checked against R and the
   formula in the SAS manual, and the source says so.
 - Tables and figures are checked by counting again with other code, and by eye. They cannot be

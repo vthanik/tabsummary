@@ -1,7 +1,7 @@
 # Multiple comparisons
 
-Several comparisons in one study need adjusted p-values. In a table, use the parameter `correct_for` of
-[`.compare()`](../compare.md).
+Several comparisons in one study need adjusted p-values. In a table, use the parameter `correct_for`
+of [`.p_values()`](../p_values.md).
 
 The examples on this page use these data:
 

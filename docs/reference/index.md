@@ -1,8 +1,8 @@
 # API reference
 
-All functions of the package: first the tables, then the [figures](plot/index.md). Each function
-has its own page with its parameters and with examples that you can copy. Only the options of a model
-and the single statistics stand together on one page each.
+All functions of the package: first the tables, then the [figures](plot/index.md). Each function has
+its own page with its parameters and with examples that you can copy. Only the options of a model
+stand together on one page, and the single statistics on one page for each topic.
 
 {{boxes}}
 

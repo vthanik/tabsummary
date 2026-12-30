@@ -18,21 +18,21 @@
 `columns`
 :   Columns to describe. Default: all columns, with one row each.
 
-    - `"RACE"`: a single column in detail. For a category, the table shows each value with its count,
-      its percent and the cumulative numbers. For a numeric column, it shows the percentiles, and a
-      note lists the 5 lowest and highest values.
-    - `["AGE", "SEX"]`: a list with one row for each column. The row label is the label of the column,
-      or its name.
-    - `{"AGE": "Age (years)"}`: a dictionary with your own labels.
+    - A single column in detail, for example `"RACE"`. For a category, the table shows each value with
+      its count, its percent and the cumulative numbers. For a numeric column, it shows the
+      percentiles, and a note lists the 5 lowest and highest values.
+    - A list of columns, for example `["AGE", "SEX"]`, with one row for each. The row label is the
+      label of the column, or its name.
+    - A dictionary with your own labels, for example `{"AGE": "Age (years)"}`.
 
 `by`
 :   Column that defines the groups, for example the treatment. The table then has one row for each
     group below each column of the data. For a single column in detail, the groups are side by side.
-    Two columns also work: `by=["TRT01A", "SEX"]`.
+    Two columns also work, for example `by=["TRT01A", "SEX"]`.
 
 `where`
-:   Selects rows of the data: `where={"SEX": "F"}`, `{"AGE": ">=65"}`, or `{"WEIGHTBL": None}` for
-    empty cells. Default: all rows.
+:   Selects rows of the data, for example `where={"SEX": "F"}` for one value, `{"AGE": ">=65"}` for a
+    numeric comparison, or `{"WEIGHTBL": None}` for empty cells. Default: all rows.
 
 `sort`
 :   Order of the columns.
@@ -47,8 +47,8 @@
     value, `at_least="5%"` for 5% of the rows. A note states the limit.
 
 `levels`
-:   Order, names and combined values, as in [`ts.summary`](summary.md): `{"SEX": {"Women": "F",
-    "Men": "M"}}`. A numeric column that you name here is treated as a category. It also sets the
+:   Order, names and combined values, as in [`ts.summary`](summary.md), for example `{"SEX": {"Women":
+    "F", "Men": "M"}}`. A numeric column that you name here is treated as a category. It also sets the
     order of the groups.
 
 `pool`

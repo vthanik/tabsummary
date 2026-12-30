@@ -90,24 +90,27 @@ def survival(
         time: Column with the time to the event, or to the last contact for subjects
             without the event. A subject without a time is excluded, and a note counts
             them. For example ``time="days"``.
-        event: Condition that defines the event: ``event={"died": 1}``. All other
-            subjects are censored. Compare the number of events with your data: if the
-            values are the wrong way round, the curve is wrong, but no error is raised.
+        event: Condition that defines the event, for example ``event={"died": 1}``. All
+            other subjects are censored. Compare the number of events with your data: if
+            the values are the wrong way round, the curve is wrong, but no error is
+            raised.
         empty: Meaning of an empty cell in the column of ``event``. ``"no"``: the event
             did not occur, for example an empty reason for discontinuation. Left out:
             unknown. The subject is excluded, and a note counts them.
-        compare: Reference group for the comparison: ``compare="Chemotherapy"``.
-            ``True`` uses the first group. The legend then also shows the hazard ratio
-            with its interval and the p-value of the log-rank test. Requires ``by``.
-        groups: Curves to draw: ``groups=["0", "1"]``. Default: all groups. The
-            selection does not change the estimates. With ``compare``, the reference
-            group is always drawn: ``compare="0", groups=["2"]`` shows two curves.
+        compare: Reference group for the comparison, for example
+            ``compare="Chemotherapy"``. ``True`` uses the first group. The legend then
+            also shows the hazard ratio with its interval and the p-value of the
+            log-rank test. Requires ``by``.
+        groups: Curves to draw, for example ``groups=["0", "1"]``. Default: all groups.
+            The selection does not change the estimates. With ``compare``, the reference
+            group is always drawn. For example, ``compare="0", groups=["2"]`` shows two
+            curves.
         bands: If ``True``, draws the confidence interval of each curve as a band. With
             more than two or three groups the bands overlap. When a curve reaches 0%,
             the band continues with the limits of the step before, as in R.
         bars_at: Times at which a vertical bar shows the confidence interval of each
-            curve: ``bars_at=[6, 12, 24]``, in the unit of the axis. Easier to read than
-            ``bands`` with several groups.
+            curve, for example ``bars_at=[6, 12, 24]``, in the unit of the axis. Easier
+            to read than ``bands`` with several groups.
         medians: If ``True``, a dotted line marks the median survival time. A curve that
             stays above 50% has no median.
         censored: If ``True``, marks each censored subject on the curve. Choose the mark
@@ -126,9 +129,9 @@ def survival(
         method: Transformation used for the confidence intervals of the curve and the
             median. The curve does not change. One of ``"log-log"``, ``"log"`` or
             ``"plain"``.
-        confidence: Confidence level, between 0 and 1: ``confidence=0.90`` gives 90%
-            intervals. It applies to the band, the median and the hazard ratio. Default:
-            0.95.
+        confidence: Confidence level, between 0 and 1. For example, ``confidence=0.90``
+            gives 90% intervals. It applies to the band, the median and the hazard
+            ratio. Default: 0.95.
         **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
             and ``colors``. ``help()`` lists those that this figure accepts.
 

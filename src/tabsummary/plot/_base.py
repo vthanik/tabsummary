@@ -78,77 +78,88 @@ class Words(TypedDict, total=False):
 
 
 SAYS = {
-    "id": 'Column that identifies the subject: ``id="USUBJID"``. Required if a '
-    "subject has several rows, if you use ``out_of``, or if the figure draws a "
+    "id": 'Column that identifies the subject, for example ``id="USUBJID"``. '
+    "Required if a subject has several rows, if you use ``out_of``, or if the figure "
+    "draws a "
     "line for each subject. Not needed after ``ts.subject_data``.",
     "by": "Column that defines the groups, for example the treatment. Each group"
     " has its own color, and in many figures its own line type and symbol. "
     "Default: one group with all subjects, or the groups of ``ts.subject_data``.",
-    "out_of": "Data frame with all subjects, one row each: ``out_of=adsl``. Use "
-    "it if ``data`` does not contain the groups, or lacks the subjects without an"
+    "out_of": "Data frame with all subjects, one row each, for example "
+    "``out_of=adsl``. Use it if ``data`` does not contain the groups, or lacks the "
+    "subjects without an"
     " event. The two are joined on the ``id`` column. Not needed after "
     "``ts.subject_data``.",
     "where": "Selects rows of the data. Default: all rows. For example "
     '``{"PARAMCD": "SYSBP"}``.',
     "levels": "Order and names of the values of a column: groups, visits, the "
     "values of ``panels`` and those in ``marks``.",
-    "pool": 'Adds a group that combines others: ``pool={"Any dose": ["Low Dose",'
-    ' "High Dose"]}``. The original groups stay in the figure. To replace them, '
+    "pool": 'Adds a group that combines others, for example '
+    '``pool={"Any dose": ["Low Dose", "High Dose"]}``. The original groups stay in the '
+    'figure. To replace them, '
     "use ``levels``.",
     "total": 'Adds a group with all subjects. ``True`` labels it "Total"; a '
-    'string is your own label: ``total="All patients"``.',
-    "labels": "Labels for your columns on axes, in the legend and in headings: "
-    '``labels={"AVAL": "Systolic blood pressure (mmHg)"}``. One dictionary can '
+    'string is your own label, for example ``total="All patients"``.',
+    "labels": "Labels for your columns on axes, in the legend and in headings, for "
+    'example ``labels={"AVAL": "Systolic blood pressure (mmHg)"}``. One dictionary can '
     "serve all figures. An empty text leaves the name out. Not needed if "
     "the data frame has its labels, as a SAS "
     'data set does. To label a single axis, use ``"label"`` in ``x_axis`` or '
     "``y_axis``.",
-    "colors": "Color of each group, or of each part of a bar: "
+    "colors": "Color of each group, or of each part of a bar, for example "
     '``colors={"Placebo": "#8A8F98", "High Dose": "firebrick"}``. The key is the '
     "name in the legend. The value is a hexadecimal code or any color name of "
     "matplotlib. Groups that you do not name keep their color. The default colors"
     " can be distinguished by color-blind readers and in grayscale.",
-    "x_axis": 'Settings of the horizontal axis: ``{"label": "Week", "max": 24}``. '
+    "x_axis": 'Settings of the horizontal axis, for example '
+    '``{"label": "Week", "max": 24}``. '
     'Keys: ``"label"``, ``"ticks"``, ``"min"``, ``"max"``, ``"scale"``, ``"base"``,'
     ' ``"show"``, ``"reverse"``. ``"log"`` is short for ``{"scale": "log"}``.'
     ' For visits, ``{"scale": "steps"}`` spaces them equally. For dates, also '
     '``"format"``, and ``{"ticks": "every 3 months", "min": "2024-01-01"}``.',
-    "y_axis": "Settings of the vertical axis, with the same keys as ``x_axis``: "
+    "y_axis": "Settings of the vertical axis, with the same keys as ``x_axis``, for "
+    "example "
     '``{"label": "Change (mmHg)", "min": -20, "max": 10}``.',
     "x_lines": 'Vertical reference lines. For example ``{24: "End of treatment"}``, '
     'or ``{"2024-06-01": "Amendment"}`` on an axis of dates.',
-    "y_lines": 'Horizontal reference lines, written as in ``x_lines``: ``{0: "No'
-    ' change"}``.',
-    "panels": "Column that splits the figure into panels, one for each value: "
+    "y_lines": 'Horizontal reference lines, written as in ``x_lines``, for example '
+    '``{0: "No change"}``.',
+    "panels": "Column that splits the figure into panels, one for each value, for "
+    "example "
     '``panels="SEX"``. All panels share the same axes, with up to three in a row.'
     " Their order and names come from ``levels``.",
-    "panel_columns": "Number of panels in a row: ``panel_columns=2``. Default: up to "
-    "three, or two in figures with wide panels.",
+    "panel_columns": "Number of panels in a row, for example ``panel_columns=2``. "
+    "Default: up to three, or two in figures with wide panels.",
     "marks": "Symbols for events, in figures with a lane, a bar or a line for "
-    "each subject. The key is the name in the legend, the value a dictionary: "
+    "each subject. The key is the name in the legend, the value a dictionary, for "
+    "example "
     '``{"Death": {"day": "DTHMONTH", "symbol": "square"}}``. The legend also '
     'shows the number of subjects. Keys: ``"day"``, ``"data"``, ``"where"``, '
     '``"keep"``, ``"split"``, ``"symbol"``, ``"color"``, ``"fill"``, ``"text"``, '
     '``"id"``.',
     "numbers_below": "Rows of numbers below the time axis, one row for each "
-    "group: ``numbers_below=[\"at risk\", \"events\"]``. A dictionary sets the "
+    "group, for example ``numbers_below=[\"at risk\", \"events\"]``. A dictionary sets "
+    "the "
     'headings: ``{"at risk": "Still in the trial"}``. ``False`` removes the rows.',
     "legend": 'Position of the legend: ``"bottom"`` (default), ``"top"``, '
     '``"left"`` or ``"right"``. A second word aligns it: ``"top right"`` is above '
-    'the plot, at its right end. A dictionary sets more: ``{"position": "right", '
+    'the plot, at its right end. A dictionary sets more, for example ``{"position": '
+    '"right", '
     '"columns": 1}``. Keys: ``"position"``, ``"columns"`` or ``"rows"``, '
     '``"border"``, and ``"inside"`` for a legend in the plot. There, a position can '
     "also be two numbers from 0 to 1, from the lower left corner: "
     '``{"position": (1, 0.5), "inside": True}``. ``False`` removes the legend.',
-    "texts": 'Replaces any text of the figure: ``texts={"Placebo": "Control"}``.'
-    " The key is the text as printed, the value the new text. An empty string "
+    "texts": 'Replaces any text of the figure, for example '
+    '``texts={"Placebo": "Control"}``. The key is the text as printed, the value the '
+    'new text. An empty string '
     "removes a note.",
-    "size": "Width and height in inches: ``size=(7.2, 3.9)``, which is the "
+    "size": "Width and height in inches. ``size=(7.2, 3.9)`` is the "
     "default of most figures and fits the page of a report. The font size does "
     "not change, so a larger figure has more room.",
     "decimal_mark": 'Decimal separator of all printed numbers: ``","`` shows 1,5'
     " instead of 1.5.",
-    "per_page": "Maximum number of rows or subjects on a page: ``per_page=10``. "
+    "per_page": "Maximum number of rows or subjects on a page, for example "
+    "``per_page=10``. "
     "The others continue on the next page with the same axes. Default: 20.",
 }
 

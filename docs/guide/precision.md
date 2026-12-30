@@ -72,7 +72,7 @@ week_8 = safety.summary(
 week_8.precision({"PARAMCD": {"K": ".1f"}})
 ```
 
-The SD of potassium now also has one decimal place, because `".1f"` applies to every measured
+The SD of potassium (`K`) now also has one decimal place, because `".1f"` applies to every measured
 statistic of that test. To change the number of decimal places that the data are assumed to have, use
 `data`. The mean still gets one more, and the SD two more:
 
@@ -81,7 +81,7 @@ week_8.precision(data={"PARAMCD": {"K": 1, "ALT": 0}})
 ```
 
 Only `data` accepts plain numbers. If a column of your data already holds the number of decimal
-places, name it: `.precision(data="DECIMALS")`.
+places, name it, for example `.precision(data="DECIMALS")`.
 
 ## Change all measurements
 
@@ -132,7 +132,7 @@ its quartiles can differ in small groups.
 
 **The logarithm of zero and of negative values is not defined.** The geometric statistics are then shown
 as `NE`, and a footnote gives the number of these values. The package never excludes them silently. To
-exclude them, use `where={"AVAL": ">0"}`.
+exclude them, select the positive values with `where`, for example `where={"AVAL": ">0"}`.
 
 ### Counts, percentages and comparisons
 

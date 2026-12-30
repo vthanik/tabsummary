@@ -22,9 +22,10 @@
 `columns`
 :   Columns to describe at each visit.
 
-    - `"AVAL"`: one column.
-    - `["AVAL", "CHG"]`: a list. The label is the label of the column, or its name.
-    - `{"AVAL": "Value", "CHG": "Change"}`: a dictionary with your own labels.
+    - One column, for example `"AVAL"`, the measured value.
+    - A list of columns, for example `["AVAL", "CHG"]`, the value and its change from baseline. The
+      label is the label of the column, or its name.
+    - A dictionary with your own labels, for example `{"AVAL": "Value", "CHG": "Change"}`.
 
     A numeric column shows n, mean (SD), median, and min and max. Any other column shows the count
     and percent of each value. Change this with [`.stats()`](stats.md). A numeric column is treated
@@ -37,27 +38,28 @@
 :   Column with the visits or times. Each value becomes a block of the table. A subject can have
     only one value at each time; two raise an error.
 
-    - `time="AVISIT"`, names: the order follows the numeric column with the same name and an `N` at
-      the end, here `AVISITN`, if there is one. `VISIT` follows `VISITNUM`. Otherwise names are sorted, with Week 8 before Week
-      16.
-    - `time="day"`, numbers: the smallest comes first.
-    - `time=["AVISIT", "ATPT"]`: a list of two columns, the visit and the time point within it, such
-      as before and after the dose.
+    - A column with names, for example `time="AVISIT"`. The order follows the numeric column with the
+      same name and an `N` at the end, here `AVISITN`, if there is one. The order of `VISIT` follows
+      `VISITNUM`. Otherwise the names are sorted, with Week 8 before Week 16.
+    - A column with numbers, for example `time="day"`: the smallest comes first.
+    - A list of two columns, for example `time=["AVISIT", "ATPT"]`: the visit and the time point within
+      it, such as before and after the dose.
 
 `by`
 :   Column that defines the groups, for example the treatment. Each of its values becomes a column
     of the table, with N in the heading.
 
-    - `by="TRT01A"`: one column.
-    - `by=["TRT01A", "SEX"]`: two columns. The headings of the first stand above those of the
-      second.
+    - One column, for example `by="TRT01A"`.
+    - Two columns, for example `by=["TRT01A", "SEX"]`. The headings of the first stand above those of
+      the second.
 
     N counts all subjects of the group, also those without a value at a visit. Default: one column
-    with all subjects, or the groups of `ts.subject_data`.
+    with all subjects, or the groups of `ts.subject_data`. With `out_of` or `ts.subject_data`, it is a
+    column of the subjects, and a treatment column with another name in `data` is not used.
 
 `id`
-:   Column that identifies the subject: `id="USUBJID"`. Required, because each subject has several
-    rows. After `ts.subject_data` you need it only if this data frame uses another name for the
+:   Column that identifies the subject, for example `id="USUBJID"`. Required, because each subject has
+    several rows. After `ts.subject_data` you need it only if this data frame uses another name for the
     column.
 
 `out_of`
@@ -69,24 +71,26 @@
     [`ts.subject_data`](subject_data.md).
 
 `within`
-:   Column that splits the table into blocks, one below the other. A list, `["SEX", "PARAM"]`, nests
-    the blocks.
+:   Column that splits the table into blocks, one below the other. A list nests the blocks, for
+    example `["SEX", "PARAM"]`.
 
-    - `within="PARAM"`, a column of `data`: one block for each laboratory test.
-    - `within="SEX"`, a column of the subjects: one block for women and one for men. The denominator
-      and the row `Missing` then refer to the subjects of the block, while N in the heading stays
-      the whole group.
-    - `within={"PARAM": "Laboratory test"}`: the same blocks, and the label is printed above the rows.
+    - A column of `data`, for example `within="PARAM"`: one block for each laboratory test.
+    - A column of the subjects, for example `within="SEX"`: one block for women and one for men. The
+      denominator and the row `Missing` then refer to the subjects of the block, while N in the
+      heading stays the whole group.
+    - A dictionary, for example `within={"PARAM": "Laboratory test"}`: the same blocks, and the label
+      is printed above the rows.
 
 `where`
 :   Selects rows of `data`. Default: all rows.
 
-    - `{"PARAMCD": "SYSBP"}`: the column has this value.
-    - `{"PARAMCD": ["SYSBP", "DIABP"]}`: the column has one of these values.
-    - `{"AVAL": ">=100, <140"}`: a numeric comparison with `>`, `>=`, `<` or `<=`. A comma joins two
-      of them.
-    - `{"CHG": None}`: the cell is empty.
-    - `{"AVISIT": "!=Baseline"}`: any other value, or an empty cell. `"!="` alone means that the cell is not empty.
+    - The column has one value, for example `{"PARAMCD": "SYSBP"}` for the systolic blood pressure.
+    - The column has one of several values, for example `{"PARAMCD": ["SYSBP", "DIABP"]}`.
+    - A numeric comparison with `>`, `>=`, `<` or `<=`, for example `{"AVAL": ">=100, <140"}`. A comma
+      joins two of them.
+    - The cell is empty, for example `{"CHG": None}`.
+    - Any value except one, or an empty cell, for example `{"AVISIT": "!=Baseline"}`. `"!="` alone
+      means that the cell is not empty.
 
     If you name several columns, all conditions must be true. To select subjects, use the `where` of
     `ts.subject_data`.
@@ -95,11 +99,11 @@
 :   Order and names of the values of a column. It applies to the visits in `time`, to categories in
     `columns`, to the groups in `by` and to the blocks in `within`.
 
-    - `{"AVISIT": ["Baseline", "Week 24"]}`: a list sets the order.
-    - `{"ANRIND": {"Low": "LOW", "High": "HIGH"}}`: a dictionary also renames. The new name comes
-      first, then the value in the data.
-    - `{"ANRIND": {"High": "HIGH", "Not high": ["LOW", "NORMAL"]}}`: a list on the right combines
-      values. Two visits cannot be combined, because a subject would have two values.
+    - A list sets the order, for example `{"AVISIT": ["Baseline", "Week 24"]}`.
+    - A dictionary also renames, for example `{"ANRIND": {"Low": "LOW", "High": "HIGH"}}` for a
+      laboratory result. The new name comes first, then the value in the data.
+    - A list on the right combines values, for example `{"ANRIND": {"High": "HIGH", "Not high": ["LOW",
+      "NORMAL"]}}`. Two visits cannot be combined, because a subject would have two values.
 
     A value that you do not list is excluded, and a note counts it. By default, the order [comes
     from the data](../guide/order.md#set-the-order-of-the-values).
@@ -107,11 +111,12 @@
 `at`
 :   Times to show. Default: all times.
 
-    - `at=[0, 10, 20]`, or a single number, `at=10`.
-    - `at="0 to 12 by 4"`: a sequence, here 0, 4, 8 and 12.
-    - `at="every 6"`: equal steps up to the last time, starting with 6.
-    - `at=["Baseline", "Week 24"]`, or a single name, `at="Week 24"`: names of visits. For visits with
-      names, numbers refer to the column with the `N` at the end: `at=[1, 4]` selects the visits with 1 and 4 in `AVISITN`.
+    - A list of numbers, for example `at=[0, 10, 20]`, or a single number, for example `at=10`.
+    - A sequence, for example `at="0 to 12 by 4"` for 0, 4, 8 and 12.
+    - Equal steps up to the last time, for example `at="every 6"`, which starts with 6.
+    - Names of visits, for example `at=["Baseline", "Week 24"]`, or a single name, for example
+      `at="Week 24"`. For visits with names, numbers refer to the column with the `N` at the end. For
+      example, `at=[1, 4]` selects the visits with 1 and 4 in `AVISITN`.
 
     A note names the times without any value. Unlike `levels`, `at` does not change the order or the
     names.
@@ -121,7 +126,8 @@
     everything is in rows.
 
     - `"values"`: one column for each of the `columns`, such as the value and its change. All must
-      be numeric. `.compare("Placebo", of="CHG")` then compares only the change.
+      be numeric. To compare only one of them, name it in `of`, for example `.compare("Placebo",
+      of="CHG")` for the change.
     - `"stats"`: one column for each statistic, such as n, mean and SD. Choose them with
       [`.stats()`](stats.md).
     - `"levels"`: one column for each category, such as low, normal and high. All `columns` must be
@@ -150,15 +156,15 @@
 :   Adds a column with all subjects at the right.
 
     - `True`: with the heading `Total`.
-    - A string: with your own heading, `total="All patients"`.
     - `False`: no such column.
+    - A string: with your own heading, for example `total="All patients"`.
 
 `known`
 :   Adds a row above the categories of each visit with the number of subjects who have a value.
 
-    - `True`: the row is labelled `n`.
-    - A string: your own label, `known="Assessed"`.
-    - A list: only these columns have the row, `known=["ANRIND"]`.
+    - `True`: the row is labeled `n`.
+    - A string: your own label, for example `known="Assessed"`.
+    - A list of columns: only these have the row, for example `known=["ANRIND"]`.
 
     Default: no such row. It is not available with `across`.
 
@@ -167,9 +173,9 @@
     visit. Most of them have left the study. The row has no percent, and appears only if values are
     missing.
 
-    - A string: your own label, `missing="No sample"`.
     - `False`: no such row. A note then says that these subjects are not counted.
-    - A list: only these columns have the row, `missing=["ANRIND"]`.
+    - A string: your own label, for example `missing="No sample"`.
+    - A list of columns: only these have the row, for example `missing=["ANRIND"]`.
 
     Numeric columns do not have this row, because `n` gives the number of values.
 
@@ -497,7 +503,8 @@ safety.over_time(
 
 ### `by=`: choose other groups
 
-The groups come from `safety`. A single table can use another column of the subjects:
+The groups come from `safety`. A single table can use another column of the subjects, here
+`AGEGR1`, the age group:
 
 ```python
 safety.over_time(systolic, "AVAL", time="AVISIT", by="AGEGR1").stats("mean (sd)")
@@ -577,7 +584,8 @@ safety.over_time(systolic, "CHG", time="AVISIT", where={"AVISITN": ">1"}).stats(
 ).compare("Placebo").p_values()
 ```
 
-`adjust` adjusts for the baseline value. See [all parameters](compare.md).
+`adjust` names the columns to adjust for, here `BASE`, the baseline value. See [all
+parameters](compare.md).
 
 ```python
 safety.over_time(systolic, "CHG", time="AVISIT", where={"AVISITN": ">1"}).stats(

@@ -14,18 +14,19 @@
 :   Function that receives the table as its first argument. `.pipe()` returns what the function
     returns.
 
-    - `.pipe(house_style)`: a function, without parentheses.
-    - `.pipe(lambda table: table.stats("mean (sd)"))`: a lambda.
+    - The name of your function, without parentheses, for example `.pipe(house_style)`.
+    - A lambda, for example `.pipe(lambda table: table.stats("mean (sd)"))`.
 
     If it returns a table, you can continue with the next step. It may also return something else,
     such as a string or a report.
 
 `args`
-:   Positional arguments, passed after the table: `.pipe(show, "n", "median")` is `show(table, "n",
-    "median")`.
+:   Positional arguments, passed after the table. For example, `.pipe(show, "n", "median")` is the
+    same as `show(table, "n", "median")`.
 
 `kwargs`
-:   Keyword arguments: `.pipe(decimals, mean=2)` is `decimals(table, mean=2)`.
+:   Keyword arguments. For example, `.pipe(decimals, mean=2)` is the same as
+    `decimals(table, mean=2)`.
 
 ## Examples
 

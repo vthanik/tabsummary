@@ -91,26 +91,26 @@ def dots(
         data: Data frame with one row for each event. A subject with several rows is
             counted once. Subjects without an event are not in it, so the figure also
             needs all subjects, from ``ts.subject_data`` or ``out_of``.
-        column: Column with the name of the event: ``"AEDECOD"``. Each value becomes a
-            row of the figure.
-        compare: Reference group: ``compare="Placebo"``. The figure then has a second
-            part at the right with the comparison of each other group and its interval.
-            ``measure``, ``numbers_beside``, ``effect_axis``, ``effect_line``,
+        column: Column with the name of the event, for example ``"AEDECOD"``. Each value
+            becomes a row of the figure.
+        compare: Reference group, for example ``compare="Placebo"``. The figure then has
+            a second part at the right with the comparison of each other group and its
+            interval. ``measure``, ``numbers_beside``, ``effect_axis``, ``effect_line``,
             ``method`` and ``confidence`` apply only to this part.
         measure: How two groups are compared. One of ``"difference"``, ``"risk ratio"``
             or ``"odds ratio"``.
-        heading: Column with the class of the event: ``heading="AEBODSYS"``. Each class
-            is shown as a bold heading with its events below it, and ``sort`` applies
-            within each class. Default: one list.
+        heading: Column with the class of the event, for example ``heading="AEBODSYS"``.
+            Each class is shown as a bold heading with its events below it, and ``sort``
+            applies within each class. Default: one list.
         at_least: Shows only events that reach this frequency in at least one group: a
             percent, ``at_least="5%"``, or a number of subjects, ``at_least=10``.
             Default: all events. A note states the limit.
         sort: Order of the events, from top to bottom. One of ``"effect"``,
             ``"subjects"``, ``"events"`` or ``"alphabet"``.
         at_risk: Restricts the denominator of single events to the subjects who can have
-            them: ``at_risk={"Prostate cancer": {"SEX": "M"}}``. The key is the name of
-            the event, the value a condition on columns of the subjects, written as in
-            ``where``. Other events keep all subjects as the denominator.
+            them, for example ``at_risk={"Prostate cancer": {"SEX": "M"}}``. The key is
+            the name of the event, the value a condition on columns of the subjects,
+            written as in ``where``. Other events keep all subjects as the denominator.
         percents: Also prints the percentages. ``"beside"``: each one beside its dot, in
             the color of the group. ``"columns"``: columns with n (%) between the names
             and the dots.
@@ -124,11 +124,11 @@ def dots(
             line.
         method: Method for the confidence interval of the comparison. The first one of
             each line is the default.
-        confidence: Confidence level, between 0 and 1: ``confidence=0.90`` gives 90%
-            intervals.
-        per_page: Maximum number of events on a page: ``per_page=15``. The others
-            continue on the next page with the same axes. Default: 20, or fewer with
-            three or more groups. The events are distributed evenly over the pages.
+        confidence: Confidence level, between 0 and 1. For example, ``confidence=0.90``
+            gives 90% intervals.
+        per_page: Maximum number of events on a page, for example ``per_page=15``. The
+            others continue on the next page with the same axes. Default: 20, or fewer
+            with three or more groups. The events are distributed evenly over the pages.
         **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
             and ``colors``. ``help()`` lists those that this figure accepts.
 

@@ -39,23 +39,25 @@
     limits raises an error that names the row.
 
 `heading`
-:   Column that groups the rows, such as `Sex` for `Women` and `Men`: `heading="part"`. Each new
-    value is shown as a bold heading with its rows indented below it. A row with an empty cell has
-    no heading, for example the row with all subjects.
+:   Column that groups the rows, for example `heading="part"`. It contains the heading of each row,
+    such as `Sex` for the rows `Women` and `Men`. Each new value is shown as a bold heading with its
+    rows indented below it. A row with an empty cell has no heading, for example the row with all
+    subjects.
 
 `overall`
-:   Label of the row with the overall estimate, or a list of labels: `overall="All patients"`. It is
-    drawn as a diamond with a bold label, other rows as squares. A table with `.subgroups()` has its
-    diamond already.
+:   Label of the row with the overall estimate, for example `overall="All patients"`, or a list of
+    labels. It is drawn as a diamond with a bold label, other rows as squares. A table with
+    `.subgroups()` has its diamond already.
 
 `left_columns`
 :   Further columns of your data between the labels and the plot, printed as they are.
 
-    - `{"patients": "Patients"}`: a dictionary with the column and its heading.
-    - `["patients"]`, or a single name: the heading is the label of the column, or its name.
+    - A dictionary with the column and its heading, for example `{"patients": "Patients"}`.
+    - One column, for example `"patients"`, or a list of columns. The heading is the label of the column,
+      or its name.
 
 `right_columns`
-:   Further columns at the right of the printed estimates, written in the same way: `{"p":
+:   Further columns at the right of the printed estimates, written in the same way, for example `{"p":
     "p-value"}`. Format the values in your data first.
 
 `weight`
@@ -259,7 +261,7 @@ ts.plot.forest(
 
 ### `confidence=`: the confidence level
 
-`ci_level` changes only the heading, not your numbers. Two formulations of a drug are considered
+`confidence` changes only the heading, not your numbers. Two formulations of a drug are considered
 equivalent if the whole interval lies between 0.80 and 1.25:
 
 ```python

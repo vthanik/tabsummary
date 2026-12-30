@@ -12,20 +12,20 @@
 ## Parameters
 
 `data`
-:   Data frame with one row for each subject, test and visit. Select a test with `where={"PARAMCD":
-    "ALT"}`, or use `panels` for one panel each.
+:   Data frame with one row for each subject, test and visit. Select a test with `where`, for example
+    `where={"PARAMCD": "ALT"}`, or use `panels` for one panel each.
 
 `value`
-:   Numeric column with the measured values: `value="AVAL"`. Its label is used for both axes, so
-    include the unit in `labels`: `labels={"AVAL": "ALT (U/L)"}`.
+:   Numeric column with the measured values, for example `value="AVAL"`. Its label is used for both axes,
+    so include the unit in `labels`, for example `labels={"AVAL": "ALT (U/L)"}`.
 
 `start`
 :   Baseline value of each subject. Required.
 
-    - `start={"AVISIT": "Baseline"}` or `{"ABLFL": "Y"}`: a condition that selects the baseline
-      rows. All other rows are later values.
-    - `start="BASE"`: a column with the baseline value. Every row then counts as a later value, so
-      exclude the baseline visit with `where`.
+    - A column with the baseline value, for example `start="BASE"`. Every row then counts as a later
+      value, so exclude the baseline visit with `where`.
+    - A condition that selects the baseline rows, for example `start={"AVISIT": "Baseline"}` or
+      `{"ABLFL": "Y"}`. All other rows are later values.
 
     The two can give different values, so check which one your analysis plan defines. Two different
     baseline values of a subject raise an error. Subjects without a baseline or a later value are
@@ -39,7 +39,7 @@
     - `"last"`: the last value. Requires `time`.
 
 `time`
-:   Numeric column with the day or the number of the visit: `time="ADY"`. Required for
+:   Numeric column with the day or the number of the visit, for example `time="ADY"`. Required for
     `take="last"`. For the other choices it is optional: if `start` is a condition, only values
     after baseline are then used.
 
@@ -47,13 +47,14 @@
 :   Lower limit of normal, drawn as a dashed line. The legend then shows how many of the subjects
     who were not low at baseline became low.
 
-    - `low=2.1`: a number, the same for all subjects.
-    - `low="ANRLO"`: a column. Each subject is compared with their own limit.
-    - `low={"ANRLO": "LLN"}`: a dictionary writes a text at the line.
+    - A number, the same for all subjects, for example `low=2.1`.
+    - A column, for example `low="ANRLO"`. Each subject is compared with their own limit.
+    - A dictionary with one of these and a text to write at the line, for example `low={"ANRLO":
+      "LLN"}`.
 
 `high`
-:   Upper limit of normal, written as in `low`: `high=21` or `high="ANRHI"`. The legend then shows
-    how many became high. If the limit differs between subjects, a band covers the range of the
+:   Upper limit of normal, written as in `low`, for example `high=21` or `high="ANRHI"`. The legend then
+    shows how many became high. If the limit differs between subjects, a band covers the range of the
     limits.
 
     High is counted on the highest value after baseline and low on the lowest, whichever value
@@ -64,9 +65,9 @@
 
     - `True`: one line at no change.
     - `False`: no line.
-    - `[0, 20]`: a line at no change, and a dotted one at an increase by 20. A negative number is a
-      decrease.
-    - `{0: "", 20: "+20"}`: a dictionary writes a text at each line.
+    - A list of changes, for example `[0, 20]`: a line at no change, and a dotted one at an increase by
+      20. A negative number is a decrease.
+    - A dictionary with a text to write at each line, for example `{0: "", 20: "+20"}`.
 
 `multiples`
 :   If `True`, divides the values of each subject by their upper limit of normal, so that 2 means
@@ -77,11 +78,13 @@
 :   Results in the legend, beside the name of each group.
 
     - `True`: all available results.
-    - `["n", "high"]`: a list, or a single name. `"n"` is the number of subjects, `"high"` and
-      `"low"` the number who became high or low. They require `high` and `low`.
-    - `"{high} of {high_of}"`: a Python format.
-    - A dictionary with your own headings. Each value is a name or a format.
     - `False`: names only.
+    - `"n"`: the number of subjects.
+    - `"high"` or `"low"`: the number who became high or low. They require the parameters `high` and
+      `low`.
+    - A list of these, for example `["n", "high"]`.
+    - A Python format, for example `"{high} of {high_of}"`.
+    - A dictionary with your own headings. Each value is the name of a result or a format.
 
 ## Examples
 

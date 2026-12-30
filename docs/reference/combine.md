@@ -11,16 +11,16 @@
 ## Parameters
 
 `tables`
-:   Dictionary with a heading for each table, in the order in which they appear: `{"At baseline":
-    baseline, "During the study": events}`.
+:   Dictionary with a heading for each table, in the order in which they appear, for example
+    `{"At baseline": baseline, "During the study": events}`.
 
     Each table is a `Result`, from `ts.summary`, `ts.counts`, `ts.model`, `ts.from_numbers` or
     another `ts.combine`, also after steps such as `.stats()`. A table after `.gt()` is not
     accepted. Combine first and style the result.
 
     An empty heading, `""`, is not shown, and the rows of its table are not indented. A list of
-    tables, `[baseline, events]`, has no headings at all. Neither can be used with `beside=True`.
-    [Example](#tables-an-empty-heading).
+    tables, for example `[baseline, events]`, has no headings at all. Neither can be used with
+    `beside=True`. [Example](#tables-an-empty-heading).
 
     If the heading is also the label of the only block of the table, it is printed once.
 

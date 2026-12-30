@@ -62,21 +62,22 @@
 :   Column with the outcome, for `"linear"`, `"mmrm"`, `"ordinal"`, `"poisson"` and `"negative
     binomial"`.
 
-    - `"linear"` and `"mmrm"`: a number, `value="CHG"`.
+    - `"linear"` and `"mmrm"`: a number, for example `value="CHG"`.
     - `"poisson"` and `"negative binomial"`: a count for each subject, 0 if there was no event.
     - `"ordinal"`: the categories. Numbers are ordered from low to high. For text, set the order in
       `levels`.
 
-    A dictionary, `value={"stage": "stage of the disease"}`, gives the outcome another name in the
-    notes.
+    A dictionary, for example `value={"stage": "stage of the disease"}`, gives the outcome another
+    name in the notes.
 
 `event`
-:   Condition that defines the event, for `"logistic"` and `"cox"`: `event={"died": 1}`. All other
-    rows have no event.
+:   Condition that defines the event, for `"logistic"` and `"cox"`, for example `event={"died": 1}`.
+    All other rows have no event.
 
-    - `{"died": 1}`: one value. In ADaM data, `CNSR` is 0 for an event: `{"CNSR": 0}`.
-    - `{"outcome": ["died", "transplant"]}`: one of several values.
-    - `{"birth_weight": "<2500"}`: a numeric comparison.
+    - One value, for example `{"died": 1}`. In ADaM data, the column for censoring, `CNSR`, is 0 for
+      an event: `{"CNSR": 0}`.
+    - One of several values, for example `{"outcome": ["died", "transplant"]}`.
+    - A numeric comparison, for example `{"birth_weight": "<2500"}`.
 
     If you name several columns, all conditions must be true. For empty cells, see `empty`.
 
@@ -84,16 +85,17 @@
 :   Depends on the type of model:
 
     - `"cox"`: column with the time to the event or to the last contact. Any unit, but not negative.
-    - `"mmrm"`: column with the visit, `time="AVISIT"`.
+    - `"mmrm"`: column with the visit, for example `time="AVISIT"`.
 
 `predictors`
 :   Columns that explain the outcome. All of them enter the model together, so each effect is
     adjusted for the others.
 
-    - `["age", "smokes"]`: a list.
-    - `{"age": "Age (years)"}`: a dictionary with your own labels.
-    - `["smokes*race"]`: both predictors and their interaction. `"smokes:race"` is the interaction
-      without the main effects, which is seldom useful.
+    - A list of columns, for example `["age", "smokes"]`.
+    - A dictionary with your own labels, for example `{"age": "Age (years)"}`.
+    - Two predictors and their interaction, with `*` between them, for example `["smokes*race"]`. With
+      `:`, for example `"smokes:race"`, it is the interaction without the main effects, which is
+      seldom useful.
 
     A numeric column has one effect, for an increase of 1. A text column has one effect for each
     category, compared with the reference. To treat a numeric column as a category, name it in
@@ -101,13 +103,13 @@
     MMRM shows the groups at each visit, and a note names the other predictors.
 
 `reference`
-:   Reference category of each predictor: `reference={"race": "White"}`. Default: the first category
-    in the table, and `False` for a column of `True` and `False`. A numeric column that you name
-    here becomes a category: `{"ecog": 0}`.
+:   Reference category of each predictor, for example `reference={"race": "White"}`. Default: the
+    first category in the table, and `False` for a column of `True` and `False`. A numeric column that
+    you name here becomes a category, for example `{"ecog": 0}`.
 
 `per`
-:   Size of the increase to which the effect of a numeric predictor refers: `per={"age": 10}` shows
-    the effect of 10 years. Default: 1. The p-value does not change.
+:   Size of the increase to which the effect of a numeric predictor refers. For example,
+    `per={"age": 10}` shows the effect of 10 years. Default: 1. The p-value does not change.
 
 `alone`
 :   If `True`, shows two sets of columns: `Alone` with one model for each predictor (univariable),
@@ -115,11 +117,12 @@
     available for `"mmrm"` or with an interaction.
 
 `means`
-:   Predictor for which adjusted means (least squares means) are added: `means="TRT01P"`.
+:   Predictor for which adjusted means (least squares means) are added, for example `means="TRT01P"`.
 
     - `"linear"`: a mean.
-    - `"mmrm"`: a mean at each visit. `means="TRT01P"` and `means="TRT01P*AVISIT"` show the same
-      table; the second also compares the visits, in `.tables["differences"]`.
+    - `"mmrm"`: a mean at each visit. The treatment alone, for example `means="TRT01P"`, and the
+      treatment with the visit, `means="TRT01P*AVISIT"`, show the same table. The second also compares
+      the visits, in `.tables["differences"]`.
     - `"logistic"`: a percent.
     - `"poisson"` and `"negative binomial"`: a rate for one unit of `exposure`.
     - `"cox"` and `"ordinal"`: no means, only the comparisons of all pairs.
@@ -128,10 +131,10 @@
     that you name here becomes a category.
 
 `strata`
-:   Strata of a Cox model: one column, `strata="ecog"`, or several, `strata=["sex", "stage"]`.
-    Subjects are compared only within the same stratum, and the table shows no effect for these
-    columns. Use it for the stratification factors of the randomization, or for a predictor with
-    non-proportional hazards.
+:   Strata of a Cox model: one column, for example `strata="ecog"`, or several, for example
+    `strata=["sex", "stage"]`. Subjects are compared only within the same stratum, and the table shows
+    no effect for these columns. Use it for the stratification factors of the randomization, or for a
+    predictor with non-proportional hazards.
 
 `exposure`
 :   Column with the time under observation, for `"poisson"` and `"negative binomial"`. The model
@@ -140,15 +143,15 @@
     same time.
 
 `id`
-:   Column that identifies the subject: `id="USUBJID"`. Required for `"mmrm"` and for
+:   Column that identifies the subject, for example `id="USUBJID"`. Required for `"mmrm"` and for
     `ts.cox(robust=True)`. Not needed after [`ts.subject_data`](subject_data.md).
 
 `where`
 :   Selects rows of the data. Default: all rows.
 
-    - `{"SEX": "F"}`: the column has this value.
-    - `{"AVISIT": ["Week 16", "Week 24"]}`: the column has one of these values.
-    - `{"age": ">=65"}`: a numeric comparison with `>`, `>=`, `<` or `<=`.
+    - The column has one value, for example `{"SEX": "F"}`.
+    - The column has one of several values, for example `{"AVISIT": ["Week 16", "Week 24"]}`.
+    - A numeric comparison with `>`, `>=`, `<` or `<=`, for example `{"age": ">=65"}`.
 
     If you name several columns, all conditions must be true. For data with several visits, a linear
     model usually needs `where`, because each subject should count once.
@@ -156,12 +159,12 @@
 `levels`
 :   Order and names of the categories of a column.
 
-    - `{"race": ["White", "Black", "Other"]}`: a list sets the order. The first category is the
-      reference, unless `reference` names another.
-    - `{"smokes": {"Never": "no", "Smoker": "yes"}}`: a dictionary also renames. The new name comes
-      first, then the value in the data.
-    - `{"race": {"White": "White", "Black or other": ["Black", "Other"]}}`: a list on the right
-      combines values.
+    - A list sets the order, for example `{"race": ["White", "Black", "Other"]}`. The first category
+      is the reference, unless `reference` names another.
+    - A dictionary also renames, for example `{"smokes": {"Never": "no", "Smoker": "yes"}}`. The new
+      name comes first, then the value in the data.
+    - A list on the right combines values, for example
+      `{"race": {"White": "White", "Black or other": ["Black", "Other"]}}`.
 
     Rows with a value that you do not list are left out of the model. For `"ordinal"`, this is also
     the order of the outcome, from low to high.
@@ -175,17 +178,17 @@
       empty cells, an error asks you to decide.
 
 `labels`
-:   Labels for your columns, in the table and in the notes: `labels={"age": "Age (years)"}`. A label
-    in `predictors` takes precedence. Not needed if the data frame has its labels in
-    `data.attrs["labels"]`.
+:   Labels for your columns, in the table and in the notes, for example
+    `labels={"age": "Age (years)"}`. A label in `predictors` takes precedence. Not needed if the data
+    frame has its labels in `data.attrs["labels"]`.
 
 `confidence`
 :   Confidence level of the intervals, between 0 and 1: `confidence=0.90` gives 90% intervals.
     Default: 0.95. For a model of `ts.stat`, set it there.
 
 `show`
-:   Predictors that the table shows: `show=["TREATMENT"]`. The others stay in the model, and a note names
-    them. Default: all predictors.
+:   Predictors that the table shows, for example `show=["TREATMENT"]`. The others stay in the model,
+    and a note names them. Default: all predictors.
 
 `fitted`
 :   If `True`, also computes the fitted value of each row, with its interval and the residual, in
@@ -300,8 +303,8 @@ The stage of the liver disease ranges from 1 to 4. An odds ratio above 1 means a
 ts.model(liver, kind="ordinal", value="stage", predictors=["sex", "albumin"])
 ```
 
-If the categories are text, set their order in `levels`, from low to high. `BOR` is the best
-overall response. Subjects with another value, such as `NE` (not evaluable), are excluded:
+If the categories are text, set their order in `levels`, from low to high. The column `BOR` holds the
+best overall response. Subjects with another value, such as `NE` (not evaluable), are excluded:
 
 ```python
 cancer = pd.read_csv("data/cancer_adsl.csv")
@@ -512,7 +515,8 @@ ts.model(
 
 ### `empty="no"`: count empty cells as no event
 
-`DCSREAS` is empty for subjects who completed the study. For them, the event did not occur.
+The column `DCSREAS`, the reason for discontinuation, is empty for subjects who completed the study.
+For them, the event did not occur.
 
 ```python
 safety.model(

@@ -83,16 +83,17 @@ def flow(
             After ``ts.subject_data``, leave out ``data``, ``id`` and ``by``.
         excluded: Why subjects were not randomized. For example
             ``excluded={"Declined": 16, "Too ill": 5}``.
-        assessed: Number of subjects assessed for eligibility: ``assessed=306``. Needed
-            only if the data do not contain all of them. Together with ``excluded``, the
-            numbers must add up.
-        received: Condition for the subjects who received the treatment:
+        assessed: Number of subjects assessed for eligibility, for example
+            ``assessed=306``. Needed only if the data do not contain all of them.
+            Together with ``excluded``, the numbers must add up.
+        received: Condition for the subjects who received the treatment, for example
             ``received={"SAFFL": "Y"}``. The box of each group then shows how many
             received it and how many did not.
         not_received: Why subjects did not receive the treatment, written in the forms
-            of ``stopped``: ``not_received="why_not"``. Without ``received``, all other
-            subjects count as treated. With both, the two must agree.
-        lost: Subjects lost to follow-up, usually a condition:
+            of ``stopped``, for example ``not_received="why_not"``. Without
+            ``received``, all other subjects count as treated. With both, the two must
+            agree.
+        lost: Subjects lost to follow-up, usually a condition, for example
             ``lost={"DCSREAS": "Lost to follow-up"}``. All forms of ``stopped`` work. A
             subject in both ``lost`` and ``stopped`` is counted in ``lost``.
         stopped: Subjects who discontinued, and why. ``excluded``, ``not_received``,

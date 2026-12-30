@@ -74,15 +74,16 @@ def bars(
             one row for each event, such as an adverse event. A subject with the same
             event several times is counted once. For events, the figure also needs all
             subjects, from ``ts.subject_data`` or with ``id`` and ``out_of``.
-        column: Column to count, ``"response"`` or ``"AEDECOD"``. Each value has a bar
-            for each group in ``by``. Order and names come from ``levels``.
+        column: Column to count, for example ``"response"`` or ``"AEDECOD"``. Each value
+            has a bar for each group in ``by``. Order and names come from ``levels``.
         stack: Stacks the bars.
             - ``False``: bars side by side.
             - ``True``: one bar for each group, with all categories up to 100%. Each
               subject must have one value. Not available with ``at_least``.
-            - ``"AESEV"``, a column: divides each bar by severity, with a panel for each
-              group. A subject is counted once, at the worst event. Set the order in
-              ``levels``, from mild to severe.
+            - The name of one of your columns, for example ``"AESEV"``, the severity:
+              divides each bar by its values, with a panel for each group. A subject is
+              counted once, at the worst event. Set the order in ``levels``, from mild
+              to severe.
         beside: If ``True``, bars divided by a column in ``stack`` stand side by side,
             one for each group, in a single panel.
         stats: What the bars and their numbers show. One of ``"percent"``,
@@ -98,18 +99,18 @@ def bars(
             that order is used and ``sort`` has no effect. One of ``"subjects"``,
             ``"events"`` or ``"alphabet"``.
         at_risk: Restricts the denominator of single events to the subjects who can have
-            them: ``at_risk={"Prostate cancer": {"SEX": "M"}}``. The key is the name of
-            the event, the value a condition on columns of the subjects, written as in
-            ``where``. Other events keep all subjects as the denominator.
-        percent_of: Denominator of the percentages. ``"group"``, ``"any event"``, or a
-            column of the subjects: with ``"STAGE"``, the bar of stage II shows the
-            percent of the subjects of the group in stage II.
+            them, for example ``at_risk={"Prostate cancer": {"SEX": "M"}}``. The key is
+            the name of the event, the value a condition on columns of the subjects,
+            written as in ``where``. Other events keep all subjects as the denominator.
+        percent_of: Denominator of the percentages. ``"group"``, ``"any event"``, or the
+            name of a column of the subjects: with ``"STAGE"``, for example, the bar of
+            stage II shows the percent of the subjects of the group in stage II.
         percent_ci: Method for the confidence interval of ``stats="percent (ci)"``, as
             in the tables. One of ``"wilson"``, ``"wilson corrected"``, ``"exact"``,
             ``"jeffreys"``, ``"agresti-coull"``, ``"wald"``, ``"wald corrected"``,
             ``"mid-p"`` or ``"blaker"``.
-        confidence: Confidence level, between 0 and 1: ``confidence=0.90`` gives 90%
-            intervals. It applies to ``stats="percent (ci)"``.
+        confidence: Confidence level, between 0 and 1. For example, ``confidence=0.90``
+            gives 90% intervals. It applies to ``stats="percent (ci)"``.
         **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
             and ``colors``. ``help()`` lists those that this figure accepts.
 

@@ -68,13 +68,14 @@ def hazard(
         time: Column with the time to the event, or to the last contact for subjects
             without the event. A subject without a time is excluded, and a note counts
             them. For example ``time="days"``.
-        event: Condition that defines the event: ``event={"died": 1}``. All other
-            subjects are censored.
+        event: Condition that defines the event, for example ``event={"died": 1}``. All
+            other subjects are censored.
         empty: Meaning of an empty cell in the column of ``event``. ``"no"``: the event
             did not occur. Left out: unknown. The subject is excluded, and a note counts
             them.
-        width: Width of the intervals, in the unit of the axis: ``width=10``. In a short
-            interval, few events decide the hazard. Default: about 10 intervals.
+        width: Width of the intervals, in the unit of the axis, for example
+            ``width=10``. In a short interval, few events decide the hazard. Default:
+            about 10 intervals.
         stats: What is drawn. One of ``"hazard"``, ``"hazard (se)"`` or
             ``"hazard (ci)"``. The last two add error bars.
         time_unit: Unit of the time in the data: ``"days"``, ``"weeks"``, ``"months"``
@@ -83,8 +84,8 @@ def hazard(
         show_in: Unit to convert the times to, for example
             ``time_unit="days", show_in="months"``. Requires ``time_unit``. The hazard
             is then the number of events per subject and month.
-        confidence: Confidence level, between 0 and 1: ``confidence=0.90`` gives 90%
-            intervals. It applies to ``stats="hazard (ci)"``.
+        confidence: Confidence level, between 0 and 1. For example, ``confidence=0.90``
+            gives 90% intervals. It applies to ``stats="hazard (ci)"``.
         **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
             and ``colors``. ``help()`` lists those that this figure accepts.
 

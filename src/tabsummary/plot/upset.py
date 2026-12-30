@@ -65,8 +65,8 @@ def upset(
         data: Data frame with one row for each subject, or several, such as one for each
             adverse event. With several rows, ``id`` is required.
         sets: The sets, from 2 to 40. For example ``sets="AEDECOD"``.
-        most: Number of combinations to show, from 1 to 60, the largest first:
-            ``most=6``. A note counts the others and their subjects.
+        most: Number of combinations to show, from 1 to 60, the largest first, for
+            example ``most=6``. A note counts the others and their subjects.
         **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
             and ``colors``. ``help()`` lists those that this figure accepts.
 

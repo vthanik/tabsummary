@@ -23,22 +23,24 @@
 `rows`
 :   Column whose values are the rows. In a laboratory shift table this is the value at baseline.
 
-    - `rows="BNRIND"`: the heading is the label of the column, or its name.
-    - `rows={"BNRIND": "Baseline"}`: a dictionary with your own heading.
-    - `rows="TRT01A"`, a column of the subjects: each row prints its N, also counting subjects without
-      a row in `data`. `by` must then not be set.
+    - A column of `data`, for example `rows="BNRIND"`. The heading is the label of the column, or its
+      name.
+    - A dictionary with your own heading, for example `rows={"BNRIND": "Baseline"}`.
+    - A column of the subjects, for example the treatment, `rows="TRT01A"`: each row prints its N, also
+      counting subjects without a row in `data`. `by` must then not be set.
 
 `columns`
 :   Column whose values are the columns. In a laboratory shift table this is the value after
-    baseline. Written as in `rows`: `columns={"ANRIND": "Week 8"}`. It must differ from `rows`.
+    baseline. Written as in `rows`, for example `columns={"ANRIND": "Week 8"}`. It must differ from
+    `rows`.
 
 `by`
 :   Column that defines the groups, for example the treatment. Each group gets its own table, with N
     in the heading. `place` sets where they stand.
 
-    - `by="TRT01A"`: one column.
-    - `by=["TRT01A", "SEX"]`: two columns. The headings of the first stand above those of the
-      second.
+    - One column, for example `by="TRT01A"`.
+    - Two columns, for example `by=["TRT01A", "SEX"]`. The headings of the first stand above those of
+      the second.
 
     Default: one table with all subjects, or the groups of [`ts.subject_data`](subject_data.md).
 
@@ -60,20 +62,23 @@
 :   Column that splits the table into blocks, one below the other. A list nests the blocks. A
     subject is counted once in each block.
 
-    - `within="PARAM"`, a column of `data`: one block for each laboratory test.
-    - `within="SEX"`, a column of the subjects: one block for women and one for men. The denominator
-      is then the subjects of the block.
-    - `within={"PARAM": "Laboratory test"}`: the same blocks, and the label is printed above the rows.
+    - A column of `data`, for example `within="PARAM"`: one block for each laboratory test.
+    - A column of the subjects, for example `within="SEX"`: one block for women and one for men. The
+      denominator is then the subjects of the block.
+    - A dictionary, for example `within={"PARAM": "Laboratory test"}`: the same blocks, and the label
+      is printed above the rows.
 
 `where`
 :   Selects rows of `data`. Default: all rows.
 
-    - `{"AVISIT": "Week 8"}`: the column has this value.
-    - `{"PARAMCD": ["ALT", "BILI"]}`: the column has one of these values.
-    - `{"AVISITN": ">1, <4"}`: a numeric comparison with `>`, `>=`, `<` or `<=`. A comma joins two
-      of them.
-    - `{"ANRIND": None}`: the cell is empty.
-    - `{"AVISIT": "!=Baseline"}`: any other value, or an empty cell. `"!="` alone means that the cell is not empty.
+    - The column has one value, for example `{"AVISIT": "Week 8"}` for one visit.
+    - The column has one of several values, for example `{"PARAMCD": ["ALT", "BILI"]}` for two
+      laboratory tests.
+    - A numeric comparison with `>`, `>=`, `<` or `<=`, for example `{"AVISITN": ">1, <4"}` for the
+      numbers of the visits. A comma joins two of them.
+    - The cell is empty, for example `{"ANRIND": None}`.
+    - Any value except one, or an empty cell, for example `{"AVISIT": "!=Baseline"}`. `"!="` alone
+      means that the cell is not empty.
 
     If you name several columns, all conditions must be true. To select subjects, use the `where` of
     `ts.subject_data`.
@@ -81,11 +86,11 @@
 `levels`
 :   Order and names of the values of a column, for `rows`, `columns`, `by` and `within`.
 
-    - `{"ANRIND": ["LOW", "NORMAL", "HIGH"]}`: a list sets the order.
-    - `{"ANRIND": {"Low": "LOW", "Normal": "NORMAL", "High": "HIGH"}}`: a dictionary also renames.
-      The new name comes first, then the value in the data.
-    - `{"ANRIND": {"Not high": ["LOW", "NORMAL"], "High": "HIGH"}}`: a list on the right combines
-      values.
+    - A list sets the order, for example `{"ANRIND": ["LOW", "NORMAL", "HIGH"]}`.
+    - A dictionary also renames, for example `{"ANRIND": {"Low": "LOW", "Normal": "NORMAL", "High":
+      "HIGH"}}`. The new name comes first, then the value in the data.
+    - A list on the right combines values, for example `{"ANRIND": {"Not high": ["LOW", "NORMAL"],
+      "High": "HIGH"}}`.
 
     A value that you list is always shown, with 0 if nobody has it. With `within`, a block shows only the
     values that occur in it. A value that you do not list is
@@ -95,9 +100,10 @@
 `highest`
 :   For subjects with several rows: uses the row with the highest value of this column.
 
-    - `highest="ANRIND"`, the column in `columns`: the highest category. For text, set the order in
-      `levels`, from the lowest to the highest.
-    - `highest="AVAL"`, another column: the row with the highest result.
+    - The column in `columns`, for example `highest="ANRIND"`: the highest category. For text, set the
+      order in `levels`, from the lowest to the highest.
+    - Another column, for example `highest="AVAL"`, the measured value: the row with the highest
+      result.
 
     With `within`, this applies to each block. Exclude the baseline visit with `where`, because it
     is a row of the subject too. A note states which value is used.
@@ -110,11 +116,11 @@
 `total`
 :   Adds a row and a column with the sums.
 
-    - `True`: both are labelled `Total`.
-    - A string: your own label, `total="All mothers"`.
+    - `True`: both are labeled `Total`.
+    - `False`: no sums.
+    - A string: your own label, for example `total="All mothers"`.
     - A dictionary: only the sums that you name, with their labels. The keys are `"first row"`,
       `"last row"`, `"first column"` and `"last column"`.
-    - `False`: no sums.
 
     The sums include only what the table shows, not the values excluded by `levels`. For a group
     with all subjects, use `total=True` in `ts.subject_data`, or `pool`.
@@ -127,24 +133,24 @@
     - `"known"`: all subjects shown in the table, so that the cells of a group add up to 100%.
     - `"row"`, or the name of the column in `rows`: the subjects of the same row. Of those who were
       normal at baseline, how many are high now?
-    - The name of the column in `columns`, `"ANRIND"`: the subjects of the same column. Of those who
-      are high now, how many were normal at baseline?
-    - The name of a column in `within`, `"PARAM"`: the subjects with a row in the same block, for
-      example with this laboratory test.
-    - A list, `["PARAM", "AVISIT"]`: the subjects with the same value in all of these columns. If
-      `within` has several columns, name all of them.
+    - The name of the column in `columns`, for example `"ANRIND"`: the subjects of the same column. Of
+      those who are high now, how many were normal at baseline?
+    - The name of a column in `within`, for example `"PARAM"`: the subjects with a row in the same
+      block, here with this laboratory test.
+    - A list of columns, for example `["PARAM", "AVISIT"]`: the subjects with the same value in all of
+      them. If `within` has several columns, name all of them.
 
     A note names the denominator.
 
 `missing`
 :   Label of the row and the column for missing values. They appear only if values are missing.
 
-    - A string: your own label, `missing="Not known"`.
-    - A list: only these columns have it, `missing=["BNRIND"]`.
-    - `False`: neither row nor column. A footnote gives the number of rows of `data` in which
-      at least one of the two values is missing: `Excluded: 36 rows with missing values.` With `"group"` or
-      a column in `within`, these rows are still part of the denominator, and the footnote says
-      `Not shown: 36 rows with missing values, included in the denominator.`
+    - `False`: neither row nor column. A footnote gives the number of rows of `data` in which at least
+      one of the two values is missing, for example `Excluded: 36 rows with missing values.` If
+      `percent_of` is `"group"` or a column in `within`, these rows are still part of the denominator,
+      and the footnote says `Not shown: 36 rows with missing values, included in the denominator.`
+    - A string: your own label, for example `missing="Not known"`.
+    - A list of columns: only these have it, for example `missing=["BNRIND"]`.
 
     Subjects without any row in `data`, for example without this visit, count only in N.
 
@@ -323,7 +329,7 @@ safety.crosstab(
 
 ### `total=`: add totals
 
-`True` adds a row and a column labelled `Total`:
+`True` adds a row and a column labeled `Total`:
 
 ```python
 ts.crosstab(births, rows="race", columns="low_weight", total=True)
@@ -575,7 +581,7 @@ A total has no `expected`, `row_percent` and `column_percent`, as in the data se
 PROC FREQ.
 
 `pandas.crosstab` gives the same numbers in several calls. Missing values have their own row or
-column, labelled `Missing`, and are part of the totals. `missing=False` excludes them, as PROC FREQ of SAS does.
+column, labeled `Missing`, and are part of the totals. `missing=False` excludes them, as PROC FREQ of SAS does.
 
 ### `.p_values()`: test the groups
 

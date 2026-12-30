@@ -51,7 +51,7 @@
     - `"leave out"`: excluded. The mean is then too high if many values are below the limit.
 
 `below_where`
-:   Condition that identifies values below the limit if the data flag them with text:
+:   Condition that identifies values below the limit if the data flag them with text, for example
     `below_where={"AVALC": "<BLQ"}`. Requires `below`. It can be combined with `limit`.
 
 `scale`

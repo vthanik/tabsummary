@@ -22,7 +22,7 @@ data and data from any other source work in the same way.
 | Treatment-emergent | `where={"TRTEMFL": "Y"}` | Often in `suppae`, see [below](#treatment-emergent-adverse-events) |
 | Results at each visit | `"AVAL"`, `time="AVISIT"` | `"VSSTRESN"`, `time="VISIT"` |
 | One block for each test | `within="PARAM"` | `within="VSTEST"` |
-| Select a test | `where={"PARAMCD": "SYSBP"}` | `where={"VSTESTCD": "SYSBP"}` |
+| Select a test, for example systolic blood pressure | `where={"PARAMCD": "SYSBP"}` | `where={"VSTESTCD": "SYSBP"}` |
 | Laboratory range | `"BNRIND"` and `"ANRIND"` | `"LBNRIND"`, one value for each visit |
 | Reason for discontinuation | `"DCSREAS"` in `adsl` | `"DSDECOD"` in `ds` |
 
@@ -56,9 +56,9 @@ code such as `Scrnfail`, or without any code. The footnote gives their number.
 The number of subjects always comes from `dm`, never from `ae` or `vs`: a subject without an adverse event has
 no row there.
 
-`by="ARMCD"` is the planned arm, `by="ACTARMCD"` the arm that the subject really had. For safety tables,
-use the actual arm and only the treated subjects, who have a date of first treatment. `"!="` selects the
-rows in which a column is not empty:
+Use `by="ARMCD"` for the planned arm and `by="ACTARMCD"` for the arm that the subject really had. For
+safety tables, use the actual arm and only the treated subjects, who have a date of first treatment in
+`RFXSTDTC`. `"!="` selects the rows in which a column is not empty:
 
 ```python
 arms = {"Placebo": "Pbo", "Low dose": "Xan_Lo", "High dose": "Xan_Hi"}
@@ -74,8 +74,9 @@ treated = ts.subject_data(
 ## Treatment-emergent adverse events
 
 SDTM keeps additional variables in a separate data set, for example `suppae`. It has one row for each
-subject, event and variable. `QNAM` is the name of the variable and `QVAL` its value. `IDVAR` names the
-column that links the row to `ae`, and `IDVARVAL` contains the value of that column as text:
+subject, event and variable. The column `QNAM` contains the name of the variable and `QVAL` its value.
+The column `IDVAR` names the column that links the row to `ae`, and `IDVARVAL` contains the value of that
+column as text:
 
 ```python
 ae = pd.read_csv("data/ae.csv")
@@ -100,7 +101,7 @@ treated.counts(
 )
 ```
 
-`ae` has no treatment column. The package takes the treatment from `dm`.
+The data set `ae` has no treatment column. The package takes the treatment from `dm`.
 
 `dtype=str` keeps `IDVARVAL` as text, and `keep_default_na=False` keeps a value such as `NA`, which pandas
 would otherwise read as missing.
@@ -108,7 +109,8 @@ would otherwise read as missing.
 ### Events that did not occur
 
 Some studies ask for certain events by name. The data then contain a row for each question, also if the
-answer is no: `CEOCCUR` is `N`, or `CESTAT` is `NOT DONE`. Count only the events that occurred:
+answer is no: the column `CEOCCUR` is `N`, or the column `CESTAT` is `NOT DONE`. Count only the events
+that occurred:
 
 ```{.python .skip}
 treated.counts(
@@ -133,9 +135,9 @@ treated.over_time(
 ).stats(["n", "mean (sd)"])
 ```
 
-`VSSTRESN` is the result as a number in the standard unit. `VSORRES` is the result as it was collected,
-which can be text or have another unit in another country. A result such as `<0.1` is only text, so it has no
-number. The footnote gives the number of these rows.
+The column `VSSTRESN` contains the result as a number in the standard unit. The column `VSORRES`
+contains the result as it was collected, which can be text or have another unit in another country. A
+result such as `<0.1` is only text, so it has no number. The footnote gives the number of these rows.
 
 If two people assess the same scan, the subject has two rows at a visit. Select one of them, for example
 `where={"RSEVAL": "INDEPENDENT ASSESSOR"}`. Otherwise the package raises an error and names a column that
@@ -143,8 +145,8 @@ separates the rows.
 
 ## Disposition
 
-`ds` contains milestones, such as the randomization, and the disposition events. Select the disposition
-events, otherwise most subjects have several rows:
+The data set `ds` contains milestones, such as the randomization, and the disposition events. Select the
+disposition events, otherwise most subjects have several rows:
 
 ```python
 ds = pd.read_csv("data/ds.csv")

@@ -16,9 +16,11 @@
 `data`
 :   Data frame. Its rows depend on the type of heat map:
 
-    - Means: one row for each measured value, `heatmap(adlb, "CHG", rows="PARAM")`.
-    - Percentages: one row for each event or subject, `heatmap(adae, "AEBODSYS")`. For events, all
-      subjects are also needed, from [`ts.subject_data`](../subject_data.md) or `out_of`.
+    - Means: one row for each measured value, for example `heatmap(adlb, "CHG", rows="PARAM")` for the
+      mean change in each laboratory test.
+    - Percentages: one row for each event or subject, for example `heatmap(adae, "AEBODSYS")` for the
+      classes of adverse events. For events, all subjects are also needed, from
+      [`ts.subject_data`](../subject_data.md) or `out_of`.
     - Correlations: one row for each subject, one column for each measurement.
 
 `value`
@@ -26,8 +28,8 @@
 
     - A numeric column, together with `rows`: its mean in each cell.
     - A column without `rows`: the percent of subjects with each of its values.
-    - A list of columns, `["AGE", "WEIGHT", "BMI"]`: their pairwise correlations. `.numbers` also
-      contains the p-value and the 95% confidence interval of each correlation.
+    - A list of columns, for example `["AGE", "WEIGHT", "BMI"]`: their pairwise correlations.
+      `.numbers` also contains the p-value and the 95% confidence interval of each correlation.
 
 `rows`
 :   Column that defines the rows of a heat map of means: `rows="PARAM"`. The order comes from the
@@ -55,7 +57,9 @@
     - `"subjects"`: most subjects first. This is the default.
     - `"events"`: most rows first.
     - `"alphabet"`: alphabetical.
-    - `"Placebo"`, the name of a group: the highest percent in this group first.
+    - The name of one of your groups, for example `"Placebo"`: the highest percent in this group first.
+    - The name of a numeric column of your data: the smallest value first.
+    - A list of these, for example `["Placebo", "alphabet"]`: the second rule breaks ties of the first.
 
 `at_least`
 :   Shows only rows that reach this frequency in at least one group: a percent, `at_least="5%"`, or

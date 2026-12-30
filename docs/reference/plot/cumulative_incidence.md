@@ -18,24 +18,27 @@
 :   Column with the time to the first event of any type, or to the last contact for subjects without
     an event. A negative time raises an error.
 
-    - `time="days"`: the axis shows the label of the column.
-    - `time={"days": "Days since the start"}`: a dictionary with your own label.
+    - The name of the column, for example `time="days"`. The axis shows the label of the column.
+    - A dictionary with your own label, for example `time={"days": "Days since the start"}`.
 
 `event`
 :   Condition that defines the event of interest. All other events belong in `competing`.
 
-    - `event={"outcome": "died"}`: the axis is labelled `With the event (%)`.
-    - `event={"Death": {"outcome": "died"}}`: with your own name, `Death (%)`.
+    - A column and its value, for example `event={"outcome": "died"}`. The axis is labeled `With the
+      event (%)`.
+    - The same with your own name, for example `event={"Death": {"outcome": "died"}}`. The axis is
+      labeled `Death (%)`.
 
 `competing`
 :   Condition that defines the competing events, after which the event of interest can no longer
     occur. Required. If there are none, use [`ts.plot.survival`](survival.md) with `one_minus=True`.
     Subjects with neither event are censored.
 
-    - `competing={"outcome": "transplant"}`: one value.
-    - `competing={"Transplant": {"outcome": "transplant"}}`: with your own name for the note.
-    - `competing={"DCSREAS": ["Death", "Lost to follow-up"]}`: several values, combined into one
-      competing event.
+    - One value, for example `competing={"outcome": "transplant"}`.
+    - The same with your own name for the note, for example `competing={"Transplant": {"outcome":
+      "transplant"}}`.
+    - Several values, combined into one competing event, for example `competing={"DCSREAS": ["Death",
+      "Lost to follow-up"]}`.
 
 `empty`
 :   Meaning of an empty cell in the columns of `event` and `competing`. Such a subject is censored,
@@ -66,11 +69,10 @@
 :   Results in the legend, beside the name of each group.
 
     - `True`: all available results.
-    - `["at", "events"]`: a list, in the order to show. The names are `"events"` (subjects with the
-      event), `"competing"` (subjects with a competing event) and `"at"` (the cumulative incidence
-      at the time of `at`).
-    - `"events"`: a single one.
     - `False`: names only.
+    - One result: `"events"` (subjects with the event), `"competing"` (subjects with a competing event)
+      or `"at"` (the cumulative incidence at the time of `at`).
+    - A list of these, in the order to show, for example `["at", "events"]`.
 
 `time_unit`
 :   Unit of the time in the data: `"days"`, `"weeks"`, `"months"` or `"years"`. It labels the axis

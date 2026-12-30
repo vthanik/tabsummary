@@ -64,7 +64,8 @@ safety.counts(adae, terms, at_least="10%")
 A row is shown if the percentage reaches 10% in at least one group. A whole number is a count:
 `at_least=5` means five subjects.
 
-`others` combines all rare events in one row. A subject with two of them is counted once:
+`others` combines the rare events of each class in one row, and the rare classes in one more row at the
+end. A subject with two of them is counted once in the row:
 
 ```python
 safety.counts(adae, terms, at_least="10%", others="Any other event")
@@ -102,12 +103,13 @@ All orders:
 | `sort` | Order |
 |---|---|
 | `"subjects"` | Number of subjects in all groups together, largest first. The default |
-| `"High Dose"` | Number of subjects in this group, largest first |
 | `"events"` | Number of events, largest first |
 | `"alphabet"` | Alphabetical |
-| `"effect"` | Difference between two groups, largest first. Requires `.compare()` |
-| `["High Dose", "events"]` | Number of subjects in this group. Ties are sorted by the number of events |
-| `{"AEBODSYS": "alphabet", "AEDECOD": "High Dose"}` | A separate order for each column |
+| `"effect"` | Difference or ratio of the first comparison, largest first. Requires `.compare()` |
+| The name of one of your groups, for example `"High Dose"` | Number of subjects in this group, largest first |
+| The name of a numeric column of your data, for example `"ASOCN"` | The number in this column, smallest first |
+| A list of these, for example `["High Dose", "events"]` | The first rule. Ties are sorted by the second, here by the number of events |
+| A dictionary, for example `{"AEBODSYS": "alphabet", "AEDECOD": "High Dose"}` | A separate order for each column |
 
 ```python
 safety.counts(
@@ -118,8 +120,8 @@ safety.counts(
 )
 ```
 
-A numeric column of your data also works, for example the standard order of the system organ classes:
-`sort={"AEBODSYS": "ASOCN"}`.
+If your data have a numeric column with the standard order of the system organ classes, for example
+`ASOCN`, sort the classes by it: `sort={"AEBODSYS": "ASOCN"}`.
 
 ## Count subjects and events
 
@@ -222,8 +224,8 @@ safety.counts(
 
 The row `Any adverse event` still uses all subjects in the group.
 
-A column of the data sets the denominator to the subjects with the same value in it. See the next section
-for an example.
+`percent_of` can also name a column. The denominator is then the number of subjects with the same value
+in this column. See the next section for an example.
 
 ## Show each visit or subgroup
 
@@ -243,7 +245,8 @@ safety.counts(
 )
 ```
 
-Laboratory results have one row per test and visit. Name both columns in `within`:
+Laboratory results have one row per test and visit. Name both columns in `within`, here `PARAM` for the
+test and `AVISIT` for the visit:
 
 ```python
 adlb = pd.read_csv("data/adlb.csv")
@@ -256,8 +259,9 @@ safety.counts(
 ).stats(categories="n/N (%)")
 ```
 
-`percent_of=["PARAM", "AVISIT"]` uses the subjects with a result of this test at this visit. Without it,
-the denominator is the whole group, including the subjects who have left the study.
+With the same two columns in `percent_of`, the denominator is the number of subjects with a result of
+this test at this visit. Without `percent_of`, the denominator is the whole group, including the
+subjects who have left the study.
 
 ## Compare with placebo
 

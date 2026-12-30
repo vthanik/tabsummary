@@ -19,8 +19,9 @@
 `columns`
 :   Columns to describe. Each one becomes a block of rows, in the given order.
 
-    - `["AGE", "SEX"]`: a list. The row label is the label of the column, or its name.
-    - `{"AGE": "Age (years)"}`: a dictionary with your own labels.
+    - A list of columns, for example `["AGE", "SEX"]`. The row label is the label of the column, or
+      its name.
+    - A dictionary with your own labels, for example `{"AGE": "Age (years)"}`.
     - Left out: every column, except identifiers and free text, which a note names.
 
     A numeric column shows n, mean (SD), median, and min and max. Any other column shows the count
@@ -31,9 +32,9 @@
 :   Column that defines the groups, for example the treatment. Each of its values becomes a column
     of the table, with N in the heading.
 
-    - `by="TRT01A"`: one column.
-    - `by=["TRT01A", "SEX"]`: two columns. The headings of the first stand above those of the
-      second.
+    - One column, for example `by="TRT01A"`.
+    - Two columns, for example `by=["TRT01A", "SEX"]`. The headings of the first stand above those of
+      the second.
 
     Default: one column with all subjects.
 
@@ -41,37 +42,39 @@
 :   Rows that count the subjects who meet a condition: `flags={"Older than 75": {"AGE": ">75"}}`.
     The key is the label of the row.
 
-    - `{"SEX": "F"}`: the column has this value.
-    - `{"RACE": ["White", "Black"]}`: the column has one of these values.
-    - `{"AGE": ">=65, <75"}`: a numeric comparison with `>`, `>=`, `<` or `<=`. A comma joins two of
-      them.
-    - `{"WEIGHT": None}`: the cell is empty.
-    - `{"RACE": "!=White"}`: any other value, or an empty cell. `"!="` alone means that the cell is not empty.
-    - `{"TRTSDT": ">=2013-01-01"}`: a date.
+    - The column has one value, for example `{"SEX": "F"}`.
+    - The column has one of several values, for example `{"RACE": ["White", "Black"]}`.
+    - A numeric comparison with `>`, `>=`, `<` or `<=`, for example `{"AGE": ">=65, <75"}`. A comma
+      joins two of them.
+    - The cell is empty, for example `{"WEIGHT": None}`.
+    - Any value except one, or an empty cell, for example `{"RACE": "!=White"}`. `"!="` alone means
+      that the cell is not empty.
+    - A comparison with a date, for example `{"TRTSDT": ">=2013-01-01"}` for a treatment that started
+      on this day or later.
 
     If you name several columns, all conditions must be true.
 
 `where`
-:   Selects rows of `data`, for example one population: `where={"EFFFL": "Y"}`. The conditions are
-    written as in `flags`. N counts only the selected subjects. Default: all rows.
+:   Selects rows of `data`, for example the efficacy population: `where={"EFFFL": "Y"}`. The
+    conditions are written as in `flags`. N counts only the selected subjects. Default: all rows.
 
     If you use `out_of`, `where` selects rows of `data` only, for example one visit, and N stays the
     number of all subjects.
 
 `within`
-:   Column that splits the table into blocks, one below the other. `within="SEX"` repeats all rows
-    for women and for men. A list, `["COUNTRY", "SEX"]`, nests the blocks. A dictionary,
-    `{"SEX": "Sex"}`, also prints this label above the rows.
+:   Column that splits the table into blocks, one below the other. For example, `within="SEX"`
+    repeats all rows for women and for men. A list nests the blocks, for example `["COUNTRY",
+    "SEX"]`. A dictionary also prints a label above the rows, for example `{"SEX": "Sex"}`.
 
 `levels`
 :   Order and names of the values of a column. It applies to the rows, to the groups in `by` and to
     the blocks in `within`.
 
-    - `{"SEX": ["M", "F"]}`: a list sets the order.
-    - `{"SEX": {"Women": "F", "Men": "M"}}`: a dictionary also renames. The new name comes first,
-      then the value in the data.
-    - `{"RACE": {"White": "White", "Another": ["Black", "Asian"]}}`: a list on the right combines
-      values.
+    - A list sets the order, for example `{"SEX": ["M", "F"]}`.
+    - A dictionary also renames, for example `{"SEX": {"Women": "F", "Men": "M"}}`. The new name comes
+      first, then the value in the data.
+    - A list on the right combines values, for example `{"RACE": {"White": "White", "Another":
+      ["Black", "Asian"]}}`.
 
     A value that you list is always shown, with 0 if nobody has it. A value that you do not list is
     excluded, and a note counts it. By default, the order [comes from the
@@ -86,8 +89,8 @@
 :   Adds a column with all subjects at the right.
 
     - `True`: with the heading `Total`.
-    - A string: with your own heading, `total="All patients"`.
     - `False`: no such column.
+    - A string: with your own heading, for example `total="All patients"`.
 
 `percent_of`
 :   Denominator of the percentages.
@@ -103,9 +106,9 @@
 `known`
 :   Adds a row above the categories with the number of subjects who have a value.
 
-    - `True`: the row is labelled `n`.
-    - A string: your own label, `known="Assessed"`.
-    - A list: only these columns have the row, `known=["RACE"]`.
+    - `True`: the row is labeled `n`.
+    - A string: your own label, for example `known="Assessed"`.
+    - A list of columns: only these have the row, for example `known=["RACE"]`.
 
     Default: no such row. It is not available with `across`.
 
@@ -113,9 +116,11 @@
 :   Label of the row that counts the missing values of a category. The row appears only if values
     are missing.
 
-    - A string: your own label, `missing="Not known"`.
     - `False`: no such row. A note then counts the missing values.
-    - A list: only these columns have the row, `missing=["RACE"]`.
+    - A string: your own label, for example `missing="Not known"`.
+    - A list of columns: only these have the row, for example `missing=["RACE"]`.
+
+    The row is at the bottom. `levels` can [put it in another place](../guide/order.md#put-the-missing-values-first-or-last).
 
     The row has a percent only if missing values are part of the denominator, that is, with
     `percent_of="group"` or `"row"`. A numeric column has this row only if the table does not show
@@ -126,7 +131,7 @@
     groups. Default: `False`, no such column.
 
     - `True`: with the heading `Missing`.
-    - A string: your own heading, `missing_column="Missing, n"`.
+    - A string: your own heading, for example `missing_column="Missing, n"`.
 
     Each variable has one number, in its first row, and 0 if no value is missing. The rows `Missing` and
     the notes with the number of missing values are then left out. The percentages do not change.
@@ -136,19 +141,20 @@
     values](../guide/order.md#set-the-order-of-the-values).
 
     - `"subjects"`: most subjects first, over all groups.
-    - `"Placebo"`, the name of a group: most subjects in this group first.
     - `"events"`: most rows of the data first, if a subject can have several.
     - `"alphabet"`: alphabetical.
     - `"sum"`: the largest sum first. Requires `sum_of`.
-    - The name of a numeric column: the smallest value first.
-    - `{"RACE": "subjects"}`: a dictionary with a rule for each column.
+    - The name of one of your groups, for example `"Placebo"`: most subjects in this group first.
+    - The name of a numeric column of your data: the smallest value first.
+    - A list of these, for example `["Placebo", "alphabet"]`: the second rule breaks ties of the first.
+    - A dictionary with a rule for each column, for example `{"RACE": "subjects"}`.
 
     A column in `levels` keeps the order given there, unless the dictionary names it.
 
 `at_least`
-:   Shows only categories that reach this frequency in at least one group: a percent,
-    `at_least="5%"`, or a number of subjects, `at_least=10`. The other percentages do not change. A
-    note states the limit.
+:   Shows only categories that reach this frequency in at least one group: a percent, for example
+    `at_least="5%"`, or a number of subjects, for example `at_least=10`. The other percentages do not
+    change. A note states the limit.
 
 `others`
 :   Label of a row that combines the categories excluded by `at_least`, so that the rows still add
@@ -161,9 +167,10 @@
     counts them. Not available together with `weights`.
 
 `unit`
-:   What one row of `data` is, if you want to summarize all rows and not one row for each subject:
-    `unit="events"`. The mean, n and the percentages then refer to the events, and N in the heading
-    stays the number of subjects. Requires `id`. The word is used in the notes.
+:   What one row of `data` is, if you want to summarize all rows and not one row for each subject, in
+    a word of your own, for example `unit="events"`. The mean, n and the percentages then refer to the
+    rows, here the events, and N in the heading stays the number of subjects. Requires `id`. The word
+    is used in the notes.
 
     Not available together with `.compare()` and `.p_values()` if a subject has several rows,
     because the rows of one subject are not independent.
@@ -180,7 +187,8 @@
 `labels`
 :   Labels for your columns: `labels={"AGE": "Age (years)"}`. One dictionary can serve all tables,
     because names that a table does not use are ignored. A label in `columns` takes precedence. An empty
-    label counts as no label; `{"AGE": ""}` in `columns` leaves the row with the name out.
+    label in `labels` counts as no label. An empty label in `columns`, for example `{"AGE": ""}`,
+    leaves out the row with the name.
 
     You do not need `labels` if the data frame has its labels in `data.attrs["labels"]`. [Where
     labels come from](../guide/names.md).
@@ -287,9 +295,8 @@ ts.summary(
 )
 ```
 
-A table can also consist of flags only:
-
-A list means "one of these values". If you name two columns, both conditions must be true:
+A table can also consist of flags only. A list means "one of these values". If you name two columns,
+both conditions must be true:
 
 ```python
 ts.summary(
@@ -399,7 +406,7 @@ ts.summary(lung, {"ecog": "ECOG score"}, by="sex", levels=ecog, known=True)
 
 ### `missing=`: show missing values
 
-Subjects without a value are counted in a row labelled `Missing`. Set another label:
+Subjects without a value are counted in a row labeled `Missing`. Set another label:
 
 ```python
 ts.summary(
@@ -478,7 +485,7 @@ ts.summary(lung, {"ecog": "ECOG score"}, levels=ecog, across="stats").stats(
 
 For an ordered category, the cumulative count is the number of subjects with at most this value,
 here an ECOG score of 1 or less, or of 2 or less. For other categories, use `sort="subjects"`,
-so that the most frequent ones come first:
+so that the most frequent ones come first.
 
 The row `Missing` is not included. With `percent_of="group"` it is, as with the option `MISSING`
 in PROC FREQ:

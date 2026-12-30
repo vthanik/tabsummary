@@ -20,9 +20,9 @@
     - `"repeat"`: in separate columns, with the label in every row, for filtering or export.
 
 `names`
-:   Headings of these columns, from left to right: `["Parameter", "Visit", "Statistic"]`. Default:
-    the labels of your columns. `None` for a column leaves it out. With `"row"` there is only one column
-    of labels: `.headings("row", names=["Characteristic"])`.
+:   Headings of these columns, from left to right, for example `["Parameter", "Visit", "Statistic"]`.
+    Default: the labels of your columns. `None` for a column leaves it out. With `"row"` there is only
+    one column of labels, for example `.headings("row", names=["Characteristic"])`.
 
 `groups`
 :   Position of the groups of `by`.

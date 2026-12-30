@@ -68,10 +68,11 @@ def waterfall(
             never derived from the height of the bar, because a new lesion or a
             confirmation scan can change the response. Default: the groups in ``by``.
         pair: Column that tells the bars of a subject apart, such as the visit or the
-            period: ``pair="MONTH"``. They are drawn side by side; the first is plain,
-            the others are hatched. Select the bars with ``where``, and set their order
-            and names in ``levels``. The higher bar determines the position of the
-            subject. Without ``pair``, a second value of a subject raises an error.
+            period, for example ``pair="MONTH"``. They are drawn side by side; the first
+            is plain, the others are hatched. Select the bars with ``where``, and set
+            their order and names in ``levels``. The higher bar determines the position
+            of the subject. Without ``pair``, a second value of a subject raises an
+            error.
         **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
             and ``colors``. ``help()`` lists those that this figure accepts.
 

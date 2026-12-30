@@ -33,7 +33,8 @@ safety.plot.means(
 ```
 
 The error bars are 95% confidence intervals. `stats="mean (se)"` and `stats="median (q1, q3)"` show other
-statistics. `compare="Placebo"` shows the difference from placebo.
+statistics. `compare` shows the difference from one of the groups, for example from placebo with
+`compare="Placebo"`.
 
 ## One line per subject
 
@@ -52,8 +53,8 @@ ts.plot.lines(
 )
 ```
 
-`by="diet"` colors the lines by diet, `panels="diet"` draws one panel per diet, and `stats="mean"` adds the
-mean as a thick line.
+`by` colors the lines by the values of a column, and `panels` draws one panel per value, for example with
+`by="diet"` or `panels="diet"`. `stats="mean"` adds the mean as a thick line.
 
 ## Drug concentrations
 

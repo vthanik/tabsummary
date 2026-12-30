@@ -24,14 +24,17 @@
 :   Column with the time to the event, or to the last contact for subjects without the event. It
     must contain numbers from 0 upwards, or the difference of two dates, which is a number of days.
 
-    - `time="days"`: the label is the label of the column, or its name.
-    - `time={"days": "Survival (days)"}`: a dictionary with your own label.
+    - The name of a column, for example `time="days"`. The label is the label of the column, or its
+      name.
+    - A dictionary with your own label, for example `time={"days": "Survival (days)"}`.
 
 `event`
-:   Condition that defines the event: `event={"died": 1}`. All other subjects are censored.
+:   Condition that defines the event, for example `event={"died": 1}`. All other subjects are
+    censored.
 
-    - `{"died": 1}`: one value. In ADaM data, `CNSR` is 0 for an event: `{"CNSR": 0}`.
-    - `{"outcome": ["died", "transplant"]}`: one of several values.
+    - One value, for example `{"died": 1}`. In ADaM data, the column for censoring, `CNSR`, is 0 for
+      an event: `{"CNSR": 0}`.
+    - One of several values, for example `{"outcome": ["died", "transplant"]}`.
     - Several columns: all conditions must be true.
 
     Check the row `Events` of the table. A number that is far too high means that 0 and 1 are the
@@ -48,9 +51,9 @@
 :   Column that defines the groups, for example the treatment. Each of its values becomes a column
     of the table, with N in the heading.
 
-    - `by="TRT01A"`: one column.
-    - `by=["TRT01A", "SEX"]`: two columns. The headings of the first stand above those of the
-      second.
+    - One column, for example `by="TRT01A"`.
+    - Two columns, for example `by=["TRT01A", "SEX"]`. The headings of the first stand above those of
+      the second.
 
     Default: one column with all subjects, or the groups of [`ts.subject_data`](subject_data.md).
 
@@ -72,20 +75,22 @@
 `where`
 :   Selects rows of `data`. Default: all rows.
 
-    - `{"PARAMCD": "OS"}`: the column has this value.
-    - `{"PARAMCD": ["OS", "PFS"]}`: the column has one of these values.
-    - `{"age": ">=65, <75"}`: a numeric comparison with `>`, `>=`, `<` or `<=`. A comma joins two of
-      them.
-    - `{"ecog": None}`: the cell is empty.
+    - The column has one value, for example `{"PARAMCD": "OS"}` for overall survival.
+    - The column has one of several values, for example `{"PARAMCD": ["OS", "PFS"]}`.
+    - A numeric comparison with `>`, `>=`, `<` or `<=`, for example `{"age": ">=65, <75"}`. A comma
+      joins two of them.
+    - The cell is empty, for example `{"ecog": None}`.
 
     If you name several columns, all conditions must be true.
 
 `within`
 :   Column that splits the table into blocks, one below the other. A list nests the blocks.
 
-    - `within="PARAM"`, a column that names the endpoint: survival and progression in one table.
-    - `within="sex"`, a column of the subjects: separate curves for women and men.
-    - `within={"PARAM": "Endpoint"}`: the same blocks, and the label is printed above the rows.
+    - A column that names the endpoint, for example `within="PARAM"`: survival and progression in one
+      table.
+    - A column of the subjects, for example `within="sex"`: separate curves for women and men.
+    - A dictionary, for example `within={"PARAM": "Endpoint"}`: the same blocks, and the label is
+      printed above the rows.
 
     To see the treatment effect in subgroups, use [`.subgroups()`](subgroups.md).
 
@@ -93,9 +98,9 @@
 :   Times at which the table shows the percent without the event. In a study of survival, this is
     the percent alive.
 
-    - `at=[180, 365]`, or a single number, `at=365`.
-    - `at="180 to 720 by 180"`: a sequence.
-    - `at="every 365"`: equal steps up to the last time in the data. 0 is not included.
+    - A list of times, for example `at=[180, 365]`, or a single number, for example `at=365`.
+    - A sequence from one time to another in equal steps, for example `at="180 to 720 by 180"`.
+    - Equal steps up to the last time in the data, for example `at="every 365"`. 0 is not included.
 
     The numbers are in the unit of the table: months if you set `show_in="months"`. A time after the
     last time of a group often cannot be estimated, and the cell shows `NE`. Without `at`, the table
@@ -108,9 +113,9 @@
     [Example](#across-the-statistics-as-columns).
 
 `time_unit`
-:   Unit of the time in the data: `time_unit="days"`. It appears in the labels, such as "At 180
-    days", and does not change a number. Any text works, but `show_in` needs `"days"`, `"weeks"`,
-    `"months"` or `"years"`.
+:   Unit of the time in the data, for example `time_unit="days"`. It appears in the labels, such as
+    "At 180 days", and does not change a number. Any text works, but `show_in` needs `"days"`,
+    `"weeks"`, `"months"` or `"years"`.
 
 `show_in`
 :   Unit to convert the times to. Requires `time_unit`.
@@ -135,30 +140,31 @@
 `levels`
 :   Order and names of the groups in `by` and of the blocks in `within`.
 
-    - `{"TRT01P": ["Chemotherapy", "New drug"]}`: a list sets the order.
-    - `{"ecog": {"ECOG 0": 0, "ECOG 1": 1}}`: a dictionary also renames. The new name comes first,
-      then the value in the data.
-    - `{"ecog": {"ECOG 0 or 1": [0, 1], "ECOG 2 or 3": [2, 3]}}`: a list on the right combines
-      values.
+    - A list sets the order, for example `{"TRT01P": ["Chemotherapy", "New drug"]}`.
+    - A dictionary also renames, for example `{"ecog": {"ECOG 0": 0, "ECOG 1": 1}}`. The new name
+      comes first, then the value in the data.
+    - A list on the right combines values, for example
+      `{"ecog": {"ECOG 0 or 1": [0, 1], "ECOG 2 or 3": [2, 3]}}`.
 
     A group that you do not list is excluded, and a note counts it. By default, the order [comes
     from the data](../guide/order.md#set-the-order-of-the-values).
 
 `pool`
-:   Adds a column that combines groups: `pool={"ECOG 0 or 1": ["ECOG 0", "ECOG 1"]}`. The key is the
-    heading of the new column. Use the names of the groups as the table shows them. The original
-    groups stay in the table.
+:   Adds a column that combines groups, for example `pool={"ECOG 0 or 1": ["ECOG 0", "ECOG 1"]}`. The
+    key is the heading of the new column. Use the names of the groups as the table shows them. The
+    original groups stay in the table.
 
 `total`
 :   Adds a column with all subjects at the right, with its own curve and median.
 
     - `True`: with the heading `Total`.
-    - A string: with your own heading, `total="All patients"`.
+    - A string: with your own heading, for example `total="All patients"`.
     - `False`: no such column.
 
 `labels`
-:   Labels for your columns: `labels={"days": "Survival (days)"}`. One dictionary can serve all
-    tables, because names that a table does not use are ignored. A label in `time` takes precedence.
+:   Labels for your columns, for example `labels={"days": "Survival (days)"}`. One dictionary can
+    serve all tables, because names that a table does not use are ignored. A label in `time` takes
+    precedence.
 
     You do not need `labels` if the data frame has its labels in `data.attrs["labels"]`. [Where
     labels come from](../guide/names.md).

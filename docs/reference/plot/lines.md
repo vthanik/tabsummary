@@ -31,8 +31,8 @@
     `x_axis={"scale": "steps"}` spaces all visits equally.
 
 `highlight`
-:   Subjects to emphasize, with their ids as in the data: `highlight=[24, 35]`, or a single id.
-    Their lines are bold and labelled, all others are gray.
+:   Subjects to emphasize, with their ids as in the data, for example `highlight=[24, 35]`, or a
+    single id. Their lines are bold and labeled, all others are gray.
 
 `stats`
 :   Summary of each group, drawn as a thick line over the individual lines. Default: none.
@@ -50,8 +50,10 @@
     the right, separated by a line, and not connected to the other visits. At least one visit must
     remain on the axis.
 
-    - `apart="Highest"`: one visit, or a list of visits, `["Lowest", "Highest"]`.
-    - `apart={"Highest value": "Highest"}`: a dictionary to rename. The new name comes first.
+    - One visit, for example `apart="Highest"`, or a list of visits, for example `["Lowest",
+      "Highest"]`.
+    - A dictionary to rename a visit, for example `apart={"Highest value": "Highest"}`. The new name
+      comes first.
 
     Use the names as set in `levels`.
 
@@ -97,7 +99,7 @@ ts.plot.lines(
 
 ### `highlight=`: emphasize subjects
 
-Pass the IDs. The highlighted lines are strong and labeled, and the others are grey:
+Pass the IDs. The highlighted lines are strong and labeled, and the others are gray:
 
 ```python
 ts.plot.lines(
@@ -181,8 +183,8 @@ ts.plot.lines(
 
 ### Laboratory values
 
-With `ts.subject_data`, the subjects and their groups are known. Names such as
-`Week 8` contain a time, so the visits are drawn to scale. `levels` sets their order. These are the subjects with a high
+With `ts.subject_data`, the subjects and their groups are known. Names such as `Week 8` contain a
+time, so the visits are drawn to scale. `levels` sets their order. These are the subjects with a high
 ALT, a liver enzyme:
 
 ```python
@@ -206,8 +208,8 @@ few.plot.lines(
 
 ### `apart=`: separate visits
 
-`Highest` is the highest value of each subject at any visit. It does not follow week 24 in time,
-so it is separated by a line:
+This example adds a visit with the name `Highest`: the highest value of each subject at any visit. It
+does not follow week 24 in time, so it is separated by a line:
 
 ```python
 alt = adlb[adlb["PARAMCD"] == "ALT"]

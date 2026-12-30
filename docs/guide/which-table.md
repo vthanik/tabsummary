@@ -180,7 +180,7 @@ observational studies. Both start with the participants, then the results.
 | Reviews | One row per study | [Studies in a review](../examples/review-studies.md) | `ts.from_numbers` |
 
 Data for an article seldom have an `adsl` file or a `SAFFL` column. Use the names of your own
-columns: `ts.summary(patients, ["age", "sex"], by="group")`.
+columns, for example `ts.summary(patients, ["age", "sex"], by="group")`.
 
 ## Figures
 

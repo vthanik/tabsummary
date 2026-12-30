@@ -65,7 +65,7 @@ def radar(
             ``"alphabet"``, or the name of a group. If you list the values of the column
             in ``levels``, that order is used.
         at_risk: Restricts the denominator of single events to the subjects who can have
-            them: ``at_risk={"Prostate cancer": {"SEX": "M"}}``.
+            them, for example ``at_risk={"Prostate cancer": {"SEX": "M"}}``.
         percent_of: Denominator of the percentages: ``"group"``, ``"any event"``, or a
             column of the subjects.
         fill: If ``True``, the area inside the line has a light color.

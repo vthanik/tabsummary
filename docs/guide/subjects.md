@@ -42,9 +42,10 @@ Count events from another data set. Pass that data set first:
 safety.counts(adae, {"AEDECOD": "Preferred term"}, where={"TRTEMFL": "Y"}, at_least="15%")
 ```
 
-`adae` does not need a treatment column. Treatment is a property of the subject, so the package looks
-it up in `adsl` by `USUBJID`. The denominator is the number of subjects in the group, so subjects
-without an event, who have no row in `adae`, are still included.
+The event data, here `adae`, do not need a treatment column. Treatment is a property of the subject, so
+the package looks it up in the subject-level data, here in `adsl` by `USUBJID`. The denominator is the
+number of subjects in the group, so subjects without an event, who have no row in `adae`, are still
+included.
 
 If the event data use another subject identifier, or if you need other groups, see [Change the
 columns, the groups or the names](#change-the-columns-the-groups-or-the-names).
@@ -61,10 +62,10 @@ safety.counts(adae, {"AEDECOD": "Preferred term"}, where={"TRTEMFL": "Y"})      
 
 | Parameter | Refers to |
 |---|---|
-| `id`, `by`, `where` in `ts.subject_data` | `adsl`, the subject-level data |
-| The columns and `where` in the call | `adae`, the data set that you pass |
-| `by` in the call | `adsl`, the subject-level data |
-| `id` in the call | `adae`: its own name for the subject identifier |
+| `id`, `by`, `where` in `ts.subject_data` | The subject-level data, here `adsl` |
+| The columns and `where` in the call | The data set that you pass, here `adae` |
+| `by` in the call | The subject-level data, here `adsl` |
+| `id` in the call | The data set that you pass, here `adae`: its own name for the subject identifier |
 
 **Other groups in all tables.** Name another grouping column when you define the subjects:
 
@@ -96,6 +97,23 @@ renamed.counts(adae, {"AEDECOD": "Preferred term"}, at_least="20%")
 other = adae.rename(columns={"USUBJID": "patient_no"})
 safety.counts(other, {"AEDECOD": "Preferred term"}, id="patient_no", at_least="20%")
 ```
+
+**A different treatment column in the event data.** In CDISC data, the subjects often have `TRT01A` and
+the events `TRTA`. You do not have to rename anything. `by` always names the column of the subjects, and
+the treatment column of the events is not used:
+
+```python
+treated = adsl.set_index("USUBJID")["TRT01A"]
+with_trta = adae.assign(TRTA=adae["USUBJID"].map(treated))
+safety.counts(with_trta, {"AEDECOD": "Preferred term"}, at_least="20%")
+```
+
+Naming the column of the events, for example `by="TRTA"`, raises an error, because subjects without an
+event have no `TRTA`, and N would be too small.
+
+The package does not compare two columns with different names. If you want this check, give them the same
+name: `adae.rename(columns={"TRTA": "TRT01A"})`. The call then stops if a subject has one treatment in
+the events and another one in the subject-level data.
 
 **Crossover studies.** Each subject receives several treatments, so the treatment belongs to the event
 and not to the subject. `out_of` is a data set with one row per subject and treatment received:
@@ -183,11 +201,11 @@ labelled.summary(["AGE", "WEIGHTBL", "SEX"]).stats("mean (sd)")
 
 The text of a row label is the first of these that exists:
 
-1. The label in the call: `{"WEIGHTBL": "Weight, kg"}`.
+1. The label in the call, for example `{"WEIGHTBL": "Weight, kg"}`.
 2. The label from `labels`.
 3. The column name.
 
-`labels` is a normal dictionary, so you can also write it yourself:
+`labels` is a normal dictionary, so you can also write it yourself, for example
 `labels={"AGE": "Age (years)"}`.
 
 ## Parameters
@@ -195,21 +213,22 @@ The text of a row label is the first of these that exists:
 | Parameter | Value | Default |
 |---|---|---|
 | `id` | The column that identifies the subject | Required |
-| `by` | The grouping column. Two columns give two levels of headings: `["TRT01A", "SEX"]` | One column with all subjects |
-| `where` | The subjects to include: `{"SAFFL": "Y"}` | All subjects |
+| `by` | The grouping column. Two columns give two levels of headings, for example `["TRT01A", "SEX"]` | One column with all subjects |
+| `where` | The subjects to include, for example `{"SAFFL": "Y"}` | All subjects |
 | `levels` | [Order and labels of the groups](order.md) | The order in the data |
 | `pool` | [Combined groups](order.md#combine-two-groups) | None |
 | `total` | `True`, or a heading such as `"All patients"` | No total column |
 | `labels` | Labels of the columns | The labels stored in the data |
 
-A parameter in a single call takes precedence:
-`safety.summary(["AGE"], by="SEX")` groups by sex, in that table only.
+A parameter in a single call takes precedence. For example, `safety.summary(["AGE"], by="SEX")` groups by
+sex, in that table only.
 
 ## Common errors
 
 | Message | What to do |
 |---|---|
 | The data must have one row for each subject | The data set has several rows per subject. Use the subject-level data here, and pass the other data set in the call |
-| This table has no column ... | The subject identifier has another name in this data set. Name it in the call: `id="patient_no"` |
+| `by=`: ... is only in this table | The column is in the data set that you pass, but not in the subject-level data. Name the grouping column of the subjects |
+| This table has no column ... | The subject identifier has another name in this data set. Name it in the call, for example `id="patient_no"` |
 | ... are not among the subjects | The event data contain subjects who are not in the subject-level data. Add them, or exclude their rows |
 | the two tables disagree about ... | The same subject has different treatments in the two data sets. Find out which is correct before you continue |

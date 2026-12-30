@@ -15,11 +15,12 @@
 :   Data frame with one row for each subject.
 
 `time`
-:   Column with the time to the event, or to the last contact for subjects without the event:
-    `time="AVAL"`. A subject without a time is excluded, and a note counts them.
+:   Column with the time to the event, or to the last contact for subjects without the event, for
+    example `time="AVAL"`. A subject without a time is excluded, and a note counts them.
 
 `event`
-:   Condition that defines the event: `event={"CNSR": 0}`. All other subjects are censored.
+:   Condition that defines the event, for example `event={"CNSR": 0}`, where `CNSR` is 0 for an event.
+    All other subjects are censored.
 
 `empty`
 :   Meaning of an empty cell in the column of `event`. `"no"`: the event did not occur. Left out:

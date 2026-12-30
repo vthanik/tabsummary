@@ -92,6 +92,42 @@ ts.summary(adsl, {"RACE": "Race"}, by="TRT01A", levels={
 Values that are not in the list are not dropped silently. A footnote gives the number of subjects with
 such a value.
 
+## Put the missing values first or last
+
+The row for missing values stands at the bottom, below all other rows. This is the default in every
+table, whatever `sort` says about the other rows.
+
+In `counts()`, `"missing"` as the first rule of `sort` puts it at the top. The second rule sorts the
+other rows. Here, the subjects without a reason did not leave the study:
+
+```python
+ts.counts(
+    adsl,
+    {"DCSREAS": "Reason for leaving"},
+    id="USUBJID",
+    by="TRT01A",
+    out_of=adsl,
+    sort=["missing", "subjects"],
+    missing="Stayed to the end",
+)
+```
+
+`sort="missing"` alone also puts it at the top, and sorts the other rows alphabetically. As the second
+rule, `["subjects", "missing"]`, the row has no fixed place: it is sorted by its number like any other
+row.
+
+In all other tables, name the missing values in `levels`. `None` stands for an empty cell, and the
+position in the dictionary is the position in the table:
+
+```python
+ts.summary(adsl, {"DTHFL": "Status at the end"}, by="TRT01A", levels={
+    "DTHFL": {"Alive": None, "Died": "Y"},
+})
+```
+
+The missing values are then a category like the others, so they have a percent and count in the
+denominator. `missing=False` leaves the row out, and a footnote gives the number of missing values.
+
 ## Select rows with `where`
 
 The same type of condition is used by `where`, `flags` and `at_risk`.

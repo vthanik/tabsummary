@@ -18,17 +18,20 @@
 `sets`
 :   The sets, from 2 to 40.
 
-    - `sets="AEDECOD"`: a column whose values are the sets, with a row for each value of a subject.
-      Requires `id`. The largest set comes first. Select values with `levels`.
-    - `sets=["smokes", "low_weight"]`: a list of columns with yes and no, Y and N, True and False,
-      or 1 and 0. An empty cell counts as no, and a note says so.
-    - `sets={"Itching": {"AEDECOD": "Pruritus"}}`: a dictionary with a name and a condition for each
-      set. A subject belongs to the set if at least one row meets the condition.
+    - A column whose values are the sets, for example `sets="AEDECOD"`, the name of the adverse event.
+      Each value of a subject has its own row. Requires `id`. The largest set comes first. Select
+      values with `levels`.
+    - A list of columns, for example `sets=["smokes", "low_weight"]`. They contain yes and no, Y and N,
+      True and False, or 1 and 0. An empty cell counts as no, and a note says so.
+    - A dictionary with a name and a condition for each set, for example `sets={"Itching": {"AEDECOD":
+      "Pruritus"}, "Rash": {"AEDECOD": "Rash"}}`. A subject belongs to the set if at least one row
+      meets the condition.
 
-    Conditions are written as in `where`: `{"AEDECOD": ["Rash", "Pruritus"]}` or `{"AGE": ">=80"}`.
-    They can also refer to another data frame: `{"data": adcm, "where": {"CMDECOD": "Acetylsalicylic
-    acid"}}`, with `"id"` if its subject column has another name. With a list, a dictionary or
-    `levels`, the sets keep your order.
+    Conditions are written as in `where`, for example `{"AEDECOD": ["Rash", "Pruritus"]}` or
+    `{"AGE": ">=80"}`. They can also refer to another data frame, for example the one with the
+    medications: `{"data": adcm, "where": {"CMDECOD": "Acetylsalicylic acid"}}`. Add `"id"` if its
+    subject column has another name. With a list, a dictionary or `levels`, the sets keep your
+    order.
 
 `most`
 :   Number of combinations to show, from 1 to 60, the largest first: `most=6`. A note counts the
@@ -176,7 +179,7 @@ ts.plot.upset(
 
 ### Get the numbers
 
-`Only Smokes` is the number of mothers with this risk and no other:
+The row `Only Smokes` is the number of mothers with this risk and no other:
 
 ```python
 figure = ts.plot.upset(births, risks, id="mother")

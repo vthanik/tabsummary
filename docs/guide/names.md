@@ -20,8 +20,9 @@ identical methods: the documentation of each function states which option gives 
 
 ## The data frames in `.tables`
 
-`table.tables` lists the data frames behind a table. This is where the same numbers stand in the output of SAS and
-R. If you type the SAS name, `.tables["OddsRatios"]`, the message gives the name used here.
+`table.tables` lists the data frames behind a table. This is where the same numbers stand in the output
+of SAS and R. If you type the SAS name, for example `.tables["OddsRatios"]`, the message gives the name
+used here.
 
 | Analysis | Name in `.tables` | SAS (ODS table) | R |
 |---|---|---|---|

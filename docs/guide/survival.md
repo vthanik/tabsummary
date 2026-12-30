@@ -31,8 +31,9 @@ table = ts.survival(
 table
 ```
 
-`event={"died": 1}` names the value that means "the event occurred". All other values are censored.
-Clinical trial data often use a censoring flag instead: `event={"CNSR": 0}`.
+`event` names a column and the value that means "the event occurred", here `{"died": 1}`. All other
+values are censored. Clinical trial data often use a censoring flag instead, in which 0 means that the
+event occurred, for example `event={"CNSR": 0}`.
 
 `at` sets the times for the event-free percentages. A range also works: `at="0 to 24 by 6"`.
 
@@ -77,7 +78,7 @@ overall.stats(["events (%)", "median (ci)", "follow-up"])
 | `cumulative events` | Subjects with the event up to each time in `at` |
 | `at risk` | Subjects still under observation at each time in `at` |
 | `follow-up` | Median follow-up time, by the reverse Kaplan-Meier method |
-| `"mean time to 12 (ci)"` | Restricted mean event-free time up to month 12 |
+| `"mean time to 12 (ci)"` | Restricted mean event-free time up to month 12. Write your own time instead of 12 |
 
 ## Show the results at fixed time points
 
@@ -97,7 +98,7 @@ progression = patients.survival(
 progression
 ```
 
-`"difference at 12 (ci)"` compares the groups at one of these times:
+`"difference at 12 (ci)"` compares the groups at one of these times, here at 12 months:
 
 ```python
 progression.compare("Chemotherapy", "difference at 12 (ci)")

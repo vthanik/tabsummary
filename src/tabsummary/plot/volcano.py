@@ -57,26 +57,26 @@ def volcano(
         data: Data frame with one row for each event. A subject with several rows is
             counted once. Subjects without an event are not in it, so the figure also
             needs all subjects, from ``ts.subject_data`` or ``out_of``.
-        column: Column with the name of the event: ``"AEDECOD"``. Each value becomes a
-            point.
-        compare: Reference group: ``compare="Placebo"``. Required. Points at the right
-            are events that were more frequent than in this group. If there are several
-            other groups, each has its own color and symbol.
+        column: Column with the name of the event, for example ``"AEDECOD"``. Each value
+            becomes a point.
+        compare: Reference group, for example ``compare="Placebo"``. Required. Points at
+            the right are events that were more frequent than in this group. If there
+            are several other groups, each has its own color and symbol.
         measure: How two groups are compared. One of ``"difference"``, ``"risk ratio"``
             or ``"odds ratio"``.
         test: Test for the p-values, which are not adjusted for multiple testing. One
             of ``"fisher"`` or ``"chi-square"``.
-        p_line: P-value at which a dashed line is drawn: ``p_line=0.01``. Points above
-            it are filled, points below it are open. ``None`` removes the line and fills
-            all points.
+        p_line: P-value at which a dashed line is drawn, for example ``p_line=0.01``.
+            Points above it are filled, points below it are open. ``None`` removes the
+            line and fills all points.
         named: Points to label with the name of the event. For example ``named=5``.
         at_least: Shows only events that reach this frequency in at least one group: a
             percent, ``at_least="5%"``, or a number of subjects, ``at_least=10``.
             Default: all events. A note states the limit.
         at_risk: Restricts the denominator of single events to the subjects who can have
-            them: ``at_risk={"Prostate cancer": {"SEX": "M"}}``. The key is the name of
-            the event, the value a condition on columns of the subjects, written as in
-            ``where``. Other events keep all subjects as the denominator.
+            them, for example ``at_risk={"Prostate cancer": {"SEX": "M"}}``. The key is
+            the name of the event, the value a condition on columns of the subjects,
+            written as in ``where``. Other events keep all subjects as the denominator.
         **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
             and ``colors``. ``help()`` lists those that this figure accepts.
 

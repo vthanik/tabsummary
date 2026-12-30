@@ -26,12 +26,12 @@ Use these strings in `what`, or for a single statistic:
 `what`
 :   Precision for many statistics at once, in one of the [formats](#precision-formats) above.
 
-    - `".1f"`: all measured statistics of the table, such as means, SDs and medians. Counts,
-      percentages, ratios and p-values do not change.
-    - `{"WEIGHTBL": ".2f"}`: a dictionary with the precision of each column. For a category, it
-      applies to the percentages.
-    - `{"PARAMCD": {"K": ".2f"}}`: a nested dictionary for one value of a column, such as one
-      laboratory test.
+    - One format, for example `".1f"`: for all measured statistics of the table, such as means, SDs
+      and medians. Counts, percentages, ratios and p-values do not change.
+    - A dictionary with the precision of each column, for example `{"WEIGHTBL": ".2f"}`. For a
+      category, it applies to the percentages.
+    - A nested dictionary for one value of a column, such as one laboratory test, for example
+      `{"PARAMCD": {"K": ".2f"}}` for potassium.
 
     A precision for a column applies to all its measured statistics alike. To give the SD one more
     decimal than the mean, use `data`.
@@ -41,10 +41,11 @@ Use these strings in `what`, or for a single statistic:
     minimum and maximum with the same number. By default, it is detected from the values. Set it if
     that is not possible, for example after a conversion of units.
 
-    - `data=1`: for all columns.
-    - `data={"WEIGHTBL": 1}` or `data={"PARAMCD": {"ALT": 0, "K": 2}}`: for one column or one test.
-    - `data="DECIMALS"`: a column of the data with the number of decimals, a whole number from 0 to
-      12.
+    - One number for all columns, for example `data=1`.
+    - A dictionary for one column, for example `data={"WEIGHTBL": 1}`, or for single tests, for
+      example `data={"PARAMCD": {"ALT": 0, "K": 2}}`.
+    - The name of a column of the data that holds the number of decimals, for example
+      `data="DECIMALS"`. Each number is a whole number from 0 to 12.
 
 `date`
 :   How a date is written, with the [format codes of
@@ -52,9 +53,9 @@ Use these strings in `what`, or for a single statistic:
     17 Jan 2024. Default: `"%Y-%m-%d"`, which gives 2024-01-17. [Example](#date-the-format-of-dates).
 
 `statistics`
-:   Precision of single statistics, passed by name: `.precision(mean=".2f", sd=".3f")`. Statistics
-    that you do not name keep their precision. In a name with a space or a hyphen, use `_`:
-    `geometric_mean`.
+:   Precision of single statistics, passed by name, for example `.precision(mean=".2f", sd=".3f")`.
+    Statistics that you do not name keep their precision. In a name with a space or a hyphen, use `_`,
+    for example `geometric_mean`.
 
     - `mean`, `sd`, `se`, `median`, `q1`, `min` and all other [statistics of
       `.stats()`](../guide/precision.md#all-statistics-with-formula-and-default-format).

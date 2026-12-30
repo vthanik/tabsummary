@@ -19,8 +19,10 @@
 :   Three to eight numeric columns, in the order of the figure. The first is at the left, the last at
     the bottom.
 
-    - `["ALT", "AST", "BILI"]`: a list. The axis shows the label of the column, or its name.
-    - `{"ALT": "ALT (U/L)"}`: a dictionary with your own labels.
+    - A list of columns, for example `["ALT", "AST", "BILI"]`. The axis shows the label of the column,
+      or its name.
+    - A dictionary with your own labels, for example `{"ALT": "ALT (U/L)", "AST": "AST (U/L)", "BILI":
+      "Bilirubin (umol/L)"}`.
 
 `correlation`
 :   Correlation coefficient above each plot, calculated from all subjects with both values.
@@ -60,8 +62,8 @@ ts.plot.pairs(penguins, columns=sizes)
 
 ### `by=`: a color for each group
 
-The correlation above each plot still uses all points. In all penguins, a longer bill is a less deep
-bill. Within each species, it is a deeper one:
+The correlation above each plot still uses all points. Over all penguins together, longer bills are
+less deep. Within each species, longer bills are deeper:
 
 ```python
 ts.plot.pairs(penguins, sizes, by="species")

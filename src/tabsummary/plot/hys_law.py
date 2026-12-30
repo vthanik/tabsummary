@@ -73,21 +73,21 @@ def hys_law(
         data: Data frame with one row for each subject, test and visit. It may contain
             other tests. Exclude visits before treatment with ``where``, for example
             ``where={"AVISITN": ">1"}``.
-        value: Numeric column with the measured values: ``value="AVAL"``. The highest
-            value of each subject is used.
-        test: Column with the name of the test: ``test="PARAMCD"``. ``liver`` and
-            ``bilirubin`` refer to its values.
+        value: Numeric column with the measured values, for example ``value="AVAL"``.
+            The highest value of each subject is used.
+        test: Column with the name of the test, for example ``test="PARAMCD"``.
+            ``liver`` and ``bilirubin`` refer to its values.
         liver: Liver enzyme, as named in the column of ``test``. For alkaline
             phosphatase, ``liver="ALP"``, the upper right quadrant is called "Both
             high", because Hy's law is about ALT and AST.
-        bilirubin: Name of total bilirubin in the column of ``test``:
+        bilirubin: Name of total bilirubin in the column of ``test``, for example
             ``bilirubin="BILI"``. Do not use direct bilirubin.
         upper: Upper limit of normal, by which all values are divided. For example
             ``upper="ANRHI"``.
-        time: Numeric column with the day: ``time="ADY"``. The two elevations must then
-            occur within ``within_days``. A subject with both, but further apart, is
-            marked with a cross and counted in parentheses, such as "(+1)". Default: at
-            any time.
+        time: Numeric column with the day, for example ``time="ADY"``. The two
+            elevations must then occur within ``within_days``. A subject with both, but
+            further apart, is marked with a cross and counted in parentheses, such as
+            "(+1)". Default: at any time.
         within_days: Maximum number of days between the two elevations. Requires
             ``time``. A note gives the number.
         limits: Thresholds as multiples of the upper limit of normal, for the liver

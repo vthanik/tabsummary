@@ -17,15 +17,15 @@
     is in one state at a time, so the periods of a subject must not overlap.
 
 `state`
-:   Column with the state: `state="state"`. `levels` sets the order: the first state is at the bottom.
-    A state that you leave out is not drawn, but its subjects still count in the 100%.
+:   Column with the state, for example `state="state"`. `levels` sets the order: the first state is at
+    the bottom. A state that you leave out is not drawn, but its subjects still count in the 100%.
 
 `start`
-:   Column with the start of the period, a number or a date: `start="from"`.
+:   Column with the start of the period, a number or a date, for example `start="from"`.
 
 `end`
-:   Column with the end of the period: `end="to"`. The next period of the subject starts at the same
-    time. After the last period, the subject is no longer followed and leaves the 100%.
+:   Column with the end of the period, for example `end="to"`. The next period of the subject starts at
+    the same time. After the last period, the subject is no longer followed and leaves the 100%.
 
 `time_unit`
 :   Unit of the time in the data: `"days"`, `"weeks"`, `"months"` or `"years"`. It labels the axis and

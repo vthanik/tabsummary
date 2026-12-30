@@ -34,9 +34,9 @@ safety.plot.shift(
 )
 ```
 
-`high="ANRHI"` names the column with the upper limit of normal, which differs between men and women. A
-single number also works. `take="lowest"` or `take="last"` selects another value after baseline. `"last"`
-also needs `time`.
+`high` names the column with the upper limit of normal, here `ANRHI`. This limit differs between men and
+women. A single number also works. `take="lowest"` or `take="last"` selects another value after
+baseline. `"last"` also needs `time`.
 
 ## Hy's law plot: potential liver injury
 

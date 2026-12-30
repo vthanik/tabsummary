@@ -85,8 +85,8 @@ def dose_response(
             dose. Leave it out if you use ``event``.
         dose: Numeric column with the dose, drawn to scale: ``0.5``, not ``"0.5 mg"``.
             Placebo is 0. Required.
-        event: Condition that defines a response: ``event={"AVALC": "Y"}`` or
-            ``{"CHG": "<=-4"}``. The figure then shows the percent with a response at
+        event: Condition that defines a response, for example ``event={"AVALC": "Y"}``
+            or ``{"CHG": "<=-4"}``. The figure then shows the percent with a response at
             each dose instead of a mean. The conditions are written as in ``where``. Not
             available with ``value``, ``fit`` or ``subjects``.
         empty: Meaning of an empty cell in the column of ``event``. ``"no"``: no
@@ -96,11 +96,12 @@ def dose_response(
             straight lines between the means. One of ``"emax"`` or ``"sigmoid emax"``.
         subjects: If ``True``, also draws the individual values as small gray points.
         apart: Condition for subjects without a place on the dose axis, such as an
-            active control: ``apart={"drug": "Metformin"}``. They are drawn at the
-            right, behind a line, and are not part of the fit. Their dose may be empty.
-        confidence: Confidence level, between 0 and 1: ``confidence=0.90`` gives 90%
-            intervals. It applies to the points and to the band of the curve. Means use
-            the t distribution, percentages the Wilson method.
+            active control, for example ``apart={"drug": "Metformin"}``. They are drawn
+            at the right, behind a line, and are not part of the fit. Their dose may be
+            empty.
+        confidence: Confidence level, between 0 and 1. For example, ``confidence=0.90``
+            gives 90% intervals. It applies to the points and to the band of the curve.
+            Means use the t distribution, percentages the Wilson method.
         legend_numbers: Results of the fit in the legend. Requires ``fit``.
             - ``True``: all available results.
             - ``"ed50"``: the dose with half of the maximum effect, with its interval.

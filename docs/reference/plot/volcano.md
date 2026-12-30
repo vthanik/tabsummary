@@ -17,11 +17,11 @@
     `out_of`.
 
 `column`
-:   Column with the name of the event: `"AEDECOD"`. Each value becomes a point.
+:   Column with the name of the event, for example `"AEDECOD"`. Each value becomes a point.
 
 `compare`
-:   Reference group: `compare="Placebo"`. Required. Points at the right are events that were more
-    frequent than in this group. If there are several other groups, each has its own color and
+:   Reference group, for example `compare="Placebo"`. Required. Points at the right are events that were
+    more frequent than in this group. If there are several other groups, each has its own color and
     symbol.
 
 `measure`
@@ -48,19 +48,20 @@
 `named`
 :   Points to label with the name of the event.
 
-    - `named=5`: the 5 points with the smallest p-values above the line of `p_line`. With `panels`,
-      this is the number in each panel.
-    - `named=["Dizziness", "Nausea"]`, or a single name: these events, also below the line.
-    - `named=0`: no labels.
+    - A number, for example `named=5`: the 5 points with the smallest p-values above the line of
+      `p_line`. With `panels`, this is the number in each panel. `named=0` draws no labels.
+    - The name of an event, or a list of names, for example `named=["Dizziness", "Nausea"]`: these
+      events, also below the line.
 
     Labels that do not fit are left out, and a note counts them.
 
 `at_least`
-:   Shows only events that reach this frequency in at least one group: a percent, `at_least="5%"`,
-    or a number of subjects, `at_least=10`. Default: all events. A note states the limit.
+:   Shows only events that reach this frequency in at least one group: a percent, for example
+    `at_least="5%"`, or a number of subjects, for example `at_least=10`. Default: all events. A note
+    states the limit.
 
 `at_risk`
-:   Restricts the denominator of single events to the subjects who can have them:
+:   Restricts the denominator of single events to the subjects who can have them, for example
     `at_risk={"Prostate cancer": {"SEX": "M"}}`. The key is the name of the event, the value a
     condition on columns of the subjects, written as in `where`. Other events keep all subjects as
     the denominator.

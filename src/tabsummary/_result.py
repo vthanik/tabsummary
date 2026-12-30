@@ -196,7 +196,8 @@ class Result(Steps):
             to: Reference group, as it appears in the heading of the table. Each result
                 is the other group minus the reference, or divided by it, so a
                 difference of -5 means that the other group is 5 lower.
-                - ``"Placebo"``, the name of one of your groups. Case matters.
+                - The name of one of your groups, for example ``"Placebo"``. Case
+                  matters.
                 - ``"all pairs"``: compares every group with every other.
                 - Left out: the first group of the table. Set the order with ``levels``
                   when you make the table.
@@ -204,16 +205,17 @@ class Result(Steps):
                 confidence interval. A list, ``["difference (ci)", "risk ratio (ci)"]``,
                 gives a column for each. By default, each row gets the measure that fits
                 it, the first of each list below.
-            groups: Groups to compare with the reference: ``groups=["High Dose"]``. The
-                other groups stay in the table without a comparison. A group from
-                ``pool`` also works. Default: all groups.
+            groups: Groups to compare with the reference, for example ``groups=["High
+                Dose"]``. The other groups stay in the table without a comparison. A
+                group from ``pool`` also works. Default: all groups.
             place: Position of the comparisons. One of ``"beside"`` or ``"below"``.
-            strata: Columns for a stratified analysis: ``strata=["STAGE"]``, usually the
-                stratification factors of the randomization. Subjects are compared
-                within the same stratum, and the results are combined. Each value of a
-                column is a stratum, so do not use a column with many values, such as
-                age.
-            adjust: Columns to adjust for in a model: ``adjust=["AGE", "STAGE"]``.
+            strata: Columns for a stratified analysis, for example ``strata=["STAGE"]``,
+                usually the stratification factors of the randomization. Subjects are
+                compared within the same stratum, and the results are combined. Each
+                value of a column is a stratum, so do not use a column with many values,
+                such as age.
+            adjust: Columns to adjust for in a model, for example ``adjust=["AGE",
+                "STAGE"]``.
             method: Method for the confidence interval, and for some measures also for
                 the estimate. The first method of each line is the default.
                 - Difference of percentages: ``"newcombe"``, ``"newcombe corrected"``,
@@ -233,15 +235,15 @@ class Result(Steps):
                 - Rate ratio: ``"log"``, ``"exact"``, ``"exact by likelihood"``,
                   ``"mid-p"``.
                 - Rate difference: ``"miettinen-nurminen"``, ``"normal"``.
-                - ``method={"odds ratio": "exact"}``: a dictionary with a method for
-                  each measure.
+                - A dictionary with a method for each measure, for example
+                  ``method={"odds ratio": "exact"}``.
                 - ``method=ts.mmrm()``: one model over all visits, for a table of
                   ``ts.over_time``. Its options ``covariance`` and ``df`` are shown in
                   the example.
-            confidence: Confidence level of the comparisons, between 0 and 1:
-                ``confidence=0.90`` gives 90% intervals. Default: the level of the
-                table, which is 0.95 unless you changed it. The intervals of the single
-                groups do not change.
+            confidence: Confidence level of the comparisons, between 0 and 1. For
+                example, ``confidence=0.90`` gives 90% intervals. Default: the level of
+                the table, which is 0.95 unless you changed it. The intervals of the
+                single groups do not change.
             **options: Further options, passed by name. Each applies to one kind of
                 table. For example ``of="WEIGHTBL"``.
 
@@ -280,11 +282,12 @@ class Result(Steps):
                   Kruskal-Wallis. The p-value of a median difference is the Wilcoxon
                   test. Percentages: chi-square. Times: log-rank. Rates: an
                   exact test, which requires ``.compare()``.
-                - ``"fisher"``: one test for the whole table.
+                - The name of a test, for example ``"fisher"``: one test for the
+                  whole table.
                 - ``"wilcoxon"``: the test of the ranks, for numbers, and for a column
                   of ordered categories. ``levels`` must give their order.
-                - ``{"AGE": "wilcoxon", "SEX": "fisher"}``: a dictionary with a test for
-                  each column. Other columns keep the default.
+                - A dictionary with a test for each column, for example ``{"AGE":
+                  "wilcoxon", "SEX": "fisher"}``. Other columns keep the default.
                 - A function that returns the p-value. For numbers, it receives a list
                   with the values of each group, for categories the table of counts with
                   one line for each group. It can also be a value of the dictionary.
@@ -293,8 +296,8 @@ class Result(Steps):
                 ``correct_for``, they depend on the corrected p-value.
                 - ``True``: ``*`` for p < 0.05, ``**`` for p < 0.01 and ``***`` for
                   p < 0.001.
-                - ``[0.1, 0.05, 0.01]``: your own limits, with one star for each limit
-                  that the p-value is below.
+                - Your own limits, for example ``[0.1, 0.05, 0.01]``, with one star for
+                  each limit that the p-value is below.
             letters: Letters behind the mean of each group. Groups that share a letter
                 do not differ significantly at the 5% level, and "a" stands at the
                 largest mean. The comparisons are in ``.tables["letters"]``.
@@ -339,11 +342,11 @@ class Result(Steps):
             columns: Columns that define the subgroups. Each value becomes a row with
                 the number of subjects, the effect and its interval. The first row shows
                 all subjects.
-                - ``"SEX"``: one column.
-                - ``["SEX", "STAGE", "ECOG"]``: a list. The rows of each column are
-                  listed below its label.
-                - ``{"SEX": "Sex", "ECOG": "ECOG score"}``: a dictionary with your own
-                  labels.
+                - One column, for example ``"SEX"``.
+                - A list of columns, for example ``["SEX", "STAGE", "ECOG"]``. The rows
+                  of each column are listed below its label.
+                - A dictionary with your own labels, for example ``{"SEX": "Sex",
+                  "ECOG": "ECOG score"}``.
             interaction: If ``True``, adds the p-value of the interaction test for each
                 column: does the effect differ between its values? A large p-value does
                 not prove that the effect is the same, because the test has little power

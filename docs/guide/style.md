@@ -1,8 +1,8 @@
 # Apply a house style
 
-Most teams have a standard format: one decimal place for a mean, `NA` instead of `NE`, four decimal places
-for a p-value. Write it once, as a function that takes a table and returns it. `.pipe()` applies the
-function within a method chain.
+Most teams have a standard format: one decimal place for a mean, four decimal places for a p-value, or
+`NA` instead of `NE` for a result that cannot be calculated. Write it once, as a function that takes a
+table and returns it. `.pipe()` applies the function within a method chain.
 
 ```python
 import pandas as pd
@@ -46,7 +46,7 @@ The last call takes precedence, and it changes only what it names:
 safety.summary(["BMIBL", "WEIGHTBL"]).stats({"WEIGHTBL": "median (q1, q3)"})
 ```
 
-`BMI` keeps the four rows of the house style. Only the rows for weight are different.
+The BMI keeps the four rows of the house style. Only the rows for weight are different.
 
 ## Change texts, headings and spacing
 

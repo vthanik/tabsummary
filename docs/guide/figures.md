@@ -46,7 +46,8 @@ Survival tables, comparisons and models also have a `.plot()` method.
 
 ## Change the appearance
 
-Most figures share these parameters:
+Most figures share these parameters. The names of groups, categories and columns in the code are
+examples:
 
 | Setting | Code |
 |---|---|

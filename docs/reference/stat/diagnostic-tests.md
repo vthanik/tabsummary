@@ -51,7 +51,8 @@ curve.more["best"]
 
 **Example**
 
-Bilirubin against albumin. Low albumin speaks for death, so the sign is turned:
+Bilirubin against albumin. Here, a low value of albumin points to death, so the values get a minus
+sign:
 
 ```python
 ts.stat.compare_roc(died, liver["bilirubin"], -liver["albumin"])

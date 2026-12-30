@@ -17,14 +17,14 @@
     event several times is counted once.
 
 `column`
-:   Column to count: `column="AEDECOD"`. Each value has a spoke, clockwise from the top. At least 3 are
-    needed. `levels` sets the order and the names.
+:   Column to count, for example `column="AEDECOD"`, the name of the event. Each value has a spoke,
+    clockwise from the top. At least 3 are needed. `levels` sets the order and the names.
 
 `at_least`
 :   Shows only events that reach this frequency in at least one group.
 
-    - `at_least="10%"`: a percent of the subjects.
-    - `at_least=10`: a number of subjects.
+    - A percent of the subjects, for example `at_least="10%"`.
+    - A number of subjects, for example `at_least=10`.
 
 `sort`
 :   Order of the spokes, as in [`plot.bars`](bars.md).
@@ -32,20 +32,22 @@
     - `"subjects"`: from the most to the least frequent. The default for events.
     - `"events"`: by the number of events.
     - `"alphabet"`: by name.
-    - The name of a group: by the percent in this group.
+    - The name of one of your groups, for example `"High Dose"`: by the percent in this group.
 
     If you list the values of the column in `levels`, that order is used.
 
 `at_risk`
-:   Restricts the denominator of single events to the subjects who can have them:
-    `at_risk={"Prostate cancer": {"SEX": "M"}}`.
+:   Restricts the denominator of single events to the subjects who can have them, for example
+    `at_risk={"Prostate cancer": {"SEX": "M"}}`. The key is the name of the event, the value a
+    condition on columns of the subjects.
 
 `percent_of`
 :   Denominator of the percentages.
 
     - `"group"`: the subjects of the group. The default.
     - `"any event"`: the subjects of the group with at least one event.
-    - `"SEX"`: a column of the subjects. The percent is then calculated within each of its values.
+    - A column of the subjects, for example `"SEX"`. The percent is then calculated within each of its
+      values.
 
 `fill`
 :   If `True`, the area inside the line has a light color. `fill=False` draws the lines only.
@@ -120,8 +122,8 @@ safety.plot.radar(adae, "AEDECOD", at_least="10%", percent_of="any event")
 
 ### `at_risk=`: events that only some subjects can have
 
-This has no effect on the events shown here, because all subjects can have them. As an example, the
-percent of rash is calculated for women only:
+All subjects can have the events shown here, so none of them needs this parameter. Only to show how it
+works, the percent of rash is calculated for women:
 
 ```python
 safety.plot.radar(

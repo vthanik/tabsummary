@@ -51,22 +51,25 @@ def listing(
             value. Two rows for the same cell raise an error that names the column which
             tells them apart.
         value: Column with the values. For example ``"AVAL"``.
-        rows: Column with the row labels, usually the subject: ``rows="USUBJID"``.
-        columns: Column whose values become the columns, usually the time:
+        rows: Column with the row labels, usually the subject, for example
+            ``rows="USUBJID"``.
+        columns: Column whose values become the columns, usually the time, for example
             ``columns="HOUR"``.
-        within: Column that splits the table into blocks, one below the other:
-            ``within="TRT01A"``. Each block has its own statistics.
-        text: Column with the text of a value, such as ``BLQ``: ``text="AVALC"``. It is
-            shown in place of the number. The statistics use the number.
+        within: Column that splits the table into blocks, one below the other, for
+            example ``within="TRT01A"``. Each block has its own statistics.
+        text: Column with the text of a value, such as ``BLQ``, for example
+            ``text="AVALC"``. It is shown in place of the number. The statistics use the
+            number.
         marks: Values to mark with a raised letter. The reason comes first, then the
             condition: ``{"Sample taken late": {"LATE": "Y"}}``.
         exclude: Values to mark and to leave out of the statistics. They stay visible.
             Written as ``marks``: ``{"Vomited after the dose": {"USUBJID": "1015"}}``.
-        where: Condition for the rows of ``data``: ``where={"PARAMCD": "DRUGX"}``.
+        where: Condition for the rows of ``data``, for example ``where={"PARAMCD":
+            "DRUGX"}``.
         levels: Order and names of the values in ``rows``, ``columns`` and ``within``.
             Default: in ascending order.
-        labels: Labels of columns: ``labels={"HOUR": "Hours after the dose"}``. An empty
-            label removes the heading above ``columns``.
+        labels: Labels of columns, for example ``labels={"HOUR": "Hours after the
+            dose"}``. An empty label removes the heading above ``columns``.
         confidence: Confidence level of the intervals in ``.stats()``.
 
     Returns:

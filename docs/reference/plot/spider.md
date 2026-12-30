@@ -26,16 +26,16 @@
 `color`
 :   What the color of the lines shows. Default: the groups in `by`.
 
-    - `color="BOR"`: a column of the subjects.
-    - `color={"data": adrs, "value": "AVALC"}`: a dictionary for a value in another data frame. It
-      can also contain `"where"` to select rows, and `"id"` if the subject column has another name
-      there.
+    - A column of the subjects, for example `color="BOR"`, the best response.
+    - A dictionary for a value in another data frame, for example `color={"data": adrs, "value":
+      "AVALC"}`. It can also contain `"where"` to select rows, and `"id"` if the subject column has
+      another name there.
 
     A subject can have only one value. Without a value, the line is dark with crosses.
 
 `highlight`
-:   Subjects to emphasize, with their ids as in the data: `highlight=["C-028", "C-114"]`, or a
-    single id. Their lines are bold and labelled, all others are gray. Without groups, each of them
+:   Subjects to emphasize, with their ids as in the data, for example `highlight=["C-028", "C-114"]`,
+    or a single id. Their lines are bold and labeled, all others are gray. Without groups, each of them
     has its own color and symbol.
 
 `from_zero`
@@ -118,7 +118,7 @@ stage3.plot.spider(
 
 ### `highlight=`: emphasize subjects
 
-The highlighted lines are strong and labeled, and the others are grey. Without `color`, each one
+The highlighted lines are strong and labeled, and the others are gray. Without `color`, each one
 has its own color and symbol:
 
 ```python

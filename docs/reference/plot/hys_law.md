@@ -13,7 +13,8 @@
 
 `data`
 :   Data frame with one row for each subject, test and visit. It may contain other tests. Exclude
-    visits before treatment with `where`, for example `where={"AVISITN": ">1"}`.
+    visits before treatment with `where`, for example `where={"AVISITN": ">1"}` if visit number 1 is the
+    baseline.
 
 `value`
 :   Numeric column with the measured values: `value="AVAL"`. The highest value of each subject is
@@ -25,21 +26,21 @@
 `liver`
 :   Liver enzyme, as named in the column of `test`.
 
-    - `liver=["ALT", "AST"]`: a list. The highest value of all of them is used, as in the usual
-      definition.
-    - `liver="ALT"`: a single test.
-    - `liver="ALP"`: alkaline phosphatase, for an injury of the bile ducts. Hy's law does not apply to
-      it, so the upper right quadrant is then called `Both high`.
+    - A single test, for example `liver="ALT"`.
+    - A list of tests, for example `liver=["ALT", "AST"]`. The highest value of all of them is used,
+      as in the usual definition.
+    - Alkaline phosphatase, for an injury of the bile ducts, for example `liver="ALP"`. Hy's law does not
+      apply to it, so the upper right quadrant is then called `Both high`.
 
 `bilirubin`
-:   Name of total bilirubin in the column of `test`: `bilirubin="BILI"`. Do not use direct
+:   Name of total bilirubin in the column of `test`, for example `bilirubin="BILI"`. Do not use direct
     bilirubin.
 
 `upper`
 :   Upper limit of normal, by which all values are divided.
 
-    - `upper="ANRHI"`: a column with the limit of each row.
     - `upper=1`: if the values are multiples of the limit already.
+    - A column with the limit of each row, for example `upper="ANRHI"`.
 
 `time`
 :   Numeric column with the day: `time="ADY"`. The two elevations must then occur within
@@ -64,11 +65,12 @@
 :   Results in the legend, beside the name of each group.
 
     - `True`: all available results.
-    - `["n", "possible"]`: a list, or a single name. `"n"` is the number of subjects, `"possible"`
-      the number in the upper right quadrant.
-    - `"{possible}/{n}"`: a Python format.
-    - A dictionary with your own headings. Each value is a name or a format.
     - `False`: names only.
+    - `"n"`: the number of subjects.
+    - `"possible"`: the number in the upper right quadrant.
+    - A list of these names, for example `["n", "possible"]`.
+    - A Python format, for example `"{possible}/{n}"`.
+    - A dictionary with your own headings. Each value is a name or a format.
 
 ## Examples
 
@@ -226,7 +228,7 @@ safety.plot.hys_law(
 
 ### `numbers=`: percent in the quadrants
 
-100% are all subjects with both tests in the plot:
+The percent is calculated from all subjects with both tests in the plot:
 
 ```python
 safety.plot.hys_law(

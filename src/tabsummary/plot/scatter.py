@@ -68,8 +68,8 @@ def scatter(
         correlation: Correlation coefficient, shown in a note, in the legend or above
             each panel. One of ``"pearson"``, ``True``, ``"spearman"``, ``"kendall"`` or
             ``False``.
-        confidence: Confidence level, between 0 and 1: ``confidence=0.90`` gives 90%
-            intervals. It applies to the band, the slope and the correlation.
+        confidence: Confidence level, between 0 and 1. For example, ``confidence=0.90``
+            gives 90% intervals. It applies to the band, the slope and the correlation.
         legend_numbers: Results in the legend, beside the name of each group.
             - ``True``: all available results.
             - ``["n", "r"]``: a list, or a single name. ``"n"`` is the number of points,

@@ -120,35 +120,35 @@ def forest(
         low: Column with the lower confidence limit. Default: the column ``conf_low``.
         high: Column with the upper confidence limit. Default: the column ``conf_high``.
             An estimate outside its limits raises an error that names the row.
-        heading: Column that groups the rows, such as "Sex" for "Women" and "Men":
-            ``heading="part"``. Each new value is shown as a bold heading with its rows
-            indented below it. A row with an empty cell has no heading, for example the
-            row with all subjects.
-        overall: Label of the row with the overall estimate, or a list of labels:
-            ``overall="All patients"``. It is drawn as a diamond with a bold label,
-            other rows as squares. A table with ``.subgroups()`` has its diamond
+        heading: Column that groups the rows, such as "Sex" for "Women" and "Men", for
+            example ``heading="part"``. Each new value is shown as a bold heading with
+            its rows indented below it. A row with an empty cell has no heading, for
+            example the row with all subjects.
+        overall: Label of the row with the overall estimate, or a list of labels, for
+            example ``overall="All patients"``. It is drawn as a diamond with a bold
+            label, other rows as squares. A table with ``.subgroups()`` has its diamond
             already.
         left_columns: Further columns of your data between the labels and the plot,
             printed as they are. For example ``{"patients": "Patients"}``.
         right_columns: Further columns at the right of the printed estimates, written in
             the same way: ``{"p": "p-value"}``. Format the values in your data first.
         weight: Column that sets the size of the squares, such as the number of subjects
-            or events: ``weight="patients"``. Default: squares of equal size. A table
-            with ``.subgroups()`` uses the number of subjects.
-        measure: Name of the estimate: ``measure="Hazard ratio"``. It labels the axis
-            and the printed numbers. Default: the measure of the table, or "Estimate". A
-            name with "difference" places the reference line at 0, a name with "ratio"
-            at 1 on a log axis.
+            or events, for example ``weight="patients"``. Default: squares of equal
+            size. A table with ``.subgroups()`` uses the number of subjects.
+        measure: Name of the estimate, for example ``measure="Hazard ratio"``. It labels
+            the axis and the printed numbers. Default: the measure of the table, or
+            "Estimate". A name with "difference" places the reference line at 0, a name
+            with "ratio" at 1 on a log axis.
         line: Position of the reference line for no effect: 1 for a ratio, 0 for a
             difference. Default: 0 if ``measure`` contains "difference", otherwise 1.
             With 1, the axis is logarithmic.
         favors: Two labels with arrows below the axis, for the left and the right of the
-            line: ``favors=["New drug", "Chemotherapy"]`` prints "Favors New drug" at
-            the left. Check the direction: a hazard ratio of death below 1 favors the
-            new drug, a response ratio below 1 does not.
+            line. For example, ``favors=["New drug", "Chemotherapy"]`` prints "Favors
+            New drug" at the left. Check the direction: a hazard ratio of death below 1
+            favors the new drug, a response ratio below 1 does not.
         decimals: Number of decimals of the printed estimates and limits. Default: 2. A
             table of this package keeps its own format, set with ``.precision()``.
-        confidence: Confidence level of your limits, for the heading only:
+        confidence: Confidence level of your limits, for the heading only. For example,
             ``confidence=0.90`` prints "90% CI". Nothing is calculated. For a table of
             this package, set it when you make the table.
         **words: Parameters that all figures share, such as ``id``, ``by``, ``where``

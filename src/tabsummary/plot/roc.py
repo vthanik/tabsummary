@@ -54,15 +54,16 @@ def roc(
         data: Data frame with one row for each subject.
         score: Column with the score that predicts the event, such as a laboratory
             value.
-            - ``"bilirubin"``: one column. With ``by``, there is a curve for each group.
-            - ``["bilirubin", "copper"]``: a list, with a curve for each. All curves use
-              the subjects with all scores. For two scores, a note gives the DeLong test
-              of the difference between the areas. For groups, use ``panels`` instead of
-              ``by``.
-        event: Condition that defines who has the event: ``event={"outcome": "died"}``.
-            Required, written as in ``where``. All other subjects have no event.
-            Subjects with an empty cell are excluded. A value that does not occur in the
-            data raises an error.
+            - One column, for example ``"bilirubin"``. With ``by``, there is a curve for
+              each group.
+            - A list of columns, for example ``["bilirubin", "copper"]``, with a curve
+              for each. All curves use the subjects with all scores. For two scores, a
+              note gives the DeLong test of the difference between the areas. For
+              groups, use ``panels`` instead of ``by``.
+        event: Condition that defines who has the event, for example ``event={"outcome":
+            "died"}``. Required, written as in ``where``. All other subjects have no
+            event. Subjects with an empty cell are excluded. A value that does not occur
+            in the data raises an error.
         event_when: Direction of the score. With the wrong direction, the area is below
             0.5 and a warning is raised. One of ``"high"`` or ``"low"``.
         best_cut: If ``True``, marks the cutoff with the largest sum of sensitivity and

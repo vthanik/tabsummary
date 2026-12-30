@@ -86,40 +86,43 @@ def over_time(
             each.
         columns: Columns to describe at each visit. A change from baseline is not
             calculated; it must be a column of the data.
-            - ``"AVAL"``: one column.
-            - ``["AVAL", "CHG"]``: a list. The label is the label of the column, or its
-              name.
-            - ``{"AVAL": "Value", "CHG": "Change"}``: a dictionary with your own labels.
-        time: Column with the visits or times: ``time="AVISIT"``. Each value becomes a
-            block of the table. A list of two columns is the visit and the time point
-            within it: ``time=["AVISIT", "ATPT"]``.
+            - One column, for example ``"AVAL"``.
+            - A list of columns, for example ``["AVAL", "CHG"]``. The label is the label
+              of the column, or its name.
+            - A dictionary with your own labels, for example ``{"AVAL": "Value", "CHG":
+              "Change"}``.
+        time: Column with the visits or times, for example ``time="AVISIT"``. Each value
+            becomes a block of the table. A list of two columns is the visit and the
+            time point within it, for example ``time=["AVISIT", "ATPT"]``.
         by: Column that defines the groups, for example the treatment. Each of its
             values becomes a column of the table, with N in the heading. A list of two
             columns gives two levels of headings. Default: one column with all subjects.
-        id: Column that identifies the subject: ``id="USUBJID"``. Required, because each
-            subject has several rows.
+        id: Column that identifies the subject, for example ``id="USUBJID"``. Required,
+            because each subject has several rows.
         out_of: Data frame with all subjects, one row each. Use it if ``data`` does not
             contain every subject, or does not contain the groups. N and the groups are
             then taken from this data frame.
         within: Column that splits the table into blocks, one below the other, for
-            example one for each laboratory test: ``within="PARAM"``. A list nests the
-            blocks. A dictionary, ``{"PARAM": "Test"}``, also names the column above
+            example one for each laboratory test, with ``within="PARAM"``. A list nests
+            the blocks. A dictionary, ``{"PARAM": "Test"}``, also names the column above
             the rows.
-        where: Selects rows of ``data``: ``where={"PARAMCD": "SYSBP"}``. If you name
-            several columns, all conditions must be true. Default: all rows.
+        where: Selects rows of ``data``, for example ``where={"PARAMCD": "SYSBP"}``. If
+            you name several columns, all conditions must be true. Default: all rows.
         levels: Order and names of the values of a column, for the visits, the
             categories, the groups and the blocks. A value that you do not list is
             excluded, and a note counts it.
-            - ``{"AVISIT": ["Baseline", "Week 24"]}``: a list sets the order.
-            - ``{"ANRIND": {"Low": "LOW", "High": "HIGH"}}``: a dictionary also renames.
-              The new name comes first, then the value in the data.
-            - ``{"ANRIND": {"High": "HIGH", "Not high": ["LOW", "NORMAL"]}}``: a list on
-              the right combines values.
+            - A list sets the order, for example ``{"AVISIT": ["Baseline", "Week
+              24"]}``.
+            - A dictionary also renames, for example ``{"ANRIND": {"Low": "LOW", "High":
+              "HIGH"}}``. The new name comes first, then the value in the data.
+            - A list on the right combines values, for example ``{"ANRIND": {"High":
+              "HIGH", "Not high": ["LOW", "NORMAL"]}}``.
         at: Times to show. Default: all times.
-            - ``[0, 10, 20]``, or a single number, ``10``.
-            - ``"0 to 12 by 4"``: a sequence, here 0, 4, 8 and 12.
-            - ``"every 6"``: equal steps up to the last time, starting with 6.
-            - ``["Baseline", "Week 24"]``: names of visits.
+            - Numbers, for example ``[0, 10, 20]``, or a single number, ``10``.
+            - A sequence, for example ``"0 to 12 by 4"``, here 0, 4, 8 and 12.
+            - Equal steps up to the last time, for example ``"every 6"``, starting with
+              6.
+            - Names of visits, for example ``["Baseline", "Week 24"]``.
         across: Places values, statistics or categories in columns of their own below
             each group. Default: everything is in rows.
             - ``"values"``: one column for each of the ``columns``, such as the value
@@ -132,9 +135,9 @@ def over_time(
             - ``"group"``: all subjects of the group, also those who left the study.
             - ``"row"``: all subjects of the row, so that the groups of a row add up to
               100%.
-        pool: Adds a column that combines groups: ``pool={"Any dose": ["Low Dose", "High
-            Dose"]}``. The original groups stay in the table. To replace them, use
-            ``levels``.
+        pool: Adds a column that combines groups, for example ``pool={"Any dose": ["Low
+            Dose", "High Dose"]}``. The original groups stay in the table. To replace
+            them, use ``levels``.
         total: Adds a column with all subjects at the right. ``True`` labels it "Total";
             a string is your own heading.
         known: Adds a row above the categories of each visit with the number of subjects
@@ -145,10 +148,10 @@ def over_time(
             without a value at the visit. The row appears only if values are missing.
             ``False``: no such row; a note then says that these subjects are not
             counted. A list names the columns that get the row.
-        labels: Labels for your columns: ``labels={"AVAL": "Blood pressure (mmHg)"}``.
-            Names that the table does not use are ignored. Not needed if the data frame
-            has its labels in ``data.attrs["labels"]``.
-        confidence: Confidence level of the intervals, between 0 and 1:
+        labels: Labels for your columns, for example ``labels={"AVAL": "Blood pressure
+            (mmHg)"}``. Names that the table does not use are ignored. Not needed if the
+            data frame has its labels in ``data.attrs["labels"]``.
+        confidence: Confidence level of the intervals, between 0 and 1. For example,
             ``confidence=0.90`` gives 90% intervals. It has an effect only if the table
             shows an interval, for example with ``.stats("mean (ci)")``.
 

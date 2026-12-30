@@ -16,7 +16,7 @@
     - `True`: prints `N = 86` below the name of each group. This is how every table starts. Use it to
       undo an earlier `.show_n(False)`.
     - `False`: prints no numbers.
-    - A string: the text to print, with `{n}` in place of the number: `"(N={n})"`.
+    - A string: the text to print, with `{n}` in place of the number, for example `"(N={n})"`.
 
     To write the number beside the name of a group, use [`.texts()`](texts.md#show-n-above-subgroups).
 

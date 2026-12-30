@@ -15,13 +15,13 @@
 :   Cells of a numeric column, written as they should read: `"mean (sd)"` prints `75.2 (8.59)`.
     Default: `n`, `mean (sd)`, `median` and `min, max`.
 
-    - `"mean (sd)"`: one row for each column.
-    - `["n", "mean (sd)"]`: a list with one row for each entry, below the label of the column. A list with
-      one entry, `["mean (sd)"]`, also gives the label its own row.
-    - `{"AGE": "mean (sd)", "WEIGHTBL": ["n", "median"]}`: a dictionary with the cells of each
-      column. Columns that you do not name do not change.
-    - `{"PARAMCD": {"K": "mean (sd)"}}`: a nested dictionary for one value of a column, such as one
-      laboratory test. The table needs [a block for each
+    - One string, for example `"mean (sd)"`: one row for each column.
+    - A list, for example `["n", "mean (sd)"]`: one row for each entry, below the label of the column.
+      A list with one entry, for example `["mean (sd)"]`, also gives the label its own row.
+    - A dictionary with the cells of each column, for example
+      `{"AGE": "mean (sd)", "WEIGHTBL": ["n", "median"]}`. Columns that you do not name do not change.
+    - A nested dictionary for one value of a column, such as one laboratory test, for example
+      `{"PARAMCD": {"K": "mean (sd)"}}` for potassium. The table needs [a block for each
       test](#a-dictionary-in-a-dictionary-one-laboratory-test).
     - A function that receives the non-missing numbers of a group and returns a number or a string.
 
@@ -30,13 +30,13 @@
     - The name of a statistic: `n`, `missing`, `mean`, `sd`, `se`, `median`, `q1`, `q3`, `iqr`,
       `min`, `max`, `range`, `cv`, `geometric mean`. [All statistics and their
       formulas](../guide/precision.md#all-statistics-with-formula-and-default-format).
-    - `p` and a number for a percentile: `"p10, p90"`.
+    - `p` and a number for a percentile, for example `"p10, p90"`.
     - `r`: the correlation, only for [`ts.correlations`](correlations.md).
     - `(ci)` after a mean, median, geometric mean, SD or `r` for its confidence interval. The level is
       set with `confidence` when you make the table.
-    - A label for the row, followed by a colon and a space: `"Average (SD): mean (sd)"`.
-    - A Python format: `"{mean:.2f} ({sd:.3f})"`. These decimals are final. A later `.precision()`
-      for the same statistic raises an error.
+    - A label for the row, followed by a colon and a space, for example `"Average (SD): mean (sd)"`.
+    - A Python format, for example `"{mean:.2f} ({sd:.3f})"`. These decimals are final. A later
+      `.precision()` for the same statistic raises an error.
 
 `categories`
 :   Cells of a category, such as sex, of the rows of `flags`, and of [`ts.counts`](counts.md).
@@ -56,20 +56,20 @@
       table. [See the example](#categories-for-adverse-events).
     - `"years"`: denominator of the rate, in years. Requires `time_at_risk` in the table. With
       `"rate"`, it is the time until the first event, and with `"event rate"` the total time.
-    - `["n (%)", "percent ci"]`: a list with several rows for each category.
-    - `["Subjects: n", "Share: %"]`: your own label for each of these rows.
+    - A list with several rows for each category, for example `["n (%)", "percent ci"]`.
+    - Your own label for each of these rows, for example `["Subjects: n", "Share: %"]`.
 
     A list of columns in [`ts.describe`](describe.md) has no rows for categories. Pass its statistics
-    as `rows`: `.stats(["n", "missing %", "distinct", "most frequent"])`.
+    as `rows`, for example `.stats(["n", "missing %", "distinct", "most frequent"])`.
 
 `zero`
-:   Text of a cell with a count of 0, printed as written: `zero="0 (0.0)"` or `zero="-"`. Default:
-    `0`.
+:   Text of a cell with a count of 0, printed as written, for example `zero="0 (0.0)"` or `zero="-"`.
+    Default: `0`.
 
 `no_value`
-:   Text for a statistic that cannot be calculated, such as the SD of one subject: `no_value="-"`.
-    Default: `NE` (not estimable), with a note that explains it. `no_value=""` leaves the cell
-    empty.
+:   Text for a statistic that cannot be calculated, such as the SD of one subject, for example
+    `no_value="-"`. Default: `NE` (not estimable), with a note that explains it. `no_value=""` leaves
+    the cell empty.
 
 `percent_ci`
 :   Method for the confidence interval of a percent. It has an effect only if a cell shows the
@@ -467,7 +467,7 @@ survival.stats(["median (ci)", "event-free (ci)", "at risk"])
 
 ### Errors
 
-A percent belongs into `categories`:
+A percent belongs in `categories`:
 
 ```{.python .error}
 safety.summary("SEX").stats("n (%)")

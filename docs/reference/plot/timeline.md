@@ -16,17 +16,19 @@
     and name the data frames in `bars`.
 
 `subject`
-:   Id of the subject, as in the data: `subject="01-701-1211"`. A list, `["01-718-1170",
-    "01-717-1174"]`, draws a page for each, with the same colors. The group of the subject is shown
-    in the heading. You can leave it out only if the data contain a single subject.
+:   Id of the subject, as in the data, for example `subject="01-701-1211"`. A list of ids, for example
+    `["01-718-1170", "01-717-1174"]`, draws a page for each, with the same colors. The group of the
+    subject is shown in the heading. You can leave it out only if the data contain a single subject.
 
 `bars`
 :   What to draw. Each row of the data frame is a bar.
 
-    - `bars={"data": adae, "start": "ASTDY", "end": "AENDY", "text": "AEDECOD"}`: one type of bar.
-    - `bars={"Adverse events": {...}, "Medications": {...}}`: several types, each with a heading.
+    - One type of bar: a dictionary with the columns, for example `bars={"data": adae, "start":
+      "ASTDY", "end": "AENDY", "text": "AEDECOD"}`.
+    - Several types: a dictionary with a heading for each, for example `bars={"Adverse events": {...},
+      "Medications": {...}}`.
 
-    The keys of a dictionary:
+    The keys of the dictionary for one type:
 
     - `"start"` and `"end"`: columns with the first and the last day. At least one is required. An
       empty end or start is drawn as an arrow.
@@ -35,7 +37,7 @@
     - `"color"`: column whose values set the color. Severity is drawn from light to dark. Default:
       gray.
     - `"data"`: data frame with the bars. Default: `data`.
-    - `"where"`: condition that selects rows, `{"AESER": "Y"}`.
+    - `"where"`: condition that selects rows, for example `{"AESER": "Y"}`.
     - `"id"`: the subject column of `"data"`, if it has another name there.
 
     If the columns contain dates, the axis is a [calendar](../../guide/figures.md#dates-on-an-axis) that

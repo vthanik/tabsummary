@@ -66,8 +66,8 @@ def lines(
               ``levels``. Other names: equally spaced.
             - Numbers, such as the day or the week, or dates: drawn to scale. The
               actual day of each subject is possible, unless you use ``stats``.
-        highlight: Subjects to emphasize, with their ids as in the data:
-            ``highlight=[24, 35]``, or a single id. Their lines are bold and labelled,
+        highlight: Subjects to emphasize, with their ids as in the data, for example
+            ``highlight=[24, 35]``, or a single id. Their lines are bold and labeled,
             all others are gray.
         stats: Summary of each group, drawn as a thick line over the individual lines.
             Default: none. One of ``"mean"``, ``"median"`` or ``"geometric mean"``.

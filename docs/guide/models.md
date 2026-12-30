@@ -31,9 +31,10 @@ model = ts.model(
 model
 ```
 
-`alone=True` adds the unadjusted results: each predictor in a model of its own, beside the model with all
-predictors. This is the usual layout in articles. `per={"age": 5}` gives the odds ratio for a difference
-of 5 years, because the effect of a single year is small.
+`alone=True` adds the unadjusted results: each predictor in a model of its own, beside the model with
+all predictors. This is the usual layout in articles. `per` sets the size of the difference that an odds
+ratio refers to. Here `per={"age": 5}` gives the odds ratio for a difference of 5 years, because the
+effect of a single year is small.
 
 ## Time to event: Cox model
 
@@ -76,7 +77,7 @@ ts.model(
 | Task | Code |
 |---|---|
 | Test whether the treatment effect differs between men and women | `predictors=["treatment*sex"]` |
-| Change the reference category | `reference={"race": "Black"}` |
+| Change the reference category, for example to `Black` | `reference={"race": "Black"}` |
 | Stratify a Cox model by hospital | `strata=["hospital"]` |
 
 ## Access all results
@@ -114,7 +115,7 @@ To find a data frame by its name in SAS or R, see [SAS and R equivalents](names.
 
 | Problem | Result |
 |---|---|
-| The event column contains only `yes` and missing values | An error. If missing means "no event", add `empty="no"` |
+| The event column contains only one value, for example `yes`, and missing values | An error. If missing means "no event", add `empty="no"` |
 | The reference category is not in the data | An error that lists the valid categories |
 | A predictor is missing for some subjects | These subjects are excluded, and a footnote gives their number |
 | No subject in a category had the event | The row shows `NE` instead of an extremely large odds ratio |

@@ -20,14 +20,14 @@
     combine some with `levels` if there are more. A subject without a category is shown as
     `Missing`.
 
-    - `value="AVALC"`: one column, if each visit has its own row. Requires `time`.
-    - `value=["BNRIND", "ANRIND"]`: a list of 2 to 8 columns, one for each visit, from left to
-      right.
+    - One column, if each visit has its own row, for example `value="AVALC"`. Requires `time`.
+    - A list of 2 to 8 columns, one for each visit, from left to right, for example `value=["BNRIND",
+      "ANRIND"]`.
 
 `time`
-:   Column with the visit, if `value` is one column: `time="AVISIT"`. The figure shows 2 to 8
-    visits. Set the selection, order and names in `levels`: `levels={"MONTH": {"Month 2": 2, "Month
-    6": 6}}`.
+:   Column with the visit, if `value` is one column, for example `time="MONTH"`. The figure shows 2 to 8
+    visits. Set the selection, order and names in `levels`, for example `levels={"MONTH": {"Month 2":
+    2, "Month 6": 6}}`.
 
 ## Examples
 
@@ -46,9 +46,10 @@ adlb = pd.read_csv("data/adlb.csv")
 
 ### `value=`, `time=`: data with one row for each visit
 
-Set the column with the category and the column with the visit. `levels` selects the visits. A
-bar is a category at a visit, and a band the subjects who change from one category to the next.
-Subjects without a scan at a visit are shown as `Missing`, so all visits have the same total.
+Set the column with the category and the column with the visit. `levels` selects the visits. A bar is
+a category at a visit. A band shows the subjects who go from this category to the same or another one
+at the next visit. Subjects without a scan at a visit are shown as `Missing`, so all visits have the
+same total.
 
 ```python
 visits = {"MONTH": {"Month 2": 2, "Month 6": 6, "Month 12": 12}}
@@ -160,7 +161,7 @@ ts.plot.sankey(
 
 ### Get the numbers
 
-`percent` is the percent of the subjects in the previous category:
+For a band, the column `percent` is the percent of the subjects in the previous category:
 
 ```python
 figure = ts.plot.sankey(tumors, "AVALC", id="USUBJID", time="MONTH", levels=visits)

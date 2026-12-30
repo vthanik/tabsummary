@@ -68,15 +68,15 @@ def concentration(
             parentheses. One of ``"mean (sd)"``, ``"mean (se)"``, ``"mean (ci)"``,
             ``"geometric mean (ci)"``, ``"median (q1, q3)"``, ``"mean"``, ``"median"``
             or ``"geometric mean"``.
-        limit: Lower limit of quantification, in the unit of the data: ``limit=0.5``.
-            Values below it are handled as set in ``below``, and a line marks the limit
-            on the log axis. Default: all values are used as they are.
+        limit: Lower limit of quantification, in the unit of the data, for example
+            ``limit=0.5``. Values below it are handled as set in ``below``, and a line
+            marks the limit on the log axis. Default: all values are used as they are.
         below: How values below the limit of quantification are handled. Required if
             there are any, because the choice affects the means. A note gives their
             number. One of ``"zero"``, ``"half"``, ``"limit"`` or ``"leave out"``.
         below_where: Condition that identifies values below the limit if the data flag
-            them with text: ``below_where={"AVALC": "<BLQ"}``. Requires ``below``. It
-            can be combined with ``limit``.
+            them with text, for example ``below_where={"AVALC": "<BLQ"}``. Requires
+            ``below``. It can be combined with ``limit``.
         scale: Scale of the concentration axis. One of ``"both"``, ``"linear"`` or
             ``"log"``.
         offset: If ``True``, the groups stand slightly beside each other, so that their
@@ -84,8 +84,8 @@ def concentration(
             at the time. Without error bars, they always stand there.
         bars: Direction of the error bars. One of ``"both"`` or ``"up"``: only the upper
             half.
-        confidence: Confidence level, between 0 and 1: ``confidence=0.90`` gives 90%
-            intervals. It applies to ``(ci)`` in ``stats``.
+        confidence: Confidence level, between 0 and 1. For example, ``confidence=0.90``
+            gives 90% intervals. It applies to ``(ci)`` in ``stats``.
         **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
             and ``colors``. ``help()`` lists those that this figure accepts.
 

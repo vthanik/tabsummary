@@ -13,19 +13,21 @@
 
 `data`
 :   Data frame with one row for each subject. If a subject has several rows, select one with
-    `where={"AVISIT": "Week 24"}`.
+    `where`, for example the row of one visit with `where={"AVISIT": "Week 24"}`.
 
 `value`
-:   Numeric column, for example `"CHG"`. The figure shows its mean at each dose. Leave it out if you
-    use `event`.
+:   Numeric column, for example `"CHG"`, the change from baseline. The figure shows its mean at each
+    dose. Leave it out if you use `event`.
 
 `dose`
-:   Numeric column with the dose, drawn to scale: `0.5`, not `"0.5 mg"`. Placebo is 0. Required.
+:   Numeric column with the dose, drawn to scale. Its values are numbers such as `0.5`, not texts such as
+    `"0.5 mg"`. Placebo is 0. Required.
 
 `event`
-:   Condition that defines a response: `event={"AVALC": "Y"}` or `{"CHG": "<=-4"}`. The figure then
-    shows the percent with a response at each dose instead of a mean. The conditions are written as
-    in `where`. Not available with `value`, `fit` or `subjects`.
+:   Condition that defines a response, for example `event={"AVALC": "Y"}`, a column with yes or no, or
+    `event={"CHG": "<=-4"}`, a decrease of at least 4. The figure then shows the percent with a
+    response at each dose instead of a mean. The conditions are written as in `where`. Not available
+    with `value`, `fit` or `subjects`.
 
 `empty`
 :   Meaning of an empty cell in the column of `event`. `"no"`: no response, and the subject stays in
@@ -49,7 +51,7 @@
 :   If `True`, also draws the individual values as small gray points.
 
 `apart`
-:   Condition for subjects without a place on the dose axis, such as an active control:
+:   Condition for subjects without a place on the dose axis, such as an active control, for example
     `apart={"drug": "Metformin"}`. They are drawn at the right, behind a line, and are not part of
     the fit. Their dose may be empty.
 
@@ -63,9 +65,9 @@
 
     - `True`: all available results.
     - `"ed50"`: the dose with half of the maximum effect, with its interval.
-    - `"{ed50:.1f} ({low:.1f} to {high:.1f})"`: a Python format.
-    - A dictionary with your own headings. Each value is a name or a format.
     - `False`: names only.
+    - A Python format, for example `"{ed50:.1f} ({low:.1f} to {high:.1f})"`.
+    - A dictionary with your own headings. Each value is a name or a format.
 
 ## Examples
 

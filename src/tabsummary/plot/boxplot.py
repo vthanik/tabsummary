@@ -86,9 +86,9 @@ def boxplot(
         value: Numeric column, for example ``"AVAL"`` or ``"AGE"``. The box shows the
             quartiles and the median. A group with fewer than 5 values is drawn as
             points instead of a box.
-        time: Column with the visits: ``time="AVISIT"``. Each visit then has a box for
-            each group. Numbers and dates are drawn to scale. Default: one box for each
-            group.
+        time: Column with the visits, for example ``time="AVISIT"``. Each visit then has
+            a box for each group. Numbers and dates are drawn to scale. Default: one box
+            for each group.
         whiskers: End of the whiskers. One of ``"1.5 iqr"``, ``"min, max"`` or
             ``"p5, p95"``.
         points: Individual values to draw. One of ``"outliers"``, ``"all"`` or

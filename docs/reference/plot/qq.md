@@ -141,7 +141,7 @@ lung = pd.read_csv("data/lung.csv")
 ts.plot.qq(lung, "weight_loss", y_axis={"scale": "log"})
 ```
 
-The band is drawn with `band=True`. A parameter that does not exist:
+A parameter that does not exist. The one for the band is `band`:
 
 ```{.python .error}
 ts.plot.qq(births, "birth_weight", bands=True)

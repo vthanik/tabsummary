@@ -16,9 +16,9 @@
     leave it out and name the data frames in `panels`.
 
 `subject`
-:   Id of the subject, as in the data: `subject="01-701-1239"`. A list, `["01-701-1239",
-    "01-709-1102"]`, draws a page for each. The group of the subject is shown in the heading. You
-    can leave it out only if the data contain a single subject.
+:   Id of the subject, as in the data, for example `subject="01-701-1239"`. A list of ids, for example
+    `["01-701-1239", "01-709-1102"]`, draws a page for each. The group of the subject is shown in the
+    heading. You can leave it out only if the data contain a single subject.
 
 `time_unit`
 :   Unit of the time in the data: `"days"`, `"weeks"`, `"months"` or `"years"`. With days, a bar
@@ -32,7 +32,8 @@
 
 `panels`
 :   Panels of the figure, from top to bottom. The key is the heading, the value a dictionary with
-    the columns: `panels={"ALT (U/L)": {"data": adlb, "value": "AVAL", "day": "ADY"}}`. In other
+    the columns, for example `panels={"ALT (U/L)": {"data": adlb, "value": "AVAL", "day": "ADY"}}`.
+    Here, `AVAL` is the column with the measured value, and `ADY` the one with the day. In other
     figures, `panels` is a single column.
 
     The columns determine what is drawn:
@@ -46,7 +47,7 @@
     Optional keys:
 
     - `"data"`: data frame of the panel. Default: `data`.
-    - `"where"`: condition that selects rows, `{"PARAMCD": "ALT"}`.
+    - `"where"`: condition that selects rows, for example `{"PARAMCD": "ALT"}`.
     - `"id"`: the subject column of `"data"`, if it has another name there.
     - `"color"`: column whose values set the color. In a panel with lines, each value has its own
       line.
@@ -258,7 +259,8 @@ safety.plot.profile(
 
 ### `colors=` and `levels=`: colors, order and names
 
-The keys of `colors` are values, or the name of a panel without `"color"`:
+The keys of `colors` are the values of the column in `"color"`, or the name of a panel without
+`"color"`:
 
 ```python
 safety.plot.profile(

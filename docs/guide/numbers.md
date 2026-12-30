@@ -27,8 +27,9 @@ f"The men were {table.cell('Mean (SD)', 'Men')} years old."
 
 The text of the article then updates with the data, and no result is copied by hand.
 
-Use the labels as they appear in the table. For the row `Age (years), mean (SD)`, the text
-`"Age (years)"` is enough. If two rows have the same label, put the label of the section first, followed by `>`:
+Use the labels as they appear in the table. For a row such as `Age (years), mean (SD)`, the text
+`"Age (years)"` is enough. If two rows have the same label, put the label of the section first, followed
+by `>`:
 
 ```python
 table.cell("Age (years) > Median", "Men")

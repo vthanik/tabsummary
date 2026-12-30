@@ -12,8 +12,8 @@ lung = pd.read_csv("data/lung.csv")
 ts.summary(lung, {"age": "Age (years)", "ecog": "ECOG score"}, by="sex")
 ```
 
-The dictionary holds the labels. If the data have labels already, a list of columns is enough:
-`["age", "ecog"]`.
+The dictionary holds the labels. If the data have labels already, a list of columns is enough,
+for example `["age", "ecog"]`.
 
 ## Treat a numeric column as categorical
 
@@ -68,8 +68,8 @@ ts.summary(
 )
 ```
 
-The row `Missing` counts the subjects without a value. Change its label with
-`missing="Not known"`, or remove it with `missing=False`.
+The row `Missing` counts the subjects without a value. Change its label with a text
+of your own, for example `missing="Not known"`, or remove it with `missing=False`.
 
 The STROBE guideline for observational studies asks for the number of participants with missing data for each
 variable. `missing_column` shows it in a column of its own, in place of these rows:

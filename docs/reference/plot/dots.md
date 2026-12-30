@@ -18,12 +18,12 @@
     `out_of`.
 
 `column`
-:   Column with the name of the event: `"AEDECOD"`. Each value becomes a row of the figure.
+:   Column with the name of the event, for example `"AEDECOD"`. Each value becomes a row of the figure.
 
 `compare`
-:   Reference group: `compare="Placebo"`. The figure then has a second part at the right with the
-    comparison of each other group and its interval. `measure`, `numbers_beside`, `effect_axis`,
-    `method` and `confidence` apply only to this part.
+:   Name of the reference group, for example `compare="Placebo"`. The figure then has a second part at
+    the right with the comparison of each other group and its interval. `measure`, `numbers_beside`,
+    `effect_axis`, `method` and `confidence` apply only to this part.
 
 `measure`
 :   How two groups are compared.
@@ -50,11 +50,12 @@
     - `"subjects"`: most subjects first. Default without `compare`.
     - `"events"`: most rows first. A subject can count several times.
     - `"alphabet"`: alphabetical.
-    - `"High Dose"`, the name of a group: the highest percent in this group first.
-    - `["High Dose", "alphabet"]`: a list. The second rule breaks ties of the first. `"effect"`
-      cannot be part of a list.
-    - `{"AEBODSYS": "alphabet", "AEDECOD": "subjects"}`: a dictionary, with `heading`, for the
-      classes and for the events within them.
+    - The name of one of your groups, for example `"High Dose"`: the highest percent in this group
+      first.
+    - A list of these, for example `["High Dose", "alphabet"]`: the second rule breaks ties of the first.
+      `"effect"` cannot be part of a list.
+    - With `heading`, a dictionary with a rule for the classes and one for the events within them, for
+      example `{"AEBODSYS": "alphabet", "AEDECOD": "subjects"}`.
 
     For your own selection and order, list the events in `levels` instead: `{"AEDECOD": ["Nausea",
     "Vomiting"]}`.

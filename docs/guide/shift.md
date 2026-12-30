@@ -3,6 +3,9 @@
 A shift table compares the category at baseline with the category after baseline: how many subjects were
 normal at baseline and high later? `crosstab` counts the combinations of two categorical columns.
 
+The columns in this table are those of the example data: `AVISIT` is the visit, and `ANRIND` the
+category at the visit.
+
 | You need | Use |
 |---|---|
 | [One visit](#baseline-against-one-visit) | `where={"AVISIT": "Week 8"}` |
@@ -25,7 +28,8 @@ later = adlb[adlb["AVISITN"] > 1]
 ```
 
 `later` contains the visits after baseline. In these data, `BNRIND` is the category at baseline and
-`ANRIND` the category at the visit.
+`ANRIND` the category at the visit. `PARAMCD` is the short name of the laboratory test and `PARAM` its
+full name.
 
 ## Baseline against one visit
 
@@ -57,11 +61,12 @@ safety.crosstab(
 )
 ```
 
-Fewer subjects attend the later visits. `percent_of="AVISIT"` therefore divides by the subjects with a
-result at the same visit, not by the whole group.
+Fewer subjects attend the later visits. With the column of the visits in `percent_of`, the
+percentages are based on the subjects with a result at the same visit, not on the whole group.
 
-For several laboratory tests, name both columns: `within=["PARAM", "AVISIT"]` and
-`percent_of=["PARAM", "AVISIT"]`. Any other column works in the same way, for example `within="SEX"`.
+For several laboratory tests, name the column of the tests and the column of the visits, here
+`within=["PARAM", "AVISIT"]` and `percent_of=["PARAM", "AVISIT"]`. Any other column works in the same
+way, for example `within="SEX"`.
 
 ## Baseline against the worst value
 
@@ -112,8 +117,8 @@ each column.
 
 ## Toxicity grades
 
-Grades are numbers. List them in `levels`, and an unobserved grade is shown with 0. `BTOXGR` is the
-grade at baseline, `ATOXGR` the worst grade after baseline:
+Grades are numbers. List them in `levels`, and an unobserved grade is shown with 0. Here
+`BTOXGR` is the grade at baseline and `ATOXGR` the worst grade after baseline:
 
 ```python
 adlbgr = pd.read_csv("data/adlbgr.csv")
@@ -154,9 +159,9 @@ safety.counts(
 | Value | Denominator |
 |---|---|
 | default | All subjects in the group, including those without a value |
-| `percent_of="BNRIND"` | Subjects in the same baseline category |
-| `percent_of="AVISIT"`, a column in `within` | Subjects with a row in the same section |
-| `percent_of="known"` | All subjects in the table |
+| `percent_of="known"` | All subjects of the group who are shown in the table |
+| The column in `rows`, for example `percent_of="BNRIND"` | Subjects in the same row, here the same baseline category |
+| A column in `within`, for example `percent_of="AVISIT"` | Subjects with a row in the same section |
 
 ```python
 safety.crosstab(

@@ -97,12 +97,12 @@ def heatmap(
             - A numeric column, together with ``rows``: its mean in each cell.
             - A column without ``rows``: the percent of subjects with each of its
               values.
-            - A list of columns, ``["AGE", "WEIGHT", "BMI"]``: their pairwise
-              correlations. ``.numbers`` also has the p-value and the 95% confidence
-              interval of each pair.
-        rows: Column that defines the rows of a heat map of means: ``rows="PARAM"``. The
-            order comes from the data or from ``levels``.
-        columns: Column that defines the columns of a heat map of means:
+            - A list of columns, for example ``["AGE", "WEIGHT", "BMI"]``: their
+              pairwise correlations. ``.numbers`` also has the p-value and the 95%
+              confidence interval of each pair.
+        rows: Column that defines the rows of a heat map of means, for example
+            ``rows="PARAM"``. The order comes from the data or from ``levels``.
+        columns: Column that defines the columns of a heat map of means, for example
             ``columns="AVISIT"``. Default: the groups in ``by``.
         stat: Statistic of a heat map of means, ``"mean"`` (default) or ``"median"``.
             Requires ``rows``.
@@ -114,13 +114,13 @@ def heatmap(
         at_least: Shows only rows that reach this frequency in at least one group: a
             percent, ``at_least="5%"``, or a number of subjects, ``at_least=10``. For
             percentages only.
-        limits: Values at the two ends of the color scale, the lower one first:
-            ``limits=(-20, 20)``. Values beyond them have the color of the end; the
-            printed number does not change. Use the same limits in figures that are
+        limits: Values at the two ends of the color scale, the lower one first, for
+            example ``limits=(-20, 20)``. Values beyond them have the color of the end;
+            the printed number does not change. Use the same limits in figures that are
             compared. Default: from the data, or -1 and 1 for correlations. If there are
             negative values, the scale has two hues and 0 is white.
-        per_page: Maximum number of rows on a page: ``per_page=15``. The others continue
-            on the next page. Default: 20.
+        per_page: Maximum number of rows on a page, for example ``per_page=15``. The
+            others continue on the next page. Default: 20.
         **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
             and ``colors``. ``help()`` lists those that this figure accepts.
 

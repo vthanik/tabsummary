@@ -55,9 +55,9 @@ def sankey(
 ) -> Figure:
     """Draw a Sankey diagram of how subjects move between categories over visits.
 
-    Each bar is a category at a visit, and each band the subjects who move from one
-    category to the next. Subjects without a value are shown as "Missing", so every
-    visit has the same total.
+    Each bar is a category at a visit, and each band the subjects who go from this
+    category to the same or another one at the next visit. Subjects without a
+    value are shown as "Missing", so every visit has the same total.
 
     Args:
         data: Data frame with the categories: one row for each subject and visit, or one
@@ -65,9 +65,10 @@ def sankey(
         value: Category of the subject, which can change between visits. At most 10
             categories are possible; combine some with ``levels`` if there are more. A
             subject without a category is shown as "Missing".
-        time: Column with the visit, if ``value`` is one column: ``time="AVISIT"``. The
-            figure shows 2 to 8 visits. Set the selection, order and names in
-            ``levels``: ``levels={"MONTH": {"Month 2": 2, "Month 6": 6}}``.
+        time: Column with the visit, if ``value`` is one column, for example
+            ``time="MONTH"``. The figure shows 2 to 8 visits. Set the selection,
+            order and names in ``levels``, for example ``levels={"MONTH": {"Month 2": 2,
+            "Month 6": 6}}``.
         **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
             and ``colors``. ``help()`` lists those that this figure accepts.
 

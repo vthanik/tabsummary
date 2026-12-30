@@ -17,13 +17,14 @@
 `value`
 :   Columns to check. Only empty cells are missing, not codes such as 999 or `Unknown`.
 
-    - `value=["cholesterol", "triglycerides"]`: these columns, even if no value is missing.
-    - `value="AVAL"`: one column, together with `time`.
     - Left out: all columns with missing values. A note counts the others.
+    - One column, together with `time`, for example `value="AVAL"`.
+    - A list of columns, for example `value=["cholesterol", "triglycerides"]`. They are shown even if
+      no value is missing.
 
 `time`
-:   Column with the visit: `time="AVISIT"`. The figure then shows at which visits the value is
-    missing; a visit without a row counts as missing. Requires a single column in `value`. Select
+:   Column with the visit, for example `time="AVISIT"`. The figure then shows at which visits the value
+    is missing; a visit without a row counts as missing. Requires a single column in `value`. Select
     the visits with `levels`. A note counts the subjects without any value from some visit on, who
     usually left the study.
 
@@ -81,7 +82,7 @@ everybody.plot.missing(
 
 ### `by=`: count within each group
 
-The curves show whether more subjects drop out in one group than in the other:
+The curves show whether more subjects drop out in one group than in another:
 
 ```python
 safety = ts.subject_data(
@@ -158,7 +159,7 @@ ts.plot.missing(
 
 ### Get the numbers
 
-`missing` lists the columns without a value:
+In the result, the column `missing` lists the columns without a value:
 
 ```python
 figure = ts.plot.missing(liver, id="patient")

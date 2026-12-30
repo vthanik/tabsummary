@@ -14,7 +14,7 @@
 `data`
 :   Data frame with one row for each subject, or several if you select one with `where` or tell them
     apart with `pair`. After `ts.subject_data`, you can leave it out if the column is in the data
-    frame of the subjects: `patients.plot.waterfall("BESTCHG")`.
+    frame of the subjects, for example `patients.plot.waterfall("BESTCHG")`.
 
 `value`
 :   Numeric column with the height of the bars, for example the best percent change in tumor size.
@@ -28,20 +28,20 @@
     height of the bar, because a new lesion or a confirmation scan can change the response. Default:
     the groups in `by`.
 
-    - `color="BOR"`: a column of the subjects or of `data`.
-    - `color={"data": adrs, "value": "AVALC", "where": {"PARAMCD": "BOR"}}`: a dictionary for a
-      value in another data frame. `"value"` is required. `"where"` selects rows, and `"id"` names
-      the subject column if it differs there.
+    - A column of the subjects or of `data`, for example `color="BOR"`, the best response.
+    - A dictionary for a value in another data frame, for example `color={"data": adrs, "value":
+      "AVALC", "where": {"PARAMCD": "BOR"}}`. `"value"` is required. `"where"` selects rows, and
+      `"id"` names the subject column if it differs there.
 
     A subject can have only one value; two raise an error. A subject without a value has a white
     bar. CR, PR, SD, PD and NE have fixed colors and a fixed order. The legend shows the values that
     occur. To include others, list them in `levels`.
 
 `pair`
-:   Column that tells the bars of a subject apart, such as the visit or the period: `pair="MONTH"`.
-    They are drawn side by side; the first is plain, the others are hatched. Select the bars with
-    `where`, and set their order and names in `levels`. The higher bar determines the position of
-    the subject. Without `pair`, a second value of a subject raises an error.
+:   Column that tells the bars of a subject apart, such as the visit or the period, for example
+    `pair="MONTH"`. They are drawn side by side; the first is plain, the others are hatched. Select
+    the bars with `where`, and set their order and names in `levels`. The higher bar determines the
+    position of the subject. Without `pair`, a second value of a subject raises an error.
 
 ## Examples
 
@@ -102,7 +102,7 @@ stage3 = ts.subject_data(
 
 The color shows the recorded response, not the height of the bar. CR is a complete response, PR
 a partial response, SD stable disease, PD progressive disease, and NE not evaluable, shown in
-grey.
+gray.
 
 ```python
 stage3.plot.waterfall("BESTCHG", color="BOR")

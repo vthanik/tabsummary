@@ -61,24 +61,26 @@ def shift(
     Args:
         data: Data frame with one row for each subject, test and visit. Select a test
             with ``where={"PARAMCD": "ALT"}``, or use ``panels`` for one panel each.
-        value: Numeric column with the measured values: ``value="AVAL"``. Its label is
-            used for both axes, so include the unit in ``labels``:
-            ``labels={"AVAL": "ALT (U/L)"}``.
+        value: Numeric column with the measured values, for example ``value="AVAL"``.
+            Its label is used for both axes, so include the unit in ``labels``, for
+            example ``labels={"AVAL": "ALT (U/L)"}``.
         start: Baseline value of each subject. Required. For example
             ``start={"AVISIT": "Baseline"}``.
         take: Later value to show. One of ``"highest"``, ``"lowest"`` or ``"last"``.
-        time: Numeric column with the day or the number of the visit: ``time="ADY"``.
-            Required for ``take="last"``. For the other choices it is optional: if
-            ``start`` is a condition, only values after baseline are then used.
+        time: Numeric column with the day or the number of the visit, for example
+            ``time="ADY"``. Required for ``take="last"``. For the other choices it is
+            optional: if ``start`` is a condition, only values after baseline are then
+            used.
         low: Lower limit of normal, drawn as a dashed line. The legend then shows how
             many of the subjects who were not low at baseline became low. For example
-            ``low=2.1``. A dictionary writes a text at the line: ``low={2.1: "LLN"}``.
-        high: Upper limit of normal, written as in ``low``: ``high=21`` or
+            ``low=2.1``. A dictionary writes a text at the line, for example ``low={2.1:
+            "LLN"}``.
+        high: Upper limit of normal, written as in ``low``, for example ``high=21`` or
             ``high="ANRHI"``. The legend then shows how many became high. If the limit
             differs between subjects, a band covers the range of the limits.
         diagonal: Lines at the same change for all subjects. ``True``: one line at no
             change. ``False``: no line. ``[0, 20]``: a line at no change, and one at an
-            increase by 20. A dictionary writes a text at the line:
+            increase by 20. A dictionary writes a text at the line, for example
             ``diagonal={0: "", 20: "+20"}``.
         multiples: If ``True``, divides the values of each subject by their upper limit
             of normal, so that 2 means twice the limit. Requires ``high``. Use it if the

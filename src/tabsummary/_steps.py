@@ -441,11 +441,12 @@ class Steps:
                 ``median`` and ``min, max``.
             categories: Cells of a category, such as sex, of the rows of ``flags``, and
                 of ``ts.counts``.
-            zero: Text of a cell with a count of 0, printed as written:
+            zero: Text of a cell with a count of 0, printed as written, for example
                 ``zero="0 (0.0)"`` or ``zero="-"``. Default: ``0``.
             no_value: Text for a statistic that cannot be calculated, such as the SD of
-                one subject: ``no_value="-"``. Default: ``NE`` (not estimable), with a
-                note that explains it. ``no_value=""`` leaves the cell empty.
+                one subject, for example ``no_value="-"``. Default: ``NE`` (not
+                estimable), with a note that explains it. ``no_value=""`` leaves the
+                cell empty.
             percent_ci: Method for the confidence interval of a percent. It has an
                 effect only if a cell shows the interval, for example with
                 ``categories="% (ci)"``. A note names the method. One of ``"wilson"``,
@@ -676,12 +677,14 @@ class Steps:
 
         Args:
             what: Precision for many statistics at once, in one of the formats above.
-                - ``".1f"``: all measured statistics of the table, such as means, SDs
-                  and medians. Counts, percentages, ratios and p-values do not change.
-                - ``{"WEIGHTBL": ".2f"}``: a dictionary with the precision of each
-                  column. For a category, it applies to the percentages.
-                - ``{"PARAMCD": {"K": ".2f"}}``: a nested dictionary for one value of a
-                  column, such as one laboratory test.
+                - One format, for example ``".1f"``: for all measured statistics of the
+                  table, such as means, SDs and medians. Counts, percentages, ratios and
+                  p-values do not change.
+                - A dictionary with the precision of each column, for example
+                  ``{"WEIGHTBL": ".2f"}``. For a category, it applies to the
+                  percentages.
+                - A nested dictionary for one value of a column, such as one laboratory
+                  test: ``{"PARAMCD": {"K": ".2f"}}``.
             data: Number of decimals in the data. The mean is then shown with one more,
                 the SD with two more, and minimum and maximum with the same number. By
                 default, it is detected from the values. Set it if that is not possible,

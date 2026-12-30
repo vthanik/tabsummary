@@ -53,17 +53,17 @@ def sunburst(
     Args:
         data: Data frame to divide. **Every row counts once**, so a subject with several
             rows counts several times. Select rows with ``where``.
-        rings: Two or three columns, from the innermost to the outermost ring:
-            ``rings=["AEBODSYS", "AEDECOD"]``. The first is the broadest category. The
-            inner ring shows up to 8 categories; the others are combined into "Other".
-            Empty cells are shown as "Not recorded".
+        rings: Two or three columns, from the innermost to the outermost ring, for
+            example ``rings=["AEBODSYS", "AEDECOD"]``. The first is the broadest
+            category. The inner ring shows up to 8 categories; the others are combined
+            into "Other". Empty cells are shown as "Not recorded".
         smallest: Share of the whole below which segments are combined into "Other",
-            from 0 to 0.5: ``smallest=0.02`` is 2%. Default: 1% for two rings, 2% for
-            three. ``0`` combines nothing in the outer rings. A note gives the number of
-            combined segments.
-        unit: What a row represents: ``unit="events"``. The word is shown in the center
-            and in the notes. Default: "subjects" if each subject has one row, otherwise
-            "rows".
+            from 0 to 0.5. For example, ``smallest=0.02`` is 2%. Default: 1% for two
+            rings, 2% for three. ``0`` combines nothing in the outer rings. A note gives
+            the number of combined segments.
+        unit: What a row represents, for example ``unit="events"``. The word is shown in
+            the center and in the notes. Default: "subjects" if each subject has one
+            row, otherwise "rows".
         **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
             and ``colors``. ``help()`` lists those that this figure accepts.
 

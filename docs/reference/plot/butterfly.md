@@ -19,8 +19,8 @@
     After `ts.subject_data`, you can leave it out to count a column of the subjects themselves.
 
 `column`
-:   Column to count: `"AEDECOD"`, or a column of the subjects such as `"AGEGR1"`. Each value becomes
-    a row.
+:   Column to count, for example `"AEDECOD"`, the name of the adverse event, or a column of the
+    subjects such as `"AGEGR1"`, the age group. Each value becomes a row.
 
 `stack`
 :   Column with the severity of the event: `stack="AESEV"`. Each bar is divided from mild, in the
@@ -28,8 +28,8 @@
     at the worst, so the length of the bar does not change.
 
     The order of mild, moderate, severe, life-threatening and fatal is known, and so is that of
-    `Grade 1` to `Grade 5`. For other values, set it in `levels`, from mild to severe:
-    `levels={"PAIN": ["a little", "much"]}`. `colors` then refers to these values, not to the
+    `Grade 1` to `Grade 5`. For other values, set it in `levels`, from mild to severe, for example
+    `levels={"PAIN": ["a little", "much"]}`. With `stack`, `colors` refers to these values, not to the
     groups.
 
 `stats`
@@ -51,8 +51,9 @@
     - `"subjects"`: most subjects first. This is the default.
     - `"events"`: most rows first. A subject can count several times.
     - `"alphabet"`: alphabetical.
-    - `"Placebo"`, the name of a group: the highest percent in this group first.
-    - `["Placebo", "alphabet"]`: a list. The second rule breaks ties of the first.
+    - The name of one of your groups, for example `"Placebo"`: the highest percent in this group first.
+    - The name of a numeric column of your data: the smallest value first.
+    - A list of these, for example `["Placebo", "alphabet"]`: the second rule breaks ties of the first.
 
     For your own selection and order, list the events in `levels` instead: `{"AEDECOD": ["Nausea",
     "Vomiting"]}`.

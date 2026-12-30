@@ -15,14 +15,15 @@
 :   Columns that define the subgroups. Each value becomes a row with the number of subjects, the
     effect and its interval. The first row shows all subjects.
 
-    - `"SEX"`: one column.
-    - `["SEX", "STAGE", "ECOG"]`: a list. The rows of each column are listed below its label.
-    - `{"SEX": "Sex", "ECOG": "ECOG score"}`: a dictionary with your own labels.
+    - One column, for example `"SEX"`.
+    - A list of columns, for example `["SEX", "STAGE", "ECOG"]`. The rows of each column are listed
+      below its label.
+    - A dictionary with your own labels, for example `{"SEX": "Sex", "ECOG": "ECOG score"}`.
       [Example](#your-own-headings).
 
-    Order and names of the values come from `levels` when you make the table. A numeric column must
-    be grouped there: `levels={"AGE": {"Below 65": "<65", "65 or older": ">=65"}}`. A column with
-    more than 20 values raises an error, and so does the column in `by`. Subjects with a missing
+    Order and names of the values come from `levels` when you make the table. A numeric column must be
+    grouped there, for example `levels={"AGE": {"Below 65": "<65", "65 or older": ">=65"}}`. A column
+    with more than 20 values raises an error, and so does the column in `by`. Subjects with a missing
     value count only in the first row, and a note counts them.
 
 `interaction`
@@ -59,7 +60,7 @@ efficacy = ts.subject_data(
 
 ### `columns`: one row for each value
 
-`"Chemotherapy"` is the name of a group in these data. Use [the name of your own reference
+In these data, one of the groups has the name `"Chemotherapy"`. Use [the name of your own reference
 group](compare.md#to-choose-the-reference-group).
 
 Start with a table that has a single result, here the percent of subjects with a response.

@@ -22,6 +22,10 @@ efficacy = ts.subject_data(
 response = {"Objective response": {"BOR": ["CR", "PR"]}}
 ```
 
+`response` counts the patients whose best response, in the column `BOR`, is complete (`CR`) or partial
+(`PR`). In this table, the groups come from the column `TRT01P`, and the subgroups from the columns
+`SEX` and `STAGE`:
+
 | You want | Write |
 |---|---|
 | A section for each subgroup, one below the other | `within="SEX"` |

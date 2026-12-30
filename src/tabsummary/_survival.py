@@ -78,8 +78,8 @@ def survival(
             without the event. For example ``time="days"``. It must contain
             numbers from 0 upwards, or the difference of two dates, which is a number of
             days.
-        event: Condition that defines the event: ``event={"died": 1}``. All other
-            subjects are censored.
+        event: Condition that defines the event, for example ``event={"died": 1}``. All
+            other subjects are censored.
         empty: Meaning of an empty cell in the column of ``event``.
         by: Column that defines the groups, for example the treatment. Each of its
             values becomes a column of the table, with N in the heading.
@@ -94,9 +94,10 @@ def survival(
             ``{"PARAM": "Endpoint"}``, also names the column above the rows.
         at: Times at which the table shows the percent without the event. In a study of
             survival, this is the percent alive. For example ``at=[180, 365]``.
-        time_unit: Unit of the time in the data: ``time_unit="days"``. It appears in the
-            labels, such as "At 180 days", and does not change a number. Any text works,
-            but ``show_in`` needs ``"days"``, ``"weeks"``, ``"months"`` or ``"years"``.
+        time_unit: Unit of the time in the data, for example ``time_unit="days"``. It
+            appears in the labels, such as "At 180 days", and does not change a number.
+            Any text works, but ``show_in`` needs ``"days"``, ``"weeks"``, ``"months"``
+            or ``"years"``.
         show_in: Unit to convert the times to. Requires ``time_unit``. One of
             ``"weeks"``, ``"months"`` or ``"years"``.
         across: ``across="stats"`` puts each time of ``at`` in a row, and the statistics
@@ -107,19 +108,19 @@ def survival(
             median. The estimates do not change. One of ``"log-log"``, ``"log"`` or
             ``"plain"``.
         levels: Order and names of the groups in ``by`` and of the blocks in ``within``.
-        pool: Adds a column that combines groups:
-            ``pool={"ECOG 0 or 1": ["ECOG 0", "ECOG 1"]}``. The key is the heading of
-            the new column. Use the names of the groups as the table shows them. The
-            original groups stay in the table.
+        pool: Adds a column that combines groups, for example ``pool={"ECOG 0 or 1":
+            ["ECOG 0", "ECOG 1"]}``. The key is the heading of the new column. Use the
+            names of the groups as the table shows them. The original groups stay in the
+            table.
         total: Adds a column with all subjects at the right, with its own curve and
             median.
             - ``True``: with the heading "Total".
             - A string: with your own heading, ``total="All patients"``.
             - ``False``: no such column.
-        labels: Labels for your columns: ``labels={"days": "Survival (days)"}``. One
-            dictionary can serve all tables, because names that a table does not use are
-            ignored. A label in ``time`` takes precedence.
-        confidence: Confidence level of the intervals, between 0 and 1:
+        labels: Labels for your columns, for example ``labels={"days": "Survival
+            (days)"}``. One dictionary can serve all tables, because names that a table
+            does not use are ignored. A label in ``time`` takes precedence.
+        confidence: Confidence level of the intervals, between 0 and 1. For example,
             ``confidence=0.90`` gives 90% intervals. It applies to the median, the curve
             and the hazard ratio.
 

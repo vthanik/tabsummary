@@ -43,7 +43,7 @@ One group against a fixed value:
 ts.stat.t_test(placebo, mean=65)
 ```
 
-Noninferiority: is the mean of the high dose not lower than that of placebo by 5 kg or more?
+Noninferiority: is the mean of the high dose higher than the mean of placebo minus 5 kg?
 
 ```python
 ts.stat.t_test(high, placebo, not_worse_by=5, higher_is_better=True)

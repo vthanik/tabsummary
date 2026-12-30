@@ -88,9 +88,11 @@ class SubjectData(Steps):
 
         Args:
             column: Column of the subjects that defines the subgroups.
-                - ``"SEX"``: one subgroup for each value. The keys are the values.
-                - ``["SEX", "AGEGR1"]``: one for each combination that occurs. The keys
-                  are tuples, such as ``("F", ">64")``.
+                - One column, for example ``"SEX"``: one subgroup for each value. The
+                  keys are the values.
+                - A list of columns, for example ``["SEX", "AGEGR1"]``: one subgroup for
+                  each combination that occurs. The keys are tuples, such as ``("F",
+                  ">64")``.
 
         Returns:
             A dictionary with a `SubjectData` object for each subgroup, in the order of
@@ -437,30 +439,30 @@ def subject_data(
             contain every subject of the study, also those without an event or a visit,
             because N and the percentages are based on it. Two rows for the same subject
             raise an error.
-        id: Column that identifies the subject: ``id="USUBJID"``. The other data frames
-            are joined on this column.
+        id: Column that identifies the subject, for example ``id="USUBJID"``. The other
+            data frames are joined on this column.
         by: Column that defines the groups, for example the treatment. Each of its
             values becomes a column of the table, with N in the heading.
-        where: Selects the subjects, for example the safety population:
+        where: Selects the subjects, for example the safety population, with
             ``where={"SAFFL": "Y"}``. Only these subjects count in N, and only their
             events and visits are used.
         levels: Order and names of the values of a column, for the groups and for every
             other column of the subjects. For example
             ``{"TRT01A": ["Placebo", "Low Dose", "High Dose"]}``.
-        pool: Adds a column that combines groups:
-            ``pool={"Any dose": ["Low Dose", "High Dose"]}``. The key is the heading of
-            the new column. The original groups stay in the table. To replace them, use
-            ``levels``.
+        pool: Adds a column that combines groups, for example ``pool={"Any dose": ["Low
+            Dose", "High Dose"]}``. The key is the heading of the new column. The
+            original groups stay in the table. To replace them, use ``levels``.
         total: Adds a column with all subjects at the right.
             - ``True``: with the heading "Total".
             - A string: with your own heading, ``total="All patients"``.
             - ``False``: no such column.
-        labels: Labels for your columns: ``labels={"AGE": "Age (years)"}``. They apply
-            to all tables, also to columns of events and visits. Names that a table does
-            not use are ignored. A label in the call of a table takes precedence.
+        labels: Labels for your columns, for example ``labels={"AGE": "Age (years)"}``.
+            They apply to all tables, also to columns of events and visits. Names that a
+            table does not use are ignored. A label in the call of a table takes
+            precedence.
         weights: Column with the survey weight of each row, that is, how many people it
-            represents: ``weights="stands_for"``. The results then estimate the whole
-            population.
+            represents, for example ``weights="stands_for"``. The results then estimate
+            the whole population.
         strata: Column with the survey strata: the parts of the population that were
             sampled separately. Used together with ``weights``. It affects intervals and
             p-values, not the estimates.

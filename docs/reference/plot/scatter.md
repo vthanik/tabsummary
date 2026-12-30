@@ -52,12 +52,13 @@
 :   Results in the legend, beside the name of each group.
 
     - `True`: all available results.
-    - `["n", "r"]`: a list, or a single name. `"n"` is the number of points, or of
-      subjects if there are panels, `"r"` the correlation,
-      `"slope"` the slope of the line.
-    - `"{r:.2f} ({low:.2f}, {high:.2f})"`: a Python format.
-    - A dictionary with your own headings. Each value is a name or a format.
     - `False`: names only.
+    - `"n"`: the number of points, or of subjects if there are panels.
+    - `"r"`: the correlation.
+    - `"slope"`: the slope of the line.
+    - A list of these, for example `["n", "r"]`.
+    - A Python format, for example `"{r:.2f} ({low:.2f}, {high:.2f})"`.
+    - A dictionary with your own headings. Each value is the name of a result or a format.
 
 ## Examples
 

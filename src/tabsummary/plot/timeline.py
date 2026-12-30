@@ -39,10 +39,10 @@ def timeline(
     Args:
         data: Data frame with the subjects, or with the bars. After ``ts.subject_data``,
             you can leave it out and name the data frames in ``bars``.
-        subject: Id of the subject, as in the data: ``subject="01-701-1211"``. A list,
-            ``["01-718-1170", "01-717-1174"]``, draws a page for each, with the same
-            colors. The group of the subject is shown in the heading. You can leave it
-            out only if the data contain a single subject.
+        subject: Id of the subject, as in the data, for example
+            ``subject="01-701-1211"``. A list, ``["01-718-1170", "01-717-1174"]``, draws
+            a page for each, with the same colors. The group of the subject is shown in
+            the heading. You can leave it out only if the data contain a single subject.
         bars: What to draw. Each row of the data frame is a bar. Keys of a dictionary:
             ``"start"``, ``"end"``, ``"text"``, ``"color"``, ``"data"``, ``"where"`` and
             ``"id"``.

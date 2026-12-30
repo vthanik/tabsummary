@@ -18,8 +18,9 @@
     each.
 
 `value`
-:   Numeric column: the value, `"AVAL"`, or the change from baseline, `"CHG"`, which is not
-    calculated for you. Its label is shown at the axis.
+:   Numeric column with the measured value, for example `"AVAL"`, or with the change from baseline, for
+    example `"CHG"`. The change is not calculated for you. The label of the column is shown at the
+    axis.
 
 `time`
 :   Column with the planned visit. Do not use the actual day, because each point would then be the
@@ -48,8 +49,8 @@
     - `"mean"`, `"median"` or `"geometric mean"`: no error bar.
 
 `compare`
-:   Reference group: `compare="Placebo"`. The figure then shows the comparison of each other group
-    with it at each visit, always with a confidence interval. The measure depends on `stats`:
+:   Reference group, for example `compare="Placebo"`. The figure then shows the comparison of each other
+    group with it at each visit, always with a confidence interval. The measure depends on `stats`:
 
     - Mean: difference of the means, with an interval from Welch's t test.
     - Median: Hodges-Lehmann estimate of the difference.
@@ -79,8 +80,9 @@
     the right, separated by a line, and not connected to the other visits. At least one visit must
     remain on the axis.
 
-    - `apart="End of treatment"`: one visit, or a list of visits.
-    - `apart={"Last value": "End of treatment"}`: a dictionary to rename. The new name comes first.
+    - One visit, for example `apart="End of treatment"`, or a list of visits.
+    - A dictionary to rename a visit, for example `apart={"Last value": "End of treatment"}`. The new
+      name comes first.
 
     Use the names as set in `levels`.
 
@@ -259,8 +261,9 @@ safety.plot.means(advs, **change, stats="mean (sd)", bars="up")
 
 ### `subjects=True`: the values of the subjects beside the mean
 
-For few subjects, such as the area under the curve in a study of single doses. `time` can be any
-column, also the dose. In `teeth`, 60 guinea pigs received one of three doses of vitamin C:
+Use this for few subjects, for example to show the area under the curve in a study of single doses.
+`time` can be any column, also the dose. In `teeth`, 60 guinea pigs received one of three doses of
+vitamin C:
 
 ```python
 teeth = pd.read_csv("data/teeth.csv")
@@ -280,8 +283,8 @@ ts.plot.means(
 
 ### `apart=`: separate a visit
 
-`End of treatment` is the last value of each subject at any visit. It does not follow week 24 in
-time, so it is separated by a line:
+This example adds a visit with the name `End of treatment`: the last value of each subject at any
+visit. It does not follow week 24 in time, so it is separated by a line:
 
 ```python
 last = advs[advs["AVISIT"] != "Baseline"].sort_values("AVISITN")
@@ -371,7 +374,7 @@ safety.plot.means(
 ### `x_axis={"scale": "steps"}`: visits at equal distances
 
 By default, the distance between two visits corresponds to the time between them. `"steps"` puts all
-visits at the same distance from each other, here 8 and 16 weeks apart:
+visits at the same distance from each other. Here, the times between them are 8 and 16 weeks:
 
 ```python
 safety.plot.means(

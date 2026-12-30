@@ -47,13 +47,13 @@ def missing(
             counts as missing.
         value: Columns to check. Only empty cells are missing, not codes such as 999 or
             "Unknown". For example ``value=["cholesterol", "triglycerides"]``.
-        time: Column with the visit: ``time="AVISIT"``. The figure then shows at which
-            visits the value is missing; a visit without a row counts as missing.
-            Requires a single column in ``value``. Select the visits with ``levels``. A
-            note counts the subjects without any value from some visit on, who usually
-            left the study.
-        most: Number of patterns with a row of their own, the most common first:
-            ``most=3``. The others share the last row, which gives their number.
+        time: Column with the visit, for example ``time="AVISIT"``. The figure then
+            shows at which visits the value is missing; a visit without a row counts as
+            missing. Requires a single column in ``value``. Select the visits with
+            ``levels``. A note counts the subjects without any value from some visit on,
+            who usually left the study.
+        most: Number of patterns with a row of their own, the most common first, for
+            example ``most=3``. The others share the last row, which gives their number.
         **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
             and ``colors``. ``help()`` lists those that this figure accepts.
 
