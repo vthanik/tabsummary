@@ -36,7 +36,7 @@ table = (
         percent_of=["AVISIT", "BNRIND"],
     )
     .headings("column", names=["Visit", "Baseline", "At the visit"])
-    .blank_lines(2)
+    .blank_lines(after="BNRIND")
 )
 
 report = tr.Report(table).title(

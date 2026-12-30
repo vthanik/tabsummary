@@ -12164,7 +12164,13 @@
 <li><strong>Every order works in both directions.</strong> <code>ascending=True</code> puts the smallest number first, and <code>ascending=False</code>
   sorts from Z to A, as in pandas: <code>sort="High Dose", ascending=True</code>. It works in <code>ts.counts</code>, <code>ts.summary</code>,
   <code>ts.describe</code> and in the figures with <code>sort</code>. With a list in <code>sort</code> it is a list, and with a dictionary a dictionary.</li>
-<li><code>ts.plot.survival</code>: the key "Censored" stands inside the plot, beside 0, and no longer in the legend.</li>
+<li><code>ts.plot.survival</code>: the key "Censored" stands inside the plot, beside 0, and no longer in the legend.
+  <code>censored="top right"</code>, <code>censored=(1, 0.85)</code> or <code>censored="legend"</code> puts it elsewhere.</li>
+<li><code>ts.summary</code>: <code>.stats("mean (sd)")</code> no longer adds a row such as "Weight (kg), missing", which nobody asked for.
+  A note counts the missing values for each group. <code>missing=True</code> prints the row.</li>
+<li><code>.blank_lines(after="AVISIT")</code> adds an empty row after each block of a column of your data, and
+  <code>.blank_lines(every=5)</code> after every 5 rows. <code>False</code> removes them. These replace the numbers of heading levels and
+  the word <code>"rows"</code>: instead of <code>.blank_lines(2)</code> name the inner column, instead of <code>"rows"</code> write <code>every=1</code>.</li>
 <li>New example: <a href="examples/response-dose.html">best overall response by dose, one page for each line of therapy</a>.</li>
 <li><code>split_by</code>: a subgroup without a value that other subjects have, such as no complete response, no longer gives a
   warning.</li>
@@ -12451,7 +12457,7 @@
 <li>Conditions in notes are written in words, such as <code>Age of 65 or more</code>, and equal notes of several columns
   are one note.</li>
 <li><code>ts.crosstab(rows="TRT01A")</code>, a column of the subjects, prints N behind each row.</li>
-<li><code>.blank_lines("rows")</code>: an empty row between all rows, for a list without blocks.</li>
+<li><code>.blank_lines(every=1)</code>: an empty row between all rows, for a list without blocks.</li>
 <li><code>.stats(no_value="NA")</code> also prints <code>NA</code> for a percentage of an empty group. Without it, the cell stays <code>0</code>.</li>
 <li><code>.headings("column", names=["Test", None, "Category"])</code>: <code>None</code> leaves out a column of labels.</li>
 <li><code>safety.split_by("SEX")</code>: the subjects of each subgroup, for a table or a page of its own.
