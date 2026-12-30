@@ -12199,18 +12199,17 @@ least one event of the class. <code>within</code> makes the heading, and <code>t
     <span class="n">adsl</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="s2">"USUBJID"</span><span class="p">,</span> <span class="n">by</span><span class="o">=</span><span class="s2">"TRT01A"</span><span class="p">,</span> <span class="n">where</span><span class="o">=</span><span class="p">{</span><span class="s2">"SAFFL"</span><span class="p">:</span> <span class="s2">"Y"</span><span class="p">},</span> <span class="n">total</span><span class="o">=</span><span class="kc">True</span>
 <span class="p">)</span>
 
-<span class="n">how</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"where"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"TRTEMFL"</span><span class="p">:</span> <span class="s2">"Y"</span><span class="p">}}</span>
+<span class="n">treated</span> <span class="o">=</span> <span class="n">adae</span><span class="p">[</span><span class="n">adae</span><span class="p">[</span><span class="s2">"TRTEMFL"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"Y"</span><span class="p">]</span>  <span class="c1"># events that started under treatment</span>
 <span class="n">table</span> <span class="o">=</span> <span class="p">(</span>
     <span class="n">ts</span><span class="o">.</span><span class="n">combine</span><span class="p">(</span>
         <span class="p">[</span>
-            <span class="n">safety</span><span class="o">.</span><span class="n">counts</span><span class="p">(</span><span class="n">adae</span><span class="p">,</span> <span class="n">flags</span><span class="o">=</span><span class="p">{</span><span class="s2">"Any event"</span><span class="p">:</span> <span class="p">{}},</span> <span class="o">**</span><span class="n">how</span><span class="p">),</span>
+            <span class="n">safety</span><span class="o">.</span><span class="n">counts</span><span class="p">(</span><span class="n">treated</span><span class="p">,</span> <span class="n">flags</span><span class="o">=</span><span class="p">{</span><span class="s2">"Any event"</span><span class="p">:</span> <span class="p">{}}),</span>
             <span class="n">safety</span><span class="o">.</span><span class="n">counts</span><span class="p">(</span>
-                <span class="n">adae</span><span class="p">,</span>
+                <span class="n">treated</span><span class="p">,</span>
                 <span class="p">{</span><span class="s2">"AEDECOD"</span><span class="p">:</span> <span class="s2">"Preferred term"</span><span class="p">},</span>
                 <span class="n">within</span><span class="o">=</span><span class="s2">"AEBODSYS"</span><span class="p">,</span>
                 <span class="n">at_least</span><span class="o">=</span><span class="s2">"5%"</span><span class="p">,</span>
                 <span class="n">top_rows</span><span class="o">=</span><span class="p">{</span><span class="s2">"Any event"</span><span class="p">:</span> <span class="s2">"any"</span><span class="p">},</span>
-                <span class="o">**</span><span class="n">how</span><span class="p">,</span>
             <span class="p">),</span>
         <span class="p">]</span>
     <span class="p">)</span>

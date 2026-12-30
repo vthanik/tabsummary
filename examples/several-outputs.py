@@ -30,10 +30,6 @@ bars = safety.plot.dots(
 )
 
 
-def page_number(report):
-    return report.page(page_header={"right": "Page {page} of {npages}"})
-
-
 reports = [
     tr.Report(table).title("Table 14.1.9", "Age and sex", "Safety population"),
     tr.Report(events).title(
@@ -43,6 +39,7 @@ reports = [
         "Figure 14.3.1.8", "Most frequent adverse events", "Safety population"
     ),
 ]
-reports = [report.pipe(page_number) for report in reports]
+number = {"right": "Page {page} of {npages}"}
+reports = [report.page(page_header=number) for report in reports]
 
 tr.save(reports, "several-outputs.pdf", "several-outputs.docx", "several-outputs.rtf")

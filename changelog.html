@@ -12132,6 +12132,10 @@
   ones</a>, <a href="examples/adverse-events-of-interest.html">one event of interest</a>,
   <a href="examples/adverse-events-dose.html">events after each dose</a>, vaccine reactions, liver events and the
   <a href="examples/food-effect.html">effect of food</a> on a drug.</li>
+<li><strong>Every order works in both directions.</strong> <code>ascending=True</code> puts the smallest number first, and <code>ascending=False</code>
+  sorts from Z to A, as in pandas: <code>sort="High Dose", ascending=True</code>. It works in <code>ts.counts</code>, <code>ts.summary</code>,
+  <code>ts.describe</code> and in the figures with <code>sort</code>. With a list in <code>sort</code> it is a list, and with a dictionary a dictionary.</li>
+<li><code>ts.counts</code>: <code>missing_first=True</code> puts the row for missing values at the top. It replaces <code>"missing"</code> in <code>sort</code>.</li>
 <li>"Percentages are based on ..." no longer prints if the table shows this number: in a row <code>n</code> or in a total.</li>
 <li><code>at_risk</code> in <code>ts.counts</code>: the rows below a restricted row, such as the severities of an event, had the
   denominator of the whole group. They now have that of the row.</li>
@@ -12141,6 +12145,7 @@
 <li><code>ts.over_time</code>: a change from baseline now has the decimals of its value in every test. With several tests, one
   of them could show one decimal more.</li>
 <li><code>ts.over_time</code>: if the data hold several tests, the error message now names <code>within</code>, which shows them all.</li>
+<li>Twelve longer examples now show a simple version first, without loops, and the short version below it.</li>
 <li>The documentation shows all tests of a dataset together, and examples with laboratory values, ECG, medications,
   medical history and protocol deviations. Many pages had only one test, such as the systolic blood pressure.</li>
 <li><code>ts.counts(unit="events")</code> shows <code>n (%)</code> below the heading of each group. A note explained "n = number of

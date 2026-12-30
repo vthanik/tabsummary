@@ -14,22 +14,21 @@ adsl = pd.read_csv("data/adsl.csv")
 adlb = pd.read_csv("data/adlb.csv")
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 
-test = {
-    "time": "AVISIT",
-    "where": {"PARAMCD": "ALT"},
-    "levels": {"AVISIT": ["Baseline", "Week 8", "Week 16", "Week 24"]},
-}
+alt = adlb[adlb["PARAMCD"] == "ALT"]
+visits = {"AVISIT": ["Baseline", "Week 8", "Week 16", "Week 24"]}
+
 figure = safety.plot.boxplot(
-    adlb,
+    alt,
     "AVAL",
+    time="AVISIT",
+    levels=visits,
     x_axis={"label": "Visit"},
     y_axis={"label": "ALT (U/L)"},
     numbers_below=False,
-    **test,
 )
-table = safety.over_time(adlb, {"AVAL": "ALT (U/L)"}, **test).stats(
-    ["n", "mean (sd)", "median (min, max)"]
-)
+table = safety.over_time(
+    alt, {"AVAL": "ALT (U/L)"}, time="AVISIT", levels=visits
+).stats(["n", "mean (sd)", "median (min, max)"])
 
 report = (
     tr.one_page([figure, table])

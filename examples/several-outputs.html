@@ -12157,10 +12157,6 @@ and the page numbers continue. To save a single report, use <code>reports[0].sav
 <span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">page_number</span><span class="p">(</span><span class="n">report</span><span class="p">):</span>
-    <span class="k">return</span> <span class="n">report</span><span class="o">.</span><span class="n">page</span><span class="p">(</span><span class="n">page_header</span><span class="o">=</span><span class="p">{</span><span class="s2">"right"</span><span class="p">:</span> <span class="s2">"Page </span><span class="si">{page}</span><span class="s2"> of </span><span class="si">{npages}</span><span class="s2">"</span><span class="p">})</span>
-
-
 <span class="n">reports</span> <span class="o">=</span> <span class="p">[</span>
     <span class="n">tr</span><span class="o">.</span><span class="n">Report</span><span class="p">(</span><span class="n">table</span><span class="p">)</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">"Table 14.1.9"</span><span class="p">,</span> <span class="s2">"Age and sex"</span><span class="p">,</span> <span class="s2">"Safety population"</span><span class="p">),</span>
     <span class="n">tr</span><span class="o">.</span><span class="n">Report</span><span class="p">(</span><span class="n">events</span><span class="p">)</span><span class="o">.</span><span class="n">title</span><span class="p">(</span>
@@ -12170,7 +12166,8 @@ and the page numbers continue. To save a single report, use <code>reports[0].sav
         <span class="s2">"Figure 14.3.1.8"</span><span class="p">,</span> <span class="s2">"Most frequent adverse events"</span><span class="p">,</span> <span class="s2">"Safety population"</span>
     <span class="p">),</span>
 <span class="p">]</span>
-<span class="n">reports</span> <span class="o">=</span> <span class="p">[</span><span class="n">report</span><span class="o">.</span><span class="n">pipe</span><span class="p">(</span><span class="n">page_number</span><span class="p">)</span> <span class="k">for</span> <span class="n">report</span> <span class="ow">in</span> <span class="n">reports</span><span class="p">]</span>
+<span class="n">number</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"right"</span><span class="p">:</span> <span class="s2">"Page </span><span class="si">{page}</span><span class="s2"> of </span><span class="si">{npages}</span><span class="s2">"</span><span class="p">}</span>
+<span class="n">reports</span> <span class="o">=</span> <span class="p">[</span><span class="n">report</span><span class="o">.</span><span class="n">page</span><span class="p">(</span><span class="n">page_header</span><span class="o">=</span><span class="n">number</span><span class="p">)</span> <span class="k">for</span> <span class="n">report</span> <span class="ow">in</span> <span class="n">reports</span><span class="p">]</span>
 
 <span class="n">tr</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">reports</span><span class="p">,</span> <span class="s2">"several-outputs.pdf"</span><span class="p">,</span> <span class="s2">"several-outputs.docx"</span><span class="p">,</span> <span class="s2">"several-outputs.rtf"</span><span class="p">)</span>
 </code></pre></div>
