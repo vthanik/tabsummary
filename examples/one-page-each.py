@@ -1,7 +1,7 @@
 """One page for each laboratory test
 
-A loop creates one table per test, and the list of tables is saved to one file. The title of each page
-names the test.
+A loop creates one table per test, and the list of tables is saved to one file. The title of each page names
+the test.
 """
 
 import pandas as pd
@@ -16,7 +16,9 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 tests = {
     "ALT": "Alanine aminotransferase (U/L)",
     "BILI": "Bilirubin (umol/L)",
+    "CA": "Calcium (mmol/L)",
     "CREAT": "Creatinine (umol/L)",
+    "K": "Potassium (mmol/L)",
 }
 reports = []
 for code, name in tests.items():

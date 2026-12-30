@@ -1,7 +1,7 @@
 """Laboratory values by visit
 
-The value and the change from baseline, in a section for each test. The number of decimal places follows
-the data of each test, so potassium has more than ALT.
+The value and the change from baseline, in a section for each test. The number of decimal places follows the
+data of each test, so potassium has more than ALT.
 """
 
 import pandas as pd
@@ -18,7 +18,6 @@ table = safety.over_time(
     {"AVAL": "Value", "CHG": "Change"},
     time="AVISIT",
     within="PARAM",
-    where={"PARAMCD": ["ALT", "K"]},
 ).stats("mean (sd)")
 
 report = tr.Report(table).title(

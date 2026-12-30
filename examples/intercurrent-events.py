@@ -52,6 +52,7 @@ table = ts.combine(
         .precision(sum=".1f"),
     }
 )
+# "Missing" here means that no second event came. The rows are named without "sum".
 table = table.texts(
     {f"{row}, sum (% of sum)": row for row in ["All states", *states]}
     | {"Sum = total of YEARS.": "", "Second: missing in 120 rows.": ""}

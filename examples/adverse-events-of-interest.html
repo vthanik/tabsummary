@@ -12187,7 +12187,8 @@
 
 <h1 id="one-adverse-event-of-interest-characteristics-outcome-severity-and-action">One adverse event of interest: characteristics, outcome, severity and action<a class="headerlink" href="#one-adverse-event-of-interest-characteristics-outcome-severity-and-action" title="Permanent link">&para;</a></h1>
 <p>All details of one kind of event, here events of the immune system. The blocks below the first are shown
-twice: as a percentage of all subjects, and as a percentage of the subjects with the event. <code>percent_of="any event"</code> switches to the second. The data are simulated.</p>
+twice: as a percentage of all subjects, and as a percentage of the subjects with the event. <code>percent_of="any event"</code> switches to the second. The heading of each block says what 100% is, so <code>.texts</code> removes the notes
+that say the same. The data are simulated.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">tabreport</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">tr</span>
 
@@ -12196,12 +12197,7 @@ twice: as a percentage of all subjects, and as a percentage of the subjects with
 <span class="n">adsl</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">"data/cancer_adsl.csv"</span><span class="p">)</span>
 <span class="n">adae</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">"data/cancer_adae.csv"</span><span class="p">)</span>
 <span class="n">immune</span> <span class="o">=</span> <span class="n">adae</span><span class="p">[</span><span class="n">adae</span><span class="p">[</span><span class="s2">"AESI"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"Immune-mediated"</span><span class="p">]</span>
-<span class="n">safety</span> <span class="o">=</span> <span class="n">ts</span><span class="o">.</span><span class="n">subject_data</span><span class="p">(</span><span class="n">adsl</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="s2">"USUBJID"</span><span class="p">,</span> <span class="n">by</span><span class="o">=</span><span class="s2">"TRT01P"</span><span class="p">,</span> <span class="n">total</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">texts</span><span class="p">(</span>
-    <span class="p">{</span>  <span class="c1"># The headings of the blocks say it.</span>
-        <span class="s2">"Each subject is counted at the highest level."</span><span class="p">:</span> <span class="s2">""</span><span class="p">,</span>
-        <span class="s2">"Percentages are based on subjects with at least one record in the data."</span><span class="p">:</span> <span class="s2">""</span><span class="p">,</span>
-    <span class="p">}</span>
-<span class="p">)</span>
+<span class="n">safety</span> <span class="o">=</span> <span class="n">ts</span><span class="o">.</span><span class="n">subject_data</span><span class="p">(</span><span class="n">adsl</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="s2">"USUBJID"</span><span class="p">,</span> <span class="n">by</span><span class="o">=</span><span class="s2">"TRT01P"</span><span class="p">,</span> <span class="n">total</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
 <span class="n">outcomes</span> <span class="o">=</span> <span class="p">[</span>
     <span class="s2">"Recovered"</span><span class="p">,</span>
@@ -12243,7 +12239,12 @@ twice: as a percentage of all subjects, and as a percentage of the subjects with
         <span class="n">blocks</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">words</span><span class="si">}</span><span class="s2">)"</span><span class="p">]</span> <span class="o">=</span> <span class="n">safety</span><span class="o">.</span><span class="n">counts</span><span class="p">(</span>
             <span class="n">immune</span><span class="p">,</span> <span class="p">{</span><span class="n">column</span><span class="p">:</span> <span class="n">name</span><span class="p">},</span> <span class="n">levels</span><span class="o">=</span><span class="n">levels</span><span class="p">,</span> <span class="n">percent_of</span><span class="o">=</span><span class="n">base</span><span class="p">,</span> <span class="o">**</span><span class="n">worst</span>
         <span class="p">)</span>
-<span class="n">table</span> <span class="o">=</span> <span class="n">ts</span><span class="o">.</span><span class="n">combine</span><span class="p">(</span><span class="n">blocks</span><span class="p">)</span><span class="o">.</span><span class="n">blank_lines</span><span class="p">()</span>
+<span class="c1"># The heading of each block already says "worst", "highest" and what 100% is.</span>
+<span class="n">repeated</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"Each subject is counted at the highest level."</span><span class="p">,</span>
+    <span class="s2">"Percentages are based on subjects with at least one record in the data."</span><span class="p">,</span>
+<span class="p">]</span>
+<span class="n">table</span> <span class="o">=</span> <span class="n">ts</span><span class="o">.</span><span class="n">combine</span><span class="p">(</span><span class="n">blocks</span><span class="p">)</span><span class="o">.</span><span class="n">texts</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">repeated</span><span class="p">,</span> <span class="s2">""</span><span class="p">))</span><span class="o">.</span><span class="n">blank_lines</span><span class="p">()</span>
 
 <span class="n">report</span> <span class="o">=</span> <span class="n">tr</span><span class="o">.</span><span class="n">Report</span><span class="p">(</span><span class="n">table</span><span class="p">)</span><span class="o">.</span><span class="n">title</span><span class="p">(</span>
     <span class="s2">"Table 14.3.1.12"</span><span class="p">,</span> <span class="s2">"Immune-mediated adverse events"</span><span class="p">,</span> <span class="s2">"Safety population"</span>

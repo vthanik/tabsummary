@@ -12129,8 +12129,8 @@
 
 
 <h1 id="one-page-for-each-laboratory-test">One page for each laboratory test<a class="headerlink" href="#one-page-for-each-laboratory-test" title="Permanent link">&para;</a></h1>
-<p>A loop creates one table per test, and the list of tables is saved to one file. The title of each page
-names the test.</p>
+<p>A loop creates one table per test, and the list of tables is saved to one file. The title of each page names
+the test.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">tabreport</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">tr</span>
 
@@ -12143,7 +12143,9 @@ names the test.</p>
 <span class="n">tests</span> <span class="o">=</span> <span class="p">{</span>
     <span class="s2">"ALT"</span><span class="p">:</span> <span class="s2">"Alanine aminotransferase (U/L)"</span><span class="p">,</span>
     <span class="s2">"BILI"</span><span class="p">:</span> <span class="s2">"Bilirubin (umol/L)"</span><span class="p">,</span>
+    <span class="s2">"CA"</span><span class="p">:</span> <span class="s2">"Calcium (mmol/L)"</span><span class="p">,</span>
     <span class="s2">"CREAT"</span><span class="p">:</span> <span class="s2">"Creatinine (umol/L)"</span><span class="p">,</span>
+    <span class="s2">"K"</span><span class="p">:</span> <span class="s2">"Potassium (mmol/L)"</span><span class="p">,</span>
 <span class="p">}</span>
 <span class="n">reports</span> <span class="o">=</span> <span class="p">[]</span>
 <span class="k">for</span> <span class="n">code</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">tests</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
@@ -12161,7 +12163,7 @@ names the test.</p>
 
 <span class="n">tr</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">reports</span><span class="p">,</span> <span class="s2">"one-page-each.pdf"</span><span class="p">,</span> <span class="s2">"one-page-each.docx"</span><span class="p">,</span> <span class="s2">"one-page-each.rtf"</span><span class="p">)</span>
 </code></pre></div>
-<div class="pages"><a href="one-page-each.pdf#page=1"><img src="one-page-each-page-1.png" alt="Page 1 of 3" width="951" height="735" loading="lazy"></a><a href="one-page-each.pdf#page=2"><img src="one-page-each-page-2.png" alt="Page 2 of 3" width="951" height="735" loading="lazy"></a><a href="one-page-each.pdf#page=3"><img src="one-page-each-page-3.png" alt="Page 3 of 3" width="951" height="735" loading="lazy"></a></div>
+<div class="pages"><a href="one-page-each.pdf#page=1"><img src="one-page-each-page-1.png" alt="Page 1 of 5" width="951" height="735" loading="lazy"></a><a href="one-page-each.pdf#page=2"><img src="one-page-each-page-2.png" alt="Page 2 of 5" width="951" height="735" loading="lazy"></a><a href="one-page-each.pdf#page=3"><img src="one-page-each-page-3.png" alt="Page 3 of 5" width="951" height="735" loading="lazy"></a><a href="one-page-each.pdf#page=4"><img src="one-page-each-page-4.png" alt="Page 4 of 5" width="951" height="735" loading="lazy"></a><a href="one-page-each.pdf#page=5"><img src="one-page-each-page-5.png" alt="Page 5 of 5" width="951" height="735" loading="lazy"></a></div>
 <p class="files">Download it as <a href="one-page-each.pdf" download>PDF</a>
 <a href="one-page-each.docx" download>Word</a>
 <a href="one-page-each.rtf" download>RTF</a>

@@ -52,6 +52,7 @@ table = (
             ),
         }
     )
+    # The table shows no "n": the row is called "Planned".
     .texts({"n = number of events.": ""})
     .blank_lines()
 )

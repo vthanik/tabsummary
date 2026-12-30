@@ -2,7 +2,8 @@
 
 All details of one kind of event, here events of the immune system. The blocks below the first are shown
 twice: as a percentage of all subjects, and as a percentage of the subjects with the event. `percent_of="any
-event"` switches to the second. The data are simulated.
+event"` switches to the second. The heading of each block says what 100% is, so `.texts` removes the notes
+that say the same. The data are simulated.
 """
 
 import pandas as pd
@@ -13,12 +14,7 @@ import tabsummary as ts
 adsl = pd.read_csv("data/cancer_adsl.csv")
 adae = pd.read_csv("data/cancer_adae.csv")
 immune = adae[adae["AESI"] == "Immune-mediated"]
-safety = ts.subject_data(adsl, id="USUBJID", by="TRT01P", total=True).texts(
-    {  # The headings of the blocks say it.
-        "Each subject is counted at the highest level.": "",
-        "Percentages are based on subjects with at least one record in the data.": "",
-    }
-)
+safety = ts.subject_data(adsl, id="USUBJID", by="TRT01P", total=True)
 
 outcomes = [
     "Recovered",
@@ -60,7 +56,12 @@ for words, base in {
         blocks[f"{name} ({words})"] = safety.counts(
             immune, {column: name}, levels=levels, percent_of=base, **worst
         )
-table = ts.combine(blocks).blank_lines()
+# The heading of each block already says "worst", "highest" and what 100% is.
+repeated = [
+    "Each subject is counted at the highest level.",
+    "Percentages are based on subjects with at least one record in the data.",
+]
+table = ts.combine(blocks).texts(dict.fromkeys(repeated, "")).blank_lines()
 
 report = tr.Report(table).title(
     "Table 14.3.1.12", "Immune-mediated adverse events", "Safety population"

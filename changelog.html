@@ -12133,6 +12133,19 @@
   <a href="examples/adverse-events-dose.html">events after each dose</a>, vaccine reactions, liver events and the
   <a href="examples/food-effect.html">effect of food</a> on a drug.</li>
 <li>"Percentages are based on ..." no longer prints if the table shows this number: in a row <code>n</code> or in a total.</li>
+<li><code>at_risk</code> in <code>ts.counts</code>: the rows below a restricted row, such as the severities of an event, had the
+  denominator of the whole group. They now have that of the row.</li>
+<li><code>at_risk</code> gives a warning if somebody who cannot have an event has it in the data, for example a woman with a
+  prostate disorder. Such an event was left out without a word.</li>
+<li><code>at_risk</code> accepts a condition with a column of the subjects and one of the events together.</li>
+<li><code>ts.over_time</code>: a change from baseline now has the decimals of its value in every test. With several tests, one
+  of them could show one decimal more.</li>
+<li><code>ts.over_time</code>: if the data hold several tests, the error message now names <code>within</code>, which shows them all.</li>
+<li>The documentation shows all tests of a dataset together, and examples with laboratory values, ECG, medications,
+  medical history and protocol deviations. Many pages had only one test, such as the systolic blood pressure.</li>
+<li><code>ts.counts(unit="events")</code> shows <code>n (%)</code> below the heading of each group. A note explained "n = number of
+  events", but the table had no n.</li>
+<li><code>ts.counts</code> no longer explains what percentages are based on if the table shows none.</li>
 <li><code>.show_n(False)</code> also hides the rows with N of a combined table, and a note removed with <code>.texts()</code> in one part
   of a combined table no longer leaves the name of the part behind.</li>
 <li><a href="reference/show_n.html"><code>.show_n(False)</code></a> hides the numbers of subjects in the headings, and

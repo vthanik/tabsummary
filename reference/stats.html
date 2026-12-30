@@ -12771,6 +12771,9 @@
   table. <a href="#categories-for-adverse-events">See the example</a>.</li>
 <li><code>"years"</code>: denominator of the rate, in years. Requires <code>time_at_risk</code> in the table. With
   <code>"rate"</code>, it is the time until the first event, and with <code>"event rate"</code> the total time.</li>
+<li><code>"at risk"</code>: number of subjects behind the rate, that is, those with a known time. Requires
+  <code>time_at_risk</code> in the table. If <code>at_risk</code> limits the row, for example to men, it is the number of
+  men with a known time.</li>
 <li>A list with several rows for each category, for example <code>["n (%)", "percent ci"]</code>.</li>
 <li>Your own label for each of these rows, for example <code>["Subjects: n", "Share: %"]</code>.</li>
 </ul>
