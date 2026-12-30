@@ -12607,9 +12607,10 @@ which tells them apart.</dd>
 <dd>
 <p>Column with the row labels.</p>
 <ul>
-<li><code>rows="PARAM"</code>: one column.</li>
-<li><code>rows=["PARAM", "AVISIT"]</code>: a list. The second column is nested in the first. If it is empty,
-  the numbers are shown in the row of the first, as in <code>Discontinued</code> with the reasons below it.</li>
+<li>One column, for example <code>rows="PARAM"</code>.</li>
+<li>A list of two columns, for example <code>rows=["PARAM", "AVISIT"]</code>. The second column is nested in
+  the first. If the second is empty, the numbers are shown in the row of the first, for example in
+  a row <code>Discontinued</code> with the reasons below it.</li>
 </ul>
 <p><a href="#rows-and-columns-the-position-of-each-number">See the example</a></p>
 </dd>
@@ -12617,9 +12618,9 @@ which tells them apart.</dd>
 <dd>
 <p>Column with the groups. Each of its values becomes a column of the table.</p>
 <ul>
-<li><code>columns="TRT01A"</code>: one column.</li>
-<li><code>columns=["AVISIT", "TRT01A"]</code>: a list. The headings of the first stand above those of the
-  second.</li>
+<li>One column, for example <code>columns="TRT01A"</code>.</li>
+<li>A list of two columns, for example <code>columns=["AVISIT", "TRT01A"]</code>. The headings of the first
+  stand above those of the second.</li>
 </ul>
 <p>If you leave it out, each cell of <code>.stats()</code> becomes a column, for example the hazard ratio and
 the p-value of a model.</p>
@@ -12627,17 +12628,17 @@ the p-value of a model.</p>
 </dd>
 <dt><code>within</code> <span class="kind"><code>str</code> or <code>list[str]</code></span></dt>
 <dd>
-<p>Column that splits the table into blocks, one below the other: <code>within="PARAM"</code>. A list,
-<code>["SEX", "PARAM"]</code>, nests the blocks.</p>
+<p>Column that splits the table into blocks, one below the other, for example <code>within="PARAM"</code>. A
+list, for example <code>["SEX", "PARAM"]</code>, nests the blocks.</p>
 <p><a href="#within-one-block-for-each-value">See the example</a></p>
 </dd>
 <dt><code>levels</code> <span class="kind"><code>dict</code></span> <span class="default">Default: the order of the data</span></dt>
 <dd>
 <p>Order and names of the values in <code>rows</code>, <code>columns</code> and <code>within</code>.</p>
 <ul>
-<li><code>{"arm": ["Placebo", "Low Dose"]}</code>: a list sets the order.</li>
-<li><code>{"arm": {"Low Dose": 1, "High Dose": 2}}</code>: a dictionary also renames. The new name comes
-  first, then the value in the data.</li>
+<li>A list sets the order, for example <code>{"arm": ["Placebo", "Low Dose"]}</code>.</li>
+<li>A dictionary also renames, for example <code>{"arm": {"Low Dose": 1, "High Dose": 2}}</code>. The new name
+  comes first, then the value in the data.</li>
 </ul>
 <p>Rows with a value that you do not list are left out, and a note counts them. Values cannot be
 combined, because nothing is calculated.</p>
@@ -12645,15 +12646,16 @@ combined, because nothing is calculated.</p>
 </dd>
 <dt><code>labels</code> <span class="kind"><code>dict</code></span></dt>
 <dd>
-<p>Labels for the columns with numbers: <code>labels={"sd": "SD"}</code>. They are used where a cell of
-<code>.stats()</code> has no label of its own.</p>
+<p>Labels for the columns with numbers, for example <code>labels={"sd": "SD"}</code>. They are used where a cell
+of <code>.stats()</code> has no label of its own.</p>
 <p><a href="#labels-label-the-columns">See the example</a></p>
 </dd>
 <dt><code>group_n</code> <span class="kind"><code>dict</code></span></dt>
 <dd>
-<p>Number of subjects in each group, shown as <code>N = 86</code> in the heading: <code>group_n={"Placebo": 86, "High Dose": 72}</code>. The key is the value in the data or the new name from <code>levels</code>. Requires
-<code>columns</code>; with two columns, it refers to the first. The number is only printed, not used in a
-calculation.</p>
+<p>Number of subjects in each group, shown in the heading, such as <code>N = 86</code>. For example,
+<code>group_n={"Placebo": 86, "High Dose": 72}</code> sets the number of two groups. The key is the value in
+the data or the new name from <code>levels</code>. Requires <code>columns</code>; with two columns, it refers to the
+first. The number is only printed, not used in a calculation.</p>
 <p><a href="#group_n-the-n-of-each-group">See the example</a></p>
 </dd>
 </dl>

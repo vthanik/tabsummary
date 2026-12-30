@@ -12398,8 +12398,8 @@
 <p>Function that receives the table as its first argument. <code>.pipe()</code> returns what the function
 returns.</p>
 <ul>
-<li><code>.pipe(house_style)</code>: a function, without parentheses.</li>
-<li><code>.pipe(lambda table: table.stats("mean (sd)"))</code>: a lambda.</li>
+<li>The name of your function, without parentheses, for example <code>.pipe(house_style)</code>.</li>
+<li>A lambda, for example <code>.pipe(lambda table: table.stats("mean (sd)"))</code>.</li>
 </ul>
 <p>If it returns a table, you can continue with the next step. It may also return something else,
 such as a string or a report.</p>
@@ -12407,12 +12407,14 @@ such as a string or a report.</p>
 </dd>
 <dt><code>*args</code> <span class="kind">any value</span></dt>
 <dd>
-<p>Positional arguments, passed after the table: <code>.pipe(show, "n", "median")</code> is <code>show(table, "n", "median")</code>.</p>
+<p>Positional arguments, passed after the table. For example, <code>.pipe(show, "n", "median")</code> is the
+same as <code>show(table, "n", "median")</code>.</p>
 <p><a href="#args-pass-arguments">See the example</a></p>
 </dd>
 <dt><code>**kwargs</code> <span class="kind">any value</span></dt>
 <dd>
-<p>Keyword arguments: <code>.pipe(decimals, mean=2)</code> is <code>decimals(table, mean=2)</code>.</p>
+<p>Keyword arguments. For example, <code>.pipe(decimals, mean=2)</code> is the same as
+<code>decimals(table, mean=2)</code>.</p>
 <p><a href="#kwargs-pass-keyword-arguments">See the example</a></p>
 </dd>
 </dl>

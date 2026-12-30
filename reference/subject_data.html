@@ -12647,15 +12647,16 @@
 <p>Data frame with one row for each subject, such as <code>adsl</code>. It must contain every subject of the
 study, also those without an event or a visit, because N and the percentages are based on it.
 Two rows for the same subject raise an error.</p>
-<p>Data with several rows for a subject, such as events or visits, are passed later:
+<p>Data with several rows for a subject, such as events or visits, are passed later, for example
 <code>safety.counts(adae, ...)</code>.</p>
 </dd>
 <dt><code>id</code> <span class="kind"><code>str</code></span></dt>
 <dd>
-<p>Column that identifies the subject: <code>id="USUBJID"</code>. The other data frames are joined on this
-column.</p>
-<p>If a data frame uses another name for it, pass that name in the call: <code>safety.counts(other, ..., id="patient_no")</code>. A subject that is only in the other data frame raises an error, because the
-group is unknown.</p>
+<p>Column that identifies the subject, for example <code>id="USUBJID"</code>. The other data frames are joined
+on this column.</p>
+<p>If a data frame uses another name for it, pass that name in the call, for example
+<code>safety.counts(other, ..., id="patient_no")</code>. A subject that is only in the other data frame
+raises an error, because the group is unknown.</p>
 <p><a href="#define-the-subjects-once">See the example</a></p>
 </dd>
 <dt><code>by</code> <span class="kind"><code>str</code> or <code>list[str]</code></span></dt>
@@ -12663,26 +12664,26 @@ group is unknown.</p>
 <p>Column that defines the groups, for example the treatment. Each of its values becomes a column
 of the table, with N in the heading.</p>
 <ul>
-<li><code>by="TRT01A"</code>: one column.</li>
-<li><code>by=["TRT01A", "SEX"]</code>: two columns. The headings of the first stand above those of the
-  second.</li>
+<li>One column, for example <code>by="TRT01A"</code>.</li>
+<li>Two columns, for example <code>by=["TRT01A", "SEX"]</code>. The headings of the first stand above those of
+  the second.</li>
 </ul>
 <p>Default: one column with all subjects. The other data frames do not need this column. Subjects
 without a group are excluded, and a note counts them.</p>
-<p>You can override <code>by</code>, <code>levels</code>, <code>pool</code>, <code>total</code> and <code>labels</code> for one table:
+<p>You can override <code>by</code>, <code>levels</code>, <code>pool</code>, <code>total</code> and <code>labels</code> for one table, for example
 <code>safety.summary("AGE", by="SEX")</code>.</p>
 <p><a href="#by-two-columns-or-none">See the example</a></p>
 </dd>
 <dt><code>where</code> <span class="kind"><code>dict</code></span></dt>
 <dd>
-<p>Selects the subjects, for example the safety population: <code>where={"SAFFL": "Y"}</code>. Only these
+<p>Selects the subjects, for example the safety population with <code>where={"SAFFL": "Y"}</code>. Only these
 subjects count in N, and only their events and visits are used.</p>
 <ul>
-<li><code>{"SEX": "F"}</code>: the column has this value.</li>
-<li><code>{"RACE": ["White", "Black"]}</code>: the column has one of these values.</li>
-<li><code>{"AGE": "&gt;=65, &lt;75"}</code>: a numeric comparison with <code>&gt;</code>, <code>&gt;=</code>, <code>&lt;</code> or <code>&lt;=</code>. A comma joins two of
-  them.</li>
-<li><code>{"WEIGHT": None}</code>: the cell is empty.</li>
+<li>The column has one value, for example <code>{"SEX": "F"}</code>.</li>
+<li>The column has one of several values, for example <code>{"RACE": ["White", "Black"]}</code>.</li>
+<li>A numeric comparison with <code>&gt;</code>, <code>&gt;=</code>, <code>&lt;</code> or <code>&lt;=</code>, for example <code>{"AGE": "&gt;=65, &lt;75"}</code>. A comma
+  joins two of them.</li>
+<li>The cell is empty, for example <code>{"WEIGHT": None}</code>.</li>
 </ul>
 <p>If you name several columns, all conditions must be true.</p>
 <p>This <code>where</code> selects subjects. The <code>where</code> of a table with other data selects rows of those
@@ -12694,10 +12695,11 @@ data, such as one visit.</p>
 <p>Order and names of the values of a column, for the groups and for every other column of the
 subjects.</p>
 <ul>
-<li><code>{"TRT01A": ["Placebo", "Low Dose", "High Dose"]}</code>: a list sets the order.</li>
-<li><code>{"SEX": {"Women": "F", "Men": "M"}}</code>: a dictionary also renames. The new name comes first,
-  then the value in the data.</li>
-<li><code>{"TRT01A": {"Any dose": ["Low Dose", "High Dose"]}}</code>: a list on the right combines values.</li>
+<li>A list sets the order, for example <code>{"TRT01A": ["Placebo", "Low Dose", "High Dose"]}</code>.</li>
+<li>A dictionary also renames, for example <code>{"SEX": {"Women": "F", "Men": "M"}}</code>. The new name comes
+  first, then the value in the data.</li>
+<li>A list on the right combines values, for example
+  <code>{"TRT01A": {"Any dose": ["Low Dose", "High Dose"]}}</code>.</li>
 </ul>
 <p>A value that you do not list is excluded, and a note counts it. By default, the order <a href="../guide/order.html#set-the-order-of-the-values">comes
 from the data</a>.</p>
@@ -12705,9 +12707,9 @@ from the data</a>.</p>
 </dd>
 <dt><code>pool</code> <span class="kind"><code>dict</code></span></dt>
 <dd>
-<p>Adds a column that combines groups: <code>pool={"Any dose": ["Low Dose", "High Dose"]}</code>. The key is
-the heading of the new column. The original groups stay in the table. To replace them, use
-<code>levels</code>.</p>
+<p>Adds a column that combines groups, for example <code>pool={"Any dose": ["Low Dose", "High Dose"]}</code>.
+The key is the heading of the new column. The original groups stay in the table. To replace them,
+use <code>levels</code>.</p>
 <p>If you rename the groups in <code>levels</code>, use the new names here.</p>
 <p><a href="#pool-add-a-combined-group">See the example</a></p>
 </dd>
@@ -12716,23 +12718,23 @@ the heading of the new column. The original groups stay in the table. To replace
 <p>Adds a column with all subjects at the right.</p>
 <ul>
 <li><code>True</code>: with the heading <code>Total</code>.</li>
-<li>A string: with your own heading, <code>total="All patients"</code>.</li>
+<li>A string: with your own heading, for example <code>total="All patients"</code>.</li>
 <li><code>False</code>: no such column.</li>
 </ul>
 <p><a href="#total-add-a-total-column">See the example</a></p>
 </dd>
 <dt><code>labels</code> <span class="kind"><code>dict</code></span></dt>
 <dd>
-<p>Labels for your columns: <code>labels={"AGE": "Age (years)"}</code>. They apply to all tables, also to
-columns of events and visits. Names that a table does not use are ignored. A label in the call
-of a table takes precedence. An empty label counts as no label.</p>
+<p>Labels for your columns, for example <code>labels={"AGE": "Age (years)"}</code>. They apply to all tables,
+also to columns of events and visits. Names that a table does not use are ignored. A label in the
+call of a table takes precedence. An empty label counts as no label.</p>
 <p>You do not need <code>labels</code> if the data frame has its labels in <code>data.attrs["labels"]</code>. <a href="../guide/names.html">Where
 labels come from</a>.</p>
 <p><a href="#labels-label-the-columns">See the example</a></p>
 </dd>
 <dt><code>weights</code> <span class="kind"><code>str</code></span></dt>
 <dd>
-<p>Column with the survey weight of each row, that is, how many people it represents:
+<p>Column with the survey weight of each row, that is, how many people it represents, for example
 <code>weights="stands_for"</code>. The results then estimate the whole population.</p>
 <p>Weights work with <code>.summary()</code>, <code>.compare()</code> and <code>.p_values()</code> if all columns are in this data
 frame. Other tables, such as <code>.counts()</code>, raise an error. Select subjects with <code>where</code> instead
@@ -12971,9 +12973,10 @@ and each entry has the same methods as <code>safety</code>. N is the number of s
 <span class="n">parts</span><span class="p">[</span><span class="s2">"F"</span><span class="p">]</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="s2">"AGE"</span><span class="p">)</span>
 </code></pre></div>
 <div class="made"><div><div class="tabreport" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><colgroup><col style="width:1.025in"><col style="width:0.936in"><col style="width:0.936in"><col style="width:0.954in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> </th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Placebo<br>N = 53</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Low Dose<br>N = 55</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">High Dose<br>N = 35</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">AGE</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">         </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">         </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">         </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">n</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:8.4ch;text-align:left">53       </span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:8.4ch;text-align:left">55       </span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:8.4ch;text-align:left">35       </span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Mean (SD)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:8.4ch;text-align:left">76.4 (8.73)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:8.4ch;text-align:left">76.2 (7.97)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:8.4ch;text-align:left">73.7 (7.58)</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Median</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:8.4ch;text-align:left">78.0     </span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:8.4ch;text-align:left">78.0     </span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:8.4ch;text-align:left">75.0     </span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Min, Max</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:8.4ch;text-align:left">59, 89    </span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:8.4ch;text-align:left">54, 87    </span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:8.4ch;text-align:left">56, 88    </span></td></tr></tbody></table></div></div></div>
-<p>A list of columns gives every combination, <code>safety.split_by(["SEX", "AGEGR1"])</code>, and each key is then a
-pair. A group without subjects in a subgroup keeps its column, with <code>N = 0</code>. Subjects with a missing value
-are in no subgroup, and a warning gives their number. <a href="../guide/subgroups.html">More about subgroups</a>.</p>
+<p>A list of columns, for example <code>safety.split_by(["SEX", "AGEGR1"])</code>, gives every combination that
+occurs, and each key is then a pair. A group without subjects in a subgroup keeps its column, with
+<code>N = 0</code>. Subjects with a missing value are in no subgroup, and a warning gives their number. <a href="../guide/subgroups.html">More
+about subgroups</a>.</p>
 <h3 id="one-style-for-all-tables">One style for all tables<a class="headerlink" href="#one-style-for-all-tables" title="Permanent link">&para;</a></h3>
 <p>A method that you call on the result of <code>ts.subject_data</code> applies to every table created from
 it:</p>

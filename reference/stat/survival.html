@@ -12485,7 +12485,7 @@
 <span class="n">adtte</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">"data/cancer_adtte.csv"</span><span class="p">)</span>
 <span class="n">os</span> <span class="o">=</span> <span class="n">adtte</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"PARAMCD == 'OS'"</span><span class="p">)</span><span class="o">.</span><span class="n">merge</span><span class="p">(</span><span class="n">adsl</span><span class="p">,</span> <span class="n">on</span><span class="o">=</span><span class="s2">"USUBJID"</span><span class="p">)</span>
 </code></pre></div>
-<p><code>CNSR</code> is 1 for a censored subject, so the event is <code>CNSR == 0</code>. The time is in months.</p>
+<p>The column <code>CNSR</code> is 1 for a censored subject, so the event is <code>CNSR == 0</code>. The time is in months.</p>
 <div class="highlight"><pre><span></span><code><span class="n">months</span> <span class="o">=</span> <span class="n">os</span><span class="p">[</span><span class="s2">"AVAL"</span><span class="p">]</span>
 <span class="n">died</span> <span class="o">=</span> <span class="n">os</span><span class="p">[</span><span class="s2">"CNSR"</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span>
 <span class="n">arm</span> <span class="o">=</span> <span class="n">os</span><span class="p">[</span><span class="s2">"TRT01P"</span><span class="p">]</span>
@@ -13168,8 +13168,8 @@ ratio and the odds is made on the log scale.</p>
 </dl>
 </div>
 <p><strong>Example</strong></p>
-<p>Survival decides first. If it cannot, the change in tumor size does. A smaller tumor is better, so the sign is
-turned:</p>
+<p>Survival decides first. If it cannot, the change in tumor size does. A smaller tumor is better, so the
+change gets a minus sign:</p>
 <div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">win_ratio</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="p">[(</span><span class="n">months</span><span class="p">,</span> <span class="n">died</span><span class="p">),</span> <span class="o">-</span><span class="n">os</span><span class="p">[</span><span class="s2">"BESTCHG"</span><span class="p">]],</span> <span class="n">reference</span><span class="o">=</span><span class="s2">"Chemotherapy"</span><span class="p">)</span>
 </code></pre></div>
 <pre class="says">All pairs, prioritized outcomes

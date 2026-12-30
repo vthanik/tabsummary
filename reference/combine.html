@@ -12512,13 +12512,14 @@
 <dl>
 <dt><code>tables</code> <span class="kind"><code>dict</code> or <code>list</code></span></dt>
 <dd>
-<p>Dictionary with a heading for each table, in the order in which they appear: <code>{"At baseline": baseline, "During the study": events}</code>.</p>
+<p>Dictionary with a heading for each table, in the order in which they appear, for example
+<code>{"At baseline": baseline, "During the study": events}</code>.</p>
 <p>Each table is a <code>Result</code>, from <code>ts.summary</code>, <code>ts.counts</code>, <code>ts.model</code>, <code>ts.from_numbers</code> or
 another <code>ts.combine</code>, also after steps such as <code>.stats()</code>. A table after <code>.gt()</code> is not
 accepted. Combine first and style the result.</p>
 <p>An empty heading, <code>""</code>, is not shown, and the rows of its table are not indented. A list of
-tables, <code>[baseline, events]</code>, has no headings at all. Neither can be used with <code>beside=True</code>.
-<a href="#tables-an-empty-heading">Example</a>.</p>
+tables, for example <code>[baseline, events]</code>, has no headings at all. Neither can be used with
+<code>beside=True</code>. <a href="#tables-an-empty-heading">Example</a>.</p>
 <p>If the heading is also the label of the only block of the table, it is printed once.</p>
 <p>A note of all tables is shown once. Any other note is preceded by the headings of its tables.</p>
 <p><a href="#tables-headings-and-tables">See the example</a></p>

@@ -12727,13 +12727,13 @@
 <dd>
 <p>Cells of a numeric column, written as they should read: <code>"mean (sd)"</code> prints <code>75.2 (8.59)</code>.</p>
 <ul>
-<li><code>"mean (sd)"</code>: one row for each column.</li>
-<li><code>["n", "mean (sd)"]</code>: a list with one row for each entry, below the label of the column. A list with
-  one entry, <code>["mean (sd)"]</code>, also gives the label its own row.</li>
-<li><code>{"AGE": "mean (sd)", "WEIGHTBL": ["n", "median"]}</code>: a dictionary with the cells of each
-  column. Columns that you do not name do not change.</li>
-<li><code>{"PARAMCD": {"K": "mean (sd)"}}</code>: a nested dictionary for one value of a column, such as one
-  laboratory test. The table needs <a href="#a-dictionary-in-a-dictionary-one-laboratory-test">a block for each
+<li>One string, for example <code>"mean (sd)"</code>: one row for each column.</li>
+<li>A list, for example <code>["n", "mean (sd)"]</code>: one row for each entry, below the label of the column.
+  A list with one entry, for example <code>["mean (sd)"]</code>, also gives the label its own row.</li>
+<li>A dictionary with the cells of each column, for example
+  <code>{"AGE": "mean (sd)", "WEIGHTBL": ["n", "median"]}</code>. Columns that you do not name do not change.</li>
+<li>A nested dictionary for one value of a column, such as one laboratory test, for example
+  <code>{"PARAMCD": {"K": "mean (sd)"}}</code> for potassium. The table needs <a href="#a-dictionary-in-a-dictionary-one-laboratory-test">a block for each
   test</a>.</li>
 <li>A function that receives the non-missing numbers of a group and returns a number or a string.</li>
 </ul>
@@ -12742,13 +12742,13 @@
 <li>The name of a statistic: <code>n</code>, <code>missing</code>, <code>mean</code>, <code>sd</code>, <code>se</code>, <code>median</code>, <code>q1</code>, <code>q3</code>, <code>iqr</code>,
   <code>min</code>, <code>max</code>, <code>range</code>, <code>cv</code>, <code>geometric mean</code>. <a href="../guide/precision.html#all-statistics-with-formula-and-default-format">All statistics and their
   formulas</a>.</li>
-<li><code>p</code> and a number for a percentile: <code>"p10, p90"</code>.</li>
+<li><code>p</code> and a number for a percentile, for example <code>"p10, p90"</code>.</li>
 <li><code>r</code>: the correlation, only for <a href="correlations.html"><code>ts.correlations</code></a>.</li>
 <li><code>(ci)</code> after a mean, median, geometric mean, SD or <code>r</code> for its confidence interval. The level is
   set with <code>confidence</code> when you make the table.</li>
-<li>A label for the row, followed by a colon and a space: <code>"Average (SD): mean (sd)"</code>.</li>
-<li>A Python format: <code>"{mean:.2f} ({sd:.3f})"</code>. These decimals are final. A later <code>.precision()</code>
-  for the same statistic raises an error.</li>
+<li>A label for the row, followed by a colon and a space, for example <code>"Average (SD): mean (sd)"</code>.</li>
+<li>A Python format, for example <code>"{mean:.2f} ({sd:.3f})"</code>. These decimals are final. A later
+  <code>.precision()</code> for the same statistic raises an error.</li>
 </ul>
 <p><a href="#rows-a-string-gives-one-row">See the example</a></p>
 </dd>
@@ -12771,23 +12771,23 @@
   table. <a href="#categories-for-adverse-events">See the example</a>.</li>
 <li><code>"years"</code>: denominator of the rate, in years. Requires <code>time_at_risk</code> in the table. With
   <code>"rate"</code>, it is the time until the first event, and with <code>"event rate"</code> the total time.</li>
-<li><code>["n (%)", "percent ci"]</code>: a list with several rows for each category.</li>
-<li><code>["Subjects: n", "Share: %"]</code>: your own label for each of these rows.</li>
+<li>A list with several rows for each category, for example <code>["n (%)", "percent ci"]</code>.</li>
+<li>Your own label for each of these rows, for example <code>["Subjects: n", "Share: %"]</code>.</li>
 </ul>
 <p>A list of columns in <a href="describe.html"><code>ts.describe</code></a> has no rows for categories. Pass its statistics
-as <code>rows</code>: <code>.stats(["n", "missing %", "distinct", "most frequent"])</code>.</p>
+as <code>rows</code>, for example <code>.stats(["n", "missing %", "distinct", "most frequent"])</code>.</p>
 <p><a href="#categories-statistics-of-categories">See the example</a></p>
 </dd>
 <dt><code>zero</code> <span class="kind"><code>str</code></span> <span class="default">Default: <code>0</code></span></dt>
 <dd>
-<p>Text of a cell with a count of 0, printed as written: <code>zero="0 (0.0)"</code> or <code>zero="-"</code>.</p>
+<p>Text of a cell with a count of 0, printed as written, for example <code>zero="0 (0.0)"</code> or <code>zero="-"</code>.</p>
 <p><a href="#zero-the-text-for-a-count-of-0">See the example</a></p>
 </dd>
 <dt><code>no_value</code> <span class="kind"><code>str</code></span></dt>
 <dd>
-<p>Text for a statistic that cannot be calculated, such as the SD of one subject: <code>no_value="-"</code>.
-Default: <code>NE</code> (not estimable), with a note that explains it. <code>no_value=""</code> leaves the cell
-empty.</p>
+<p>Text for a statistic that cannot be calculated, such as the SD of one subject, for example
+<code>no_value="-"</code>. Default: <code>NE</code> (not estimable), with a note that explains it. <code>no_value=""</code> leaves
+the cell empty.</p>
 <p><a href="#no_value-the-text-for-a-statistic-that-cannot-be-calculated">See the example</a></p>
 </dd>
 <dt><code>percent_ci</code> <span class="kind"><code>str</code></span></dt>
@@ -13126,7 +13126,7 @@ subjects still under observation:</p>
 </code></pre></div>
 <div class="made"><div><div class="tabreport" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><colgroup><col style="width:1.806in"><col style="width:1.425in"><col style="width:1.425in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> </th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Men<br>N = 138</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Women<br>N = 90</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Days</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">              </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">              </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Median (95% CI)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:14ch;text-align:left">270 (210, 306)   </span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:14ch;text-align:left">426 (345, 524)   </span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Event-free, % (95% CI)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">              </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">              </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">At 180</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:14ch;text-align:left"> 64.4 (55.8, 71.8)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:14ch;text-align:left"> 84.2 (74.8, 90.4)</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">At 360</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:14ch;text-align:left"> 35.5 (27.1, 44.1)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:14ch;text-align:left"> 56.0 (43.8, 66.6)</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">At risk</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">              </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">              </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">At 180</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:14ch;text-align:left"> 89           </span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:14ch;text-align:left"> 71           </span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">At 360</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:14ch;text-align:left"> 37           </span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:14ch;text-align:left"> 33           </span></td></tr></tbody><tfoot><tr style="background:none"><td colspan="3" style="padding:3px 0 0;border:0;text-align:left"><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">Kaplan-Meier estimates with 95% CI (log-log method).</div></td></tr></tfoot></table></div></div></div>
 <h3 id="errors">Errors<a class="headerlink" href="#errors" title="Permanent link">&para;</a></h3>
-<p>A percent belongs into <code>categories</code>:</p>
+<p>A percent belongs in <code>categories</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="n">safety</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="s2">"SEX"</span><span class="p">)</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="s2">"n (%)"</span><span class="p">)</span>
 </code></pre></div>
 <pre class="says wide">InputError: .stats(): &#x27;n (%)&#x27; is a cell for categories. Write .stats(categories=&#x27;n (%)&#x27;).</pre>

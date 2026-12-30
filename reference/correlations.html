@@ -12539,8 +12539,9 @@ even if a subject has several.</dd>
 <dd>
 <p>Two or more numeric columns, in the order of the table.</p>
 <ul>
-<li><code>["AGE", "WEIGHTBL"]</code>: a list. The row label is the label of the column, or its name.</li>
-<li><code>{"AGE": "Age (years)"}</code>: a dictionary with your own labels.</li>
+<li>A list of columns, for example <code>["AGE", "WEIGHTBL"]</code>. The row label is the label of the column,
+  or its name.</li>
+<li>A dictionary with your own labels, for example <code>{"AGE": "Age (years)"}</code>.</li>
 </ul>
 </dd>
 <dt><code>method</code> <span class="kind"><code>"pearson"</code>, <code>"spearman"</code> or <code>"kendall"</code></span> <span class="default">Default: <code>"pearson"</code></span></dt>
@@ -12571,13 +12572,13 @@ them.</p>
 </dd>
 <dt><code>where</code> <span class="kind"><code>dict</code></span> <span class="default">Default: all rows</span></dt>
 <dd>
-<p>Selects rows of the data: <code>where={"SEX": "F"}</code>.</p>
+<p>Selects rows of the data, for example <code>where={"SEX": "F"}</code>.</p>
 <p><a href="#where-one-group">See the example</a></p>
 </dd>
 <dt><code>labels</code> <span class="kind"><code>dict</code></span></dt>
 <dd>
-<p>Labels for your columns: <code>labels={"AGE": "Age (years)"}</code>. Not needed if the data frame has labels
-already.</p>
+<p>Labels for your columns, for example <code>labels={"AGE": "Age (years)"}</code>. Not needed if the data frame
+has labels already.</p>
 <p><a href="#where-one-group">See the example</a></p>
 </dd>
 <dt><code>confidence</code> <span class="kind"><code>float</code></span> <span class="default">Default: <code>0.95</code></span></dt>

@@ -12935,10 +12935,12 @@ laboratory result. A subject can have many rows. Subjects without an event are n
 <dd>
 <p>Columns that define the rows of the table, from the broadest to the most detailed.</p>
 <ul>
-<li><code>{"AEDECOD": "Adverse event"}</code>: one row for each term. The value is the heading.</li>
-<li><code>{"AEBODSYS": "System organ class", "AEDECOD": "Adverse event"}</code>: the terms are nested in their class. Each
-  row counts a subject once, so a class is not the sum of its terms.</li>
-<li><code>["AEBODSYS", "AEDECOD"]</code>: a list. The heading is the label of the column, or its name.</li>
+<li>A dictionary with one column and its heading, for example <code>{"AEDECOD": "Adverse event"}</code>: one
+  row for each term.</li>
+<li>A dictionary with two columns, for example <code>{"AEBODSYS": "System organ class", "AEDECOD": "Adverse event"}</code>: the terms are nested in their class. Each row counts a subject once, so a
+  class is not the sum of its terms.</li>
+<li>A list of columns, for example <code>["AEBODSYS", "AEDECOD"]</code>. The heading is the label of the
+  column, or its name.</li>
 </ul>
 <p>You can leave it out if you use <code>flags</code>.</p>
 </dd>
@@ -12947,12 +12949,14 @@ laboratory result. A subject can have many rows. Subjects without an event are n
 <p>Column that defines the groups, for example the treatment. It is a column of the subjects, not
 of the events, so that subjects without an event also have a group.</p>
 <ul>
-<li><code>by="TRT01A"</code>: one column.</li>
-<li><code>by=["TRT01A", "SEX"]</code>: two columns. The headings of the first stand above those of the
-  second.</li>
+<li>One column, for example <code>by="TRT01A"</code>.</li>
+<li>Two columns, for example <code>by=["TRT01A", "SEX"]</code>. The headings of the first stand above those of
+  the second.</li>
 </ul>
 <p>Default: one column with all subjects. After <code>ts.subject_data</code> the groups are known, and <code>by</code>
 changes them for this table only.</p>
+<p>If the events have a treatment column with another name, such as <code>TRTA</code>, it is not used: name the
+column of the subjects. <a href="../guide/subjects.html#change-the-columns-the-groups-or-the-names">More about this</a>.</p>
 <p><a href="#by-one-column-two-or-none">See the example</a></p>
 </dd>
 <dt><code>id</code> <span class="kind"><code>str</code></span></dt>
@@ -12972,19 +12976,19 @@ denominator is unknown.</p>
 </dd>
 <dt><code>flags</code> <span class="kind"><code>dict</code></span></dt>
 <dd>
-<p>Rows that count the subjects with an event that meets a condition: <code>flags={"Serious": {"AESER": "Y"}}</code>. The key is the label of the row.</p>
+<p>Rows that count the subjects with an event that meets a condition: <code>flags={"Serious": {"AESER": "Y"}}</code>. The key is the label of the row. In the examples below, <code>AESEV</code> is the severity of the
+event, <code>AEREL</code> its relation to the drug, and <code>ASTDY</code> the day on which it started.</p>
 <ul>
 <li><code>{}</code>: any event.</li>
-<li><code>{"AESEV": "SEVERE"}</code>: the column has this value.</li>
-<li><code>{"AEREL": ["POSSIBLE", "PROBABLE"]}</code>: the column has one of these values.</li>
-<li><code>{"ASTDY": "&gt;=1, &lt;=28"}</code>: a numeric comparison with <code>&gt;</code>, <code>&gt;=</code>, <code>&lt;</code> or <code>&lt;=</code>. A comma joins two
-  of them.</li>
-<li><code>{"AEREL": None}</code>: the cell is empty. In a list, <code>["PROBABLE", None]</code>, empty cells count as a
-  match, and a note counts them.</li>
-<li><code>{"AEREL": "!=NONE"}</code>: any other value, or an empty cell. <code>"!="</code> alone means that the cell is
-  not empty.</li>
-<li><code>{"AESEV": "SEVERE", "Related": {"AEREL": "PROBABLE"}}</code>: a dictionary in the condition is a
-  row below. It counts the events that meet both conditions.</li>
+<li>The column has one value, for example <code>{"AESEV": "SEVERE"}</code>.</li>
+<li>The column has one of several values, for example <code>{"AEREL": ["POSSIBLE", "PROBABLE"]}</code>.</li>
+<li>A numeric comparison with <code>&gt;</code>, <code>&gt;=</code>, <code>&lt;</code> or <code>&lt;=</code>, for example <code>{"ASTDY": "&gt;=1, &lt;=28"}</code>. A comma
+  joins two of them.</li>
+<li>The cell is empty, for example <code>{"AEREL": None}</code>. In a list, for example <code>["PROBABLE", None]</code>,
+  empty cells count as a match, and a note counts them.</li>
+<li>Any value except one, or an empty cell, for example <code>{"AEREL": "!=NONE"}</code>. <code>"!="</code> alone means
+  that the cell is not empty.</li>
+<li>A dictionary in the condition is a row below, for example <code>{"AESEV": "SEVERE", "Related": {"AEREL": "PROBABLE"}}</code>. It counts the events that meet both conditions.</li>
 </ul>
 <p>If you name several columns, the same event must meet all conditions. If you also pass
 <code>columns</code>, the terms are listed below each flag.</p>
@@ -12995,8 +12999,9 @@ denominator is unknown.</p>
 </dd>
 <dt><code>where</code> <span class="kind"><code>dict</code></span></dt>
 <dd>
-<p>Selects events: <code>where={"TRTEMFL": "Y"}</code>. The conditions are written as in <code>flags</code>. A list
-selects several terms: <code>where={"AEDECOD": ["Rash", "Pruritus"]}</code>.</p>
+<p>Selects events, for example the treatment-emergent ones: <code>where={"TRTEMFL": "Y"}</code>. The
+conditions are written as in <code>flags</code>. A list selects several terms, for example
+<code>where={"AEDECOD": ["Rash", "Pruritus"]}</code>.</p>
 <p>N does not change, and neither do percentages of all subjects of the group. With <code>percent_of</code>,
 100% can come from the events: <code>"any event"</code>, or a column of the events such as <code>"PARAM"</code>. It
 then counts only the events that <code>where</code> selects.</p>
@@ -13008,11 +13013,11 @@ then counts only the events that <code>where</code> selects.</p>
 <p>Column that splits the table into blocks, one below the other. A list nests the blocks. The
 denominator depends on the column:</p>
 <ul>
-<li>A column of the subjects, <code>within="SEX"</code>: the subjects of the group in this block, for example
-  the women.</li>
-<li>A column of the events, <code>within="AESEV"</code>: all subjects of the group, in each block.</li>
+<li>A column of the subjects, for example <code>within="SEX"</code>: the subjects of the group in this block,
+  such as the women.</li>
+<li>A column of the events, for example <code>within="AESEV"</code>: all subjects of the group, in each block.</li>
 </ul>
-<p>A dictionary, <code>within={"AESEV": "Severity"}</code>, also prints this label above the rows.</p>
+<p>A dictionary also prints a label above the rows, for example <code>within={"AESEV": "Severity"}</code>.</p>
 <p><a href="#within-one-block-for-each-value">See the example</a></p>
 </dd>
 <dt><code>highest</code> <span class="kind"><code>str</code></span></dt>
@@ -13021,8 +13026,8 @@ denominator depends on the column:</p>
 <code>highest="AESEV"</code>. A subject with a mild and a severe rash is then counted only as severe, and
 the rows below a term add up to the term.</p>
 <ul>
-<li>As the last of the <code>columns</code>, <code>{"AEDECOD": "Adverse event", "AESEV": "Severity"}</code>: each
-  subject is counted once for each term.</li>
+<li>As the last of the <code>columns</code>, for example <code>{"AEDECOD": "Adverse event", "AESEV": "Severity"}</code>:
+  each subject is counted once for each term.</li>
 <li>As the only column: each subject is counted once in the whole table.</li>
 <li>In the conditions of <code>flags</code>: each subject is counted with the worst event only.</li>
 </ul>
@@ -13034,8 +13039,8 @@ baseline: <code>{"CHG": {"30 or less": "&lt;=30", "Above 30": "&gt;30"}}</code>.
 <dt><code>lowest</code> <span class="kind"><code>str</code></span></dt>
 <dd>
 <p>Same as <code>highest</code>, but at the lowest value, for example the lowest laboratory result of any
-visit: <code>lowest="ANRIND"</code>. The order in <code>levels</code> still goes from the lowest to the highest. You
-can use only one of the two.</p>
+visit: <code>lowest="ANRIND"</code>, a column with the values low, normal and high. The order in <code>levels</code>
+still goes from the lowest to the highest. You can use only one of the two.</p>
 <p><a href="#lowest-count-each-subject-once-at-the-lowest-level">See the example</a></p>
 </dd>
 <dt><code>top_rows</code> <span class="kind"><code>dict</code></span></dt>
@@ -13048,8 +13053,9 @@ can use only one of the two.</p>
 <li><code>"none"</code>: subjects without an event.</li>
 <li><code>"n"</code>: number of subjects with a row in the data, without a percent. With <code>within</code>, it is the
   N of the block, for example of one laboratory test.</li>
-<li><code>{"SITEID": "distinct"}</code>: number of distinct values of a column. The column can be in <code>data</code> or
-  in the data frame of the subjects.</li>
+<li>A dictionary with a column and the word <code>"distinct"</code>, for example <code>{"SITEID": "distinct"}</code> for
+  the sites: number of distinct values of this column. The column can be in <code>data</code> or in the data
+  frame of the subjects.</li>
 </ul>
 <p>For example, <code>{"Any adverse event": "any", "Number of events": "events"}</code>. These rows follow
 <code>where</code>, but not <code>at_least</code> or <code>keep</code>: they include events of rows that are not shown.</p>
@@ -13060,17 +13066,18 @@ can use only one of the two.</p>
 <p>Order of the rows. By default, the row with the most subjects over all groups comes first.</p>
 <ul>
 <li><code>"subjects"</code>: most subjects in all groups together first. This is the default.</li>
-<li><code>"High Dose"</code>, the name of a group: most subjects in this group first.</li>
 <li><code>"events"</code>: most events first.</li>
 <li><code>"alphabet"</code>: alphabetical.</li>
-<li>The name of a numeric column, such as the standard order of the classes: the smallest value
-  first.</li>
 <li><code>"effect"</code>: the largest difference or ratio of the first comparison first. Requires
   <code>.compare()</code>.</li>
-<li><code>["High Dose", "events"]</code>: a list. The second rule breaks ties of the first.</li>
-<li><code>["missing", "subjects"]</code>: the row for missing values first. Without <code>"missing"</code> it is last.</li>
-<li><code>{"AEBODSYS": "alphabet", "AEDECOD": "High Dose"}</code>: a dictionary with a rule for each column.
-  It can also name the column of <code>within</code>, to sort the blocks.</li>
+<li>The name of one of your groups, for example <code>"High Dose"</code>: most subjects in this group first.</li>
+<li>The name of a numeric column of your data, for example <code>"CLASSN"</code> with the standard order of the
+  classes: the smallest value first.</li>
+<li>A list of these, for example <code>["High Dose", "events"]</code>: the second rule breaks ties of the first.
+  A list can also start with <code>"missing"</code>, for example <code>["missing", "subjects"]</code>: the row for missing
+  values comes first. Without <code>"missing"</code> it is last.</li>
+<li>A dictionary with a rule for each column, for example <code>{"AEBODSYS": "alphabet", "AEDECOD": "events"}</code>: the classes are alphabetical, and the terms with the most events come first. It can
+  also name the column of <code>within</code>, to sort the blocks.</li>
 </ul>
 <p>Remaining ties are sorted alphabetically. A column in <code>levels</code> keeps the order given there, unless
 the dictionary names it.</p>
@@ -13080,8 +13087,9 @@ the dictionary names it.</p>
 <dd>
 <p>Shows only rows that reach this frequency in at least one group.</p>
 <ul>
-<li><code>at_least="5%"</code>: a percent, as shown in the table, so <code>percent_of</code> and <code>at_risk</code> apply.</li>
-<li><code>at_least=10</code>: a number of subjects.</li>
+<li>A percent, for example <code>at_least="5%"</code>. It is the percent shown in the table, so <code>percent_of</code>
+  and <code>at_risk</code> apply.</li>
+<li>A number of subjects, for example <code>at_least=10</code>.</li>
 </ul>
 <p>The columns of <code>total</code> and <code>pool</code> are not considered. The rule applies to the last column, the
 terms. A class is shown if one of its terms is, and still counts all its subjects. Rows of
@@ -13098,7 +13106,8 @@ one more at the end combines the classes that are excluded.</p>
 <dt><code>keep</code> <span class="kind">function</span></dt>
 <dd>
 <p>Function that decides which rows are shown. It receives a row and returns <code>True</code> or <code>False</code>:
-<code>keep=lambda row: row.n["Placebo"] &gt; 0</code>. A row has these attributes:</p>
+<code>keep=lambda row: row.n["Placebo"] &gt; 0</code>. A row has the attributes below. <code>"Placebo"</code> is only an
+example: write the heading of one of your groups.</p>
 <ul>
 <li><code>row.n["Placebo"]</code>: number of subjects in this group.</li>
 <li><code>row.percent["Placebo"]</code>: percent of subjects, from 0 to 100.</li>
@@ -13107,8 +13116,7 @@ one more at the end combines the classes that are excluded.</p>
   require <code>time_at_risk</code>.</li>
 <li><code>row.label</code>: label of the row.</li>
 </ul>
-<p>The key is the heading of the group. If you also use <code>at_least</code>, a row must pass both. A note
-names the excluded rows.</p>
+<p>If you also use <code>at_least</code>, a row must pass both. A note names the excluded rows.</p>
 <p><a href="#keep-filter-with-your-own-function">See the example</a></p>
 </dd>
 <dt><code>percent_of</code> <span class="kind"><code>str</code> or <code>list[str]</code></span> <span class="default">Default: <code>"group"</code></span></dt>
@@ -13119,12 +13127,12 @@ names the excluded rows.</p>
   heading and the usual choice for adverse events.</li>
 <li><code>"any event"</code>: the subjects of the group with at least one event.</li>
 <li><code>"row"</code>: all subjects of the row, so that the groups of a row add up to 100%.</li>
-<li>The name of a column, <code>"PARAM"</code>: the subjects of the group with the same value in this column,
-  for example everybody with this laboratory test. The column must be one of <code>columns</code> or
-  <code>within</code>. For a column of the subjects, <code>"SEX"</code>, it is all women or all men of the group, also
-  those without an event.</li>
-<li>A list of columns, <code>["PARAM", "AVISIT"]</code>: the subjects with the same value in all of them, for
-  example everybody with this test at this visit.</li>
+<li>The name of one of your columns, for example <code>"PARAM"</code>: the subjects of the group with the same
+  value in this column, here everybody with this laboratory test. The column must be one of
+  <code>columns</code> or <code>within</code>. For a column of the subjects, for example <code>"SEX"</code>, it is all women or all
+  men of the group, also those without an event.</li>
+<li>A list of columns, for example <code>["PARAM", "AVISIT"]</code>: the subjects with the same value in all of
+  them, here everybody with this test at this visit.</li>
 </ul>
 <p>For example, a group has 100 subjects, 80 had an event and 20 had a rash. The rash is 20% with
 <code>"group"</code> and 25% with <code>"any event"</code>. The rows of <code>top_rows</code> always use the whole group. The
@@ -13141,12 +13149,12 @@ columns of the subjects first. A note names the restriction.</p>
 </dd>
 <dt><code>time_at_risk</code> <span class="kind"><code>str</code></span></dt>
 <dd>
-<p>Column of the subjects with the time under observation, one number for each subject:
-<code>time_at_risk="TRTDURD"</code>. It is the denominator of a rate, which is a fair comparison if the
-groups were observed for different lengths of time.</p>
+<p>Column of the subjects with the time under observation, one number for each subject, for example
+<code>time_at_risk="TRTDURD"</code>, the days on treatment. It is the denominator of a rate, which is a fair
+comparison if the groups were observed for different lengths of time.</p>
 <p>If a subject has several rows in the data frame of the subjects, one for each period or
-interval, the times of the same group and block are added up. With <code>percent_of="SEX"</code>, a rate of
-women uses the time of the women.</p>
+interval, the times of the same group and block are added up. If <code>percent_of</code> is a column of the
+subjects, for example <code>percent_of="SEX"</code>, a rate of women uses the time of the women.</p>
 <p>Also set <code>time_unit</code>, and ask for a rate in the cell, for example <code>.stats("event rate (ci)")</code>.
 The event rate counts all events. For the time to the first event, add <code>until</code>. Subjects without
 a time are left out of the rates, and a note counts them.</p>
@@ -13176,9 +13184,10 @@ avoids rates such as 0.02 for rare events.</p>
 </dd>
 <dt><code>unit</code> <span class="kind"><code>str</code></span></dt>
 <dd>
-<p>What one row of <code>data</code> is, if you want to count rows and not subjects: <code>unit="doses"</code>. n and the
-percentages then refer to the doses, and N in the heading stays the number of subjects. The word
-is used in the notes. Without it, a subject counts once in each row.</p>
+<p>What one row of <code>data</code> is, if you want to count rows and not subjects, in a word of your own, for
+example <code>unit="doses"</code>. n and the percentages then refer to the rows, here the doses, and N in the
+heading stays the number of subjects. The word is used in the notes. Without <code>unit</code>, a subject
+counts once in each row of the table.</p>
 <p>Not available together with <code>.compare()</code> and <code>.p_values()</code> if a subject has several rows,
 because the rows of one subject are not independent.</p>
 <p><a href="#unit-count-rows-and-not-subjects">See the example</a></p>
@@ -13188,15 +13197,14 @@ because the rows of one subject are not independent.</p>
 <p>Order and names of the values of a column. It applies to the rows, to the groups in <code>by</code> and to
 the blocks in <code>within</code>.</p>
 <ul>
-<li><code>{"AESEV": ["MILD", "MODERATE", "SEVERE"]}</code>: a list sets the order.</li>
-<li><code>{"AESEV": {"Mild": "MILD", "Severe": "SEVERE"}}</code>: a dictionary also renames. The new name
-  comes first, then the value in the data.</li>
-<li><code>{"AEDECOD": {"Itching": ["Pruritus", "Pruritus generalised"]}}</code>: a list on the right combines
-  values. A subject with both is counted once.</li>
-<li><code>{"AGE": {"Below 65": "&lt;65", "65 or more": "&gt;=65"}}</code>: a numeric comparison makes categories.
-  <code>range(65, 75)</code> means <code>"&gt;=65, &lt;75"</code>, so 74.5 belongs to it.</li>
-<li><code>{"DCSREAS": {"Discontinued": {"Adverse event": "Adverse event"}}}</code>: a dictionary in the
-  dictionary holds the values below one row, or in one block of <code>within</code>.</li>
+<li>A list sets the order, for example <code>{"AESEV": ["MILD", "MODERATE", "SEVERE"]}</code>.</li>
+<li>A dictionary also renames, for example <code>{"AESEV": {"Mild": "MILD", "Severe": "SEVERE"}}</code>. The
+  new name comes first, then the value in the data.</li>
+<li>A list on the right combines values, for example <code>{"AEDECOD": {"Itching": ["Pruritus", "Pruritus generalised"]}}</code>. A subject with both is counted once.</li>
+<li>A numeric comparison makes categories, for example <code>{"AGE": {"Below 65": "&lt;65", "65 or more": "&gt;=65"}}</code>. A range also works: <code>range(65, 75)</code> means <code>"&gt;=65, &lt;75"</code>, so 74.5 belongs to it.</li>
+<li>A dictionary in the dictionary holds the values below one row, or in one block of <code>within</code>. For
+  example, <code>{"DCSREAS": {"Discontinued": {"Adverse event": "Adverse event"}}}</code> sets the reasons
+  below the row <code>Discontinued</code>.</li>
 </ul>
 <p>A value that you list is shown with 0 if nobody has it, unless <code>at_least</code> or <code>keep</code> excludes it.
 A value that you do not list is excluded, and a note counts it. If the blocks have different
@@ -13216,8 +13224,8 @@ the heading of the new column. The original groups stay in the table. To replace
 <p>Adds a column with all subjects at the right.</p>
 <ul>
 <li><code>True</code>: with the heading <code>Total</code>.</li>
-<li>A string: with your own heading, <code>total="All patients"</code>.</li>
 <li><code>False</code>: no such column.</li>
+<li>A string: with your own heading, for example <code>total="All patients"</code>.</li>
 </ul>
 <p><a href="#total-add-a-total-column">See the example</a></p>
 </dd>
@@ -13226,10 +13234,11 @@ the heading of the new column. The original groups stay in the table. To replace
 <p>Label of the row that counts events with an empty cell in <code>columns</code>. The row appears only if
 there are empty cells.</p>
 <ul>
-<li>A string: your own label, <code>missing="No answer"</code>.</li>
 <li><code>False</code>: no such row. A note then counts the events.</li>
-<li>A list: only these columns have the row, <code>missing=["DCSREAS"]</code>.</li>
+<li>A string: your own label, for example <code>missing="No answer"</code>.</li>
+<li>A list of columns: only these have the row, for example <code>missing=["DCSREAS"]</code>.</li>
 </ul>
+<p>The row is at the bottom. <code>"missing"</code> in <code>sort</code> <a href="../guide/order.html#put-the-missing-values-first-or-last">moves it to the top</a>.</p>
 <p><a href="#missing-show-missing-values">See the example</a></p>
 </dd>
 <dt><code>across</code> <span class="kind"><code>"stats"</code>, <code>"levels"</code> or <code>list[str]</code></span></dt>
@@ -13902,7 +13911,7 @@ stand below it:</p>
 </code></pre></div>
 <div class="made"><div><div class="tabreport" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><colgroup><col style="width:1.274in"><col style="width:0.803in"><col style="width:0.918in"><col style="width:0.954in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Status<br>  Reason</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Placebo<br>N = 86</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Low Dose<br>N = 96</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">High Dose<br>N = 72</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Completed</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:7ch;text-align:left">58 (67.4)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:7ch;text-align:left">25 (26.0)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:7ch;text-align:left">27 (37.5)</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Discontinued</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:7ch;text-align:left">28 (32.6)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:7ch;text-align:left">71 (74.0)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:7ch;text-align:left">45 (62.5)</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Adverse event</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:7ch;text-align:left"> 8 ( 9.3)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:7ch;text-align:left">49 (51.0)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:7ch;text-align:left">35 (48.6)</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Withdrawal</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:7ch;text-align:left"> 9 (10.5)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:7ch;text-align:left">13 (13.5)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:7ch;text-align:left"> 5 ( 6.9)</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Other reason</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:7ch;text-align:left">11 (12.8)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:7ch;text-align:left"> 9 ( 9.4)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:7ch;text-align:left"> 5 ( 6.9)</span></td></tr></tbody></table></div></div></div>
 <h3 id="missing-show-missing-values"><code>missing=</code>: show missing values<a class="headerlink" href="#missing-show-missing-values" title="Permanent link">&para;</a></h3>
-<p>The causality is missing for four events. A row labelled <code>Missing</code> counts these subjects. Set
+<p>The causality is missing for four events. A row labeled <code>Missing</code> counts these subjects. Set
 another label:</p>
 <div class="highlight"><pre><span></span><code><span class="n">safety</span><span class="o">.</span><span class="n">counts</span><span class="p">(</span><span class="n">adae</span><span class="p">,</span> <span class="p">{</span><span class="s2">"AEREL"</span><span class="p">:</span> <span class="s2">"Related to study drug"</span><span class="p">},</span> <span class="n">missing</span><span class="o">=</span><span class="s2">"No answer"</span><span class="p">)</span>
 </code></pre></div>

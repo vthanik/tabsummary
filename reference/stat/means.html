@@ -12511,7 +12511,7 @@ Test
 More
   sd           12.7747
 ───────────────────────</pre>
-<p>Noninferiority: is the mean of the high dose not lower than that of placebo by 5 kg or more?</p>
+<p>Noninferiority: is the mean of the high dose higher than the mean of placebo minus 5 kg?</p>
 <div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">t_test</span><span class="p">(</span><span class="n">high</span><span class="p">,</span> <span class="n">placebo</span><span class="p">,</span> <span class="n">not_worse_by</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">higher_is_better</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </code></pre></div>
 <pre class="says">One-sided non-inferiority test, margin 5 (Welch t test)

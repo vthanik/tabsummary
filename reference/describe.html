@@ -12648,12 +12648,12 @@
 <dd>
 <p>Columns to describe.</p>
 <ul>
-<li><code>"RACE"</code>: a single column in detail. For a category, the table shows each value with its count,
-  its percent and the cumulative numbers. For a numeric column, it shows the percentiles, and a
-  note lists the 5 lowest and highest values.</li>
-<li><code>["AGE", "SEX"]</code>: a list with one row for each column. The row label is the label of the column,
-  or its name.</li>
-<li><code>{"AGE": "Age (years)"}</code>: a dictionary with your own labels.</li>
+<li>A single column in detail, for example <code>"RACE"</code>. For a category, the table shows each value with
+  its count, its percent and the cumulative numbers. For a numeric column, it shows the
+  percentiles, and a note lists the 5 lowest and highest values.</li>
+<li>A list of columns, for example <code>["AGE", "SEX"]</code>, with one row for each. The row label is the
+  label of the column, or its name.</li>
+<li>A dictionary with your own labels, for example <code>{"AGE": "Age (years)"}</code>.</li>
 </ul>
 <p><a href="#columns-one-column-in-detail">See the example</a></p>
 </dd>
@@ -12661,13 +12661,13 @@
 <dd>
 <p>Column that defines the groups, for example the treatment. The table then has one row for each
 group below each column of the data. For a single column in detail, the groups are side by side.
-Two columns also work: <code>by=["TRT01A", "SEX"]</code>.</p>
+Two columns also work, for example <code>by=["TRT01A", "SEX"]</code>.</p>
 <p><a href="#by-one-row-for-each-group">See the example</a></p>
 </dd>
 <dt><code>where</code> <span class="kind"><code>dict</code></span> <span class="default">Default: all rows</span></dt>
 <dd>
-<p>Selects rows of the data: <code>where={"SEX": "F"}</code>, <code>{"AGE": "&gt;=65"}</code>, or <code>{"WEIGHTBL": None}</code> for
-empty cells.</p>
+<p>Selects rows of the data, for example <code>where={"SEX": "F"}</code> for one value, <code>{"AGE": "&gt;=65"}</code> for a
+numeric comparison, or <code>{"WEIGHTBL": None}</code> for empty cells.</p>
 <p><a href="#where-select-rows">See the example</a></p>
 </dd>
 <dt><code>sort</code> <span class="kind"><code>"missing"</code> or <code>"alphabet"</code></span></dt>
@@ -12689,7 +12689,7 @@ value, <code>at_least="5%"</code> for 5% of the rows. A note states the limit.</
 </dd>
 <dt><code>levels</code> <span class="kind"><code>dict</code></span></dt>
 <dd>
-<p>Order, names and combined values, as in <a href="summary.html"><code>ts.summary</code></a>: <code>{"SEX": {"Women": "F", "Men": "M"}}</code>. A numeric column that you name here is treated as a category. It also sets the
+<p>Order, names and combined values, as in <a href="summary.html"><code>ts.summary</code></a>, for example <code>{"SEX": {"Women": "F", "Men": "M"}}</code>. A numeric column that you name here is treated as a category. It also sets the
 order of the groups.</p>
 <p><a href="#levels-numeric-codes-as-categories">See the example</a></p>
 </dd>

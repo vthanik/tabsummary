@@ -12586,8 +12586,8 @@ numbers.</dd>
 <dd>
 <p>Column with the row labels, usually the subject.</p>
 <ul>
-<li><code>rows="USUBJID"</code>: the name of a column.</li>
-<li><code>rows={"USUBJID": "Subject"}</code>: a dictionary with a label for the heading.</li>
+<li>The name of a column, for example <code>rows="USUBJID"</code>.</li>
+<li>A dictionary with a label for the heading, for example <code>rows={"USUBJID": "Subject"}</code>.</li>
 </ul>
 <p><a href="#one-row-for-each-subject">See the example</a></p>
 </dd>
@@ -12595,29 +12595,32 @@ numbers.</dd>
 <dd>
 <p>Column whose values become the columns, usually the time.</p>
 <ul>
-<li><code>columns="HOUR"</code>: one column. Its label stands above the times.</li>
-<li><code>columns={"HOUR": "Hours after the dose"}</code>: a dictionary with a label.</li>
-<li><code>columns=["PERIOD", "HOUR"]</code>: a list of two. The values of the first stand above those of the second.</li>
+<li>One column, for example <code>columns="HOUR"</code>. Its label stands above the times.</li>
+<li>A dictionary with a label, for example <code>columns={"HOUR": "Hours after the dose"}</code>.</li>
+<li>A list of two columns, for example <code>columns=["PERIOD", "HOUR"]</code>. The values of the first stand
+  above those of the second.</li>
 </ul>
 <p><a href="#columns-two-columns">See the example</a></p>
 </dd>
 <dt><code>within</code> <span class="kind"><code>Names</code> or <code>list[str]</code></span></dt>
 <dd>
-<p>Column that splits the table into blocks, one below the other: <code>within="TRT01A"</code>. Each block has its own
-statistics. A list, <code>["PARAM", "TRT01A"]</code>, nests the blocks, and a dictionary gives labels.</p>
+<p>Column that splits the table into blocks, one below the other, for example <code>within="TRT01A"</code>. Each
+block has its own statistics. A list, for example <code>["PARAM", "TRT01A"]</code>, nests the blocks, and a
+dictionary gives labels.</p>
 <p><a href="#within-one-block-for-each-group">See the example</a></p>
 </dd>
 <dt><code>text</code> <span class="kind"><code>str</code></span></dt>
 <dd>
-<p>Column with the text of a value, such as <code>BLQ</code>: <code>text="AVALC"</code>. It is shown in place of the number, and
-where it is empty, the number is shown. The statistics use the number, and a note says which one.</p>
+<p>Column with the text of a value, such as <code>BLQ</code>, for example <code>text="AVALC"</code>. The text is shown in
+place of the number, and where it is empty, the number is shown. The statistics use the number,
+and a note says which one.</p>
 <p><a href="#text-a-text-in-place-of-a-number">See the example</a></p>
 </dd>
 <dt><code>marks</code> <span class="kind"><code>Conditions</code></span></dt>
 <dd>
-<p>Values to mark with a raised letter. The reason comes first, then the condition, written as in <code>where</code>:
-<code>marks={"Sample taken late": {"LATE": "Y"}}</code>. A note below the table explains each letter. Marked values
-count in the statistics.</p>
+<p>Values to mark with a raised letter. The reason comes first, then the condition, written as in
+<code>where</code>, for example <code>marks={"Sample taken late": {"LATE": "Y"}}</code>. A note below the table explains
+each letter. Marked values count in the statistics.</p>
 <p><a href="#exclude-and-marks-letters-with-a-reason">See the example</a></p>
 </dd>
 <dt><code>exclude</code> <span class="kind"><code>Conditions</code></span></dt>
@@ -12627,24 +12630,25 @@ count in the statistics.</p>
 </dd>
 <dt><code>where</code> <span class="kind"><code>dict</code></span></dt>
 <dd>
-<p>Condition for the rows of <code>data</code>: <code>where={"PARAMCD": "DRUGX"}</code>. All other rows are left out.</p>
+<p>Condition for the rows of <code>data</code>, for example <code>where={"PARAMCD": "DRUGX"}</code>. All other rows are
+left out.</p>
 <p><a href="#where-only-some-rows">See the example</a></p>
 </dd>
 <dt><code>levels</code> <span class="kind"><code>dict</code></span> <span class="default">Default: in ascending order</span></dt>
 <dd>
 <p>Order and names of the values in <code>rows</code>, <code>columns</code> and <code>within</code>.</p>
 <ul>
-<li><code>{"TRT01A": ["Low Dose", "High Dose"]}</code>: a list sets the order.</li>
-<li><code>{"TRT01A": {"54 mg": "Low Dose"}}</code>: a dictionary also renames. The new name comes first, then the value
-  in the data.</li>
+<li>A list sets the order, for example <code>{"TRT01A": ["Low Dose", "High Dose"]}</code>.</li>
+<li>A dictionary also renames, for example <code>{"TRT01A": {"54 mg": "Low Dose"}}</code>. The new name comes
+  first, then the value in the data.</li>
 </ul>
 <p>Rows with a value that you do not list are left out, and a note counts them.</p>
 <p><a href="#within-one-block-for-each-group">See the example</a></p>
 </dd>
 <dt><code>labels</code> <span class="kind"><code>dict</code></span></dt>
 <dd>
-<p>Labels of columns: <code>labels={"HOUR": "Hours after the dose"}</code>. An empty label, <code>{"HOUR": ""}</code>, removes the
-heading above the times.</p>
+<p>Labels of columns, for example <code>labels={"HOUR": "Hours after the dose"}</code>. An empty label, for
+example <code>{"HOUR": ""}</code>, removes the heading above the times.</p>
 <p><a href="#columns-two-columns">See the example</a></p>
 </dd>
 <dt><code>confidence</code> <span class="kind"><code>float</code></span> <span class="default">Default: <code>0.95</code></span></dt>

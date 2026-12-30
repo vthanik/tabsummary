@@ -12439,11 +12439,11 @@
 <dl>
 <dt><code>meanings</code> <span class="kind"><code>dict</code> or <code>bool</code></span> <span class="default">Default: <code>True</code></span></dt>
 <dd>
-<p>Dictionary with each abbreviation and its meaning: <code>{"AE": "adverse event"}</code>.</p>
+<p>Dictionary with each abbreviation and its meaning, for example <code>{"AE": "adverse event"}</code>.</p>
 <ul>
-<li>Without a dictionary, <code>.abbreviations()</code>, the package explains its own statistics, such as <code>CI</code> and
-  <code>SD</code>. Many journals ask for this.</li>
-<li><code>None</code> as the meaning leaves an abbreviation out: <code>{"SD": None}</code>.</li>
+<li>Without a dictionary, as in <code>.abbreviations()</code>, the package explains its own statistics, such as
+  <code>CI</code> and <code>SD</code>. Many journals ask for this.</li>
+<li><code>None</code> as the meaning leaves an abbreviation out, for example <code>{"SD": None}</code>.</li>
 <li><code>False</code> instead of a dictionary removes the footnote.</li>
 </ul>
 <p>An abbreviation that is not in the table raises an error. With <code>ts.subject_data(...).abbreviations()</code>

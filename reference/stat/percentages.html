@@ -12695,8 +12695,8 @@ More
   first        0.625
   second       0.325581
 ─────────────────────────────────</pre>
-<p>Noninferiority: is the response with a new drug, 34 of 80, not lower than with chemotherapy, 19 of 80, by 10
-percentage points or more?</p>
+<p>Noninferiority: is the percentage with a response on a new drug, 34 of 80, higher than that on
+chemotherapy, 19 of 80, minus 10 percentage points?</p>
 <div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">risk_difference</span><span class="p">(</span>
     <span class="p">[</span><span class="mi">34</span><span class="p">,</span> <span class="mi">19</span><span class="p">],</span> <span class="n">out_of</span><span class="o">=</span><span class="p">[</span><span class="mi">80</span><span class="p">,</span> <span class="mi">80</span><span class="p">],</span> <span class="n">not_worse_by</span><span class="o">=</span><span class="mf">0.10</span><span class="p">,</span> <span class="n">higher_is_better</span><span class="o">=</span><span class="kc">True</span>
 <span class="p">)</span>

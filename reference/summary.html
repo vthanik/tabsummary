@@ -12847,8 +12847,9 @@
 <dd>
 <p>Columns to describe. Each one becomes a block of rows, in the given order.</p>
 <ul>
-<li><code>["AGE", "SEX"]</code>: a list. The row label is the label of the column, or its name.</li>
-<li><code>{"AGE": "Age (years)"}</code>: a dictionary with your own labels.</li>
+<li>A list of columns, for example <code>["AGE", "SEX"]</code>. The row label is the label of the column, or
+  its name.</li>
+<li>A dictionary with your own labels, for example <code>{"AGE": "Age (years)"}</code>.</li>
 <li>Left out: every column, except identifiers and free text, which a note names.</li>
 </ul>
 <p>A numeric column shows n, mean (SD), median, and min and max. Any other column shows the count
@@ -12860,9 +12861,9 @@ as a category if you list its values in <code>levels</code>.</p>
 <p>Column that defines the groups, for example the treatment. Each of its values becomes a column
 of the table, with N in the heading.</p>
 <ul>
-<li><code>by="TRT01A"</code>: one column.</li>
-<li><code>by=["TRT01A", "SEX"]</code>: two columns. The headings of the first stand above those of the
-  second.</li>
+<li>One column, for example <code>by="TRT01A"</code>.</li>
+<li>Two columns, for example <code>by=["TRT01A", "SEX"]</code>. The headings of the first stand above those of
+  the second.</li>
 </ul>
 <p>Default: one column with all subjects.</p>
 <p><a href="#by-a-column-for-each-group">See the example</a></p>
@@ -12872,30 +12873,31 @@ of the table, with N in the heading.</p>
 <p>Rows that count the subjects who meet a condition: <code>flags={"Older than 75": {"AGE": "&gt;75"}}</code>.
 The key is the label of the row.</p>
 <ul>
-<li><code>{"SEX": "F"}</code>: the column has this value.</li>
-<li><code>{"RACE": ["White", "Black"]}</code>: the column has one of these values.</li>
-<li><code>{"AGE": "&gt;=65, &lt;75"}</code>: a numeric comparison with <code>&gt;</code>, <code>&gt;=</code>, <code>&lt;</code> or <code>&lt;=</code>. A comma joins two of
-  them.</li>
-<li><code>{"WEIGHT": None}</code>: the cell is empty.</li>
-<li><code>{"RACE": "!=White"}</code>: any other value, or an empty cell. <code>"!="</code> alone means that the cell is not empty.</li>
-<li><code>{"TRTSDT": "&gt;=2013-01-01"}</code>: a date.</li>
+<li>The column has one value, for example <code>{"SEX": "F"}</code>.</li>
+<li>The column has one of several values, for example <code>{"RACE": ["White", "Black"]}</code>.</li>
+<li>A numeric comparison with <code>&gt;</code>, <code>&gt;=</code>, <code>&lt;</code> or <code>&lt;=</code>, for example <code>{"AGE": "&gt;=65, &lt;75"}</code>. A comma
+  joins two of them.</li>
+<li>The cell is empty, for example <code>{"WEIGHT": None}</code>.</li>
+<li>Any value except one, or an empty cell, for example <code>{"RACE": "!=White"}</code>. <code>"!="</code> alone means
+  that the cell is not empty.</li>
+<li>A comparison with a date, for example <code>{"TRTSDT": "&gt;=2013-01-01"}</code> for a treatment that started
+  on this day or later.</li>
 </ul>
 <p>If you name several columns, all conditions must be true.</p>
 <p><a href="#flags-count-conditions">See the example</a></p>
 </dd>
 <dt><code>where</code> <span class="kind"><code>dict</code></span> <span class="default">Default: all rows</span></dt>
 <dd>
-<p>Selects rows of <code>data</code>, for example one population: <code>where={"EFFFL": "Y"}</code>. The conditions are
-written as in <code>flags</code>. N counts only the selected subjects.</p>
+<p>Selects rows of <code>data</code>, for example the efficacy population: <code>where={"EFFFL": "Y"}</code>. The
+conditions are written as in <code>flags</code>. N counts only the selected subjects.</p>
 <p>If you use <code>out_of</code>, <code>where</code> selects rows of <code>data</code> only, for example one visit, and N stays the
 number of all subjects.</p>
 <p><a href="#where-select-rows">See the example</a></p>
 </dd>
 <dt><code>within</code> <span class="kind"><code>str</code>, <code>list[str]</code> or <code>dict</code></span></dt>
 <dd>
-<p>Column that splits the table into blocks, one below the other. <code>within="SEX"</code> repeats all rows
-for women and for men. A list, <code>["COUNTRY", "SEX"]</code>, nests the blocks. A dictionary,
-<code>{"SEX": "Sex"}</code>, also prints this label above the rows.</p>
+<p>Column that splits the table into blocks, one below the other. For example, <code>within="SEX"</code>
+repeats all rows for women and for men. A list nests the blocks, for example <code>["COUNTRY", "SEX"]</code>. A dictionary also prints a label above the rows, for example <code>{"SEX": "Sex"}</code>.</p>
 <p><a href="#within-one-block-for-each-value">See the example</a></p>
 </dd>
 <dt><code>sort</code> <span class="kind"><code>str</code>, <code>list[str]</code> or <code>dict</code></span></dt>
@@ -12904,21 +12906,22 @@ for women and for men. A list, <code>["COUNTRY", "SEX"]</code>, nests the blocks
 values</a>.</p>
 <ul>
 <li><code>"subjects"</code>: most subjects first, over all groups.</li>
-<li><code>"Placebo"</code>, the name of a group: most subjects in this group first.</li>
 <li><code>"events"</code>: most rows of the data first, if a subject can have several.</li>
 <li><code>"alphabet"</code>: alphabetical.</li>
 <li><code>"sum"</code>: the largest sum first. Requires <code>sum_of</code>.</li>
-<li>The name of a numeric column: the smallest value first.</li>
-<li><code>{"RACE": "subjects"}</code>: a dictionary with a rule for each column.</li>
+<li>The name of one of your groups, for example <code>"Placebo"</code>: most subjects in this group first.</li>
+<li>The name of a numeric column of your data: the smallest value first.</li>
+<li>A list of these, for example <code>["Placebo", "alphabet"]</code>: the second rule breaks ties of the first.</li>
+<li>A dictionary with a rule for each column, for example <code>{"RACE": "subjects"}</code>.</li>
 </ul>
 <p>A column in <code>levels</code> keeps the order given there, unless the dictionary names it.</p>
 <p><a href="#sort-sort-the-categories">See the example</a></p>
 </dd>
 <dt><code>at_least</code> <span class="kind"><code>int</code> or <code>str</code></span></dt>
 <dd>
-<p>Shows only categories that reach this frequency in at least one group: a percent,
-<code>at_least="5%"</code>, or a number of subjects, <code>at_least=10</code>. The other percentages do not change. A
-note states the limit.</p>
+<p>Shows only categories that reach this frequency in at least one group: a percent, for example
+<code>at_least="5%"</code>, or a number of subjects, for example <code>at_least=10</code>. The other percentages do not
+change. A note states the limit.</p>
 <p><a href="#at_least-and-others-combine-rare-categories">See the example</a></p>
 </dd>
 <dt><code>others</code> <span class="kind"><code>str</code></span></dt>
@@ -12936,9 +12939,10 @@ counts them. Not available together with <code>weights</code>.</p>
 </dd>
 <dt><code>unit</code> <span class="kind"><code>str</code></span></dt>
 <dd>
-<p>What one row of <code>data</code> is, if you want to summarize all rows and not one row for each subject:
-<code>unit="events"</code>. The mean, n and the percentages then refer to the events, and N in the heading
-stays the number of subjects. Requires <code>id</code>. The word is used in the notes.</p>
+<p>What one row of <code>data</code> is, if you want to summarize all rows and not one row for each subject, in
+a word of your own, for example <code>unit="events"</code>. The mean, n and the percentages then refer to the
+rows, here the events, and N in the heading stays the number of subjects. Requires <code>id</code>. The word
+is used in the notes.</p>
 <p>Not available together with <code>.compare()</code> and <code>.p_values()</code> if a subject has several rows,
 because the rows of one subject are not independent.</p>
 <p><a href="#unit-summarize-events-and-not-subjects">See the example</a></p>
@@ -12948,11 +12952,10 @@ because the rows of one subject are not independent.</p>
 <p>Order and names of the values of a column. It applies to the rows, to the groups in <code>by</code> and to
 the blocks in <code>within</code>.</p>
 <ul>
-<li><code>{"SEX": ["M", "F"]}</code>: a list sets the order.</li>
-<li><code>{"SEX": {"Women": "F", "Men": "M"}}</code>: a dictionary also renames. The new name comes first,
-  then the value in the data.</li>
-<li><code>{"RACE": {"White": "White", "Another": ["Black", "Asian"]}}</code>: a list on the right combines
-  values.</li>
+<li>A list sets the order, for example <code>{"SEX": ["M", "F"]}</code>.</li>
+<li>A dictionary also renames, for example <code>{"SEX": {"Women": "F", "Men": "M"}}</code>. The new name comes
+  first, then the value in the data.</li>
+<li>A list on the right combines values, for example <code>{"RACE": {"White": "White", "Another": ["Black", "Asian"]}}</code>.</li>
 </ul>
 <p>A value that you list is always shown, with 0 if nobody has it. A value that you do not list is
 excluded, and a note counts it. By default, the order <a href="../guide/order.html#set-the-order-of-the-values">comes from the
@@ -12971,8 +12974,8 @@ the heading of the new column. The original groups stay in the table. To replace
 <p>Adds a column with all subjects at the right.</p>
 <ul>
 <li><code>True</code>: with the heading <code>Total</code>.</li>
-<li>A string: with your own heading, <code>total="All patients"</code>.</li>
 <li><code>False</code>: no such column.</li>
+<li>A string: with your own heading, for example <code>total="All patients"</code>.</li>
 </ul>
 <p><a href="#total-add-a-total-column">See the example</a></p>
 </dd>
@@ -12993,9 +12996,9 @@ missing.</p>
 <dd>
 <p>Adds a row above the categories with the number of subjects who have a value.</p>
 <ul>
-<li><code>True</code>: the row is labelled <code>n</code>.</li>
-<li>A string: your own label, <code>known="Assessed"</code>.</li>
-<li>A list: only these columns have the row, <code>known=["RACE"]</code>.</li>
+<li><code>True</code>: the row is labeled <code>n</code>.</li>
+<li>A string: your own label, for example <code>known="Assessed"</code>.</li>
+<li>A list of columns: only these have the row, for example <code>known=["RACE"]</code>.</li>
 </ul>
 <p>Default: no such row. It is not available with <code>across</code>.</p>
 <p><a href="#known-show-the-number-of-subjects-with-a-value">See the example</a></p>
@@ -13005,10 +13008,11 @@ missing.</p>
 <p>Label of the row that counts the missing values of a category. The row appears only if values
 are missing.</p>
 <ul>
-<li>A string: your own label, <code>missing="Not known"</code>.</li>
 <li><code>False</code>: no such row. A note then counts the missing values.</li>
-<li>A list: only these columns have the row, <code>missing=["RACE"]</code>.</li>
+<li>A string: your own label, for example <code>missing="Not known"</code>.</li>
+<li>A list of columns: only these have the row, for example <code>missing=["RACE"]</code>.</li>
 </ul>
+<p>The row is at the bottom. <code>levels</code> can <a href="../guide/order.html#put-the-missing-values-first-or-last">put it in another place</a>.</p>
 <p>The row has a percent only if missing values are part of the denominator, that is, with
 <code>percent_of="group"</code> or <code>"row"</code>. A numeric column has this row only if the table does not show
 <code>n</code>. Rows of <code>flags</code> never have one.</p>
@@ -13020,7 +13024,7 @@ are missing.</p>
 groups.</p>
 <ul>
 <li><code>True</code>: with the heading <code>Missing</code>.</li>
-<li>A string: your own heading, <code>missing_column="Missing, n"</code>.</li>
+<li>A string: your own heading, for example <code>missing_column="Missing, n"</code>.</li>
 </ul>
 <p>Each variable has one number, in its first row, and 0 if no value is missing. The rows <code>Missing</code> and
 the notes with the number of missing values are then left out. The percentages do not change.</p>
@@ -13042,7 +13046,8 @@ is in rows.</p>
 <dd>
 <p>Labels for your columns: <code>labels={"AGE": "Age (years)"}</code>. One dictionary can serve all tables,
 because names that a table does not use are ignored. A label in <code>columns</code> takes precedence. An empty
-label counts as no label; <code>{"AGE": ""}</code> in <code>columns</code> leaves the row with the name out.</p>
+label in <code>labels</code> counts as no label. An empty label in <code>columns</code>, for example <code>{"AGE": ""}</code>,
+leaves out the row with the name.</p>
 <p>You do not need <code>labels</code> if the data frame has its labels in <code>data.attrs["labels"]</code>. <a href="../guide/names.html">Where
 labels come from</a>.</p>
 <p><a href="#labels-label-the-columns">See the example</a></p>
@@ -13182,8 +13187,8 @@ and the last date:</p>
 <span class="p">)</span>
 </code></pre></div>
 <div class="made"><div><div class="tabreport" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><colgroup><col style="width:1.602in"><col style="width:0.936in"><col style="width:0.936in"><col style="width:0.954in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> </th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Placebo<br>N = 86</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Low Dose<br>N = 96</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">High Dose<br>N = 72</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Age (years)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">         </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">         </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">         </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">n</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:8.4ch;text-align:left">86       </span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:8.4ch;text-align:left">96       </span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:8.4ch;text-align:left">72       </span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Mean (SD)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:8.4ch;text-align:left">75.2 (8.59)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:8.4ch;text-align:left">76.0 (8.11)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:8.4ch;text-align:left">73.8 (7.94)</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Median</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:8.4ch;text-align:left">76.0     </span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:8.4ch;text-align:left">78.0     </span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:8.4ch;text-align:left">75.5     </span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Min, Max</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:8.4ch;text-align:left">52, 89    </span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:8.4ch;text-align:left">51, 88    </span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:8.4ch;text-align:left">56, 88    </span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Older than 75, n (%)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:8.4ch;text-align:left">46 (53.5)  </span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:8.4ch;text-align:left">59 (61.5)  </span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:8.4ch;text-align:left">36 (50.0)  </span></td></tr></tbody></table></div></div></div>
-<p>A table can also consist of flags only:</p>
-<p>A list means "one of these values". If you name two columns, both conditions must be true:</p>
+<p>A table can also consist of flags only. A list means "one of these values". If you name two columns,
+both conditions must be true:</p>
 <div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span>
     <span class="n">adsl</span><span class="p">,</span>
     <span class="n">by</span><span class="o">=</span><span class="s2">"TRT01A"</span><span class="p">,</span>
@@ -13262,7 +13267,7 @@ With <code>"known"</code>, the default, the denominator is the number of subject
 </code></pre></div>
 <div class="made"><div><div class="tabreport" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><colgroup><col style="width:1.540in"><col style="width:0.892in"><col style="width:0.803in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> </th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Men<br>N = 138</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Women<br>N = 90</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">ECOG score, n (%)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">        </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">       </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">n</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:8ch;text-align:left">137     </span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:7ch;text-align:left">90     </span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:8ch;text-align:left"> 36 (26.3)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:7ch;text-align:left">27 (30.0)</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">1</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:8ch;text-align:left"> 71 (51.8)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:7ch;text-align:left">42 (46.7)</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">2</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:8ch;text-align:left"> 29 (21.2)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:7ch;text-align:left">21 (23.3)</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">3</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:8ch;text-align:left">  1 ( 0.7)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:7ch;text-align:left"> 0     </span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Missing</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:8ch;text-align:left">  1     </span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:7ch;text-align:left"> 0     </span></td></tr></tbody></table></div></div></div>
 <h3 id="missing-show-missing-values"><code>missing=</code>: show missing values<a class="headerlink" href="#missing-show-missing-values" title="Permanent link">&para;</a></h3>
-<p>Subjects without a value are counted in a row labelled <code>Missing</code>. Set another label:</p>
+<p>Subjects without a value are counted in a row labeled <code>Missing</code>. Set another label:</p>
 <div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span>
     <span class="n">adsl</span><span class="p">,</span>
     <span class="p">{</span><span class="s2">"DCSREAS"</span><span class="p">:</span> <span class="s2">"Reason for discontinuation"</span><span class="p">},</span>
@@ -13323,7 +13328,7 @@ its own column, as in the output of PROC FREQ in SAS:</p>
 <div class="made"><div><div class="tabreport" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><colgroup><col style="width:1.069in"><col style="width:0.430in"><col style="width:0.475in"><col style="width:1.167in"><col style="width:1.211in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> </th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">n</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">%</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Cumulative n</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Cumulative %</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">ECOG score</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">   </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">    </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">   </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">     </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left"> 63</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3.5ch;text-align:left">27.8</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left"> 63</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left"> 27.8</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">1</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left">113</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3.5ch;text-align:left">49.8</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left">176</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left"> 77.5</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">2</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left"> 50</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3.5ch;text-align:left">22.0</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left">226</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left"> 99.6</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">3</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:3ch;text-align:left">  1</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:3.5ch;text-align:left"> 0.4</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:3ch;text-align:left">227</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:4.5ch;text-align:left">100  </span></td></tr></tbody><tfoot><tr style="background:none"><td colspan="5" style="padding:3px 0 0;border:0;text-align:left"><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">ECOG score: missing in 1 row.</div><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">Percentages are based on subjects with a non-missing value.</div></td></tr></tfoot></table></div></div></div>
 <p>For an ordered category, the cumulative count is the number of subjects with at most this value,
 here an ECOG score of 1 or less, or of 2 or less. For other categories, use <code>sort="subjects"</code>,
-so that the most frequent ones come first:</p>
+so that the most frequent ones come first.</p>
 <p>The row <code>Missing</code> is not included. With <code>percent_of="group"</code> it is, as with the option <code>MISSING</code>
 in PROC FREQ:</p>
 <div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span>

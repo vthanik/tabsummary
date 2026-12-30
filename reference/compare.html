@@ -12871,8 +12871,8 @@
 <p>Reference group, as it appears in the heading of the table. Each result is the other group minus
 the reference, or divided by it, so a difference of -5 means that the other group is 5 lower.</p>
 <ul>
-<li><code>"Placebo"</code>, the name of one of your groups. Case matters.</li>
 <li><code>"all pairs"</code>: compares every group with every other.</li>
+<li>The name of one of your groups, for example <code>"Placebo"</code>. Case matters.</li>
 <li>Left out: the first group of the table. Set the order with <code>levels</code> when you make the table.</li>
 </ul>
 <p><a href="#to-choose-the-reference-group">See the example</a></p>
@@ -12880,7 +12880,7 @@ the reference, or divided by it, so a difference of -5 means that the other grou
 <dt><code>measure</code> <span class="kind"><code>str</code> or <code>list[str]</code></span></dt>
 <dd>
 <p>Measure of the difference between the groups. <code>(ci)</code> adds the confidence interval, and <code>(se)</code> the
-standard error, which only differences have. <a href="#se-the-standard-error">Example</a>. A list,
+standard error, which ratios do not have. <a href="#se-the-standard-error">Example</a>. A list, such as
 <code>["difference (ci)", "risk ratio (ci)"]</code>, gives a column for each. By default, each row gets the
 measure that fits it, the first of each list below. <code>{stars}</code> adds stars for a small p-value,
 <a href="#stars-stars-behind-the-difference">with an example</a>.</p>
@@ -12905,9 +12905,10 @@ measure that fits it, the first of each list below. <code>{stars}</code> adds st
 <p>Time to an event, <a href="#measure-for-time-to-an-event">with an example</a>:</p>
 <ul>
 <li><code>"hazard ratio (ci)"</code>: a value below 1 means that the event occurs later or less often.</li>
-<li><code>"difference at 12 (ci)"</code>: difference of the percentages without the event at time 12.</li>
+<li><code>"difference at 12 (ci)"</code>: difference of the percentages without the event at a time that you
+  choose, here 12.</li>
 <li><code>"mean time difference to 24 (ci)"</code>, <code>"mean time ratio to 24 (ci)"</code>: restricted mean survival
-  time up to time 24, for hazards that are not proportional.</li>
+  time up to a time that you choose, here 24. Use it for hazards that are not proportional.</li>
 <li><code>"median difference (ci)"</code>, <code>"q1 difference (ci)"</code>, <code>"q3 difference (ci)"</code>: difference of the
   medians or of the quartiles of two curves.</li>
 </ul>
@@ -12922,8 +12923,8 @@ with <code>unit</code> if a subject has several rows. <code>sort="effect"</code>
 </dd>
 <dt><code>groups</code> <span class="kind"><code>list[str]</code></span> <span class="default">Default: all groups</span></dt>
 <dd>
-<p>Groups to compare with the reference: <code>groups=["High Dose"]</code>. The other groups stay in the table
-without a comparison. A group from <code>pool</code> also works.</p>
+<p>Groups to compare with the reference, for example <code>groups=["High Dose"]</code>. The other groups stay in
+the table without a comparison. A group from <code>pool</code> also works.</p>
 <p><a href="#groups-select-comparisons">See the example</a></p>
 </dd>
 <dt><code>place</code> <span class="kind"><code>"beside"</code> or <code>"below"</code></span></dt>
@@ -12939,9 +12940,10 @@ and within men. <a href="#two-columns-in-by">Example</a>.</p>
 </dd>
 <dt><code>strata</code> <span class="kind"><code>str</code> or <code>list[str]</code></span></dt>
 <dd>
-<p>Columns for a stratified analysis: <code>strata=["STAGE"]</code>, usually the stratification factors of the
-randomization. Subjects are compared within the same stratum, and the results are combined. Each
-value of a column is a stratum, so do not use a column with many values, such as age.</p>
+<p>Columns for a stratified analysis, for example <code>strata=["STAGE"]</code>. Usually, these are the
+stratification factors of the randomization. Subjects are compared within the same stratum, and
+the results are combined. Each value of a column is a stratum, so do not use a column with many
+values, such as age.</p>
 <ul>
 <li>Percentages: Mantel-Haenszel.</li>
 <li>Time to an event: stratified Cox model.</li>
@@ -12953,7 +12955,7 @@ value of a column is a stratum, so do not use a column with many values, such as
 </dd>
 <dt><code>adjust</code> <span class="kind"><code>str</code> or <code>list[str]</code></span></dt>
 <dd>
-<p>Columns to adjust for in a model: <code>adjust=["AGE", "STAGE"]</code>.</p>
+<p>Columns to adjust for in a model, for example <code>adjust=["AGE", "STAGE"]</code>.</p>
 <ul>
 <li>Means: linear model (analysis of covariance). The table also shows the adjusted means.</li>
 <li>Percentages: logistic model. The result is an odds ratio.</li>
@@ -12961,9 +12963,9 @@ value of a column is a stratum, so do not use a column with many values, such as
 <li>Medians and rates: not available, raises an error.</li>
 </ul>
 <p>A text column is a factor, a numeric column is a covariate with a linear effect. For numeric
-codes, such as the sites 701 and 702, use <code>strata</code>, or list the values in <code>levels</code>.
-<code>"BASE*AVISIT"</code> adds an interaction with the visit, for
-<a href="#methodtsmmrm-a-mixed-model-for-all-visits"><code>ts.mmrm()</code></a>.</p>
+codes, such as the sites 701 and 702, use <code>strata</code>, or list the values in <code>levels</code>. For
+<a href="#methodtsmmrm-a-mixed-model-for-all-visits"><code>ts.mmrm()</code></a>, a <code>*</code> adds an interaction with the
+visit, for example <code>"BASE*AVISIT"</code>, the baseline score and the visit.</p>
 <p><a href="#adjust-an-adjusted-comparison">See the example</a></p>
 </dd>
 <dt><code>method</code> <span class="kind"><code>str</code>, <code>dict</code> or <code>ts.mmrm()</code></span></dt>
@@ -12990,7 +12992,7 @@ of its own, such as <code>"wald"</code>, a following <code>.p_values()</code> us
 agree.</p>
 <p>Two other forms:</p>
 <ul>
-<li><code>method={"odds ratio": "exact"}</code>: a dictionary with a method for each measure.</li>
+<li>A dictionary with a method for each measure, for example <code>method={"odds ratio": "exact"}</code>.</li>
 <li><code>method=ts.mmrm()</code>: one model over all visits, for a table of <a href="over_time.html"><code>ts.over_time</code></a>.
   Its options are <code>covariance</code> and <code>df</code>, see <a href="model_options.html#mmrm"><code>ts.mmrm</code></a>.</li>
 </ul>
@@ -13007,7 +13009,7 @@ single groups do not change.</p>
 <dd>
 <p>Further options, passed by name. Each applies to one kind of table.</p>
 <ul>
-<li><code>of="WEIGHTBL"</code>: compare only this column of the table, or a list of columns.
+<li><code>of</code>: compare only one column of the table, for example <code>of="WEIGHTBL"</code>, or a list of columns.
   <a href="#of-one-column-only">Example</a>.</li>
 <li><code>equal_variances=True</code>: pooled variance for a difference in means, as in the classical t test.
   Default: separate variances (Welch). A following <code>.p_values()</code> uses the same.
@@ -13021,9 +13023,9 @@ single groups do not change.</p>
   <code>"exact"</code> or <code>"discrete"</code>. <a href="#ties-tied-event-times">Example</a>.</li>
 <li><code>use</code>: groups in the model, with <code>adjust</code> or <code>strata</code>. <code>"all groups"</code> fits one model,
   <code>"compared groups"</code> one for each pair. <a href="#use-the-groups-in-the-model">Example</a>.</li>
-<li><code>window=6</code>: width of the time window for the interval of a difference of medians or quartiles.
-  Without it, the width comes from the quartiles of each group. Use it if a curve does not reach
-  the third quartile. <a href="#measure-for-time-to-an-event">Example</a>.</li>
+<li><code>window</code>: width of the time window for the interval of a difference of medians or quartiles, for
+  example <code>window=6</code>. Without it, the width comes from the quartiles of each group. Use it if a
+  curve does not reach the third quartile. <a href="#measure-for-time-to-an-event">Example</a>.</li>
 <li><code>weights</code>: weights of the categories in adjusted means. <code>"equal"</code> or <code>"observed"</code>, their
   frequency. <a href="#weights-weights-of-the-adjusted-means">Example</a>.</li>
 </ul>
@@ -13203,9 +13205,9 @@ reference group.</p>
 <span class="n">survival</span><span class="o">.</span><span class="n">compare</span><span class="p">(</span><span class="s2">"Chemotherapy"</span><span class="p">,</span> <span class="s2">"hazard ratio (ci)"</span><span class="p">)</span>
 </code></pre></div>
 <div class="made"><div><div class="tabreport" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><colgroup><col style="width:2.330in"><col style="width:1.336in"><col style="width:1.425in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> </th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Chemotherapy<br>N = 80</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">New drug<br>N = 80</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Events</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:13ch;text-align:left">40           </span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:14ch;text-align:left">24            </span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Survival (months)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">             </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">              </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Median (95% CI)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:13ch;text-align:left">18.5 (14.8, 22.8)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:14ch;text-align:left">29.7 (21.6, NE)  </span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Compared with Chemotherapy</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">             </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">              </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Hazard ratio (95% CI)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">             </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:14ch;text-align:left"> 0.42 (0.25, 0.70)</span></td></tr></tbody><tfoot><tr style="background:none"><td colspan="3" style="padding:3px 0 0;border:0;text-align:left"><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">Kaplan-Meier estimates with 95% CI (log-log method).</div><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">Hazard ratio: Cox model, Efron method for ties, Wald interval.</div><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">Abbreviations: NE, not estimable.</div></td></tr></tfoot></table></div></div></div>
-<p>Other measures require a time. <code>difference at 12</code> compares the percentages without the event at
-month 12. <code>mean time difference to 24</code> and <code>mean time ratio to 24</code> compare the restricted mean
-survival time up to month 24:</p>
+<p>Other measures require a time, which you write in the name. Here, <code>difference at 12</code> compares the
+percentages without the event at month 12. <code>mean time difference to 24</code> and <code>mean time ratio to 24</code>
+compare the restricted mean survival time up to month 24:</p>
 <div class="highlight"><pre><span></span><code><span class="n">survival</span><span class="o">.</span><span class="n">compare</span><span class="p">(</span>
     <span class="s2">"Chemotherapy"</span><span class="p">,</span>
     <span class="p">[</span>
@@ -13483,8 +13485,9 @@ for each method and returns the last cell of its first row:</p>
 </code></pre></div>
 <div class="made"><div><div class="tabreport" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><colgroup><col style="width:1.353in"><col style="width:1.282in"><col style="width:0.892in"><col style="width:1.797in"><col style="width:1.371in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> </th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Chemotherapy<br>N = 80</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">New drug<br>N = 80</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Difference<br>New drug<br>minus Chemotherapy<br>(95% CI)</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Odds ratio<br>New drug<br>/ Chemotherapy<br>(95% CI)</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Response, n (%)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:7ch;text-align:left">19 (23.8)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:7ch;text-align:left">34 (42.5)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:11.8ch;text-align:left">18.8 (4.2, 32.7)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:12.8ch;text-align:left">2.37 (1.14, 4.98)</span></td></tr></tbody><tfoot><tr style="background:none"><td colspan="5" style="padding:3px 0 0;border:0;text-align:left"><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">Difference in proportions (percentage points): Miettinen-Nurminen interval.</div><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">Odds ratio: exact conditional interval.</div></td></tr></tfoot></table></div></div></div>
 <h3 id="methodtsmmrm-a-mixed-model-for-all-visits"><code>method=ts.mmrm()</code>: a mixed model for all visits<a class="headerlink" href="#methodtsmmrm-a-mixed-model-for-all-visits" title="Permanent link">&para;</a></h3>
-<p>A mixed model for repeated measures (MMRM) uses all visits of a subject together. <code>BASE*AVISIT</code>
-allows a different effect of the baseline score at each visit:</p>
+<p>A mixed model for repeated measures (MMRM) uses all visits of a subject together. The interaction of
+the baseline score with the visit, <code>BASE*AVISIT</code>, allows a different effect of the score at each
+visit:</p>
 <div class="highlight"><pre><span></span><code><span class="n">visits</span> <span class="o">=</span> <span class="n">efficacy</span><span class="o">.</span><span class="n">over_time</span><span class="p">(</span>
     <span class="n">adqs</span><span class="p">,</span>
     <span class="p">{</span><span class="s2">"CHG"</span><span class="p">:</span> <span class="s2">"Change from baseline"</span><span class="p">},</span>

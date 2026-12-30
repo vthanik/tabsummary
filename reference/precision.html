@@ -12727,12 +12727,12 @@
 <dd>
 <p>Precision for many statistics at once, in one of the <a href="#precision-formats">formats</a> above.</p>
 <ul>
-<li><code>".1f"</code>: all measured statistics of the table, such as means, SDs and medians. Counts,
-  percentages, ratios and p-values do not change.</li>
-<li><code>{"WEIGHTBL": ".2f"}</code>: a dictionary with the precision of each column. For a category, it
-  applies to the percentages.</li>
-<li><code>{"PARAMCD": {"K": ".2f"}}</code>: a nested dictionary for one value of a column, such as one
-  laboratory test.</li>
+<li>One format, for example <code>".1f"</code>: for all measured statistics of the table, such as means, SDs
+  and medians. Counts, percentages, ratios and p-values do not change.</li>
+<li>A dictionary with the precision of each column, for example <code>{"WEIGHTBL": ".2f"}</code>. For a
+  category, it applies to the percentages.</li>
+<li>A nested dictionary for one value of a column, such as one laboratory test, for example
+  <code>{"PARAMCD": {"K": ".2f"}}</code> for potassium.</li>
 </ul>
 <p>A precision for a column applies to all its measured statistics alike. To give the SD one more
 decimal than the mean, use <code>data</code>.</p>
@@ -12744,10 +12744,11 @@ decimal than the mean, use <code>data</code>.</p>
 minimum and maximum with the same number. By default, it is detected from the values. Set it if
 that is not possible, for example after a conversion of units.</p>
 <ul>
-<li><code>data=1</code>: for all columns.</li>
-<li><code>data={"WEIGHTBL": 1}</code> or <code>data={"PARAMCD": {"ALT": 0, "K": 2}}</code>: for one column or one test.</li>
-<li><code>data="DECIMALS"</code>: a column of the data with the number of decimals, a whole number from 0 to
-  12.</li>
+<li>One number for all columns, for example <code>data=1</code>.</li>
+<li>A dictionary for one column, for example <code>data={"WEIGHTBL": 1}</code>, or for single tests, for
+  example <code>data={"PARAMCD": {"ALT": 0, "K": 2}}</code>.</li>
+<li>The name of a column of the data that holds the number of decimals, for example
+  <code>data="DECIMALS"</code>. Each number is a whole number from 0 to 12.</li>
 </ul>
 <p><a href="#data-set-the-decimals-of-the-data">See the example</a></p>
 </dd>
@@ -12760,9 +12761,9 @@ Python</a>: <code>date="%d %b %Y"</code> gives
 </dd>
 <dt><code>**statistics</code> <span class="kind"><code>str</code></span></dt>
 <dd>
-<p>Precision of single statistics, passed by name: <code>.precision(mean=".2f", sd=".3f")</code>. Statistics
-that you do not name keep their precision. In a name with a space or a hyphen, use <code>_</code>:
-<code>geometric_mean</code>.</p>
+<p>Precision of single statistics, passed by name, for example <code>.precision(mean=".2f", sd=".3f")</code>.
+Statistics that you do not name keep their precision. In a name with a space or a hyphen, use <code>_</code>,
+for example <code>geometric_mean</code>.</p>
 <ul>
 <li><code>mean</code>, <code>sd</code>, <code>se</code>, <code>median</code>, <code>q1</code>, <code>min</code> and all other <a href="../guide/precision.html#all-statistics-with-formula-and-default-format">statistics of
   <code>.stats()</code></a>.

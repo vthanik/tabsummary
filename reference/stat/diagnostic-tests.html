@@ -12304,7 +12304,8 @@ statistic here.</p>
 </dl>
 </div>
 <p><strong>Example</strong></p>
-<p>Bilirubin against albumin. Low albumin speaks for death, so the sign is turned:</p>
+<p>Bilirubin against albumin. Here, a low value of albumin points to death, so the values get a minus
+sign:</p>
 <div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">compare_roc</span><span class="p">(</span><span class="n">died</span><span class="p">,</span> <span class="n">liver</span><span class="p">[</span><span class="s2">"bilirubin"</span><span class="p">],</span> <span class="o">-</span><span class="n">liver</span><span class="p">[</span><span class="s2">"albumin"</span><span class="p">])</span>
 </code></pre></div>
 <pre class="says">DeLong test

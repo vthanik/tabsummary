@@ -12417,15 +12417,16 @@
 <dl>
 <dt><code>texts</code> <span class="kind"><code>dict</code></span></dt>
 <dd>
-<p>Dictionary with the text to replace and the new text: <code>{"Mean (SD)": "Average (SD)"}</code>.</p>
+<p>Dictionary with the text to replace and the new text, for example <code>{"Mean (SD)": "Average (SD)"}</code>.</p>
 <ul>
 <li>A complete text, such as the row label <code>"n"</code>, is replaced only where it is the whole text. The
   <code>n</code> in <code>Sex, n (%)</code> does not change.</li>
 <li>A part of longer texts, such as <code>"Odds ratio"</code>, is replaced everywhere, also in headings and
   notes. Numbers in the cells never change.</li>
 <li>For the number of subjects in the headings, use <a href="show_n.html"><code>.show_n("(N={n})")</code></a>.</li>
-<li><code>{n}</code> in the new text for a group is its number of subjects: <code>{"Placebo": "Placebo (N = {n})"}</code>.
-  Use it for the upper heading of subgroups. <a href="#show-n-above-subgroups">Example</a>.</li>
+<li><code>{n}</code> in the new text for a group is its number of subjects, for example
+  <code>{"Placebo": "Placebo (N = {n})"}</code>. Use it for the upper heading of subgroups.
+  <a href="#show-n-above-subgroups">Example</a>.</li>
 <li>An empty string removes a note.</li>
 <li><code>\n</code> starts a new line.</li>
 </ul>
