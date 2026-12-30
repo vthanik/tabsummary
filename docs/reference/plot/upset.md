@@ -13,7 +13,8 @@
 
 `data`
 :   Data frame with one row for each subject, or several, such as one for each adverse event. With
-    several rows, `id` is required.
+    several rows, `id` is required. Without it, each row counts as one subject, and sets from
+    different rows never overlap.
 
 `sets`
 :   The sets, from 2 to 40.
@@ -34,8 +35,8 @@
     order.
 
 `most`
-:   Number of combinations to show, from 1 to 60, the largest first: `most=6`. A note counts the
-    others and their subjects.
+:   Number of combinations to show, from 1 to 60, the largest first: `most=6`. Default: 20. A
+    note counts the others and their subjects.
 
 ## Examples
 
@@ -163,7 +164,8 @@ safety.plot.upset(
 
 ### `y_axis=`, `size=`
 
-The label and tick marks of the axis, and the width and height in inches:
+The label and tick marks of the axis, and the width and height in inches. `"max"` cuts longer bars,
+and a note counts them:
 
 ```python
 ts.plot.upset(

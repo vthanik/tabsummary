@@ -791,6 +791,12 @@ def event_of(
             "event=: one kind of event at a time. For events that compete, such as "
             "relapse and death, use ts.stat.cumulative_incidence()."
         )
+    for name, value in event.items():
+        if None in (value if isinstance(value, list | tuple) else [value]):
+            raise InputError(
+                f"event=: an empty cell cannot be the event. Fill the column {name!r} "
+                "first, and name the value that you put there."
+            )
     if empty is not None:
         one_of(empty, ("no",), "empty")
     known, gone = np.ones(data.count, bool), {}

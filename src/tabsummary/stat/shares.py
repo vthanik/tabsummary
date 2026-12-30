@@ -238,13 +238,34 @@ def proportion(
 
     For example ``proportion(28, 75)``.
 
-    ``method``: ``"wilson"`` (SAS: ``BINOMIAL(CL=WILSON)``), ``"wilson corrected"``
-    (``CL=WILSON(CORRECT)``), ``"exact"`` (``CL=EXACT``, Clopper-Pearson),
-    ``"jeffreys"``, ``"agresti-coull"`` (``CL=AC``), ``"wald"``,
-    ``"wald corrected"``, ``"mid-p"`` (``CL=MIDP``), ``"blaker"``.
+    ``method`` with the option of SAS ``BINOMIAL`` that gives the same. The first is the
+    default:
 
-    With no event at all, or with everybody, the Wald interval would have no
-    width. Then it is ``nan``, and the note says so. All others still work.
+    - ``"wilson"`` (``CL=WILSON``): all proportions that a score test does not reject.
+      Close to its level also in small groups and near 0% and 100%.
+    - ``"wilson corrected"`` (``CL=WILSON(CORRECT)``): with continuity correction,
+      wider.
+    - ``"exact"`` (``CL=EXACT``): Clopper-Pearson. Never holds the true proportion less
+      often than ``confidence`` says, so it is often wider than needed.
+    - ``"mid-p"`` (``CL=MIDP``): as ``"exact"``, but the observed count is counted half.
+      Narrower.
+    - ``"blaker"`` (``CL=BLAKER``): exact too, and never wider than ``"exact"``.
+    - ``"jeffreys"`` (``CL=JEFFREYS``): the interval of a Bayes posterior with the prior
+      (0.5, 0.5).
+    - ``"agresti-coull"`` (``CL=AC``): the Wald formula around the center of the Wilson
+      interval. Never narrower than ``"wilson"``.
+    - ``"wald"`` (``CL=WALD``): the proportion plus and minus 1.96 standard errors. For
+      large groups only.
+    - ``"wald corrected"`` (``CL=WALD(CORRECT)``): the same, wider by half a subject at
+      each end.
+
+    How often does a 95% interval hold the true proportion in groups of 20? On average
+    over all proportions from 2% to 98%: ``"wilson"`` 95%, ``"exact"`` 98%, ``"wald"``
+    87%.
+
+    With no event, or with an event in everybody, ``"wald"`` has no interval: the limits
+    are ``nan``, and the note says so. ``"wald corrected"`` is then far too narrow. All
+    other methods work.
     """
     name, interval = SHARE_INTERVALS[one_of(method, SHARE_INTERVALS, "method")]
     level = confidence_level(confidence)
@@ -294,11 +315,11 @@ def beta_posterior(
     ``beta_posterior(7, 20, prior=(1, 1), above=0.3)``: 7 of 20 subjects responded.
     How probable is it that the true proportion is above 0.3?
 
-    ``prior`` holds the two numbers of the beta distribution before the study.
-    ``(1, 1)`` takes all proportions as equally likely, ``(0.5, 0.5)`` is the one of
-    Jeffreys. They count as events and non-events that were seen before. With
-    ``x`` events in ``n`` subjects the posterior is a beta distribution with
-    ``prior[0] + x`` and ``prior[1] + n - x``.
+    ``prior`` holds two numbers above 0. They count as events and as subjects without
+    the event that were seen before the study. ``(1, 1)`` takes all proportions as
+    equally likely, ``(0.5, 0.5)`` is the prior of Jeffreys, and ``(3, 7)`` counts like
+    3 events in 10 earlier subjects. The posterior is a beta distribution with
+    ``prior[0] + events`` and ``prior[1] + out_of - events``.
 
     The estimate is the mean of the posterior and ``std_error`` its standard deviation.
     The interval is the credible interval with the same probability on both sides.
@@ -410,13 +431,18 @@ def binomial_test(
 
     For example ``binomial_test(28, 75, share=0.25)``.
 
-    ``method``: ``"exact"`` is twice the smaller tail (SAS: ``EXACT BINOMIAL``),
-    ``"exact by likelihood"`` adds all results that are not more likely
-    (R: ``binom.test``), ``"mid-p"``, ``"normal"`` (SAS: ``BINOMIAL``),
-    ``"normal corrected"`` (SAS: ``BINOMIAL(CORRECT)``).
+    ``method`` is the way to the p-value:
 
-    ``alternative``: ``"two-sided"``, ``"greater"`` or ``"less"``.
-    The interval is Clopper-Pearson for the exact methods, else Wilson.
+    - ``"exact"`` (SAS: ``EXACT BINOMIAL``): twice the smaller tail. The default.
+    - ``"exact by likelihood"`` (R: ``binom.test``): adds up all results that are not
+      more likely than yours. One-sided it is the same as ``"exact"``.
+    - ``"mid-p"``: as ``"exact"``, but your result is counted half. Never larger.
+    - ``"normal"`` (SAS: ``BINOMIAL``): z test, for large groups.
+    - ``"normal corrected"`` (SAS: ``BINOMIAL(CORRECT)``): z test with continuity
+      correction. Larger than ``"normal"``.
+
+    The interval is Clopper-Pearson for the first three methods and Wilson for the other
+    two. It has two sides for every ``alternative``.
     """
     one_of(method, _BINOMIAL, "method")
     one_of(alternative, _ONE_SIDED, "alternative")
@@ -458,9 +484,12 @@ def goodness_of_fit(
 
     For example ``goodness_of_fit([20, 30, 50], [.25, .25, .5])``.
 
-    Without ``shares`` every category is expected to be equal. Percents work as
-    well: ``[25, 25, 50]``. ``method``: ``"pearson"`` or ``"likelihood ratio"``.
-    SAS: ``TABLES / CHISQ TESTP=(...)``.
+    Without ``shares`` every category is expected to be equal. Percentages work as well:
+    ``[25, 25, 50]``. The shares must add up to 1 or to 100. SAS:
+    ``TABLES / CHISQ TESTP=(...)``.
+
+    ``method``: ``"pearson"``, the default, compares the counts with those that are
+    expected. ``"likelihood ratio"`` compares the likelihoods.
     """
     one_of(method, ("pearson", "likelihood ratio"), "method")
     x = numbers(events, "events")
@@ -525,9 +554,18 @@ def chi_square(
     One row for each group, one column for each answer, any size. For yes and no
     you can write ``chi_square([28, 12], out_of=[75, 75])``.
 
-    ``method``: ``"pearson"``, ``"corrected"`` (only 2 by 2), ``"likelihood
-    ratio"``. SAS: ``TABLES / CHISQ`` prints all three. Empty rows and columns
-    are left out, as in SAS. ``more["expected"]`` holds the expected counts.
+    SAS ``TABLES / CHISQ`` prints all three tests:
+
+    - ``"pearson"``: observed against expected counts. The default; in R
+      ``chisq.test(correct=FALSE)``.
+    - ``"corrected"``: with continuity correction, only for 2 by 2 tables. A larger
+      p-value. It is the default of R ``chisq.test`` for 2 by 2 tables.
+    - ``"likelihood ratio"``: for yes and no, it is the likelihood ratio test of the
+      group in a logistic model.
+
+    Empty rows and columns are left out, as in SAS. ``more["expected"]`` holds the
+    expected counts. If some are small, ``fisher`` calculates the p-value without an
+    approximation.
     """
     one_of(method, _CHI, "method")
     full = _table(table, out_of)
@@ -570,10 +608,10 @@ def fisher(
     (``EXACT FISHER``) and R do. For 2 by 2 ``more`` holds ``"greater"`` and
     ``"less"``, the one-sided p-values for the first group.
 
-    Larger tables are counted exactly (no random numbers), row by row, joining
-    all ways that lead to the same place (idea: Mehta and Patel 1983, JASA
-    78:427). ``limit`` counts the steps and stops a table that is
-    too large, with a message: the default is about ten seconds.
+    Larger tables are counted exactly (no random numbers), row by row, joining all ways
+    that lead to the same place (idea: Mehta and Patel 1983, JASA 78:427). ``limit``
+    stops a table that takes too long. The default is about ten seconds, and
+    ``limit=300_000_000`` about ten times as long.
     """
     full = _table(table, out_of)
     t = full[full.sum(1) > 0][:, full.sum(0) > 0]
@@ -907,23 +945,47 @@ def risk_difference(
     ``risk_difference([28, 12], out_of=[75, 75])`` is 28/75 minus 12/75. Shares,
     not percents: 0.213 is 21.3 percentage points.
 
-    ``method``, and the option of SAS ``RISKDIFF`` that gives the same:
-    ``"newcombe"`` (``CL=NEWCOMBE``), ``"newcombe corrected"``,
-    ``"miettinen-nurminen"`` (``CL=MN``), ``"mee"`` (``CL=MN(CORRECT=NO)``, and
-    ``METHOD=FM`` for tests), ``"wald"``, ``"wald corrected"``,
-    ``"agresti-caffo"`` (``CL=AC``), ``"hauck-anderson"`` (``CL=HA``),
-    ``"exact"`` (``EXACT RISKDIFF``, Chan and Zhang 1999) and ``"exact plain"``
-    (``EXACT RISKDIFF(METHOD=NOSCORE)``, Santner and Snell 1980).
-    The score, Wald and Hauck-Anderson methods come with their test of no
-    difference. For the others use ``chi_square`` or ``fisher``.
+    ``method``, with the option of SAS ``RISKDIFF`` that gives the same:
 
-    ``not_worse_by=0.1, higher_is_better=True`` asks: is the first not worse than
-    the second by 0.1 or more? The p-value is one-sided. Compare it with 0.025,
-    which is the same as reading the 95% interval. ``equal_within=(-0.1, 0.1)``
-    asks: are both equal within these limits? Two one-sided tests, the larger p.
-    Compare it with 0.05, the same as the 90% interval, which is shown then.
-    ``more["met"]`` tells if the interval stays inside. For Newcombe the p-value
-    is the one that belongs to the interval; SAS gives only the interval.
+    - ``"newcombe"`` (``CL=NEWCOMBE``): made from the Wilson intervals of both groups.
+      The default.
+    - ``"newcombe corrected"`` (``CL=NEWCOMBE(CORRECT)``): with continuity correction,
+      wider.
+    - ``"miettinen-nurminen"`` (``CL=MN``): all differences that a score test does not
+      reject. With its p-value.
+    - ``"mee"`` (``CL=MN(CORRECT=NO)``, ``METHOD=FM`` for tests): the same without the
+      factor n / (n - 1). Its p-value is that of the Pearson chi-square test.
+    - ``"wald"`` (``CL=WALD``): the difference plus and minus 1.96 standard errors, with
+      its p-value. For large groups only.
+    - ``"wald corrected"`` (``CL=WALD(CORRECT)``): with continuity correction, wider.
+    - ``"agresti-caffo"`` (``CL=AC``): Wald after one more subject with and one without
+      the event in each group.
+    - ``"hauck-anderson"`` (``CL=HA``): Wald with another correction and n - 1 in the
+      variance, with its p-value.
+    - ``"exact"`` (``EXACT RISKDIFF``, Chan and Zhang 1999): never holds the true
+      difference less often than ``confidence`` says. Wide.
+    - ``"exact plain"`` (``EXACT RISKDIFF(METHOD=NOSCORE)``, Santner and Snell 1980):
+      the same promise, much wider with few events.
+
+    How often does a 95% interval hold the true difference in two groups of 20? On
+    average over all pairs of proportions from 2% to 98%: ``"newcombe"``,
+    ``"miettinen-nurminen"`` and ``"mee"`` 95%, ``"wald"`` 92%. If nobody or everybody
+    has the event in both groups, the Wald and Hauck-Anderson methods have no interval.
+
+    The methods without a p-value need a separate test, such as ``chi_square`` or
+    ``fisher``.
+
+    ``not_worse_by=0.1, higher_is_better=True`` asks if the first proportion is higher
+    than the second minus 0.1. With ``higher_is_better=False`` it asks if the first is
+    lower than the second plus 0.1. The p-value is one-sided: compare it with 0.025,
+    which agrees with the 95% interval.
+
+    ``equal_within=0.1``, or ``(-0.1, 0.1)``, asks if the difference is between these
+    limits. The p-value is the larger one of two one-sided tests: compare it with 0.05,
+    which agrees with the 90% interval that is shown.
+
+    ``more["met"]`` is ``True`` if the interval stays inside the margins. For Newcombe
+    the p-value is the one that belongs to the interval; SAS gives only the interval.
     """
     one_of(method, _DIFFERENCE, "method")
     limits = _margins(not_worse_by, higher_is_better, equal_within)
@@ -1301,12 +1363,19 @@ def risk_ratio(
 
     ``risk_ratio([28, 12], out_of=[75, 75])`` is 28/75 divided by 12/75.
 
-    ``method``: ``"log"`` (SAS ``RELRISK(CL=WALD)``, the default there),
-    ``"miettinen-nurminen"`` (``CL=SCORE``), ``"koopman"``
-    (``CL=SCORE(CORRECT=NO)``). With no event in a group the log method has no
-    interval; the two score methods still give the limit that exists. Without
-    events in the second group the ratio itself is ``nan``.
-    ``more["log_std_error"]`` is the standard error on the log scale.
+    ``method``, with the option of SAS ``RELRISK`` that gives the same:
+
+    - ``"log"`` (``CL=WALD``, the default there): from the standard error of the
+      logarithm. The default. It has no interval and no p-value if a group has no event.
+    - ``"miettinen-nurminen"`` (``CL=SCORE``): all ratios that a score test does not
+      reject. Without events in one group it still gives the limit that exists.
+    - ``"koopman"`` (``CL=SCORE(CORRECT=NO)``): the same without the factor n / (n - 1),
+      a little narrower.
+
+    Without events in the second group ``estimate`` and ``conf_high`` are ``nan``: the
+    ratio has no upper limit. ``conf_low`` still has a value with the last two methods,
+    and the note says why. ``more["log_std_error"]`` is the standard error of the
+    logarithm.
     """
     name, test = _RATIO[one_of(method, _RATIO, "method")]
     level = confidence_level(confidence)
@@ -1452,11 +1521,25 @@ def odds_ratio(
 
     ``odds_ratio([28, 12], out_of=[75, 75])`` is (28/47) divided by (12/63).
 
-    ``method``: ``"log"`` (SAS ``OR(CL=WALD)``, the default there), ``"exact"``
-    (``EXACT OR``), ``"mid-p"`` (``OR(CL=MIDP)``), ``"miettinen-nurminen"``
-    (``OR(CL=SCORE)``). The estimate is always the plain odds ratio, as in SAS;
-    ``more["conditional_estimate"]`` of the exact methods is the one that R prints
-    in ``fisher.test``. When a group has no event or only events, one exact limit
+    ``method``, with the option of SAS that gives the same:
+
+    - ``"log"`` (``OR(CL=WALD)``, the default there): from the standard error of the
+      logarithm. The default. It has no interval and no p-value if a group has no event,
+      or only events.
+    - ``"miettinen-nurminen"`` (``OR(CL=SCORE)``): all ratios that a score test does not
+      reject.
+    - ``"exact"`` (``EXACT OR``): never holds the true ratio less often than
+      ``confidence`` says. Its p-value is that of ``fisher``.
+    - ``"mid-p"`` (``OR(CL=MIDP)``): as ``"exact"``, but the observed table is counted
+      half. Narrower.
+
+    Without events in the second group ``estimate`` and ``conf_high`` are ``nan``: the
+    ratio has no upper limit. ``conf_low`` still has a value with the last three
+    methods, and the note says why.
+
+    The estimate is always the plain odds ratio, as in SAS.
+    ``more["conditional_estimate"]`` of ``"exact"`` and ``"mid-p"`` is the one that R
+    prints in ``fisher.test``. If a group has no event or only events, one exact limit
     remains. SAS then uses all of alpha for it, R only half; this is as SAS.
     """
     name, test = _ODDS[one_of(method, _ODDS, "method")]
@@ -1622,10 +1705,22 @@ def mcnemar(
     the second time (yes, no). The estimate is the share of yes the first time
     minus the second time. SAS: ``TABLES / AGREE``, ``EXACT MCNEM``.
 
-    ``method`` is the test: ``"chi-square"``, ``"corrected"`` or ``"exact"``.
-    ``interval`` is for the difference: ``"newcombe"`` (Newcombe 1998, Stat Med
-    17:2635, method 10), ``"tango"`` (score, Tango 1998, Stat Med 17:891) or
-    ``"wald"``.
+    ``method`` is the test. It uses only the subjects whose answer changed:
+
+    - ``"chi-square"`` (``AGREE``): the default; in R ``mcnemar.test(correct=FALSE)``.
+    - ``"corrected"``: with continuity correction, a larger p-value. The default of R
+      ``mcnemar.test``.
+    - ``"exact"`` (``EXACT MCNEM``): the binomial test, for few changes. It has no
+      ``statistic``.
+
+    ``interval`` is for the difference and does not change the p-value:
+
+    - ``"newcombe"``: made from two Wilson intervals (Newcombe 1998, Stat Med 17:2635,
+      method 10). The default.
+    - ``"tango"``: all differences that a score test does not reject (Tango 1998, Stat
+      Med 17:891).
+    - ``"wald"``: plus and minus 1.96 standard errors. It has no interval if no answer
+      changed.
     """
     one_of(method, _MCNEMAR, "method")
     one_of(interval, _PAIRED, "interval")

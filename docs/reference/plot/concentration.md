@@ -26,7 +26,8 @@
 `stats`
 :   Estimate and error bar, written as the estimate followed by the bar in parentheses.
 
-    - `"mean (sd)"`: mean and standard deviation.
+    - `"mean (sd)"`: mean and standard deviation. The bar is one SD long in each direction. A multiple,
+      such as 2 SD, is not possible.
     - `"mean (se)"`: mean and standard error.
     - `"mean (ci)"`: mean and confidence interval.
     - `"geometric mean (ci)"`: the usual summary of a concentration. All values of a group at a time
@@ -38,8 +39,8 @@
 
 `limit`
 :   Lower limit of quantification, in the unit of the data: `limit=0.5`. Values below it are handled
-    as set in `below`, and a line marks the limit on the log axis. Default: all values are used as
-    they are.
+    as set in `below`, and a line marks the limit on the log axis. A value equal to the limit is not
+    below it. Default: all values are used as they are.
 
 `below`
 :   How values below the limit of quantification are handled. Required if there are any, because the
@@ -164,6 +165,14 @@ none at hour 16:
 
 ```python
 patients.plot.concentration(adpc, "AVAL", **low, below="leave out")
+```
+
+The line on the log axis has the label `Limit`. `texts` changes it:
+
+```python
+patients.plot.concentration(
+    adpc, "AVAL", **low, below="half", texts={"Limit": "LLOQ"}
+)
 ```
 
 ### `below_where=`: values flagged with text
@@ -299,6 +308,10 @@ patients.plot.concentration(
 ```
 
 ### `x_axis=` and `y_axis=`: the axes
+
+`"every 4"` puts a mark every 4 hours, because `HOUR` contains hours. For profiles over several days, your own
+words such as Day 1, and clock times, see
+[hours and clock times](index.md#ticks-and-format-hours-and-clock-times).
 
 ```python
 patients.plot.concentration(

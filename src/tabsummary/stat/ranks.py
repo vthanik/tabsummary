@@ -81,7 +81,7 @@ def _too_much(sizes: str, other: str) -> InputError:
 # ---- Two groups: rank sum ---------------------------------------------------
 
 
-def _rank_sum_distribution(scores: Any, pick: int) -> tuple[Any, Floats]:
+def _rank_sum_distribution(scores: Any, pick: int, other: str) -> tuple[Any, Floats]:
     """All sums that ``pick`` of the whole-number ``scores`` can have.
 
     With their probability when every choice is equally likely.
@@ -95,7 +95,7 @@ def _rank_sum_distribution(scores: Any, pick: int) -> tuple[Any, Floats]:
     moved = np.sort(moved // unit)
     top = int(moved[len(moved) - pick :].sum())
     if len(moved) * float(pick + 1) * (top + 1) > EXACT_WORK or len(moved) > 1000:
-        raise _too_much(f"{pick} and {len(moved) - pick}", "normal")
+        raise _too_much(f"{pick} and {len(moved) - pick}", other)
     ways = np.zeros((pick + 1, top + 1))
     ways[0, 0] = 1
     for done, s in enumerate(moved.tolist()):
@@ -129,11 +129,14 @@ def wilcoxon(
 
     The same test is called Mann-Whitney U. As ``WILCOXON`` in PROC NPAR1WAY:
 
-    - ``"normal"``: the normal approximation. ``correction=False`` leaves out the
-      continuity correction, ``CORRECT=NO``.
-    - ``"t"``: the same number, read from the t distribution.
+    - ``"normal"``: the normal approximation. The default.
+    - ``"t"``: the same number, read from the t distribution. A larger p-value.
     - ``"exact"``: all ways to divide the values, also with equal values
-      (``EXACT WILCOXON``). For small groups.
+      (``EXACT WILCOXON``). Always possible with 200 subjects in each group; with many
+      more the function stops and says so.
+
+    ``correction=False`` leaves out the continuity correction of the first two,
+    ``CORRECT=NO`` in SAS and ``correct=FALSE`` in R.
 
     ``statistic`` is z, or the rank sum of the first group if exact. It is positive if
     the first group is higher. For the size of the difference: ``hodges_lehmann``.
@@ -177,7 +180,7 @@ def _exact_rank_sum(a: Floats, b: Floats) -> tuple[float, float]:
     # The smaller group needs fewer steps, and gives the same p-value.
     swapped = len(b) < len(a)
     mine = twice[len(a) :] if swapped else twice[: len(a)]
-    sums, share = _rank_sum_distribution(twice, len(mine))
+    sums, share = _rank_sum_distribution(twice, len(mine), "normal")
     # Twice the rank sum minus twice its expected value, a whole number.
     centre = len(mine) * (len(twice) + 1)
     apart, seen = sums - centre, int(mine.sum()) - centre
@@ -225,8 +228,10 @@ def hodges_lehmann(
     second. ``HL`` of PROC NPAR1WAY, which takes the larger group as reference; here
     it is always the second. The interval belongs to the Wilcoxon test:
 
-    - ``"asymptotic"``: Moses.
-    - ``"exact"``: ``EXACT HL``, also with equal values. For small groups.
+    - ``"asymptotic"``: Moses, from the normal approximation. The default.
+    - ``"exact"``: ``EXACT HL``, also with equal values. Always possible with 200
+      subjects in each group; with many more the function stops and says so. It has no
+      ``std_error``.
     """
     level = confidence_level(confidence)
     one_of(method, ("asymptotic", "exact"), "method")
@@ -268,7 +273,7 @@ def _exact_places(a: Floats, b: Floats, level: float) -> tuple[int, int] | None:
     pairs = len(a) * len(b)
     twice = np.rint(2 * _ranks(np.concatenate([a, b]))).astype(np.int64)
     pick = min(len(a), len(b))
-    sums, share = _rank_sum_distribution(twice, pick)
+    sums, share = _rank_sum_distribution(twice, pick, "asymptotic")
     u = (sums - pick * (pick + 1)) / 2  # Mann-Whitney U of the smaller group
     if len(b) < len(a):
         u, share = pairs - u[::-1], share[::-1]
@@ -328,9 +333,10 @@ def signed_rank(
     ``signed_rank(after, before)`` for the same subjects twice, ``signed_rank(x,
     center=66)`` for one group. Changes of 0 are left out. As PROC UNIVARIATE:
 
-    - ``"sas"``: exact up to 20 changes, above that ``"t"``. If all changes are the
-      same, t has no value, and the p-value is the exact one.
-    - ``"exact"``: all ways to give the ranks a sign, also with equal values.
+    - ``"sas"``: exact up to 20 changes, above that ``"t"``. The default. If all changes
+      are the same, t has no value, and the p-value is the exact one.
+    - ``"exact"``: all ways to give the ranks a sign, also with equal values. Always
+      possible with 200 changes; with 1,000 the function stops and says so.
     - ``"t"``: the t approximation of Iman (1974).
     - ``"normal"``: with continuity correction, as ``wilcox.test`` of R.
 
@@ -588,8 +594,10 @@ def ks_test(x: ArrayLike, y: ArrayLike, method: str = "asymptotic") -> Answer:
     """Compare the distributions of two groups with the Kolmogorov-Smirnov test.
 
     ``statistic`` is D, the largest distance between the two cumulative curves.
-    ``EDF`` in PROC NPAR1WAY; ``method="exact"`` is ``EXACT KS``, also with equal
-    values.
+
+    - ``method="asymptotic"``: ``EDF`` in PROC NPAR1WAY. The default.
+    - ``method="exact"``: ``EXACT KS``, all ways to divide the values, also with equal
+      values. For small groups.
     """
     one_of(method, ("asymptotic", "exact"), "method")
     a, b = np.sort(numbers(x)), np.sort(numbers(y, "y"))

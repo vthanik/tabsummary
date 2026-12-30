@@ -49,6 +49,23 @@ ts.summary(adsl, {"RACE": "Race"}, by="TRT01A", levels={
 })
 ```
 
+## Make categories of a number
+
+A comparison on the right turns a number into categories. `range(65, 75)` means from 65 to below 75, so
+74.5 belongs to it:
+
+```python
+ts.summary(adsl, {"AGE": "Age group"}, by="TRT01A", levels={
+    "AGE": {"Below 65": "<65", "65 to 74": range(65, 75), "75 or older": ">=75"},
+})
+```
+
+- A subject counts in every category that it meets. Write comparisons that do not overlap, so that the
+  percentages add up to 100%.
+- A footnote gives the number of subjects with a value that fits no category.
+- `None` stands for an empty cell: `{"Unknown": None, "Below 65": "<65"}`.
+- The same rules make groups in `by`, blocks in `within`, and the rows and columns of a cross table.
+
 ## Combine two groups
 
 `pool` adds a column for the combined groups. The separate columns stay:
@@ -63,11 +80,16 @@ ts.summary(
 ).stats("mean (sd)")
 ```
 
-A subject who belongs to both groups, for example in a crossover study, is counted once in the combined
-column.
+- A subject who belongs to both groups, for example in a crossover study, is counted once in the combined
+  column.
+- Two combined groups may share a group, for example `{"Any dose": ["Low Dose", "High Dose"], "Low or
+  none": ["Placebo", "Low Dose"]}`. A combined group cannot contain another combined group.
+- With two columns in `by`, `pool` combines groups of the first. The new column is divided by the second.
+- If `levels` renames the groups, use the new names.
 
-`total=True` adds a column with all subjects. A string sets another heading:
-`total="All patients"`.
+`total=True` adds a column with all subjects of the groups in the table. If `levels` leaves out a group, its
+subjects are not in the total. A string sets another heading: `total="All patients"`. With two columns in
+`by`, the total is divided by the second. Without `by`, `total` has no effect.
 
 ## Two levels of column headings
 
@@ -126,7 +148,8 @@ denominator. `missing=False` leaves the row out, and a footnote gives the number
 
 ## Select rows with `where`
 
-The same type of condition is used by `where`, `flags` and `at_risk`.
+The same type of condition is used by `where`, `flags` and `at_risk`, by `event` in `ts.survival`, and by
+`marks` and `exclude` in `ts.listing`.
 
 | Condition | Meaning |
 |---|---|
@@ -134,13 +157,27 @@ The same type of condition is used by `where`, `flags` and `at_risk`.
 | `{"RACE": ["White", "Black"]}` | One of these values |
 | `{"AGE": ">=65"}` | At least 65 |
 | `{"AGE": ">=18, <65"}` | Both comparisons are true |
+| `{"AGE": range(18, 65)}` | The same: from 18 to below 65 |
+| `{"AGE": ["<18", ">=65"]}` | One of the comparisons is true |
 | `{"SEX": "F", "AGE": ">=65"}` | Both columns meet their condition |
 | `{"DTHFL": None}` | The value is missing |
+| `{"DCSREAS": ["Death", None]}` | This value, or missing |
 | `{"DTHFL": "!="}` | The value is not missing |
 | `{"RACE": "!=White"}` | Any other value, including a missing one |
 | `{"RACE": ["!=White", "!=Black"]}` | None of these values |
 | `{"TRTSDT": ">=2013-01-01"}` | On or after this date. The dates are text, such as `2013-01-15`, or real dates |
 | `{"TRTSDT": "<=2013-06"}` | Up to the end of June 2013 |
+| `{}` | Everybody. Only in `flags` |
+
+- In one text, a comma means "and". In a list, the parts mean "or", except for `!=`: a list of `!=` leaves
+  out all of the values. A list cannot mix `!=` with values to select.
+- The comparisons are `>`, `>=`, `<` and `<=`. For an equal number, write the number: `{"AGE": 65}`.
+- `where` reads the values of the data, not the new names from `levels`. Upper and lower case differ.
+- An empty cell does not meet a comparison. A partial date in the data, such as `2013`, does not meet a limit
+  with a month or a day, and a warning says so.
+- If a value does not occur in the data, a warning says so and the count is 0. If nobody is left, N is 0. A
+  table with `by` then needs its groups in `levels`, or it raises an error.
+- In `event`, an empty cell cannot be the event.
 
 A value that is not in the data raises an error if it looks like a typing error:
 

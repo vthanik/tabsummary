@@ -35,19 +35,40 @@ ts.stat.wilcoxon(high, placebo)
 The exact test, for small groups:
 
 ```python
-ts.stat.wilcoxon([12, 15, 9, 20], [22, 17, 25, 30, 28], method="exact")
+x, y = [12, 15, 9, 20], [22, 17, 25, 30, 28]
+ts.stat.wilcoxon(x, y, method="exact")
+```
+
+All methods for these values:
+
+```python
+methods = ["normal", "t", "exact"]
+answers = [ts.stat.wilcoxon(x, y, name) for name in methods]
+pd.DataFrame(answers, index=methods)[["statistic", "p_value"]]
+```
+
+Without the continuity correction:
+
+```python
+ts.stat.wilcoxon(x, y, correction=False)
 ```
 
 ## `hodges_lehmann`
 
 {{stat hodges_lehmann}}
 
-**Example**
+**Examples**
 
 The size of the difference that belongs to the Wilcoxon test, in days:
 
 ```python
 ts.stat.hodges_lehmann(high, placebo)
+```
+
+The exact interval, for small groups:
+
+```python
+ts.stat.hodges_lehmann([12, 15, 9, 20], [22, 17, 25, 30, 28], method="exact")
 ```
 
 ## `signed_rank`
@@ -62,10 +83,25 @@ The ADAS-Cog score of the same subjects at Week 24 and at baseline:
 ts.stat.signed_rank(week_24["AVAL"], week_24["BASE"])
 ```
 
+Is the change different from 2 points?
+
+```python
+ts.stat.signed_rank(week_24["AVAL"], week_24["BASE"], center=2)
+```
+
 One group against a fixed value:
 
 ```python
 ts.stat.signed_rank(adsl["AGE"], center=75)
+```
+
+All methods, for the changes of 10 subjects:
+
+```python
+few = week_24["CHG"].head(10)
+methods = ["sas", "exact", "t", "normal"]
+answers = [ts.stat.signed_rank(few, method=name) for name in methods]
+pd.DataFrame(answers, index=methods)[["statistic", "p_value"]]
 ```
 
 ## `sign_test`
@@ -137,10 +173,18 @@ ts.stat.friedman(visits[["Week 8", "Week 16", "Week 24"]])
 
 {{stat ks_test}}
 
-**Example**
+**Examples**
 
 ```python
 ts.stat.ks_test(high, placebo)
+```
+
+Small groups, with both methods:
+
+```python
+methods = ["asymptotic", "exact"]
+answers = [ts.stat.ks_test(x, y, name) for name in methods]
+pd.DataFrame(answers, index=methods)[["statistic", "p_value"]]
 ```
 
 ## `ansari_bradley`

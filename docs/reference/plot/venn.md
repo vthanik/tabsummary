@@ -12,7 +12,8 @@
 
 `data`
 :   Data frame with one row for each subject, or several, such as one for each adverse event. With
-    several rows, `id` is required. Subjects in none of the sets are counted too, if the data or
+    several rows, `id` is required. Without it, each row counts as one subject, and sets from
+    different rows never overlap. Subjects in none of the sets are counted too, if the data or
     [`ts.subject_data`](../subject_data.md) contain them.
 
 `sets`

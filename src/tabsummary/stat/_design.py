@@ -698,7 +698,10 @@ def make_design(
                 )
     for name, step in per.items():
         if not _is_number(step) or step == 0 or not math.isfinite(step):
-            raise InputError(f"per= needs a number such as 10 for {name}, not {step}.")
+            more = " Write the number without quotes." if isinstance(step, str) else ""
+            raise InputError(
+                f"per= needs a number such as 10 for {name}, not {step!r}.{more}"
+            )
     design = Design(
         terms=terms,
         levels=found,

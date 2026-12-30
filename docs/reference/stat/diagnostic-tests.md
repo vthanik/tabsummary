@@ -16,13 +16,19 @@ liver = pd.read_csv("data/liver.csv")
 
 {{stat diagnostic}}
 
-**Example**
+**Examples**
 
 231 patients have the disease and a positive test, 27 have it and a negative test. 32 healthy subjects have a
 positive test, 54 a negative one.
 
 ```python
 ts.stat.diagnostic(tp=231, fp=32, fn=27, tn=54)
+```
+
+With exact intervals:
+
+```python
+ts.stat.diagnostic(tp=231, fp=32, fn=27, tn=54, method="exact")
 ```
 
 ## `roc`

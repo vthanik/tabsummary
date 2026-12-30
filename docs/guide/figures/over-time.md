@@ -94,6 +94,9 @@ safety.plot.concentration(
 )
 ```
 
+Over several days, `"every 6"` still counts hours, and `x_lines` marks each dose:
+[drug concentration over two days](../../examples/figure-concentration.md).
+
 `limit` is the lower limit of quantification. The method for values below it changes the mean, so `below`
 is required: `"zero"`, `"half"`, `"limit"` or `"leave out"`. `below_where` identifies these values in your
 data.

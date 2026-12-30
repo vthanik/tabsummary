@@ -20,6 +20,7 @@ from ._base import (
     Entry,
     Figure,
     figure,
+    legend_heads,
     legend_words,
     lines_of,
     risk_rows,
@@ -100,15 +101,19 @@ def cumulative_incidence(
             for example ``at=12``. It is in the unit of the axis, so in months with
             ``show_in="months"``.
         test: If ``True``, shows the p-value of Gray's test for a difference between the
-            groups. Requires ``by``.
+            groups. Requires ``by``. Groups of ``total`` and ``pool`` are not in the
+            test, because they share subjects with the others.
         bands: If ``True``, draws the confidence interval of each curve as a band,
             except for the curves of ``competing_curves``.
         bars_at: Times at which a vertical bar shows the confidence interval of each
             curve, for example ``bars_at=[6, 12, 24]``, in the unit of the axis.
         competing_curves: If ``True``, also draws the cumulative incidence of the
             competing events, as thin lines in the color of the group.
-        legend_numbers: Results in the legend, beside the name of each group. One of
-            ``"events"``, ``True`` or ``False``.
+        legend_numbers: Results in the legend, beside the name of each group:
+            ``"events"``, ``"competing"`` and, with ``at``, ``"at"``. Give one, a list
+            in your order, or a dictionary with your headings, for example
+            ``{"events": "Relapses / N"}``. ``True`` shows all, ``False`` only the
+            names.
         time_unit: Unit of the time in the data: ``"days"``, ``"weeks"``, ``"months"``
             or ``"years"``. It labels the axis and sets suitable ticks, such as every 6
             months. Default: the axis shows the label of the column.
@@ -160,7 +165,13 @@ def cumulative_incidence(
     kind = _kinds(asked, main, other)
     split = _read.group_split(asked)
     names, panel = _read.panels_of(asked, words.get("panels"), [split])
-    groups = split.levels if split else ["All"]
+    everybody = np.ones(asked.people.count, bool)
+    members = (
+        {", ".join(g.names): g.members for g in asked.groups}
+        if split
+        else {"All": everybody}
+    )
+    groups = [*members]
     use = _rows(asked, x, panel, draft)
     unclear = int((use & (kind == 0) & (main.empty | other.empty)).sum())
     if unclear and empty is None:
@@ -172,9 +183,10 @@ def cumulative_incidence(
     who = asked.rows.subject
     for i, name in enumerate(names):
         here = use if panel is None else use & (panel.code[who] == i)
+        # Total and pooled groups have a curve, but share subjects: not in the test.
         code = split.code[who] if split else np.zeros(len(who), np.int64)
-        for j, group in enumerate(groups):
-            own = here & (code == j)
+        for group, own in members.items():
+            own = here & own[who]
             if not own.any():
                 continue
             for k in (1, 2) if competing_curves else (1,):
@@ -199,7 +211,7 @@ def cumulative_incidence(
     label = _read.time_label(label, time, scale.unit)
     for name, ax in zip(names, draft.page(names), strict=True):
         shown = [v for v in lines if v.panel == name]
-        draft.axis(ax, "y", 0, chart.top(lines), share, most=6)
+        draft.axis(ax, "y", 0, chart.top(lines), share, most=6, percent=True)
         ticks = draft.axis(
             ax, "x", 0, last, label, unit=scale.unit, ends="data", grid=False
         )
@@ -421,6 +433,7 @@ def _legend(
         unit = f" {scale.unit}" if scale.unit else ""
         unit = unit[:-1] if at == 1 else unit
         heads["at"] = f"Until {at:g}{unit} ({100 * level:g}% CI)"
+    heads = legend_heads(numbers, heads)
     for name in names:
         entries = []
         for v in (v for v in lines if v.panel == name and v.kind == 1):
@@ -435,7 +448,8 @@ def _legend(
             key = {"color": style.line, "linestyle": style.dash, "linewidth": THICK}
             label = v.group if grouped else "All"
             entries.append(Entry(label, "line", key, own))
-        draft.legend(entries, name, ["", *(heads[w] for w in shown)] if shown else [])
+        tops = ["", *(heads[w] for w in shown)] if shown else []
+        draft.legend(entries, name, tops, panel=len(names) > 1)
 
 
 def _until(draft: Draft, one: Any) -> str:

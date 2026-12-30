@@ -22,6 +22,28 @@ this in a terminal:
 pip install git+https://github.com/vthanik/tabsummary pandas
 ```
 
+### Check that it works
+
+Copy this program and run it. It reads two files from this website, so you do not have to download
+anything. In a script, write `print(table)` in the last line.
+
+```python
+import pandas as pd
+import tabsummary as ts
+
+data = "https://vthanik.github.io/tabsummary/examples/data/"
+adsl = pd.read_csv(data + "adsl.csv")
+adae = pd.read_csv(data + "adae.csv")
+
+safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
+table = safety.counts(adae, {"AEDECOD": "Adverse event"}, at_least="15%")
+table
+```
+
+`adsl` has one row for each patient of a clinical trial, and `adae` one row for each adverse event. The other
+pages read such files from a folder: `pd.read_csv("data/adsl.csv")`. To run them, write the address of the
+website in place of `data/`, or [download the folder](data.md).
+
 ## 2. Prepare data with one row per person
 
 Copy this block into a script or a notebook cell. It creates a small data set with twelve people:
@@ -141,6 +163,4 @@ error that explains how to correct it. [Common errors and what to do](guide/ques
 | Adverse events, medications or injuries, with several rows per person | [Adverse events and other events](guide/events.md) |
 | Measurements at several visits | [Values over time](guide/over-time.md) |
 | The time until an event | [Time to event](guide/survival.md) |
-
-The other pages read small files from a folder named `data`. [Download them](data.md) to run the
-examples yourself.
+| An AI assistant that writes your programs | [Use with an AI assistant](skill.md) |

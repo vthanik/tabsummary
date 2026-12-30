@@ -30,13 +30,14 @@
     - The name of a statistic: `n`, `missing`, `mean`, `sd`, `se`, `median`, `q1`, `q3`, `iqr`,
       `min`, `max`, `range`, `cv`, `geometric mean`. [All statistics and their
       formulas](../guide/precision.md#all-statistics-with-formula-and-default-format).
-    - `p` and a number for a percentile, for example `"p10, p90"`.
+    - `p` and a number from 0 to 99.9 for a percentile, for example `"p10, p90"` or `"p2.5"`.
     - `r`: the correlation, only for [`ts.correlations`](correlations.md).
-    - `(ci)` after a mean, median, geometric mean, SD or `r` for its confidence interval. The level is
-      set with `confidence` when you make the table.
+    - `(ci)` after a mean, median, geometric mean, SD or `r` for its confidence interval. Other
+      statistics have no interval. The level is set with `confidence` when you make the table.
+      [Example](#ci-confidence-intervals).
     - A label for the row, followed by a colon and a space, for example `"Average (SD): mean (sd)"`.
-    - A Python format, for example `"{mean:.2f} ({sd:.3f})"`. These decimals are final. A later
-      `.precision()` for the same statistic raises an error.
+    - A Python format, for example `"{mean:.2f} ({sd:.3f})"`. Every number of the cell then needs
+      braces. These decimals are final. A later `.precision()` for the same statistic raises an error.
 
 `categories`
 :   Cells of a category, such as sex, of the rows of `flags`, and of [`ts.counts`](counts.md).
@@ -52,10 +53,9 @@
       or no columns and for `flags`.
     - `"sum"` and `"percent of sum"`: sum of an amount. Requires `sum_of` in the table.
     - `"n (%) [events]"`: subjects and number of events.
-    - `"event rate"` and `"event rate (ci)"`: events per 100 years. Requires `time_at_risk` in the
-      table. [See the example](#categories-for-adverse-events).
-    - `"years"`: denominator of the rate, in years. Requires `time_at_risk` in the table. With
-      `"rate"`, it is the time until the first event, and with `"event rate"` the total time.
+    - `"rate"` and `"event rate"`, also with `(ci)`: subjects with the event, or all events, per 100
+      years. Requires `time_at_risk` in the table. [Example](#categories-for-rates).
+    - `"years"`: denominator of the rate, in years. Requires `time_at_risk` in the table.
     - `"at risk"`: number of subjects behind the rate, that is, those with a known time. Requires
       `time_at_risk` in the table. If `at_risk` limits the row, for example to men, it is the number of
       men with a known time.
@@ -173,7 +173,14 @@ labs.stats({"PARAMCD": {"ALT": "median (min, max)", "K": "mean (sd)"}})
 safety.summary("AGE").stats(["mean (ci)", "median (ci)", "sd (ci)"])
 ```
 
-For a separate row, use the full name. `low` and `high` are the single limits:
+`ci` belongs to the statistic before it, also with another one between them, and in a row of its own.
+Here the first interval is the one of the mean, the second the one of the median:
+
+```python
+safety.summary("AGE").stats(["mean (sd) [ci]", "median", "ci"])
+```
+
+For a separate row, you can also use the full name. `low` and `high` are the single limits:
 
 ```python
 safety.summary("AGE").stats(
@@ -242,7 +249,8 @@ safety.summary("AGE").stats(
 
 ### Set the decimals in the cell
 
-In braces, the format follows the colon. `.1f` means one decimal.
+In braces, the format follows the colon. `.1f` means one decimal. Everything outside the braces prints as
+you write it, so put each statistic in braces:
 
 ```python
 safety.summary("AGE").stats("{mean:.2f} ({sd:.3f})")
@@ -313,8 +321,32 @@ events = safety.counts(adae, {"AEDECOD": "Adverse event"}, at_least="20%")
 events.stats(categories="n (%) [events]")
 ```
 
-`event rate` is the number of events per 100 years of treatment. The time of each subject comes
-from the data frame of the subjects:
+A list can also carry your own labels:
+
+```python
+events.stats(categories=["Subjects: n (%)", "Events: events"])
+```
+
+`None` leaves the numbers of a column out, so that its rows are headings only:
+
+```python
+safety.counts(
+    adae,
+    {"AEBODSYS": "System organ class", "AEDECOD": "Adverse event"},
+    at_least="15%",
+).stats({"AEBODSYS": None})
+```
+
+### `categories=` for rates
+
+There are two rates. Both are per 100 years, or per the number in [`per`](counts.md):
+
+| Word | What it counts | The time, `years` |
+|---|---|---|
+| `"rate"` | Subjects with at least one event. Also called exposure-adjusted incidence rate | The full time of each subject. With [`until`](counts.md#until-time-at-risk-until-the-first-event) in the table, the time to the first event |
+| `"event rate"` | All events, also repeated ones. Also called exposure-adjusted event rate | The full time of each subject |
+
+The time of each subject comes from the data frame of the subjects:
 
 ```python
 rates = safety.counts(
@@ -339,20 +371,18 @@ rates.stats(categories=["events", "event rate", "ci"])
 rates.stats(categories=["events", "years", "event rate"])
 ```
 
-A list can also carry your own labels:
-
-```python
-events.stats(categories=["Subjects: n (%)", "Events: events"])
-```
-
-`None` leaves the numbers of a column out, so that its rows are headings only:
+For the rate of the first event, name the day of the event in `until`, and keep only the events after the
+start. A list with both rates cannot have one row `"years"`, because their years differ:
 
 ```python
 safety.counts(
     adae,
-    {"AEBODSYS": "System organ class", "AEDECOD": "Adverse event"},
-    at_least="15%",
-).stats({"AEBODSYS": None})
+    flags={"Any adverse event": {}, "Severe": {"AESEV": "SEVERE"}},
+    where={"ASTDY": [">=0", None]},
+    time_at_risk="TRTDURD",
+    time_unit="days",
+    until="ASTDY",
+).stats(categories=["n", "rate (ci)", "years"])
 ```
 
 ### `percent_ci=`: the interval method for a percent

@@ -594,3 +594,133 @@ def test_one_named_group_has_its_name_below_its_box():
 
     assert names(by="arm") == ["Blinded"]
     assert names() == [""]
+
+
+# ---- 5b. at equal distances, a number of the user is still a day
+
+
+@pytest.mark.parametrize("name", ["means", "lines", "boxplot"])
+@pytest.mark.parametrize("time", ["week", "visit"])
+def test_marks_at_equal_distances_are_days_and_not_places(name: str, time: str) -> None:
+    def marks(**axis: Any) -> dict[str, float]:
+        x = {"scale": "steps", **axis}
+        return _places(draw(name, by=None, time=time, x_axis=x))
+
+    assert marks(ticks=[0, 4, 24]) == {"0": 0, "4": 2, "24": 4}
+    assert marks(ticks="every 8") == {"0": 0, "8": 3, "16": 3.5, "24": 4}
+    assert marks(ticks={"Start": 0, "End": 24}) == {"Start": 0, "End": 4}
+    assert marks(ticks=["Week 8"] if time == "visit" else [8]) in (
+        {"Week 8": 3}, {"8": 3},
+    )  # fmt: skip
+    shown = draw(name, by=None, time=time, x_axis={"scale": "steps", "max": 8})
+    assert max(_places(shown).values()) == 3
+    assert shown.pages[0].axes[0].get_xlim()[1] < 4
+
+
+def test_lines_at_equal_distances_stand_at_their_day() -> None:
+    plot = draw("means", by=None, time="week", x_axis="steps", x_lines={6: "Dose"})
+    at = [float(v.get_xdata()[0]) for v in plot.axes.lines if len(v.get_xdata()) == 2]
+    assert 2.5 in at
+
+
+def test_a_mark_beyond_the_end_names_the_day() -> None:
+    x = {"scale": "steps", "max": 8, "ticks": [0, 24]}
+    with pytest.raises(InputError, match="the mark 24 lies beyond"):
+        draw("means", by=None, time="week", x_axis=x)
+
+
+# ---- words that would do nothing, or the wrong thing, are refused
+
+
+@pytest.mark.parametrize("name", ["survival", "cumulative_incidence", "ecdf"])
+def test_percent_adds_only_the_sign_to_an_axis_in_percent(name: str) -> None:
+    def marks(**words: Any) -> list[str]:
+        ax = draw(name, **words).pages[0].axes[0]
+        return [t.get_text() for t in ax.get_yticklabels()]
+
+    assert marks(y_axis={"show": "percent"}) == [f"{t}%" for t in marks()]
+
+
+def test_percent_adds_only_the_sign_in_the_other_figures_too() -> None:
+    def marks(plot: Any, which: str) -> list[str]:
+        axis = getattr(plot.pages[0].axes[0], f"{which}axis")
+        return [t.get_text() for t in axis.get_ticklabels()]
+
+    two = PEOPLE[PEOPLE["arm"] != "Arm B"]
+    figures: dict[str, tuple[str, Callable[..., Any]]] = {
+        "states": ("y", OTHERS["states"]),
+        "histogram": ("y", lambda **w: draw("histogram", stats="percent", **w)),
+        "bars": ("y", lambda **w: draw("bars", **w)),
+        "lying bars": ("x", lambda **w: draw("bars", lying=True, **w)),
+        "dots": ("x", lambda **w: draw("dots", **w)),
+        "butterfly": ("x", lambda **w: ts.plot.butterfly(
+            EVENTS[EVENTS["id"].isin(two["id"])], "term", id="id", out_of=two,
+            by="arm", **w)),
+        "dose_response": (
+            "y", lambda **w: of_people(
+                "dose_response", dose="dose", event={"ill": "yes"})(**w),
+        ),
+    }  # fmt: skip
+    for name, (which, figure) in figures.items():
+        said = marks(figure(**{f"{which}_axis": {"show": "percent"}}), which)
+        assert said == [f"{t}%" for t in marks(figure(), which)], name
+
+
+@pytest.mark.parametrize(
+    ("said", "word"),
+    [
+        ({"show": "power"}, "show"),
+        ({"show": "exponent"}, "show"),
+        ({"base": 2}, "base"),
+    ],
+)
+@pytest.mark.parametrize("name", ["means", "ecdf", "spider", "waterfall"])
+def test_words_of_a_log_axis_need_one(name: str, said: Any, word: str) -> None:
+    with pytest.raises(InputError, match=f'y_axis=: "{word}".*"scale": "log"'):
+        draw(name, y_axis=said)
+
+
+def test_words_of_a_log_axis_count_for_the_log_one_of_two() -> None:
+    for name in ("lines", "concentration"):
+        ax = draw(name, scale="both", y_axis={"show": "power"}).pages[0].axes
+        assert not any("^{" in t.get_text() for t in ax[0].get_yticklabels())
+        assert all("^{" in t.get_text() for t in ax[1].get_yticklabels())
+
+
+@pytest.mark.parametrize("wrong", [0, -2, 2.5, True, "10"])
+@pytest.mark.parametrize("name", ["swimmer", "waterfall", "dots", "heatmap"])
+def test_rows_of_a_page_are_a_whole_number(name: str, wrong: Any) -> None:
+    figure = OTHERS.get(name) or BY_GROUP[name]
+    with pytest.raises(InputError, match="per_page=: write a whole number, 1 or more"):
+        figure(per_page=wrong)
+
+
+NOBODY = {"x": ">1000"}
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["survival", "cumulative_incidence", "hazard", "waterfall", "swimmer", "histogram",
+     "ecdf", "scatter", "pairs", "bland_altman", "qq", "roc", "dose_response", "shift"],
+)  # fmt: skip
+@pytest.mark.filterwarnings("ignore:event=. end never holds 1")
+def test_a_choice_without_rows_is_an_error(name: str) -> None:
+    levels = {"levels": {"arm": ["Arm A", "Arm B"]}} if name != "swimmer" else {}
+    with pytest.raises(InputError, match="where=: no rows are left"):
+        draw(name, where=NOBODY, **levels)
+
+
+@pytest.mark.parametrize("name", [n for n in TABLES if n != "hys_law"])
+def test_a_choice_without_visits_is_an_error(name: str) -> None:
+    with pytest.raises(InputError, match="where=: no rows are left"):
+        draw(name, by=None, where={"value": ">1000"})
+    with pytest.raises(InputError, match="where=: no rows are left"):
+        draw(name, out_of=PEOPLE, where={"value": ">1000"})
+
+
+def test_nobody_with_an_event_is_a_result() -> None:
+    from tabsummary import SummaryWarning
+
+    with pytest.warns(SummaryWarning):
+        plot = ts.plot.dots(EVENTS, "term", by="arm", **OF, where={"grade": "Fatal"})
+    assert "No events" in {t.get_text() for t in plot.pages[0].axes[0].texts}

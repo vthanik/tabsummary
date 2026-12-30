@@ -1,6 +1,23 @@
 # Example data
 
-The examples read small files from a folder named `data`.
+The examples read small files from a folder named `data`. Anybody can use them, and there are two ways.
+
+## Without a download
+
+Put the address of the website before the name of the file:
+
+```{.python .skip}
+import pandas as pd
+
+data = "https://vthanik.github.io/tabsummary/examples/data/"
+adsl = pd.read_csv(data + "adsl.csv")
+adae = pd.read_csv(data + "adae.csv")
+```
+
+The rest of an example stays as it is. This needs access to the internet. If your company blocks the
+website, or Python reports an error with `CERTIFICATE_VERIFY_FAILED`, use the download below.
+
+## With a download
 
 1. Download [data.zip](examples/data.zip).
 2. Unpack it in your working folder. It contains `data/lung.csv` and the other files.

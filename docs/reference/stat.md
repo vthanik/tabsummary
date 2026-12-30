@@ -32,7 +32,8 @@ groups = {name: rows["WEIGHTBL"] for name, rows in adsl.groupby("TRT01A")}
 ts.stat.tukey(groups)
 ```
 
-A model is a `Fit`, which [`ts.model`](model.md) shows as a table.
+A model is a `Fit`, which [`ts.model`](model.md) shows as a table. Its parts are explained in
+[Models](stat/models.md).
 
 Write the name of a line after a dot to use its value. The numbers are not rounded then. Values below
 `More` are in a dictionary.
@@ -41,6 +42,30 @@ Write the name of a line after a dot to use its value. The numbers are not round
 answer = ts.stat.t_test(high, placebo)
 answer.p_value
 answer.more["sd_pooled"]
+```
+
+The parts of an `Answer`:
+
+| Part | Meaning |
+|---|---|
+| `measure` | What was estimated or tested, such as `"mean difference"` |
+| `estimate`, `std_error` | The estimate and its standard error. A ratio has no `std_error`: its error is on the log scale |
+| `conf_low`, `conf_high` | The confidence interval |
+| `confidence`, `conf_method` | Its level, such as `0.95`, and how it was calculated |
+| `statistic`, `df`, `df2` | The test statistic and its degrees of freedom. `df2` is the second number of an F test |
+| `p_value`, `method` | The p-value and the name of the test |
+| `n` | How many values were used |
+| `note` | What you should know about the result, in one sentence |
+| `more` | Other numbers of the method, by name |
+
+A part is `None` if the function does not give it, and `nan` if it cannot be calculated from these data. `note` often
+says why.
+
+`as_dict()` gives all parts but `more`. Several answers make a data frame:
+
+```python
+answers = [ts.stat.t_test(groups[name], placebo) for name in ["Low Dose", "High Dose"]]
+pd.DataFrame(answers, index=["Low Dose", "High Dose"])[["estimate", "conf_low", "p_value"]]
 ```
 
 **Methods.** `help(ts.stat.risk_difference)` lists the methods of a function, with the option of SAS

@@ -39,7 +39,8 @@ Say the name as "tabular summary". You type it as `tabsummary`.
 
 ## tabsummary in action
 
-The examples read small public files from this repository. If you want to run them, clone it first.
+The examples read small public files from this repository. To run one without a copy of the repository, write
+`https://vthanik.github.io/tabsummary/examples/data/` in place of `docs/examples/data/`.
 
 ### A table for an article
 
@@ -119,7 +120,7 @@ Skin and subcutaneous tissue disorders                20 (23.3)  39 (40.6)  39 (
 Nervous system disorders                               8 ( 9.3)  22 (22.9)  23 (31.9)
   Dizziness                                            2 ( 2.3)   9 ( 9.4)  10 (13.9)
 ─────────────────────────────────────────────────────────────────────────────────────
-Rows with at least 12% in any group are shown.
+Preferred term: rows with at least 12% in any group are shown.
 ```
 
 ### Save the results
@@ -141,6 +142,17 @@ pip install git+https://github.com/vthanik/tabsummary pandas
 ```
 
 It needs Python 3.11 or later. This is a first version, and names can still change until version 1.0.
+
+## Use it with an AI assistant
+
+The package has a skill: text files that tell Claude Code, Codex, Cursor and other assistants how to use it.
+
+```text
+/plugin install tabsummary --marketplace vthanik/tabsummary
+```
+
+That line is for Claude Code. For the others, type `npx skills add vthanik/tabsummary` in a terminal. Then ask in
+plain words. [Prompts to copy](https://vthanik.github.io/tabsummary/skill.html) are on the website.
 
 ## Contributing
 

@@ -48,7 +48,9 @@
 :   Subjects who discontinued, and why. `excluded`, `not_received`, `lost` and `left_out` accept the
     same forms.
 
-    - A column with the reason, empty for all others, for example `stopped="DCSREAS"`.
+    - A column with the reason, empty for all others, for example `stopped="DCSREAS"`. If the column
+      also has a value such as `Completed`, select the rows with a condition, as below. Otherwise
+      these subjects count too.
     - A condition, without a reason, for example `stopped={"EOSSTT": "DISCONTINUED"}`, where `EOSSTT` is
       the status at the end of the study.
     - Your own text for each reason, with its condition, for example `stopped={"Withdrew consent":
@@ -182,6 +184,20 @@ A column with the reason. It is empty for subjects who did not stop:
 
 ```python
 trial.plot.flow(stopped="DCSREAS")
+```
+
+Many data frames also have a value for the subjects who finished. Without a condition, they would
+count as stopped. `"where"` leaves them out:
+
+```python
+finished = adsl.assign(reason=adsl["DCSREAS"].fillna("Completed"))
+ts.plot.flow(
+    finished,
+    id="USUBJID",
+    by="TRT01P",
+    levels={"TRT01P": ["Placebo", "Low Dose", "High Dose"]},
+    stopped={"value": "reason", "where": {"EOSSTT": "DISCONTINUED"}},
+)
 ```
 
 A condition counts the subjects, without a reason:

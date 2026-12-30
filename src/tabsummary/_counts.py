@@ -178,8 +178,9 @@ def counts(
             - With a dictionary in ``sort``, a dictionary with the same columns, for
               example ``{"AEBODSYS": False}``.
         at_least: Shows only rows that reach this frequency in at least one group: a
-            percent, ``at_least="5%"``, or a number of subjects, ``at_least=10``. A note
-            states the limit.
+            percent, ``at_least="5%"``, or a number of subjects, ``at_least=10``. The
+            rule is for the last column, the terms: a class is shown if one of its terms
+            is. A note states the limit.
         others: Label of a row that combines the rows excluded by ``at_least`` or
             ``keep``, for example ``others="Other"``. A subject with two of them is
             counted once.
@@ -461,14 +462,15 @@ def make(ask: Ask, look: Look) -> Board:
         shown = _sorted(ask, board, counter, lines, path)
         _look_above(ask, shown, path)
         joined |= any(line.others for line in shown)
-        if options["at_least"] is not None and (path or flags):
+        if block.labels and options["at_least"] is not None and (path or flags):
             if all(line.top for line in shown):
                 continue  # as a class without a frequent term
         if block.labels and (shown or not lines):
             board.block_heading(block)
         for line in shown:
             _write(ask, board, look, counter, line, extreme, time, bottom)
-    _notes(ask, board, columns, patterns, extreme, joined)
+    terms = columns[path[-1]] if path and (ask.within or len(path) > 1) else None
+    _notes(ask, board, columns, patterns, extreme, joined, terms)
     if time is not None:
         _note_rates(ask, board, time, patterns, look)
     if not any(r.cells for r in board.rows):
@@ -2259,6 +2261,7 @@ def _notes(
     patterns: Sequence[Pattern],
     extreme: Extreme | None,
     joined: bool,
+    terms: str | None,
 ) -> None:
     options, unit = ask.options, unit_of(ask)
     if unit is not None:
@@ -2290,7 +2293,7 @@ def _notes(
     if shares:
         _note_no_value(ask, board, flat, unit)
     _note_risks(ask, board, unit, shares)
-    note_least(board, ask, joined, unit)
+    note_least(board, ask, joined, unit, terms)
     counted = np.any([*ask.rows.groups], axis=0)
     for name in columns:
         own = name in ask.levels

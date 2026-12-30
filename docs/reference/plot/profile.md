@@ -23,7 +23,7 @@
 `time_unit`
 :   Unit of the time in the data: `"days"`, `"weeks"`, `"months"` or `"years"`. With days, a bar
     includes its last day, and there is no day 0. `None` leaves the times as they are and labels the
-    axis `Time`.
+    axis `Time`. [Where a day is drawn](timeline.md#time_unit-where-a-day-is-drawn).
 
 `show_in`
 :   Unit to convert the times to, for example `time_unit="days", show_in="months"`. Requires

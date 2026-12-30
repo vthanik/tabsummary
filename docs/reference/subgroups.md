@@ -31,9 +31,8 @@
     between its values? A large p-value does not prove that the effect is the same, because the test
     has little power in small groups.
 
-    The test matches the measure: a Cox model for a hazard ratio, a linear model for means. It is
-    not available for a median difference. With `strata`, percentages require the odds ratio. A note
-    names the test.
+    The test [depends on the measure](#interactiontrue-test-the-interaction), and a note names it. It is
+    not available for a median difference. With `strata`, percentages require the odds ratio.
 
 ## Examples
 
@@ -96,6 +95,24 @@ them one can differ by chance.
 ```python
 compared.subgroups(["SEX", "STAGE", "ECOG"], interaction=True)
 ```
+
+| Measure | Interaction test |
+|---|---|
+| Difference of percentages, risk ratio | Chi-square test of homogeneity, with inverse-variance weights |
+| Odds ratio | Interaction in a logistic model |
+| Hazard ratio | Interaction in a Cox model |
+| Difference of means | Interaction in a linear model |
+
+The same data can show an interaction for one measure and not for another, so name the measure in the
+analysis plan. The difference of the percentages here gives other p-values than the odds ratio above:
+
+```python
+response.compare("Chemotherapy", "difference (ci)").subgroups(
+    ["SEX", "STAGE", "ECOG"], interaction=True
+)
+```
+
+If a group has no subjects in a subgroup, its cell shows `0/0` and the effect `NE`.
 
 By default, the test is not shown:
 
@@ -227,16 +244,11 @@ lines[["label", "n_group", "events_group", "estimate", "conf_low", "conf_high"]]
 
 ### Errors
 
-`.subgroups()` must be the last step:
+`.compare()` and `.p_values()` go before `.subgroups()`. Steps for the layout, such as `.precision()` and
+`.texts()`, are also possible after it:
 
 ```{.python .error}
 compared.subgroups("SEX").p_values()
-```
-
-The column of the groups cannot define subgroups:
-
-```{.python .error}
-compared.subgroups("TRT01P")
 ```
 
 The table must have a single result. This one has a row for each stage:

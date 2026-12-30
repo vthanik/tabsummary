@@ -215,13 +215,17 @@ class _Chart:
         ax.tick_params(axis="y", labelleft=True)
         ax.set_xticks([])
         texts = [str(int(n)) for n in base]
+        limit = max(ax.get_ylim())
+        if cut := int((base > limit * (1 + 1e-9)).sum()):
+            what = "1 bar extends" if cut == 1 else f"{cut} bars extend"
+            self.draft.note(f"{what} beyond the axis range.")
         turned = max([wide(t) for t in texts], default=0) > slot - 1
         for i, text in enumerate(texts):
             put(
                 ax,
                 text,
                 float(i),
-                float(base[i]),
+                float(min(base[i], limit)),
                 0,
                 3,
                 va="bottom",

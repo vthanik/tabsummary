@@ -34,7 +34,8 @@
       appropriate.
 
 `bands`
-:   If `True`, draws the confidence band of a straight line. `False` removes it.
+:   A straight line has a confidence band. `False` removes it. A `"smooth"` line has none, so `True`
+    raises an error there.
 
 `correlation`
 :   Correlation coefficient, shown in a note, in the legend or above each panel.
@@ -84,6 +85,25 @@ that all points lie on a rising line, and 0 that there is no linear relation.
 names = {"mother_kg": "Weight of the mother (kg)", "birth_weight": "Birth weight (g)"}
 ts.plot.scatter(births, x="mother_kg", y="birth_weight", labels=names)
 ```
+
+### Two columns with the same unit
+
+If both labels end with the same unit in parentheses, the axes share their limits. The thin line
+shows where both values are equal. Points below it are subjects whose blood pressure decreased:
+
+```python
+advs = pd.read_csv("data/advs.csv")
+ts.plot.scatter(
+    advs,
+    "BASE",
+    "AVAL",
+    id="USUBJID",
+    where={"PARAMCD": "SYSBP", "AVISIT": "Week 8"},
+    labels={"BASE": "Baseline (mmHg)", "AVAL": "Week 8 (mmHg)"},
+)
+```
+
+Without the units, each axis has its own limits, and there is no such line.
 
 ### `by=`: groups
 

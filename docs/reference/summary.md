@@ -22,7 +22,8 @@
     - A list of columns, for example `["AGE", "SEX"]`. The row label is the label of the column, or
       its name.
     - A dictionary with your own labels, for example `{"AGE": "Age (years)"}`.
-    - Left out: every column, except identifiers and free text, which a note names.
+    - Left out: every column, except identifiers and free text, which a note names. These are text columns
+      in which nearly every value is different.
 
     A numeric column shows n, mean (SD), median, and min and max. Any other column shows the count
     and percent of each value. Change this with [`.stats()`](stats.md). A numeric column is treated
@@ -53,6 +54,11 @@
       on this day or later.
 
     If you name several columns, all conditions must be true.
+    [All conditions](../guide/order.md#select-rows-with-where).
+
+    By default, 100% are the subjects with a value in these columns, and with `percent_of="group"` all
+    subjects of the group. If the column holds only one value, such as `Y`, an empty cell counts as no, and
+    a note gives the number.
 
 `where`
 :   Selects rows of `data`, for example the efficacy population: `where={"EFFFL": "Y"}`. The
@@ -75,6 +81,8 @@
       first, then the value in the data.
     - A list on the right combines values, for example `{"RACE": {"White": "White", "Another":
       ["Black", "Asian"]}}`.
+    - A comparison makes categories of a number, for example `{"AGE": {"Below 65": "<65", "65 or more": ">=65"}}`.
+      [Rules and an example](../guide/order.md#make-categories-of-a-number).
 
     A value that you list is always shown, with 0 if nobody has it. A value that you do not list is
     excluded, and a note counts it. By default, the order [comes from the
@@ -85,12 +93,18 @@
     the heading of the new column. The original groups stay in the table. To replace them, use
     `levels`.
 
+    Two combined groups may share a group. With two columns in `by`, `pool` combines groups of the first.
+
 `total`
-:   Adds a column with all subjects at the right.
+:   Adds a column at the right with all subjects of the groups in the table. The groups that `levels`
+    leaves out are not in it.
 
     - `True`: with the heading `Total`.
     - `False`: no such column.
     - A string: with your own heading, for example `total="All patients"`.
+
+    With two columns in `by`, there is one such column for each value of the second. Without `by`, `total`
+    has no effect.
 
 `percent_of`
 :   Denominator of the percentages.
@@ -118,7 +132,8 @@
     By default, only categories have this row, with the label `Missing`. If a numeric column has missing
     values and the table does not show `n`, a note counts them for each group.
 
-    - `True`: numeric columns have the row too.
+    - `True`: numeric columns have the row too, if the table does not show `n`. Without `.stats()` it
+      shows `n`, so nothing changes.
     - `False`: no such row for any column. A note then counts the missing values.
     - A string: your own label, for example `missing="Not known"`.
     - A list of columns: only these have the row, for example `missing=["RACE"]`.
@@ -126,8 +141,7 @@
     The row is at the bottom. `levels` can [put it in another place](../guide/order.md#put-the-missing-values-first-or-last).
 
     The row has a percent only if missing values are part of the denominator, that is, with
-    `percent_of="group"` or `"row"`. If the table shows `n`, numeric columns have neither the row nor the
-    note. Rows of `flags` never have the row.
+    `percent_of="group"` or `"row"`. Rows of `flags` never have the row.
 
 `missing_column`
 :   Adds a column directly after the row labels with the number of subjects without a value, over all
@@ -147,12 +161,15 @@
     - `"events"`: most rows of the data first, if a subject can have several.
     - `"alphabet"`: alphabetical.
     - `"sum"`: the largest sum first. Requires `sum_of`.
-    - The name of one of your groups, for example `"Placebo"`: most subjects in this group first.
-    - The name of a numeric column of your data: the smallest value first.
+    - The name of one of your groups, for example `"Placebo"`: most subjects in this group first. `"Total"`
+      and the names in `pool` work too.
+    - The name of a numeric column of your data: the smallest value first. If the rows of a category have
+      several values, the smallest one counts.
     - A list of these, for example `["Placebo", "alphabet"]`: the second rule breaks ties of the first.
     - A dictionary with a rule for each column, for example `{"RACE": "subjects"}`.
 
-    A column in `levels` keeps the order given there, unless the dictionary names it.
+    If `levels` names a column too, only the dictionary sorts it: `levels` then gives the names, and `sort`
+    the order. `sort="subjects"` for such a column raises an error.
 
 `ascending`
 :   Direction of `sort`, as in pandas. By default, each value of `sort` has the direction described
@@ -170,8 +187,9 @@
 
 `at_least`
 :   Shows only categories that reach this frequency in at least one group: a percent, for example
-    `at_least="5%"`, or a number of subjects, for example `at_least=10`. The other percentages do not
-    change. A note states the limit.
+    `at_least="5%"`, or a number of subjects, for example `at_least=10`. A fraction such as `0.05` is not
+    possible. The columns of `total` and `pool` are not considered, and rows of `flags` are always shown.
+    The other percentages do not change. A note states the limit.
 
 `others`
 :   Label of a row that combines the categories excluded by `at_least`, so that the rows still add
@@ -332,6 +350,19 @@ ts.summary(
 ts.summary(lung, by="sex", flags={"Weight loss not known": {"weight_loss": None}})
 ```
 
+The weight loss of 14 patients is not known. They do not belong to 100%:
+
+```python
+lost = {"Lost more than 10 pounds": {"weight_loss": ">10"}}
+ts.summary(lung, by="sex", flags=lost).stats(categories="n/N (%)")
+```
+
+With `percent_of="group"` they do:
+
+```python
+ts.summary(lung, by="sex", flags=lost, percent_of="group").stats(categories="n/N (%)")
+```
+
 ### `where=`: select rows
 
 ```python
@@ -394,6 +425,21 @@ ecog = {"ecog": [0, 1, 2, 3]}
 ts.summary(lung, {"ecog": "ECOG score"}, by="sex", levels=ecog)
 ```
 
+Comparisons make categories of a number. `range(60, 70)` means from 60 to below 70, and `None` an empty
+cell:
+
+```python
+ts.summary(
+    lung,
+    {"age": "Age (years)", "weight_loss": "Weight loss (pounds)"},
+    by="sex",
+    levels={
+        "age": {"Below 60": "<60", "60 to 69": range(60, 70), "70 or older": ">=70"},
+        "weight_loss": {"None or gained": "<=0", "Lost weight": ">0", "Not known": None},
+    },
+)
+```
+
 ### `percent_of=`: choose the denominator
 
 `DCSREAS` is the reason for discontinuation, and is empty for subjects who completed the study.
@@ -434,7 +480,8 @@ ts.summary(
 )
 ```
 
-A numeric column has no such row, only a note. `True` prints the row for it too:
+A numeric column has no such row, only a note. `True` prints the row for it too, if the table does not show
+`n`:
 
 ```python
 ts.summary(lung, {"weight_loss": "Weight loss (pounds)"}, by="sex", missing=True).stats(
@@ -477,6 +524,18 @@ ts.summary(
     {"RACE": "Race", "DCSREAS": "Reason for discontinuation"},
     by="TRT01A",
     sort={"RACE": "alphabet", "DCSREAS": "Placebo"},
+)
+```
+
+Together with `levels`, the dictionary keeps the new names and sorts the rows:
+
+```python
+ts.summary(
+    adsl,
+    {"RACE": "Race"},
+    by="TRT01A",
+    levels={"RACE": {"Black": "Black", "White": "White", "Native American": "American Indian"}},
+    sort={"RACE": "High Dose"},
 )
 ```
 

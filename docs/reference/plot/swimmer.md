@@ -16,7 +16,8 @@
     example `patients.plot.swimmer("TRTDURM")`.
 
 `bars`
-:   Length of the lanes. The longest is at the top.
+:   Length of the lanes. The longest is at the top. For bars with a start and an end, see the
+    [order of the lanes](#bars-with-a-start-and-an-end-several-bars-in-one-lane).
 
     - A column with a duration, for example `bars="TRTDURM"`. Each subject has one bar, which starts
       at 0.
@@ -36,8 +37,7 @@
 
     If the start and the end are dates, the axis is a
     [calendar](../../guide/figures.md#dates-on-an-axis). Both are then required, and the bar includes its
-    last day. `inner_bars` and the days in `marks` must be dates too. The longest lane is still at the
-    top.
+    last day. `inner_bars` and the days in `marks` must be dates too.
 
 `color`
 :   Color of the lanes, if `bars` is a column. Default: the groups in `by`.
@@ -76,7 +76,8 @@
     and sets suitable ticks, such as 28 days or 12 weeks. Default: the axis shows the label of the
     column in `bars`, or `Time`.
 
-    With `"days"` and a `"start"`, a bar includes its last day: day 5 to day 7 are three days.
+    With `"days"` and a `"start"`, a bar includes its last day: day 5 to day 7 are three days, drawn from
+    4 to 7. [Where a day is drawn](timeline.md#time_unit-where-a-day-is-drawn).
 
 `show_in`
 :   Unit to convert the times to, for example `time_unit="days", show_in="months"`. Requires
@@ -163,7 +164,7 @@ patients.plot.swimmer(
 | Key in `marks` | Description | Default |
 |---|---|---|
 | `"data"` | Data frame with the event | The data frame of the subjects |
-| `"day"` | Column with the time, in the unit of `bars` | The end of the lane |
+| `"day"` | Column with the time, in the unit of `bars` in your data. With `show_in`, it is converted too | The end of the lane |
 | `"where"` | Rows to use | All rows |
 | `"keep"` | `"first"` or `"last"` event of each subject | All events |
 | `"split"` | Column whose values have their own symbols | One symbol |
@@ -242,6 +243,14 @@ ts.plot.swimmer(
     time_unit="days",
 )
 ```
+
+The order of the lanes depends on `bars`:
+
+| `bars` | At the top |
+|---|---|
+| A column with a duration | The longest duration |
+| `"start"` and `"end"`, numbers | The lane that ends last. A gap or a late start does not make the lane shorter |
+| `"start"` and `"end"`, dates | The longest time from the first start to the last end |
 
 With dates, the lanes show when each patient was treated. The days in `marks` are dates too:
 
@@ -345,6 +354,17 @@ patients.plot.swimmer("TRTDURM", left_columns=False)
 patients.plot.swimmer("TRTDURM", time_unit="months", show_in="weeks")
 ```
 
+The times in `marks` are converted too, so they stay in the unit of your data, here months:
+
+```python
+patients.plot.swimmer(
+    "TRTDURM",
+    time_unit="months",
+    show_in="weeks",
+    marks={"Death": {"day": "DTHMONTH", "symbol": "square"}},
+)
+```
+
 ### `x_axis=` and `x_lines=`: the axis of time
 
 ```python
@@ -358,7 +378,8 @@ patients.plot.swimmer(
 ### `panels=` and `per_page=`: many subjects
 
 The trial has 160 subjects. `panels` creates a panel for each group, and `per_page` sets the
-number of lanes in each panel on a page. The default is at most 20:
+number of lanes in each panel on a page. Without `per_page`, the lanes are divided evenly: 45 subjects give
+three pages of 15, and not two of 20 and one of 5. A page is as high as its lanes need:
 
 ```python
 older = ts.subject_data(

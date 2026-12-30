@@ -6,12 +6,12 @@ Use these strings in `what`, or for a single statistic:
 
 | Format | Meaning | Example |
 |---|---|---|
-| `".1f"` | One decimal. `".0f"` means none | 61.6 |
+| `".1f"` | One decimal. `".0f"` means none, and up to 99 are possible | 61.6 |
 | `".1%"` | One decimal and a percent sign. Only for percentages | 61.6% |
-| `".3g"` | Three significant figures | 1230, 12.3, 0.0123 |
+| `".3g"` | Three significant figures, from `".1g"` to `".9g"` | 1230, 12.3, 0.0123 |
 | `"data"` | As many decimals as the data have. Only for measured statistics | 75 |
-| `"data+1"`, `"data+2"` | One or two decimals more than the data have | 75.2, 75.21 |
-| `"xx.x"` | One decimal, written as in a table shell. `"xx.x%"` adds the percent sign | 61.6 |
+| `"data+1"`, `"data+2"` | One or two decimals more than the data have, up to `"data+9"`. `"data-1"` is not possible | 75.2, 75.21 |
+| `"xx.x"` | One decimal, written as in a table shell. Only the number of `x` after the point counts. `"xx.x%"` adds the percent sign | 61.6 |
 
 ## See also
 
@@ -55,19 +55,22 @@ Use these strings in `what`, or for a single statistic:
 `statistics`
 :   Precision of single statistics, passed by name, for example `.precision(mean=".2f", sd=".3f")`.
     Statistics that you do not name keep their precision. In a name with a space or a hyphen, use `_`,
-    for example `geometric_mean`.
+    for example `geometric_mean`. A statistic that the table does not show gives a warning, for example
+    `odds_ratio` for a table of hazard ratios.
 
     - `mean`, `sd`, `se`, `median`, `q1`, `min` and all other [statistics of
       `.stats()`](../guide/precision.md#all-statistics-with-formula-and-default-format).
       [Example](#statistics-one-statistic-for-example-mean).
-    - `ci`: limits of the confidence intervals. [Example](#ci-only-the-limits-of-an-interval).
+    - `ci`: limits of all confidence intervals, also those of comparisons.
+      [Example](#ci-only-the-limits-of-an-interval).
     - `percent`: percentages, and differences of percentages. If you set it, 100 percent also has
       the decimals, `86 (100.0)`. Otherwise it is `86 (100)`. [Example](#percent-compare-percents).
     - `difference`: differences of `.compare()`. Default: the decimals of the compared numbers.
       [Example](#difference-p-comparisons-and-p-values).
     - `ratio`: all ratios, or one type with `risk_ratio`, `odds_ratio`, `hazard_ratio`, `rate_ratio`
       or `mean_ratio`. Default: two decimals. [Example](#ratio-every-ratio).
-    - `p`: p-values. Default: three decimals, with `<0.001` for smaller values.
+    - `p`: p-values. Default: three decimals, with `<0.001` for smaller values. With `".2f"`, the
+      smallest value is `<0.01`, and with `".4f"` `<0.0001`.
     - `event_free`: percent without the event at a time. [Example](#event_free-time-to-an-event).
 
     Counts have no decimals, so `n` raises an error. You cannot combine `what` as a dictionary with
@@ -121,6 +124,23 @@ name keep their format.
 
 ```python
 table.precision(mean=".2f", sd=".2f")
+```
+
+Some names also change numbers that depend on the statistic:
+
+| Name | Changes |
+|---|---|
+| `mean` | The mean, its interval, and the difference of the means |
+| `percent` | The percentages, and their differences, which never have a percent sign |
+| `difference` | Every difference, of means and of percentages |
+| `ci` | The limits of every interval. It has precedence over the names above and over `ratio` |
+
+Here the means have two decimals, the difference one, and all limits none:
+
+```python
+safety.summary("AGE").stats("mean (ci)").compare("Placebo").precision(
+    mean=".2f", difference=".1f", ci=".0f"
+)
 ```
 
 ### `"data"`, `"data+1"`, `"data+2"`: from your data
@@ -310,7 +330,8 @@ survival.compare("Men").precision(event_free=".0%", hazard_ratio=".3f")
 
 ### Two calls: a rule and an exception
 
-A later call overrides an earlier one, so start with the general rule:
+A later call overrides an earlier one, so start with the general rule. In the other order, the rule also
+replaces the exception, and a warning says so:
 
 ```python
 labs.precision(".1f").precision({"PARAMCD": {"K": ".2f"}})
@@ -333,11 +354,8 @@ The parameter names are statistics. For a column of your data, use a dictionary:
 safety.summary("AGE").precision(AGE=".2f")
 ```
 
-A number alone is ambiguous, because it could refer to the table or to the data:
-
-```{.python .error}
-table.precision({"WEIGHTBL": 2})
-```
+A number without quotation marks, such as `{"WEIGHTBL": 2}`, is not possible, because it could refer to the
+table or to the data. Write `".2f"`, or use `data`.
 
 Formats in the braces of `.stats()` have precedence:
 

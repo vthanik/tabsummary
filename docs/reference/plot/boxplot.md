@@ -24,12 +24,13 @@
     box for each group.
 
     - Names with a time, such as `"Baseline"` and `"Week 8"`: drawn to scale, in the order of
-      the data or of `levels={"AVISIT": [...]}`.
+      `levels`. If a visit in the middle has no time, all visits are equally spaced.
     - Other names, such as `"Visit 2"`: equally spaced.
     - Numbers, such as the week: drawn to scale.
     - Dates: drawn to scale on a [calendar axis](../../guide/figures.md#dates-on-an-axis).
 
     `x_axis={"scale": "steps"}` spaces all visits equally.
+    [Order and distance of the visits](means.md#time-the-order-and-the-distance-of-the-visits).
 
 `whiskers`
 :   End of the whiskers.
@@ -56,7 +57,8 @@
 
 `beside`
 :   If `True`, the groups have columns beside each other in `numbers_below`, each below its box,
-    with one row for each statistic. Default: one row for each group. Requires `time`.
+    with one row for each statistic. Default: one row for each group. Requires `time`: without visits,
+    the numbers stand below each box already.
 
 `apart`
 :   Visits that are not a point in time, such as the last value of each subject. They are placed at

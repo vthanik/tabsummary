@@ -89,11 +89,14 @@ def logistic(
     event
         1 or ``True`` for the event, 0 or ``False`` for none.
     method
-        ``"maximum likelihood"``, or ``"firth"`` for rare events.
+        ``"maximum likelihood"``, or ``"firth"``, which has a result also for a level
+        without events or with events only.
     ci
-        ``"wald"``, or ``"profile"`` for limits from the likelihood.
+        The limits of the ratios: ``"wald"``, the estimate plus and minus 1.96 standard
+        errors on the log scale, or ``"profile"``, from the likelihood.
     test
-        ``"wald"`` or ``"likelihood ratio"`` for the test of each predictor.
+        The test of each predictor in ``.tests``: ``"wald"`` or ``"likelihood ratio"``.
+        The p-value of each ratio stays the Wald one.
     means
         The category that gets adjusted shares and their odds ratios.
 

@@ -24,14 +24,17 @@
 
 `event`
 :   Condition that defines who has the event, for example `event={"outcome": "died"}`. Required, written
-    as in `where`. All other subjects have no event. Subjects with an empty cell are excluded. A value
-    that does not occur in the data raises an error.
+    as in `where`. All other subjects have no event. Subjects with an empty cell are excluded, so a
+    column must also have a value for the subjects without the event. A value that does not occur in
+    the data raises an error.
 
 `event_when`
 :   Direction of the score. With the wrong direction, the area is below 0.5 and a warning is raised.
 
     - `"high"`: high values indicate the event.
     - `"low"`: low values indicate the event.
+
+    It applies to all scores of the figure.
 
 `best_cut`
 :   If `True`, marks the cutoff with the largest sum of sensitivity and specificity (Youden index)
@@ -82,6 +85,18 @@ examples.
 ts.plot.roc(liver, score="bilirubin", event=died, labels=names)
 ```
 
+### An event column that is only filled for some subjects
+
+`complication` is empty for the subjects without the event. They would all be excluded, and the
+area would be `NE`, not estimable. Fill the empty cells first:
+
+```python
+example = liver.copy()
+example["complication"] = example["outcome"].where(example["outcome"] == "died")
+example["complication"] = example["complication"].fillna("none")
+ts.plot.roc(example, "bilirubin", event={"complication": "died"}, labels=names)
+```
+
 ### Two scores
 
 Pass a list. Both curves use the same subjects, and the note compares the two areas.
@@ -98,6 +113,16 @@ indicates a severe disease.
 ```python
 ts.plot.roc(liver, "albumin", event=died, event_when="low")
 ```
+
+All scores of a figure have the same direction. To compare albumin with bilirubin, turn its sign:
+
+```python
+liver["low_albumin"] = -liver["albumin"]
+both = {"bilirubin": "Bilirubin", "low_albumin": "Low albumin"}
+ts.plot.roc(liver, ["bilirubin", "low_albumin"], event=died, labels=both)
+```
+
+The note has the difference of the two areas. With three or more scores, there is no test.
 
 ### `best_cut=True`: mark the best cutoff
 

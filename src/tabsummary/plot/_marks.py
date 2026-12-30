@@ -322,19 +322,17 @@ def stack(draft: Draft, ax: Any, drawn: Sequence[Drawn], height: float = 0.9) ->
     lanes: dict[float, list[Drawn]] = {}
     for one in drawn:
         lanes.setdefault(one.lane, []).append(one)
-    crowded = [v for v in lanes.values() if len(v) > 1]
-    full = [d.artist.get_markersize() for v in crowded for d in v]
-    sizes = dict(zip((id(d.artist) for v in crowded for d in v), full, strict=True))
+    sizes = {id(d.artist): d.artist.get_markersize() for d in drawn}
 
     def arrange() -> None:
         dots = 72 / ax.figure.dpi
         lane = abs(ax.transData.transform((0, 1)) - ax.transData.transform((0, 0)))[1]
         room = lane * dots * height
-        for many in crowded:
+        for many in lanes.values():  # Also one alone: a mark has one size everywhere.
             for group in _touching(many, ax, dots):
                 _above(group, room, height, sizes)
 
-    if crowded:
+    if lanes:
         draft.hook(arrange)
 
 

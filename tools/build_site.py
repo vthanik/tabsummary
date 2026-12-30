@@ -16,6 +16,7 @@ import hashlib
 import inspect
 import io
 import json
+import os
 import re
 import runpy
 import shutil
@@ -37,6 +38,7 @@ import matplotlib
 import pypdfium2
 import stat_words
 import tabreport as tr
+from PIL import Image, ImageChops
 
 import tabsummary as ts
 
@@ -49,6 +51,7 @@ DONE = ROOT / "site"
 EXAMPLES_OF = DOCS / "examples"
 OUT = SITE / "pages"
 DRAFT = "--draft" in sys.argv
+WEB = "https://vthanik.github.io/tabsummary/examples/data/"
 LONG = 40
 """A table with more rows is shown in part, with a button for the rest."""
 
@@ -99,7 +102,8 @@ EXAMPLES = {
         "ecg ecg-by-visit ecg-categories ecg-increase-rows ecg-findings figure-means",
         "Pharmacokinetics": "concentration-time concentration-subjects "
         "concentration-statistics concentration "
-        "pk-parameters pk-cohorts dose-proportionality food-effect crossover",
+        "pk-parameters pk-cohorts dose-proportionality food-effect crossover "
+        "figure-concentration figure-concentration-subjects",
         "Listings": "listing",
     },
     "Articles": {
@@ -121,6 +125,156 @@ EXAMPLES = {
 """The order of a study report (ICH E3), without its numbers: each company has its
 own. The articles are in the order of a paper. In each section the tables come first,
 then the figures."""
+MENU = {
+    "enrolment": "Enrollment by site",
+    "enrolment-month": "Enrollment by month",
+    "disposition": "Overview",
+    "disposition-reasons": "Detailed reasons",
+    "disposition-periods": "By study period",
+    "criteria": "Criteria not met",
+    "populations": "Populations",
+    "populations-treated": "Populations, all treated",
+    "populations-site": "Populations by site",
+    "populations-reasons": "Reasons for exclusion",
+    "questionnaires": "Questionnaires",
+    "figure-flow": "Patient flow (CONSORT)",
+    "figure-dates": "Enrollment curve",
+    "demographics": "Overview",
+    "frequency": "Cumulative percentages",
+    "substance-use": "Tobacco, alcohol, caffeine",
+    "exposure": "Overview",
+    "exposure-dose": "Dose, duration, patient-years",
+    "exposure-cycles": "Cycles and dose intensity",
+    "exposure-changes": "Delays, reductions, missed doses",
+    "exposure-vaccine": "Vaccine doses",
+    "response-subgroups": "Response by subgroup",
+    "response-dose": "Response by dose and line",
+    "survival-time-points": "Survival at time points",
+    "survival-stage": "Survival by stage",
+    "subgroups": "Survival by subgroup",
+    "ancova": "Change at week 24 (ANCOVA)",
+    "ancova-visits": "Change by visit",
+    "intercurrent-events-visits": "Intercurrent events by visit",
+    "figure-hazard": "Hazard over time",
+    "figure-states": "On and off treatment",
+    "figure-forest": "Forest plot",
+    "figure-waterfall": "Waterfall plot",
+    "figure-swimmer": "Swimmer plot",
+    "figure-spider": "Spider plot",
+    "figure-ecdf": "Cumulative distribution",
+    "adverse-events-overview": "Overview",
+    "adverse-events-overview-severe": "Overview, all and severe",
+    "adverse-events-overview-serious": "Overview, serious in a block",
+    "serious-adverse-events": "Serious events",
+    "adverse-events-of-interest": "One event of interest",
+    "adverse-events-special-interest": "Events of special interest",
+    "adverse-events-class-term": "By class and term",
+    "adverse-events-any-event": "By class, with any event",
+    "adverse-events-rows": "Subjects and events in rows",
+    "adverse-events-descending": "By frequency",
+    "adverse-events-subjects-events": "Patients and events",
+    "adverse-events-columns": "Patients and events in columns",
+    "adverse-events-sex": "By sex",
+    "adverse-events-how-often": "Events per patient",
+    "adverse-events-severity": "By severity",
+    "adverse-events-severity-class": "By severity and class",
+    "adverse-events-grade": "By grade group",
+    "adverse-events-grade-columns": "By grade, in columns",
+    "adverse-events-related": "By relationship to drug",
+    "adverse-events-difference": "Compared with placebo",
+    "adverse-events-men": "In one sex only",
+    "adverse-events-exposure": "Exposure-adjusted",
+    "adverse-events-exposure-grade": "Exposure-adjusted, by grade",
+    "adverse-events-event-rate": "Per 100 patient-years",
+    "adverse-events-dose": "After each dose",
+    "application-site-events": "Application site events",
+    "adverse-events-time": "By time on treatment",
+    "adverse-events-age": "By age group",
+    "deaths-subjects": "Deaths, with a list",
+    "figure-dots": "Dot plot",
+    "figure-radar": "Radar plot",
+    "figure-incidence": "Time to discontinuation",
+    "figure-heatmap": "Heat map",
+    "figure-venn": "Venn diagram",
+    "figure-upset": "UpSet plot",
+    "figure-timeline": "Timeline of one patient",
+    "reactions-grade": "By highest grade",
+    "reactions-any": "Any reaction",
+    "reactions-fever": "Fever",
+    "reactions-duration": "Duration",
+    "diary": "Diary cards",
+    "diary-days": "Diary entries on each day",
+    "diary-staff": "Diary entries by the staff",
+    "injection-events": "Injections and events",
+    "injection-size": "Size and effect",
+    "injection-subjects": "Each subject",
+    "injection-visits": "By visit",
+    "lab-by-visit": "By visit",
+    "lab-shift": "Shift from baseline",
+    "lab-shift-visits": "Shift at each visit",
+    "lab-shift-missing": "Shift with missing values",
+    "lab-shift-grade": "Shift to the worst grade",
+    "lab-grade-visit": "Grade at each visit",
+    "lab-change-range": "Change to low or high",
+    "lab-grade-increase": "Increase of the grade",
+    "urinalysis": "Urinalysis",
+    "lab-grade": "Worst grade",
+    "lab-worsening": "Worse than at baseline",
+    "lab-marked": "Marked abnormalities",
+    "liver-restart": "Restart after a liver event",
+    "liver-restart-times": "Times around a restart",
+    "figure-shift": "Baseline and highest value",
+    "figure-liver": "Hy's law plot",
+    "figure-with-table": "Figure and table on a page",
+    "vital-below": "Change below the value",
+    "vital-beside": "Change beside the value",
+    "vital-columns": "One column per statistic",
+    "vital-statistics": "Treatments below each other",
+    "vital-change-rows": "Categories of the change",
+    "vital-listing": "Labels in separate columns",
+    "ecg": "QTc above the limits",
+    "ecg-by-visit": "ECG by visit",
+    "ecg-categories": "ECG categories",
+    "ecg-increase-rows": "ECG increase, in rows",
+    "figure-means": "Mean change by visit",
+    "concentration-time": "Concentration by time",
+    "concentration-subjects": "Concentration, each subject",
+    "concentration-statistics": "Concentration, all statistics",
+    "concentration": "Parameters",
+    "pk-parameters": "Parameters, all statistics",
+    "pk-cohorts": "Parameters, groups compared",
+    "food-effect": "Food effect",
+    "crossover": "Crossover trial",
+    "figure-concentration": "Concentration curve",
+    "figure-concentration-subjects": "Curve of each subject",
+    "listing": "Adverse events",
+    "table-one-journal": "Table 1, journal layout",
+    "table-one-balance": "Balance of the groups",
+    "figure-flow-article": "Flow of the participants",
+    "means-groups": "Means (mean ± SD)",
+    "means-letters": "Letters for differences",
+    "by-outcome": "With and without the outcome",
+    "injury-rates": "Injury rates",
+    "combined": "Several parts in one table",
+    "figure-scatter": "Scatter plot",
+    "figure-pairs": "Scatter plots in a grid",
+    "models-beside": "Models side by side",
+    "factors-yes-no": "Logistic model",
+    "figure-odds": "Odds ratio plot",
+    "survival-article": "By sex",
+    "factors-survival": "Cox model",
+    "figure-survival-article": "Curves of two groups",
+    "figure-roc": "ROC curves",
+    "figure-agreement": "Bland-Altman plot",
+    "finished-numbers": "Numbers from another program",
+    "figure-review": "Forest plot of a review",
+    "page-header": "Page header and footer",
+    "one-page-each": "One page for each value",
+    "wide-table": "A wide table",
+    "several-outputs": "Several outputs in one file",
+}
+"""Short names for the menu, which stand below the name of their group: "By severity"
+below "Adverse events". An example that is not here has its title in the menu."""
 REFERENCE = {
     "Tables": {
         "making": (
@@ -368,6 +522,28 @@ def small_pages(name: str, into: Path) -> str:
     return f'<div class="pages">{"".join(out)}</div>'
 
 
+def sheets(report: tr.Report, stem: Path) -> str:
+    """The first three pages of the file, without their empty edges."""
+    paper = io.BytesIO()
+    report.save(paper, format="pdf")
+    pdf, out = pypdfium2.PdfDocument(paper.getvalue()), []
+    for number in range(1, min(len(pdf), 3) + 1):
+        page = pdf[number - 1].render(scale=2.2).to_pil().convert("RGB")
+        blank = Image.new("RGB", page.size, "white")
+        left, top, right, low = ImageChops.difference(page, blank).getbbox()
+        # The same on both sides, so that a table in the center stays there.
+        edge = max(0, min(left, page.width - right) - 9)
+        page = page.crop((edge, max(0, top - 9), page.width - edge, low + 9))
+        page.save(f"{stem}-{number}.png", optimize=True)
+        # As large as on paper: 2.2 dots for a point, and 96 pixels for an inch.
+        out.append(
+            f'<img class="sheet" src="{stem.name}-{number}.png" '
+            f'alt="Page {number} of {len(pdf)}" '
+            f'width="{round(page.width / 2.2 * 96 / 72)}">'
+        )
+    return "".join(out)
+
+
 # ---- examples ---------------------------------------------------------------
 
 
@@ -412,7 +588,11 @@ def example(name: str) -> tuple[str, list[list[str]], str, Made] | str:
         f'<a href="data/{file}" download>{file}</a>\n'
         for file in dict.fromkeys(re.findall(r"data/([\w.]+)", code))
     )
-    links = made.put(f'<p class="files">Download it as {links}</p>', f"files-{name}")
+    links = made.put(
+        f'<p class="files">Download it as {links}'
+        '<a href="../data.html">Use the data without a download</a></p>',
+        f"files-{name}",
+    )
     if name in AS_PAGES:
         show = small_pages(name, into)
     elif plot:
@@ -529,8 +709,11 @@ def menu(made: dict[str, Any]) -> str:
         if len(out) == 2:
             out.append("          - examples/index.md\n")
         for group, names in groups.items():
-            some = ", ".join(f"examples/{n}.md" for n in names.split() if n in made)
-            out.append(f'          - "{group}": [{some}]\n')
+            out.append(f'          - "{group}":\n')
+            for n in names.split():
+                if n in made:
+                    short = MENU.get(n, made[n][0].removeprefix("Figure: "))
+                    out.append(f'              - "{short}": examples/{n}.md\n')
     out.append("  - API reference:\n")
     for part_, groups in REFERENCE.items():
         first = "index.md" if part_ == "Tables" else "plot/index.md"
@@ -632,8 +815,8 @@ _BLOCK = re.compile(
 def page(path: Path) -> tuple[Made, list[str]]:
     """Run the blocks of one page in order, and put what they make below them.
 
-    ``.error`` shows the message of an error, ``.quiet`` only what the code makes, and
-    ``.skip`` is not run.
+    ``.error`` shows the message of an error, ``.quiet`` only what the code makes,
+    ``.pages`` the pages of the file, and ``.skip`` is not run.
     """
     text_ = (DOCS / path).read_text("utf-8")
     stem = str(path.with_suffix("")).replace("/", "-")
@@ -645,9 +828,15 @@ def page(path: Path) -> tuple[Made, list[str]]:
         out = [f"```python {lines[0] if lines else ''}\n{code}```"]
         if ".quiet" in marks:
             out = []
+        elif '"data/' in code and path.parts[0] in ("guide", "reference") and not made:
+            link = Path(os.path.relpath("data.md", path.parent)).as_posix()
+            out.append(f"[Run it without a download]({link}#without-a-download)")
         if told:
             out.append(made.put(text(told), stem))
-        if value is not None:
+        if ".pages" in marks:
+            file = OUT / path.parent / f"{path.stem}-{len(made)}"
+            out.append(made.put(sheets(value, file), stem))
+        elif value is not None:
             out.append(made.put(shown(value, room), stem))
         return textwrap.indent("\n\n".join(out), space) + "\n"
 
@@ -694,7 +883,8 @@ def run_block(
     if ".skip" in marks:
         return code, space, marks, None, ""
     try:
-        value, printed = _run(code, said, where)
+        # The files of the website are those in ``data/``.
+        value, printed = _run(code.replace(WEB, "data/"), said, where)
     except (ts.SummaryError, KeyError, AttributeError) as error:
         if ".error" not in marks:
             raise
@@ -1292,6 +1482,8 @@ def main() -> None:
     skip = shutil.ignore_patterns("*.py", "mkdocs.yml", ".DS_Store")
     shutil.copytree(DOCS, OUT, ignore=skip)
     shutil.copy(ROOT / "validation/how-we-validate.pdf", OUT / "guide")
+    skill = str(OUT / "tabsummary-skill")
+    shutil.make_archive(skill, "zip", ROOT / "skills", "tabsummary")
     (OUT / "examples").mkdir(exist_ok=True)
     with zipfile.ZipFile(OUT / "examples/data.zip", "w", zipfile.ZIP_DEFLATED) as box:
         for file in sorted((EXAMPLES_OF / "data").iterdir()):
@@ -1364,6 +1556,10 @@ def fill(made: Made) -> None:
         old = file.read_text("utf-8")
         new = word.sub(lambda found: left.pop(found[1]), old)
         new = new.replace('style.css">', f'style.css?{look}">')
+        if file.parent.name == "examples":  # The menu is short, the title is not.
+            head = re.search(r"<h1[^>]*>(.*?)<a ", new, re.S)
+            title = re.search(r"<title>.* - ", new)
+            new = new.replace(title[0], f"<title>{head[1]} - ")
         if new != old:
             file.write_text(new, "utf-8")
     index = SITE / "_site/search.json"

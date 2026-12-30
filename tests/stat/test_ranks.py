@@ -249,6 +249,14 @@ def test_swapping_flips_z(method: str) -> None:
     assert (R.wilcoxon([4, 5, 6], [1, 2, 3], method).statistic or 0) > 0
 
 
+def test_the_exact_shift_names_its_other_method() -> None:
+    many = list(range(500))
+    with pytest.raises(InputError, match='Write method="asymptotic"'):
+        R.hodges_lehmann(many, many, "exact")
+    with pytest.raises(InputError, match='Write method="normal"'):
+        R.wilcoxon(many, many, "exact")
+
+
 def test_swapping_does_not_change_the_exact_p() -> None:
     one, two = (
         R.wilcoxon(STIM_1, STIM_2, "exact"),

@@ -87,31 +87,59 @@ def mmrm(
     time="AVISIT", means="TRT01A", reference={"TRT01A": "Placebo"})``. The model holds
     what ``predictors`` names and nothing else. One row is one visit of one subject.
 
-    As PROC MIXED: ``model chg = trt|avisit base|avisit / ddfm=kr; repeated avisit /
-    subject=usubjid type=un; lsmeans trt*avisit / diff cl;``.
+    As PROC MIXED with ``model chg = trt|avisit base|avisit / ddfm=kr;``,
+    ``repeated avisit / subject=usubjid type=un;`` and
+    ``lsmeans trt*avisit / diff cl;``.
+
+    ``covariance`` says how the k visits of a subject go together, with ``TYPE=`` of
+    SAS. From many numbers to estimate to few:
+
+    - ``"unstructured"`` (``UN``): one SD for each visit and any correlation of two
+      visits. k (k + 1) / 2 numbers. The default.
+    - ``"heterogeneous toeplitz"`` (``TOEPH``): one SD for each visit. The correlation
+      depends on the number of steps between two visits. 2k - 1 numbers.
+    - ``"toeplitz"`` (``TOEP``): the same with one SD for all visits. k numbers.
+    - ``"heterogeneous ar(1)"`` (``ARH(1)``): one SD for each visit. The correlation
+      falls by the same factor with each step. k + 1 numbers.
+    - ``"ar(1)"`` (``AR(1)``): the same with one SD for all visits. 2 numbers.
+    - ``"heterogeneous compound symmetry"`` (``CSH``): one SD for each visit and the
+      same correlation for all pairs. k + 1 numbers.
+    - ``"compound symmetry"`` (``CS``): one SD and one correlation. 2 numbers.
+
+    The four structures with steps need the order of the visits in ``levels``. If a fit
+    fails, the error names the next structure. It never changes by itself.
+
+    ``df`` is the method for the degrees of freedom, ``DDFM=`` of SAS:
+
+    - ``"kenward-roger"``: also corrects the standard errors for small studies. It is
+      without second derivatives of the covariance: ``KR`` for unstructured, Toeplitz
+      and compound symmetry, which have none, and ``KR(FIRSTORDER)`` for the others. The
+      default.
+    - ``"satterthwaite"``: does not correct the standard errors.
+    - ``"between-within"`` (``BW``): counts subjects and visits.
 
     Parameters
     ----------
-    id, time
-        The names of the columns with the subject and the visit.
+    predictors
+        What the model holds, such as ``["TRT01A*AVISIT", "BASE*AVISIT"]``. ``"a*b"`` is
+        both and their interaction, ``"a:b"`` the interaction only. Always needed.
+    id
+        The subject of each row: the name of its column, or the column.
+    time
+        The name of the column with the visit.
     covariance
-        How the visits of a subject go together. Default ``"unstructured"``. The
-        others, from many parameters to few: ``"heterogeneous toeplitz"``,
-        ``"toeplitz"``, ``"heterogeneous ar(1)"``, ``"ar(1)"``,
-        ``"heterogeneous compound symmetry"``, ``"compound symmetry"``.
-        If the fit fails, the error names the next one. It never changes by itself.
+        How the visits of a subject go together: one of the structures above.
     group
         A category whose levels each get a covariance of their own (``GROUP=``).
     df
-        ``"kenward-roger"``: without second derivatives of the covariance. This is
-        ``DDFM=KR`` for unstructured, Toeplitz and compound symmetry, which have
-        none, and ``DDFM=KR(FIRSTORDER)`` for the others. Or ``"satterthwaite"``, or
-        ``"between-within"``.
+        ``"kenward-roger"``, ``"satterthwaite"`` or ``"between-within"``, as explained
+        above.
     means
         The category that gets adjusted means and differences: at each visit, and
         over all visits.
     levels
-        ``{"AVISIT": ["Week 8", "Week 16"]}`` gives the order of the visits.
+        All levels of a category in their order. For the visits:
+        ``{"AVISIT": ["Week 8", "Week 16", "Week 24"]}``.
 
     The other words are those of ``linear``.
     """

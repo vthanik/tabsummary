@@ -19,6 +19,8 @@
     - A string: the text to print, with `{n}` in place of the number, for example `"(N={n})"`.
 
     To write the number beside the name of a group, use [`.texts()`](texts.md#show-n-above-subgroups).
+    In a table of [`ts.combine`](combine.md#tables-with-different-subjects) that has N in rows, a string
+    raises an error, and `False` removes the rows.
 
 ## Examples
 

@@ -98,23 +98,6 @@ other = adae.rename(columns={"USUBJID": "patient_no"})
 safety.counts(other, {"AEDECOD": "Preferred term"}, id="patient_no", at_least="20%")
 ```
 
-**A different treatment column in the event data.** In CDISC data, the subjects often have `TRT01A` and
-the events `TRTA`. You do not have to rename anything. `by` always names the column of the subjects, and
-the treatment column of the events is not used:
-
-```python
-treated = adsl.set_index("USUBJID")["TRT01A"]
-with_trta = adae.assign(TRTA=adae["USUBJID"].map(treated))
-safety.counts(with_trta, {"AEDECOD": "Preferred term"}, at_least="20%")
-```
-
-Naming the column of the events, for example `by="TRTA"`, raises an error, because subjects without an
-event have no `TRTA`, and N would be too small.
-
-The package does not compare two columns with different names. If you want this check, give them the same
-name: `adae.rename(columns={"TRTA": "TRT01A"})`. The call then stops if a subject has one treatment in
-the events and another one in the subject-level data.
-
 **Crossover studies.** Each subject receives several treatments, so the treatment belongs to the event
 and not to the subject. `out_of` is a data set with one row per subject and treatment received:
 
@@ -135,62 +118,79 @@ Where is the group that you want? The answer decides what to do:
 
 | The group is in | Example | What to do |
 |---|---|---|
-| Both data sets, with two names | `TRTSEQP` in the subjects, `SEQ` in the laboratory data | Name the column of the subjects. No merge |
-| The analysis data only | `COHORT` in the laboratory data | Add it to the subjects with a merge |
-
-A small crossover study shows both. `TRTSEQP` is the sequence of the treatments: `AB` means first A, then B.
-
-```python
-subjects = pd.DataFrame({
-    "USUBJID": [1, 2, 3, 4, 5, 6],
-    "TRTSEQP": ["AB", "BA", "AB", "BA", "AB", "BA"],
-})
-labs = pd.DataFrame({
-    "USUBJID": [1, 2, 3, 4, 5],
-    "SEQ": ["AB", "BA", "AB", "BA", "AB"],
-    "COHORT": ["Young", "Young", "Older", "Older", "Older"],
-    "AVAL": [21, 25, 34, 30, 41],
-})
-```
+| Both data sets, with two names | `TRT01A` in `adsl`, `TRTA` in the adverse events and the laboratory data | Name the column of the subjects. No merge |
+| The analysis data only, one value per subject | The kidney function at baseline, in the laboratory data | Add it to the subjects with a merge |
+| The analysis data only, several values per subject | The treatment of each period in a crossover study | Use `out_of`, as for the [crossover studies](#change-the-columns-the-groups-or-the-names) above |
 
 ### The same group has two names
 
-Write the name that it has in the subject-level data. The package finds the sequence of each laboratory
-result by `USUBJID`, and `SEQ` is not used:
+In CDISC data, the treatment is `TRT01A` in the subject-level data and `TRTA` in the adverse events. Here are
+adverse events with such a column:
 
 ```python
-study = ts.subject_data(subjects, id="USUBJID", by="TRTSEQP")
-study.summary(labs, {"AVAL": "ALT (U/L)"})
+treated = adsl.set_index("USUBJID")["TRT01A"]
+events = adae.assign(TRTA=adae["USUBJID"].map(treated))
+events[["USUBJID", "TRTA", "AEDECOD"]].head(3)
 ```
 
-To check that both data sets agree, give the column the same name in the call. The table is the same. If a
-subject has another sequence in the laboratory data, the call stops with an error:
+Write the name that the column has in the subject-level data, `by="TRT01A"`. You do not merge or rename
+anything. The package finds the treatment of each event by `USUBJID`, and `TRTA` is not used:
 
 ```python
-study.summary(labs.rename(columns={"SEQ": "TRTSEQP"}), {"AVAL": "ALT (U/L)"})
+safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
+safety.counts(events, {"AEDECOD": "Preferred term"}, at_least="20%")
+```
+
+The other name, `by="TRTA"`, raises an error. Subjects without an adverse event have no `TRTA`, so N would be
+too small.
+
+To check that both data sets agree, give the column the same name in the call. The table is the same. If a
+subject has another treatment in the events, the call stops with an error:
+
+```python
+same_name = events.rename(columns={"TRTA": "TRT01A"})
+safety.counts(same_name, {"AEDECOD": "Preferred term"}, at_least="20%")
 ```
 
 ### The group is only in the analysis data
 
-`by="COHORT"` raises an error, because the subjects have no such column. Keep one row for each subject, and
-merge:
+Do patients with a high creatinine at the start, a sign of weak kidneys, have more adverse events? The answer
+needs a group that `adsl` does not have. It is in the laboratory data: `BNRIND` compares the baseline value with
+the normal range. `by="BNRIND"` alone raises an error, because the subjects have no such column.
+
+Keep one row for each subject, and merge:
 
 ```python
-cohorts = labs[["USUBJID", "COHORT"]].drop_duplicates()
-with_cohort = subjects.merge(cohorts, on="USUBJID", how="left", validate="one_to_one")
-
-by_cohort = ts.subject_data(
-    with_cohort, id="USUBJID", by="COHORT", levels={"COHORT": ["Young", "Older"]}
+adlb = pd.read_csv("data/adlb.csv")
+start = adlb[(adlb["PARAMCD"] == "CREAT") & (adlb["AVISIT"] == "Baseline")]
+with_kidney = adsl.merge(
+    start[["USUBJID", "BNRIND"]], on="USUBJID", how="left", validate="one_to_one"
 )
-by_cohort.summary(labs, {"AVAL": "ALT (U/L)"})
+
+kidney = ts.subject_data(
+    with_kidney,
+    id="USUBJID",
+    by="BNRIND",
+    where={"SAFFL": "Y"},
+    levels={"BNRIND": {"Not high": ["LOW", "NORMAL"], "High": "HIGH"}},
+)
+kidney.counts(
+    adae,
+    {"AEDECOD": "Preferred term"},
+    where={"TRTEMFL": "Y"},
+    top_rows={"Any adverse event": "any"},
+    at_least="15%",
+)
 ```
 
-Subject 6 has no laboratory result, so nobody knows the cohort. The table leaves this subject out of N, and
-the note says so. For this reason, do not take the group from adverse events: subjects without an event would
-be missing from N. Take it from data in which every subject has a row.
+Only 11 patients have a high value, so this table shows the method and not a result.
 
-If a subject has more than one value, for example a treatment for each period, the merge stops with an error.
-Use `out_of` then, as for the [crossover studies](#change-the-columns-the-groups-or-the-names) above.
+**Patients without a baseline value** have no group. The table leaves them out of N, and a note says how many
+they are.
+
+Take the group from data in which every subject has a row, and not from the adverse events: subjects without an
+event would be missing from N. If a subject has more than one value, `validate="one_to_one"` stops the merge with
+an error.
 
 ## Each subject is counted once
 

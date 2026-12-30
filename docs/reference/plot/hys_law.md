@@ -48,7 +48,8 @@
     parentheses, such as `(+1)`. Default: at any time.
 
 `within_days`
-:   Maximum number of days between the two elevations. Requires `time`. A note gives the number.
+:   Maximum number of days between the two elevations. Requires `time`. Default: 30. A note
+    gives the number.
 
 `limits`
 :   Thresholds as multiples of the upper limit of normal, for the liver enzyme (greater than or
@@ -189,6 +190,17 @@ ts.plot.hys_law(
     within_days=100,
 )
 ```
+
+How subjects are classified:
+
+| Subject | Result |
+|---|---|
+| Liver enzyme is exactly 3 times the limit | Elevated |
+| Bilirubin is exactly 2 times the limit | Not elevated, it must be above |
+| Both are elevated within the time window | Possible case |
+| Both are elevated, but further apart | Cross, counted as `(+1)`. Not a possible case |
+| Both are elevated, but a day is missing | Not a possible case, with a note |
+| One of the two tests is missing | Not shown, with a note |
 
 ### `upper=`: the upper limit of normal
 

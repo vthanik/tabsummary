@@ -327,3 +327,14 @@ def test_the_parts_of_a_table_have_short_names():
         own = want[(want["column"] == column) & want["within"].str.contains(visit)]
         own = own[own["within"].str.endswith(visit)]
         assert both["estimate"][i] == own["estimate"].item()
+
+
+def test_rows_of_a_heading_stand_together():
+    apart = ROWS.iloc[[0, 1, 3, 2, 4, 5]]
+    with pytest.raises(InputError, match=r"'Sex' are not .* Sort the data by part"):
+        draw(apart, heading="part")
+    plot = draw(apart.sort_values("part", kind="stable"), heading="part")
+    assert plot.numbers["heading"].to_list() == ["", *["Region"] * 3, *["Sex"] * 2]
+    # The rows of a second panel come after all rows of the first one.
+    two = pd.concat([ROWS.assign(who="A"), ROWS.assign(who="B")])
+    assert len(draw(two, heading="part", panels="who").numbers) == 2 * len(ROWS)

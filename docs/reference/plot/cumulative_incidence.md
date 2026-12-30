@@ -50,7 +50,9 @@
     unit of the axis, so in months with `show_in="months"`.
 
 `test`
-:   If `True`, shows the p-value of Gray's test for a difference between the groups. Requires `by`.
+:   If `True`, shows the p-value of Gray's test for a difference between the groups. Requires `by`. Groups
+    of `total` and `pool` have a curve, but are not in the test, because they share subjects with the
+    other groups.
 
 `bands`
 :   If `True`, draws the confidence interval of each curve as a band, except for the curves of
@@ -73,6 +75,8 @@
     - One result: `"events"` (subjects with the event), `"competing"` (subjects with a competing event)
       or `"at"` (the cumulative incidence at the time of `at`).
     - A list of these, in the order to show, for example `["at", "events"]`.
+    - A dictionary with your own headings, for example `{"events": "Relapses / N"}`. The name of the
+      result comes first, then your text.
 
 `time_unit`
 :   Unit of the time in the data: `"days"`, `"weeks"`, `"months"` or `"years"`. It labels the axis
@@ -212,6 +216,25 @@ safety.plot.cumulative_incidence(legend_numbers="competing", **stop)
 
 ```python
 safety.plot.cumulative_incidence(legend_numbers=False, **stop)
+```
+
+### `x_axis=`, `y_axis=` and `numbers_below=`: the axes and the numbers
+
+The vertical axis is in percent, so write 20 for 20%, not 0.2. `"max"` in `x_axis` only shortens the
+picture. All results still use all data.
+
+`"at risk"` is the number of subjects just before this time. `"events"` and `"censored"` are the numbers up to
+and including this time. Subjects with a competing event are in neither row. Their total is in the legend:
+
+```python
+ts.plot.cumulative_incidence(
+    liver,
+    by="treatment",
+    numbers_below=["at risk", "events", "censored"],
+    y_lines={20: "One in five"},
+    x_axis={"max": 96},
+    **waiting,
+)
 ```
 
 ### `test=`: remove the p-value

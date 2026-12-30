@@ -22,7 +22,7 @@
 `smallest`
 :   Share of the whole below which segments are combined into `Other`, from 0 to 0.5:
     `smallest=0.02` is 2%. Default: 1% for two rings, 2% for three. `0` combines nothing in the
-    outer rings. A note gives the number of combined segments.
+    outer rings, but the inner ring still shows at most 8 categories and `Other`. A note gives the number of combined segments.
 
 `unit`
 :   What a row represents, as a word of your own, for example `unit="events"`. The word is shown in

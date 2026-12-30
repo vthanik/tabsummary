@@ -142,6 +142,8 @@ def test_a_difference_as_printed_by_sas() -> None:
         },
     )
     assert fit.ratios is None
+    assert fit.differences == (treatment,)
+    assert auc().differences is None
 
 
 def test_the_means_are_those_of_the_full_model() -> None:

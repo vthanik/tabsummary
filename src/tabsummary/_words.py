@@ -209,6 +209,7 @@ class Pattern:
         ).strip()
         # "{geometric cv}%" and "({percent of sum}%)" name the sign twice
         text = re.sub(r"%( of \w+)?%", r"%\1", text)
+        text = re.sub(r"\b([A-Za-z]+) \1\b", r"\1", text)  # "{years} years"
         if self.only_interval and not self.below:
             owner = self.slots[0].base
             text = text if owner == "percent" else f"{NAMES[owner][0]} {text}"
@@ -338,6 +339,7 @@ def _words(text: str, before: str, word: str) -> list[str | Slot]:
         at = found.end()
         parts.append(_slot(name, _owner(parts, before)))
         _check_owner(parts, text, word)
+        _check_centre(parts, before, text, word)
     parts.append(text[at:])
     return [p for p in parts if p != ""]
 
@@ -366,6 +368,7 @@ def _name(raw: str, text: str, word: str) -> str:
     raise InputError(f"{word}: {raw!r} in {text!r} is not a statistic. {hint}")
 
 
+_IN_BRACKETS = re.compile(r"[(\[]([a-zA-Z0-9 ,;-]+)[)\]]")
 _RUNNING = re.compile(r"\b(?:cum|running)(?:[a-z _.]*?(%|pct|perc))?", re.IGNORECASE)
 """How other programs call it: ``cum_freq``, ``cum. %``, ``running total``."""
 
@@ -381,6 +384,24 @@ def _check_owner(parts: list[str | Slot], text: str, word: str) -> None:
                 f"{word}: {slots[-2].name!r} in {text!r} has no interval. Leave 'ci' "
                 "out behind it."
             )
+
+
+_CENTRES = ("mean", "median", "geometric mean", "sd", "q1", "q3")
+
+
+def _check_centre(
+    parts: list[str | Slot], before: str, text: str, word: str
+) -> None:
+    """The interval of the mean must not stand behind another statistic."""
+    slots = [p for p in parts if isinstance(p, Slot)]
+    if len(slots) < 2 or slots[-1].name == slots[-1].base or before not in _CENTRES:
+        return
+    shown = {p.base for p in slots if p.name == p.base}
+    if not shown & {*_INTERVALS} and not shown <= {*COUNTED}:
+        raise InputError(
+            f"{word}: {slots[-2].name!r} in {text!r} has no confidence interval. "
+            "Leave 'ci' out, or write it behind a mean, a median or an sd."
+        )
 
 
 def _slot(name: str, owner: str, precision: str | None = None) -> Slot:
@@ -417,6 +438,7 @@ def _braces(text: str, before: str, word: str) -> list[str | Slot]:
         slot = _slot(name, _owner(parts, before), digits or None)
         parts += [text[at : found.start()], slot]
         _check_owner(parts, text, word)
+        _check_centre(parts, before, text, word)
         at = found.end()
     rest = text[at:]
     written = " ".join(p for p in [*parts, rest] if isinstance(p, str))
@@ -425,6 +447,15 @@ def _braces(text: str, before: str, word: str) -> list[str | Slot]:
             f"{word}: in a text with braces, {letters[0]!r} is printed as it stands. "
             "Write every number in braces: {n} ({percent:.1f})."
         )
+    inside = {p.base for p in parts if isinstance(p, Slot)}
+    for found in _IN_BRACKETS.finditer(written):
+        names = [x.strip().lower() for x in re.split(r",|-|;", found[1])]
+        lost = [x for x in names if x in NAMES or x == "ci"]
+        if len(lost) == len(names) and not inside & {*lost}:
+            raise InputError(
+                f"{word}: in a text with braces, {found[0]!r} is printed as it stands. "
+                f"Write every number in braces: {{{lost[0]}}}."
+            )
     if re.search(r"[{}]", "".join(p for p in [*parts, rest] if isinstance(p, str))):
         raise InputError(f"{word}: a brace is open or closed too often in {text!r}.")
     return [p for p in [*parts, rest] if p != ""]

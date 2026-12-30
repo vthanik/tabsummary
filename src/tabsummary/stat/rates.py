@@ -122,9 +122,20 @@ def rate(
 
     Events per person-time: ``rate(28, 310)`` is 9.03 per 100 years.
 
-    ``method``: ``"exact"`` (SAS ``PROC STDRATE``: ``CL=POISSON``), ``"byar"`` (very
-    close to it), ``"normal"`` (``CL=NORMAL``), ``"log"`` (``CL=LOGNORMAL``). The
-    result has the unit of ``person_time``, so divide days by 365.25 for years.
+    ``method``, with the option of SAS ``PROC STDRATE`` that gives the same:
+
+    - ``"exact"`` (``CL=POISSON``): never holds the true rate less often than
+      ``confidence`` says. The default. Without events it starts at 0.
+    - ``"byar"``: an approximation that is very close to ``"exact"``.
+    - ``"normal"`` (``CL=NORMAL``): the rate plus and minus 1.96 standard errors, never
+      below 0. For many events.
+    - ``"log"`` (``CL=LOGNORMAL``): the same on the log scale. For many events.
+
+    How often does a 95% interval hold the true rate if about 5 events are expected?
+    ``"exact"`` 97%, ``"log"`` 96%, ``"normal"`` 91%. Without events, ``"normal"`` and
+    ``"log"`` have no interval, and the note says so.
+
+    The result has the unit of ``person_time``, so divide days by 365.25 for years.
     """
     way, name = RATE_INTERVALS[one_of(method, RATE_INTERVALS, "method")]
     level = confidence_level(confidence)
@@ -178,10 +189,15 @@ def poisson_test(
 
     For example ``poisson_test(28, 310, rate=5)``.
 
-    ``rate`` is per 100, or per ``per=``. ``method``: ``"exact"`` is twice the smaller
-    tail and agrees with the exact interval, ``"exact by likelihood"`` adds all results
-    that are not more likely (R: ``poisson.test``), ``"mid-p"`` counts half of the
-    observed result. For two groups use ``rate_ratio(method="exact")``.
+    ``rate`` is per 100, or per ``per=``. ``method`` is the way to the p-value:
+
+    - ``"exact"``: twice the smaller tail. The default. It agrees with the interval.
+    - ``"exact by likelihood"`` (R: ``poisson.test``): adds up all results that are not
+      more likely than yours. One-sided it is the same as ``"exact"``.
+    - ``"mid-p"``: as ``"exact"``, but your result is counted half. Never larger.
+
+    The interval is the exact one with two sides, for every ``method`` and
+    ``alternative``. For two groups use ``rate_ratio(method="exact")``.
     """
     one_of(method, _TESTS, "method")
     one_of(alternative, _SIDES, "alternative")
@@ -236,9 +252,11 @@ def rate_difference(
 
     ``rate_difference([28, 12], [310, 295])`` is 9.03 minus 4.07 per 100 years.
 
-    ``method``: ``"miettinen-nurminen"`` is the score interval for rates (Miettinen
-    and Nurminen 1985, Stat Med 4:213) and works without events too. ``"normal"`` is
-    the one of SAS ``PROC STDRATE`` (``EFFECT=DIFF``).
+    - ``"miettinen-nurminen"``: all differences that a score test does not reject
+      (Miettinen and Nurminen 1985, Stat Med 4:213). The default. It works without
+      events too.
+    - ``"normal"``: the difference plus and minus 1.96 standard errors, as SAS
+      ``PROC STDRATE`` (``EFFECT=DIFF``). For many events.
     """
     name = _DIFFERENCE[one_of(method, _DIFFERENCE, "method")]
     level = confidence_level(confidence)
@@ -334,11 +352,18 @@ def rate_ratio(
 
     ``rate_ratio([28, 12], [310, 295])`` is 28/310 divided by 12/295.
 
-    ``method``: ``"log"`` (SAS ``PROC STDRATE``, ``EFFECT=RATIO``, and a Poisson model),
-    ``"exact"`` (Clopper-Pearson for the first group's part of all events; p is twice
-    the smaller tail), ``"exact by likelihood"`` (the same interval with the p-value of
-    R ``poisson.test``) and ``"mid-p"``. Without events in the second group the ratio is
-    ``nan``; the exact methods still give the lower limit.
+    - ``"log"``: from the standard error of the logarithm, as SAS ``PROC STDRATE``
+      (``EFFECT=RATIO``) and a Poisson model. The default. It needs events in both
+      groups.
+    - ``"exact"``: Clopper-Pearson for the first group's part of all events. The p-value
+      is twice the smaller tail. Works without events in one group.
+    - ``"exact by likelihood"``: the same interval, with the p-value of R
+      ``poisson.test``.
+    - ``"mid-p"``: as ``"exact"``, but the observed result is counted half. Narrower.
+
+    Without events in the second group ``estimate`` is ``nan`` and ``conf_high`` is
+    ``inf``: the ratio has no upper limit. The last three methods still give
+    ``conf_low``.
     """
     name = _RATIO[one_of(method, _RATIO, "method")]
     level = confidence_level(confidence)

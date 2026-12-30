@@ -253,3 +253,12 @@ def test_marks_around_the_possible_cases():
     with pytest.raises(InputError, match="'possible' is not known"):
         table = labs(9).drop_duplicates("id")
         ts.plot.scatter(table, "value", "top", id="id", marks={name: {"possible": 1}})
+
+
+def test_a_time_window_needs_the_day() -> None:
+    data = labs(20)
+    said = {"value": "value", "upper": "top", **ASK}
+    with pytest.raises(InputError, match="within_days= needs time="):
+        ts.plot.hys_law(data, **said, within_days=30)
+    plot = ts.plot.hys_law(data, **said, time="day")
+    assert any("within 30 days" in n for n in plot.notes)

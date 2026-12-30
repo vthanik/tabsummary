@@ -4,12 +4,23 @@
 
 The first version. Names can still change until version 1.0.
 
-New since the package became public on 29 December 2026:
+The newest changes are at the top:
 
-- **The package has a shorter name: `tabsummary`.** It was `tabular-summary`, with the import `tabular_summary`. Now
-  both are the same word. Change the line to `import tabsummary as ts`; everything after `ts.` stays as it was. The
-  companion package is now `tabreport`. Remove the old packages first:
-  `pip uninstall tabular-summary tabular-report`.
+- **Run every example without a download.** The [first page](index.md#try-it-now) and [Your first
+  table](start.md) start with a program that reads its data from this website. Anybody can copy and run it.
+- **A skill for AI assistants.** Claude Code, Codex, Cursor and others can learn how to use the package. [How to install
+  it, with prompts to copy](skill.md).
+- The note of `at_least` names the terms if the table has classes: "Preferred term: rows with at least 5% in any
+  group are shown." A class can have 5% and be missing, because none of its terms has.
+- **Swimmer plot with many subjects**: a mark that is alone in its lane was drawn larger than the same mark beside
+  another one. Now all have the same size.
+- **The legend can have a title of your own**: `legend={"title": "Treatment"}`. An empty text, `{"title": ""}`, removes
+  the title. [Examples](reference/plot/index.md#the-title-of-the-legend).
+- `help()` of `.compare()` lists every measure.
+- The menu of the examples has short names: "By severity" below "Adverse events". The full title is on the page.
+- The guide shows printed pages of [tables that are too long or too
+  wide](guide/files.md#tables-that-are-too-long): the headings that are repeated on the next page, and the columns
+  of each page.
 - [`ts.listing`](reference/listing.md) shows each single value in a grid, for example the
   [drug concentrations of each subject](examples/concentration-subjects.md), with statistics below or beside the
   values. A value can print as text, such as `BLQ`, and letters mark values with a reason, also those that the
@@ -31,6 +42,27 @@ New since the package became public on 29 December 2026:
   the word `"rows"`: instead of `.blank_lines(2)` name the inner column, instead of `"rows"` write `every=1`.
 - [`legend`](reference/plot/index.md#legend-the-position-of-the-legend) shows how to align the legend, and how to
   set its rows and columns.
+- With `"scale": "steps"`, the numbers in `"ticks"`, `"min"`, `"max"` and `x_lines` are the times of the visits.
+  They were places, so that `"every 7"` printed 7 at the eighth visit.
+- [Adverse events by class, term and maximum severity](examples/adverse-events-severity-class.md) has a column for
+  each severity, for moderate or severe, and for the total. Each class is a heading with a row `Any event`, and
+  each treatment has its own page.
+- Tables that printed something else than you wrote now do it, or say what to write:
+    - A sort by a column of numbers takes the smallest number of each row, and no longer the first one in the file.
+    - The first rows, such as "Any adverse event", keep their own label if no term reaches `at_least`.
+    - `ts.from_numbers`: a dictionary in `rows` or `within` gives the heading of the first column.
+    - `.texts({"5": ...})` no longer replaces numbers in cells.
+    - The note of a comparison names an interaction such as `adjust=["AGE*SEX"]`, and the note of a trend test
+      names the `scores`.
+    - `.stats("cv (ci)")` printed the interval of the mean behind the CV. It is an error now, as is a statistic in
+      brackets outside the braces, as in `"{mean:.1f} (sd)"`.
+    - `.compare()` refuses words that only a function of `ts.stat` knows, such as `paired`. They had no effect, or
+      gave a wrong test for separate groups.
+    - `.precision()` warns if the table does not show the statistic that you name.
+- [Example data](data.md) shows how to read the files from the website, without a download.
+- New examples: [drug concentration over two days](examples/figure-concentration.md), and
+  [of each subject, with the mean](examples/figure-concentration-subjects.md). The reference explains
+  [hours and clock times](reference/plot/index.md#ticks-and-format-hours-and-clock-times) on an axis.
 - [Tick marks on an axis](guide/figures.md#tick-marks-on-an-axis) shows all five ways to write `"ticks"` side by
   side, and what the number in `"every 6"` means.
 - New example: [best overall response by dose, one page for each line of therapy](examples/response-dose.md).

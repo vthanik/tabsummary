@@ -11,6 +11,7 @@ from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._ask import Ask
 from .._data import Codes, Floats
+from .._errors import InputError
 from . import _points, _read
 from ._base import WIDE, Draft, Entry, Figure, figure, wide
 
@@ -41,7 +42,7 @@ def qq(
         band: If ``True``, draws a pointwise confidence band around the line. If the
             data are normal, a few of many points still lie outside. Look for a
             systematic bend, not for single points.
-        confidence: Confidence level of the band, between 0 and 1. It applies only to
+        confidence: Confidence level of the band, between 0 and 1. Requires
             ``band=True``.
         **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
             and ``colors``. ``help()`` lists those that this figure accepts.
@@ -61,6 +62,8 @@ def qq(
         [-0.87, 0.0, 0.87]
     """
     data, value = _read.split_first(data, value)
+    if confidence != 0.95 and not band:
+        raise InputError("confidence= needs band=True.")
     asked = _read.question("qq", data, words)
     value = _read.column(asked, value, 'value, such as "weight".')
     draft = Draft("qq", words, asked.data, notes=asked.people.notes)

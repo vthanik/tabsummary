@@ -264,3 +264,21 @@ def test_the_band_goes_on_to_the_end_of_the_curve() -> None:
     plot = cumulative_incidence(data, **said, by="g", bands=True)
     for band in plot.axes.collections:
         assert band.get_paths()[0].vertices[:, 0].max() == 12
+
+
+def test_added_groups_have_a_curve_of_all_their_subjects() -> None:
+    risk = [NAMES[2], NAMES[3]]
+    plot = draw(total="Everybody", pool={"Any AML": risk})
+    rows = plot.numbers
+    for name, own in [("Everybody", BMT), ("Any AML", BMT[BMT["kind"].isin(risk)])]:
+        alone = draw(own, by=None, levels=None).numbers
+        here = rows[rows["group"] == name]
+        assert here["incidence"].tolist() == alone["incidence"].tolist()
+    # Gray's test compares the groups of the data. An added group shares subjects.
+    (said,) = [n for n in plot.notes if "Gray" in n]
+    assert said in draw().notes
+
+
+def test_the_dictionary_of_the_legend_holds_the_headings() -> None:
+    heads = draw(legend_numbers={"events": "Relapses / N"})._draft.sections[0].heads
+    assert "Relapses / N" in heads and "Events / N" not in heads

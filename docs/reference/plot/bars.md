@@ -23,7 +23,8 @@
 
 `column`
 :   Column to count, for example `"BOR"`, the best response, or `"AEDECOD"`, the name of the adverse
-    event. Each value has a bar for each group in `by`. Order and names come from `levels`.
+    event. Each value has a bar for each group in `by`. Order and names come from `levels`. Empty
+    cells have a bar named [`Missing`](#missing-values).
 
 `stack`
 :   Stacks the bars.
@@ -32,8 +33,9 @@
     - `True`: one bar for each group, with all categories up to 100%. Each subject must have one
       value. Not available with `at_least`.
     - A column that divides each bar, for example `"AESEV"`, the severity of the event. Each group has
-      its own panel. A subject is counted once, at the worst event. Set the order in `levels`, from
-      mild to severe.
+      its own panel. A subject is counted once, at the worst event. The order of mild, moderate,
+      severe, and of `Grade 1` to `Grade 5`, is known. Set any other order in `levels`, the lowest
+      first.
 
 `beside`
 :   If `True`, bars divided by a column in `stack` stand side by side, one for each group, in a
@@ -94,15 +96,17 @@
     - `"group"`: all subjects of the group, also those without an event.
     - `"any event"`: the subjects of the group with at least one row in the data.
     - A column of the subjects, for example `"STAGE"`, the stage of the disease: the subjects of the
-      group with the same value in it, so that each bar has its own 100%.
+      group with the same value in it, so that each bar has its own 100%. All subjects of a bar must
+      have the same value. Otherwise use `panels`.
 
 `percent_ci`
 :   Method for the confidence interval of `stats="percent (ci)"`, with the same choices as in the
     tables: `"wilson"` (default), `"wilson corrected"`, `"exact"`, `"jeffreys"`, `"agresti-coull"`,
-    `"wald"`, `"wald corrected"`, `"mid-p"` or `"blaker"`.
+    `"wald"`, `"wald corrected"`, `"mid-p"` or `"blaker"`. [About these
+    methods](../stats.md#percent_ci-the-interval-method-for-a-percent).
 
 `confidence`
-:   Confidence level, between 0 and 1: `confidence=0.90` gives 90% intervals. It applies to
+:   Confidence level, between 0 and 1: `confidence=0.90` gives 90% intervals. Requires
     `stats="percent (ci)"`.
 
 ## Examples
@@ -194,7 +198,7 @@ trial.plot.bars("BOR", stack=True)
 ### `stack=` with a column: stack by severity
 
 Here, each bar is an adverse event, and the colors show the severity. A subject is counted once,
-at the worst severity. `levels` sets the order from mild to severe.
+at the worst severity. `levels` changes the names.
 
 ```python
 order = ["Placebo", "Low Dose", "High Dose"]
@@ -215,9 +219,36 @@ safety.plot.bars(
 )
 ```
 
+The order of mild, moderate and severe is known, so `levels` is optional. `colors` refers to the
+severities, not to the groups:
+
+```python
+safety.plot.bars(
+    adae,
+    "AEBODSYS",
+    stack="AESEV",
+    at_least="25%",
+    colors={"MILD": "#c6dbef", "MODERATE": "#6baed6", "SEVERE": "#08519c"},
+)
+```
+
+A text without a known order needs `levels`, the lowest value first. `AEREL` states whether the
+investigator related the event to the drug:
+
+```python
+related = ["NONE", "REMOTE", "POSSIBLE", "PROBABLE"]
+safety.plot.bars(
+    adae, "AEBODSYS", stack="AEREL", at_least="25%", levels={"AEREL": related}
+)
+```
+
+If the severity is empty, the part is named `Missing`. The groups are the panels here, so `panels`
+needs `beside=True`.
+
 ### `beside=True`: side by side and stacked
 
-Each group has its own bar, and each bar is divided by the column in `stack`:
+Each group has its own bar, and each bar is divided by the column in `stack`. `colors` then
+refers to the groups:
 
 ```python
 safety.plot.bars(
@@ -239,7 +270,12 @@ One row for each group, below upright bars. The texts are patterns as in a table
 trial.plot.bars("BOR", numbers_below="n/N", numbers=False)
 ```
 
+They are not available with horizontal bars or `stack=True`.
+
 ### `percent_ci=`: the method of the interval
+
+The note below the figure names the method. Use the one in your analysis plan. `"exact"`
+(Clopper-Pearson) is common for response rates, and often wider than the others:
 
 ```python
 trial.plot.bars("BOR", stats="percent (ci)", percent_ci="exact")
@@ -253,7 +289,7 @@ A percent that at least one group must reach:
 safety.plot.bars(adae, "AEDECOD", at_least="15%")
 ```
 
-An integer is a number of subjects:
+An integer is a number of subjects. A number such as `0.15` raises an error:
 
 ```python
 safety.plot.bars(adae, "AEDECOD", at_least=15)
@@ -348,12 +384,52 @@ trial.plot.bars(
 )
 ```
 
+### Missing values
+
+Subjects with an empty cell are part of the 100%, and their bar is named `Missing`. In this data
+frame about penguins, the sex of 11 animals is unknown:
+
+```python
+penguins = pd.read_csv("data/penguins.csv")
+ts.plot.bars(penguins, "sex", by="species")
+```
+
+| Setting | Bar for empty cells | Counted in the 100% |
+|---|---|---|
+| None | `Missing` | Yes |
+| `levels={"sex": ["Male", "Female"]}` | `Missing` | Yes |
+| `levels={"sex": {"Male": "Male", "Female": "Female", "Not known": None}}` | `Not known` | Yes |
+| `where={"sex": ["Male", "Female"]}` | None | No |
+
+`where` leaves them out completely, so the percentages of the others increase:
+
+```python
+ts.plot.bars(penguins, "sex", by="species", where={"sex": ["Male", "Female"]})
+```
+
+A value that you leave out of `levels` has no bar, but it stays in the 100%. A note counts it.
+
 ### `panels=`: one panel for each value
 
 The title of each panel includes the number of subjects in each group.
 
 ```python
 trial.plot.bars("BOR", panels="STAGE", labels={"STAGE": "Stage"})
+```
+
+### `x_axis=` and `y_axis=`: the axis of the numbers
+
+| Bars | Axis with the numbers | Axis with the names |
+|---|---|---|
+| Vertical | `y_axis` | `x_axis` |
+| Horizontal | `x_axis` | `y_axis` |
+
+The axis with the names accepts only a label. The axis with the numbers always starts at 0, and it
+cannot be logarithmic, because the length of a bar would mislead. `"max"` cuts longer bars. Their
+number is still printed, and a note counts them:
+
+```python
+trial.plot.bars("BOR", y_axis={"max": 30, "ticks": "every 10", "label": "Patients (%)"})
 ```
 
 ### `colors=` and `y_lines=`: change the style

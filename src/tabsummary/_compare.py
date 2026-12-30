@@ -32,7 +32,7 @@ from ._errors import InputError, nearest, one_of
 from ._groups import JOINED, SINGLE, Group, Level
 from ._print import Places
 from ._weights import Weighted
-from ._words import STARS, Pattern, ci, read, read_all
+from ._words import STARS, Pattern, _split_label, ci, read, read_all
 from .stat._answer import AS_NUMBER, Answer
 
 if TYPE_CHECKING:
@@ -264,11 +264,19 @@ class Measure:
 # ---- effects
 
 
+OPTIONS = {
+    "correction", "equal_variances", "equal_within", "gamma", "higher_is_better",
+    "not_worse_by", "rho", "scores", "test", "ties", "window",
+}  # fmt: skip
+"""What a table passes on. A function of ``ts.stat`` knows more words, such as
+``paired``, that mean something else or nothing for the groups of a table."""
+
+
 def _call(function: Effect, plan: Plan, name: str, *args: Any, **own: Any) -> Answer:
     """Call a statistic with the words that it knows."""
     known = inspect.signature(function).parameters
     for word, value in {**plan.heard, **plan.more}.items():
-        if word in known:
+        if word in known and word in OPTIONS:
             plan.used.add(word)
             own[word] = value
     method = plan.method
@@ -624,6 +632,13 @@ def read_plan(ask: Any, board: Board, options: Mapping[str, Any]) -> Plan:
     asked = said.pop("measure", None)
     texts = list(asked) if isinstance(asked, list | tuple) else [asked]
     texts, adjusted = _adjusted_cells(texts, way)
+    for text in texts:
+        label, cell = _split_label(text) if isinstance(text, str) else (None, "")
+        if label is not None and not f"{cell} ".startswith(f"{label.lower()} "):
+            raise InputError(
+                f".compare(): a name of your own, {label!r}, is not possible here. "
+                "Leave it out, and change the heading afterwards with .texts()."
+            )
     of = said.pop("of", None)
     return Plan(
         pairs, way, place, texts, None if of is None else _names(of, "of="), method,
@@ -885,12 +900,7 @@ def check_used(plan: Plan, word: str) -> None:
     """A word that did nothing is a mistake, and nobody would see it."""
     for name in plan.more:
         if name not in plan.used:
-            known = {
-                p
-                for f in _statistics()
-                for p in inspect.signature(f).parameters
-                if p not in _INTERNAL
-            }
+            known = OPTIONS
             words = [w for w in (*known, *_WORDS) if w != name]
             hint = "" if name in known else nearest(name, words)
             text = f"{word}: {name}= does not fit this comparison. {hint}"
@@ -1150,6 +1160,8 @@ def _nothing_fits(board: Board, text: str | None, plan: Plan) -> str:
             ".compare(): this table has no rows that can be compared. If several "
             "columns stand beside each other, put them below each other."
         )
+    if (plan.way.strata or plan.modelled) and "Medians: not compared." in board.notes:
+        return NO_MEDIANS
     if text is None:
         surveys = any(r.source and r.source.weighted for r in board.rows)
         more = " With weights show means or percents." if surveys else ""
@@ -1309,6 +1321,9 @@ def _effect(
         )
     _check_model(measure, source, plan, text)
     if (plan.modelled or plan.way.strata) and measure.name == "median difference":
+        if text is not None:
+            raise InputError(NO_MEDIANS)
+        board.note("Medians: not compared.")
         return None
     pair = Pair(ask, source, g, ref, plan, at)
     if source.weighted is None:
@@ -1349,6 +1364,12 @@ def _effect(
     return cell, measure
 
 
+NO_MEDIANS = (
+    ".compare(): medians cannot be compared with strata= or adjust=. Compare the "
+    'means, or test the ranks: .p_values("wilcoxon", strata=...).'
+)
+
+
 def _check_model(
     measure: Measure, source: Source, plan: Plan, text: str | None
 ) -> None:
@@ -1373,11 +1394,6 @@ def _check_model(
         raise InputError(
             f".compare(): adjust= gives an odds ratio for shares, not a "
             f"{measure.name}. Write 'odds ratio (ci)', or use strata=."
-        )
-    if text is not None and measure.name == "median difference":
-        raise InputError(
-            ".compare(): a median difference cannot be adjusted. Compare the means, "
-            "or write strata= in .p_values() for the van Elteren test."
         )
 
 
@@ -1442,7 +1458,14 @@ def _note_effect(
         names = [n for n in dict.fromkeys(names) if n not in ask.people.by]
         if pair.source.visits is not None:
             names = [n for n in names if n != pair.source.visits.time]
-        inside = listed(_label_of(ask, n) for n in names)
+        both = [columns_of(a) for a in way.adjust]
+        both = [x for x in both if len(x) > 1 and {*x} <= {*names, *ask.people.by}]
+        inside = listed(
+            [
+                *(_label_of(ask, n) for n in names),
+                *(" * ".join(_label_of(ask, n) for n in x) for x in both),
+            ]
+        )
         text = f"{what}: {answer.conf_method or answer.method}"
         text += f" with {inside}" if inside else ""
         if pair.source.kind == "survival" and way.strata:
@@ -1889,7 +1912,12 @@ def _trend(t: Trial) -> Answer:
             ".p_values(): the trend test needs yes or no. For more levels write "
             "'row means'."
         )
-    return t.call(cochran_armitage, x[:, 0], x.sum(axis=1), name="trend")
+    out = t.call(cochran_armitage, x[:, 0], x.sum(axis=1), name="trend")
+    if (scores := {**t.plan.heard, **t.plan.more}.get("scores")) is None:
+        return out
+    return out.with_(
+        method=f"{out.method} with the scores {', '.join(f'{s:g}' for s in scores)}"
+    )
 
 
 def _log_rank(kind: str) -> Callable[[Trial], Answer]:
@@ -2332,10 +2360,14 @@ def _check_tests(board: Board, tests: Any) -> None:
                     f".p_values(): no row of this table can have the {one!r} test. "
                     "Rows of numbers, categories or flags can."
                 )
-            raise InputError(
-                f".p_values(): {one!r} does not fit this table. "
-                + nearest(one, [t for k in have for t in TESTS.get(k, ())], "What fits")
+            other = [t for k in have for t in TESTS.get(k, ()) if t != one]
+            hint = (
+                "It compares numbers or ordered categories. For a percentage write "
+                "'chi-square' or 'fisher'."
+                if one in RANKS
+                else nearest(one, other, "What fits")
             )
+            raise InputError(f".p_values(): {one!r} does not fit this table. {hint}")
     if isinstance(tests, Mapping):
         columns = {r.source.column for r in board.rows if r.source is not None}
         for name in tests:

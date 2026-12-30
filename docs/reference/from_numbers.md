@@ -22,6 +22,8 @@
     - A list of two columns, for example `rows=["PARAM", "AVISIT"]`. The second column is nested in
       the first. If the second is empty, the numbers are shown in the row of the first, for example in
       a row `Discontinued` with the reasons below it.
+    - A dictionary with a label, for example `rows={"event": "Adverse event"}`. The label is the heading of
+      the first column. `within` takes one in the same way.
 
 `columns`
 :   Column with the groups. Each of its values becomes a column of the table.
@@ -199,6 +201,21 @@ ts.from_numbers(
 
 ### `.stats()`: several rows in each cell
 
+Each name in braces is a column of your data. After a colon you can set its format:
+
+| In the text | Meaning | 12.345 |
+|---|---|---|
+| `{mean}` | The decimals follow your data, or the format of [`.precision()`](precision.md#precision-formats) | 12.3 |
+| `{mean:.1f}` | One decimal | 12.3 |
+| `{mean:.3g}` | Three significant figures | 12.3 |
+| `{percent:.1%}` | One decimal and a percent sign | 12.3% |
+
+- `{percent:.1%}` does not multiply by 100, unlike Python. Give a percent as a number from 0 to 100.
+- A column named `p`, `pval` or `p_value` is shown as a p-value with three decimals, such as `0.041` or
+  `<0.001`, unless you set a format.
+- A cell without a row in the data stays blank.
+- Without `.stats()`, the table shows all other columns, also those with text.
+
 A list gives several rows. The text before the colon is the row label:
 
 ```python
@@ -247,7 +264,9 @@ survival.stats("{months:.1f}", no_value="not reached")
 
 ### `.stats(zero=)`: the text for a count of 0
 
-A count of 0 is shown as `0`, without the percent. `zero` changes the text:
+A count of 0 is shown as `0`, without the percent. The percent is recognized by a `%` after it, or by its
+column name, which contains `percent`, `perc` or `pct`. With another name, such as `share`, the cell is
+`0 (0.0)`. `zero` changes the text:
 
 ```python
 fainted = pd.DataFrame({
@@ -262,6 +281,21 @@ faint.stats("{n} ({percent:.1f})")
 
 ```python
 faint.stats("{n} ({percent:.1f})", zero="0 (0.0)")
+```
+
+### Fractions as percentages
+
+If your data hold fractions from 0 to 1, multiply them by 100 first:
+
+```python
+share = pd.DataFrame({
+    "event": ["Fall", "Fracture", "Fall", "Fracture"],
+    "arm": ["Placebo", "Placebo", "High Dose", "High Dose"],
+    "n": [6, 0, 9, 2],
+    "fraction": [0.0698, 0, 0.125, 0.0278],
+})
+share["percent"] = 100 * share["fraction"]
+ts.from_numbers(share, rows="event", columns="arm").stats("{n} ({percent:.1%})")
 ```
 
 ### `.precision()`: set the decimals
@@ -313,8 +347,4 @@ A column that does not exist:
 table.stats("{means:.1f}")
 ```
 
-Existing results cannot be compared, because the data behind them are missing:
-
-```{.python .error}
-table.compare("Placebo")
-```
+`.compare()` and `.p_values()` are not possible, because the data behind the numbers are missing.

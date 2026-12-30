@@ -81,6 +81,10 @@ def from_numbers(
         >>> table.stats("{estimate:.1f} ({low:.1f}, {high:.1f})").cell("Median", "Drug")
         '9.8 (8.1, 11.6)'
     """
+    own: dict[str, str] = {}
+    for one in (within, rows):
+        own |= one if isinstance(one, Mapping) else {}
+    labels = {**own, **(labels or {})}
     table = Data(data, labels)
     said = {
         word: _names(table, what, word)
@@ -211,6 +215,9 @@ def make(ask: Ask, look: Look) -> Board:
     else:
         places = _texts(board, lines)
     _rows(ask, board, len(within), lines, places)
+    if any(n in data.labels for n in names):  # only with a name of the user
+        heads = [data.label(n) for n in names]
+        board.heads, board.stub = heads, heads[-1]
     return board
 
 

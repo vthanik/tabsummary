@@ -30,6 +30,12 @@ The difference of two means, the first group minus the second:
 ts.stat.t_test(high, placebo)
 ```
 
+With one variance for both groups:
+
+```python
+ts.stat.t_test(high, placebo, equal_variances=True)
+```
+
 The same subjects twice, here the ADAS-Cog score at Week 24 and at baseline:
 
 ```python
@@ -47,6 +53,12 @@ Noninferiority: is the mean of the high dose higher than the mean of placebo min
 
 ```python
 ts.stat.t_test(high, placebo, not_worse_by=5, higher_is_better=True)
+```
+
+Equivalence: do the means of both groups differ by less than 8 kg?
+
+```python
+ts.stat.t_test(high, placebo, equal_within=8)
 ```
 
 ## `mean_ci`
@@ -134,8 +146,18 @@ ts.stat.welch_anova(groups)
 
 **Example**
 
+Two groups, with the default method:
+
 ```python
-ts.stat.equal_variances(groups, "levene")
+ts.stat.equal_variances([high, placebo])
+```
+
+Three groups, with each method that allows it:
+
+```python
+methods = ["brown-forsythe", "levene", "levene absolute", "bartlett"]
+answers = [ts.stat.equal_variances(groups, name) for name in methods]
+pd.DataFrame(answers, index=methods)[["statistic", "df", "df2", "p_value"]]
 ```
 
 ## `effect_size`
@@ -148,10 +170,14 @@ ts.stat.equal_variances(groups, "levene")
 ts.stat.effect_size(high, placebo)
 ```
 
-With the correction for small groups:
+All methods, for the first group minus the second and the other way round. With `"glass"` the size changes
+too, because it uses the SD of the second group:
 
 ```python
-ts.stat.effect_size(high, placebo, "hedges")
+methods = ["cohen", "hedges", "glass"]
+answers = [ts.stat.effect_size(high, placebo, name) for name in methods]
+answers += [ts.stat.effect_size(placebo, high, name) for name in methods]
+pd.DataFrame(answers, index=methods * 2)[["estimate", "conf_low", "conf_high"]]
 ```
 
 ## `standardized_difference`
@@ -174,6 +200,12 @@ ts.stat.standardized_difference(high, placebo)
 ts.stat.normality(placebo)
 ```
 
+All tests, for the weight and for the days of treatment on the high dose:
+
 ```python
-ts.stat.normality(placebo, "anderson-darling")
+days = adsl.query("TRT01A == 'High Dose'")["TRTDURD"]
+methods = ["shapiro-wilk", "anderson-darling", "cramer-von mises", "kolmogorov-smirnov"]
+answers = [ts.stat.normality(placebo, name) for name in methods]
+answers += [ts.stat.normality(days, name) for name in methods]
+pd.DataFrame(answers, index=methods * 2)[["statistic", "p_value", "note"]]
 ```

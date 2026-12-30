@@ -185,6 +185,10 @@ def _fill(board: Board, sizes: list[tuple[str | None, ...]], said: Said) -> None
             )
 
 
+_NUMBERS = re.compile(r"[^\W\d_]{0}(?:[^\w]|\d)*\d(?:[^\w]|\d)*")
+"""A cell with numbers and no letter: ``"1"``, ``"12 (13.9)"``, ``"<0.001"``."""
+
+
 def change(board: Board, said: Said, word: str | None) -> None:
     """Change the texts of a table. ``word``: the step, if each text must be there."""
     for old in [one for one in said if one.startswith(HEAD)]:
@@ -209,7 +213,7 @@ def change(board: Board, said: Said, word: str | None) -> None:
         seen.append(text)
         return text
 
-    _each(board, look, look)
+    _each(board, look, lambda cell: cell if _NUMBERS.fullmatch(cell) else look(cell))
     texts = Texts(said, seen)
     hidden = board.heads if board.look.headings[0] == "row" else []
     for old in (one for one in said if word and one in hidden):
@@ -223,7 +227,11 @@ def change(board: Board, said: Said, word: str | None) -> None:
         texts.check(word)
     sizes = _group_sizes(board) if any("{n}" in x for x in said.values()) else None
     # A cell changes only as a whole: a word is never changed between numbers.
-    _each(board, texts, lambda cell: said.get(cell, cell))
+    _each(
+        board,
+        texts,
+        lambda cell: cell if _NUMBERS.fullmatch(cell) else said.get(cell, cell),
+    )
     if sizes is not None:
         _fill(board, sizes, said)
     # "Status: " alone is the name of a block whose note is gone

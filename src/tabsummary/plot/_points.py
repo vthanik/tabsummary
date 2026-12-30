@@ -434,7 +434,7 @@ def small_table(
         return (max(wide(e.label) for e in entries) + 90) / 72
     heads = [label, *heads]
     draft.legend(entries, "", heads)
-    return table_width(heads, entries) / 72 + 0.6
+    return table_width(draft.sections[-1].heads, entries) / 72 + 0.6
 
 
 def how_many(

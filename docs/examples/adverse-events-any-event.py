@@ -29,13 +29,6 @@ table = (
             ),
         ]
     )
-    .texts(
-        {
-            "Rows with at least 5% in any group are shown.": (
-                "Preferred terms with at least 5% in any group are shown."
-            )
-        }
-    )
     .blank_lines()
 )
 

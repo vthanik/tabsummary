@@ -232,3 +232,8 @@ def test_two_rows_of_one_subject_are_an_error():
     with pytest.raises(InputError, match="two values of resp"):
         both = pd.concat([RESPONSE, RESPONSE.head(1).assign(resp="NE")])
         draw(color={"data": both, "value": "resp"})
+
+
+def test_colors_need_something_that_they_show():
+    with pytest.raises(InputError, match=r"colors=: .* by= or color="):
+        ts.plot.waterfall(BEST, "change", id="id", colors={"Placebo": "red"})

@@ -1,0 +1,23 @@
+{
+  "name": "tabsummary",
+  "owner": {
+    "name": "Vignesh Thanikachalam",
+    "url": "https://github.com/vthanik"
+  },
+  "description": "Tables, statistics and figures for clinical trials and journal articles in Python, with tabsummary.",
+  "plugins": [
+    {
+      "name": "tabsummary",
+      "source": "./",
+      "description": "Tables, statistics and figures for clinical trials and journal articles in Python, with tabsummary."
+    },
+    {
+      "name": "tabreport",
+      "source": {
+        "source": "github",
+        "repo": "vthanik/tabreport"
+      },
+      "description": "Lay out tables and figures on PDF, Word and RTF pages in Python, with tabreport."
+    }
+  ]
+}

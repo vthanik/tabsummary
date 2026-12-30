@@ -1,0 +1,19 @@
+{
+  "name": "tabsummary",
+  "description": "Tables, statistics and figures for clinical trials and journal articles in Python, with tabsummary.",
+  "author": {
+    "name": "Vignesh Thanikachalam",
+    "url": "https://github.com/vthanik"
+  },
+  "homepage": "https://vthanik.github.io/tabsummary/",
+  "repository": "https://github.com/vthanik/tabsummary",
+  "license": "MIT",
+  "keywords": [
+    "python",
+    "clinical-trials",
+    "adam",
+    "table-one",
+    "adverse-events",
+    "survival-analysis"
+  ]
+}

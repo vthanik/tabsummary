@@ -14,7 +14,8 @@
 
 `data`
 :   Data frame with one row for each subject. If a subject has several rows, select one with
-    `where`, for example the row of one visit with `where={"AVISIT": "Week 24"}`.
+    `where`, for example the row of one visit with `where={"AVISIT": "Week 24"}`. Set `id`, so that
+    a second row of a subject raises an error. Without `id`, each row counts as one subject.
 
 `value`
 :   Column of numbers or dates, for example `"birth_weight"`. Dates give a [calendar
@@ -22,8 +23,8 @@
 
 `width`
 :   Width of the bars, in the unit of the data: `width=10` places ages 60 to 69 in one bar. A value
-    on a boundary belongs to the bar at its right. Default: chosen from the spread and the number of
-    values.
+    on a boundary belongs to the bar at its right. Default: from the spread and the number of values
+    (Freedman-Diaconis rule), rounded to 1, 2 or 5 times a power of ten.
 
     For dates: `"day"`, `"week"` (from Monday), `"month"`, `"year"`, a number of them such as `"3
     months"`, or a number of days, `width=10`.
@@ -93,7 +94,13 @@ safety.plot.histogram("AGE", width=2)
 safety.plot.histogram("AGE", width=10)
 ```
 
-For dates, a bar can be a month. The first of a month belongs to the bar that starts there:
+With whole numbers and `width=1`, each bar stands on its number, here one for each year of age:
+
+```python
+safety.plot.histogram("AGE", width=1)
+```
+
+For dates, a bar can be a month, and `"3 months"` is a quarter. The first of a month belongs to the bar that starts there:
 
 ```python
 screening = pd.read_csv("data/adscreen.csv", parse_dates=["RANDDT"])
@@ -152,6 +159,14 @@ With `by` and `panels`, there is a panel for each combination:
 safety.plot.histogram(
     "AGE", width=10, panels="SEX", levels={"SEX": {"Women": "F", "Men": "M"}}
 )
+```
+
+### `x_axis=`: show a part of the values
+
+Subjects outside the axis have no bar, and a note counts them. They stay in the 100%:
+
+```python
+safety.plot.histogram("AGE", width=5, x_axis={"min": 65, "max": 85})
 ```
 
 ### `x_lines=`: a reference line

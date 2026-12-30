@@ -91,7 +91,7 @@ SAYS = {
     " event. The two are joined on the ``id`` column. Not needed after "
     "``ts.subject_data``.",
     "where": "Selects rows of the data. Default: all rows. For example "
-    '``{"PARAMCD": "SYSBP"}``.',
+    '``{"PARAMCD": "SYSBP"}``. If no rows are left, an error says so.',
     "levels": "Order and names of the values of a column: groups, visits, the "
     "values of ``panels`` and those in ``marks``.",
     "pool": 'Adds a group that combines others, for example '
@@ -146,7 +146,8 @@ SAYS = {
     'the plot, at its right end. A dictionary sets more, for example ``{"position": '
     '"right", '
     '"columns": 1}``. Keys: ``"position"``, ``"columns"`` or ``"rows"``, '
-    '``"border"``, and ``"inside"`` for a legend in the plot. There, a position can '
+    '``"border"``, ``"title"`` (``""`` for none), '
+    'and ``"inside"`` for a legend in the plot. There, a position can '
     "also be two numbers from 0 to 1, from the lower left corner: "
     '``{"position": (1, 0.5), "inside": True}``. ``False`` removes the legend.',
     "texts": 'Replaces any text of the figure, for example '
@@ -942,14 +943,8 @@ class Draft:
         """What needs all places, so it comes last: names beside points."""
         self.across: int | None = words.get("panel_columns")
         """So many panels in a row, if the user said it."""
-        if self.across is not None and (
-            isinstance(self.across, bool)
-            or not isinstance(self.across, int)
-            or self.across < 1
-        ):
-            raise InputError(
-                f"panel_columns=: write a whole number, 1 or more, not {self.across!r}."
-            )
+        for word in ("panel_columns", "per_page"):
+            check_whole(words.get(word), word)
         self.closer = CLOSER
         self.date_columns: set[str] = set()
         """Columns of the numbers that hold dates."""
@@ -1089,13 +1084,15 @@ class Draft:
         ends: str = "ticks",
         most: int = 8,
         grid: bool = True,
+        percent: bool = False,
     ) -> list[float]:
         """Set limits, marks, label and the lines of the user. Gives the marks.
 
         ``low``, ``high``: what the data need. What the user wrote wins. ``ends``:
         ``"ticks"`` lets the axis end at a mark, ``"data"`` where the data end.
         ``grid``: light lines behind the data. ``False`` for the axis of time or
-        classes under a curve, where nobody reads a value from it.
+        classes under a curve, where nobody reads a value from it. ``percent``: the
+        numbers are percentages already, so ``"show": "percent"`` adds only the sign.
         """
         if self.dated[which] is None:
             words = [*getattr(self, which).dates.values(), self._lines_dated[which]]
@@ -1107,6 +1104,7 @@ class Draft:
                 f'{word}=: the scale "steps" is for visits, the time axis of means, '
                 'lines and boxplot. Write "linear" or "log".'
             )
+        says.check_log()
         lines = [v for v in self.lines[which] if np.isfinite(v)]
         nothing = low
         low, high = min([low, *lines]), max([high, *lines])
@@ -1165,7 +1163,10 @@ class Draft:
         if texts is None and dates:
             texts = self._calendar_texts(which, ticks)
         elif texts is None:
-            texts = _axes.tick_texts(ticks, says.show, self.mark, says.base)
+            if percent and says.show == "percent":
+                texts = [f"{t}%" for t in _axes.tick_texts(ticks, mark=self.mark)]
+            else:
+                texts = _axes.tick_texts(ticks, says.show, self.mark, says.base)
             if says.log and says.show == "number":
                 texts = [_axes.plain_text(v, self.mark) for v in ticks]
         self._set(ax, which, says, (low, high), ticks, texts, label)
@@ -1311,9 +1312,13 @@ class Draft:
 
     def legend(
         self, entries: Sequence[Entry], title: str = "", heads: Sequence[str] = (),
-        named: bool = False,
+        named: bool = False, panel: bool = False,
     ) -> None:  # fmt: skip
-        """One block of the legend. Several blocks stand below each other."""
+        """One block of the legend. Several blocks stand below each other.
+
+        ``panel``: the title is the name of a panel, and the groups are the same in
+        each block.
+        """
         if entries:
             place = self.legend_place
             if heads and place and (place.rows or (place.columns or 1) > 1):
@@ -1322,6 +1327,12 @@ class Draft:
                     '"columns" or "rows", also write legend_numbers=False.'
                 )
             named, title = named or title in self._labels, self.heading(title)
+            own = place.title if place else None
+            if own is not None:
+                if heads or (panel and own):
+                    heads = (own, *heads[1:])
+                elif not (panel or self.sections):
+                    named, title = bool(own), own
             if self.legend_place and len(entries) > len(LINES):
                 looks = [repr(sorted((k, str(v)) for k, v in e.look.items()))
                          for e in entries]  # fmt: skip
@@ -1362,6 +1373,10 @@ class Draft:
 
         for function in self.later:
             function()
+        if self.legend_place and self.legend_place.title and not self.sections:
+            raise InputError(
+                'legend=: this figure has no legend, so it can have no "title".'
+            )
         self._compare()
         self._hide_outside()
         if _own_texts.wanted():
@@ -1528,6 +1543,22 @@ AT_RISK = {
     "events": "Cumulative events",
     "censored": "Cumulative censored",
 }
+
+
+def check_whole(said: Any, word: str) -> None:
+    if said is None or (isinstance(said, int) and said is not True and said >= 1):
+        return
+    raise InputError(f"{word}=: write a whole number, 1 or more, not {said!r}.")
+
+
+def legend_heads(said: Any, own: Mapping[str, str]) -> dict[str, str]:
+    """The headings of the numbers in the legend. A dictionary holds the user's own."""
+    if not isinstance(said, Mapping):
+        return {**own}
+    for text in said.values():
+        if not isinstance(text, str):
+            raise InputError(f"legend_numbers=: write a text, not {text!r}.")
+    return {**own, **said}
 
 
 def legend_words(said: Any, known: Mapping[str, str | None]) -> list[str]:

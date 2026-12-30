@@ -35,7 +35,13 @@
     - One value, for example `{"died": 1}`. In ADaM data, the column for censoring, `CNSR`, is 0 for
       an event: `{"CNSR": 0}`.
     - One of several values, for example `{"outcome": ["died", "transplant"]}`.
+    - Any value except one, for example `{"outcome": "!=alive"}`, or a comparison, for example
+      `{"grade": ">=3"}`.
+    - A column of true and false, for example `{"died": True}`.
     - Several columns: all conditions must be true.
+
+    An empty cell cannot be the event: `None` raises an error. Fill the column first, for example with
+    `data["reason"].fillna("Completed")`. If the value does not occur in the data, a warning says so.
 
     Check the row `Events` of the table. A number that is far too high means that 0 and 1 are the
     wrong way round. For empty cells, see `empty`.
@@ -80,8 +86,10 @@
     - A numeric comparison with `>`, `>=`, `<` or `<=`, for example `{"age": ">=65, <75"}`. A comma
       joins two of them.
     - The cell is empty, for example `{"ecog": None}`.
+    - Any value except one, or an empty cell, for example `{"ecog": "!=3"}`.
 
     If you name several columns, all conditions must be true.
+    [All conditions](../guide/order.md#select-rows-with-where), also for dates.
 
 `within`
 :   Column that splits the table into blocks, one below the other. A list nests the blocks.
@@ -102,8 +110,9 @@
     - A sequence from one time to another in equal steps, for example `at="180 to 720 by 180"`.
     - Equal steps up to the last time in the data, for example `at="every 365"`. 0 is not included.
 
-    The numbers are in the unit of the table: months if you set `show_in="months"`. A time after the
-    last time of a group often cannot be estimated, and the cell shows `NE`. Without `at`, the table
+    The numbers are in the unit of the table: months if you set `show_in="months"`. Then write `at=[6, 12]`:
+    `at=[12, 365]` adds a row for month 365. A time after the last time of a group often cannot be estimated,
+    and the cell shows `NE`. [What each form shows](#at-survival-at-fixed-times). Without `at`, the table
     has no such rows, and `.stats()` does not accept `at risk`, `cumulative events` and `event-free`.
 
 `across`
@@ -114,8 +123,8 @@
 
 `time_unit`
 :   Unit of the time in the data, for example `time_unit="days"`. It appears in the labels, such as
-    "At 180 days", and does not change a number. Any text works, but `show_in` needs `"days"`,
-    `"weeks"`, `"months"` or `"years"`.
+    "At 180 days", and does not change a number. Any text works, for example `"cycles"`, but `show_in` needs
+    `"days"`, `"weeks"`, `"months"` or `"years"`.
 
 `show_in`
 :   Unit to convert the times to. Requires `time_unit`.
@@ -125,7 +134,8 @@
     - `"months"`: 30.4375 days
     - `"years"`: 365.25 days
 
-    `at` is then also in this unit. A note gives the length of a month or a year.
+    `at` is then also in this unit, and so is the number in `"mean time to 12"` of `.stats()`. A note gives the
+    length of a month or a year.
 
 `method`
 :   Transformation used for the confidence intervals of the curve and the median. The estimates do
@@ -145,6 +155,8 @@
       comes first, then the value in the data.
     - A list on the right combines values, for example
       `{"ecog": {"ECOG 0 or 1": [0, 1], "ECOG 2 or 3": [2, 3]}}`.
+    - A comparison makes categories of a number, for example `{"age": {"Below 65": "<65", "65 or more": ">=65"}}`.
+      [Rules and an example](../guide/order.md#make-categories-of-a-number).
 
     A group that you do not list is excluded, and a note counts it. By default, the order [comes
     from the data](../guide/order.md#set-the-order-of-the-values).
@@ -154,12 +166,18 @@
     key is the heading of the new column. Use the names of the groups as the table shows them. The
     original groups stay in the table.
 
+    Two combined groups may share a group. With two columns in `by`, `pool` combines groups of the first.
+
 `total`
-:   Adds a column with all subjects at the right, with its own curve and median.
+:   Adds a column at the right with all subjects of the groups in the table, with its own curve and median. The
+    groups that `levels` leaves out are not in it.
 
     - `True`: with the heading `Total`.
     - A string: with your own heading, for example `total="All patients"`.
     - `False`: no such column.
+
+    With two columns in `by`, there is one such column for each value of the second. Without `by`, `total`
+    has no effect.
 
 `labels`
 :   Labels for your columns, for example `labels={"days": "Survival (days)"}`. One dictionary can
@@ -227,7 +245,19 @@ ts.survival(
 
 ### `at=`: survival at fixed times
 
-A list of times, or a single number:
+The curve gives a value for every time, so the time need not occur in the data. In `lung`, the last time is
+day 1022:
+
+| `at` | Rows of the table | Remark |
+|---|---|---|
+| `365` | 365 | |
+| `[365, 180]` | 365, 180 | The order of the list |
+| `"180 to 720 by 180"` | 180, 360, 540, 720 | Both ends are included |
+| `"0 to 720 by 180"` | 0, 180, 360, 540, 720 | At 0, 100% are without the event, unless somebody has it at time 0 |
+| `"every 365"` | 365, 730 | 0 is not included |
+
+A negative time raises an error, and so does a step that is longer than the last time. Several times in one
+text, such as `"180, 365"`, are not possible: write a list.
 
 ```python
 ts.survival(lung, time="days", event={"died": 1}, by="sex", at=[180, 365])
@@ -236,7 +266,9 @@ ts.survival(lung, time="days", event={"died": 1}, by="sex", at=[180, 365])
 From one time to another in equal steps:
 
 ```python
-ts.survival(lung, time="days", event={"died": 1}, by="sex", at="180 to 720 by 180")
+ts.survival(
+    lung, time="days", event={"died": 1}, by="sex", at="0 to 720 by 180"
+).stats(["at risk", "event-free (ci)"])
 ```
 
 In equal steps up to the last time:
@@ -264,6 +296,13 @@ by_time.stats(["at risk", "event-free (se)"])
 
 ### `time_unit=`: the unit of time
 
+| You want | Write |
+|---|---|
+| The unit in the labels | `time_unit="days"` |
+| Data in days, table in months | `time_unit="days", show_in="months"` |
+| Data in months, table in days | `time_unit="months", show_in="days"` |
+| A unit of your own, without conversion | `time_unit="cycles"` |
+
 The unit is shown in the table. It does not change the numbers:
 
 ```python
@@ -279,7 +318,8 @@ ts.survival(
 
 ### `show_in=`: convert the unit
 
-The data are in days, the table is in months. `at` is then in months too:
+The data are in days, the table is in months. The times in `at` and in `mean time to 12` are then in months
+too:
 
 ```python
 ts.survival(
@@ -290,7 +330,7 @@ ts.survival(
     at=[6, 12],
     time_unit="days",
     show_in="months",
-)
+).stats(["median (ci)", "mean time to 12 (ci)", "event-free (ci)"])
 ```
 
 In weeks:
@@ -434,6 +474,18 @@ ts.survival(
     event={"died": 1},
     by="ecog",
     levels={"ecog": {"ECOG 0": 0, "ECOG 1": 1, "ECOG 2 or 3": [2, 3]}},
+).stats(["events (%)", "median (ci)"])
+```
+
+A comparison makes groups of a number:
+
+```python
+ts.survival(
+    lung,
+    time="days",
+    event={"died": 1},
+    by="age",
+    levels={"age": {"Below 60": "<60", "60 to 69": range(60, 70), "70 or older": ">=70"}},
 ).stats(["events (%)", "median (ci)"])
 ```
 

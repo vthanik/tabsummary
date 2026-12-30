@@ -32,10 +32,12 @@
 
 `where`
 :   Selects rows of the data, for example `where={"SEX": "F"}` for one value, `{"AGE": ">=65"}` for a
-    numeric comparison, or `{"WEIGHTBL": None}` for empty cells. Default: all rows.
+    numeric comparison, or `{"WEIGHTBL": None}` for empty cells. Default: all rows. [All
+    conditions](../guide/order.md#select-rows-with-where).
 
 `sort`
-:   Order of the columns.
+:   Order of the columns. For a single column in detail, set the order of its values with `levels`, or use
+    `sort` of [`ts.summary`](summary.md). `sort`, `ascending` and `at_least` raise an error there.
 
     - `"missing"`: most missing values first.
     - `"alphabet"`: alphabetical.
@@ -49,19 +51,25 @@
 
 `at_least`
 :   Shows only columns with this many missing values in at least one group: `at_least=1` for one
-    value, `at_least="5%"` for 5% of the rows. A note states the limit.
+    value, `at_least="5%"` for 5% of the rows. A fraction such as `0.05` is not possible. A note states the
+    limit.
 
 `levels`
-:   Order, names and combined values, as in [`ts.summary`](summary.md), for example `{"SEX": {"Women":
-    "F", "Men": "M"}}`. A numeric column that you name here is treated as a category. It also sets the
-    order of the groups.
+:   Order, names and combined values, written as in [`ts.summary`](summary.md), for example `{"SEX":
+    {"Women": "F", "Men": "M"}}`. A numeric column that you name here is treated as a category. `levels` also
+    sets the order of the groups.
+
+    - For several columns, `levels` renames and combines values, but values that you do not list are still
+      counted.
+    - For a single column in detail, they are left out, and a note counts them.
 
 `pool`
-:   Adds a row that combines groups: `pool={"Any dose": ["Low Dose", "High Dose"]}`. Requires `by`.
+:   Adds a row that combines groups: `pool={"Any dose": ["Low Dose", "High Dose"]}`. For a single column in
+    detail, it adds a column. Requires `by`.
 
 `total`
-:   Adds a row with all subjects below the groups. `True` labels it `Total`; a string is your own
-    label.
+:   Adds a row with all subjects below the groups. For a single column in detail, it adds a column at the
+    right. `True` labels it `Total`; a string is your own label.
 
 `labels`
 :   Labels for your columns: `labels={"AGE": "Age (years)"}`. Not needed if the data frame has
@@ -120,6 +128,18 @@ With groups:
 
 ```python
 ts.describe(adsl, "SEX", by="TRT01A").stats(["n", "%"])
+```
+
+`levels` sets the order of the values, and the cumulative numbers follow it. `total` adds a column here:
+
+```python
+ts.describe(
+    lung,
+    "ecog",
+    by="sex",
+    levels={"ecog": {"2 or 3": [2, 3], "1": 1, "0": 0}},
+    total=True,
+).stats(["n", "cumulative %"])
 ```
 
 A text column with more than 50 distinct values and a column of dates are always shown in one row.

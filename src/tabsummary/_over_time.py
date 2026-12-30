@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from functools import cached_property, partial
@@ -263,6 +264,12 @@ def _only_at(ask: Ask, name: str, levels: list[Level]) -> tuple[list[Level], lis
         raise InputError(
             f"at=: {name} is text, so {at!r} does not fit. Write the visits as they "
             f"print, at=[{levels[0].label!r}], or name a column of numbers in time=."
+        )
+    named = not data.is_number(name) and not data.is_date(name)
+    if named and isinstance(at, str) and not re.search(r"\bevery\b|\bby\b", at, re.I):
+        raise InputError(
+            f"at=: {name} never holds {at!r}. "
+            + nearest(at, [one.label for one in levels], "It holds")
         )
     asked = read_times(at, max((max(x, default=0.0) for x in numbers), default=0.0))
     kept, seen = [], set()

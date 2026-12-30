@@ -54,7 +54,7 @@ def hys_law(
     bilirubin: str | None = None,
     upper: str | float | None = None,
     time: str | None = None,
-    within_days: float = 30,
+    within_days: float | None = None,
     limits: tuple[float, float] = (3, 2),
     numbers: Literal["n", "n (%)"] = "n",
     legend_numbers: bool | str | Sequence[str] | Mapping[str, str] = True,
@@ -89,7 +89,7 @@ def hys_law(
             further apart, is marked with a cross and counted in parentheses, such as
             "(+1)". Default: at any time.
         within_days: Maximum number of days between the two elevations. Requires
-            ``time``. A note gives the number.
+            ``time``. Default: 30. A note gives the number.
         limits: Thresholds as multiples of the upper limit of normal, for the liver
             enzyme (greater than or equal) and for bilirubin (greater than). The
             default, ``(3, 2)``, is the usual definition of Hy's law.
@@ -141,6 +141,11 @@ def hys_law(
             "and the column with the upper limit (1 if the values are multiples "
             "already)."
         )
+    if time is None and within_days is not None:
+        raise InputError(
+            'within_days= needs time=, the column with the day, such as time="day".'
+        )
+    within = 30.0 if within_days is None else within_days
     names = [liver] if isinstance(liver, str) else [text_of(v) for v in liver]
     draft = Draft("hys_law", words, asked.data, notes=asked.people.notes)
     groups, group = _points.single_groups(asked)
@@ -157,7 +162,7 @@ def hys_law(
     keep = (asked.rows.subject >= 0) & (group >= 0) & (panel >= 0)
     people = _people(
         asked, share, day, (is_liver & keep, is_bilirubin & keep), panel, group,
-        within_days, _checked(limits), _possible(names), draft,
+        within, _checked(limits), _possible(names), draft,
     )  # fmt: skip
     _points.log_unless_said(draft, "x", "y")
     if words.get("size") is None:
@@ -168,7 +173,7 @@ def hys_law(
         asked, draft, people, groups, panels, words, limits, " or ".join(names),
         _possible(names),
     )
-    chart.day = within_days if time is not None else None
+    chart.day = within if time is not None else None
     chart.beside = legend_numbers
     chart.percent = one_of(numbers, ("n", "n (%)"), "numbers") == "n (%)"
     chart.draw()

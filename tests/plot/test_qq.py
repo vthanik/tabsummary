@@ -80,3 +80,8 @@ def test_equal_values_and_long_names() -> None:
     data = made(30).assign(arm=lambda d: d["arm"] + " " + LONG)
     for more in ({"by": "arm"}, {"panels": "arm"}):
         check_readable(ts.plot.qq(data, "y", labels={"y": LONG}, **more))
+
+
+def test_a_level_needs_a_band() -> None:
+    with pytest.raises(InputError, match="confidence= needs band=True"):
+        SUBJECTS.plot.qq(LABS, "change", confidence=0.9)

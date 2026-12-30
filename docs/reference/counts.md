@@ -75,8 +75,9 @@
     - A dictionary in the condition is a row below, for example `{"AESEV": "SEVERE", "Related":
       {"AEREL": "PROBABLE"}}`. It counts the events that meet both conditions.
 
-    If you name several columns, the same event must meet all conditions. If you also pass
-    `columns`, the terms are listed below each flag.
+    If you name several columns, the same event must meet all conditions.
+    [All conditions](../guide/order.md#select-rows-with-where), also for
+    dates. If you also pass `columns`, the terms are listed below each flag.
 
     A flag decides only who is counted. Who belongs to 100% is the matter of `percent_of`, or of
     `at_risk` for a single row. A subject with an empty cell does not meet a condition such as
@@ -114,7 +115,8 @@
     - In the conditions of `flags`: each subject is counted with the worst event only.
 
     The order must be known. Numbers, such as grades 1 to 5, have one. For text, set it in `levels`,
-    from the lowest to the highest. Do the same for numbers below and above 0, such as a change from
+    from the lowest to the highest, and name every value: a value without a place raises an error. An empty
+    cell counts only for a subject without any other value. Do the same for numbers below and above 0, such as a change from
     baseline: `{"CHG": {"30 or less": "<=30", "Above 30": ">30"}}`.
 
 `lowest`
@@ -147,8 +149,9 @@
     - `"effect"`: the largest difference or ratio of the first comparison first. Requires
       `.compare()`.
     - The name of one of your groups, for example `"High Dose"`: most subjects in this group first.
+      `"Total"` and the names in `pool` work too.
     - The name of a numeric column of your data, for example `"CLASSN"` with the standard order of the
-      classes: the smallest value first.
+      classes: the smallest value first. If the rows of a term have several values, the smallest one counts.
     - A list of these, for example `["High Dose", "events"]`: the second rule breaks ties of the first.
     - A dictionary with a rule for each column, for example `{"AEBODSYS": "alphabet", "AEDECOD":
       "events"}`: the classes are alphabetical, and the terms with the most events come first. It can
@@ -179,8 +182,10 @@
       and `at_risk` apply.
     - A number of subjects, for example `at_least=10`.
 
-    The columns of `total` and `pool` are not considered. The rule applies to the last column, the
-    terms. A class is shown if one of its terms is, and still counts all its subjects. Rows of
+    A fraction such as `0.05` is not possible. If no term reaches the limit, the table has only the
+    rows of `top_rows`, or the single row `Any event`. The columns of `total` and `pool` are not considered. The rule applies to the last column, the
+    terms. A class is shown if one of its terms is, and still counts all its subjects. **A class above the
+    limit is missing if each of its terms is below it**: with `others="Other"` it stays. Rows of
     `flags` are always shown if `columns` are listed below them. A note states the limit.
 
 `others`
@@ -190,8 +195,10 @@
 
 `keep`
 :   Function that decides which rows are shown. It receives a row and returns `True` or `False`:
-    `keep=lambda row: row.n["Placebo"] > 0`. A row has the attributes below. `"Placebo"` is only an
-    example: write the heading of one of your groups.
+    `keep=lambda row: row.n["Placebo"] > 0`. It is called for each term, in each block of `within`. A class
+    is shown if one of its terms is. A row has the attributes below. `"Placebo"` is only an example: write
+    the heading of one of your groups, also of `total` or `pool`. With two columns in `by`, write both
+    headings, as in `row.n["Placebo | F"]`.
 
     - `row.n["Placebo"]`: number of subjects in this group.
     - `row.percent["Placebo"]`: percent of subjects, from 0 to 100.
@@ -253,9 +260,9 @@
     interval, the times of the same group and block are added up. If `percent_of` is a column of the
     subjects, for example `percent_of="SEX"`, a rate of women uses the time of the women.
 
-    Also set `time_unit`, and ask for a rate in the cell, for example `.stats("event rate (ci)")`.
-    The event rate counts all events. For the time to the first event, add `until`. Subjects without
-    a time are left out of the rates, and a note counts them.
+    Also set `time_unit`, and ask for a rate in the cell, for example `.stats("event rate (ci)")`. [Which rate
+    counts what](#time_at_risk-time_unit-event-rates). Subjects without a time are left out of the rates, and
+    a note counts them. A time of 0 is possible, a negative one raises an error.
 
 `until`
 :   Column of the events with the day of the event, counted from the start of the observation:
@@ -263,16 +270,17 @@
     event, divided by the time to the first event. Subjects without an event contribute their full
     time.
 
-    Requires `time_at_risk` in the same unit. A negative day raises an error. An event after the
-    end, or without a day, counts with the full time, and a note says so.
+    Requires `time_at_risk` in the same unit. A negative day, before the first dose, raises an error: leave
+    these events out with `where={"ASTDY": [">=0", None]}`. An event after the end, or without a day, counts
+    with the full time, and a note says so.
 
 `time_unit`
 :   Unit of `time_at_risk` and `until`: `"days"`, `"weeks"`, `"months"` or `"years"`. Required with
     `time_at_risk`. A year has 365.25 days or 12 months.
 
 `per`
-:   Number of years that a rate refers to: `per=100` gives events per 100 years. A larger number
-    avoids rates such as 0.02 for rare events.
+:   Number of years that a rate refers to: `per=100`, the default, gives events per 100 years. It always
+    counts years, also if `time_unit` is `"days"`. A larger number avoids rates such as 0.02 for rare events.
 
 `unit`
 :   What one row of `data` is, if you want to count rows and not subjects, in a word of your own, for
@@ -308,16 +316,23 @@
     the heading of the new column. The original groups stay in the table. To replace them, use
     `levels`.
 
+    Two combined groups may share a group. With two columns in `by`, `pool` combines groups of the first.
+
 `total`
-:   Adds a column with all subjects at the right.
+:   Adds a column at the right with all subjects of the groups in the table. The groups that `levels`
+    leaves out are not in it.
 
     - `True`: with the heading `Total`.
     - `False`: no such column.
     - A string: with your own heading, for example `total="All patients"`.
 
+    With two columns in `by`, there is one such column for each value of the second. Without `by`, `total`
+    has no effect.
+
 `missing`
-:   Label of the row that counts events with an empty cell in `columns`. The row appears only if
-    there are empty cells.
+:   Label of the row for events with an empty cell in `columns`. Like the other rows, it counts subjects:
+    those with at least one such event. With `highest` or `lowest`, a subject is in it only if all of the
+    cells are empty. The row appears only if there are empty cells.
 
     - `False`: no such row. A note then counts the events.
     - A string: your own label, for example `missing="No answer"`.
@@ -677,6 +692,18 @@ safety.counts(
 ).stats("event rate")
 ```
 
+With two columns in `by`, a bar separates the two headings. These events are frequent in women with
+the high dose:
+
+```python
+safety.counts(
+    adae,
+    term,
+    by=["TRT01A", "SEX"],
+    keep=lambda row: row.percent["High Dose | F"] >= 20,
+)
+```
+
 ### `sort=`: sort the rows
 
 By default, the rows are sorted by the number of subjects in all groups, the most frequent
@@ -988,7 +1015,15 @@ safety.counts(
 
 Subjects who were treated for longer had more time for an event. A rate divides the number of
 events by the total time. `time_at_risk` is the column of `adsl` with the time of each subject,
-and `time_unit` its unit. The rate is given per 100 years:
+and `time_unit` its unit. There are two rates:
+
+| In `.stats()` | Counts | Time of each subject |
+|---|---|---|
+| `"event rate"` | All events | The full time |
+| `"rate"` with `until` | Subjects with an event | Up to the first event, or the full time without one |
+| `"rate"` without `until` | Subjects with an event | The full time, also after the event |
+
+The rate is given per 100 years:
 
 ```python
 safety.counts(
@@ -1233,11 +1268,13 @@ safety.counts(
 
 ### `missing=`: show missing values
 
-The causality is missing for four events. A row labeled `Missing` counts these subjects. Set
-another label:
+The causality is missing for four events of two subjects. The row `Missing` counts the subjects, and
+`events` the events. Set another label:
 
 ```python
-safety.counts(adae, {"AEREL": "Related to study drug"}, missing="No answer")
+safety.counts(adae, {"AEREL": "Related to study drug"}, missing="No answer").stats(
+    ["n (%)", "events"]
+)
 ```
 
 `False` removes the row. A note then gives the number of events:

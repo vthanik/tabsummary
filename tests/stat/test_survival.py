@@ -334,6 +334,8 @@ def test_log_rank_edges() -> None:
     assert a.df == 1
     with pytest.raises(InputError, match="fleming"):
         sv.log_rank([1, 2], [1, 1], [0, 1], rho=1)
+    with pytest.raises(InputError, match="needs rho= or gamma="):
+        sv.log_rank([1, 2], [1, 1], [0, 1], method="fleming-harrington")
 
 
 def test_one_group_against_a_known_curve() -> None:

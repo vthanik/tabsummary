@@ -209,7 +209,19 @@ class Result(Steps):
             measure: Measure of the difference between the groups. ``(ci)`` adds the
                 confidence interval. A list, ``["difference (ci)", "risk ratio (ci)"]``,
                 gives a column for each. By default, each row gets the measure that fits
-                it, the first of each list below.
+                it, the first of each line.
+
+                - Percentages: ``"difference (ci)"``, ``"risk ratio (ci)"``,
+                  ``"odds ratio (ci)"``, ``"standardized difference"``.
+                - Numbers: ``"difference (ci)"``, ``"median difference (ci)"``,
+                  ``"mean ratio (ci)"``, ``"standardized difference"``, and
+                  ``"adjusted mean (se)"`` with ``adjust`` or ``strata``.
+                - Time to an event: ``"hazard ratio (ci)"``,
+                  ``"difference at 12 (ci)"``, ``"mean time difference to 24 (ci)"``,
+                  ``"mean time ratio to 24 (ci)"``, ``"median difference (ci)"``,
+                  ``"q1 difference (ci)"``, ``"q3 difference (ci)"``. 12 and 24 are
+                  only examples of a time.
+                - Rates: ``"rate ratio (ci)"``, ``"rate difference (ci)"``.
             groups: Groups to compare with the reference, for example ``groups=["High
                 Dose"]``. The other groups stay in the table without a comparison. A
                 group from ``pool`` also works. Default: all groups.

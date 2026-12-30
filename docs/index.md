@@ -39,6 +39,29 @@ lung = pd.read_csv("data/lung.csv")
 </div>
 </div>
 
+## Try it now
+
+Anybody can run this: the example data are on this website, so there is nothing to download. Install the
+package, copy the program and run it.
+
+```bash
+pip install git+https://github.com/vthanik/tabsummary pandas
+```
+
+```python
+import pandas as pd
+import tabsummary as ts
+
+data = "https://vthanik.github.io/tabsummary/examples/data/"
+adsl = pd.read_csv(data + "adsl.csv")
+
+safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
+safety.summary({"AGE": "Age (years)", "SEX": "Sex"}).stats({"AGE": "mean (sd)"})
+```
+
+The other examples read the same files from a folder: `pd.read_csv("data/lung.csv")`. To run one of them,
+write the address of the website in place of `data/`, or [download the folder](data.md).
+
 ## Build a table one step at a time
 
 Start with one call and refine the table step by step. The highlighted lines are new.

@@ -153,14 +153,15 @@ def weight(ask: Ask, line: Counted, word: str, up: bool | None = None) -> Any:
                 break
     if size is not None:
         return False, turned(size, up is True)
-    found = None
-    if line.rows.any():
-        found = ask.data.values(word)[int(np.argmax(line.rows))]
-    if found is None or found != found:
+    # The smallest one of its rows, so the order of the data does not matter
+    known = [
+        natural(one) if isinstance(one, str) else one
+        for one in {*np.asarray(ask.data.values(word), object)[line.rows]}
+        if one is not None and one == one
+    ]
+    if not known:
         return True, 0
-    return False, turned(
-        natural(found) if isinstance(found, str) else found, up is not False
-    )
+    return False, turned(min(known), up is not False)
 
 
 def least_of(value: Any) -> Least | None:
@@ -213,15 +214,25 @@ def least_text(value: Any, unit: str | None = None) -> str:
     return many(value, "subject") if unit is None else f"{value} {unit}"
 
 
-def note_least(board: Board, ask: Ask, joined: bool, unit: str | None = None) -> None:
-    """What ``at_least=`` left out, or put into the line of ``others=``."""
+def note_least(
+    board: Board,
+    ask: Ask,
+    joined: bool,
+    unit: str | None = None,
+    terms: str | None = None,
+) -> None:
+    """What ``at_least=`` left out, or put into the line of ``others=``.
+
+    ``terms`` is the column that the limit looks at, if there are classes above it.
+    """
     least = ask.options["at_least"]
     if least is None:
         return
     text, grouped = least_text(least, unit), bool(ask.people.by)
     if (others := others_of(ask)) is None:
         where = " in any group" if grouped else ""
-        board.note(f"Rows with at least {text}{where} are shown.")
+        rows = "Rows" if terms is None else f"{terms}: rows"
+        board.note(f"{rows} with at least {text}{where} are shown.")
     elif joined:
         where = " in every group" if grouped else ""
         board.note(f"{others} includes all rows below {text}{where}.")

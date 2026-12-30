@@ -33,7 +33,7 @@ QUIET = "#C3C8CF"
 """Lines of the subjects that are not named in ``highlight=``."""
 
 
-@figure("per_page", also=("line_types", "symbols"))
+@figure("per_page", "total", "pool", also=("line_types", "symbols"))
 def spider(
     data: IntoDataFrame | None = None,
     value: str | None = None,
@@ -68,7 +68,7 @@ def spider(
         from_zero: If ``True``, each line starts at time 0 with a change of 0, which is
             added if the data start after baseline. A note says so. A line with a value
             at time 0 or before is not changed. Use ``False`` for values that are not a
-            change, such as a weight.
+            change, such as a weight, and with a log axis, which has no 0.
         time_unit: Unit of the time in the data: ``"days"``, ``"weeks"``, ``"months"``
             or ``"years"``. It labels the axis and sets suitable ticks, such as every 6
             months. Default: the axis shows the label of the column.
@@ -226,9 +226,12 @@ class _Web:
         xs = [v for x, _ in self.lines.values() for v in x]
         xs += [d * self.factor for m in self.marks for d in m.day]
         ys = [v for _, y in self.lines.values() for v in y]
-        self.draft.axis(ax, "y", min([0, *ys]), max([0, *ys]), up, most=6)
+        # A log axis has no 0.
+        ys = ys if self.draft.y.log and ys else [0, *ys]
+        xs = xs if self.draft.x.log and xs else [0, *xs]
+        self.draft.axis(ax, "y", min(ys), max(ys), up, most=6)
         ticks = self.draft.axis(
-            ax, "x", min([0, *xs]), max([0, *xs]), across, unit=unit, ends="data",
+            ax, "x", min(xs), max(xs), across, unit=unit, ends="data",
             grid=False,
         )  # fmt: skip
         if not self.draft.y.log:

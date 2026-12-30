@@ -60,7 +60,7 @@ class Bars:
     """What the legend calls thin bars without a color."""
 
 
-@figure("numbers_below", "y_lines")
+@figure("numbers_below", "y_lines", "total", "pool")
 def swimmer(
     data: IntoDataFrame | None = None,
     bars: str | Mapping[str, Any] | None = None,

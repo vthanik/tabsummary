@@ -99,7 +99,7 @@ def boxplot(
             not a test. In small groups the notch can be longer than the box.
         beside: If ``True``, the groups have columns beside each other in
             ``numbers_below``, each below its box, with one row for each statistic.
-            Default: one row for each group.
+            Default: one row for each group. Requires ``time``.
         apart: Visits that are not a point in time, such as the last value of each
             subject. They are placed at the right, separated by a line, and not
             connected to the other visits. At least one visit must remain on the axis.
@@ -127,9 +127,13 @@ def boxplot(
         one_of(points, ("outliers", "all"), "points")
     if apart is not None and time is None:
         raise InputError("apart= needs time=, the column with the visit.")
+    if beside and time is None:
+        raise InputError(
+            "beside= needs time=, the column with the visit. Without visits, the "
+            "numbers stand below each box already."
+        )
     seen, draft = read_visits("boxplot", data, value, time, words, apart=apart)
     check_visits(seen, "a box at each")
-    beside = beside and time is not None  # without visits they always are
     below = lines_below(
         words.get("numbers_below"), seen.names if time and not beside else ["All"]
     )

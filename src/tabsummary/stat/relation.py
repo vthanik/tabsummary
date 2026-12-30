@@ -126,10 +126,13 @@ def smooth(
 
     Gives the places, and the height at each.
 
-    ``span``: the share of the points that each place uses. ``degree``: 1 fits a line
-    around each place, 2 a curve. Cleveland and Devlin (1988), JASA 83:596. As
-    ``loess(y ~ x, surface = "direct")`` in R. Without ``at``: 100 places from the
-    smallest to the largest x.
+    ``span`` is the share of the points that each place uses, above 0 and up to 1:
+    ``0.3`` follows the points closely, ``1`` is the smoothest line. ``degree`` 1 fits a
+    line around each place, 2 a curve. Cleveland and Devlin (1988), JASA 83:596. As
+    ``loess(y ~ x, surface = "direct")`` in R.
+
+    Without ``at``: 100 places from the smallest to the largest x. A place outside the
+    data continues the line, without a message.
     """
     a, b = _pairs(x, y)
     if isinstance(span, bool) or not 0 < span <= 1:

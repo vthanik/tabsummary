@@ -179,7 +179,7 @@ def test_any_column_of_the_subjects():
 
 
 def test_there_are_two_sides():
-    with pytest.raises(InputError, match=r"group has 3 groups\. Choose two: levels="):
+    with pytest.raises(InputError, match=r"group has 3 groups\. Choose two, levels="):
         draw(groups=ARMS)
     with pytest.raises(InputError, match="group has 1 group"):
         draw(groups=["Placebo"])
@@ -272,3 +272,34 @@ def test_the_order_and_colors_of_severity_are_known(names):
     assert "#123456" in {f for v in bars(mine).values() for _, _, f in v}
     with pytest.raises(InputError, match="colors="):
         draw(events, stack="severity", colors={"Nobody": "#123456"})
+
+
+@pytest.mark.parametrize(
+    "more",
+    [{}, {"total": True}, {"pool": {"Any": ["Low dose", "High dose"]}}],
+)
+def test_help_for_more_than_two_groups_works(more):
+    import re
+
+    with pytest.raises(InputError, match="there are two sides") as error:
+        draw(groups=ARMS, at_least="8%", **more)
+    says = str(error.value)
+    assert ("Leave out" in says) == bool(more)
+    ways = [eval(v) for v in re.findall(r"levels=(\{.*?\})(?=[.,] )", says + " ")]
+    assert len(ways) == 2
+    for levels in ways:
+        draw(groups=None, at_least="8%", levels=levels)
+    with pytest.raises(InputError, match=r"Leave out total="):
+        draw(total=True)
+
+
+def test_the_help_uses_the_values_of_the_data():
+    import re
+
+    named = {"group": {"None": "Placebo", "Any": ["Low dose"], "Most": "High dose"}}
+    with pytest.raises(InputError, match="there are two sides") as error:
+        draw(groups=None, at_least="8%", levels=named)
+    ways = re.findall(r"levels=(\{.*?\})(?=[.,] )", str(error.value) + " ")
+    first, second = (draw(groups=None, at_least="8%", levels=eval(v)) for v in ways)
+    assert set(first.numbers["group"]) == {"None", "Most"}
+    assert set(second.numbers["group"]) == {"None", "Others"}

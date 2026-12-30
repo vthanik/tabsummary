@@ -70,13 +70,14 @@ def kappa(
     ``kappa([[10, 4, 1], [5, 10, 12], [2, 4, 12]])``: one row for each category of
     the first rater, one column for each of the second, in the same order.
 
-    ``weights``: ``None`` is Cohen's kappa. For ordered categories ``"linear"``
-    (Cicchetti-Allison, the default of ``AGREE`` in SAS for weighted kappa) or
-    ``"quadratic"`` (Fleiss-Cohen, ``AGREE(WT=FC)``) also count a near miss.
-    ``std_error`` and interval are those of SAS ``TABLES a*b / AGREE``; the test of
-    kappa = 0 uses its own standard error, as ``TEST KAPPA WTKAPPA``, in
-    ``more["std_error_if_zero"]``. Fleiss, Cohen and Everitt 1969, Psychol Bull
-    72:323.
+    ``weights`` says how much a near miss counts, for d steps between the raters and k
+    categories:
+
+    - ``None``: nothing. Cohen's kappa, for categories without an order. The default.
+    - ``"linear"``: 1 - d / (k - 1), so 0.5 for one step of three categories
+      (Cicchetti-Allison, the default of ``AGREE`` in SAS for weighted kappa).
+    - ``"quadratic"``: 1 - (d / (k - 1))^2, so 0.75 for the same step (Fleiss-Cohen,
+      ``AGREE(WT=FC)``).
     """
     if weights is not None:
         one_of(weights, _WEIGHTS, "weights")

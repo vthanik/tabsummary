@@ -64,7 +64,7 @@ The [examples](../examples/index.md) are arranged in similar groups. `tr` is the
 | | [Subjects and events in separate rows](../examples/adverse-events-rows.md) | `adae` | `.counts` |
 | | [By descending frequency](../examples/adverse-events-descending.md) | `adae` | `.counts` |
 | | [By maximum severity](../examples/adverse-events-severity.md) | `adae` | `.counts` |
-| | [By class, term and maximum severity](../examples/adverse-events-severity-class.md) | `adae` | `.counts` |
+| | [One column for each severity, one page for each treatment](../examples/adverse-events-severity-class.md) | `adae` | `.counts` |
 | | [By grade group](../examples/adverse-events-grade.md) | `adae` | `.counts` |
 | | [One column for each grade](../examples/adverse-events-grade-columns.md) | `adae` | `.counts` |
 | | [After each dose](../examples/adverse-events-dose.md) | your own data | `.counts` |
@@ -111,6 +111,8 @@ The [examples](../examples/index.md) are arranged in similar groups. `tr` is the
 | | [ECG findings by visit](../examples/ecg-findings.md) | `adeg` | `.over_time` |
 | | [Concentrations of each subject](../examples/concentration-subjects.md) | `adpc` | `ts.listing` |
 | | [Concentrations: all statistics beside each other](../examples/concentration-statistics.md) | `adpc` | `.over_time` |
+| | [Drug concentration over two days](../examples/figure-concentration.md) | `twodoses` | `ts.plot.concentration` |
+| | [Drug concentration of each subject, with the mean](../examples/figure-concentration-subjects.md) | `twodoses` | `ts.plot.lines` |
 | | [Pharmacokinetic parameters](../examples/concentration.md) | `adpp` | `.summary` |
 | | [Pharmacokinetic parameters: all statistics](../examples/pk-parameters.md) | `adpp` | `.summary` |
 | | [Groups compared with a ratio](../examples/pk-cohorts.md) | your own data | `.summary` |

@@ -44,7 +44,10 @@
 `compare`
 :   Reference group for the comparison, for example `compare="Chemotherapy"`. `True` uses the first
     group. The legend then also shows the hazard ratio with its interval and the p-value of the
-    log-rank test. Requires `by`.
+    log-rank test. Requires `by`. With `panels`, each panel is analyzed separately.
+
+    A group of `total` or `pool` that shares subjects with the reference group is drawn, but not
+    compared, and a note says so.
 
     For a table, use [`.compare()`](../compare.md) before `.plot()`. It can also adjust for other
     columns.
@@ -94,6 +97,8 @@
     - `"median"` or `"hazard ratio"`: this result with its interval.
     - `"p"`: the p-value.
     - A list of these, in the order to show, for example `["median", "hazard ratio"]`.
+    - A dictionary with your own headings, for example `{"events": "Deaths / N"}`. The name of the
+      result comes first, then your text.
 
     `"hazard ratio"` and `"p"` require `compare`. For a table, they require `.compare()` and
     `.p_values()`.
@@ -161,6 +166,27 @@ other group with that in the reference group. The p-value comes from the log-ran
 
 ```python
 ts.plot.survival(lung, time="days", event={"died": 1}, by="sex", compare="Men")
+```
+
+A hazard ratio below 1 means fewer events than in the reference group. With more than two groups, each one
+is compared with the reference on its own: a Cox model and a log-rank test with the subjects of these two
+groups. The p-values are not adjusted for the number of comparisons:
+
+```python
+ts.plot.survival(lung, time="days", event={"died": 1}, by="ecog", compare="0")
+```
+
+`pool` compares all other groups together with the reference:
+
+```python
+ts.plot.survival(
+    lung,
+    time="days",
+    event={"died": 1},
+    by="ecog",
+    compare="0",
+    pool={"1 or more": ["1", "2", "3"]},
+)
 ```
 
 ### `time_unit=` and `show_in=`: convert days to months
@@ -239,6 +265,35 @@ overall.plot(x_axis={"ticks": "0, 3, 6 to 24 by 6", "max": 24, "label": "Months"
 ```
 
 [Tick marks on an axis](../../guide/figures.md#tick-marks-on-an-axis) shows all ways to write them.
+
+`"max"` only shortens the picture. The median, the hazard ratio and the p-value still use all data, and a
+note counts the events that are not shown.
+
+### `y_axis=` and `y_lines=`: the vertical axis
+
+The axis is in percent, from 0 to 100. Write 25 for 25%, not 0.25:
+
+```python
+overall.plot(x_axis=months, y_lines={25: "One in four"})
+```
+
+### `numbers_below=`: what the numbers count
+
+`"at risk"` is the number of subjects just before this time, so a subject with an event at time 10 is still
+counted at 10. `"events"` and `"censored"` are the numbers up to and including this time. The rows
+therefore do not always add up to the size of the group. Here, two of five subjects have the time 10, one
+of them with the event:
+
+```python
+five = pd.DataFrame({"time": [5, 10, 10, 20, 30], "died": [1, 1, 0, 1, 0]})
+ts.plot.survival(
+    five,
+    time="time",
+    event={"died": 1},
+    numbers_below=["at risk", "events", "censored"],
+    x_axis={"ticks": "every 10"},
+)
+```
 
 ### `legend_numbers=`: statistics in the legend
 

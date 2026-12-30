@@ -23,8 +23,13 @@ groups = {name: values for name, values in adsl.groupby("TRT01A")["WEIGHTBL"]}
 ts.stat.adjust_p([0.010, 0.030, 0.040], "holm")
 ```
 
+All methods for these three p-values:
+
 ```python
-ts.stat.adjust_p([0.010, 0.030, 0.040], "bonferroni")
+methods = ["holm", "bonferroni", "hochberg", "hommel", "sidak", "fdr", "by"]
+pd.DataFrame(
+    [ts.stat.adjust_p([0.010, 0.030, 0.040], name) for name in methods], index=methods
+)
 ```
 
 ## `dunnett`
@@ -43,10 +48,17 @@ ts.stat.dunnett(groups, "Placebo")
 
 {{stat tukey}}
 
-**Example**
+**Examples**
 
 Each group against each other group:
 
 ```python
 ts.stat.tukey(groups)
+```
+
+A single result has the names of its groups in `more`:
+
+```python
+first = ts.stat.tukey(groups)[0]
+first.more["group"], first.more["reference"], first.p_value
 ```

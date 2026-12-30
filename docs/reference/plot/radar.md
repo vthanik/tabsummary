@@ -18,7 +18,8 @@
 
 `column`
 :   Column to count, for example `column="AEDECOD"`, the name of the event. Each value has a spoke,
-    clockwise from the top. At least 3 are needed. `levels` sets the order and the names.
+    clockwise from the top. At least 3 are needed. `levels` sets the order and the names. Empty
+    cells have the spoke [`Missing`](bars.md#missing-values).
 
 `at_least`
 :   Shows only events that reach this frequency in at least one group.
@@ -29,10 +30,11 @@
 `sort`
 :   Order of the spokes, as in [`plot.bars`](bars.md).
 
-    - `"subjects"`: from the most to the least frequent. The default for events.
+    - `"subjects"`: from the most to the least frequent. The default.
     - `"events"`: by the number of events.
     - `"alphabet"`: by name.
     - The name of one of your groups, for example `"High Dose"`: by the percent in this group.
+    - The name of a numeric column of your data: the smallest value first.
 
     If you list the values of the column in `levels`, that order is used.
 
@@ -58,8 +60,9 @@
 
     - `"group"`: the subjects of the group. The default.
     - `"any event"`: the subjects of the group with at least one event.
-    - A column of the subjects, for example `"SEX"`. The percent is then calculated within each of its
-      values.
+    - A column of the subjects: the subjects of the group with the same value in it. All subjects of a
+      spoke must have the same value, for example `percent_of="STAGE"` if each spoke is a stage. For
+      men and women separately, use `panels="SEX"`.
 
 `fill`
 :   If `True`, the area inside the line has a light color. `fill=False` draws the lines only.
@@ -130,6 +133,18 @@ safety.plot.radar(
 safety.plot.radar(
     adae, "AEDECOD", at_least="10%", y_axis={"max": 40, "ticks": "every 20"}
 )
+```
+
+`"max"` cannot be lower than the highest percent, because a line cannot leave the plot. The rings
+always start at 0, and only `"max"`, `"ticks"` and `"show"` apply.
+
+### `panels=`: one radar for each value
+
+The 100% is the group in the panel, for example all women on the high dose. With `at_least`, an
+event that is frequent in one panel has a spoke in all of them:
+
+```python
+safety.plot.radar(adae, "AEDECOD", at_least="15%", panels="SEX")
 ```
 
 ### `percent_of=`: another denominator

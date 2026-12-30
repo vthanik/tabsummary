@@ -196,3 +196,10 @@ def test_the_help_of_line_names_all_words() -> None:
     said = ts.plot.scatter.__doc__.split(" line: ")[1].split(" bands: ")[0]
     for word in ("True", '"straight"', '"smooth"'):
         assert f"``{word}``" in said
+
+
+@pytest.mark.parametrize("more", [{}, {"line": "smooth"}])
+def test_a_band_needs_a_straight_line(more) -> None:
+    with pytest.raises(InputError, match='bands=True needs line="straight"'):
+        SUBJECTS.plot.scatter(LABS, "start", "value", bands=True, **more)
+    SUBJECTS.plot.scatter(LABS, "start", "value", bands=False, **more)

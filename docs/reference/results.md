@@ -68,7 +68,8 @@ printed.
 :   The table as a data frame. Each row is a row of the table, and each cell is a string with the
     printed text. It is a property, so write it without parentheses.
 
-    - `label`: the row label.
+    - `label`: the row label. After [`.headings("column")`](headings.md) or `"repeat"`, the columns
+      `label_1`, `label_2` and so on take its place.
     - `indent_level`: the indentation of the label. 0 is a heading, 1 a row below it.
     - One column for each column of the table, named after its heading. With two levels of headings,
       the name has both, for example `"Placebo | F"`.
@@ -105,6 +106,8 @@ printed.
     - `table.tables["tests"]`: returns one of them.
     - `[*table.tables]`: returns the names only.
 
+    The names of SAS and R, such as `"ParameterEstimates"`, raise an error that gives the name used here.
+
     `"numbers"` is always available and equal to `table.numbers`. `.compare()` adds `"comparisons"`,
     `.p_values()` adds `"tests"`, and `.subgroups()` adds `"subgroups"`.
 
@@ -134,7 +137,9 @@ printed.
 :   Returns the rows of your data that a cell counts, with all their columns. Use it to look up the
     subjects behind an unexpected number. It takes the same arguments as `table.cell()`.
 
-    Columns with comparisons and p-values have no rows of their own.
+    For a mean or a median, these are all rows of the group. For a table of [`ts.counts`](counts.md), they
+    are the events, so a subject can have several. Columns with comparisons and p-values have no rows of
+    their own, and neither has a table after `.subgroups()`.
 
     [See the example](#tablerows_behind-the-rows-behind-a-cell)
 

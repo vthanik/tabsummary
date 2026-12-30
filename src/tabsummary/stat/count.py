@@ -85,8 +85,9 @@ def poisson(
     exposure
         The time at risk of each row, more than 0. Rates are for one unit of it.
     scale
-        ``"pearson"`` or ``"deviance"`` widens the limits if the counts vary more
-        than Poisson allows (``scale=p``, ``scale=d``).
+        ``"pearson"`` or ``"deviance"`` multiplies the standard errors by how much more
+        the counts vary than Poisson allows, measured with this statistic (``scale=p``,
+        ``scale=d``). The ratios stay the same. Without it: no change.
     test
         ``"wald"`` or ``"likelihood ratio"`` for the test of each predictor.
     means

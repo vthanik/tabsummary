@@ -42,7 +42,7 @@ def scatter(
     y: str | None = None,
     *,
     line: bool | str = False,
-    bands: bool = True,
+    bands: bool | None = None,
     correlation: Literal["pearson", "spearman", "kendall"] | bool = "pearson",
     confidence: float = 0.95,
     legend_numbers: bool | str | Sequence[str] | Mapping[str, str] = True,
@@ -63,8 +63,8 @@ def scatter(
         line: Line through the points of each group. Requires at least 3 points.
             ``True`` or ``"straight"``: least squares regression line. ``"smooth"``:
             LOESS curve. ``False``: no line.
-        bands: If ``True``, draws the confidence band of a straight line. ``False``
-            removes it.
+        bands: A straight line has a confidence band. ``False`` removes it. Other
+            lines have none.
         correlation: Correlation coefficient, shown in a note, in the legend or above
             each panel. One of ``"pearson"``, ``True``, ``"spearman"``, ``"kendall"`` or
             ``False``.
@@ -106,6 +106,8 @@ def scatter(
         one_of(line, LINES, "line")
     elif words.get("line_types") is not None:
         raise InputError("line_types=: there is no line. Add line=True.")
+    if bands and line != "straight":
+        raise InputError('bands=True needs line="straight".')
     correlation = "pearson" if correlation is True else correlation
     if correlation is not False:
         one_of(correlation, METHODS, "correlation")
@@ -128,7 +130,7 @@ def scatter(
         asked, draft, shown, at, up, names, group, panels, panel, words, confidence
     )
     chart.line, chart.method = line or None, correlation or None
-    chart.beside, chart.bands = legend_numbers, bands
+    chart.beside, chart.bands = legend_numbers, bands is not False
     chart.equal = _points.one_scale(draft, label_x, label_y, at[shown], up[shown])
     chart.legend()
     if words.get("size") is None and chart.equal:

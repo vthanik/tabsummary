@@ -130,7 +130,7 @@ def read_terms(
     data, column = _read.split_first(data, column)
     if percent_of != "group":
         words = _with_people(data, words)
-    asked = _read.question(name, data, words)
+    asked = _read.question(name, data, words, events=True)
     asked.confidence = confidence_level(confidence)
     column = _read.column(asked, column, 'the events, such as "term".')
     if words.get("out_of") is None and asked.people.id and asked.people.twice:
@@ -164,7 +164,15 @@ def read_terms(
         "at_risk": at_risk, "time_at_risk": None, "until": None, "time_unit": None,
         "per": 100, "missing": missing, "across": None,
     }  # fmt: skip
-    board = _counts.make(asked, Look())
+    try:
+        board = _counts.make(asked, Look())
+    except InputError as error:  # within= is a word of the tables
+        text, hint, _ = str(error).partition(" Write within=")
+        if not hint:
+            raise
+        raise InputError(
+            f"{text} Write panels={percent_of!r}: then each value has its own panel."
+        ) from None
     # The notes are those of the table, with the words of a figure.
     notes = [n.replace("Rows with", f"{line.capitalize()}s with") for n in board.notes]
     if stack is not None:

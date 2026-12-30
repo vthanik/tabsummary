@@ -28,7 +28,8 @@
 
     - `"pearson"`: how close the points are to a straight line.
     - `"spearman"`: Pearson correlation of the ranks. Extreme values have less effect on it.
-    - `"kendall"`: Kendall tau-b, which compares all pairs of subjects.
+    - `"kendall"`: Kendall tau-b, which compares all pairs of subjects. It is usually closer to 0 than
+      Spearman, so do not compare the two.
 
 `triangle`
 :   Half of the table that is shown. The correlation of A with B is also that of B with A.
@@ -42,7 +43,8 @@
     them.
 
 `where`
-:   Selects rows of the data, for example `where={"SEX": "F"}`. Default: all rows.
+:   Selects rows of the data, for example `where={"SEX": "F"}`. Default: all rows. [All
+    conditions](../guide/order.md#select-rows-with-where).
 
 `labels`
 :   Labels for your columns, for example `labels={"AGE": "Age (years)"}`. Not needed if the data frame
@@ -112,6 +114,12 @@ ts.correlations(penguins, body).stats(["r", "p", "n"]).precision(r=".3f", p=".4f
 
 ```python
 ts.correlations(penguins, body, method="spearman")
+```
+
+Kendall, with its interval and p-value:
+
+```python
+ts.correlations(penguins, body, method="kendall").stats(["r (ci)", "p"])
 ```
 
 ### `triangle=`: the other half, or both
@@ -186,4 +194,7 @@ ts.correlations(penguins, ["bill_length", "species"])
 - The p-value of Pearson and Spearman comes from the t distribution. That of Kendall comes from the normal
   distribution.
 - The confidence interval of Pearson and Spearman uses Fisher's z with the bias adjustment of SAS
-  (`FISHER`). `cor.test` in R does not adjust, so its limits differ a little.
+  (`FISHER`). `cor.test` in R does not adjust, so its limits differ a little. The interval of Kendall comes
+  from its asymptotic standard error.
+- `NE`, not estimable, stands for the correlation of a column with a single value, for an interval with fewer
+  than 4 rows, and for a p-value with fewer than 3.

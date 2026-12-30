@@ -555,3 +555,24 @@ def test_no_note_about_an_interval_that_is_not_drawn():
     assert said in draw(legend_numbers=False, bands=True).notes
     plain = draw(legend_numbers="events").notes
     assert said not in plain and "Kaplan-Meier estimates." in plain
+
+
+def test_a_group_with_subjects_of_the_reference_is_no_reference():
+    plot = draw(compare="Placebo", total="Everybody", pool={"Any": ["Placebo", "Drug"]})
+    (section,) = [s for s in plot._draft.sections if s.heads]
+    cells = {e.label: e.cells for e in section.entries}
+    ratio = [h.startswith("Hazard ratio") for h in section.heads[1:]].index(True)
+    assert cells["Placebo"][ratio] == "Reference"
+    assert cells["Everybody"][ratio] == cells["Any"][ratio] == ""
+    assert cells["Drug"][ratio] not in ("", "Reference")
+    said = "Not compared with Placebo, because of common subjects: Any, Everybody."
+    assert said in plot.notes
+    assert not any("common subjects" in n for n in draw(compare="Placebo").notes)
+    assert said not in draw(compare="Placebo", total="All", legend=False).notes
+
+
+def test_the_dictionary_of_the_legend_holds_the_headings():
+    said = {"events": "Deaths / N", "median": "Median (days)"}
+    assert draw(legend_numbers=said)._draft.sections[0].heads[1:] == (*said.values(),)
+    with pytest.raises(InputError, match="legend_numbers=: write a text"):
+        draw(legend_numbers={"events": 3})

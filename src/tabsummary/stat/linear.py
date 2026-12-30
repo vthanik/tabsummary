@@ -64,25 +64,30 @@ def linear(
     value
         The outcome. Rows with a missing value anywhere are left out and counted.
     data
-        The columns by name.
+        A data frame, or a dictionary with the columns by name.
     predictors
-        ``["TRT01A", "BASE", "TRT01A*SEX"]``. ``"a*b"`` is both and their
+        ``["TRT01A", "BASE", "TRT01A*SEX"]``, or one name. ``"a*b"`` is both and their
         interaction, ``"a:b"`` the interaction only. Without it: all columns.
     reference
-        ``{"TRT01A": "Placebo"}``. A number that is named here is a category.
+        The level that the others are compared with, such as ``{"TRT01A": "Placebo"}``.
+        Without it, the first level. A column of numbers that is named here is a
+        category.
     levels
-        The levels in their order. Without it they are sorted.
+        All levels of a category in their order, such as
+        ``{"TRT01A": ["Placebo", "Low Dose", "High Dose"]}``. Without it they are
+        sorted.
     per
         ``{"AGE": 10}`` gives the effect of 10 years.
     means
         The category that gets adjusted means and their differences.
     weights
-        How the other categories weigh in a mean: ``"equal"`` or ``"observed"``.
+        How the other categories count in an adjusted mean: ``"equal"``, each level the
+        same, or ``"observed"``, each as often as in the data.
     log
         Fit the logarithms of ``value``. The effects are then ratios of geometric means
         (``.ratios``), and the adjusted means are geometric means.
     id
-        The subject of each row, or the name of its column. Only to count them.
+        The subject of each row, or the name of its column. Only to count the subjects.
     confidence
         ``0.90`` gives 90% limits.
     """

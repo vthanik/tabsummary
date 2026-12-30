@@ -122,8 +122,9 @@ def forest(
             An estimate outside its limits raises an error that names the row.
         heading: Column that groups the rows, such as "Sex" for "Women" and "Men", for
             example ``heading="part"``. Each new value is shown as a bold heading with
-            its rows indented below it. A row with an empty cell has no heading, for
-            example the row with all subjects.
+            its rows indented below it. Rows with the same heading must follow each
+            other: sort the data by this column first. A row with an empty cell has no
+            heading, for example the row with all subjects.
         overall: Label of the row with the overall estimate, or a list of labels, for
             example ``overall="All patients"``. It is drawn as a diamond with a bold
             label, other rows as squares. A table with ``.subgroups()`` has its diamond
@@ -137,8 +138,9 @@ def forest(
             size. A table with ``.subgroups()`` uses the number of subjects.
         measure: Name of the estimate, for example ``measure="Hazard ratio"``. It labels
             the axis and the printed numbers. Default: the measure of the table, or
-            "Estimate". A name with "difference" places the reference line at 0, a name
-            with "ratio" at 1 on a log axis.
+            "Estimate". A name with "difference" places the reference line at 0. Any
+            other name gives a log axis with the line at 1, so a change or a slope also
+            needs ``line=0``.
         line: Position of the reference line for no effect: 1 for a ratio, 0 for a
             difference. Default: 0 if ``measure`` contains "difference", otherwise 1.
             With 1, the axis is logarithmic.
@@ -268,6 +270,11 @@ def _from_frame(
             out.append(Item(group[i], heading=True))
         key = (group[i], label[i])
         if key not in items:
+            if group[i] and not out[-1].heading and out[-1].group != group[i]:
+                raise InputError(
+                    f"heading=: the rows of {group[i]!r} are not next to each other. "
+                    f"Sort the data by {found['heading']} first."
+                )
             items[key] = Item(
                 label[i], int(bool(group[i])), overall=label[i] in whole,
                 left=[t[i] for t in texts_left], group=group[i],

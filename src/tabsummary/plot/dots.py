@@ -24,6 +24,7 @@ from ._base import (
     Entry,
     Figure,
     TextColumn,
+    check_whole,
     columns_beside,
     even_pages,
     figure,
@@ -161,8 +162,7 @@ def dots(
     one_of(measure, tuple(MEASURES), "measure")
     if percents is not False:
         one_of(percents, ("beside", "columns"), "percents")
-    if per_page is not None and (not isinstance(per_page, int) or per_page < 1):
-        raise InputError("per_page=: write how many events stand on a page, 20.")
+    check_whole(per_page, "per_page")
     if isinstance(sort, list | tuple) and "effect" in sort:
         if len(sort) > 1:
             raise InputError('sort=: "effect" stands alone, without a list.')
@@ -378,7 +378,9 @@ class _Chart:
             axes = self.draft.page([""] * count, columns=2)
             self.draft.x = left
             label = "\n".join(wrapped("Subjects with event (%)", self.width, SIZE))
-            self.draft.axis(axes[0], "x", 0, max(most, 1), label, most=self.ticks)
+            self.draft.axis(
+                axes[0], "x", 0, max(most, 1), label, most=self.ticks, percent=True
+            )
             if self.ref is not None:
                 self.draft.x = replace(ends, word="effect_axis")
                 self._effect_axis(axes[1])

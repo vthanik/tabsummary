@@ -21,8 +21,10 @@
 
 `names`
 :   Headings of these columns, from left to right, for example `["Parameter", "Visit", "Statistic"]`.
-    Default: the labels of your columns. `None` for a column leaves it out. With `"row"` there is only
-    one column of labels, for example `.headings("row", names=["Characteristic"])`.
+    Default: the labels of your columns, also for those that a shorter list does not name. `None` for a
+    column leaves it out. Use this only for a column with a single value, because its labels are not
+    printed anywhere else. [Example](#names-leave-out-a-column). With `"row"` there is only one column
+    of labels, for example `.headings("row", names=["Characteristic"])`.
 
 `groups`
 :   Position of the groups of `by`.
@@ -33,7 +35,8 @@
 
 `levels`
 :   Number of outer levels with a column of their own. The levels below them share one column and keep
-    their indentation. Default: every level has its own column. [Example](#levels-only-the-outer-labels-in-a-column).
+    their indentation. Default: every level has its own column. Not with `"row"`.
+    [Example](#levels-only-the-outer-labels-in-a-column).
 
 ## Examples
 
@@ -76,6 +79,18 @@ Each label is shown once. This is the usual layout of a listing:
 
 ```python
 vitals.headings("column", names=["Parameter", "Visit", "Statistic"])
+```
+
+### `names=`: leave out a column
+
+This table has only one visit, so its column is left out, and the first heading names the visit:
+
+```python
+safety.over_time(
+    advs, {"AVAL": "Value"}, time="AVISIT", within="PARAM", at=["Week 24"]
+).stats(["n", "mean (sd)"]).headings(
+    "column", names=["Vital sign at week 24", None, "Statistic"]
+)
 ```
 
 ### `levels=`: only the outer labels in a column

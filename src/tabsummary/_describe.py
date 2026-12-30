@@ -433,6 +433,13 @@ def _fits_in_full(item: Item) -> bool:
 
 def _in_full(ask: Ask, look: Look, item: Item) -> Board:
     """One column alone, printed as `ts.summary` does, for a quick check."""
+    for word in ("sort", "ascending", "at_least"):
+        if ask.options.get(word) is not None:
+            raise InputError(
+                f"{word}= is for the overview of several columns. For one column, set "
+                "the order and the choice of its values with levels=, or use "
+                f"ts.summary(..., {word}=...)."
+            )
     categories = item.kind != NUMBERS
     options = {
         "columns": {item.name: item.label}, "flags": None, "percent_of": "known",

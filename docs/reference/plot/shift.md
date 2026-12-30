@@ -66,7 +66,7 @@
     - `True`: one line at no change.
     - `False`: no line.
     - A list of changes, for example `[0, 20]`: a line at no change, and a dotted one at an increase by
-      20. A negative number is a decrease.
+      20. A negative number is a decrease. Without the 0, there is no line at no change.
     - A dictionary with a text to write at each line, for example `{0: "", 20: "+20"}`.
 
 `multiples`
@@ -211,7 +211,20 @@ safety.plot.shift(
 
 ### `diagonal=`: lines for a change
 
-A dotted line shows a decrease by 0.2 mmol/L. The dictionaries in `low` and `high` name the
+The numbers have the unit of the test, or with `multiples=True` count multiples of the upper limit.
+A dotted line shows an increase of ALT by 20 U/L:
+
+```python
+safety.plot.shift(
+    adlb,
+    "AVAL",
+    where=alt,
+    start={"AVISIT": "Baseline"},
+    diagonal=[0, 20],
+)
+```
+
+The next dotted line shows a decrease by 0.2 mmol/L. The dictionaries in `low` and `high` name the
 limits at their lines:
 
 ```python

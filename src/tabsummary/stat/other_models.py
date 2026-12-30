@@ -48,9 +48,12 @@ def emax(
     without drug, the largest effect, and the dose with half of it. ``hill=True``
     adds the steepness ``h``: ``dose**h / (ED50**h + dose**h)``.
 
-    As PROC NLIN: least squares, errors from the slopes at the best point, limits
-    from the t distribution. ``fit.predict({"dose": [0, 25, 50]})`` gives the curve
-    with its limits.
+    The doses need at least three different values, and four with ``hill=True``. Without
+    a dose of 0, ``E0`` is not measured but follows from the curve.
+
+    As PROC NLIN: least squares, errors from the slopes at the best point, limits from
+    the t distribution. ``fit.predict({"dose": [0, 25, 50]})`` gives the curve with its
+    limits.
     """
     confidence = confidence_level(confidence)
     y, d = outcome(response, "response"), outcome(dose, "dose")
@@ -250,7 +253,8 @@ def crossover(
     ``crossover(auc, product, id=subject, period=period, reference="R")`` gives the
     ratio of geometric means, test to reference, with the 90% interval that
     bioequivalence needs (``confidence=0.90`` is the default here), and the variation
-    within a subject, in ``.more["cv_within"]``. ``log=False`` gives a difference.
+    within a subject, in ``.more["cv_within"]``. ``log=False`` gives a difference of
+    means.
 
     As PROC GLM: ``class seq subj per trt; model logauc = seq subj(seq) per trt;
     estimate trt;``. The sequence is found from the data. A subject with one period
@@ -415,6 +419,7 @@ def crossover(
         confidence=confidence,
         estimates=estimates,
         ratios=ratios,
+        differences=None if log else estimates[:1],
         tests=tuple(tests),
         overall_test=None,
         fit=FitRow("crossover", n, used, len(both), None, None, None, None, True),
@@ -478,14 +483,20 @@ def pool_imputations(
 
     Parameters
     ----------
-    estimates, std_errors
-        One of each for every data set. Odds, rate and hazard ratios are joined on
-        the log scale: give the logarithm, with its error.
+    estimates
+        One estimate for each data set, two or more. Or the results themselves, such as
+        ``[fit.differences[0] for fit in fits]``, without ``std_errors``. For ratios,
+        take the rows of ``fit.estimates``, which are logarithms, and ``ratio=True``.
+    std_errors
+        The standard error of each estimate, in the same order. For ratios, that of the
+        logarithm.
     complete_df
-        The degrees of freedom if nothing were missing (Barnard and Rubin 1999).
-        Without it they are the ones of Rubin 1987, which can be far too many.
+        The degrees of freedom of the same analysis without missing values (Barnard and
+        Rubin 1999), such as ``fit.differences[0].df``. Results bring it with them, if
+        it is the same in all. Without it they are the ones of Rubin 1987, which can be
+        more than the data have.
     ratio
-        ``True`` turns a joined logarithm back into a ratio.
+        ``True``: the estimates are logarithms, and the result is a ratio.
     """
     confidence = confidence_level(confidence)
     if std_errors is None:

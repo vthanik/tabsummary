@@ -41,7 +41,7 @@
 :   Column that tells the bars of a subject apart, such as the visit or the period, for example
     `pair="MONTH"`. They are drawn side by side; the first is plain, the others are hatched. Select
     the bars with `where`, and set their order and names in `levels`. The higher bar determines the
-    position of the subject. Without `pair`, a second value of a subject raises an error.
+    position of the subject. A subject with one of two values has one bar and a gap. Without `pair`, a second value of a subject raises an error.
 
 ## Examples
 
@@ -216,7 +216,8 @@ stage3.plot.waterfall(
 
 ### `colors=` and `levels=`: colors, order and names
 
-`levels` sets the order and the names. `colors` uses the new names:
+`levels` sets the order and the names. `colors` uses the new names. It needs `color` or the groups
+in `by`:
 
 ```python
 stage3.plot.waterfall(

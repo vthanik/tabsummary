@@ -85,14 +85,73 @@ fonts too, name the groups as they are in your data:
 tr.Report(table).pipe(tr.journal).style(columns=["Placebo", "Drug"], align="decimal")
 ```
 
+## Tables that are too long
+
+A long table continues on the next page. The title, the column headings and the footnotes are printed on every
+page, and a class stays together with its terms if it fits on one page. You do not have to set anything:
+
+```{.python .pages}
+adae = pd.read_csv("data/adae.csv")
+events = safety.counts(
+    adae,
+    {"AEBODSYS": "System organ class", "AEDECOD": "Preferred term"},
+    where={"TRTEMFL": "Y"},
+    at_least="5%",
+)
+long = tr.Report(events).title("Table 2", "Adverse events by class and term")
+long.page(rows_per_page=14)
+```
+
+`rows_per_page` sets the largest number of rows on a page. Without it, a page has as many rows as fit.
+
+### Repeat the heading of a class
+
+A page can also end inside a class. `keep_rows` allows it: here at least 3 rows of the class stay before the
+break, and at least 2 follow. The next page then repeats the name of the class with `(continued)`:
+
+```{.python .pages}
+long.page(rows_per_page=11, keep_rows={"before": 3, "after": 2})
+```
+
+| You want | Write in `.page()` |
+|---|---|
+| The heading again, with `(continued)` | nothing |
+| Your own word | `repeat_groups="(cont.)"` |
+| No heading at the top of the next page | `repeat_groups=False` |
+| A word on every page after the first | `continuation="(continued)"` |
+
+In Word and RTF files, Word decides where a page ends. There, `(continued)` needs `rows_per_page`.
+
 ## Tables that are too wide
 
-If the values in a cell wrap to a second line, the page is too narrow. Use a smaller font or fewer
-decimal places:
+If the values in a cell wrap to a second line, the page is too narrow. Use a smaller font,
+`tr.Report(table).page(font_size=8)`, or fewer decimal places.
 
-```{.python .skip}
-tr.Report(table).page(font_size=8)
+If that is not enough, divide the columns between several pages. `panels` lists the columns of each page, by the
+names of the groups. The row labels are repeated on every page:
+
+```{.python .pages}
+long.page(
+    panels=[["Placebo", "Low Dose"], ["High Dose"]],
+    rows_per_page=14,
+    continuation="(continued)",
+)
 ```
+
+`panels=3` divides the columns into 3 equal parts. [A complete example](../examples/wide-table.md) has three
+columns for each treatment. If the class and the term stand in two columns, name both in `repeat_columns`:
+
+```{.python .pages}
+beside = events.headings("column", names=["System organ class", "Preferred term"])
+tr.Report(beside).title("Table 2", "Adverse events by class and term").page(
+    panels=[["Placebo", "Low Dose"], ["High Dose"]],
+    repeat_columns=["label_1", "label_2"],
+    rows_per_page=8,
+)
+```
+
+`label_1` and `label_2` are the names of the columns with the row labels, from left to right. The website of
+`tabreport` shows [all settings of a page](https://vthanik.github.io/tabreport/guide/pages.html).
 
 ## Figures
 

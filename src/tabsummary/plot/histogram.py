@@ -115,7 +115,10 @@ def histogram(
             grid=False,
         )
         few = 5 if down < 3 else 3
-        draft.axis(ax, "y", 0, max(tops, default=0) or 1, label, most=few)
+        draft.axis(
+            ax, "y", 0, max(tops, default=0) or 1, label, most=few,
+            percent=stats == "percent",
+        )  # fmt: skip
         name = group_name(part.cell.group)
         if not len(part.cell.values):
             put(ax, "No values", 0.5, 0.5, across="axes", up="axes", color=SOFT)

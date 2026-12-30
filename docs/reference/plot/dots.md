@@ -19,6 +19,7 @@
 
 `column`
 :   Column with the name of the event, for example `"AEDECOD"`. Each value becomes a row of the figure.
+    Empty cells have the row [`Missing`](bars.md#missing-values).
 
 `compare`
 :   Name of the reference group, for example `compare="Placebo"`. The figure then has a second part at
@@ -52,6 +53,7 @@
     - `"alphabet"`: alphabetical.
     - The name of one of your groups, for example `"High Dose"`: the highest percent in this group
       first.
+    - The name of a numeric column of your data: the smallest value first.
     - A list of these, for example `["High Dose", "alphabet"]`: the second rule breaks ties of the first.
       `"effect"` cannot be part of a list.
     - With `heading`, a dictionary with a rule for the classes and one for the events within them, for
@@ -91,7 +93,7 @@
 
 `effect_axis`
 :   Settings of the axis of the comparisons, with the same keys as
-    [`x_axis`](index.md#x_axis-and-y_axis-the-axes): `{"ticks": "every 20", "min": -20, "max": 40,
+    [`x_axis`](index.md#x_axis-and-y_axis-label-and-limits): `{"ticks": "every 20", "min": -20, "max": 40,
     "label": "High dose minus placebo"}`. `x_axis` is the axis of the percentages.
 
 `effect_line`
@@ -111,7 +113,7 @@
     [About these methods](../compare.md#method-the-method-of-the-interval).
 
 `confidence`
-:   Confidence level, between 0 and 1: `confidence=0.90` gives 90% intervals.
+:   Confidence level, between 0 and 1: `confidence=0.90` gives 90% intervals. Requires `compare`.
 
 `per_page`
 :   Maximum number of events on a page: `per_page=15`. The others continue on the next page with the
@@ -357,7 +359,7 @@ safety.plot.dots(adae, "AEDECOD", compare="Placebo", numbers_beside=False, **two
 ### `effect_axis=`: settings of the effect axis
 
 `x_axis` changes the axis of the left panel. Both parameters take [the same
-values](index.md#x_axis-and-y_axis-the-axes):
+values](index.md#x_axis-and-y_axis-label-and-limits):
 
 ```python
 safety.plot.dots(

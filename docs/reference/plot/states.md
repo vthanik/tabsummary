@@ -25,12 +25,13 @@
 
 `end`
 :   Column with the end of the period, for example `end="to"`. The next period of the subject starts at
-    the same time. After the last period, the subject is no longer followed and leaves the 100%.
+    the same time. After the last period, the subject is no longer followed and leaves the 100%. A
+    period without a start or an end is not drawn, and a note counts it.
 
 `time_unit`
 :   Unit of the time in the data: `"days"`, `"weeks"`, `"months"` or `"years"`. It labels the axis and
     sets suitable ticks. With `"days"`, the period from day 5 to day 7 has three days, and the next one
-    starts at day 8.
+    starts at day 8. [Where a day is drawn](timeline.md#time_unit-where-a-day-is-drawn).
 
 `show_in`
 :   Unit to convert the times to, for example `time_unit="days", show_in="months"`. Requires
@@ -82,6 +83,24 @@ account:
 ```python
 efficacy.plot.states(
     periods, "state", start="start", end="end", levels=order, time_unit="months"
+)
+```
+
+### `start=` and `end=`: a gap between two periods
+
+In a gap, the subject is not part of the 100%. Here, subject 1 has no state from 4 to 5, so the number at
+risk falls from 3 to 2 and rises again. If a state continues, let the next period start where the last one
+ends:
+
+```python
+gap = pd.DataFrame({
+    "id": [1, 1, 2, 3],
+    "state": ["On", "Off", "On", "On"],
+    "from": [0, 5, 0, 0],
+    "to": [4, 10, 10, 10],
+})
+ts.plot.states(
+    gap, "state", start="from", end="to", id="id", x_axis={"ticks": [0, 4, 4.5, 5, 10]}
 )
 ```
 

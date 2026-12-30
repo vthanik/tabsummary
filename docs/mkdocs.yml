@@ -92,6 +92,7 @@ nav:
               - guide/style.md
               - guide/numbers.md
       - Help:
+          - skill.md
           - guide/questions.md
           - guide/proof.md
           - data.md

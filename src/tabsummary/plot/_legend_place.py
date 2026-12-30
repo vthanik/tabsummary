@@ -1,4 +1,4 @@
-"""``legend=``: where the legend stands, and in how many columns or rows."""
+"""``legend=``: where the legend stands, its columns or rows, and its title."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from typing import Any
 
 from .._errors import InputError, nearest
 
-KEYS = ("position", "inside", "columns", "rows", "border")
+KEYS = ("position", "inside", "columns", "rows", "border", "title")
 SIDES = ("top", "bottom", "left", "right")
 ACROSS = {"left": 0.0, "center": 0.5, "right": 1.0}
 UP = {"bottom": 0.0, "center": 0.5, "top": 1.0}
@@ -36,6 +36,8 @@ class Place:
     columns: int | None = None
     rows: int | None = None
     border: bool = False
+    title: str | None = None
+    """Of the first block. ``""``: no title. ``None``: the one of the figure."""
 
     @property
     def beside(self) -> bool:
@@ -73,6 +75,13 @@ def read(said: Any) -> Place | None:
     if said.get("columns") and said.get("rows"):
         raise InputError('legend=: write "columns" or "rows", not both.')
     more = {k: said[k] for k in ("columns", "rows", "border") if k in said}
+    if "title" in said:
+        title = more["title"] = said["title"] or ""
+        if not isinstance(title, str) or said["title"] in (0, False):
+            raise InputError(
+                'legend=: "title" is a text, or "" for no title, '
+                f"not {said['title']!r}."
+            )
     where = said.get("position", "top right" if said.get("inside") else "bottom")
     if not isinstance(where, str):
         if said.get("inside") is False:

@@ -138,8 +138,8 @@ def test_every_link_has_a_target(path: Path) -> None:
             continue
         file, _, anchor = link.partition("#")
         target = (path.parent / file).resolve() if file else path
-        if target.name in ("data.zip", "how-we-validate.pdf"):  # The build does it.
-            continue
+        if target.suffix == ".zip" or target.name == "how-we-validate.pdf":
+            continue  # The build makes it, and stops if a link has no target.
         if target.parent == DOCS / "examples" and target.stem in EXAMPLES:
             target = target.with_suffix(".py")  # The build makes the page of it.
         assert target.exists(), f"{path.name}: {link}"
@@ -148,12 +148,26 @@ def test_every_link_has_a_target(path: Path) -> None:
 
 
 def test_every_page_is_in_the_menu(site: Any) -> None:
-    menu = (DOCS / "mkdocs.yml").read_text("utf-8") + site.menu(dict.fromkeys(EXAMPLES))
+    titles = {name: (name,) for name in EXAMPLES}
+    menu = (DOCS / "mkdocs.yml").read_text("utf-8") + site.menu(titles)
     listed = re.findall(r"([\w/-]+\.md)\b", menu)
     assert len(listed) == len(set(listed)), "a page stands twice in the menu"
     made = {f"examples/{name}.md" for name in EXAMPLES}
     made |= {f"reference/{name}.md" for name in site.reference()}
     assert set(listed) == {str(path) for path in PAGES} | made
+
+
+def test_the_menu_of_the_examples_is_short(site: Any) -> None:
+    """Each name is short, stands once in its group, and does not repeat the group."""
+    assert set(site.MENU) <= set(EXAMPLES)
+    code = {name: (DOCS / f"examples/{name}.py").read_text() for name in EXAMPLES}
+    titles = {n: c.split("\n")[0].strip('"') for n, c in code.items()}
+    for groups in site.EXAMPLES.values():
+        for group, some in groups.items():
+            names = [site.MENU.get(name, titles[name]) for name in some.split()]
+            assert len(set(names)) == len(names), group
+            assert max(map(len, names)) <= 36, group
+            assert not [n for n in names if n.startswith(f"{group} ")], group
 
 
 def test_no_table_ran_together_into_a_paragraph() -> None:

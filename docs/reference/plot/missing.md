@@ -26,11 +26,11 @@
 :   Column with the visit, for example `time="AVISIT"`. The figure then shows at which visits the value
     is missing; a visit without a row counts as missing. Requires a single column in `value`. Select
     the visits with `levels`. A note counts the subjects without any value from some visit on, who
-    usually left the study.
+    usually left the study. Subjects without a value at any visit are part of this number.
 
 `most`
 :   Number of patterns with a row of their own, the most common first: `most=3`. The others share
-    the last row, which gives their number.
+    the last row, which gives their number. Default: 15.
 
 ## Examples
 
@@ -87,7 +87,9 @@ everybody.plot.missing(
 
 ### `by=`: count within each group
 
-The curves show whether more subjects drop out in one group than in another:
+Each group has its own column at the right, with the percent of its subjects. The rows `Missing (%)`
+below show how the missing values increase from visit to visit. At week 24, 31.4% are missing with
+placebo and 71.9% with the low dose:
 
 ```python
 safety = ts.subject_data(
@@ -102,7 +104,8 @@ safety.plot.missing(
 )
 ```
 
-`total=True` and `pool` add columns for combined groups:
+In the next figure, a row with only dark cells stands for subjects who never had the test. The note
+counts them as missing from one visit onward. `total=True` and `pool` add columns for combined groups:
 
 ```python
 safety.plot.missing(

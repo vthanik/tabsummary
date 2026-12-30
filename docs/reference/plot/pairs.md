@@ -75,6 +75,16 @@ ts.plot.pairs(penguins, sizes, by="species")
 ts.plot.pairs(penguins, sizes, by="species", correlation="spearman")
 ```
 
+Kendall tau-b is usually closer to 0 than the other two. The note names the coefficient:
+
+```python
+ts.plot.pairs(
+    penguins, ["bill_length", "bill_depth", "flipper_length"], correlation="kendall"
+)
+```
+
+For p-values and confidence intervals, use [`correlations`](../correlations.md).
+
 ### `scale="log"`: laboratory values
 
 Laboratory values are often skewed, so a log axis shows them better. The data have one row for

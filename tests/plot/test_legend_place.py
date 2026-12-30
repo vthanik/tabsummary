@@ -185,3 +185,77 @@ def test_every_way_can_be_saved(legend: Any, tmp_path: Any) -> None:
     file = tmp_path / "figure.png"
     draw(legend).save(file)
     assert file.stat().st_size > 5000
+
+
+def blocks(plot: Any) -> list[tuple[str, tuple[str, ...], bool]]:
+    """Title, headings, and whether a single block shows its title."""
+    return [(s.title, s.heads, s.named) for s in plot.figure.sections]
+
+
+def printed(plot: Any) -> list[str]:
+    plot.figure.draw_without_rendering()
+    return [t.get_text() for t in plot.figure.texts]
+
+
+def test_the_legend_gets_a_title_together_with_a_position() -> None:
+    plain = draw("top right")
+    titled = draw({"position": "top right", "title": "Treatment"})
+    assert "Treatment" not in printed(plain)
+    assert "Treatment" in printed(titled)
+    assert ends(titled)[0][1] > ends(titled)[1][3]  # still above the plot
+
+
+@pytest.mark.parametrize("nothing", ["", None])
+def test_an_empty_title_removes_the_one_of_the_first_block(nothing: Any) -> None:
+    people = PEOPLE.assign(day=range(1, 41), base=range(40), seen=[5, None] * 20)
+    words: dict[str, Any] = {"id": "id", "bars": "day"}
+    words |= {"color": "arm", "marks": {"Seen": {"day": "seen"}}}
+    before = ts.plot.swimmer(people.head(12), **words)
+    assert [b[0] for b in blocks(before)] == ["arm", "Events"]
+    after = ts.plot.swimmer(people.head(12), **words, legend={"title": nothing})
+    assert [b[0] for b in blocks(after)] == ["", "Events"]
+    assert "arm" not in printed(after)
+    new = {"title": "Treatment"}
+    after = ts.plot.swimmer(people.head(12), **words, legend=new)
+    assert [b[0] for b in blocks(after)] == ["Treatment", "Events"]
+
+
+def test_the_title_wins_over_labels_and_texts_changes_it_last() -> None:
+    more: dict[str, Any] = {"labels": {"arm": "Arm", "Treatment": "No"}}
+    assert "Treatment" in printed(draw({"title": "Treatment"}, **more))
+    last = draw({"title": "Treatment"}, texts={"Treatment": "Group"})
+    assert "Group" in printed(last)
+    assert "Treatment" not in printed(last)
+
+
+def survival(**words: Any) -> Any:
+    people = PEOPLE.assign(
+        time=range(1, 41), event=[1, 0, 1, 1, 0] * 8, sex=["F"] * 20 + ["M"] * 20
+    )
+    return ts.plot.survival(
+        people, time="time", event={"event": 1}, id="id", by="arm", **words
+    )
+
+
+def test_in_a_legend_with_numbers_the_title_heads_the_names() -> None:
+    (one,) = [b for b in blocks(survival(legend={"title": "Treatment"})) if b[1]]
+    assert one[1][0] == "Treatment"
+    assert len(one[1]) > 1
+
+
+@pytest.mark.parametrize("numbers", [None, False])
+def test_the_names_of_panels_stay_beside_the_title(numbers: Any) -> None:
+    said = {} if numbers is None else {"legend_numbers": numbers}
+    plot = survival(panels="sex", legend={"title": "Treatment"}, **said)
+    found = [b for b in blocks(plot) if b[0]]
+    assert [b[0] for b in found] == ["F", "M"]
+    assert [b[1][0] for b in found] == ["Treatment", "Treatment"]
+    plot = survival(panels="sex", legend={"title": ""}, **said)
+    assert [b[0] for b in blocks(plot) if b[0]] == ["F", "M"]
+
+
+def test_a_title_is_a_text_and_needs_a_legend() -> None:
+    with pytest.raises(ts.InputError, match=r'"title" is a text, .* not 3'):
+        draw({"title": 3})
+    with pytest.raises(ts.InputError, match="has no legend"):
+        ts.plot.boxplot(PEOPLE, "value", by="arm", legend={"title": "Treatment"})

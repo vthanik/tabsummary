@@ -177,14 +177,18 @@ def survey_design(
         strata: The groups from which the sample was drawn separately.
         clusters: What was drawn first, such as schools or counties (PSU). A number
             that is used again in another stratum is another cluster.
-        total: Only if a large part of the population was drawn: how many clusters
-            there are (without clusters: how many people), as one number or as a
-            column that says it for the stratum of the row. SAS: ``TOTAL=``.
+        total: Only if a large part of the population was drawn: how many clusters it
+            has in each stratum (without clusters: how many people). One number, or a
+            column that says it for the stratum of the row. The standard error gets
+            smaller. SAS: ``TOTAL=``.
         missing: ``"left out"``: rows without a value do not count at all, the default
-            of SAS. ``"stay"``: they stay for the error, as in R and with ``NOMCAR``.
-        one_cluster: What to do if a stratum has a single cluster: ``"stop"``, or
-            ``"zero"``: it adds nothing to the error (SAS; R: ``"certainty"``).
+            of SAS. ``"stay"``: they stay for the standard error, as in R and with
+            ``NOMCAR``.
+        one_cluster: What to do if a stratum has a single cluster: ``"stop"`` gives an
+            error as soon as you calculate a statistic. ``"zero"``: the stratum adds
+            nothing to the standard error (SAS; R: ``"certainty"``).
         df: Your own degrees of freedom. If you write nothing: clusters minus strata.
+            For the p-value of ``svyttest`` in R, write one less.
     """
     w = numbers(weights, "weights", keep_missing=True)
     if (w < 0).any() or np.isinf(w).any():
@@ -368,11 +372,14 @@ def survey_quantile(
 
     ``share=0.25`` is the first quartile.
 
-    SAS and R differ here. ``method="interpolated"`` is SAS (``PROC SURVEYMEANS``,
-    ``QUANTILE=``): a straight line between two values, and a symmetric interval.
-    ``"step"`` is R (``svyquantile``): the smallest value that reaches the share, and
-    an interval between two values. Both find the error with Woodruff (1952), J Am
-    Stat Assoc 47:635.
+    SAS and R differ here:
+
+    - ``"interpolated"`` is SAS (``PROC SURVEYMEANS``, ``QUANTILE=``): a straight line
+      between two values, and a symmetric interval. The default.
+    - ``"step"`` is R (``svyquantile``): the smallest value that reaches the share, and
+      an interval between two values. The result is always a value of the data.
+
+    Both find the error with Woodruff (1952), J Am Stat Assoc 47:635.
     """
     one_of(method, _QUANTILE, "method")
     level = confidence_level(confidence)
@@ -452,11 +459,15 @@ def survey_proportion(
 
     ``event`` is a column of yes or no: ``df["smoker"] == "Yes"``.
 
-    ``method`` of the interval: ``"wald"`` is the default of SAS (``PROC SURVEYFREQ``,
-    ``CL``) and can leave 0 to 1 for a rare event. ``"logit"`` never does
-    (``CL(TYPE=LOGIT)``, and the default of ``svyciprop`` in R). ``"exact"`` and
-    ``"wilson"`` put the effective sample size into the usual formula, as Korn and
-    Graubard (1998), Surv Methodol 24:193 (``TYPE=CLOPPERPEARSON``, ``TYPE=WILSON``).
+    ``method`` is the way to the interval:
+
+    - ``"wald"``: the default of SAS (``PROC SURVEYFREQ``, ``CL``). It can leave 0 to 1
+      for a rare event.
+    - ``"logit"``: on the logit scale (``CL(TYPE=LOGIT)``, and the default of
+      ``svyciprop`` in R). Always between 0 and 1.
+    - ``"exact"`` and ``"wilson"``: put the effective sample size into the formulas of
+      ``proportion``, as Korn and Graubard (1998), Surv Methodol 24:193
+      (``TYPE=CLOPPERPEARSON``, ``TYPE=WILSON``). Always between 0 and 1.
     """
     one_of(method, _SHARE, "method")
     level = confidence_level(confidence)
@@ -670,9 +681,11 @@ def survey_chi_square(
     usual chi-square, divided by how much the design changes it. The p-value is that
     of the F distribution; the one of the chi-square distribution is in ``.more``.
 
-    ``method``: ``"first order"`` is the default of SAS (``PROC SURVEYFREQ``,
-    ``CHISQ``). ``"second order"`` is the default of ``svychisq`` in R: Rao and Scott
-    (1984), Ann Stat 12:46. ``CHISQ(SECONDORDER)`` in SAS is close to it, but not equal.
+    - ``"first order"``: divides by the mean effect of the design. The default of SAS
+      (``PROC SURVEYFREQ``, ``CHISQ``).
+    - ``"second order"``: allows also for effects that differ between the cells, Rao and
+      Scott (1984), Ann Stat 12:46. The default of ``svychisq`` in R.
+      ``CHISQ(SECONDORDER)`` in SAS is close to it, but not equal.
     """
     one_of(method, _CHI, "method")
     a, row_names = labels(rows)

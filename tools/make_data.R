@@ -388,6 +388,22 @@ crossover <- do.call(rbind, lapply(1:2, function(period) {
 }))
 save(crossover[order(crossover$SUBJECT, crossover$PERIOD), ], "crossover")
 
+# Two doses of a drug, 24 hours apart, as a capsule or a tablet. Own seed, as above.
+set.seed(20270101)
+twodoses <- do.call(rbind, lapply(1:24, function(i) {
+  form <- c("Capsule", "Tablet")[i %% 2 + 1]
+  hour <- c(0, .5, 1, 2, 4, 8, 12, 24, 24.5, 25, 26, 28, 32, 36, 48)
+  enter <- if (form == "Tablet") 1.4 else .5
+  after <- function(h) ifelse(h > 0, exp(-.13 * h) - exp(-enter * h), 0)
+  level <- exp(rnorm(1, log(70), .2)) * (after(hour) + after(hour - 24))
+  data.frame(
+    SUBJECT = sprintf("S%02d", i), FORM = form, HOUR = hour,
+    CLOCK = format(as.POSIXct("2024-03-04 08:00", tz = "UTC") + 3600 * hour, "%Y-%m-%d %H:%M"),
+    LEVEL = signif(level * exp(rnorm(15, 0, .08)), 3)
+  )
+}))
+save(twodoses, "twodoses")
+
 # ---- 3. made up: the cancer trial, adverse events and doses. Own seeds from here on.
 
 set.seed(20261231)

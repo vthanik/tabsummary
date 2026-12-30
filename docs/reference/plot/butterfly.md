@@ -20,7 +20,8 @@
 
 `column`
 :   Column to count, for example `"AEDECOD"`, the name of the adverse event, or a column of the
-    subjects such as `"AGEGR1"`, the age group. Each value becomes a row.
+    subjects such as `"AGEGR1"`, the age group. Each value becomes a row. Empty cells have the row
+    [`Missing`](bars.md#missing-values).
 
 `stack`
 :   Column with the severity of the event: `stack="AESEV"`. Each bar is divided from mild, in the
@@ -259,6 +260,21 @@ By default, a page has at most 20 rows:
 ```python
 safety.plot.butterfly(adae, "AEDECOD", where=began, at_least="10%", per_page=6)
 ```
+
+### Three groups: combine or choose
+
+The figure has two sides. With three groups, combine two of them in `levels`. The key is the new
+name, and the value the groups in the data:
+
+```python
+combined = {"TRT01A": {"Placebo": "Placebo", "Any dose": ["Low Dose", "High Dose"]}}
+safety.plot.butterfly(
+    adae, "AEDECOD", where={"TRTEMFL": "Y"}, levels=combined, at_least="10%"
+)
+```
+
+To compare two of the three groups, name only these: `levels={"TRT01A": ["Placebo", "High Dose"]}`.
+`pool` and `total` add a group, so they are not possible here.
 
 ### Data with one row for each subject
 

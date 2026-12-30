@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, Literal
 
@@ -28,6 +28,7 @@ from ._base import (
     _Legend,
     drawn_marker,
     figure,
+    legend_heads,
     legend_words,
     lines_of,
     point_look,
@@ -105,7 +106,8 @@ def survival(
         compare: Reference group for the comparison, for example
             ``compare="Chemotherapy"``. ``True`` uses the first group. The legend then
             also shows the hazard ratio with its interval and the p-value of the
-            log-rank test. Requires ``by``.
+            log-rank test. Requires ``by``. A group that shares subjects with the
+            reference, such as a total, has no comparison, and a note says so.
         groups: Curves to draw, for example ``groups=["0", "1"]``. Default: all groups.
             The selection does not change the estimates. With ``compare``, the reference
             group is always drawn. For example, ``compare="0", groups=["2"]`` shows two
@@ -123,8 +125,11 @@ def survival(
             or in the legend if that corner is not free. For another place, write
             ``"legend"``, a position inside the plot such as ``"top right"``, or two
             numbers from ``(0, 0)``, the lower left corner, to ``(1, 1)``.
-        legend_numbers: Results in the legend, beside the name of each group. One of
-            ``"median"``, ``True`` or ``False``.
+        legend_numbers: Results in the legend, beside the name of each group:
+            ``"events"``, ``"median"`` and, with ``compare``, ``"hazard ratio"`` and
+            ``"p"``. Give one, a list in your order, or a dictionary with your headings,
+            for example ``{"events": "Deaths / N"}``. ``True`` shows all, ``False``
+            only the names.
         one_minus: If ``True``, draws the percent with the event, which rises from 0%.
             This is easier to read for rare events. If another event can occur first,
             use ``ts.plot.cumulative_incidence``, because this curve would be too high.
@@ -205,10 +210,13 @@ def _ask(data: Any, words: Mapping[str, Any], **said: Any) -> Result:
     subjects = said.get("out_of")
     if isinstance(subjects, SubjectData):
         del said["out_of"]
-        return subjects.survival(*(() if data is None else (data,)), **said)
-    if data is None:
+        result = subjects.survival(*(() if data is None else (data,)), **said)
+    elif data is None:
         raise InputError("survival(): give your data first.")
-    return tables.survival(data, **said)
+    else:
+        result = tables.survival(data, **said)
+    _read.some_rows(result._ask, words)
+    return result
 
 
 def _draw(
@@ -248,7 +256,7 @@ def _draw(
     share = "With the event (%)" if one_minus else "Without the event (%)"
     for panel, ax in zip(panels, draft.page(panels), strict=True):
         here = [v for v in lines if v.panel == panel]
-        draft.axis(ax, "y", 0, 100, share, most=5)
+        draft.axis(ax, "y", 0, 100, share, most=5, percent=True)
         ticks = draft.axis(
             ax, "x", 0, last, _time_label(times), unit=times.unit, ends="data",
             grid=False,
@@ -264,7 +272,15 @@ def _draw(
         risk_rows(ax, curves, ticks, words.get("numbers_below"))
     _cut(draft, lines)
     bars.say()
-    _legend(draft, lines, look, panels, chart, shown, one_minus, key_at)
+    refs = _references(result)
+    if len(refs) == 1 and {"hazard ratio", "p"} & {*shown}:
+        (ref,) = (g for g in asked.groups if g.key in refs)
+        others = [g for g in asked.groups if g.key in {v.key for v in lines}]
+        draft.note(_read.not_compared(ref, others))
+    _legend(
+        draft, lines, look, panels, chart, shown, legend_numbers, refs, one_minus,
+        key_at,
+    )  # fmt: skip
     alt = f"Kaplan-Meier curves of {times.label}, " if lines else "No data, "
     many = "1 group" if len(names) == 1 else f"{len(names)} groups"
     return draft.finish(chart.rows, alt + many)
@@ -542,8 +558,8 @@ def _cut(draft: Draft, lines: Sequence[Line]) -> None:
 
 def _legend(
     draft: Draft, lines: Sequence[Line], look: Mapping[str, Style],
-    panels: Sequence[str], chart: _Chart, shown: Sequence[str], one_minus: bool,
-    key_at: str | tuple[float, float] | None,
+    panels: Sequence[str], chart: _Chart, shown: Sequence[str], said: Any,
+    refs: Collection[str], one_minus: bool, key_at: str | tuple[float, float] | None,
 ) -> None:  # fmt: skip
     """A small table: how many events, the median, and the comparison."""
 
@@ -570,6 +586,7 @@ def _legend(
         "events": "Events / N", "median": f"Median ({level})",
         "hazard ratio": f"Hazard ratio ({level})", "p": "p-value",
     }  # fmt: skip
+    names = legend_heads(said, names)
     heads = ["", *(names[word] for word in shown)] if shown else []
     for panel in panels if len(panels) <= MANY else ():
         entries = []
@@ -577,12 +594,14 @@ def _legend(
             cells = {
                 "events": f"{v.curve.total_events} / {v.curve.n}",
                 "median": both(v.texts, "median"),
-                "hazard ratio": both(v.texts, "hazard ratio") or "Reference",
+                "hazard ratio": "Reference"
+                if v.key in refs
+                else both(v.texts, "hazard ratio"),
                 "p": draft.local(v.texts.get("p", "")),
             }
             own = tuple(cells[word] for word in shown)
             entries.append(Entry(v.group, "line", key(v), own))
-        draft.legend(entries, panel, heads)
+        draft.legend(entries, panel, heads, panel=len(panels) > 1)
     if len(panels) > MANY:
         first = {v.group: v for v in reversed(lines)}
         draft.legend([Entry(k, "line", key(first[k])) for k in look if k in first])

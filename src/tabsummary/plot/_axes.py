@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from typing import Any
 
@@ -18,6 +18,7 @@ KEYS = (
 SCALES = ("linear", "log", "steps")
 """``"steps"`` is for visits only: each at the same distance from the next."""
 SHOW = ("number", "percent", "power", "exponent")
+LOG_ONLY = ("power", "exponent")
 _NUMBER = r"[-+]?\d+(?:\.\d+)?"
 _EVERY = re.compile(rf"every\s+({_NUMBER})")
 _RANGE = re.compile(rf"({_NUMBER})\s+to\s+({_NUMBER})\s+by\s+({_NUMBER})")
@@ -47,6 +48,23 @@ class Axis:
     @property
     def log(self) -> bool:
         return self.scale == "log"
+
+    @property
+    def linear(self) -> Axis:
+        """For the linear one of two axes: without the words for the log one."""
+        if self.show not in LOG_ONLY:
+            return self
+        return replace(self, show="number", said=self.said - {"show"})
+
+    def check_log(self) -> None:
+        """Some words mean something on a log axis only."""
+        if self.log or not ("base" in self.said or self.show in LOG_ONLY):
+            return
+        word = "base" if "base" in self.said else "show"
+        raise InputError(
+            f'{self.word}=: "{word}": {getattr(self, word)!r} is for a log axis. Leave '
+            'it out, or write "scale": "log" too.'
+        )
 
     def check(self, dates: bool) -> None:
         """Do these words fit an axis of dates, or one of numbers?"""

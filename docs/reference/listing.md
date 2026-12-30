@@ -47,12 +47,16 @@
     `where`, for example `marks={"Sample taken late": {"LATE": "Y"}}`. A note below the table explains
     each letter. Marked values count in the statistics.
 
+    The letters follow the order of the reasons, first those of `marks`, then those of `exclude`, up to 26. A
+    value with two reasons has both letters. A condition that fits no value gives a warning.
+
 `exclude`
 :   Values to mark and to leave out of the statistics, written as `marks`. They stay visible.
+    [Example](#exclude-and-marks-letters-with-a-reason).
 
 `where`
 :   Condition for the rows of `data`, for example `where={"PARAMCD": "DRUGX"}`. All other rows are
-    left out.
+    left out. [All conditions](../guide/order.md#select-rows-with-where).
 
 `levels`
 :   Order and names of the values in `rows`, `columns` and `within`. Default: in ascending order.
@@ -61,7 +65,8 @@
     - A dictionary also renames, for example `{"TRT01A": {"54 mg": "Low Dose"}}`. The new name comes
       first, then the value in the data.
 
-    Rows with a value that you do not list are left out, and a note counts them.
+    Rows with a value that you do not list are left out, and a note counts them. Values cannot be combined,
+    because a cell takes one value.
 
 `labels`
 :   Labels of columns, for example `labels={"HOUR": "Hours after the dose"}`. An empty label, for
@@ -171,6 +176,20 @@ ts.listing(
     marks={"Sample taken 25 minutes late": {"USUBJID": high.iloc[0], "HOUR": 4}},
     exclude={"Vomited after the dose": {"USUBJID": high.iloc[1], "HOUR": ">=2"}},
 ).stats(["n", "mean"])
+```
+
+A value with two reasons has two letters. The statistics leave it out, because one of the reasons is in
+`exclude`:
+
+```python
+ts.listing(
+    levels,
+    "AVAL",
+    rows=subject,
+    columns=hour,
+    marks={"Above 2.7 ug/mL": {"AVAL": ">2.7"}},
+    exclude={"Tube broken": {"USUBJID": high.iloc[2], "HOUR": [4, 8]}},
+).stats(["n", "max"])
 ```
 
 ### `columns=`: two columns

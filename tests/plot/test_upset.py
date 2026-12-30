@@ -151,3 +151,20 @@ def test_what_does_not_fit_stops_with_help(more: Any, says: str) -> None:
     many = pd.DataFrame({"id": 1, "what": [f"w{i}" for i in range(50)]})
     with pytest.raises(InputError, match="50 sets are too many"):
         upset(many, "what", id="id")
+
+
+def test_a_bar_above_the_axis_is_cut_and_counted() -> None:
+    a, b = [True] * 47 + [False] * 6, [False] * 40 + [True] * 13
+    data = pd.DataFrame({"a": a, "b": b})
+    whole = upset(data, ["a", "b"])
+    assert not [n for n in whole.notes if "beyond" in n]
+    for high in (30, 5):
+        plot = upset(data, ["a", "b"], y_axis={"max": high})
+        top = plot.axes[0]
+        over = sum(n > high for n in (40, 7, 6))
+        says = "1 bar extends" if over == 1 else f"{over} bars extend"
+        assert f"{says} beyond the axis range." in plot.notes
+        texts = {t.get_text(): t.xy[1] for t in top.texts}
+        assert texts["40"] == high and texts["6"] == min(6, high)
+        assert plot.numbers["subjects"].max() == 47
+        check_readable(plot)

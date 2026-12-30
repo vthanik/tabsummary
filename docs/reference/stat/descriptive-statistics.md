@@ -37,6 +37,12 @@ One of them, by its name:
 every["mean"]
 ```
 
+An interval is a pair, here with a level of 90%:
+
+```python
+ts.stat.describe(age, confidence=0.90)["geometric mean ci"]
+```
+
 ## `n`
 
 {{stat n}}

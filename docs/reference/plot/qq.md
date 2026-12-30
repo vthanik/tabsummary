@@ -24,7 +24,7 @@
     many points still lie outside. Look for a systematic bend, not for single points.
 
 `confidence`
-:   Confidence level of the band, between 0 and 1. It applies only to `band=True`.
+:   Confidence level of the band, between 0 and 1. Requires `band=True`.
 
 ## Examples
 

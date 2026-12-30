@@ -22,10 +22,19 @@ adsl = pd.read_csv("data/adsl.csv")
 ts.stat.correlation(adsl["HEIGHTBL"], adsl["WEIGHTBL"])
 ```
 
-With the ranks of the values:
+All methods:
 
 ```python
-ts.stat.correlation(adsl["HEIGHTBL"], adsl["WEIGHTBL"], "spearman")
+methods = ["pearson", "spearman", "kendall"]
+height, weight = adsl["HEIGHTBL"], adsl["WEIGHTBL"]
+answers = [ts.stat.correlation(height, weight, name) for name in methods]
+pd.DataFrame(answers, index=methods)[["estimate", "conf_low", "conf_high", "p_value"]]
+```
+
+With the interval of R:
+
+```python
+ts.stat.correlation(height, weight, bias_adjusted=False)
 ```
 
 ## `association`
@@ -58,16 +67,34 @@ With weights, so that borderline is closer to normal than abnormal is:
 ts.stat.kappa([[10, 4, 1], [5, 10, 12], [2, 4, 12]], weights="linear")
 ```
 
+```python
+ts.stat.kappa([[10, 4, 1], [5, 10, 12], [2, 4, 12]], weights="quadratic")
+```
+
 ## `icc`
 
 {{stat icc}}
 
-**Example**
+**Examples**
 
 Four subjects, each rated by the same three raters:
 
 ```python
-ts.stat.icc([[9, 7, 8], [6, 5, 6], [8, 6, 8], [3, 2, 4]])
+ratings = [[9, 7, 8], [6, 5, 6], [8, 6, 8], [3, 2, 4]]
+ts.stat.icc(ratings)
+```
+
+All models, for one rater and for the mean of the three:
+
+```python
+models = [1, 2, 3]
+pd.DataFrame(
+    {
+        "one rater": [ts.stat.icc(ratings, name).estimate for name in models],
+        "mean": [ts.stat.icc(ratings, name, average=True).estimate for name in models],
+    },
+    index=models,
+)
 ```
 
 ## `bland_altman`

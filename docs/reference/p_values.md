@@ -35,14 +35,14 @@
     - `"wilcoxon"`: also for a column of ordered categories, if `levels` gives their order.
       [Example](#wilcoxon-for-ordered-categories).
     - A dictionary with a test for each column, for example `{"AGE": "wilcoxon", "SEX": "fisher"}`.
-      Other columns keep the default.
-    - A function that returns the p-value. For numbers, it receives a list with the values of each
-      group. For categories and flags, it receives the table of counts, one line for each group. It can
-      also be a value of the dictionary. [Example](#your-own-test).
+      Other columns, and those with `None`, keep the default.
+    - A function that receives the data of all groups and returns the p-value. It can also be a value of
+      the dictionary. [Example](#your-own-test).
 
     Without `.compare()`, there is one overall p-value for all groups. After `.compare()`, there is
     one for each comparison, with the same groups, strata, model and options, such as
-    `equal_variances=True`. What you pass here takes precedence.
+    `equal_variances=True`. What you pass here takes precedence. After `not_worse_by` or `equal_within`,
+    leave out the name of the test: a named test ignores the margin.
     [Example](#the-test-that-matches-compare).
 
     A second `.p_values()` replaces the first.
@@ -83,7 +83,7 @@
       p-value stands in the column of the last group. [Example](#place-a-row-for-the-p-value).
 
 `options`
-:   Further options, passed by name.
+:   Further options, passed by name. A name that is not in this list raises an error.
 
     - `strata`: columns for a stratified test, for example `strata=["STAGE"]`. Percentages:
       Cochran-Mantel-Haenszel. Ranks: van Elteren. Times: stratified log-rank. Means: linear model.
@@ -99,8 +99,13 @@
       `"rows"`: all rows of a comparison. `"all"`: all p-values of the table. Required with
       `correct_for`, except for `"dunnett"` and `"tukey"`.
     - `method`: variant of the test. For `"wilcoxon"`: `"normal"` (default), `"t"` or `"exact"`. For
-      `"chi-square"`: `"pearson"` (default), `"corrected"` or `"likelihood ratio"`.
+      `"chi-square"`: `"pearson"` (default), `"corrected"` or `"likelihood ratio"`. `"exact"` and
+      `"corrected"` need two groups. Other tests of the table do not change.
       [Example](#wilcoxon-compare-two-groups-by-ranks).
+    - `scores`: a number for each group, for `"trend"`, for example the doses `[0, 54, 81]`. Default: 1,
+      2, 3. [Example](#trend-ordered-groups).
+    - `test`: test of the Cox model, for `"wald"`: `"wald"` (default), `"score"` or
+      `"likelihood ratio"`. [Example](#wald-the-test-of-the-hazard-ratio).
     - `correction=False`: Wilcoxon test without continuity correction.
     - `equal_variances=True`: t test with a pooled variance, for two groups. Default: separate
       variances (Welch). [Example](#t-test-compare-two-means).
@@ -148,7 +153,9 @@ table = safety.summary(["WEIGHTBL", "SEX"]).stats("mean (sd)")
 table.p_values()
 ```
 
-If the table shows only a median, a rank test is used:
+A table with a mean and a median has one p-value, the one of the means. A table without either, for
+example with `min, max` only, also gets the test of the means. If the table shows a median and no mean, a
+rank test is used:
 
 ```python
 safety.summary("WEIGHTBL").stats("median (q1, q3)").p_values()
@@ -162,15 +169,32 @@ table.compare("Placebo").p_values()
 
 ### The test that matches `.compare()`
 
-The test matches the confidence interval of the comparison. Here, both come from the classical t
-test:
+After `.compare()`, the measure and its `method` choose the test:
+
+| Measure | `method` | Test |
+|---|---|---|
+| Difference of means | | t test, with the variances of the interval |
+| Median difference | | Wilcoxon |
+| Difference of percentages | `"newcombe"` (default), `"newcombe corrected"`, `"agresti-caffo"`, `"exact"`, `"exact plain"` | Chi-square |
+| | `"miettinen-nurminen"`, `"mee"`, `"wald"`, `"wald corrected"`, `"hauck-anderson"` | The test of the same method |
+| Risk ratio | `"log"` (default) | Wald test of the logarithm |
+| | `"miettinen-nurminen"`, `"koopman"` | Score test |
+| Odds ratio | `"log"` (default) | Wald test of the logarithm |
+| | `"exact"`, `"mid-p"` | Fisher, Fisher with mid-p |
+| Hazard ratio, difference at a time, restricted mean | | Log-rank |
+
+If the test does not belong to the interval, one can be significant and the other not. For the same method
+in both, choose a `method` with its own test, or name the test: `"fisher"` for an exact p-value,
+`"wald"` for a hazard ratio.
+
+Here, interval and p-value both come from the classical t test:
 
 ```python
 age = cancer.summary("AGE").stats("mean (sd)")
 age.compare("Chemotherapy", equal_variances=True).p_values()
 ```
 
-If the method of the interval has its own test, this test is used:
+Here, both come from the method of Miettinen and Nurminen:
 
 ```python
 response = cancer.summary(flags={"Response": {"BOR": ["CR", "PR"]}})
@@ -211,7 +235,7 @@ age.p_values("t test", equal_variances=True)
 
 ### `"anova"`: compare several means
 
-The analysis of variance tests whether all means are equal:
+The analysis of variance tests whether all means are equal. With two groups, it is the classical t test:
 
 ```python
 safety.summary("WEIGHTBL").stats("mean (sd)").p_values("anova")
@@ -264,6 +288,9 @@ dictionary, for example `{"stage": "wilcoxon"}`.
 
 ### `"kruskal-wallis"`: compare several groups by ranks
 
+With two groups, this is the Wilcoxon test with its continuity correction. For the p-value of the
+Kruskal-Wallis test in SAS and R, use `.p_values("wilcoxon", correction=False)`.
+
 ```python
 safety.summary("WEIGHTBL").stats("median (q1, q3)").p_values("kruskal-wallis")
 ```
@@ -302,6 +329,14 @@ the order of the groups in the table:
 
 ```python
 events.p_values("trend")
+```
+
+By default, the steps between the groups are equal. `scores` sets other distances, here the doses in mg.
+A note names them:
+
+```python
+severe = safety.counts(adae, flags={"Severe adverse event": {"AESEV": "SEVERE"}})
+severe.p_values("trend", scores=[0, 54, 81])
 ```
 
 ### `"row means"`: ordered categories
@@ -367,6 +402,12 @@ The Wald test corresponds to the confidence interval of the hazard ratio, so it 
 survival.compare("Chemotherapy").p_values("wald")
 ```
 
+`test` chooses another test of the same Cox model. `"score"` is close to the log-rank test:
+
+```python
+survival.compare("Chemotherapy").p_values("wald", test="likelihood ratio")
+```
+
 ### `"exact"`: compare two rates
 
 A rate is the number of events per 100 years of treatment. The test requires `.compare()`:
@@ -399,7 +440,9 @@ table.p_values(tests={"WEIGHTBL": "wilcoxon", "SEX": "fisher"})
 
 ### Your own test
 
-Pass a function that returns the p-value. It receives a list with the values of each group:
+Pass a function that returns the p-value as one number. It has one parameter, a list with the values of
+each group, without missing values. After `.compare()`, it is called for each comparison, with the
+values of the group and then those of the reference:
 
 ```python
 from scipy import stats
@@ -409,6 +452,10 @@ def levene_test(groups):
 
 safety.summary("WEIGHTBL").stats("mean (sd)").p_values(levene_test)
 ```
+
+The note shows the name of the function, here `levene test`. To change it, use
+`.texts({"levene test": "Levene test"})`. If the function returns `nan`, the cell shows `NE`. A function
+of `scipy` cannot be passed directly, because it has one parameter for each group.
 
 For a category, the function receives an array of counts: a line for each group, a column for each
 category. This is the chi-square test with the continuity correction:
@@ -646,17 +693,8 @@ The test must match the table. The message lists the possible ones:
 sex.p_values("t test")
 ```
 
-A column of categories needs its order for a rank test:
-
-```{.python .error}
-sex.p_values("wilcoxon")
-```
-
-Letters require means:
-
-```{.python .error}
-sex.p_values(letters="tukey")
-```
+`"wilcoxon"` is for numbers and for categories with an order in `levels`. For a yes or no row, use
+`"chi-square"` or `"fisher"`. Letters require means.
 
 `correct_for` requires `family`:
 

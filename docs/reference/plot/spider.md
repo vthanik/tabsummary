@@ -41,7 +41,7 @@
 `from_zero`
 :   If `True`, each line starts at time 0 with a change of 0, which is added if the data start after
     baseline. A note says so. A line with a value at time 0 or before is not changed. Use `False`
-    for values that are not a change, such as a weight.
+    for values that are not a change, such as a weight, and for a log axis, which has no 0.
 
 `time_unit`
 :   Unit of the time in the data: `"days"`, `"weeks"`, `"months"` or `"years"`. It labels the axis
@@ -155,8 +155,8 @@ stage3.plot.spider(
 ### `marks=`: events on the lines
 
 The key of the dictionary is the name in the legend, with the number of subjects. `"day"` is the
-column with the time, and the symbol is placed on the line at this time. Without `"day"`, it is
-placed at the end of the line:
+column with the time, and the symbol is placed on the line at this time, between two values on the
+straight line that joins them. Without `"day"`, it is placed at the end of the line:
 
 ```python
 stage3.plot.spider(
@@ -168,6 +168,13 @@ stage3.plot.spider(
         "Treatment ongoing": {"where": {"EOTSTT": "ONGOING"}, "symbol": "arrow"},
     },
 )
+```
+
+After the last value, the symbol stands at the height of this value, to the right of the line, for example
+for a death months after the last scan:
+
+```python
+stage3.plot.spider(adtr, "PCHG", "MONTH", marks={"Death": {"day": "DTHMONTH"}})
 ```
 
 `"split"` shows each value of a column with its own symbol. `"fill": False` draws an open
@@ -203,6 +210,21 @@ ts.plot.spider(
     id="chick",
     where={"diet": "Diet 4", "day": ">=4"},
     from_zero=False,
+    labels={"weight": "Weight (g)", "day": "Day"},
+)
+```
+
+A linear axis always contains 0. A log axis starts at the smallest value, or at your own `"min"`:
+
+```python
+ts.plot.spider(
+    chicks,
+    "weight",
+    "day",
+    id="chick",
+    where={"diet": "Diet 4"},
+    from_zero=False,
+    y_axis={"scale": "log", "min": 30},
     labels={"weight": "Weight (g)", "day": "Day"},
 )
 ```

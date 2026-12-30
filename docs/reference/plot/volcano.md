@@ -49,7 +49,8 @@
 :   Points to label with the name of the event.
 
     - A number, for example `named=5`: the 5 points with the smallest p-values above the line of
-      `p_line`. With `panels`, this is the number in each panel. `named=0` draws no labels.
+      `p_line`. The default is 10. The number applies to all compared groups together, and with
+      `panels` to each panel. `named=0` draws no labels.
     - The name of an event, or a list of names, for example `named=["Dizziness", "Nausea"]`: these
       events, also below the line.
 
@@ -133,6 +134,15 @@ safety.plot.volcano(
     named=3,
 )
 ```
+
+The figure has 3 names in total, not 3 for each dose. The notes explain why you see fewer points
+than events:
+
+| Note | Meaning |
+|---|---|
+| `368 points at 58 positions` | Events with the same numbers of subjects lie on each other |
+| `92 comparisons with no events` | Nobody in the two groups had the event, so there is no point |
+| `8 more events above the line not labeled` | They have no name, because of `named` |
 
 ### `named=`: label events
 

@@ -498,3 +498,19 @@ def test_no_highest_level_if_every_subject_has_one():
     twice = pd.concat([rows, rows.head(1).assign(state="missed")])
     plot = ts.plot.bars(twice, "visit", **said)
     assert any("at the highest state" in n for n in plot.notes)
+
+
+def test_a_level_needs_an_interval():
+    with pytest.raises(InputError, match=r'confidence= needs stats="percent \(ci\)"'):
+        ages(confidence=0.9)
+    assert "90% CI" in " ".join(ages(stats="percent (ci)", confidence=0.9).notes)
+
+
+def test_a_color_with_a_name_has_shades_too():
+    said = {"stack": "severity", "beside": True}
+    named = effects(**said, colors={"Placebo": "red"})
+    coded = effects(**said, colors={"Placebo": "#ff0000"})
+    one, two, own = (
+        {c for *_, c in drawn(p.axes)} for p in (named, coded, effects(**said))
+    )
+    assert one == two != own

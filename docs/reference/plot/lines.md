@@ -22,13 +22,14 @@
 :   Column with the visit.
 
     - Names with a time, such as `"Baseline"` and `"Week 8"`: drawn to scale, in the order of
-      `levels`.
+      `levels`. If a visit in the middle has no time, all visits are equally spaced.
     - Other names, such as `"Visit 2"`: equally spaced.
     - Numbers, such as the day or the week: drawn to scale. The actual day of each subject is
       possible, unless you use `stats`.
     - Dates: drawn to scale on a [calendar axis](../../guide/figures.md#dates-on-an-axis).
 
     `x_axis={"scale": "steps"}` spaces all visits equally.
+    [Order and distance of the visits](means.md#time-the-order-and-the-distance-of-the-visits).
 
 `highlight`
 :   Subjects to emphasize, with their ids as in the data, for example `highlight=[24, 35]`, or a

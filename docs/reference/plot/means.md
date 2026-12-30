@@ -27,12 +27,13 @@
     mean of very few subjects. More than 60 different values raise an error.
 
     - Names with a time, such as `"Baseline"` and `"Week 8"`: drawn to scale, in the order of
-      `levels`.
+      `levels`. If a visit in the middle has no time, all visits are equally spaced.
     - Other names, such as `"Visit 2"`: equally spaced.
     - Numbers, such as the week: drawn to scale.
     - Dates: drawn to scale on a [calendar axis](../../guide/figures.md#dates-on-an-axis).
 
     `x_axis={"scale": "steps"}` spaces all visits equally.
+    [Order and distance of the visits](#time-the-order-and-the-distance-of-the-visits).
 
 `stats`
 :   Estimate and error bar, written as the estimate followed by the bar in parentheses. A note names
@@ -40,13 +41,18 @@
 
     - `"mean (ci)"`: mean and confidence interval.
     - `"mean (se)"`: mean and standard error.
-    - `"mean (sd)"`: mean and standard deviation, the spread of the values.
+    - `"mean (sd)"`: mean and standard deviation, the spread of the values. Also `"mean (min, max)"` and
+      `"mean (q1, q3)"`.
     - `"median (q1, q3)"`: median and quartiles. Also `"median (min, max)"`, or percentiles,
       `"median (p10, p90)"`.
     - `"median (ci)"`: median and confidence interval.
     - `"geometric mean (ci)"`: for positive, skewed values such as liver enzymes. A group with a
-      value of 0 or below has no point at that visit, and a note says so.
+      value of 0 or below has no point at that visit, and a note says so. With `"geometric mean
+      (geometric sd)"`, the bar is the mean divided and multiplied by the geometric SD.
     - `"mean"`, `"median"` or `"geometric mean"`: no error bar.
+
+    The bar is one standard error or one standard deviation long in each direction. A multiple, such as
+    2 SE, is not possible. In large groups, `"mean (ci)"` is close to it.
 
 `compare`
 :   Reference group, for example `compare="Placebo"`. The figure then shows the comparison of each other
@@ -55,6 +61,9 @@
     - Mean: difference of the means, with an interval from Welch's t test.
     - Median: Hodges-Lehmann estimate of the difference.
     - Geometric mean: ratio of the geometric means.
+
+    A group of `total` or `pool` that shares subjects with the reference group is not drawn, and a note
+    says so.
 
     Each visit is analyzed separately and without covariates. For adjusted differences, use
     [`ts.model`](../model.md).
@@ -66,7 +75,7 @@
 `offset`
 :   If `True`, the groups stand slightly beside each other, so that their error bars can be seen. A
     note says so. `False` draws all groups exactly at the visit. Without error bars, they always stand
-    there.
+    there. With `subjects=True`, they always stand beside each other.
 
 `bars`
 :   Direction of the error bars. `"both"` is the default, `"up"` draws only the upper half.
@@ -150,6 +159,52 @@ safety.plot.means(
 )
 ```
 
+### `time=`: the order and the distance of the visits
+
+The order comes from `levels`. Without `levels`, it is the order stored in the column, then the order of a
+numeric column with the same name and an N, such as `AVISITN` for `AVISIT`, then the alphabet, with
+Week 2 before Week 10 ([details](../../guide/order.md)).
+
+A name has a time if it contains a number and a unit. The figure reads the positions from the names:
+
+| Visits, in this order | Positions |
+|---|---|
+| `Baseline`, `Week 8`, `Week 24` | 0, 8, 24 |
+| `Predose`, `0.5 h`, `1 h`, `4 h` | 0, 0.5, 1, 4 |
+| `Day 1`, `Day 8`, `Day 15` | 1, 8, 15 |
+| `Baseline`, `Day 15`, `Week 4`, `Month 3` | 0, 15, 28, 91.3. Several units: the smallest one counts, here days |
+| `Screening`, `Baseline`, `Week 4`, `Week 12` | -4, 0, 4, 12. A first or last visit without a time stands one step before or after the others, and a note says so |
+| `Baseline`, `Week 4`, `Unscheduled`, `Week 8` | 0, 1, 2, 3. A visit in the middle has no time, so all distances are equal |
+| `Week 8`, `Week 4`, `Baseline` | 0, 1, 2. The times do not go up |
+| `Visit 1`, `Visit 2`, `Visit 9` | 0, 1, 2. No unit |
+
+The numbers in `x_lines`, `"min"` and `"max"` are these positions. Here, 12 is week 12, between two visits:
+
+```python
+safety.plot.means(
+    advs,
+    "AVAL",
+    time="AVISIT",
+    where={"PARAMCD": "SYSBP"},
+    x_lines={12: "Interim analysis"},
+    labels={"AVAL": "Systolic blood pressure (mmHg)"},
+)
+```
+
+To keep the scale although one visit has no time, move this visit to the right with `apart`:
+
+```python
+unplanned = advs.assign(AVISIT=advs["AVISIT"].replace({"Week 16": "Unscheduled"}))
+safety.plot.means(
+    unplanned,
+    "AVAL",
+    time="AVISIT",
+    where={"PARAMCD": "SYSBP"},
+    apart="Unscheduled",
+    labels={"AVAL": "Systolic blood pressure (mmHg)"},
+)
+```
+
 ### Without `ts.subject_data`, and with a number as time
 
 The weights of 50 chicks. `day` is a number, so the axis is a true time scale:
@@ -202,6 +257,12 @@ safety.plot.means(adeg, **change, stats="median (q1, q3)")
 
 ```python
 safety.plot.means(adeg, **change, stats="median (ci)")
+```
+
+`"mean (min, max)"`: the bar ends at the smallest and the largest value.
+
+```python
+safety.plot.means(adeg, **change, stats="mean (min, max)")
 ```
 
 `"mean"`: no bars.

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from io import BytesIO
+
 import numpy as np
 import pandas as pd
 import polars as pl
@@ -294,3 +296,29 @@ def test_a_bar_behind_another_bar_is_counted() -> None:
     bars = {"data": doses, "start": "first", "end": "last", "color": "drug"}
     figure = people.plot.swimmer(bars=bars)
     assert "Not visible: 1 bar behind another bar (bars=)." in str(figure.notes)
+
+
+@pytest.mark.parametrize("word", ["total", "pool"])
+def test_a_subject_has_one_lane_so_there_are_no_added_groups(word: str) -> None:
+    with pytest.raises(InputError, match=f"{word}= has no meaning in this figure"):
+        ts.plot.swimmer(SUBJECTS, "days", id="id", **{word: True})
+
+
+def test_a_mark_has_the_same_size_in_a_lane_of_its_own() -> None:
+    """With many lanes, it was large there, and small beside another mark."""
+    many = pd.DataFrame({"id": range(120), "days": 50, "end": 60, "seen": 20.0})
+    many.loc[60:, "seen"] = np.nan
+    marks = {"Seen": {"day": "seen"}, "End": {"day": "end"}}
+    plot = ts.subject_data(many, id="id").plot.swimmer(
+        "days", marks=marks, per_page=120, size=(6, 4), left_columns=False,
+        time_unit="days",
+    )  # fmt: skip
+    (page,) = plot.pages
+    page.savefig(BytesIO(), format="png")  # the marks get their size now
+    size = {
+        round(line.get_markersize(), 2)
+        for line in page.axes[0].lines
+        if [*line.get_xdata()] == [60]
+    }
+    assert len(size) == 1
+    assert max(size) < 4

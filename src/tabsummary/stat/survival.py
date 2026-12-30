@@ -362,8 +362,17 @@ def kaplan_meier(
 ) -> Curve:
     """Estimate the Kaplan-Meier curve with its confidence limits.
 
-    As SAS ``PROC LIFETEST`` with ``CONFTYPE=LOGLOG`` (the default there),
-    ``LOG`` or ``LINEAR``. Limits that pass 0 or 1 are cut there.
+    As SAS ``PROC LIFETEST``. ``conf_type`` is the scale of the limits, ``CONFTYPE=`` in
+    SAS:
+
+    - ``"log-log"`` (``LOGLOG``): the limits are always between 0 and 1. The default,
+      there too.
+    - ``"log"`` (``LOG``): can pass 1.
+    - ``"plain"`` (``LINEAR``): the curve plus and minus 1.96 standard errors. Can pass
+      0 and 1.
+
+    Limits that pass 0 or 1 are cut there. The choice also changes the interval of the
+    median.
     """
     one_of(conf_type, CONF_TYPES, "conf_type")
     level = confidence_level(confidence)
@@ -458,8 +467,8 @@ def log_rank(
     *,
     strata: ArrayLike | None = None,
     method: str = "log-rank",
-    rho: float = 0,
-    gamma: float = 0,
+    rho: float | None = None,
+    gamma: float | None = None,
     trend: bool = False,
     scores: Sequence[float] | None = None,
     reference: Any = None,
@@ -468,18 +477,34 @@ def log_rank(
     """Compare survival curves with the log-rank test and related tests.
 
     As SAS ``STRATA group / TEST=`` or, with strata,
-    ``STRATA strata / GROUP=group TEST=``. The weights are those of the SAS
-    documentation: ``"wilcoxon"`` is Gehan-Breslow, ``"fleming-harrington"`` takes
-    ``rho=`` and ``gamma=`` and uses the curve just before each time.
+    ``STRATA strata / GROUP=group TEST=``. ``method`` is the weight of each event time:
 
-    ``trend=True`` tests for an order of the groups. Its scores are the values of
-    a numeric ``group``, or 1, 2, 3 in sorted order, or ``scores=``.
+    - ``"log-rank"``: 1 for all times. The default.
+    - ``"wilcoxon"`` (Gehan-Breslow): the number at risk. Early events count more, and
+      how much depends on the censoring too.
+    - ``"tarone-ware"``: the square root of the number at risk, between the first two.
+    - ``"peto"``: an estimate of the survival. Early events count more.
+    - ``"modified peto"``: the same, multiplied by n / (n + 1) for n subjects at risk.
+    - ``"fleming-harrington"``: S^rho * (1 - S)^gamma, with the survival S just before
+      each time. ``rho=1`` looks at early differences, ``gamma=1`` at late ones, and
+      both together at the middle. ``survdiff(rho=1)`` of R is ``rho=1``.
 
-    ``alternative="less"`` (two groups) asks if the first group has fewer events
-    than the ``reference=`` group, ``"greater"`` if it has more.
+    ``trend=True`` tests for an order of the groups. Its scores are the values of a
+    numeric ``group``, or 1, 2, 3 in sorted order, or ``scores=``. The statistic is z:
+    above 0 if there are more events with higher scores.
+
+    ``alternative="less"`` (two groups) asks if the first group has fewer events than
+    the ``reference=`` group, ``"greater"`` if it has more. The statistic is then z,
+    below 0 for fewer events.
     """
     one_of(method, WEIGHTS, "method")
     one_of(alternative, SIDES, "alternative")
+    if method == "fleming-harrington" and rho is None and gamma is None:
+        raise InputError(
+            'method="fleming-harrington" needs rho= or gamma=. rho=0, gamma=1 looks '
+            "at late differences, rho=1, gamma=0 at early ones."
+        )
+    rho, gamma = rho or 0, gamma or 0
     if rho < 0 or gamma < 0:
         raise InputError("rho= and gamma= must be 0 or above.")
     if (rho or gamma) and method != "fleming-harrington":
@@ -682,11 +707,25 @@ def hazard_ratio(
     The hazard in the treated group divided by that in the other group.
 
     ``treated`` is 1 or 0, or labels with ``reference=`` for the group to divide by.
-    From a Cox model, as SAS ``PROC PHREG`` with ``TIES=EFRON``. The SAS default is
-    ``ties="breslow"``. ``"exact"`` and ``"discrete"`` are as there; what R calls
-    "exact" is ``"discrete"``. The interval is always the Wald one. If one group has
-    no event, the ratio is ``nan``, and the score and likelihood ratio tests still give
-    a p-value.
+    From a Cox model, as SAS ``PROC PHREG``. ``ties`` says how events at the same time
+    count:
+
+    - ``"efron"``: a close approximation of ``"exact"``. The default.
+    - ``"breslow"``: a simple approximation. The default of SAS.
+    - ``"exact"``: the true times differ, but their order is not known.
+    - ``"discrete"``: the events happened at the same time. R calls it "exact".
+
+    Without events at the same time all four give the same.
+
+    ``test`` is the way to the p-value:
+
+    - ``"wald"``: the estimate divided by its standard error. The default. It agrees
+      with the interval.
+    - ``"score"``: without ties and covariates, the ``log_rank`` test.
+    - ``"likelihood ratio"``: compares the models with and without the group.
+
+    The interval is always the Wald one. If one group has no event, the ratio is
+    ``nan``, and the score and likelihood ratio tests still give a p-value.
     """
     one_of(test, _TESTS, "test")
     level = confidence_level(confidence)
@@ -953,11 +992,17 @@ def proportional_hazards(
 
     One test for each column, and one for all together.
 
-    The score test for covariate times g(time), Grambsch and Therneau (1994),
-    Biometrika 81, as R ``cox.zph``. ``transform`` is g: ``"km"`` is 1 minus the
-    Kaplan-Meier curve just before each time, ``"rank"`` the rank among all times,
-    those of censored subjects too, ``"identity"`` the time itself, ``"log"`` its
-    log. A small p-value speaks against one hazard ratio for the whole time.
+    The score test for covariate times g(time), Grambsch and Therneau (1994), Biometrika
+    81, as R ``cox.zph``. ``PROC PHREG ZPH`` of SAS uses an older form and gives other
+    numbers. ``transform`` is g, the scale on which the ratio could change:
+
+    - ``"km"``: 1 minus the Kaplan-Meier curve just before each time. The default.
+    - ``"rank"``: the rank among all times, those of censored subjects too.
+    - ``"identity"``: the time itself.
+    - ``"log"``: the logarithm of the time. It stretches the start.
+
+    The choice can change the p-value. A small p-value speaks against one hazard ratio
+    for the whole time.
     """
     one_of(transform, _TRANSFORMS, "transform")
     one_of(ties, ("efron", "breslow"), "ties")
@@ -1269,10 +1314,15 @@ def recurrent_ratio(
 
     The rate in the treated group divided by that in the other group.
 
-    ``method="lwyy"`` has the robust variance of Lin, Wei, Yang and Ying (2000),
-    JRSS B 62, as SAS ``PROC PHREG COVS(AGGREGATE)`` with ``ID``.
-    ``"andersen-gill"`` has the variance of the model: right only if the events of a
-    subject do not hang together. SAS takes ``ties="breslow"`` if nothing is said.
+    ``method`` changes the interval and the p-value, not the ratio:
+
+    - ``"lwyy"``: the variance of Lin, Wei, Yang and Ying (2000), JRSS B 62, as SAS
+      ``PROC PHREG COVS(AGGREGATE)`` with ``ID``. It allows for events of one subject
+      that belong together. The default.
+    - ``"andersen-gill"``: the variance of the model. It is right only if the events of
+      a subject are independent of each other.
+
+    SAS takes ``ties="breslow"`` if nothing is said.
     """
     one_of(method, ("lwyy", "andersen-gill"), "method")
     level = confidence_level(confidence)
@@ -1330,10 +1380,18 @@ def win_ratio(
     (2012), European Heart Journal 33. With times, a subject wins if the other one
     had the event while the first was still followed without it.
 
-    ``measure="ratio"`` is wins / losses. ``"odds"`` counts a tie as half a win for
-    both. ``"net benefit"`` is the share of wins minus the share of losses. Variance
-    of U statistics: Bebu and Lachin (2016), Biostatistics 17. The interval of the
-    ratio and the odds is made on the log scale.
+    ``measure`` is what the result says:
+
+    - ``"ratio"``: wins divided by losses. Ties are left out. 1 is no effect. The
+      default.
+    - ``"odds"``: the same, with a tie as half a win for both. Ties bring it closer to
+      1.
+    - ``"net benefit"``: the share of wins minus the share of losses, from -1 to 1. 0 is
+      no effect.
+
+    Variance of U statistics: Bebu and Lachin (2016), Biostatistics 17. The interval of
+    the ratio and the odds is made on the log scale. ``more`` holds the wins, losses and
+    ties.
     """
     one_of(measure, _WIN, "measure")
     level = confidence_level(confidence)

@@ -46,6 +46,8 @@
     - `weights="observed"`, for `ts.logistic`, `ts.linear`, `ts.poisson` and `ts.negative_binomial`:
       weights the categories of the other predictors by their frequency in adjusted means. Default:
       `"equal"`.
+    - `log=True`, for `ts.linear`: fits the logarithms of `value`, and shows geometric means and their
+      ratios.
     - `ties`, for `ts.cox`: how tied events are handled, `"efron"` (default), `"breslow"`,
       `"exact"` or `"discrete"`.
     - `robust=True`, for `ts.cox`: robust standard errors for several rows of a subject. Requires
@@ -99,8 +101,9 @@
 
     A numeric column has one effect, for an increase of 1. A text column has one effect for each
     category, compared with the reference. To treat a numeric column as a category, name it in
-    `reference` or `levels`. A column with 0 and 1 is numeric, and its effect compares 1 with 0. An
-    MMRM shows the groups at each visit, and a note names the other predictors.
+    `reference` or `levels`. A column with 0 and 1 is numeric, and its effect compares 1 with 0. A column
+    with `True` and `False` has the two rows `Yes` and `No`, and the same effect. An MMRM shows the
+    groups at each visit, and a note names the other predictors.
 
 `reference`
 :   Reference category of each predictor, for example `reference={"race": "White"}`. Default: the
@@ -109,12 +112,14 @@
 
 `per`
 :   Size of the increase to which the effect of a numeric predictor refers. For example,
-    `per={"age": 10}` shows the effect of 10 years. Default: 1. The p-value does not change.
+    `per={"age": 10}` shows the effect of 10 years. Default: 1. The p-value does not change. Write a number
+    without quotation marks, not 0. A negative one gives the effect of a decrease. Not for a category. The
+    row shows the number, as in `age, per 10`.
 
 `alone`
 :   If `True`, shows two sets of columns: `Alone` with one model for each predictor (univariable),
-    and `Together` with all predictors in one model (multivariable). Both use the same rows. Not
-    available for `"mmrm"` or with an interaction.
+    and `Together` with all predictors in one model (multivariable). Both use the same rows. Adjusted
+    means of `means` stand only under `Together`. Not available for `"mmrm"` or with an interaction.
 
 `means`
 :   Predictor for which adjusted means (least squares means) are added, for example `means="TRT01P"`.
@@ -193,7 +198,7 @@
 `fitted`
 :   If `True`, also computes the fitted value of each row, with its interval and the residual, in
     `.tables["fitted"]`. The table itself does not change. Not available for `"cox"` and
-    `"ordinal"`.
+    `"ordinal"`. [Example](#fitted-fitted-values).
 
 ## Examples
 
@@ -376,11 +381,28 @@ ts.model(births, **low, predictors={"age": "Age (years)", "smokes": "Smokes"})
 
 ### `predictors=["A*B"]`: add an interaction
 
-`*` adds two predictors and their interaction. The last rows show how the odds ratio of smoking
-differs between the groups.
+`*` adds two predictors and their interaction. The rows of a single predictor then apply only to the
+reference category of the other one, here to nonsmokers or to the group `White`. The last rows show the
+factor by which the odds ratio of smoking differs in the other groups.
 
 ```python
 ts.model(births, **low, predictors=["smokes*race"], reference={"race": "White"})
+```
+
+With a number, the row of the other predictor applies to the value 0 of the number, here to mothers of
+age 0. Subtract a typical value first, so that 0 stands for it, here for 25 years:
+
+```python
+births["age_25"] = births["age"] - 25
+ts.model(
+    births,
+    **low,
+    predictors={
+        "age_25": "Years above 25",
+        "smokes": "Smokes",
+        "age_25*smokes": "Age and smoking",
+    },
+)
 ```
 
 ### `reference=`: choose the reference level
@@ -625,7 +647,8 @@ ts.model(lung, kind=profile, **months).p_values()
 
 ### `kind=ts.linear()`: options of a linear model
 
-`weights="observed"` changes the adjusted means, but not their differences:
+`weights="observed"` gives each race its share in the data, `"equal"` gives each of the three races one
+third. This changes the adjusted means. Their differences change only if the model has an interaction:
 
 ```python
 weight["kind"] = ts.linear(weights="observed")
@@ -748,7 +771,21 @@ safety.model(kind=kind, **counted, means="TRT01A").p_values()
 
 ### `.stats()` and `.precision()`: columns and decimals
 
-A list with one string for each column:
+A list with one string for each column. A cell cannot mix counts and effects:
+
+| Column | Meaning | Available for |
+|---|---|---|
+| `n` | Rows in the model, for a category its own rows | All |
+| `events`, `events (%)`, `events/n (%)` | Events, and their percentage of `n` | Logistic, Cox |
+| `odds ratio`, `hazard ratio`, `rate ratio`, `difference`, also with `(ci)` | The effect | The model with this effect |
+| `estimate`, `estimate (ci)` | The effect under the heading `Estimate` | All |
+| `difference (se)` | The difference with its standard error. For a ratio, it is in `.tables["estimates"]` | Linear, MMRM |
+| `mean (ci)` | Adjusted mean, percentage or rate | With `means` |
+| `p`, `statistic` | Test of the row, z or t | All |
+
+The default is `n`, `events`, `mean (ci)`, the effect with `(ci)`, and `p`, as far as the model has
+them. In `.precision()`, use the name of the effect, for example `odds_ratio=".3f"`. One format for all
+estimates, such as `.precision(".2f")`, is only for a linear model and an MMRM.
 
 ```python
 model = ts.model(
@@ -771,7 +808,8 @@ model.stats("odds ratio (ci){stars}")
 ### `.p_values()`: test each predictor
 
 `Overall p` is the test of all categories of a predictor together. `"likelihood ratio"` replaces
-the default, `"wald"`.
+the default, `"wald"`. A linear model has F tests only, so leave the name out. An MMRM raises an error, because
+its rows are visits: the F tests of its terms are in `.tables["tests"]`.
 
 ```python
 model.stats(["odds ratio (ci)", "p"]).p_values("likelihood ratio")
@@ -851,10 +889,20 @@ logistic.tables["goodness of fit groups"]
 ### `fitted=`: fitted values
 
 `fitted=True` in the call above adds this data frame. `expected` is the fitted value of the row,
-here the probability of a low birth weight.
+here the probability of a low birth weight. `row` counts the rows from 0, after `where`. Rows with a
+missing value have no fitted value.
 
 ```python
 model.tables["fitted"].head(3)
+```
+
+To add them to your data, select the rows before the call, and not with `where`:
+
+```python
+white = births[births["race"] == "White"].reset_index(drop=True)
+fit = ts.model(white, **low, predictors=["age", "smokes"], fitted=True)
+white = white.join(fit.tables["fitted"].set_index("row"))
+white[["mother", "age", "smokes", "expected", "residual"]].head(3)
 ```
 
 ### A model from `statsmodels`
@@ -907,12 +955,6 @@ Each type of model requires its own parameters. The message names the missing on
 
 ```{.python .error}
 ts.model(lung, kind="cox", event={"died": 1}, predictors=["age"])
-```
-
-A reference category that does not exist in the data:
-
-```{.python .error}
-ts.model(births, **low, predictors=["race"], reference={"race": "Asian"})
 ```
 
 If most cells of the event column are empty, you must state what they mean:

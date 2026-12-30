@@ -117,7 +117,7 @@ def bars(
             ``"jeffreys"``, ``"agresti-coull"``, ``"wald"``, ``"wald corrected"``,
             ``"mid-p"`` or ``"blaker"``.
         confidence: Confidence level, between 0 and 1. For example, ``confidence=0.90``
-            gives 90% intervals. It applies to ``stats="percent (ci)"``.
+            gives 90% intervals. Requires ``stats="percent (ci)"``.
         **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
             and ``colors``. ``help()`` lists those that this figure accepts.
 
@@ -159,6 +159,8 @@ def bars(
         one_of(percent_ci, SHARE_INTERVALS, "percent_ci")
         if stats != "percent (ci)":
             raise InputError('percent_ci= needs stats="percent (ci)".')
+    if confidence != 0.95 and stats != "percent (ci)":
+        raise InputError('confidence= needs stats="percent (ci)".')
     said: dict[str, Any] = {
         "sort": sort,
         "ascending": ascending,
@@ -538,7 +540,9 @@ class _Chart:
         ticks = "ticks" if self.stats == "n" or end <= 100 else "data"
         width = self.wide / self.across - 24
         few = max(3, min(6, int((width - 100) / 26))) if self.lying else 6
-        draft.axis(ax, value, 0, end, label, most=few, ends=ticks)
+        draft.axis(
+            ax, value, 0, end, label, most=few, ends=ticks, percent=self.stats != "n"
+        )
         if self.lying:
             at = self._names_left(ax, names, first)
         else:
@@ -889,13 +893,15 @@ def _shades(groups: Mapping[str, Style], levels: Sequence[str]) -> dict[str, Sty
 
     From light to the color, if the parts say how severe an event is.
     """
+    from matplotlib.colors import to_hex
+
     out = {}
     steps = np.linspace(0, 1, len(levels)) if len(levels) > 1 else np.zeros(1)
     if all(severity(n) is not None for n in levels):
         steps = 0.8 * steps[::-1]  # white would look like nothing
     for name, style in groups.items():
         for level, step in zip(levels, steps, strict=True):
-            fill = _between(style.line, "#FFFFFF", float(step))
+            fill = _between(to_hex(style.line), "#FFFFFF", float(step))
             out[f"{name}, {level}"] = replace(style, fill=fill)
     return out
 

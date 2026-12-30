@@ -22,6 +22,7 @@ from ._base import (
     Draft,
     Entry,
     Figure,
+    check_whole,
     even_pages,
     figure,
     wide,
@@ -58,6 +59,8 @@ class Grid:
     """Which cells there are, if not all."""
     more: dict[str, Floats] = field(default_factory=dict)
     """Other numbers of the cells, only for ``.numbers``."""
+    below: list[list[str]] | None = None
+    """For each panel: what stands below the name of each column."""
 
 
 @figure("marks", "numbers_below", "x_lines", "y_lines", "colors", "panel_columns")
@@ -162,8 +165,7 @@ def heatmap(
     stat, method = stat or "mean", method or "pearson"
     one_of(stat, STATS, "stat")
     one_of(method, METHODS, "method")
-    if per_page is not None and (not isinstance(per_page, int) or per_page < 1):
-        raise InputError("per_page=: write how many rows stand on a page, 20.")
+    check_whole(per_page, "per_page")
     if isinstance(value, list | tuple):
         grid, draft = _correlations(data, value, method, words)
         limits = limits or (-1, 1)
@@ -233,26 +235,30 @@ def _percents(
     words: Mapping[str, Any],
 ) -> tuple[Grid, Draft]:
     """Percent of subjects, counted by the code of the tables."""
-    from ._terms import read_terms
+    from ._terms import Count, read_terms
 
-    terms, draft = read_terms(
-        "heatmap", data, value, words, line="row", at_least=at_least, sort=sort,
-        ascending=ascending,
-    )
-    names = [t.name for t in terms.lines]
-    names = list(dict.fromkeys(names))
-    groups = terms.groups
-    shape = (len(terms.panels), len(names), len(groups))
+    said: dict[str, Any] = {"line": "row", "sort": sort, "ascending": ascending}
+    terms, draft = read_terms("heatmap", data, value, words, at_least=at_least, **said)
+    names = list(dict.fromkeys(t.name for t in terms.lines))
+    if at_least is not None and len(terms.panels) > 1:
+        # What is frequent in one panel has its percent in all of them.
+        terms, _ = read_terms("heatmap", data, value, words, **said)
+    panels, groups = terms.panels, terms.groups
+    found = {(t.panel, t.name): t for t in terms.lines}
+    shape = (len(panels), len(names), len(groups))
     out, n = np.full(shape, np.nan), np.zeros(shape, np.int64)
-    for term in terms.lines:
-        p = terms.panels.index(term.panel) if term.panel in terms.panels else 0
-        for j, group in enumerate(groups):
-            count = term.counts[group.key]
-            out[p, names.index(term.name), j] = count.percent
-            n[p, names.index(term.name), j] = count.n
-    heads = [f"{_points.name_of(g) or 'All'}\n(n = {g.count})" for g in groups]
+    for p, i, j in np.ndindex(shape):
+        term, group = found.get((panels[p], names[i])), groups[j]
+        count = (
+            Count(0, terms.out_of(panels[p], group, names[i]))
+            if term is None
+            else term.counts[group.key]
+        )
+        out[p, i, j], n[p, i, j] = count.percent, count.n
+    heads = [_points.name_of(g) or "All" for g in groups]
+    below = [[f"(n = {terms.whole(p, g)})" for g in groups] for p in panels]
     draft.note("Cells = percentage of subjects.")
-    return Grid(terms.panels, names, heads, out, n, 1), draft
+    return Grid(panels, names, heads, out, n, 1, below=below), draft
 
 
 def _values(
@@ -411,12 +417,13 @@ class _Chart:
         draft, grid = self.draft, self.grid
         texts = [self._text(v) for v in grid.value.ravel()]
         need = max(map(wide, texts), default=0) + 7
-        # A name can be broken between words, "(n = 84)" in its second line cannot.
-        heads = [c.partition("\n") for c in grid.columns]
-        parts = [w for name, _, more in heads for w in (*name.split(), more)]
+        # A name can be broken between words, "(n = 84)" below it cannot.
+        below = grid.below or [[""] * len(grid.columns)] * len(grid.panels)
+        parts = [w for name in grid.columns for w in name.split()]
+        parts += [text for own in below for text in own]
         most = max((wide(w) for w in parts), default=0) + 6
         many, panels = max(len(grid.columns), 1), len(grid.panels)
-        whole = [w for name, _, _ in heads if (w := wide(name) + 6) < 60]
+        whole = [w for name in grid.columns if (w := wide(name) + 6) < 60]
         cell = float(np.clip(max(need, most, *whole, 0), *CELL))
         if not self.free:
             cell = (72 * draft.size[0] - self.left - 12) / panels / many - 1
@@ -429,8 +436,11 @@ class _Chart:
         turned = most > cell + 4
         room = 110 if turned else cell - 2
         tops = [
-            "\n".join([*wrapped(name, room, SIZE), *more.splitlines()])
-            for name, _, more in heads
+            [
+                "\n".join([*wrapped(name, room, SIZE), *more.splitlines()])
+                for name, more in zip(grid.columns, own, strict=True)
+            ]
+            for own in below
         ]
         per_page = per_page or even_pages(len(grid.rows))
         chunks = [
@@ -440,10 +450,11 @@ class _Chart:
         width = (self.left + panels * (many * cell + 12)) / 72
         for rows in chunks:
             if self.free:
-                draft.size = max(width, 2.5), self._height(rows, tops, turned)
+                names = [name for own in tops for name in own]
+                draft.size = max(width, 2.5), self._height(rows, names, turned)
             axes = draft.page([_points.broken(p, 150) for p in grid.panels], panels)
             for p, ax in enumerate(axes):
-                self._panel(ax, p, rows, tops, turned, size if numbers else None)
+                self._panel(ax, p, rows, tops[p], turned, size if numbers else None)
         draft.grows = self.free
         draft.closer = 1.0  # the columns are just as wide as their texts
         self._legend()
@@ -477,7 +488,7 @@ class _Chart:
                     box = Rectangle(place, 0.88, 0.76, fc=color, ec="#B9BDC4", lw=0.5)
                 ax.add_patch(box)
                 text = self._text(value)
-                column = grid.columns[j].partition("\n")[0]
+                column = grid.columns[j]
                 tip = f"{grid.rows[i]}, {column}: {text or 'no value'}"
                 draft.tag(box, "cells", tip)
                 draft.count("cells", 1)

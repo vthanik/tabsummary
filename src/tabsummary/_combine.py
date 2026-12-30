@@ -266,7 +266,15 @@ class Combined(Result):
 
     def show_n(self, show: bool | str = True) -> Combined:
         """Show or hide the numbers of subjects of all parts. See `Result.show_n`."""
-        return self._counted(_texts.counted(show))
+        new = self._counted(_texts.counted(show))
+        if isinstance(show, str) and any(
+            r.block.endswith(SIZES) for r in new._board.rows
+        ):
+            raise InputError(
+                ".show_n(): the parts have different numbers of subjects, so N has "
+                'rows of its own. Change their label with .texts({"N": "Subjects"}).'
+            )
+        return new
 
     def _counted(self, text: tuple[tuple[str, str], ...]) -> Combined:
         """Each part knows its own numbers, also if the study has another text."""

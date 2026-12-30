@@ -24,13 +24,27 @@ adsl["RASHDY"] = adsl["USUBJID"].map(first)
 
 {{stat time_at_risk}}
 
-**Example**
+**Examples**
 
 ```python
 risk = ts.stat.time_at_risk(
     adsl["RASHDY"] / 365.25, adsl["TRTDURD"] / 365.25, group=adsl["TRT01A"]
 )
 risk["High Dose"]
+```
+
+| Part of the result | Meaning |
+|---|---|
+| `events` | Subjects with the event during their follow-up |
+| `person_time` | The sum of the times at risk |
+| `n` | All subjects |
+| `late` | Subjects whose event came after the end of their follow-up. It is not counted |
+| `time`, `event` | One value for each subject, for [`kaplan_meier`](survival.md#kaplan_meier) |
+
+`rate()` gives the rate, with the parameters `per`, `method` and `confidence` of [`rate`](#rate):
+
+```python
+risk["High Dose"].rate(per=10)
 ```
 
 ## `rate`
@@ -52,16 +66,35 @@ With your own numbers, 28 events in 310 years:
 ts.stat.rate(28, 310)
 ```
 
+All methods, and for no event in 310 years:
+
+```python
+methods = ["exact", "byar", "normal", "log"]
+answers = [ts.stat.rate(28, 310, method=name) for name in methods]
+answers += [ts.stat.rate(0, 310, method=name) for name in methods]
+pd.DataFrame(answers, index=methods * 2)[["estimate", "conf_low", "conf_high"]]
+```
+
 ## `rate_difference`
 
 {{stat rate_difference}}
 
-**Example**
+**Examples**
 
 ```python
 ts.stat.rate_difference(
     [high.events, placebo.events], [high.person_time, placebo.person_time]
 )
+```
+
+Both methods, for 28 events against 12, and for 5 against none:
+
+```python
+methods = ["miettinen-nurminen", "normal"]
+years = [310, 295]
+answers = [ts.stat.rate_difference([28, 12], years, method=name) for name in methods]
+answers += [ts.stat.rate_difference([5, 0], years, method=name) for name in methods]
+pd.DataFrame(answers, index=methods * 2)[["estimate", "conf_low", "conf_high", "p_value"]]
 ```
 
 ## `rate_ratio`
@@ -86,6 +119,15 @@ ts.stat.rate_ratio(
 )
 ```
 
+All methods for the same numbers of events:
+
+```python
+methods = ["log", "exact", "exact by likelihood", "mid-p"]
+answers = [ts.stat.rate_ratio([28, 12], years, name) for name in methods]
+answers += [ts.stat.rate_ratio([5, 0], years, name) for name in methods]
+pd.DataFrame(answers, index=methods * 2)[["estimate", "conf_low", "conf_high", "p_value"]]
+```
+
 ## `stratified_rate_ratio`
 
 {{stat stratified_rate_ratio}}
@@ -102,10 +144,18 @@ ts.stat.stratified_rate_ratio([[8, 3], [20, 9]], [[90, 85], [220, 210]])
 
 {{stat poisson_test}}
 
-**Example**
+**Examples**
 
 Is a rate of 28 events in 310 years higher than the known rate of 5 per 100 years?
 
 ```python
 ts.stat.poisson_test(28, 310, rate=5, alternative="greater")
+```
+
+All methods, for a rate that is different from 5:
+
+```python
+methods = ["exact", "exact by likelihood", "mid-p"]
+answers = [ts.stat.poisson_test(28, 310, rate=5, method=name) for name in methods]
+pd.DataFrame(answers, index=methods)[["p_value", "conf_low", "conf_high"]]
 ```

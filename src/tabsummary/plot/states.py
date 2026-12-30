@@ -145,7 +145,7 @@ def states(
     room = 72 * draft.size[0] / across - 60
     heads = ["\n".join(wrapped(one.heading, room, SIZE)) for one in found] or [""]
     for one, ax in zip(found, draft.page(heads, columns=2), strict=False):
-        draft.axis(ax, "y", 0, 100, "Subjects (%)", most=5)
+        draft.axis(ax, "y", 0, 100, "Subjects (%)", most=5, percent=True)
         ticks = draft.axis(
             ax, "x", low, high, label, unit=time.unit, ends="data", grid=False
         )

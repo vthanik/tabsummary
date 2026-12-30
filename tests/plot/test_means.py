@@ -342,3 +342,17 @@ def test_a_visit_with_name_and_value_exchanged_is_named(more):
     known = {"One": "Week 1", "Later": "Week 52"}
     plot = ts.plot.means(NAMED, "value", time="v", id="id", levels={"v": known})
     assert set(plot.numbers["time"]) == {"One"}
+
+
+@pytest.mark.parametrize("wrong", ["mean (2 se)", "mean (3 sd)", "mean (1.96 se)"])
+def test_a_multiple_of_the_bar_is_refused(wrong):
+    with pytest.raises(InputError, match=r'one SE or one SD.*"mean \(ci\)"'):
+        draw(stats=wrong)
+
+
+def test_a_group_with_subjects_of_the_reference_is_noted():
+    plot = draw(compare=ARMS[0], total="Everybody")
+    said = f"Not compared with {ARMS[0]}, because of common subjects: Everybody."
+    assert said in plot.notes
+    assert "Everybody" not in set(plot.numbers["group"])
+    assert not any("common subjects" in n for n in draw(compare=ARMS[0]).notes)

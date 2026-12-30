@@ -256,3 +256,13 @@ def test_wrong_questions(more: dict, say: str) -> None:
 def test_two_rows_of_a_subject_are_refused() -> None:
     with pytest.raises(InputError, match="row"):
         ts.plot.dose_response(pd.concat([CURVE, CURVE]), "resp", dose="dose", id="id")
+
+
+@pytest.mark.parametrize("rows", [["n", "mean"], "mean", {"n": "Subjects"}])
+def test_only_the_number_of_subjects_stands_below(rows) -> None:
+    said = {"value": "y", "dose": "dose"}
+    with pytest.raises(InputError, match=r"numbers_below=: .* number of subjects"):
+        ts.plot.dose_response(trial(), **said, numbers_below=rows)
+    for fine in (True, "n", ["n"], False):
+        plot = ts.plot.dose_response(trial(), **said, numbers_below=fine)
+        assert ("n" in words(plot.pages[0])) == (fine is not False)

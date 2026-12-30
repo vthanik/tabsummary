@@ -166,6 +166,7 @@ class _Chart:
 
     def _axis(self, most: float) -> tuple[list[float], float]:
         said = self.draft.y
+        said.check_log()
         if said.ticks is not None:
             ticks, _ = _axes.ticks_of(said.ticks, 0, said.max or most, "y_axis: ticks")
             ticks = [t for t in ticks if t > 0]

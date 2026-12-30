@@ -13,7 +13,8 @@
 :   Column of your data, for example `"AVISIT"`: an empty row is added after each of its blocks, and
     after each block around them.
 
-    - `True`, the default: after each outer block, whatever its column.
+    - `True`, the default: after each outer block, whatever its column. A table without blocks does not
+      change, and a warning says so. Use `every` for it.
     - `False`: no empty rows. This is how every table starts. Use it to undo an earlier `.blank_lines()`.
 
 `every`

@@ -30,12 +30,44 @@ people = pd.DataFrame(
 
 {{stat survey_design}}
 
-**Example**
+**Examples**
 
 ```python
 design = ts.stat.survey_design(
     people["weight"], strata=people["region"], clusters=people["town"]
 )
+```
+
+What the options change in the mean blood pressure. In the first town the values are missing, and the population has
+20 towns in each region:
+
+```python
+holes = people["bp"].where(people["town"] != 1)
+drawn = {"strata": people["region"], "clusters": people["town"]}
+options = {
+    "default": {},
+    "missing stay": {"missing": "stay"},
+    "total": {"total": 20},
+    "df": {"df": 2},
+}
+answers = [
+    ts.stat.survey_mean(holes, ts.stat.survey_design(people["weight"], **drawn, **some))
+    for some in options.values()
+]
+pd.DataFrame(answers, index=options)[["std_error", "df", "conf_low", "conf_high"]]
+```
+
+If only one town was drawn in the North, its region has no standard error of its own:
+
+```python
+single = people[people["town"] >= 3]
+one = ts.stat.survey_design(
+    single["weight"],
+    strata=single["region"],
+    clusters=single["town"],
+    one_cluster="zero",
+)
+ts.stat.survey_mean(single["bp"], one)
 ```
 
 ## `survey_mean`
@@ -80,20 +112,35 @@ ts.stat.survey_sd(people["bp"], design)
 
 {{stat survey_quantile}}
 
-**Example**
+**Examples**
 
 ```python
 ts.stat.survey_quantile(people["bp"], design)
+```
+
+As R, with a value of the data:
+
+```python
+ts.stat.survey_quantile(people["bp"], design, method="step")
 ```
 
 ## `survey_proportion`
 
 {{stat survey_proportion}}
 
-**Example**
+**Examples**
 
 ```python
 ts.stat.survey_proportion(people["smoker"] == "Yes", design)
+```
+
+All methods. In this small sample the Wald interval starts below 0:
+
+```python
+methods = ["wald", "logit", "exact", "wilson"]
+smokes = people["smoker"] == "Yes"
+answers = [ts.stat.survey_proportion(smokes, design, method=name) for name in methods]
+pd.DataFrame(answers, index=methods)[["estimate", "conf_low", "conf_high"]]
 ```
 
 ## `survey_risk_difference`
@@ -132,10 +179,18 @@ ts.stat.survey_anova(people["bp"], people["region"], design)
 
 {{stat survey_chi_square}}
 
-**Example**
+**Examples**
 
 ```python
 ts.stat.survey_chi_square(people["sex"], people["smoker"], design)
+```
+
+As R:
+
+```python
+ts.stat.survey_chi_square(
+    people["sex"], people["smoker"], design, method="second order"
+)
 ```
 
 ## `survey_rank_test`

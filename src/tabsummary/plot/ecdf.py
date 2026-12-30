@@ -187,7 +187,7 @@ class _Chart:
         for i, ax in enumerate(axes):
             text = _points.broken(label, room)
             _points.set_axis(draft, ax, "x", self.y[self.shown], text, 8 // across + 2)
-            draft.axis(ax, "y", 0, 100, side, most=6)
+            draft.axis(ax, "y", 0, 100, side, most=6, percent=True)
             for name, rows in self.groups:
                 self._steps(ax, i, name, self.y[rows & (self.panel == i)])
 

@@ -406,7 +406,8 @@ def test_an_unknown_order_stops(sort):
 def test_only_the_frequent_lines():
     found = count(TREE, at_least="50%")
     assert labels(found) == ["Head", "  Ache"]
-    assert "Rows with at least 50% in any group are shown." in found.notes
+    # A class with 50% but no such term is not shown, so the note names the terms.
+    assert "Term: rows with at least 50% in any group are shown." in found.notes
     assert labels(count("term", at_least=2)) == ["Ache"]
     assert (
         "Rows with at least 2 subjects in any group are shown."

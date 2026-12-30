@@ -216,3 +216,8 @@ def test_words_of_the_axis_of_groups():
     for more in ({"x_axis": {"max": 2}}, {"x_lines": 1}):
         with pytest.raises(InputError, match="shows the groups"):
             draw(data("people"), "age", time=None, **more)
+
+
+def test_columns_beside_each_other_need_visits():
+    with pytest.raises(InputError, match=r"beside= needs time=, the column with"):
+        draw(data("people"), "age", time=None, beside=True)

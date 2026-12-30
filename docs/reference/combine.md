@@ -31,8 +31,8 @@
 
     - `False`: one below the other, with the headings as rows. All tables need the same groups, so
       pass the same `by`, `levels` and `total`. N is in the heading if it is the same in all tables,
-      otherwise in a row of each part. `.texts({"N": None})` on the result leaves these rows out. A
-      table of `ts.from_numbers` may lack a group.
+      otherwise in a row of each part. [Example](#tables-with-different-subjects). A table of
+      `ts.from_numbers` may lack a group. The order of the groups is the one of the first table.
     - `True`: side by side, with the headings above the columns. The groups may differ, but the
       tables need at least one row label in common. Cells without a counterpart stay empty. A table
       without groups has a single column with the heading as its name.
@@ -122,12 +122,21 @@ If the numbers of subjects differ, each part has its own row `N`:
 
 ```python
 older = safety.summary({"SEX": "Sex"}, where={"AGE": ">=75"})
-ts.combine({"All patients": safety.summary({"SEX": "Sex"}), "75 or older": older})
+parts = ts.combine({"All patients": safety.summary({"SEX": "Sex"}), "75 or older": older})
+parts
+```
+
+`.texts()` changes the label of these rows, and `.show_n(False)` removes them. A text such as
+`.show_n("(N={n})")` is only for an N in the heading, and raises an error here:
+
+```python
+parts.texts({"N": "Number of patients"})
 ```
 
 ### Change all tables
 
-A method that you call on the result applies to all tables:
+A method that you call on the result applies to all tables. `.subgroups()` and `.plot()` are for a single
+table, before `ts.combine`:
 
 ```python
 both.precision(mean=".0f", sd=".1f", percent=".0%")
@@ -254,8 +263,4 @@ For tables side by side, at least one row label must match:
 ts.combine({"Baseline": start, "During the study": events}, beside=True)
 ```
 
-Combine the tables first and format them afterwards. A formatted table cannot be combined:
-
-```{.python .error}
-ts.combine({"Baseline": start.gt()})
-```
+Combine the tables first and call `.gt()` afterwards. A table after `.gt()` cannot be combined.

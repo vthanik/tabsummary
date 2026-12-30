@@ -24,7 +24,9 @@
     standard error, which ratios do not have. [Example](#se-the-standard-error). A list, such as
     `["difference (ci)", "risk ratio (ci)"]`, gives a column for each. By default, each row gets the
     measure that fits it, the first of each list below. `{stars}` adds stars for a small p-value,
-    [with an example](#stars-stars-behind-the-difference).
+    [with an example](#stars-stars-behind-the-difference). For your own form, write the numbers in braces,
+    for example `"{difference:.0f} [{low:.0f} to {high:.0f}]"`. A label in front, as in `.stats()`, is not
+    possible: change the heading with [`.texts()`](#another-heading-for-the-measure).
 
     Percentages:
 
@@ -51,6 +53,7 @@
       choose, here 12.
     - `"mean time difference to 24 (ci)"`, `"mean time ratio to 24 (ci)"`: restricted mean survival
       time up to a time that you choose, here 24. Use it for hazards that are not proportional.
+      The time is a number without a unit, in the unit of the table.
     - `"median difference (ci)"`, `"q1 difference (ci)"`, `"q3 difference (ci)"`: difference of the
       medians or of the quartiles of two curves.
 
@@ -63,8 +66,9 @@
     with `unit` if a subject has several rows. `sort="effect"` puts the largest difference first.
 
 `groups`
-:   Groups to compare with the reference, for example `groups=["High Dose"]`. The other groups stay in
-    the table without a comparison. A group from `pool` also works. Default: all groups.
+:   One group, or a list of groups, to compare with the reference, for example `groups="High Dose"` or
+    `groups=["High Dose"]`. The other groups stay in the table without a comparison. A group from `pool`
+    also works. Default: all groups.
 
 `place`
 :   Position of the comparisons.
@@ -84,9 +88,12 @@
     - Percentages: Mantel-Haenszel.
     - Time to an event: stratified Cox model.
     - Means: linear model with the strata as factors.
-    - Medians and rates: not available, raises an error.
+    - Medians: not compared. A note says so if the table also has means. A table with medians only
+      raises an error.
+    - Rates: not available, raises an error.
 
-    The same column cannot be in both `strata` and `adjust`.
+    The same column cannot be in both `strata` and `adjust`. Different columns can:
+    [Example](#strata-and-adjust-together).
 
 `adjust`
 :   Columns to adjust for in a model, for example `adjust=["AGE", "STAGE"]`.
@@ -97,9 +104,11 @@
     - Medians and rates: not available, raises an error.
 
     A text column is a factor, a numeric column is a covariate with a linear effect. For numeric
-    codes, such as the sites 701 and 702, use `strata`, or list the values in `levels`. For
-    [`ts.mmrm()`](#methodtsmmrm-a-mixed-model-for-all-visits), a `*` adds an interaction with the
-    visit, for example `"BASE*AVISIT"`, the baseline score and the visit.
+    codes, such as the sites 701 and 702, use `strata`, or list the values in `levels`.
+
+    A `*` adds two columns and their interaction, for example `"BASE*SEX"`, and with
+    [`ts.mmrm()`](#methodtsmmrm-a-mixed-model-for-all-visits) `"BASE*AVISIT"`, the baseline score and the
+    visit. The note names the interaction. To see its effect, use [`ts.model`](model.md).
 
 `method`
 :   Method for the confidence interval, and for some measures also for the estimate. The first
@@ -124,7 +133,8 @@
     of its own, such as `"wald"`, a following `.p_values()` uses it, so that interval and p-value
     agree.
 
-    Two other forms:
+    One name applies to each measure that has a method of this name. The other measures keep their
+    default, and the notes name the method of each. Two other forms:
 
     - A dictionary with a method for each measure, for example `method={"odds ratio": "exact"}`.
     - `method=ts.mmrm()`: one model over all visits, for a table of [`ts.over_time`](over_time.md).
@@ -136,7 +146,9 @@
     single groups do not change.
 
 `options`
-:   Further options, passed by name. Each applies to one kind of table.
+:   Further options, passed by name. Each applies to one kind of table. A name that is not in this list
+    raises an error. A paired comparison, for example of two visits of the same subjects, is not
+    possible here: use [`ts.stat.t_test`](stat/means.md) with `paired=True`.
 
     - `of`: compare only one column of the table, for example `of="WEIGHTBL"`, or a list of columns.
       [Example](#of-one-column-only).
@@ -144,10 +156,10 @@
       Default: separate variances (Welch). A following `.p_values()` uses the same.
       [Example](#equal_variances-the-classical-t-interval).
     - `not_worse_by` with `higher_is_better`: non-inferiority margin for a difference of
-      means or percentages. It changes the p-value, not the interval.
+      means or percentages. It changes the p-value of `.p_values()`, not the interval.
       [Example](#not_worse_by-and-equal_within-non-inferiority-and-equivalence).
-    - `equal_within=(-0.1, 0.1)`: equivalence margins for a difference of means or percentages, here
-      10 percentage points on each side.
+    - `equal_within=(-0.1, 0.1)`, or `0.1` for the same margin on both sides: equivalence margins for
+      a difference of means or percentages, here 10 percentage points.
     - `ties`: tied events in the Cox model, `"efron"` (default), `"breslow"` (the default in SAS),
       `"exact"` or `"discrete"`. [Example](#ties-tied-event-times).
     - `use`: groups in the model, with `adjust` or `strata`. `"all groups"` fits one model,
@@ -262,6 +274,16 @@ A list gives several measures:
 events.compare("Placebo", ["difference (ci)", "risk ratio (ci)"], groups=["High Dose"])
 ```
 
+### Another heading for the measure
+
+`.texts()` after `.compare()` changes the heading:
+
+```python
+events.compare("Placebo", "risk ratio (ci)", groups=["High Dose"]).texts(
+    {"Risk ratio": "RR"}
+)
+```
+
 ### `(se)`: the standard error
 
 `"difference (se)"` shows the standard error instead of the confidence interval:
@@ -360,6 +382,9 @@ survival.compare(
 )
 ```
 
+Choose a time before the end of the follow-up. If no subject of a group was followed for that long, the
+cell shows `NE` and a note gives the reason.
+
 The difference of the medians says how much later half of the subjects have the event. `q1 difference`
 and `q3 difference` do the same for the times by which 25% and 75% have had it:
 
@@ -457,6 +482,21 @@ response.compare("Chemotherapy", "odds ratio (ci)", strata=["STAGE"])
 
 ```python
 survival.compare("Chemotherapy", strata=["STAGE", "ECOG"])
+```
+
+A stratum with subjects of one group only does not count. A note gives the number of these strata. If there
+are many, use fewer columns, or group the values with `levels`.
+
+### `strata=` and `adjust=` together
+
+| Table | Model |
+|---|---|
+| Percentages | Logistic model with all columns, odds ratio |
+| Time to an event | Cox model with the covariates of `adjust`, stratified by the columns of `strata` |
+| Means | Linear model with all columns |
+
+```python
+survival.compare("Chemotherapy", strata=["STAGE"], adjust=["AGE"])
 ```
 
 ### `adjust=`: an adjusted comparison
@@ -577,6 +617,9 @@ response.compare("Chemotherapy", not_worse_by=0.1, higher_is_better=True).p_valu
 
 A small p-value indicates non-inferiority. The test is one-sided, so compare the p-value with
 0.025. This is equivalent to a lower limit of the 95% confidence interval above -10.
+
+The margin applies only to `.p_values()` without the name of a test. A named test, such as
+`.p_values("fisher")`, tests for any difference and ignores the margin. The note names the test.
 
 `equal_within` tests for equivalence within two margins. Compare the p-value with 0.05. The
 corresponding confidence interval has a level of 90%:
@@ -715,6 +758,12 @@ response.compare(
 )
 ```
 
+A method that only one measure has changes only this one. Here the odds ratio keeps `"log"`:
+
+```python
+response.compare("Chemotherapy", ["difference (ci)", "odds ratio (ci)"], method="wald")
+```
+
 ### `method=ts.mmrm()`: a mixed model for all visits
 
 A mixed model for repeated measures (MMRM) uses all visits of a subject together. The interaction of
@@ -810,12 +859,6 @@ The reference must be one of your groups. The message lists them:
 
 ```{.python .error}
 response.compare("Placebo")
-```
-
-A ratio has no standard error:
-
-```{.python .error}
-response.compare("Chemotherapy", "odds ratio (se)")
 ```
 
 The measure must match the table. A hazard ratio requires a table of

@@ -80,8 +80,9 @@
     - Any value except one, or an empty cell, for example `{"AVISIT": "!=Baseline"}`. `"!="` alone
       means that the cell is not empty.
 
-    If you name several columns, all conditions must be true. To select subjects, use the `where` of
-    `ts.subject_data`.
+    If you name several columns, all conditions must be true.
+    [All conditions](../guide/order.md#select-rows-with-where). To select subjects, use
+    the `where` of `ts.subject_data`.
 
 `levels`
 :   Order and names of the values of a column, for `rows`, `columns`, `by` and `within`.
@@ -91,6 +92,8 @@
       "HIGH"}}`. The new name comes first, then the value in the data.
     - A list on the right combines values, for example `{"ANRIND": {"Not high": ["LOW", "NORMAL"],
       "High": "HIGH"}}`.
+    - A comparison makes categories of a number, for example `{"age": {"Below 20": "<20", "20 or older": ">=20"}}`.
+      [Rules and an example](../guide/order.md#make-categories-of-a-number).
 
     A value that you list is always shown, with 0 if nobody has it. With `within`, a block shows only the
     values that occur in it. A value that you do not list is
@@ -102,11 +105,13 @@
 
     - The column in `columns`, for example `highest="ANRIND"`: the highest category. For text, set the
       order in `levels`, from the lowest to the highest.
-    - Another column, for example `highest="AVAL"`, the measured value: the row with the highest
-      result.
+    - Another column, for example `highest="AVAL"`, the measured value: the category at the visit with the
+      highest result. This differs from the highest category if the normal range changes between visits.
+      Results of different tests cannot be compared, so use one test, or `within="PARAM"`.
 
     With `within`, this applies to each block. Exclude the baseline visit with `where`, because it
-    is a row of the subject too. A note states which value is used.
+    is a row of the subject too. Rows without a value in this column are ignored. A note states which value
+    is used.
 
 `lowest`
 :   Same as `highest`, but with the lowest value, for tests where low values are critical, such as
@@ -119,8 +124,8 @@
     - `True`: both are labeled `Total`.
     - `False`: no sums.
     - A string: your own label, for example `total="All mothers"`.
-    - A dictionary: only the sums that you name, with their labels. The keys are `"first row"`,
-      `"last row"`, `"first column"` and `"last column"`.
+    - A dictionary: only the sums that you name, with their labels. `"first row"` and `"last row"` stand
+      above and below the other rows, `"first column"` and `"last column"` at the left and at the right.
 
     The sums include only what the table shows, not the values excluded by `levels`. For a group
     with all subjects, use `total=True` in `ts.subject_data`, or `pool`.
@@ -301,6 +306,21 @@ safety.crosstab(
 )
 ```
 
+Comparisons make categories of a number, here the age and the weight of the mothers:
+
+```python
+ts.crosstab(
+    births,
+    rows={"age": "Age (years)"},
+    columns={"mother_weight": "Weight (pounds)"},
+    levels={
+        "age": {"Below 20": "<20", "20 to 29": range(20, 30), "30 or older": ">=30"},
+        "mother_weight": {"Below 110": "<110", "110 or more": ">=110"},
+    },
+    percent_of="row",
+)
+```
+
 ### `where=`: select rows
 
 A single test at a single visit:
@@ -343,6 +363,19 @@ safety.crosstab(
     within="PARAM",
     where={"PARAMCD": ["CA", "K"]},
     lowest="ANRIND",
+    levels={"BNRIND": order, "ANRIND": order},
+)
+```
+
+With the measured value, the table shows the category at the visit with the highest result:
+
+```python
+safety.crosstab(
+    later,
+    rows={"BNRIND": "Baseline"},
+    columns={"ANRIND": "At the highest ALT"},
+    where={"PARAMCD": "ALT"},
+    highest="AVAL",
     levels={"BNRIND": order, "ANRIND": order},
 )
 ```
@@ -415,6 +448,18 @@ ts.crosstab(
     rows="race",
     columns="low_weight",
     total={"first row": "All mothers", "last column": "All births"},
+)
+```
+
+One key alone gives one total. This table starts with the number of mothers in each row:
+
+```python
+ts.crosstab(
+    births,
+    rows="race",
+    columns="low_weight",
+    percent_of="row",
+    total={"first column": "All mothers"},
 )
 ```
 

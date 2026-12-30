@@ -9,7 +9,7 @@ from typing import Any, Literal
 from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._errors import InputError, one_of
-from .._groups import Group, many
+from .._groups import SINGLE, Group, many
 from ._base import (
     PAD,
     SIZE,
@@ -20,6 +20,7 @@ from ._base import (
     Figure,
     TextColumn,
     bar_look,
+    check_whole,
     columns_beside,
     even_pages,
     figure,
@@ -114,8 +115,7 @@ def butterfly(
     one_of(stats, STATS, "stats")
     if stack is not None and not isinstance(stack, str):
         raise InputError('stack=: write one column such as "severity".')
-    if per_page is not None and (not isinstance(per_page, int) or per_page < 1):
-        raise InputError("per_page=: write how many events stand on a page, 20.")
+    check_whole(per_page, "per_page")
     try:
         terms, draft = read_terms(
             "butterfly", data, column, words, stack=stack, at_least=at_least,
@@ -148,14 +148,31 @@ def _check(terms: Terms, draft: Draft) -> None:
     if len(names) != 2:
         has = f"{by[0]} has {many(len(names), 'group')}"
         text = f"butterfly(): there are two sides, but {has}."
-        if len(names) > 2:
-            two = f'"{names[0]}", "{names[-1]}"'
-            text += f' Choose two: levels={{"{by[0]}": [{two}]}}.'
+        alone = [group_name(g) for g in terms.groups if g.kind == SINGLE]
+        if len(alone) < len(names):
+            text += " Leave out total= and pool=."
+        if len(alone) > 2:
+            said = terms.asked.levels.get(by[0])
+            known = said if isinstance(said, Mapping) else {}
+            data = {n: known.get(n, n) for n in alone}
+            first, *rest = alone
+            ends = [first, rest[-1]]
+            two = {n: data[n] for n in ends} if known else ends
+            others = [v for n in rest for v in _listed(data[n])]
+            joined = {first: data[first], "Others": others}
+            text += (
+                f" Choose two, levels={ {by[0]: two} }, or combine some, "
+                f"levels={ {by[0]: joined} }."
+            )
         raise InputError(text)
     if draft.x.log or draft.x.min not in (None, 0):
         raise InputError("x_axis=: bars must start at 0.")
     if draft.x.reverse:
         raise InputError('x_axis=: "reverse" has no meaning here. Use levels=.')
+
+
+def _listed(value: Any) -> list[Any]:
+    return [*value] if isinstance(value, list | tuple) else [value]
 
 
 @dataclass
@@ -232,7 +249,9 @@ class _Chart:
                 axes, self.terms.groups, (True, False), strict=True
             ):
                 self.draft.x = replace(said, reverse=turned)
-                self.draft.axis(ax, "x", 0, most, label, most=few)
+                self.draft.axis(
+                    ax, "x", 0, most, label, most=few, percent=self.stats != "n"
+                )
                 ax.set(ylim=(0, whole), yticks=[], ylabel="")
                 # The line at 0 is where the bars start, also at the left side.
                 ax.spines["left"].set_visible(not turned)

@@ -89,6 +89,12 @@ class Step:
         return ".precision()" if self.kind.startswith(("prec", "data")) else ".stats()"
 
 
+EFFECTS = {n for n in NAMES if n == "estimate" or n.endswith(("difference", "ratio"))}
+"""What ``.compare()`` adds, or a model shows."""
+
+_HAS_EFFECTS = (-1, ())
+"""In ``Look.used``: the table shows at least one effect."""
+
 _GENERAL = {
     "numbers": "columns of numbers",
     "categories": "categories",
@@ -186,6 +192,19 @@ class Look:
                 if of_pairs
                 else "step changes nothing."
             )
+        for i, step in enumerate(self.steps):
+            if step.kind != "precision" or i < first:
+                continue
+            for name in step.what:
+                # .compare() and .p_values() can still add these.
+                later = {"p", "ci"} | (set() if _HAS_EFFECTS in self.used else EFFECTS)
+                if (i, (name,)) in self.used or name in later:
+                    continue
+                yield (
+                    f".precision(): the table does not show {name!r} here, so this "
+                    "changes nothing. Name a statistic of the table, and write "
+                    ".precision() after the step that adds it."
+                )
         for i, word, path in self.paths():
             if i < first or (i, path) in self.used:
                 continue
@@ -219,6 +238,8 @@ class Look:
         effect = kind_of(slot.name) == "effect"
         if slot.name == "se" and kind in ERRORS:
             return self._error(kind, column, context)
+        if effect or slot.base in EFFECTS:
+            self.used.add(_HAS_EFFECTS)
         kind = kind if effect and kind else kind_of(slot.name)
         name = measure if effect and measure else slot.base
         words = [name]  # from the general word to the special one
@@ -239,6 +260,8 @@ class Look:
                 if beside in step.what and not own:
                     # A difference of percents is in points, so without the sign.
                     out = _without_sign(step.what[beside])
+                said = [w for w in (beside, *words) if w and w in step.what]
+                self.used.update((i, (w,)) for w in said)
                 for word in words:
                     own = own or word in step.what
                     out = step.what.get(word, out)
@@ -256,6 +279,7 @@ class Look:
         out: str = ERRORS[kind]
         for i, step in enumerate(self.steps):
             if step.kind == "precision":
+                self.used.update({(i, ("se",))} if "se" in step.what else ())
                 out = step.what.get("se", out)
             elif step.kind == "precision by column" and kind == SHARE:
                 found = self._look_up(i, column, context)

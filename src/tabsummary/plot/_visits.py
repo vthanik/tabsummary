@@ -119,6 +119,12 @@ def read_show(said: Any, word: str = "stats=") -> Show:
         patterns = read_all(said, "mean", word)
     if len(patterns) != 1 or not patterns[0].names:
         raise InputError(f"{word}: one middle and its bar. {help_}")
+    if re.search(r"\d\s*\*?\s*\b(?:sd|se)\b", str(said), re.IGNORECASE):
+        raise InputError(
+            f"{word}: {said!r} asks for a multiple, but the bar is one SE or one SD "
+            'long. Write "mean (se)" or "mean (sd)", or "mean (ci)" for a confidence '
+            "interval."
+        )
     centre, *spread = patterns[0].names
     pair = len(spread) == 2 and all(
         s in _NAMES or re.fullmatch(r"p\d.*", s) for s in spread
@@ -465,6 +471,7 @@ def _places_of(
     even = draft.x.scale == "steps" and time is not None
     if even:
         draft.x = replace(draft.x, scale="linear")
+        _to_steps(asked, time or "", main, draft)
     xs, unit = (None, "")
     if time is not None and not even:
         xs, unit = _times(asked, time, main, draft)
@@ -479,6 +486,53 @@ def _places_of(
         for i, v in enumerate(beside)
     ]
     return out, true_scale, unit
+
+
+def _to_steps(asked: Ask, time: str, levels: Sequence[Level], draft: Draft) -> None:
+    """At equal distances, 14 is still day 14, and not the place of the 15th visit.
+
+    So the marks, the limits and the lines of the user move to the visit with this
+    time, or between two visits. Names without a time have only places.
+    """
+    data, says, lines = asked.data, draft.x, draft.lines["x"]
+    if says.ticks is says.min is says.max is None and not lines:
+        return
+    if data.is_date(time):
+        return
+    if data.is_number(time):
+        x = data.floats(time, "time=")
+        xs = [float(np.nanmin(x[v.mask])) for v in levels if v.mask.any()]
+    else:
+        found = times_in([v.label for v in levels])[0]
+        xs = [] if found is None else _with_ends(found)
+    if len(xs) < 2:
+        return
+    if any(a >= b for a, b in pairwise(xs)):
+        raise InputError(
+            'x_axis=: with the scale "steps", "ticks", "min", "max" and x_lines= need '
+            "visits in the order of their time."
+        )
+
+    def place(v: float) -> float:
+        i = min(max(int(np.searchsorted(xs, v)) - 1, 0), len(xs) - 2)
+        return i + (v - xs[i]) / (xs[i + 1] - xs[i])
+
+    low = xs[0] if says.min is None else says.min
+    high = xs[-1] if says.max is None else says.max
+    ticks = says.ticks
+    if ticks is not None and not _names_of_visits(ticks):
+        at, texts = _axes.ticks_of(ticks, low, high, "x_axis: ticks")
+        texts = texts or _axes.tick_texts(at, says.show, draft.mark)
+        for v in at:
+            below = says.min is not None and v < low
+            if below or (says.max is not None and v > high):
+                raise InputError(f"x_axis=: the mark {v:g} lies beyond min or max.")
+        ticks = {text: place(v) for text, v in zip(texts, at, strict=True)}
+    draft.x = replace(
+        says, ticks=ticks, min=None if says.min is None else place(low),
+        max=None if says.max is None else place(high),
+    )  # fmt: skip
+    draft.lines["x"] = {place(v): text for v, text in lines.items()}
 
 
 def _times(

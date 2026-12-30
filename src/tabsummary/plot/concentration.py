@@ -141,7 +141,7 @@ def concentration(
     for i, ax in enumerate(draft.page(headings(names, width))):
         log = scale == "log" or (scale == "both" and i == 1)
         panel = seen.panels[0] if scale == "both" else seen.panels[i]
-        draft.y, draft.lines["y"] = normal, lines
+        draft.y, draft.lines["y"] = normal.linear if scale == "both" else normal, lines
         ends = chart.ends()
         if log:
             draft.y = replace(normal, scale="log")

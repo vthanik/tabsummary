@@ -41,7 +41,8 @@
 `heading`
 :   Column that groups the rows, for example `heading="part"`. It contains the heading of each row,
     such as `Sex` for the rows `Women` and `Men`. Each new value is shown as a bold heading with its
-    rows indented below it. A row with an empty cell has no heading, for example the row with all
+    rows indented below it. Rows with the same heading must be next to each other, so sort the data by
+    this column first. A row with an empty cell has no heading, for example the row with all
     subjects.
 
 `overall`
@@ -67,8 +68,9 @@
 
 `measure`
 :   Name of the estimate: `measure="Hazard ratio"`. It labels the axis and the printed numbers.
-    Default: the measure of the table, or `Estimate`. A name with `difference` places the reference
-    line at 0, a name with `ratio` at 1 on a log axis.
+    Default: the measure of the table, or `Estimate`. The name also sets the axis: with `difference`
+    in it, the reference line is at 0. Any other name gives a log axis with the line at 1, so a
+    change or a slope also needs `line=0`.
 
 `line`
 :   Position of the reference line for no effect: 1 for a ratio, 0 for a difference. Default: 0 if
@@ -191,6 +193,14 @@ ts.plot.forest(numbers, **columns)
 ts.plot.forest(numbers, **columns, measure="Hazard ratio")
 ```
 
+| Name in `measure` | Axis | Line of no effect |
+|---|---|---|
+| Contains `difference` | Linear | 0 |
+| Contains `ratio` | Log | 1 |
+| Any other name, or none | Log | 1 |
+
+For a change, a slope or a mean, set [`line=0`](#line-the-line-of-no-effect). The axis is then linear.
+
 ### `heading=`: group the rows
 
 ```python
@@ -293,6 +303,37 @@ effect.subgroups(["SEX", "STAGE", "ECOG"]).plot(
     x_axis={"min": 0.2, "max": 1.5, "ticks": [0.25, 0.5, 1]}
 )
 ```
+
+### Missing and infinite numbers
+
+A small subgroup often has no estimate or no upper limit:
+
+```python
+few = pd.DataFrame({
+    "who": ["All patients", "Women", "Men", "Other"],
+    "ratio": [0.60, 0.50, 0.80, None],
+    "from": [0.40, 0.20, None, None],
+    "to": [0.90, float("inf"), None, None],
+})
+ts.plot.forest(
+    few,
+    label="who",
+    estimate="ratio",
+    low="from",
+    high="to",
+    measure="Hazard ratio",
+    colors={"Women": "#c8553d"},
+)
+```
+
+| Number | Plot | Text |
+|---|---|---|
+| Both limits are empty | Square without a line | `0.80 (NE, NE)` |
+| Upper limit is infinite | Line with an arrow at the end of the axis | `0.50 (0.20, ∞)` |
+| Estimate is empty | Nothing | `NE` |
+| Estimate is outside the axis | Arrow at the edge | The estimate, and a note |
+
+`NE` means not estimable. The names in `colors` are the labels of the rows.
 
 ### `panels=`: two estimates side by side
 

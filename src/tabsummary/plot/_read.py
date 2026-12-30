@@ -13,19 +13,38 @@ from numpy.typing import NDArray
 from .._ask import Ask, ask, one_table
 from .._data import Codes, Data, Floats, is_frame, text_of
 from .._errors import InputError, nearest
-from .._groups import SINGLE, Level, levels_of, unnamed
+from .._groups import SINGLE, Group, Level, levels_of, unnamed
 from ._colors import RESPONSES
 
 DAYS = {"days": 1.0, "weeks": 7.0, "months": 30.4375, "years": 365.25}
 
 
-def question(name: str, data: Any, words: Mapping[str, Any], *parts: Any) -> Ask:
+def question(
+    name: str, data: Any, words: Mapping[str, Any], *parts: Any, events: bool = False
+) -> Ask:
     """The data, the subjects and the groups, with the words of the user.
 
     ``out_of=`` can be what ``ts.subject_data`` gave. Without data, its subjects are
     the data. ``parts``: parts of the figure that can have a table of their own, as
-    ``marks=`` has. ``levels=`` can name their columns too.
+    ``marks=`` has. ``levels=`` can name their columns too. ``events``: the figure
+    counts events, so no row for any of the subjects is a result, and not a mistake.
     """
+    asked = _with_parts(name, data, words, parts)
+    if not events or asked.same_table:
+        some_rows(asked, words)
+    return asked
+
+
+def some_rows(asked: Ask, words: Mapping[str, Any]) -> None:
+    if words.get("where") and not asked.data.count:
+        raise InputError(
+            "where=: no rows are left. Look at the values of its columns in your data."
+        )
+
+
+def _with_parts(
+    name: str, data: Any, words: Mapping[str, Any], parts: Sequence[Any]
+) -> Ask:
     marks = words.get("marks")
     parts = (*parts, *(marks.values() if isinstance(marks, Mapping) else ()))
     tables = [
@@ -277,6 +296,21 @@ def group_split(asked: Ask) -> Split | None:
     known = {**asked.people.table.labels, **asked.data.labels}
     label = " and ".join(known.get(b) or b for b in asked.people.by)
     return Split("by", label, names, code, named=True, places=asked.people.places)
+
+
+def not_compared(ref: Group, groups: Sequence[Group]) -> str:
+    """A note on the added groups that share subjects with the reference."""
+    names = [
+        ", ".join(g.names)
+        for g in groups
+        if g.key != ref.key and (g.members & ref.members).any()
+    ]
+    if not names:
+        return ""
+    return (
+        f"Not compared with {', '.join(ref.names)}, because of common subjects: "
+        f"{', '.join(names)}."
+    )
 
 
 def in_groups(asked: Ask) -> NDArray[np.bool_]:

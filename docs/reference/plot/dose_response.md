@@ -45,7 +45,7 @@
       more subjects.
 
     The figure also shows the ED50, the dose with half of the maximum effect. If the data do not
-    determine the maximum, no curve is drawn, and a note says why.
+    determine the maximum, or if there are too few doses, no curve is drawn, and a note says why.
 
 `subjects`
 :   If `True`, also draws the individual values as small gray points.
@@ -61,7 +61,7 @@
     method.
 
 `legend_numbers`
-:   Results of the fit in the legend. Requires `fit`.
+:   Results of the fit in the legend. Requires `fit` and `by`. Without `by`, the ED50 is in the note.
 
     - `True`: all available results.
     - `"ed50"`: the dose with half of the maximum effect, with its interval.
@@ -185,6 +185,15 @@ ts.plot.dose_response(
 )
 ```
 
+### `numbers_below=False`: remove the numbers
+
+The row below the axis has the number of subjects at each dose. Other numbers are not available. A
+dose with a single subject has a point without an interval.
+
+```python
+ts.plot.dose_response(teeth, "length", dose="dose", numbers_below=False, labels=names)
+```
+
 ### `apart=`: separate an active control
 
 The subjects on metformin have no dose of the new drug. They are separated by a line and not
@@ -231,7 +240,9 @@ ts.plot.dose_response(
 
 ### `legend_numbers=`: statistics in the legend
 
-`ed50` is the dose with half of the maximum effect. The format sets the number of digits:
+`ed50` is the dose with half of the maximum effect. Look at its interval first: a lower
+limit below 0, or a very wide interval, means that these doses do not determine the ED50: more low
+doses would be needed. The format sets the number of digits:
 
 ```python
 ts.plot.dose_response(

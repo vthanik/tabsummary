@@ -28,6 +28,8 @@ override `by`, `levels`, `pool`, `total` and `labels` for a single table. A mode
 and `total`: its groups are one of the `predictors`. A table of correlations has none of them either: choose
 one group with `where`.
 
+[`ts.listing`](listing.md) and [`ts.from_numbers`](from_numbers.md) are functions only, not methods.
+
 [`.stats()`](stats.md), [`.precision()`](precision.md), [`.headings()`](headings.md),
 [`.texts()`](texts.md) and [`.blank_lines()`](blank_lines.md) set the style of all tables that you
 create from the object.
@@ -73,7 +75,7 @@ create from the object.
     If the column is only in another data frame, [add it to the subjects
     first](../guide/subjects.md#group-by-a-column-of-the-analysis-data).
 
-    You can override `by`, `levels`, `pool`, `total` and `labels` for one table, for example
+    You can [change the groups for one table](#settings-for-one-table), for example with
     `safety.summary("AGE", by="SEX")`.
 
 `where`
@@ -85,8 +87,10 @@ create from the object.
     - A numeric comparison with `>`, `>=`, `<` or `<=`, for example `{"AGE": ">=65, <75"}`. A comma
       joins two of them.
     - The cell is empty, for example `{"WEIGHT": None}`.
+    - Any value except one, or an empty cell, for example `{"RACE": "!=White"}`.
 
     If you name several columns, all conditions must be true.
+    [All conditions](../guide/order.md#select-rows-with-where), also for dates.
 
     This `where` selects subjects. The `where` of a table with other data selects rows of those
     data, such as one visit.
@@ -100,6 +104,8 @@ create from the object.
       first, then the value in the data.
     - A list on the right combines values, for example
       `{"TRT01A": {"Any dose": ["Low Dose", "High Dose"]}}`.
+    - A comparison makes categories of a number, for example `{"AGE": {"Below 65": "<65", "65 or more": ">=65"}}`.
+      [Rules and an example](../guide/order.md#make-categories-of-a-number).
 
     A value that you do not list is excluded, and a note counts it. By default, the order [comes
     from the data](../guide/order.md#set-the-order-of-the-values).
@@ -111,12 +117,18 @@ create from the object.
 
     If you rename the groups in `levels`, use the new names here.
 
+    Two combined groups may share a group. With two columns in `by`, `pool` combines groups of the first.
+
 `total`
-:   Adds a column with all subjects at the right.
+:   Adds a column at the right with all subjects of the groups in the table. The groups that `levels`
+    leaves out are not in it.
 
     - `True`: with the heading `Total`.
     - A string: with your own heading, for example `total="All patients"`.
     - `False`: no such column.
+
+    With two columns in `by`, there is one such column for each value of the second. Without `by`, `total`
+    has no effect.
 
 `labels`
 :   Labels for your columns, for example `labels={"AGE": "Age (years)"}`. They apply to all tables,
@@ -167,6 +179,12 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A")
 safety.summary(["AGE", "SEX"])
 ```
 
+On its own, `safety` shows the number of subjects in each group:
+
+```python
+safety
+```
+
 The adverse events are in another data frame. They are joined on `USUBJID`, so the treatment of
 each subject is known, and subjects without an event count in the denominator:
 
@@ -188,6 +206,13 @@ Several conditions must all be true. A list means "one of these values", and a s
 ```python
 older = {"AGE": ">=75", "RACE": ["White", "Black"]}
 ts.subject_data(adsl, id="USUBJID", by="TRT01A", where=older).summary("SEX")
+```
+
+A `range` runs from the first number to below the last one, and `!=` means any other value:
+
+```python
+middle = {"AGE": range(65, 75), "RACE": "!=Black"}
+ts.subject_data(adsl, id="USUBJID", by="TRT01A", where=middle).summary("SEX")
 ```
 
 ### Two populations with planned and actual treatment
@@ -232,6 +257,13 @@ joined = {"TRT01A": {"Placebo": "Placebo", "Any dose": ["Low Dose", "High Dose"]
 ts.subject_data(adsl, id="USUBJID", by="TRT01A", levels=joined).summary("AGE")
 ```
 
+A comparison makes groups of a number:
+
+```python
+weight = {"WEIGHTBL": {"Below 60 kg": "<60", "60 kg or more": ">=60"}}
+ts.subject_data(adsl, id="USUBJID", by="WEIGHTBL", levels=weight).summary(["AGE", "SEX"])
+```
+
 ### `pool=`: add a combined group
 
 The original groups stay, and the combined group is added:
@@ -252,6 +284,18 @@ With your own label:
 
 ```python
 ts.subject_data(adsl, id="USUBJID", by="TRT01A", total="All patients").summary("AGE")
+```
+
+The total holds the groups of the table. Here `levels` leaves out the low dose, so N is 158 and not 254:
+
+```python
+ts.subject_data(
+    adsl,
+    id="USUBJID",
+    by="TRT01A",
+    levels={"TRT01A": ["Placebo", "High Dose"]},
+    total="Placebo or high dose",
+).summary("AGE")
 ```
 
 ### `by=`: two columns, or none
@@ -308,10 +352,28 @@ parts = safety.split_by("SEX")
 parts["F"].summary("AGE")
 ```
 
-A list of columns, for example `safety.split_by(["SEX", "AGEGR1"])`, gives every combination that
-occurs, and each key is then a pair. A group without subjects in a subgroup keeps its column, with
-`N = 0`. Subjects with a missing value are in no subgroup, and a warning gives their number. [More
-about subgroups](../guide/subgroups.md).
+The keys are the names in the table, so after a change in `levels` they are the new names. They are always
+text: the key of the number 1 is `"1"`.
+
+```python
+renamed = ts.subject_data(
+    adsl, id="USUBJID", by="TRT01A", levels={"SEX": {"Women": "F", "Men": "M"}}
+)
+renamed.split_by("SEX")["Women"].summary("AGE")
+```
+
+A list of columns gives every combination that occurs, and each key is then a pair:
+
+```python
+list(safety.split_by(["SEX", "AGEGR1"]))
+```
+
+- A group without subjects in a subgroup keeps its column, with `N = 0`.
+- Subjects with a missing value are in no subgroup, and a warning gives their number. Subjects with a value
+  that `levels` leaves out are in no subgroup either.
+- A subgroup can be divided again: `parts["F"].split_by("AGEGR1")`.
+
+[More about subgroups](../guide/subgroups.md).
 
 ### One style for all tables
 
@@ -327,13 +389,26 @@ short = (
 short.summary(["AGE", "SEX"])
 ```
 
-### Data with other column names
+### Settings for one table
 
-A single table can have other groups. Set `by` in its call:
+The call of a table can change these settings for this table only:
+
+| In the call | Effect |
+|---|---|
+| `by="SEX"` | Other groups |
+| `by=None` | No groups, one column with all subjects. With `pool`, also write `pool=None` |
+| `total=True`, `pool={...}` | An additional column. `total=False` and `pool=None` remove it |
+| `levels={...}`, `labels={...}` | Added to those of `ts.subject_data`. For the same column, the call applies |
 
 ```python
 safety.counts(adae, {"AEDECOD": "Adverse event"}, by="SEX", at_least="15%")
 ```
+
+```python
+safety.summary(["AGE", "SEX"], by=None, levels={"SEX": {"Women": "F", "Men": "M"}})
+```
+
+### Data with other column names
 
 If the subject column has another name in the second data frame, set `id` in the call:
 

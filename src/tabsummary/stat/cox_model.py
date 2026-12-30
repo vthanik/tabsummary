@@ -74,25 +74,34 @@ def cox(
 
     Parameters
     ----------
-    time, event
-        The time, and 1 for the event or 0 for censored.
+    time
+        The time to the event, or to the end of the observation.
+    event
+        1 or ``True`` if the event occurred at ``time``, 0 or ``False`` if the subject
+        was censored.
     start
         For data in intervals: a row counts after ``start`` up to ``time``.
     strata
         Each stratum has a hazard of its own (``STRATA``). A column, the name of a
         column of ``data``, or a list of names.
     ties
-        ``"efron"``, ``"breslow"``, ``"exact"`` or ``"discrete"``, as in PHREG.
-        "exact" of R is ``"discrete"``.
+        How events at the same time count: ``"efron"``, ``"breslow"``, ``"exact"`` or
+        ``"discrete"``, as in ``hazard_ratio`` and PHREG.
     ci
-        ``"wald"``, or ``"profile"`` for limits from the likelihood (``rl=pl``).
+        The limits of the ratios: ``"wald"``, the estimate plus and minus 1.96 standard
+        errors on the log scale, or ``"profile"``, from the likelihood (``rl=pl``).
     test
-        ``"wald"`` or ``"likelihood ratio"`` for the test of each predictor.
+        The test of each predictor in ``.tests``: ``"wald"`` or ``"likelihood ratio"``.
+        The p-value of each ratio stays the Wald one.
     robust
-        Errors that allow for several rows of a subject (``covs(aggregate)``).
-        Needs ``id=``.
+        ``True`` gives standard errors that allow for several rows of one subject
+        (``covs(aggregate)``). Needs ``id=``, and does not go with ``ci="profile"`` or
+        ``test="likelihood ratio"``.
     means
         The category that gets hazard ratios for each pair of its levels.
+    id
+        The subject of each row, or the name of its column. Needed for ``robust=True``,
+        else only to count the subjects.
 
     The other words are those of ``linear``.
     """

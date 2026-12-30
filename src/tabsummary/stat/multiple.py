@@ -73,11 +73,21 @@ _ADJUST: dict[str, Callable[[Floats, Floats, int], Floats]] = {
 def adjust_p(p_values: Iterable[Any], method: str = "holm") -> list[float]:
     """Adjust the p-values of several tests for multiple comparisons.
 
-    - ``"bonferroni"``, ``"holm"``, ``"hochberg"``, ``"hommel"``, ``"sidak"``: the
-      chance of any false finding stays below the limit. Holm needs no assumption and
-      is never weaker than Bonferroni.
-    - ``"fdr"``: the false discovery rate of Benjamini and Hochberg. ``"by"``:
-      the same without an assumption, Benjamini and Yekutieli.
+    Five methods limit the chance of any false finding:
+
+    - ``"holm"``: step by step, the smallest p-value first. The default. It needs no
+      condition and never gives a larger p-value than ``"bonferroni"``.
+    - ``"bonferroni"``: each p-value times the number of tests. It needs no condition.
+    - ``"hochberg"``: step by step from the largest p-value. Never larger than
+      ``"holm"``. For independent or positively dependent tests.
+    - ``"hommel"``: never larger than ``"hochberg"``. For independent or positively
+      dependent tests.
+    - ``"sidak"``: 1 - (1 - p)^m for m tests. Exact for independent tests.
+
+    Two methods limit the expected share of false findings among all findings:
+
+    - ``"fdr"``: the false discovery rate of Benjamini and Hochberg.
+    - ``"by"``: the same without a condition, Benjamini and Yekutieli. Larger p-values.
 
     The answer has the order of the input. A missing p-value stays missing and does not
     count. As PROC MULTTEST and ``p.adjust`` of R.
@@ -414,10 +424,10 @@ def dunnett(groups: Groups, control: Any, confidence: float = 0.95) -> list[Answ
     The p-values and intervals are adjusted for all comparisons together.
 
     ``dunnett({"Placebo": [...], "Low": [...], "High": [...]}, "Placebo")`` gives low
-    minus placebo and high minus placebo. ``more`` holds the names. All groups share
-    one variance: ``MEANS / DUNNETT`` or ``LSMEANS / ADJUST=DUNNETT`` of PROC GLM. The
-    groups may differ in size. For groups without names ``control`` is a place, 0 for
-    the first.
+    minus placebo and high minus placebo. ``more["group"]`` and ``more["reference"]``
+    hold the names. All groups share one variance: ``MEANS / DUNNETT`` or
+    ``LSMEANS / ADJUST=DUNNETT`` of PROC GLM. The groups may differ in size. For groups
+    without names ``control`` is a place, 0 for the first.
     """
     level = confidence_level(confidence)
     names, values = read_groups(groups)

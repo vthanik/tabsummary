@@ -2033,6 +2033,11 @@ class ModelResult(Result):
             )
         if tests is not None:
             one_of(tests, ("wald", "likelihood ratio"), "tests")
+        if known(self._ask).kind == "mmrm":
+            raise InputError(
+                ".p_values(): the rows of this table are visits, not predictors. The "
+                'test of each term is in .tables["tests"].'
+            )
         if known(self._ask).tests is None:
             raise InputError(
                 ".p_values(): the model was fitted elsewhere, so there is no test of "

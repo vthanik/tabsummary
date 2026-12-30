@@ -212,19 +212,47 @@ def cmh(
     ``cmh(tables)``: a list of tables, one for each stratum, any size. One row for
     each group. Or ``cmh(events, out_of)`` for yes and no.
 
-    ``kind``, as the three lines of SAS ``TABLES s*g*r / CMH``:
-    ``"any difference"`` (general association), ``"row means"`` (the answers have
-    an order: do the groups differ in their mean score?), ``"correlation"``
-    (groups and answers have an order).
+    ``kind`` is the question, as the three lines of SAS ``TABLES s*g*r / CMH``:
 
-    ``scores``: ``"table"`` is 1, 2, 3; ``"rank"``, ``"ridit"`` and ``"modridit"``
-    are made inside each stratum (``SCORES=``). Your own numbers, such as doses:
-    ``row_scores=[0, 25, 100]``, ``column_scores=[...]``. SAS takes the values of
-    the categories themselves when they are numbers.
-    Landis, Heyman and Koch 1978, Int Stat Rev 46:237.
+    - ``"any difference"`` (general association): do the groups differ in any way? It
+      needs no order and has no scores. The default.
+    - ``"row means"`` (row mean scores differ): do the groups differ in their mean
+      score? The categories have an order.
+    - ``"correlation"`` (nonzero correlation): does the score rise or fall from group to
+      group? Groups and categories have an order.
+
+    For two groups with yes and no, all three give the same result with the default
+    scores.
+
+    ``scores`` are the numbers of the ordered categories for the last two questions
+    (``SCORES=``):
+
+    - ``"table"``: 1, 2, 3 and so on, with equal steps. The default.
+    - ``"rank"``: the mean rank of the category in its stratum. The size of a step then
+      depends on the number of subjects.
+    - ``"ridit"``: the rank divided by the number of subjects in the stratum.
+    - ``"modridit"``: the rank divided by this number plus 1. With ``"row means"`` and
+      two groups it is the test of ``van_elteren``.
+
+    Your own numbers come first: ``column_scores`` for the categories, and
+    ``row_scores`` for the groups, such as doses, with ``"correlation"``. SAS takes the
+    values of the categories themselves when they are numbers. Landis, Heyman and Koch
+    1978, Int Stat Rev 46:237.
     """
     one_of(kind, _KINDS, "kind")
     one_of(scores, _SCORES, "scores")
+    if kind == "any difference" and (
+        scores != "table" or row_scores is not None or column_scores is not None
+    ):
+        raise InputError(
+            'kind="any difference" has no scores. Write kind="row means" or '
+            'kind="correlation" with them.'
+        )
+    if kind == "row means" and row_scores is not None:
+        raise InputError(
+            'kind="row means" has no scores for the groups. Write '
+            'kind="correlation" for them, or column_scores= for the categories.'
+        )
     layers = _layers(tables, out_of)
     r, c = layers[0].shape
     own_rows = _own(row_scores, r, "row_scores")
@@ -284,11 +312,15 @@ def common_odds_ratio(
 ) -> Answer:
     """Estimate one odds ratio for all strata, first group against second.
 
-    ``method``: ``"mantel-haenszel"`` with the variance of Robins, Breslow and
-    Greenland 1986, Biometrics 42:311 (SAS: ``TABLES / CMH``; the p-value is the
-    CMH test), or ``"exact"`` limits and p-value (SAS: ``EXACT COMOR``). The
-    estimate is always that of Mantel-Haenszel; ``more["conditional_estimate"]`` of
-    the exact method is the one of R, ``mantelhaen.test(exact = TRUE)``.
+    - ``"mantel-haenszel"``: the variance of Robins, Breslow and Greenland 1986,
+      Biometrics 42:311 (SAS: ``TABLES / CMH``). The p-value is the CMH test. The
+      default. ``mantel_fleiss`` tells if the counts are large enough for it.
+    - ``"exact"``: exact limits and p-value (SAS: ``EXACT COMOR``), for small counts.
+
+    The estimate is always that of Mantel-Haenszel; ``more["conditional_estimate"]`` of
+    the exact method is the one of R, ``mantelhaen.test(exact = TRUE)``. Without events
+    in the second group ``estimate`` and ``conf_high`` are ``nan``, and the exact method
+    still gives ``conf_low``.
     """
     name = _COMMON_ODDS[one_of(method, _COMMON_ODDS, "method")]
     level = confidence_level(confidence)
@@ -450,6 +482,8 @@ def common_risk_difference(
       is ``CORRECT=NO``.
     - ``"summary score"``: score limits of each stratum, joined by their width.
       SAS: ``CL=SCORE``. It is not a stratified score method.
+
+    All methods but ``"newcombe"`` have a p-value. Newcombe has one only with a margin.
 
     A stratum with only one group has weight 0; the note counts them.
     ``not_worse_by``, ``higher_is_better`` and ``equal_within`` work as in

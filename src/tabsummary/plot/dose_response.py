@@ -102,7 +102,7 @@ def dose_response(
         confidence: Confidence level, between 0 and 1. For example, ``confidence=0.90``
             gives 90% intervals. It applies to the points and to the band of the curve.
             Means use the t distribution, percentages the Wilson method.
-        legend_numbers: Results of the fit in the legend. Requires ``fit``.
+        legend_numbers: Results of the fit in the legend. Requires ``fit`` and ``by``.
             - ``True``: all available results.
             - ``"ed50"``: the dose with half of the maximum effect, with its interval.
             - ``"{ed50:.1f} ({low:.1f} to {high:.1f})"``: a Python format.
@@ -143,6 +143,11 @@ def dose_response(
         )
     if event is None and empty is not None:
         raise InputError("dose_response(): empty= belongs to event=.")
+    if words.get("numbers_below") not in (None, True, False, "n", ["n"]):
+        raise InputError(
+            "numbers_below=: this figure shows only the number of subjects at each "
+            "dose. Leave it out, or write False for no numbers."
+        )
     draft = Draft("dose_response", words, asked.data, notes=asked.people.notes)
     panels, panel = _points.row_panels(asked, words.get("panels"), draft)
     trial = _Trial(asked, draft, panel, dose, value, event, empty, apart, confidence)
@@ -405,7 +410,10 @@ class _Chart:
         low, high = self._ends()
         for p, ax in enumerate(axes):
             self._axis(ax, width)
-            draft.axis(ax, "y", low, high, _points.broken(label, height), most=6)
+            draft.axis(
+                ax, "y", low, high, _points.broken(label, height), most=6,
+                percent=self.trial.event is not None,
+            )  # fmt: skip
             if self.beside:
                 ax.axvline(self.right, color=HAIR, lw=0.8, zorder=1)
                 put(ax, self.beside, self.beside_at, 0, 0, -9 - SIZE / 2, up="axes")

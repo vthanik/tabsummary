@@ -93,8 +93,9 @@
     - Any value except one, or an empty cell, for example `{"AVISIT": "!=Baseline"}`. `"!="` alone
       means that the cell is not empty.
 
-    If you name several columns, all conditions must be true. To select subjects, use the `where` of
-    `ts.subject_data`.
+    If you name several columns, all conditions must be true.
+    [All conditions](../guide/order.md#select-rows-with-where), also for dates. To select
+    subjects, use the `where` of `ts.subject_data`.
 
 `levels`
 :   Order and names of the values of a column. It applies to the visits in `time`, to categories in
@@ -105,19 +106,26 @@
       laboratory result. The new name comes first, then the value in the data.
     - A list on the right combines values, for example `{"ANRIND": {"High": "HIGH", "Not high": ["LOW",
       "NORMAL"]}}`. Two visits cannot be combined, because a subject would have two values.
+    - A comparison makes categories of a number, for example `{"CHG": {"0 or less": "<=0", "Above 0": ">0"}}`.
+      [Rules and an example](../guide/order.md#make-categories-of-a-number).
 
     A value that you do not list is excluded, and a note counts it. By default, the order [comes
     from the data](../guide/order.md#set-the-order-of-the-values).
 
 `at`
-:   Times to show. Default: all times.
+:   Times to show. Default: all times. Only rows with exactly this time count: nothing is rounded or
+    estimated. [What each form shows](#at-select-times).
 
-    - A list of numbers, for example `at=[0, 10, 20]`, or a single number, for example `at=10`.
+    - A list of numbers, for example `at=[0, 10, 20]`, or a single number, for example `at=10`. The numbers
+      are in the unit of the column in `time`, such as days.
     - A sequence, for example `at="0 to 12 by 4"` for 0, 4, 8 and 12.
     - Equal steps up to the last time, for example `at="every 6"`, which starts with 6.
     - Names of visits, for example `at=["Baseline", "Week 24"]`, or a single name, for example
-      `at="Week 24"`. For visits with names, numbers refer to the column with the `N` at the end. For
-      example, `at=[1, 4]` selects the visits with 1 and 4 in `AVISITN`.
+      `at="Week 24"`. If `levels` renames the visits, use the new names. An unknown name raises an error that
+      lists the visits.
+
+    For visits with names, [numbers refer to the column with the `N` at the end](#at-visits-with-names), such
+    as `AVISITN`, and not to weeks. If `time` has two columns, `at` selects values of the first.
 
     A note names the times without any value. Unlike `levels`, `at` does not change the order or the
     names.
@@ -153,12 +161,18 @@
     the heading of the new column. The original groups stay in the table. To replace them, use
     `levels`.
 
+    Two combined groups may share a group. With two columns in `by`, `pool` combines groups of the first.
+
 `total`
-:   Adds a column with all subjects at the right.
+:   Adds a column at the right with all subjects of the groups in the table. The groups that `levels`
+    leaves out are not in it.
 
     - `True`: with the heading `Total`.
     - `False`: no such column.
     - A string: with your own heading, for example `total="All patients"`.
+
+    With two columns in `by`, there is one such column for each value of the second. Without `by`, `total`
+    has no effect.
 
 `known`
 :   Adds a row above the categories of each visit with the number of subjects who have a value.
@@ -299,6 +313,21 @@ safety.over_time(
 )
 ```
 
+Comparisons in `levels` make categories of a number, here of the change in the cognitive score. A lower score
+is better:
+
+```python
+safety.over_time(
+    adqs,
+    {"CHG": "Change of ADAS-Cog (11)"},
+    time="AVISIT",
+    where={"AVISITN": ">1"},
+    levels={
+        "CHG": {"Better by 4 or more": "<=-4", "Less than 4": ">-4, <4", "Worse by 4 or more": ">=4"}
+    },
+)
+```
+
 `cumulative %` adds up the rows of a visit from the top. The second row is the percent of
 subjects whose value was not high:
 
@@ -416,7 +445,22 @@ safety.over_time(
 
 ### `at=`: select times
 
-A list of numbers, or a single number:
+The chicks were weighed on the days 0, 2, 4 and so on up to 20, and on day 21:
+
+| `at` | Days in the table | Remark |
+|---|---|---|
+| `[0, 10, 20]` | 0, 10, 20 | |
+| `[20, 0]` | 0, 20 | The order of the data |
+| `[3, 4]` | 4 | A note names 3, which has no values |
+| `range(0, 9, 4)` | 0, 4, 8 | A `range` of Python ends before its last number |
+| `"0 to 12 by 4"` | 0, 4, 8, 12 | The last number is included |
+| `"0 to 12 by 5"` | 0, 10 | A note names 5. 12 is not a step |
+| `"every 6"` | 6, 12, 18 | 0 is not included, and 21 is not a step |
+
+If no time has a value, for example with `at=3`, the call raises an error. Several times in one text, such as
+`"0, 10, 20"`, are not possible: write a list.
+
+A list of numbers:
 
 ```python
 ts.over_time(chicks, "weight", time="day", by="diet", id="chick", at=[0, 10, 20]).stats(
@@ -432,7 +476,7 @@ ts.over_time(
 ).stats("mean (sd)")
 ```
 
-In equal steps up to the last time. 0 is not included:
+In equal steps up to the last time:
 
 ```python
 ts.over_time(chicks, "weight", time="day", by="diet", id="chick", at="every 6").stats(
@@ -440,12 +484,27 @@ ts.over_time(chicks, "weight", time="day", by="diet", id="chick", at="every 6").
 )
 ```
 
+### `at=`: visits with names
+
 If the visits have names, use the names:
 
 ```python
 safety.over_time(advs, "AVAL", time="AVISIT", within="PARAM", at=["Baseline", "Week 24"]).stats(
     "mean (sd)"
 )
+```
+
+Numbers and steps count in the numeric column of the visits. In `advs`, `AVISITN` is 1, 2, 3 and 4 for
+Baseline, Week 8, Week 16 and Week 24:
+
+| `at` | Visits in the table |
+|---|---|
+| `[1, 4]` | Baseline, Week 24 |
+| `"every 2"` | Week 8, Week 24 |
+| `[8, 24]` | None: this raises an error. Write `["Week 8", "Week 24"]` |
+
+```python
+safety.over_time(advs, "CHG", time="AVISIT", within="PARAM", at="every 2").stats("mean (sd)")
 ```
 
 ### `within=`: one block for each test

@@ -28,14 +28,46 @@ out_of = [[35, 53], [37, 33]]
 ts.stat.cmh(events, out_of)
 ```
 
-For more than two groups or categories, give one table for each stratum:
+For more than two groups or categories, give one table for each stratum. Here, each subject has the severity
+of the worst adverse event: 0 for no event, 1 for mild, 2 for moderate and 3 for severe. The groups are 1 for placebo,
+2 for the low dose and 3 for the high dose:
 
 ```python
 adsl = pd.read_csv("data/adsl.csv")
-tables = [
-    pd.crosstab(some["TRT01A"], some["AGEGR1"]) for _, some in adsl.groupby("SEX")
-]
+adae = pd.read_csv("data/adae.csv").query("TRTEMFL == 'Y'")
+severity = adae["AESEV"].map({"MILD": 1, "MODERATE": 2, "SEVERE": 3})
+worst = adsl["USUBJID"].map(severity.groupby(adae["USUBJID"]).max())
+worst = worst.fillna(0).astype(int).rename("worst")
+tables = [pd.crosstab(some["TRT01AN"], worst) for _, some in adsl.groupby("SEX")]
+tables[0]
+```
+
+```python
 ts.stat.cmh(tables)
+```
+
+The severity has an order, so its mean score can be compared too. If the doses have an order, look at the correlation:
+
+```python
+kinds = ["any difference", "row means", "correlation"]
+answers = [ts.stat.cmh(tables, kind=name) for name in kinds]
+pd.DataFrame(answers, index=kinds)[["statistic", "df", "p_value"]]
+```
+
+All scores:
+
+```python
+scores = ["table", "rank", "ridit", "modridit"]
+answers = [ts.stat.cmh(tables, kind="row means", scores=name) for name in scores]
+pd.DataFrame(answers, index=scores)[["statistic", "df", "p_value"]]
+```
+
+Your own scores, here the doses in mg, and a severe event that counts three times a moderate one:
+
+```python
+ts.stat.cmh(
+    tables, kind="correlation", row_scores=[0, 54, 81], column_scores=[0, 1, 2, 6]
+)
 ```
 
 ## `common_risk_difference`
@@ -48,8 +80,13 @@ ts.stat.cmh(tables)
 ts.stat.common_risk_difference(events, out_of)
 ```
 
+All methods:
+
 ```python
-ts.stat.common_risk_difference(events, out_of, method="miettinen-nurminen")
+methods = ["mantel-haenszel", "miettinen-nurminen", "miettinen-nurminen cmh weights"]
+methods += ["newcombe", "minimum risk", "minimum risk uncorrected", "summary score"]
+answers = [ts.stat.common_risk_difference(events, out_of, name) for name in methods]
+pd.DataFrame(answers, index=methods)[["estimate", "conf_low", "conf_high", "p_value"]]
 ```
 
 ## `common_risk_ratio`
@@ -66,17 +103,23 @@ ts.stat.common_risk_ratio(events, out_of)
 
 {{stat common_odds_ratio}}
 
-**Example**
+**Examples**
 
 ```python
 ts.stat.common_odds_ratio(events, out_of)
+```
+
+With exact limits, for small counts:
+
+```python
+ts.stat.common_odds_ratio(events, out_of, method="exact")
 ```
 
 ## `stratified_proportion`
 
 {{stat stratified_proportion}}
 
-**Example**
+**Examples**
 
 One group only, here the high dose: 22 of 35 women and 23 of 37 men.
 
@@ -84,14 +127,26 @@ One group only, here the high dose: 22 of 35 women and 23 of 37 men.
 ts.stat.stratified_proportion([22, 23], out_of=[35, 37])
 ```
 
+With your own weights, for a population with 60% women:
+
+```python
+ts.stat.stratified_proportion([22, 23], out_of=[35, 37], weights=[60, 40])
+```
+
 ## `breslow_day`
 
 {{stat breslow_day}}
 
-**Example**
+**Examples**
 
 ```python
 ts.stat.breslow_day(events, out_of)
+```
+
+Without the adjustment of Tarone:
+
+```python
+ts.stat.breslow_day(events, out_of, tarone=False)
 ```
 
 ## `zelen`

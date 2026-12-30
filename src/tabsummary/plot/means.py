@@ -15,7 +15,7 @@ from .._words import interval
 from ..stat._answer import Answer
 from ._base import Draft, Entry, Figure, figure, point_look, put
 from ._colors import SOFT, Style, styled
-from ._read import people_text, subject_names
+from ._read import not_compared, people_text, subject_names
 from ._visits import (
     Below,
     Show,
@@ -79,12 +79,16 @@ def means(
             parentheses. A note names the bar. One of ``"mean (ci)"``, ``"mean (se)"``,
             ``"mean (sd)"``, ``"median (q1, q3)"``, ``"median (ci)"``,
             ``"geometric mean (ci)"``, ``"mean"``, ``"median"`` or ``"geometric mean"``.
+            The bar is one SE or one SD long. A multiple of it is not possible.
         compare: Reference group, for example ``compare="Placebo"``. The figure then
             shows the comparison of each other group with it at each visit, always with
             a confidence interval. The measure depends on ``stats``:
             - Mean: difference of the means, with an interval from Welch's t test.
             - Median: Hodges-Lehmann estimate of the difference.
             - Geometric mean: ratio of the geometric means.
+
+            A group that shares subjects with the reference, such as a total, is not
+            drawn, and a note says so.
         line: If ``True``, connects the points of a group. ``False`` draws only points
             and error bars, for example if the categories are not times.
         offset: If ``True``, the groups stand slightly beside each other, so that their
@@ -138,6 +142,7 @@ def means(
         groups = [g for g in groups if not (g.members & ref.members).any()]
         if not groups:
             raise InputError(f"compare=: no group can be compared with {compare!r}.")
+        draft.note(not_compared(ref, seen.groups))
     below = lines_below(words.get("numbers_below"), seen.names)
     set_size(draft, words, len(seen.panels), below)
     under = Below(words.get("numbers_below"), seen, draft)

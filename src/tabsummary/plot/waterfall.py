@@ -98,6 +98,8 @@ def waterfall(
     bars, parts = _bars(asked, value, pair, draft)
     split = _read.group_split(asked)
     split = split if color is None else _read.split_by(asked, color, "color=")
+    if split is None and words.get("colors") is not None:
+        raise InputError("colors=: the bars get colors only with by= or color=.")
     names, panel = _read.panels_of(asked, words.get("panels"), [split])
     order = _sorted(bars)
     shown = np.zeros(asked.people.count, bool)

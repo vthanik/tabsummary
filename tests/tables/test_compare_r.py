@@ -464,7 +464,7 @@ MISTAKES: list[tuple[Callable[[], ts.Result], str]] = [
     ),
     (
         lambda: numbers("median").compare("Men", "median difference", adjust="age"),
-        "a median difference cannot be adjusted",
+        "medians cannot be compared with strata= or adjust=",
     ),
     (
         lambda: numbers(across="stats").compare("Men", place="below"),

@@ -100,3 +100,17 @@ def test_nobody_at_risk_has_no_corner():
     assert rows.loc[("b", "M"), "N"] == 0
     assert np.isnan(rows.loc[("b", "M"), "percent"])
     check_readable(plot)
+
+
+@pytest.mark.parametrize("name", ["radar", "bars"])
+def test_help_for_100_percent_of_a_column_works(name):
+    draw = getattr(ts.plot, name)
+    said = {**SAID, "at_least": "20%", "percent_of": "sex"}
+    with pytest.raises(InputError, match="100% is not clear") as error:
+        draw(data("effects"), "term", **said)
+    assert "within" not in str(error.value) and "columns" not in str(error.value)
+    assert "panels='sex'" in str(error.value)
+    plot = draw(data("effects"), "term", **said, panels="sex")
+    size = data("people").groupby(["sex", "group"]).size()
+    for (sex, arm), rows in plot.numbers.groupby(["panel", "group"]):
+        assert set(rows["N"]) == {size[sex, arm]}

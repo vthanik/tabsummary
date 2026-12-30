@@ -211,7 +211,10 @@ def test_odd_data() -> None:
     check_readable(ts.plot.heatmap(made(0), "y", rows="arm"))
     check_readable(ts.plot.heatmap(made(1), "x", rows="arm"))
     check_readable(ts.plot.heatmap(made(1), ["x", "y"]))
-    with pytest.warns(SummaryWarning):
+    with (
+        pytest.warns(SummaryWarning),
+        pytest.raises(InputError, match="no rows are left"),
+    ):
         ts.plot.heatmap(made(4), "y", rows="arm", where={"arm": "Nobody"})
 
 
@@ -264,3 +267,44 @@ def test_numbers_on_dark_cells_are_white() -> None:
         "0": "#000000", "20": "#000000", "40": "#000000", "60": "#FFFFFF",
         "100": "#FFFFFF",
     }  # fmt: skip
+
+
+def test_percents_in_panels_are_those_of_the_subjects_there() -> None:
+    events = read("plot_effects")
+    everything = events.merge(PEOPLE[["id", "sex"]], on="id")
+    plot = SUBJECTS.plot.heatmap(events, "class", at_least="25%", panels="sex")
+    size = PEOPLE.groupby(["sex", "group"]).size()
+    have = plot.numbers.set_index(["panel", "row", "column"])
+    rows = plot.numbers["row"].unique()
+    frequent = have["value"].groupby(level=[0, 1]).max().unstack(0)
+    # Some class is frequent in one panel only. It has its numbers in the other too.
+    assert (frequent.min(axis=1) < 25).any() and (frequent.max(axis=1) >= 25).all()
+    count = everything.groupby(["sex", "class", "group"])["id"].nunique()
+    for sex, row, arm in have.index:
+        n = count.get((sex, row, arm), 0)
+        assert have.loc[(sex, row, arm), "n"] == n
+        want = 100 * n / size[sex, arm]
+        assert have.loc[(sex, row, arm), "value"] == pytest.approx(want)
+    assert len(have) == 2 * len(rows) * len(ARMS)
+    for ax, sex in zip(plot.pages[0].axes, ["F", "M"], strict=True):
+        assert ax.get_title(loc="left") == sex
+        heads = [t.get_text() for t in ax.get_xticklabels()]
+        assert heads == [f"{a}\n(n = {size[sex, a]})" for a in ARMS]
+    check_readable(plot)
+
+
+def test_an_event_that_nobody_had_in_a_panel_is_0() -> None:
+    people = pd.DataFrame(
+        {"id": range(8), "sex": list("FFFFMMMM"), "arm": ["A", "A", "B", "B"] * 2}
+    )
+    events = pd.DataFrame({"id": [0, 2, 4], "what": ["x", "x", "y"]})
+    said = {"id": "id", "by": "arm", "out_of": people, "panels": "sex"}
+    plot = ts.plot.heatmap(events, "what", **said)
+    have = plot.numbers.set_index(["panel", "row", "column"])["value"]
+    assert have["F", "y", "A"] == have["M", "x", "B"] == 0
+    assert have["F", "x", "A"] == have["M", "y", "A"] == 50
+    # Without a subject there is no percent.
+    only = people[(people["sex"] == "F") | (people["arm"] == "A")]
+    plot = ts.plot.heatmap(events, "what", **{**said, "out_of": only})
+    have = plot.numbers.set_index(["panel", "row", "column"])["value"]
+    assert np.isnan(have["M", "y", "B"]) and have["M", "x", "A"] == 0

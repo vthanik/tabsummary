@@ -186,3 +186,19 @@ def test_missing_values_are_counted():
     assert "Not shown: 1 value with missing time." in draw(data).notes
     with pytest.raises(InputError, match="two values of change"):
         draw(pd.concat([SCANS, SCANS.head(1)]))
+
+
+def test_a_log_axis_starts_at_the_smallest_value():
+    data = pd.DataFrame(
+        {"id": ["a", "a", "b", "b"], "day": [10, 100, 20, 90], "size": [4, 30, 9, 60]}
+    )
+    more = {"id": "id", "from_zero": False}
+    ax = ts.plot.spider(data, "size", "day", y_axis="log", x_axis="log", **more).axes
+    assert 0 < ax.get_ylim()[0] <= 4 and ax.get_ylim()[1] >= 60
+    assert 0 < ax.get_xlim()[0] <= 10 and ax.get_xlim()[1] >= 100
+
+
+@pytest.mark.parametrize("word", ["total", "pool"])
+def test_a_subject_has_one_line_so_there_are_no_added_groups(word):
+    with pytest.raises(InputError, match=f"{word}= has no meaning in this figure"):
+        ts.plot.spider(SCANS, "change", "day", id="id", **{word: True})

@@ -16,12 +16,16 @@ Without this method, a table explains only an abbreviation that stands in place 
 :   Dictionary with each abbreviation and its meaning, for example `{"AE": "adverse event"}`.
 
     - Without a dictionary, as in `.abbreviations()`, the package explains its own statistics, such as
-      `CI` and `SD`. Many journals ask for this.
+      `CI` and `SD`. Many journals ask for this. It knows ANCOVA, ANOVA, AUC, CI, CV, IQR, MMRM, Q1, Q3,
+      ROC, SD and SE. `n`, `N` and `p` are not explained.
+    - A dictionary explains only what it contains. For both, call the method twice.
+      [Example](#explain-both).
     - `None` as the meaning leaves an abbreviation out, for example `{"SD": None}`.
     - `False` instead of a dictionary removes the footnote.
 
-    An abbreviation that is not in the table raises an error. With `ts.subject_data(...).abbreviations()`
-    it does not: the dictionary applies to many tables, and each explains only those that it contains.
+    An abbreviation that is not in the table raises an error, and case matters. With
+    `ts.subject_data(...).abbreviations()` it does not: the dictionary applies to many tables, and each
+    explains only those that it contains.
 
 ## Examples
 
@@ -55,6 +59,14 @@ table.abbreviations({"BMI": "body mass index"})
 
 ```python
 table.abbreviations()
+```
+
+### Explain both
+
+The two calls add up:
+
+```python
+table.abbreviations().abbreviations({"BMI": "body mass index"})
 ```
 
 ### Use your own words

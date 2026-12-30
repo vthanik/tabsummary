@@ -6,8 +6,16 @@ closest one.
 | | |
 |---|---|
 | `ts.InputError` | An argument is not valid, or it does not fit your data. It is also a `ValueError` |
-| `ts.SummaryError` | Base class of all errors of the package |
+| `ts.SummaryError` | Base class of the errors of the package |
 | `ts.SummaryWarning` | The result was created, but it needs your attention |
+
+Some mistakes raise an error of Python instead:
+
+| Mistake | Error |
+|---|---|
+| A name that is not in `.tables` | `KeyError` |
+| A method that does not exist, for example `.stat()` | `AttributeError` |
+| A misspelled parameter of a method, for example `.headings(name=...)` | `TypeError` |
 
 ## See also
 
@@ -47,6 +55,9 @@ for column in ["AGE", "AGEE"]:
     except ts.InputError as error:
         print(column, "skipped:", error)
 ```
+
+`ts.InputError` does not include the errors of Python. To continue after any error, write
+`except Exception as error:`.
 
 ### Turn warnings into errors
 

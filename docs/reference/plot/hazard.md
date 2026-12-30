@@ -28,14 +28,18 @@
 
 `width`
 :   Width of the intervals of time, in the unit of the axis: `width=3`. In a short interval, few
-    events decide the hazard, so the line jumps. Default: about 10 intervals.
+    events decide the hazard, so the line jumps. More than 200 intervals raise an error. Default: about
+    10 intervals.
 
 `stats`
 :   What the figure shows in each interval.
 
     - `"hazard"`: the hazard. The default.
     - `"hazard (se)"`: also an error bar of one standard error.
-    - `"hazard (ci)"`: also an error bar with the confidence interval.
+    - `"hazard (ci)"`: also an error bar with the confidence interval, a normal approximation that is cut
+      at 0.
+
+    An interval without an event has a hazard of 0 and no error bar.
 
 `time_unit`
 :   Unit of the time in the data: `"days"`, `"weeks"`, `"months"` or `"years"`. It labels the axis
@@ -68,8 +72,8 @@ efficacy = ts.subject_data(
 
 ### `time=` and `event=`: when do the events occur?
 
-The hazard in an interval is the number of events, divided by the time that all subjects at risk spent
-in the interval. A hazard of 0.05 per month means about 5 deaths for 100 subjects observed for a month:
+The hazard in an interval is the number of events, divided by the time that the subjects spent in the
+interval. A hazard of 0.05 per month means about 5 deaths for 100 subjects observed for a month:
 
 ```python
 death = {"time": "AVAL", "event": {"CNSR": 0}, "where": {"PARAMCD": "OS"}}
@@ -139,6 +143,10 @@ ts.plot.hazard(
 ```python
 efficacy.plot.hazard(adtte, **death, time_unit="months", width=6).numbers
 ```
+
+The time in an interval is estimated as in a life table: a subject with the event, or censored, in the
+interval counts for half of it. In the first 6 months of chemotherapy, 80 subjects start, 5 die and nobody
+is censored. The time is 6 × (80 - 5 / 2) = 465 months, and the hazard 5 / 465 = 0.011 per month.
 
 ### Errors
 

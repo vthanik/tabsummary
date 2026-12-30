@@ -98,6 +98,8 @@ def flow(
             subject in both ``lost`` and ``stopped`` is counted in ``lost``.
         stopped: Subjects who discontinued, and why. ``excluded``, ``not_received``,
             ``lost`` and ``left_out`` accept the same forms.
+            If the column has a value such as "Completed", select the rows with a
+            condition; otherwise these subjects count too.
         analyzed: Condition for the subjects in the analysis. The box also counts those
             who were excluded. For example ``analyzed={"EFFFL": "Y"}``.
         left_out: Why subjects are not in the analysis, written in the forms of

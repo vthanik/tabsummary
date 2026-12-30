@@ -48,7 +48,7 @@
 `time_unit`
 :   Unit of the time in the data: `"days"`, `"weeks"`, `"months"` or `"years"`. With days, a bar
     includes its last day, and there is no day 0. `None` leaves the times as they are and labels the
-    axis `Time`.
+    axis `Time`. [Where a day is drawn](#time_unit-where-a-day-is-drawn).
 
 `show_in`
 :   Unit to convert the times to, for example `time_unit="days", show_in="months"`. Requires
@@ -167,8 +167,8 @@ safety.plot.timeline(
 ### `marks=`: single-day events
 
 Marks are drawn in a lane at the top. The key of the dictionary is the name in the legend.
-`"day"` is the column with the day. Without it, the mark is placed on the last day of the
-figure:
+`"day"` is the column with the day. Without it, the mark is placed on the last day that the bars of the
+subject contain:
 
 ```python
 safety.plot.timeline(
@@ -212,8 +212,8 @@ safety.plot.timeline(
 
 ### `x_axis=`: the time before day 1
 
-By default, the figure starts at day 1. A bar that began earlier has an arrow on the left, and
-one that ended earlier is not shown:
+By default, the figure starts at day 1. A bar that began earlier has an arrow on the left. One that ended
+earlier is not shown, and a note counts it:
 
 ```python
 safety.plot.timeline(subject="01-702-1082", bars=events)
@@ -251,6 +251,23 @@ safety.plot.timeline(
     subject="01-702-1082", bars=events, x_lines={80: "Last day of the drug"}
 )
 ```
+
+### `time_unit=`: where a day is drawn
+
+Day 1 is the space from 0 to 1 on the axis, and day 5 the space from 4 to 5. A bar from day 5 to day 7
+therefore goes from 4 to 7. A symbol or a line for day 5 stands at 5, the end of that day:
+
+```python
+rash = pd.DataFrame({"id": ["A"], "first": [5], "last": [7], "name": ["Rash"]})
+ts.plot.timeline(
+    rash,
+    id="id",
+    bars={"start": "first", "end": "last", "text": "name"},
+    marks={"First day": {"day": "first"}},
+)
+```
+
+With `time_unit=None`, the same bar goes from 5 to 7.
 
 ### `time_unit=` and `show_in=`: weeks instead of days
 

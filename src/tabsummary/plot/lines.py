@@ -119,6 +119,8 @@ def lines(
     plots = draft.page(headings(names, width))
     both = scale == "both"
     normal, up = draft.y, ValueAxis(draft, seen, chart.ends())
+    if both:
+        draft.y = normal.linear
     for i, ax in enumerate(plots):
         name = seen.panels[0 if both else i]
         if both and i:

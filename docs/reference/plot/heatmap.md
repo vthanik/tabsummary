@@ -27,7 +27,8 @@
 :   What the cells show. It sets the type of heat map.
 
     - A numeric column, together with `rows`: its mean in each cell.
-    - A column without `rows`: the percent of subjects with each of its values.
+    - A column without `rows`: the percent of subjects with each of its values. Empty cells have the
+      row [`Missing`](bars.md#missing-values).
     - A list of columns, for example `["AGE", "WEIGHT", "BMI"]`: their pairwise correlations.
       `.numbers` also contains the p-value and the 95% confidence interval of each correlation.
 
@@ -37,7 +38,8 @@
 
 `columns`
 :   Column that defines the columns of a heat map of means: `columns="AVISIT"`. Default: the groups
-    in `by`.
+    in `by`. With `columns`, a cell contains all groups together. For one heat map for each group,
+    add `panels`.
 
 `stat`
 :   Statistic of a heat map of means, `"mean"` (default) or `"median"`. Requires `rows`.
@@ -151,6 +153,21 @@ ts.plot.heatmap(
 )
 ```
 
+With `columns`, the groups are no longer separate. `panels` shows a heat map for each one:
+
+```python
+ts.plot.heatmap(
+    adlb.merge(adsl[["USUBJID", "TRT01A"]]),
+    "PCHG",
+    rows="PARAM",
+    columns="AVISIT",
+    panels="TRT01A",
+    where={"AVISITN": ">1"},
+    levels={"TRT01A": ["Placebo", "High Dose"]},
+    labels=names,
+)
+```
+
 ### `stat="median"`: the median
 
 The default is `"mean"`. The median is less affected by single high values.
@@ -182,10 +199,23 @@ safety.plot.heatmap(
 )
 ```
 
+Values beyond the limits have the color of the end, and their number does not change.
+
+| `limits` | Colors |
+|---|---|
+| Left out, with negative values | Blue below 0, red above, the same distance on both sides |
+| Left out, no negative values | One hue, stronger for higher numbers |
+| `(-30, 30)` | Two hues. The same change has the same strength in both directions |
+| `(-10, 50)` | Two hues, each strongest at its own end, so -10 looks as strong as 50 |
+| `(0, 50)` | One hue. A negative number has the palest color |
+
+For changes, use the same number on both sides.
+
 ### Correlations: which columns go together?
 
 A list of columns shows their correlations. 1 is a perfect positive relation, -1 a perfect
-negative one, and 0 no linear relation.
+negative one, and 0 no linear relation. Each cell uses all subjects with both values, so the
+number of subjects can differ between the cells. The note gives the range.
 
 ```python
 values = ["bilirubin", "albumin", "cholesterol", "copper", "platelets"]
@@ -251,6 +281,10 @@ safety.plot.heatmap(adae, "AEDECOD", at_least="10%", per_page=5)
 ```
 
 ### `panels=`: one panel for each value
+
+In a heat map of percentages, the n above each column and the 100% are the group in this panel. With
+`at_least`, a row that is frequent in one panel is shown in all of them. The cell is 0.0 if nobody
+had the event, and empty if the group has no subjects in this panel.
 
 ```python
 ts.plot.heatmap(
