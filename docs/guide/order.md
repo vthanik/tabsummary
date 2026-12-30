@@ -165,8 +165,9 @@ The same type of condition is used by `where`, `flags` and `at_risk`, by `event`
 | `{"DTHFL": "!="}` | The value is not missing |
 | `{"RACE": "!=White"}` | Any other value, including a missing one |
 | `{"RACE": ["!=White", "!=Black"]}` | None of these values |
-| `{"TRTSDT": ">=2013-01-01"}` | On or after this date. The dates are text, such as `2013-01-15`, or real dates |
-| `{"TRTSDT": "<=2013-06"}` | Up to the end of June 2013 |
+| `{"TRTSDT": ">=2013-01-01"}` | On or after this date. [More on dates and times](#select-dates-and-times) |
+| `{"CLOCK": ">=2024-03-04 08:30"}` | From this date and time |
+| `{"TIME": ">=08:30"}` | From this time of the day |
 | `{}` | Everybody. Only in `flags` |
 
 - In one text, a comma means "and". In a list, the parts mean "or", except for `!=`: a list of `!=` leaves
@@ -184,3 +185,40 @@ A value that is not in the data raises an error if it looks like a typing error:
 ```{.python .error}
 ts.summary(adsl, ["AGE"], where={"RACE": "white"})
 ```
+
+### Select dates and times
+
+The column can hold real dates and times, or text such as `2024-03-04`, `2024-03-04 08:30` or `08:30`.
+Write the year first, and the time with 24 hours:
+
+| Condition | Rows that are kept |
+|---|---|
+| `{"TRTSDT": ">=2013-01-01"}` | On this day or later |
+| `{"TRTSDT": ">=2013-01-01, <2013-07-01"}` | From January to June 2013 |
+| `{"TRTSDT": "<=2013-06"}` | Up to the end of June 2013 |
+| `{"CLOCK": ">=2024-03-04 08:30"}` | From 08:30 on this day |
+| `{"CLOCK": ">=2024-03-04 08:30, <2024-03-04 12:00"}` | Between two times on this day |
+| `{"CLOCK": ">=2024-03-04, <=2024-03-04"}` | The whole day, if the column also holds the time |
+| `{"TIME": ">=08:30"}` | From 08:30 on any day. The column holds only the time |
+| `{"TIME": ["<08:00", ">=20:00"]}` | At night: before 08:00, or from 20:00 |
+
+This table shows the drug levels from 08:30 until noon on the first day:
+
+```python
+levels = pd.read_csv("data/twodoses.csv")
+morning = {"CLOCK": ">=2024-03-04 08:30, <2024-03-04 12:00"}
+ts.summary(levels, {"LEVEL": "Drug level"}, by="FORM", where=morning)
+```
+
+For the same hours on every day, you need a column with only the time. In this file, `CLOCK` is text, and
+the time starts at the 12th character:
+
+```python
+levels["TIME"] = levels["CLOCK"].str[11:]
+ts.summary(levels, {"LEVEL": "Drug level"}, by="FORM", where={"TIME": ">=08:30, <12:00"})
+```
+
+If `CLOCK` holds real dates and times, write `levels["CLOCK"].dt.time` instead.
+
+A limit covers all of the unit that you write. `"<=08:30"` keeps 08:30:45 too, and `">08:30"` starts at
+08:31. Write the seconds for an exact limit: `">08:30:00"`.

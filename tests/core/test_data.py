@@ -307,3 +307,39 @@ def test_the_partner_with_the_order():
     assert data.partner("visitN") is None
     many = frame(site=[*"aabbc"], siteN=[1, 2, 3, 4, 5])
     assert Data(many).partner("site") is None  # these numbers say something else
+
+
+@pytest.mark.parametrize("kind", ["text", "time"])
+def test_a_limit_can_be_a_time_of_the_day(kind: str) -> None:
+    texts = ["07:00:00", "08:30:00", "08:30:45", "20:15:30", None]
+    times = [t and dt.time.fromisoformat(t) for t in texts]
+    values = times if kind == "time" else texts
+    data = Data(pd.DataFrame({"ATM": values}))
+
+    def rows(want: str) -> list[int]:
+        return [int(i) for i in np.flatnonzero(data.where({"ATM": want}))]
+
+    assert rows(">=08:30") == [1, 2, 3]
+    assert rows("<8:30") == [0]
+    assert rows("<=08:30") == [0, 1, 2]  # the whole minute
+    assert rows(">08:30:00") == [2, 3]
+    assert rows(">=08:00, <20:00") == [1, 2]
+
+
+def test_a_limit_of_a_time_needs_a_column_of_times() -> None:
+    data = Data(pd.DataFrame({"DAY": ["2024-01-31"], "AT": ["2024-01-31T08:30"]}))
+    for name in ("DAY", "AT"):
+        with pytest.raises(InputError, match="needs a column of times"):
+            data.where({name: ">=08:30"})
+    clock = Data(pd.DataFrame({"ATM": ["08:30"]}))
+    with pytest.raises(InputError, match="needs a column of dates"):
+        clock.where({"ATM": ">=2024-01-31"})
+
+
+def test_a_limit_can_hold_a_date_and_a_time() -> None:
+    texts = ["2024-03-04T07:00", "2024-03-04T08:30", "2024-03-05T06:00"]
+    for values in (texts, [dt.datetime.fromisoformat(t) for t in texts]):
+        data = Data(pd.DataFrame({"AT": values}))
+        assert [*data.where({"AT": ">=2024-03-04 08:30"})] == [False, True, True]
+        day = data.where({"AT": ">=2024-03-04, <=2024-03-04"})
+        assert [*day] == [True, True, False]

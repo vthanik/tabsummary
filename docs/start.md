@@ -15,8 +15,7 @@ measurement, and the number in each category. This page builds one from a data f
 
 ## 1. Install the package
 
-The package is not on PyPI yet, so install it from GitHub. Python 3.11 or later is required. Type
-this in a terminal:
+Type this in a terminal. [Installation](install.md) explains each step, also for Windows, uv and Jupyter:
 
 ```bash
 pip install git+https://github.com/vthanik/tabsummary pandas

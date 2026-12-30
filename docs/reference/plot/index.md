@@ -71,7 +71,8 @@ A figure with several pages gives one PDF or HTML file. As PNG or SVG, it gives 
     - The column has one of several values, for example `{"AVISIT": ["Week 8", "Week 16"]}` for two
       visits.
     - A comparison with `>`, `>=`, `<` or `<=`, for example `{"AGE": ">=65, <75"}`. A comma means
-      "and". Dates work too: `{"RANDDT": ">=2013-06-01"}`.
+      "and". Dates and times work too: `{"RANDDT": ">=2013-06-01"}`, `{"CLOCK": ">=2024-03-04 08:30"}`.
+      [More on them](../../guide/order.md#select-dates-and-times).
     - Any other value, for example `{"RACE": "!=White"}`.
     - The cell is empty, for example `{"DTHMONTH": None}` for subjects without a month of death, or not
       empty, `{"DTHMONTH": "!="}`.
@@ -347,6 +348,8 @@ Other conditions:
 | `{"DCSREAS": None}` | The cell is empty |
 | `{"DCSREAS": "!="}` | The cell is not empty |
 | `{"RANDDT": ">=2013-06-01"}` | On or after this date |
+| `{"CLOCK": ">=2024-03-04 08:30"}` | From this date and time |
+| `{"TIME": ">=08:30, <12:00"}` | Between these times on any day |
 
 For an equal number, write the number, `{"AGE": 65}`. Upper and lower case differ: `"f"` is not `"F"`. The
 youngest and the oldest subjects together:

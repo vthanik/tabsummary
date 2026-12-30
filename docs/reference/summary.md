@@ -51,7 +51,7 @@
     - Any value except one, or an empty cell, for example `{"RACE": "!=White"}`. `"!="` alone means
       that the cell is not empty.
     - A comparison with a date, for example `{"TRTSDT": ">=2013-01-01"}` for a treatment that started
-      on this day or later.
+      on this day or later. [Dates and times](../guide/order.md#select-dates-and-times).
 
     If you name several columns, all conditions must be true.
     [All conditions](../guide/order.md#select-rows-with-where).

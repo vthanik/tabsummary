@@ -57,7 +57,8 @@ nav:
   - User guide:
       - User guide:
           - index.md
-          - start.md
+          - Getting started: start.md
+          - install.md
           - guide/first-look.md
           - guide/which-table.md
           - Basics:

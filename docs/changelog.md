@@ -16,6 +16,9 @@ The newest changes are at the top:
   another one. Now all have the same size.
 - **The legend can have a title of your own**: `legend={"title": "Treatment"}`. An empty text, `{"title": ""}`, removes
   the title. [Examples](reference/plot/index.md#the-title-of-the-legend).
+- **A page on [installation](install.md)**: Windows, uv, Jupyter, how to update, and what to do if it fails.
+- **`where` selects a time of the day**: `where={"TIME": ">=08:30"}` for a column with times. The guide shows how to
+  [select dates and times](guide/order.md#select-dates-and-times).
 - `help()` of `.compare()` lists every measure.
 - The menu of the examples has short names: "By severity" below "Adverse events". The full title is on the page.
 - The guide shows printed pages of [tables that are too long or too

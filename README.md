@@ -141,7 +141,8 @@ tabsummary is not on PyPI yet. Install it from GitHub, together with pandas or P
 pip install git+https://github.com/vthanik/tabsummary pandas
 ```
 
-It needs Python 3.11 or later. This is a first version, and names can still change until version 1.0.
+It needs Python 3.11 or later. [Installation](https://vthanik.github.io/tabsummary/install.html) explains each step,
+also for Windows, uv and Jupyter, and how to update. This is a first version, and names can still change until version 1.0.
 
 ## Use it with an AI assistant
 

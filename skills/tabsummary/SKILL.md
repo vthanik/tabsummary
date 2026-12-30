@@ -102,7 +102,7 @@ print(
 | Word | What to give |
 |---|---|
 | columns | A list, `["AGE", "SEX"]`, or a dictionary with labels, `{"AGE": "Age (years)"}` |
-| `where` | A dictionary: `{"SAFFL": "Y"}`, `{"AVISIT": ["Week 8", "Week 16"]}`, `{"AGE": ">=65"}`. `None` as a value means missing |
+| `where` | A dictionary: `{"SAFFL": "Y"}`, `{"AVISIT": ["Week 8", "Week 16"]}`, `{"AGE": ">=65"}`, `{"TRTSDT": ">=2024-03-04"}`, `{"CLOCK": ">=2024-03-04 08:30"}`, `{"TIME": ">=08:30, <12:00"}`. `None` as a value means missing |
 | `levels` | Order and names: `{"SEX": {"Women": "F", "Men": "M"}}`. **The new label first, then the value in the data** |
 | `within` | A heading above the rows, or one block for each value: `within="PARAM"` |
 | `flags` | A row for a condition: `{"65 or older": {"AGE": ">=65"}}` |

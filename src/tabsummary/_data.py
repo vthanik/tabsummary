@@ -27,7 +27,9 @@ TINY = 1e-70
 _NUMBER = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
 _RULE = re.compile(rf"\s*(>=|<=|>|<)\s*({_NUMBER})\s*")
 _DAY = r"\d{4}(?:-\d\d(?:-\d\d(?:[T ]\d\d(?::\d\d(?::\d\d)?)?)?)?)?"
-_DATE_RULE = re.compile(rf"\s*(>=|<=|>|<)\s*({_DAY})\s*")
+_CLOCK = r"\d?\d:\d\d(?::\d\d)?"
+_DATE_RULE = re.compile(rf"\s*(>=|<=|>|<)\s*({_DAY}|{_CLOCK})\s*")
+_TIME = re.compile(rf"{_CLOCK}(?:[.,]\d+)?")
 _ISO = re.compile(rf"{_DAY}(?:[.,]\d+)?(?:Z|[-+]\d\d:?\d\d)?")
 _PART = re.compile(r"[-\dT:]*-[-\dT:]*")
 """A date without its year or month, such as ``--02-03`` or ``2024---15``."""
@@ -362,16 +364,20 @@ class Data:
     def _after(
         self, name: str, rules: list[tuple[str, str]], values: list[Any], word: str
     ) -> Mask:
-        """Which dates fulfil the rules? Text needs the form 2024-01-31."""
+        """Which dates or times fulfil the rules? Text: 2024-01-31, or 08:30."""
         out = np.zeros(len(values) + 1, bool)
+        clock = all(_TIME.fullmatch(limit) for _, limit in rules)
+        kind, form = ("time", "08:30") if clock else ("date", "2024-01-31")
         parts: list[str] = []
         for i, value in enumerate(values):
-            text = value.isoformat() if isinstance(value, dt.date) else value
+            text = value.isoformat() if isinstance(value, dt.date | dt.time) else value
             text = text.strip().replace(" ", "T") if isinstance(text, str) else ""
-            if not _ISO.fullmatch(text) and not _PART.fullmatch(text):
+            text = _two_digits(text)
+            known = (_TIME,) if clock else (_ISO, _PART)
+            if not any(one.fullmatch(text) for one in known):
                 raise InputError(
-                    f"{word}: this rule needs a column of dates, but {name} holds "
-                    f"{value!r}. A date as text has the form 2024-01-31."
+                    f"{word}: this rule needs a column of {kind}s, but {name} holds "
+                    f"{text_of(value)!r}. A {kind} as text has the form {form}."
                 )
             fits = [_fits(text, sign, limit) for sign, limit in rules]
             out[i] = all(fits)
@@ -382,7 +388,7 @@ class Data:
             more = ", ..." if len(parts) > 3 else ""
             warn(
                 f"{word}: {len(parts)} value{'' if one else 's'} of {name} "
-                f"{'is' if one else 'are'} only a part of a date "
+                f"{'is' if one else 'are'} only a part of a {kind} "
                 f"({', '.join(map(repr, parts[:3]))}{more}) and cannot be compared "
                 f"with the limit. {'It is' if one else 'They are'} left out."
             )
@@ -567,12 +573,19 @@ def _date_rules(text: str) -> list[tuple[str, str]] | None:
     found = [_DATE_RULE.fullmatch(part) for part in text.split(",")]
     if None in found:
         return None
-    return [(m[1], m[2].replace(" ", "T")) for m in found if m is not None]
+    return [
+        (m[1], _two_digits(m[2].replace(" ", "T"))) for m in found if m is not None
+    ]
+
+
+def _two_digits(text: str) -> str:
+    """``8:30`` is ``08:30``."""
+    return f"0{text}" if text[1:2] == ":" else text
 
 
 def _fits(text: str, sign: str, limit: str) -> bool | None:
     """Compare as much as the limit says. ``None``: the date says too little."""
-    if not _ISO.fullmatch(text):
+    if not _ISO.fullmatch(text) and not _TIME.fullmatch(text):
         year = re.match(r"\d{4}", text)
         if year is None or year[0] == limit[:4]:
             return None

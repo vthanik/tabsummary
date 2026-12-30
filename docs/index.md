@@ -42,7 +42,7 @@ lung = pd.read_csv("data/lung.csv")
 ## Try it now
 
 Anybody can run this: the example data are on this website, so there is nothing to download. Install the
-package, copy the program and run it.
+package, copy the program and run it. [Installation](install.md) helps if the first command does not work.
 
 ```bash
 pip install git+https://github.com/vthanik/tabsummary pandas
@@ -287,11 +287,6 @@ with their sources. Where a source gives a different result, the reason is docum
 
 ## Installation
 
-You type `tabsummary` to install and to import it, and you say "tabular summary". This is a first
-version and it is not on PyPI yet. Install it from GitHub:
-
-```bash
-pip install git+https://github.com/vthanik/tabsummary pandas
-```
-
-Python 3.11 or later is required. Both pandas and Polars data frames are supported.
+You type `tabsummary` to install and to import it, and you say "tabular summary". Python 3.11
+or later is required, with pandas or Polars. This is a first version, not on PyPI yet, so
+[Installation](install.md) shows how to get it from GitHub and how to update it.
