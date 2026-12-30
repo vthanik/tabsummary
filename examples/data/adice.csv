@@ -1,0 +1,427 @@
+"USUBJID","STATE","SEQN","ASTDY","AENDY"
+"01-701-1015","No intercurrent event",0,1,126
+"01-701-1015","Rescue medication",1,127,168
+"01-701-1023","No intercurrent event",0,1,9
+"01-701-1023","Treatment stopped",1,10,38
+"01-701-1023","Death",2,39,168
+"01-701-1028","No intercurrent event",0,1,168
+"01-701-1033","No intercurrent event",0,1,168
+"01-701-1034","No intercurrent event",0,1,2
+"01-701-1034","Treatment stopped",1,3,168
+"01-701-1047","No intercurrent event",0,1,46
+"01-701-1047","Rescue medication",1,47,64
+"01-701-1047","Treatment stopped",2,65,168
+"01-701-1097","No intercurrent event",0,1,6
+"01-701-1097","Treatment stopped",1,7,168
+"01-701-1111","No intercurrent event",0,1,168
+"01-701-1115","No intercurrent event",0,1,168
+"01-701-1118","No intercurrent event",0,1,168
+"01-701-1130","No intercurrent event",0,1,168
+"01-701-1133","No intercurrent event",0,1,20
+"01-701-1133","Treatment stopped",1,21,168
+"01-701-1146","No intercurrent event",0,1,75
+"01-701-1146","Rescue medication",1,76,168
+"01-701-1148","No intercurrent event",0,1,168
+"01-701-1153","No intercurrent event",0,1,48
+"01-701-1153","Rescue medication",1,49,168
+"01-701-1180","No intercurrent event",0,1,168
+"01-701-1181","No intercurrent event",0,1,23
+"01-701-1181","Treatment stopped",1,24,37
+"01-701-1181","Death",2,38,168
+"01-701-1188","No intercurrent event",0,1,168
+"01-701-1192","No intercurrent event",0,1,18
+"01-701-1192","Rescue medication",1,19,168
+"01-701-1203","No intercurrent event",0,1,72
+"01-701-1203","Treatment stopped",1,73,168
+"01-701-1211","No intercurrent event",0,1,58
+"01-701-1211","Treatment stopped",1,59,155
+"01-701-1211","Rescue medication",2,156,168
+"01-701-1234","No intercurrent event",0,1,36
+"01-701-1234","Treatment stopped",1,37,168
+"01-701-1239","No intercurrent event",0,1,102
+"01-701-1239","Treatment stopped",1,103,168
+"01-701-1275","No intercurrent event",0,1,168
+"01-701-1287","No intercurrent event",0,1,168
+"01-701-1294","No intercurrent event",0,1,33
+"01-701-1294","Rescue medication",1,34,73
+"01-701-1294","Treatment stopped",2,74,168
+"01-701-1302","No intercurrent event",0,1,9
+"01-701-1302","Rescue medication",1,10,168
+"01-701-1317","No intercurrent event",0,1,168
+"01-701-1324","No intercurrent event",0,1,168
+"01-701-1341","No intercurrent event",0,1,168
+"01-701-1345","No intercurrent event",0,1,168
+"01-701-1360","No intercurrent event",0,1,168
+"01-701-1363","No intercurrent event",0,1,121
+"01-701-1363","Rescue medication",1,122,168
+"01-701-1383","No intercurrent event",0,1,168
+"01-701-1387","No intercurrent event",0,1,35
+"01-701-1387","Treatment stopped",1,36,168
+"01-701-1392","No intercurrent event",0,1,168
+"01-701-1415","No intercurrent event",0,1,37
+"01-701-1415","Treatment stopped",1,38,168
+"01-701-1429","No intercurrent event",0,1,59
+"01-701-1429","Treatment stopped",1,60,106
+"01-701-1429","Rescue medication",2,107,168
+"01-701-1440","No intercurrent event",0,1,168
+"01-701-1442","No intercurrent event",0,1,168
+"01-701-1444","No intercurrent event",0,1,156
+"01-701-1444","Rescue medication",1,157,168
+"01-702-1082","No intercurrent event",0,1,69
+"01-702-1082","Rescue medication",1,70,168
+"01-703-1042","No intercurrent event",0,1,168
+"01-703-1076","No intercurrent event",0,1,15
+"01-703-1076","Death",1,16,168
+"01-703-1086","No intercurrent event",0,1,168
+"01-703-1096","No intercurrent event",0,1,168
+"01-703-1100","No intercurrent event",0,1,168
+"01-703-1119","No intercurrent event",0,1,36
+"01-703-1119","Treatment stopped",1,37,168
+"01-703-1175","No intercurrent event",0,1,42
+"01-703-1175","Rescue medication",1,43,168
+"01-703-1182","No intercurrent event",0,1,150
+"01-703-1182","Treatment stopped",1,151,168
+"01-703-1197","No intercurrent event",0,1,40
+"01-703-1197","Treatment stopped",1,41,168
+"01-703-1210","No intercurrent event",0,1,45
+"01-703-1210","Rescue medication",1,46,168
+"01-703-1258","No intercurrent event",0,1,76
+"01-703-1258","Treatment stopped",1,77,168
+"01-703-1279","No intercurrent event",0,1,168
+"01-703-1295","No intercurrent event",0,1,70
+"01-703-1295","Treatment stopped",1,71,168
+"01-703-1299","No intercurrent event",0,1,168
+"01-703-1335","No intercurrent event",0,1,13
+"01-703-1335","Treatment stopped",1,14,168
+"01-703-1379","No intercurrent event",0,1,87
+"01-703-1379","Treatment stopped",1,88,156
+"01-703-1379","Rescue medication",2,157,168
+"01-703-1403","No intercurrent event",0,1,5
+"01-703-1403","Treatment stopped",1,6,76
+"01-703-1403","Rescue medication",2,77,168
+"01-703-1439","No intercurrent event",0,1,74
+"01-703-1439","Death",1,75,168
+"01-704-1008","No intercurrent event",0,1,100
+"01-704-1008","Rescue medication",1,101,168
+"01-704-1009","No intercurrent event",0,1,110
+"01-704-1009","Treatment stopped",1,111,168
+"01-704-1010","No intercurrent event",0,1,11
+"01-704-1010","Death",1,12,168
+"01-704-1017","No intercurrent event",0,1,18
+"01-704-1017","Treatment stopped",1,19,168
+"01-704-1025","No intercurrent event",0,1,75
+"01-704-1025","Treatment stopped",1,76,168
+"01-704-1065","No intercurrent event",0,1,144
+"01-704-1065","Death",1,145,168
+"01-704-1074","No intercurrent event",0,1,130
+"01-704-1074","Rescue medication",1,131,168
+"01-704-1093","No intercurrent event",0,1,30
+"01-704-1093","Treatment stopped",1,31,168
+"01-704-1114","No intercurrent event",0,1,4
+"01-704-1114","Death",1,5,168
+"01-704-1120","No intercurrent event",0,1,70
+"01-704-1120","Treatment stopped",1,71,98
+"01-704-1120","Rescue medication",2,99,168
+"01-704-1127","No intercurrent event",0,1,88
+"01-704-1127","Treatment stopped",1,89,168
+"01-704-1135","No intercurrent event",0,1,52
+"01-704-1135","Rescue medication",1,53,168
+"01-704-1164","No intercurrent event",0,1,88
+"01-704-1164","Rescue medication",1,89,157
+"01-704-1164","Treatment stopped",2,158,168
+"01-704-1218","No intercurrent event",0,1,168
+"01-704-1233","No intercurrent event",0,1,45
+"01-704-1233","Treatment stopped",1,46,134
+"01-704-1233","Rescue medication",2,135,168
+"01-704-1241","No intercurrent event",0,1,51
+"01-704-1241","Rescue medication",1,52,168
+"01-704-1260","No intercurrent event",0,1,168
+"01-704-1266","No intercurrent event",0,1,85
+"01-704-1266","Treatment stopped",1,86,168
+"01-704-1323","No intercurrent event",0,1,141
+"01-704-1323","Rescue medication",1,142,168
+"01-704-1325","No intercurrent event",0,1,168
+"01-704-1332","No intercurrent event",0,1,111
+"01-704-1332","Treatment stopped",1,112,168
+"01-704-1351","No intercurrent event",0,1,11
+"01-704-1351","Rescue medication",1,12,168
+"01-704-1388","No intercurrent event",0,1,168
+"01-704-1435","No intercurrent event",0,1,51
+"01-704-1435","Rescue medication",1,52,168
+"01-704-1445","No intercurrent event",0,1,32
+"01-704-1445","Treatment stopped",1,33,168
+"01-705-1018","No intercurrent event",0,1,50
+"01-705-1018","Treatment stopped",1,51,168
+"01-705-1031","No intercurrent event",0,1,168
+"01-705-1059","No intercurrent event",0,1,61
+"01-705-1059","Rescue medication",1,62,151
+"01-705-1059","Treatment stopped",2,152,168
+"01-705-1186","No intercurrent event",0,1,18
+"01-705-1186","Treatment stopped",1,19,168
+"01-705-1199","No intercurrent event",0,1,64
+"01-705-1199","Treatment stopped",1,65,168
+"01-705-1280","No intercurrent event",0,1,168
+"01-705-1281","No intercurrent event",0,1,63
+"01-705-1281","Treatment stopped",1,64,104
+"01-705-1281","Death",2,105,168
+"01-705-1282","No intercurrent event",0,1,168
+"01-705-1292","No intercurrent event",0,1,55
+"01-705-1292","Treatment stopped",1,56,168
+"01-705-1303","No intercurrent event",0,1,112
+"01-705-1303","Treatment stopped",1,113,168
+"01-705-1310","No intercurrent event",0,1,70
+"01-705-1310","Treatment stopped",1,71,168
+"01-705-1349","No intercurrent event",0,1,168
+"01-705-1377","No intercurrent event",0,1,133
+"01-705-1377","Treatment stopped",1,134,168
+"01-705-1382","No intercurrent event",0,1,136
+"01-705-1382","Treatment stopped",1,137,168
+"01-705-1393","No intercurrent event",0,1,168
+"01-705-1431","No intercurrent event",0,1,43
+"01-705-1431","Treatment stopped",1,44,168
+"01-706-1041","No intercurrent event",0,1,168
+"01-706-1049","No intercurrent event",0,1,168
+"01-706-1384","No intercurrent event",0,1,168
+"01-707-1037","No intercurrent event",0,1,42
+"01-707-1037","Treatment stopped",1,43,168
+"01-707-1206","No intercurrent event",0,1,94
+"01-707-1206","Treatment stopped",1,95,168
+"01-708-1019","No intercurrent event",0,1,168
+"01-708-1032","No intercurrent event",0,1,155
+"01-708-1032","Treatment stopped",1,156,168
+"01-708-1084","No intercurrent event",0,1,35
+"01-708-1084","Rescue medication",1,36,168
+"01-708-1087","No intercurrent event",0,1,23
+"01-708-1087","Treatment stopped",1,24,57
+"01-708-1087","Rescue medication",2,58,168
+"01-708-1158","No intercurrent event",0,1,168
+"01-708-1171","No intercurrent event",0,1,23
+"01-708-1171","Rescue medication",1,24,168
+"01-708-1178","No intercurrent event",0,1,57
+"01-708-1178","Treatment stopped",1,58,168
+"01-708-1213","No intercurrent event",0,1,168
+"01-708-1216","No intercurrent event",0,1,168
+"01-708-1236","No intercurrent event",0,1,159
+"01-708-1236","Treatment stopped",1,160,168
+"01-708-1253","No intercurrent event",0,1,11
+"01-708-1253","Treatment stopped",1,12,168
+"01-708-1272","No intercurrent event",0,1,168
+"01-708-1286","No intercurrent event",0,1,128
+"01-708-1286","Rescue medication",1,129,168
+"01-708-1296","No intercurrent event",0,1,95
+"01-708-1296","Rescue medication",1,96,168
+"01-708-1297","No intercurrent event",0,1,168
+"01-708-1316","No intercurrent event",0,1,167
+"01-708-1316","Treatment stopped",1,168,168
+"01-708-1336","No intercurrent event",0,1,168
+"01-708-1342","No intercurrent event",0,1,136
+"01-708-1342","Rescue medication",1,137,168
+"01-708-1347","No intercurrent event",0,1,168
+"01-708-1348","No intercurrent event",0,1,13
+"01-708-1348","Treatment stopped",1,14,168
+"01-708-1353","No intercurrent event",0,1,168
+"01-708-1372","No intercurrent event",0,1,168
+"01-708-1378","No intercurrent event",0,1,33
+"01-708-1378","Treatment stopped",1,34,168
+"01-708-1406","No intercurrent event",0,1,168
+"01-708-1428","No intercurrent event",0,1,61
+"01-708-1428","Treatment stopped",1,62,168
+"01-709-1001","No intercurrent event",0,1,16
+"01-709-1001","Rescue medication",1,17,56
+"01-709-1001","Treatment stopped",2,57,168
+"01-709-1007","No intercurrent event",0,1,168
+"01-709-1020","No intercurrent event",0,1,26
+"01-709-1020","Rescue medication",1,27,168
+"01-709-1029","No intercurrent event",0,1,168
+"01-709-1081","No intercurrent event",0,1,168
+"01-709-1088","No intercurrent event",0,1,30
+"01-709-1088","Treatment stopped",1,31,168
+"01-709-1099","No intercurrent event",0,1,168
+"01-709-1102","No intercurrent event",0,1,23
+"01-709-1102","Rescue medication",1,24,54
+"01-709-1102","Treatment stopped",2,55,168
+"01-709-1168","No intercurrent event",0,1,168
+"01-709-1217","No intercurrent event",0,1,168
+"01-709-1238","No intercurrent event",0,1,168
+"01-709-1259","No intercurrent event",0,1,168
+"01-709-1285","No intercurrent event",0,1,97
+"01-709-1285","Rescue medication",1,98,168
+"01-709-1301","No intercurrent event",0,1,168
+"01-709-1306","No intercurrent event",0,1,168
+"01-709-1309","No intercurrent event",0,1,168
+"01-709-1312","No intercurrent event",0,1,124
+"01-709-1312","Treatment stopped",1,125,168
+"01-709-1326","No intercurrent event",0,1,141
+"01-709-1326","Treatment stopped",1,142,168
+"01-709-1329","No intercurrent event",0,1,168
+"01-709-1339","No intercurrent event",0,1,168
+"01-709-1424","No intercurrent event",0,1,168
+"01-710-1002","No intercurrent event",0,1,168
+"01-710-1006","No intercurrent event",0,1,40
+"01-710-1006","Treatment stopped",1,41,168
+"01-710-1021","No intercurrent event",0,1,161
+"01-710-1021","Treatment stopped",1,162,168
+"01-710-1027","No intercurrent event",0,1,168
+"01-710-1045","No intercurrent event",0,1,168
+"01-710-1053","No intercurrent event",0,1,168
+"01-710-1060","No intercurrent event",0,1,17
+"01-710-1060","Rescue medication",1,18,168
+"01-710-1070","No intercurrent event",0,1,23
+"01-710-1070","Treatment stopped",1,24,168
+"01-710-1077","No intercurrent event",0,1,168
+"01-710-1078","No intercurrent event",0,1,150
+"01-710-1078","Treatment stopped",1,151,168
+"01-710-1083","No intercurrent event",0,1,44
+"01-710-1083","Rescue medication",1,45,168
+"01-710-1137","No intercurrent event",0,1,168
+"01-710-1142","No intercurrent event",0,1,168
+"01-710-1154","No intercurrent event",0,1,138
+"01-710-1154","Rescue medication",1,139,168
+"01-710-1166","No intercurrent event",0,1,113
+"01-710-1166","Treatment stopped",1,114,168
+"01-710-1183","No intercurrent event",0,1,168
+"01-710-1187","No intercurrent event",0,1,168
+"01-710-1235","No intercurrent event",0,1,1
+"01-710-1235","Treatment stopped",1,2,168
+"01-710-1249","No intercurrent event",0,1,168
+"01-710-1264","No intercurrent event",0,1,28
+"01-710-1264","Rescue medication",1,29,168
+"01-710-1270","No intercurrent event",0,1,32
+"01-710-1270","Rescue medication",1,33,168
+"01-710-1271","No intercurrent event",0,1,52
+"01-710-1271","Treatment stopped",1,53,168
+"01-710-1278","No intercurrent event",0,1,168
+"01-710-1300","No intercurrent event",0,1,105
+"01-710-1300","Rescue medication",1,106,168
+"01-710-1314","No intercurrent event",0,1,37
+"01-710-1314","Rescue medication",1,38,168
+"01-710-1315","No intercurrent event",0,1,168
+"01-710-1354","No intercurrent event",0,1,168
+"01-710-1358","No intercurrent event",0,1,9
+"01-710-1358","Treatment stopped",1,10,168
+"01-710-1368","No intercurrent event",0,1,86
+"01-710-1368","Treatment stopped",1,87,101
+"01-710-1368","Rescue medication",2,102,168
+"01-710-1385","No intercurrent event",0,1,8
+"01-710-1385","Treatment stopped",1,9,168
+"01-710-1408","No intercurrent event",0,1,17
+"01-710-1408","Treatment stopped",1,18,168
+"01-711-1012","No intercurrent event",0,1,168
+"01-711-1036","No intercurrent event",0,1,150
+"01-711-1036","Rescue medication",1,151,168
+"01-711-1143","No intercurrent event",0,1,112
+"01-711-1143","Treatment stopped",1,113,168
+"01-711-1433","No intercurrent event",0,1,168
+"01-713-1043","No intercurrent event",0,1,168
+"01-713-1073","No intercurrent event",0,1,31
+"01-713-1073","Rescue medication",1,32,47
+"01-713-1073","Treatment stopped",2,48,168
+"01-713-1106","No intercurrent event",0,1,168
+"01-713-1141","No intercurrent event",0,1,20
+"01-713-1141","Treatment stopped",1,21,168
+"01-713-1179","No intercurrent event",0,1,168
+"01-713-1209","No intercurrent event",0,1,53
+"01-713-1209","Treatment stopped",1,54,168
+"01-713-1256","No intercurrent event",0,1,168
+"01-713-1269","No intercurrent event",0,1,12
+"01-713-1269","Treatment stopped",1,13,22
+"01-713-1269","Rescue medication",2,23,168
+"01-713-1448","No intercurrent event",0,1,168
+"01-714-1035","No intercurrent event",0,1,52
+"01-714-1035","Rescue medication",1,53,90
+"01-714-1035","Treatment stopped",2,91,168
+"01-714-1068","No intercurrent event",0,1,85
+"01-714-1068","Treatment stopped",1,86,168
+"01-714-1195","No intercurrent event",0,1,152
+"01-714-1195","Rescue medication",1,153,168
+"01-714-1288","No intercurrent event",0,1,117
+"01-714-1288","Rescue medication",1,118,160
+"01-714-1288","Treatment stopped",2,161,168
+"01-714-1375","No intercurrent event",0,1,75
+"01-714-1375","Rescue medication",1,76,102
+"01-714-1375","Treatment stopped",2,103,168
+"01-714-1425","No intercurrent event",0,1,168
+"01-715-1085","No intercurrent event",0,1,97
+"01-715-1085","Treatment stopped",1,98,168
+"01-715-1107","No intercurrent event",0,1,168
+"01-715-1155","No intercurrent event",0,1,168
+"01-715-1207","No intercurrent event",0,1,168
+"01-715-1319","No intercurrent event",0,1,143
+"01-715-1319","Rescue medication",1,144,168
+"01-715-1321","No intercurrent event",0,1,106
+"01-715-1321","Treatment stopped",1,107,168
+"01-715-1397","No intercurrent event",0,1,115
+"01-715-1397","Rescue medication",1,116,168
+"01-715-1405","No intercurrent event",0,1,168
+"01-716-1024","No intercurrent event",0,1,14
+"01-716-1024","Treatment stopped",1,15,168
+"01-716-1026","No intercurrent event",0,1,168
+"01-716-1030","No intercurrent event",0,1,168
+"01-716-1044","No intercurrent event",0,1,2
+"01-716-1044","Treatment stopped",1,3,168
+"01-716-1063","No intercurrent event",0,1,35
+"01-716-1063","Treatment stopped",1,36,168
+"01-716-1071","No intercurrent event",0,1,68
+"01-716-1071","Rescue medication",1,69,168
+"01-716-1094","No intercurrent event",0,1,168
+"01-716-1103","No intercurrent event",0,1,153
+"01-716-1103","Treatment stopped",1,154,168
+"01-716-1108","No intercurrent event",0,1,168
+"01-716-1151","No intercurrent event",0,1,168
+"01-716-1157","No intercurrent event",0,1,26
+"01-716-1157","Rescue medication",1,27,168
+"01-716-1160","No intercurrent event",0,1,52
+"01-716-1160","Death",1,53,168
+"01-716-1167","No intercurrent event",0,1,93
+"01-716-1167","Treatment stopped",1,94,168
+"01-716-1177","No intercurrent event",0,1,168
+"01-716-1189","No intercurrent event",0,1,168
+"01-716-1229","No intercurrent event",0,1,168
+"01-716-1298","No intercurrent event",0,1,168
+"01-716-1308","No intercurrent event",0,1,18
+"01-716-1308","Treatment stopped",1,19,91
+"01-716-1308","Rescue medication",2,92,168
+"01-716-1311","No intercurrent event",0,1,168
+"01-716-1364","No intercurrent event",0,1,134
+"01-716-1364","Treatment stopped",1,135,168
+"01-716-1373","No intercurrent event",0,1,168
+"01-716-1418","No intercurrent event",0,1,90
+"01-716-1418","Treatment stopped",1,91,151
+"01-716-1418","Rescue medication",2,152,168
+"01-716-1441","No intercurrent event",0,1,168
+"01-716-1447","No intercurrent event",0,1,168
+"01-717-1004","No intercurrent event",0,1,36
+"01-717-1004","Treatment stopped",1,37,168
+"01-717-1109","No intercurrent event",0,1,34
+"01-717-1109","Rescue medication",1,35,168
+"01-717-1174","No intercurrent event",0,1,161
+"01-717-1174","Rescue medication",1,162,168
+"01-717-1201","No intercurrent event",0,1,168
+"01-717-1344","No intercurrent event",0,1,106
+"01-717-1344","Rescue medication",1,107,168
+"01-717-1357","No intercurrent event",0,1,29
+"01-717-1357","Treatment stopped",1,30,30
+"01-717-1357","Rescue medication",2,31,168
+"01-717-1446","No intercurrent event",0,1,168
+"01-718-1066","No intercurrent event",0,1,168
+"01-718-1079","No intercurrent event",0,1,31
+"01-718-1079","Treatment stopped",1,32,168
+"01-718-1101","No intercurrent event",0,1,74
+"01-718-1101","Treatment stopped",1,75,168
+"01-718-1139","No intercurrent event",0,1,70
+"01-718-1139","Treatment stopped",1,71,168
+"01-718-1150","No intercurrent event",0,1,168
+"01-718-1170","No intercurrent event",0,1,9
+"01-718-1170","Rescue medication",1,10,50
+"01-718-1170","Treatment stopped",2,51,168
+"01-718-1172","No intercurrent event",0,1,168
+"01-718-1250","No intercurrent event",0,1,59
+"01-718-1250","Treatment stopped",1,60,168
+"01-718-1254","No intercurrent event",0,1,168
+"01-718-1328","No intercurrent event",0,1,4
+"01-718-1328","Treatment stopped",1,5,168
+"01-718-1355","No intercurrent event",0,1,168
+"01-718-1371","No intercurrent event",0,1,65
+"01-718-1371","Treatment stopped",1,66,168
+"01-718-1427","No intercurrent event",0,1,165
+"01-718-1427","Treatment stopped",1,166,168

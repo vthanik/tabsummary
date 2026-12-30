@@ -5,9 +5,9 @@ rows below compare the change with usual care, adjusted for the weight before th
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 weights = pd.read_csv("data/anorexia.csv")
 weights["change"] = weights["after"] - weights["before"]

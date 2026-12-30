@@ -5,9 +5,9 @@ chicks died before day 18.
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 chicks = pd.read_csv("data/chicks.csv")
 

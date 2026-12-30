@@ -5,9 +5,9 @@ keeps the lines of 160 patients readable.
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/cancer_adsl.csv")
 adtr = pd.read_csv("data/cancer_adtr.csv")

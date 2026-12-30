@@ -6,9 +6,9 @@ confidence interval of the ratio lies between 0.80 and 1.25. The data are simula
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 data = pd.read_csv("data/crossover.csv")
 

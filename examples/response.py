@@ -5,9 +5,9 @@ partial responses, and the disease control rate also includes stable disease.
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/cancer_adsl.csv")
 efficacy = ts.subject_data(

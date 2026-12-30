@@ -5,9 +5,9 @@ How accurately do blood values identify patients with cirrhosis, with the biopsy
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 liver = pd.read_csv("data/liver.csv")
 sick = liver["stage"] == 4

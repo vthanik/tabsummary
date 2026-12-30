@@ -55,3 +55,9 @@ addv, adeg, adegint
     deviation, no QTcF and no assessment in these three files is real.
 cancer_adsl, cancer_adtte, cancer_adrs, cancer_adtr, players, injuries, crossover
     Made up. No patient, player or volunteer in them exists.
+adcoa
+    An extract of adqsadas of the pilot study: which visits have an ADAS-Cog score.
+adds, adexcl, adice, adie, adliver, adsu, adur
+    Made up, for the patients of the pilot study. No answer, event or result in them is real.
+cancer_adae, cancer_adex, vax_adsl, vax_diary, vax_doses, inj_doses, inj_events, pk_dose, pk_food
+    Made up. No patient or volunteer in them exists.

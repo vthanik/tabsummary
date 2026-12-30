@@ -53,7 +53,7 @@
 [data-md-color-scheme="default"] { color-scheme: light; }
 [data-md-color-scheme="slate"] { color-scheme: dark; }
 .made { margin: 1.2rem 0 1.5rem; overflow-x: auto; scrollbar-width: none; }
-.made .tabular-report { overflow: visible !important; padding: 0 !important; }
+.made .tabreport { overflow: visible !important; padding: 0 !important; }
 .md-typeset .made table { display: table; max-width: none; border: 0; background: none; }
 .md-typeset .made table tr:hover { background: none !important; box-shadow: none; }
 .md-typeset .made :is(th, td) { min-width: 0; }
@@ -70,7 +70,9 @@
 [data-md-color-scheme="slate"] .pages img { filter: invert(1) hue-rotate(180deg); }
 .pages a:focus-visible { outline: 2px solid var(--main); outline-offset: 3px; }
 .md-typeset .under { max-width: 36rem; margin: -.8rem auto 1.6rem; font-size: .68rem; line-height: 1.5; }
-.md-typeset .says { padding: .7rem .8rem; margin: 1em 0; border-radius: .4rem; background: var(--md-code-bg-color); font: .68rem/1.5 var(--md-code-font-family); max-width: none; white-space: pre-wrap; overflow: visible; }
+.md-typeset .says { padding: .7rem .8rem; margin: 1em 0; border-radius: .4rem; background: var(--md-code-bg-color); font: .68rem/1.5 var(--md-code-font-family); max-width: none; white-space: pre; overflow-x: auto; }
+/* A result of up to 100 signs fits without a scrollbar. */
+.md-typeset .says.wide { font-size: .56rem; }
 
 /* How SAS and R names map: four columns that share the width */
 .md-typeset .names table:not([class]):not([data-quarto-disable-processing]) { display: table; table-layout: fixed; width: 100%; }
@@ -111,7 +113,7 @@
 .md-typeset .hero .md-button { font-size: .75rem; border-radius: .4rem; padding: .45em 1.1em; border-width: 1px; }
 .md-typeset .hero .md-button:not(.md-button--primary) { color: var(--ink); }
 /* A phone: the whole table a little smaller */
-@media (max-width: 45em) { .made .tabular-report { zoom: .74; } }
+@media (max-width: 45em) { .made .tabreport { zoom: .74; } }
 
 /* The arrow of a group keeps its size beside a long name. */
 .md-nav__icon { flex-shrink: 0; }

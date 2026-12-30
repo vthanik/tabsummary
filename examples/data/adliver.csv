@@ -1,0 +1,55 @@
+"USUBJID","KIND","STARTED","RESOLVED","PEAK","RESTART","RESTDOSE","PEAKBILI","PAUSE","RESULT","TIMERISE","RETREAT","BIOPSY","DIAGNOS","SCAN","SCANRES"
+"01-701-1028","Stopping","On treatment","Yes",6.4,"No",,,,,,,13,"Normal","Ultrasound","Abnormal"
+"01-701-1033","Stopping","On treatment","Yes",6.2,"No",,,,,,,13,"Abnormal",,
+"01-701-1034","Monitoring","On treatment","No",4.7,,,,,,,,,,"Ultrasound","Normal"
+"01-701-1097","Stopping","On treatment","Yes",6.1,"Yes","Same dose",0.3,14,"New rise, stopped again",16,19,,,,
+"01-701-1111","Monitoring","After treatment","Yes",3.4,,,,,,,,,,"Ultrasound","Abnormal"
+"01-701-1133","Monitoring","After treatment","Yes",3.7,,,,,,,,18,"Abnormal","MRI","Normal"
+"01-701-1148","Stopping","On treatment","Yes",15.2,"Yes","Same dose",1.5,9,"Restarted without a new rise",,111,,,"Ultrasound","Abnormal"
+"01-701-1181","Stopping","On treatment","No",7.5,"No",,,,,,,,,"Ultrasound","Normal"
+"01-701-1192","Stopping","After treatment","Yes",3.6,"No",,,,,,,13,"Abnormal","Other","Normal"
+"01-701-1294","Monitoring","On treatment","Yes",4.1,,,,,,,,,,"Ultrasound","Abnormal"
+"01-701-1317","Monitoring","On treatment","No",4.5,,,,,,,,,,,
+"01-701-1324","Stopping","On treatment","Yes",6.5,"Yes","Same dose",0.3,13,"New rise, stopped again",18,18,,,"Ultrasound","Normal"
+"01-703-1182","Stopping","On treatment","Yes",7.5,"Yes","Same dose",0.7,11,"Restarted without a new rise",,20,,,"MRI","Abnormal"
+"01-703-1197","Stopping","On treatment","Yes",3.7,"No",,,,,,,,,"Ultrasound","Abnormal"
+"01-703-1258","Stopping","On treatment","Yes",5.3,"No",,,,,,,15,"Abnormal",,
+"01-703-1279","Stopping","On treatment","No follow-up",4,"No",,,,,,,,,"Ultrasound","Abnormal"
+"01-703-1379","Monitoring","After treatment","Yes",3.1,,,,,,,,,,,
+"01-703-1403","Monitoring","On treatment","Yes",4.1,,,,,,,,,,"MRI","Abnormal"
+"01-704-1025","Monitoring","On treatment","Yes",3.7,,,,,,,,21,"Abnormal","Ultrasound","Normal"
+"01-704-1065","Stopping","On treatment","Yes",4.3,"Yes","Same dose",,14,"Restarted without a new rise",,22,,,,
+"01-704-1093","Monitoring","On treatment","Yes",4.2,,,,,,,,11,"Abnormal","MRI","Normal"
+"01-704-1120","Stopping","On treatment","Yes",4.3,"Yes","Same dose",0.9,18,"Restarted without a new rise",,20,,,"MRI","Normal"
+"01-704-1266","Monitoring","On treatment","No follow-up",3.6,,,,,,,,,,,
+"01-705-1281","Stopping","On treatment","Yes",5.6,"Yes","Reduced dose",1.1,19,"Restarted without a new rise",,54,11,"Abnormal","Ultrasound","Normal"
+"01-706-1049","Monitoring","On treatment","No",3.8,,,,,,,,,,"Ultrasound","Normal"
+"01-708-1213","Monitoring","After treatment","No",4.2,,,,,,,,,,"Ultrasound","Normal"
+"01-708-1272","Monitoring","On treatment","Yes",4.3,,,,,,,,,,"MRI","Normal"
+"01-708-1348","Stopping","On treatment","Yes",5.2,"Yes","Reduced dose",0.5,20,"Restarted without a new rise",,110,12,"Normal","Ultrasound","Normal"
+"01-708-1428","Stopping","After treatment","Yes",5.8,"No",,,,,,,,,,
+"01-709-1007","Monitoring","On treatment","Yes",4.4,,,,,,,,15,"Abnormal",,
+"01-709-1020","Stopping","On treatment","Yes",5,"Yes","Same dose",0.4,14,"New rise, stopped again",25,25,,,"Ultrasound","Normal"
+"01-709-1238","Monitoring","On treatment","Yes",3.7,,,,,,,,,,"Ultrasound","Abnormal"
+"01-710-1002","Monitoring","On treatment","Yes",3.2,,,,,,,,13,"Normal","Ultrasound","Normal"
+"01-710-1045","Stopping","On treatment","Yes",4.7,"No",,,,,,,,,"Other","Normal"
+"01-710-1166","Monitoring","On treatment","No follow-up",4.4,,,,,,,,12,"Abnormal","Other","Abnormal"
+"01-710-1270","Monitoring","On treatment","Yes",3.1,,,,,,,,22,"Normal","Ultrasound","Normal"
+"01-710-1300","Stopping","After treatment","No",5.8,"No",,,,,,,13,"Abnormal",,
+"01-710-1408","Stopping","On treatment","Yes",3.4,"Yes","Reduced dose",0.7,19,"Restarted without a new rise",,115,,,"Ultrasound","Normal"
+"01-711-1012","Monitoring","On treatment","Yes",4.6,,,,,,,,16,"Abnormal","Other","Abnormal"
+"01-711-1143","Monitoring","On treatment","Yes",3.8,,,,,,,,,,"Ultrasound","Normal"
+"01-711-1433","Monitoring","On treatment","Yes",3.4,,,,,,,,,,"Ultrasound","Normal"
+"01-713-1106","Stopping","After treatment","Yes",3.6,"No",,,,,,,,,"MRI","Normal"
+"01-713-1448","Monitoring","After treatment","No",3.8,,,,,,,,13,"Normal","Ultrasound","Normal"
+"01-714-1068","Monitoring","On treatment","No follow-up",3.7,,,,,,,,17,"Abnormal",,
+"01-714-1425","Stopping","On treatment","No",4.9,"No",,,,,,,,,,
+"01-715-1085","Monitoring","On treatment","Yes",4.3,,,,,,,,,,"Ultrasound","Normal"
+"01-715-1319","Monitoring","After treatment","No",4,,,,,,,,,,"Ultrasound","Normal"
+"01-716-1030","Stopping","On treatment","Yes",5.5,"No",,,,,,,19,"Normal",,
+"01-716-1103","Monitoring","On treatment","Yes",4.9,,,,,,,,,,"Ultrasound","Normal"
+"01-716-1373","Monitoring","After treatment","Yes",4.5,,,,,,,,,,,
+"01-717-1109","Stopping","On treatment","Yes",5.4,"Yes","Same dose",0.7,21,"Restarted without a new rise",,124,,,,
+"01-717-1174","Monitoring","On treatment","Yes",4.5,,,,,,,,18,"Abnormal","Ultrasound","Normal"
+"01-718-1079","Monitoring","On treatment","Yes",4.1,,,,,,,,8,"Normal","Ultrasound","Normal"
+"01-718-1250","Monitoring","On treatment","No follow-up",3.7,,,,,,,,,,"Ultrasound","Abnormal"

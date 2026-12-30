@@ -6,9 +6,9 @@ the rate with its confidence interval, and `ts.from_numbers` creates the table.
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 players = pd.read_csv("data/players.csv")
 injuries = pd.read_csv("data/injuries.csv").merge(players[["player", "sport"]])

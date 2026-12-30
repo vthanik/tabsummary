@@ -5,9 +5,9 @@ ANCOVA model with the baseline score and the site group.
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 adqs = pd.read_csv("data/adqs.csv")
@@ -42,6 +42,5 @@ table = (
 report = (
     tr.Report(table)
     .title("Table 14.2.5", "ADAS-Cog (11): change from baseline", "Efficacy population")
-    .page(font_size=8)
 )
 report.save("ancova-visits.pdf", "ancova-visits.docx", "ancova-visits.rtf")

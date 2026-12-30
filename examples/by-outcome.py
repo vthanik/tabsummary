@@ -5,9 +5,9 @@ total: 40.5% of the mothers who smoked had a baby with a low birth weight.
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 births = pd.read_csv("data/births.csv")
 

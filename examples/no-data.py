@@ -1,20 +1,20 @@
-"""A table without data
+"""A table without events
 
-No patient died more than 30 days after the last dose. The study report still needs the table, so it is
-printed with its title, its headings and a line that states this.
+No patient died more than 30 days after the last dose. The study report still needs the table, so it
+prints the row `Any event` with `0` in each group. `.texts()` gives this row another name.
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 
 table = safety.counts(
     adsl, {"DTHCAUS": "Cause of death"}, where={"DTHFL": "Y", "LDDTHELD": ">30"}
-)
+).texts({"Any event": "Any death"})
 
 report = tr.Report(table).title(
     "Table 14.3.1.12",

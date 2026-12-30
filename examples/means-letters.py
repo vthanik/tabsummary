@@ -5,9 +5,9 @@ diet 3 are heavier than those on diet 1. Diets 2 and 4 lie between them and do n
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 chicks = pd.read_csv("data/chicks.csv")
 

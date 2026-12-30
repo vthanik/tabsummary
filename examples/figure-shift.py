@@ -5,9 +5,9 @@ limit of normal need a clinical review.
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 adlb = pd.read_csv("data/adlb.csv")

@@ -5,9 +5,9 @@ Only the first two numbers are entered by hand.
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 liver = pd.read_csv("data/liver.csv")
 

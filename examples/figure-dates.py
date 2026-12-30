@@ -5,9 +5,9 @@ so the axis is a calendar with the year below the months.
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 adscreen = pd.read_csv("data/adscreen.csv", parse_dates=["RANDDT"])
 randomized = adscreen[adscreen["RANDDT"].notna()]

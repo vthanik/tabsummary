@@ -1,13 +1,13 @@
 """Vital signs, change beside the value
 
-`across="values"` shows the value and the change side by side in each group. One decimal place and a smaller
-font keep the six columns on one page.
+`across="values"` shows the value and the change side by side in each group. One decimal place
+keeps the six columns on one page.
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 advs = pd.read_csv("data/advs.csv")
@@ -27,7 +27,6 @@ table = (
 
 report = (
     tr.Report(table)
-    .page(font_size=8)
     .title(
         "Table 14.3.5.2",
         "Vital signs: value and change from baseline",

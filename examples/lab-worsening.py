@@ -5,9 +5,9 @@ patient is counted at the worst grade, and only if it is higher than at baseline
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 adlbgr = pd.read_csv("data/adlbgr.csv")
@@ -36,6 +36,5 @@ report = (
         "Laboratory grades worse than at baseline",
         "Safety population",
     )
-    .page(font_size=8)
 )
 report.save("lab-worsening.pdf", "lab-worsening.docx", "lab-worsening.rtf")

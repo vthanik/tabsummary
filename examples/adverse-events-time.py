@@ -5,9 +5,9 @@ cumulative, so the numbers increase from left to right.
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 adae = pd.read_csv("data/adae.csv")
@@ -23,10 +23,8 @@ table = safety.counts(
     at_least="12%",
 )
 
-report = (
-    tr.Report(table)
-    .title("Table 14.3.1.8", "Adverse events by time on treatment", "Safety population")
-    .page(font_size=8)
+report = tr.Report(table).title(
+    "Table 14.3.1.8", "Adverse events by time on treatment", "Safety population"
 )
 report.save(
     "adverse-events-time.pdf", "adverse-events-time.docx", "adverse-events-time.rtf"

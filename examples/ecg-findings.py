@@ -6,9 +6,9 @@ which is also the denominator of the percentages. The data are simulated.
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 adegint = pd.read_csv("data/adegint.csv")
@@ -35,6 +35,5 @@ report = (
     tr.Report(table)
     .title("Table 14.3.5.6", "ECG findings by visit", "Safety population")
     .footnote("Worst on treatment = the most severe finding after baseline.")
-    .page(font_size=8)
 )
 report.save("ecg-findings.pdf", "ecg-findings.docx", "ecg-findings.rtf")

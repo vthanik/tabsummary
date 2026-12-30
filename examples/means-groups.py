@@ -5,9 +5,9 @@ whether all groups have the same mean. Many medical journals ask for `"mean (sd)
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 penguins = pd.read_csv("data/penguins.csv")
 

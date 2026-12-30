@@ -5,9 +5,9 @@ counts come from the published articles, and `ts.stat.risk_ratio` calculates the
 """
 
 import pandas as pd
-import tabular_report as tr
+import tabreport as tr
 
-import tabular_summary as ts
+import tabsummary as ts
 
 trials = pd.read_csv("data/vaccine.csv")
 
