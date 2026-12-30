@@ -229,6 +229,17 @@ The other methods of the table apply too. This comparison is stratified by the s
 overall.compare("Chemotherapy", strata="STAGE").plot(x_axis=months)
 ```
 
+### `x_axis=`: tick marks and range
+
+In `months` above, `"every 6"` puts a mark every 6 months, because the times are months. The numbers at
+risk stand at the same marks. This figure has closer marks at the start and ends at 24 months:
+
+```python
+overall.plot(x_axis={"ticks": "0, 3, 6 to 24 by 6", "max": 24, "label": "Months"})
+```
+
+[Tick marks on an axis](../../guide/figures.md#tick-marks-on-an-axis) shows all ways to write them.
+
 ### `legend_numbers=`: statistics in the legend
 
 Without a comparison, the legend shows the number of events and the median, the time at which

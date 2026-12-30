@@ -47,6 +47,7 @@ overall.compare("Chemotherapy").plot(
 
 | Change | Code |
 |---|---|
+| Set the [tick marks](../figures.md#tick-marks-on-an-axis) | `x_axis={"ticks": "every 6"}`, `"0 to 24 by 6"`, `[0, 3, 12, 24]` or `{"Start": 0, "1 year": 12}` |
 | Select the numbers in the legend | `legend_numbers=["median", "hazard ratio"]`. Also `"events"` and `"p"`, which needs `.p_values()` before `.plot()` |
 | Show only the group names in the legend | `legend_numbers=False` |
 | Remove the legend | `legend=False` |

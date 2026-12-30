@@ -29,6 +29,10 @@ New since the package became public on 29 December 2026:
 - `.blank_lines(after="AVISIT")` adds an empty row after each block of a column of your data, and
   `.blank_lines(every=5)` after every 5 rows. `False` removes them. These replace the numbers of heading levels and
   the word `"rows"`: instead of `.blank_lines(2)` name the inner column, instead of `"rows"` write `every=1`.
+- [`legend`](reference/plot/index.md#legend-the-position-of-the-legend) shows how to align the legend, and how to
+  set its rows and columns.
+- [Tick marks on an axis](guide/figures.md#tick-marks-on-an-axis) shows all five ways to write `"ticks"` side by
+  side, and what the number in `"every 6"` means.
 - New example: [best overall response by dose, one page for each line of therapy](examples/response-dose.md).
 - `split_by`: a subgroup without a value that other subjects have, such as no complete response, no longer gives a
   warning.

@@ -116,11 +116,12 @@ Every function returns a `Figure`. In a notebook, it is displayed at the end of 
     `{"scale": "log"}`.
 
     - `"label"`: axis label.
-    - `"ticks"`: positions of the ticks, as an interval, `"every 3"`; as a sequence, `"0 to 24 by
-      6"`, with additional positions after a comma, `"0 to 12 by 3, 24"`; as a list, `[0, 6, 12]`;
-      or as a dictionary with your own tick labels, `{"Start": 0, "One year": 12}`. For dates:
+    - `"ticks"`: positions of the ticks. The numbers are in the unit of the axis, so `"every 6"` is
+      every 6 months if the times are months. Write an interval, `"every 6"`; a sequence, `"0 to 24
+      by 6"`, with additional positions after a comma, `"0 to 12 by 3, 24"`; a list, `[0, 6, 12]`;
+      or a dictionary with your own tick labels, `{"Start": 0, "One year": 12}`. For dates:
       `"every month"`, `"every 3 months"`, `"every 2 weeks"`, `"every 10 days"`, `"every year"`, or a
-      list of dates.
+      list of dates. [All ways, with examples](../../guide/figures.md#tick-marks-on-an-axis).
     - `"min"` and `"max"`: axis limits. Values outside are not drawn, and in many figures a note
       counts them. For dates, a text such as `"2024-01-31"`, or a date object.
     - `"format"`: only for dates, how a label is written, in the codes of Python: `"%d %b %Y"` prints
@@ -192,10 +193,16 @@ Every function returns a `Figure`. In a notebook, it is displayed at the end of 
       name of the numbers, the value your text.
 
 `legend`
-:   Position of the legend: `"bottom"` (default), `"top"`, `"left"` or `"right"`. `False` removes it. A
-    second word aligns it: `"top right"` is above the plot, at its right end. A dictionary sets more, for
-    example `{"position": "right", "columns": 1}`. The legend covers no data, unless you place it in the
-    plot with `"inside": True`.
+:   Position of the legend, as a word or a dictionary. `False` removes it. The legend covers no data,
+    unless you place it in the plot. [Examples](#legend-the-position-of-the-legend).
+
+    - A word is the side: `"bottom"` (default), `"top"`, `"left"` or `"right"`. A second word aligns
+      the legend on that side: `"top right"` is above the plot, at its right end, and `"right center"`
+      beside the plot, at the middle of its height.
+    - A dictionary has any of these keys: `"position"`, the words above; `"columns"`, how many entries
+      stand side by side, or `"rows"`, how many rows there are; `"border"`, `True` for a frame; and
+      `"inside"`, `True` for a legend in the plot. For example `{"position": "right", "columns": 2}`.
+    - In the plot, `"position"` can also be two numbers from 0 to 1, for example `(0.02, 0.6)`.
 
 `texts`
 :   Replaces any text of the figure: `texts={"Placebo": "Control"}`. The key is the text as printed,
@@ -422,8 +429,8 @@ ts.plot.means(chicks, "weight", **growth, symbols="circle")
 
 ### `x_axis=` and `y_axis=`: the axes
 
-`"label"` is the title of the axis. `"ticks"` sets the positions of the tick marks. `"every 7"`
-is one mark for each week:
+`"label"` is the title of the axis. `"ticks"` sets the positions of the tick marks. The number is in the
+unit of the axis. Here the axis shows days, so `"every 7"` is one mark for each week:
 
 ```python
 ts.plot.means(
@@ -459,6 +466,8 @@ ts.plot.means(
     y_axis={"ticks": [50, 100, 200]},
 )
 ```
+
+[Tick marks on an axis](../../guide/figures.md#tick-marks-on-an-axis) has a table of all ways.
 
 ### `"ticks"`, `"min"`, `"max"` and `"format"`: dates
 
@@ -706,28 +715,90 @@ ts.plot.survival(lung, **survival, numbers_below=False)
 
 ### `legend=`: the position of the legend
 
-`"bottom"` is the default:
+The first word is the side of the plot. The second word aligns the legend on that side:
+
+| Side | Left | Center | Right |
+|---|---|---|---|
+| Below the plot | `"bottom left"` | `"bottom"` (default) | `"bottom right"` |
+| Above the plot | `"top left"` | `"top"` | `"top right"` |
+
+| Side | Top | Middle | Bottom |
+|---|---|---|---|
+| Right of the plot | `"right"` | `"right center"` | `"right bottom"` |
+| Left of the plot | `"left"` | `"left center"` | `"left bottom"` |
+
+Beside the plot, at the middle of its height:
 
 ```python
-ts.plot.means(chicks, "weight", **growth, legend="bottom")
+ts.plot.means(chicks, "weight", **growth, legend="right center")
 ```
 
-Beside the figure:
+Above the plot, at its right end. A legend that is as wide as the plot has no room to move, so this one
+has two columns:
 
 ```python
-ts.plot.means(chicks, "weight", **growth, legend="right")
-```
-
-Above the figure:
-
-```python
-ts.plot.means(chicks, "weight", **growth, legend="top")
+ts.plot.means(chicks, "weight", **growth, legend={"position": "top right", "columns": 2})
 ```
 
 `False` omits the legend:
 
 ```python
 ts.plot.means(chicks, "weight", **growth, legend=False)
+```
+
+### `legend=`: rows and columns
+
+Without a setting, the entries stand in one row if there is room, and beside the plot below each other.
+`"columns"` says how many entries stand side by side, `"rows"` how many rows there are. Write only one of
+them; the other follows from the number of groups. With four groups:
+
+| `legend=` | First row | Second row |
+|---|---|---|
+| `{"rows": 1}` | 1, 2, 3, 4 | |
+| `{"rows": 2}` or `{"columns": 2}` | 1, 2 | 3, 4 |
+| `{"columns": 3}` | 1, 2, 3 | 4 |
+| `{"columns": 1}` | 1 | 2, and so on: four rows |
+
+The rows are filled from left to right, in the order of the groups. Every row has the same number of
+entries, only the last one can have fewer. To change the order, use
+[`levels`](#levels-order-names-and-combined-groups).
+
+```python
+ts.plot.means(chicks, "weight", **growth, legend={"columns": 3})
+```
+
+One below the other, at the lower left end:
+
+```python
+ts.plot.means(
+    chicks, "weight", **growth, legend={"position": "bottom left", "columns": 1}
+)
+```
+
+A legend with numbers, as in [`survival`](survival.md#legend_numbers-statistics-in-the-legend), always has
+one row for each group. For columns, also write `legend_numbers=False`.
+
+### `legend=`: inside the plot
+
+`"inside": True` places the legend in the plot, where it can cover data. The words are the corners and
+sides, such as `"top left"`, `"left"` or `"center"`. `"border": True` draws a frame:
+
+```python
+ts.plot.means(
+    chicks,
+    "weight",
+    **growth,
+    legend={"position": "top left", "inside": True, "columns": 2, "border": True},
+)
+```
+
+Two numbers are any other place in the plot. The first goes from left (0) to right (1), the second from
+bottom (0) to top (1):
+
+```python
+ts.plot.means(
+    chicks, "weight", **growth, legend={"position": (0.02, 0.6), "columns": 1}
+)
 ```
 
 ### `size=`: width and height
