@@ -42,6 +42,8 @@
 
     If the events have a treatment column with another name, such as `TRTA`, it is not used: name the
     column of the subjects. [More about this](../guide/subjects.md#change-the-columns-the-groups-or-the-names).
+    To use a column that only the events have, [add it to the subjects
+    first](../guide/subjects.md#group-by-a-column-of-the-analysis-data).
 
 `id`
 :   Column that identifies the subject, in both data frames. A subject with the same event three

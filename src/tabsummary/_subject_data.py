@@ -181,6 +181,8 @@ class SubjectData(Steps):
             also=where, survey=self._options["survey"], **said,
         )  # fmt: skip
         people.before = getattr(self, "_people", None)
+        if people.table is not self._data:  # a value of another subject is no mistake
+            people.table.other = self._data
         return people
 
     def _ask(
@@ -288,8 +290,10 @@ class SubjectData(Steps):
                 raise InputError(
                     f"by=: {name!r} is only in this table. The groups come from the "
                     "table of the subjects, so that subjects without a row here count "
-                    "too. Name a column of that table. Or give out_of= a table that "
-                    f"says for every subject which {name!r} it had."
+                    f"too. Name a column of that table, or add {name!r} to it, with "
+                    "one value for each subject. If a subject had several, as in a "
+                    "crossover study, give out_of= a table with one row for each "
+                    f"subject and {name!r}."
                 )
         for name in where if isinstance(where, Mapping) else ():
             if name in self._data.names and name not in table.names:

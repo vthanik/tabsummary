@@ -696,3 +696,22 @@ food <- do.call(rbind, lapply(c("Fasted", "Fed"), function(state) {
   )
 }))
 save(food[order(food$SUBJECT, food$STATE), ], "pk_food")
+
+# ---- 3. made up: a dose-finding trial in cancer, with few patients in some groups
+
+set.seed(20270111)
+size <- data.frame(
+  DOSE = rep(c("50 mg", "100 mg", "200 mg", "400 mg", "600 mg"), 3),
+  LINE = rep(c("First line", "Second line", "Third line or later"), each = 5),
+  n = c(0, 1, 5, 11, 0, 2, 3, 14, 20, 4, 3, 7, 21, 27, 9)
+)
+chance <- list(
+  "First line" = c(.10, .45, .35, .05, .05), "Second line" = c(.05, .33, .45, .12, .05),
+  "Third line or later" = c(0, .20, .52, .22, .06)
+)
+finding <- size[rep(seq_len(nrow(size)), size$n), c("DOSE", "LINE")]
+finding$BOR <- vapply(finding$LINE, function(line) {
+  sample(c("CR", "PR", "SD", "PD", "NE"), 1, prob = chance[[line]])
+}, "")
+finding <- finding[sample(nrow(finding)), ]
+save(data.frame(USUBJID = sprintf("D-%03d", seq_len(nrow(finding))), finding), "dose_adsl")

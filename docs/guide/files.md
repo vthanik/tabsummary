@@ -40,6 +40,40 @@ Your footnotes follow those of the table. If the table explains abbreviations, t
 The website of `tabreport` describes all options: page numbers, headers, bold rows, colors, and a
 journal layout with `.pipe(tr.journal)`.
 
+## One page for each value, in one document
+
+This is known as "page by". Make one table for each value in a loop, and give the list of tables to
+`tr.save`. It writes one document. Each table starts on a new page, and the page numbers continue.
+
+One page for each laboratory test:
+
+```{.python .skip}
+adlb = pd.read_csv("data/adlb.csv")
+
+reports = []
+for test in adlb["PARAM"].unique():
+    table = safety.over_time(adlb, "AVAL", time="AVISIT", where={"PARAM": test})
+    reports.append(tr.Report(table).title("Laboratory values by visit", test))
+
+tr.save(reports, "laboratory.pdf", "laboratory.docx", "laboratory.rtf")
+```
+
+One page for each subgroup of the subjects, for example women and men. `split_by` divides the subjects, so N
+in the headings is that of the subgroup:
+
+```{.python .skip}
+reports = []
+for sex, subjects in safety.split_by("SEX").items():
+    table = subjects.summary({"AGE": "Age (years)", "WEIGHTBL": "Weight (kg)"})
+    reports.append(tr.Report(table).title("Baseline characteristics", f"Sex: {sex}"))
+
+tr.save(reports, "baseline.pdf", "baseline.docx", "baseline.rtf")
+```
+
+The complete examples: [one page for each laboratory test](../examples/one-page-each.md), [one page for
+each line of therapy](../examples/response-dose.md) and [one page for each stage of a
+cancer](../examples/survival-stage.md).
+
 ## Center the values or line up the numbers
 
 A table has the system font of your computer on a screen, with 10 points, and Courier New in PDF, Word and

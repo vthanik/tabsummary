@@ -17,6 +17,7 @@ from .._result import Result
 from .._steps import Look
 from . import _read
 from ._base import (
+    GAP,
     HIGH,
     SIZE,
     STROKES,
@@ -24,12 +25,16 @@ from ._base import (
     Draft,
     Entry,
     Figure,
+    _Legend,
+    drawn_marker,
     figure,
     legend_words,
     lines_of,
     point_look,
+    put,
     risk_rows,
     risk_words,
+    wide,
 )
 from ._colors import INK, Style, group_symbol, said_for, styled
 
@@ -114,7 +119,8 @@ def survival(
         medians: If ``True``, a dotted line marks the median survival time. A curve that
             stays above 50% has no median.
         censored: If ``True``, marks each censored subject on the curve. Choose the mark
-            with ``symbols``.
+            with ``symbols``. The key stands inside the plot at its lower left corner,
+            or in the legend if that corner is not free.
         legend_numbers: Results in the legend, beside the name of each group. One of
             ``"median"``, ``True`` or ``False``.
         one_minus: If ``True``, draws the percent with the event, which rises from 0%.
@@ -255,7 +261,7 @@ def _draw(
         risk_rows(ax, curves, ticks, words.get("numbers_below"))
     _cut(draft, lines)
     bars.say()
-    _legend(draft, lines, look, panels, chart, shown)
+    _legend(draft, lines, look, panels, chart, shown, one_minus)
     alt = f"Kaplan-Meier curves of {times.label}, " if lines else "No data, "
     many = "1 group" if len(names) == 1 else f"{len(names)} groups"
     return draft.finish(chart.rows, alt + many)
@@ -533,7 +539,7 @@ def _cut(draft: Draft, lines: Sequence[Line]) -> None:
 
 def _legend(
     draft: Draft, lines: Sequence[Line], look: Mapping[str, Style],
-    panels: Sequence[str], chart: _Chart, shown: Sequence[str],
+    panels: Sequence[str], chart: _Chart, shown: Sequence[str], one_minus: bool,
 ) -> None:  # fmt: skip
     """A small table: how many events, the median, and the comparison."""
 
@@ -580,8 +586,75 @@ def _legend(
         draft.note("Symbols on the curves = censored observations.")
     elif signs:
         last = Entry("Censored", "line", censor_look(INK, *signs))
-        if len(draft.sections) == 1 and not shown:
+        first = draft.pages[0].axes[0]
+        here = [v for v in lines if v.panel == panels[0]]
+        if _corner_is_free(draft, first, here, chart, one_minus, len(panels)):
+            _key_in_corner(first, last, one_minus)
+        elif len(draft.sections) == 1 and not shown:
             (one,) = draft.sections
             draft.sections = [replace(one, entries=(*one.entries, last))]
         else:
             draft.legend([last])
+
+
+BESIDE = 6.0
+"""Between the axes and the key in the corner, in points."""
+SIGN = 5.0
+"""Width of the mark in this key."""
+KEY = "censored-key"
+"""Name of this mark, which stands for nobody."""
+
+
+def _corner_is_free(
+    draft: Draft, ax: Any, lines: Sequence[Line], chart: _Chart, top: bool, panels: int
+) -> bool:
+    """Has the key "Censored" a place at 0, 0, where a curve starts at 100%?
+
+    ``top``: the curve starts at 0% and rises, so the key would stand above it.
+    """
+    place = draft.legend_place
+    if place is None or place.side == "inside" or ax.get_yscale() != "linear":
+        return False
+    # The places are not known yet, so the plot counts as smaller than it will be:
+    # beside it stand the names of the groups, the numbers and the title of the axis.
+    across, down = draft.grid(panels)
+    width, height = 72 * draft.size[0], 72 * draft.size[1] / down
+    if place.beside:
+        width -= _Legend(draft.sections, 1, place).width
+    names = max([wide(v.group) for v in lines], default=0.0)
+    width = width / across - names - 50
+    (x0, x1), (y0, y1) = ax.get_xlim(), ax.get_ylim()
+    need = BESIDE + SIGN + GAP + wide("Censored") + BESIDE
+    if width < 2 * need:
+        return False
+    end = x0 + (x1 - x0) * need / width
+    high = (y1 - y0) * (2 * BESIDE + SIZE) / (0.35 * height)
+    low, high = (y1 - high, y1) if top else (y0, y0 + high)
+    if any(at < end for at in draft.lines["x"]):
+        return False
+    if any(low < at < high for at in draft.lines["y"]):
+        return False
+    for v in lines:
+        here = v.curve.time <= end
+        for limit in (v.share, v.low, v.high):
+            if ((low <= limit[here]) & (limit[here] <= high)).any():
+                return False
+        if chart.medians and not top and v.curve.median().estimate < end:
+            return False
+    return True
+
+
+def _key_in_corner(ax: Any, key: Entry, top: bool) -> None:
+    """The mark and its word, directly inside the plot."""
+    from matplotlib.lines import Line2D
+    from matplotlib.transforms import offset_copy
+
+    y = int(top)
+    up = (BESIDE + SIZE / 2) * (-1 if top else 1)
+    at = offset_copy(ax.transAxes, ax.figure, BESIDE + SIGN / 2, up, units="points")
+    mark = Line2D([0], [y], transform=at, gid=KEY, **drawn_marker(key.look))
+    ax.add_artist(mark)
+    put(
+        ax, key.label, 0, y, BESIDE + SIGN + GAP, up, across="axes", up="axes",
+        ha="left", va="center_baseline",
+    )  # fmt: skip

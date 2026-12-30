@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from itertools import pairwise
+
 import numpy as np
 import pandas as pd
 import polars as pl
@@ -72,7 +74,7 @@ def test_curves_equal_scipy(engine):
 
 def test_marks_stand_where_somebody_was_last_seen():
     plot = draw()
-    marks = [x for x in plot.axes.lines if x.get_marker() == "|"]
+    marks = [x for x in plot.axes.lines if x.get_marker() == "|" and not x.get_gid()]
     lost = PEOPLE[PEOPLE["died"] == 0]
     for line, arm in zip(marks, ARMS["arm"], strict=True):
         own = lost[lost["arm"] == arm]
@@ -266,6 +268,95 @@ def legend(plot):
     return section, rest
 
 
+def key_of_censored(plot):
+    """Its part of the plot, from the lower left corner, and the mark. Or nothing."""
+    ax = plot.pages[0].axes[0]
+    renderer = drawn(plot.pages[0])
+    found = [t for t in ax.texts if t.get_text() == "Censored"]
+    if not found:
+        return None
+    (mark,) = [v for v in ax.lines if v.get_gid() == "censored-key"]
+    box, sign = found[0].get_window_extent(renderer), mark.get_window_extent()
+    assert sign.x1 < box.x0 and box.y0 < (sign.y0 + sign.y1) / 2 < box.y1
+    low, high = ax.transAxes.inverted().transform([(sign.x0, box.y0), (box.x1, box.y1)])
+    return (*low, *high), mark.get_marker()
+
+
+def in_the_way(plot, place):
+    """Every point of each curve, drawn finely, inside this part of the plot."""
+    ax, found = plot.axes, []
+    for line in ax.lines:
+        way = line.get_transform().transform_path(line.get_path())
+        if line.get_drawstyle() == "steps-post":
+            x, y = line.get_data()
+            x, y = np.repeat(x, 2)[1:], np.repeat(y, 2)[:-1]
+            points = np.column_stack([x, y])
+        else:
+            points = ax.transData.inverted().transform(way.vertices)
+        steps = np.linspace(0, 1, 200)[:, None]
+        for a, b in pairwise(points):
+            spots = a + steps * (b - a)
+            at = ax.transAxes.inverted().transform(ax.transData.transform(spots))
+            inside = (at > place[:2]) & (at < place[2:])
+            found += [*at[inside.all(axis=1)]]
+    return found
+
+
+def test_the_key_of_censored_stands_inside_the_plot_at_its_corner():
+    long = PEOPLE.assign(arm=PEOPLE["arm"] + " given twice a day for a year")
+    for more in (
+        {}, {"compare": "Placebo"}, {"legend": "right"}, {"bands": True},
+        {"data": long, "levels": None}, {"numbers_below": False},
+    ):  # fmt: skip
+        plot = draw(**more)
+        place, mark = key_of_censored(plot)
+        assert mark == "|"
+        assert 0 < place[0] < 0.04 and 0 < place[1] < 0.08  # beside 0, 0
+        assert not in_the_way(plot, place)
+        assert "Censored" not in str(plot.pages[0].sections)
+        check_readable(plot)
+
+
+def test_a_rising_curve_starts_at_the_corner_so_the_key_stands_above():
+    plot = draw(one_minus=True)
+    place, _ = key_of_censored(plot)
+    assert 0 < place[0] < 0.04 and 0.92 < place[3] < 1
+    assert not in_the_way(plot, place)
+
+
+EARLY = PEOPLE.assign(time=[5, *[10] * 35, *[600] * 24] + [600] * 60)
+EARLY["all"] = [0] + [1] * 119  # the first group falls to 40% at once ...
+EARLY["half"] = EARLY["all"]
+EARLY.loc[36:59, "time"] = 12  # ... and to 0% soon after
+EARLY.loc[36:59, "half"] = 0  # or it stays there
+
+
+@pytest.mark.parametrize(
+    ("more", "where"),
+    [
+        ({"data": EARLY, "medians": False, "event": {"all": 1}}, "a curve that falls"),
+        ({"data": EARLY, "event": {"half": 1}}, "the line of the median"),
+        ({"x_lines": [30]}, "a line of the user"),
+        ({"y_lines": [5]}, "a line of the user"),
+        ({"legend": {"position": "bottom left", "inside": True}}, "the legend"),
+    ],
+)
+def test_the_key_stands_in_the_legend_if_the_corner_is_taken(more, where):
+    plot = draw(**more)
+    assert "Censored" in str(plot.pages[0].sections), where
+    check_readable(plot)
+
+
+def test_no_legend_and_no_marks_have_no_key():
+    assert key_of_censored(draw(legend=False)) is None
+    assert key_of_censored(draw(censored=False)) is None
+
+
+def test_the_word_of_the_key_can_change():
+    plot = draw(texts={"Censored": "Lost"})
+    assert "Lost" in words(plot.pages[0]) and "Censored" not in words(plot.pages[0])
+
+
 def test_the_numbers_of_the_legend_can_be_chosen():
     whole, _ = legend(draw(compare="Placebo"))
     assert [h.split(" (")[0] for h in whole.heads[1:]] == [
@@ -287,7 +378,7 @@ def test_a_legend_with_names_only():
     plot = draw(compare="Placebo", legend_numbers=False)
     names, rest = legend(plot)
     assert not names.heads and not rest
-    assert [e.label for e in names.entries] == ["Placebo", "Drug", "Censored"]
+    assert [e.label for e in names.entries] == ["Placebo", "Drug"]
     assert not any(e.cells for e in names.entries)
     assert not [n for n in plot.notes if n.startswith(("Hazard ratio", "p-value"))]
     check_readable(plot)
@@ -329,9 +420,9 @@ def test_a_line_type_and_a_symbol_for_each_group():
 
 def test_one_symbol_for_all_groups():
     plot = draw(symbols="plus")
-    first, (censored,) = legend(plot)
-    assert "marker" not in first.entries[0].look
-    assert censored.entries[0].look["marker"] == "+"
+    first, rest = legend(plot)
+    assert "marker" not in first.entries[0].look and not rest
+    assert key_of_censored(plot)[1] == "+"
 
 
 def test_wrong_line_types_and_symbols():

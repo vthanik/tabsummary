@@ -33,6 +33,9 @@ adlb = pd.read_csv("data/adlb.csv")
 safety.over_time(adlb, "AVAL", time="AVISIT", within="PARAM").stats("mean (sd)")
 ```
 
+To print each test on its own page of one document, see [page
+by](files.md#one-page-for-each-value-in-one-document).
+
 `within` puts all visits of a test together. To put all tests of a visit together, name the test in `time`,
 after the visit:
 

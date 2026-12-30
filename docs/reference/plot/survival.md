@@ -71,6 +71,10 @@
 `censored`
 :   If `True`, marks each censored subject on the curve. Choose the mark with `symbols`.
 
+    The key "Censored" stands inside the plot, at its lower left corner. With `one_minus`, where the
+    curve starts there, it stands at the upper left corner. If a line runs through the corner, the key
+    moves to the legend.
+
 `legend_numbers`
 :   Results in the legend, beside the name of each group.
 

@@ -182,3 +182,32 @@ def test_two_tables_with_other_names(events, words, hint: str):
     people = pd.DataFrame({"id": [1, 2, 3], "sex": ["F", "M", "F"]})
     with pytest.raises(ts.InputError, match=hint):
         ts.subject_data(people, id="id").counts(events, "term", **words)
+
+
+def test_a_group_that_only_the_other_table_has_is_added_to_the_subjects():
+    """The way that the error names. Nobody without a row disappears in silence."""
+    people = pd.DataFrame({"id": [1, 2, 3], "arm": ["P", "L", "H"]})
+    labs = pd.DataFrame({"id": [1, 2], "group": ["Placebo", "Active"], "x": [1, 2]})
+    alone = ts.subject_data(people, id="id", by="arm")
+    with pytest.raises(ts.InputError, match="add 'group' to it, with one value"):
+        alone.summary(labs, "x", by="group")
+
+    added = people.merge(labs[["id", "group"]], how="left", validate="one_to_one")
+    table = ts.subject_data(added, id="id", by="group").summary(labs, "x")
+    assert [c.count for c in table._board.columns] == [1, 1]
+    assert "Excluded: 1 subject with missing group." in str(table)
+
+
+def test_a_subgroup_without_a_category_that_others_have_gives_no_warning(recwarn):
+    data = pd.DataFrame(
+        {"id": [1, 2, 3], "line": ["1", "1", "2"], "best": ["CR", "PR", "PR"]}
+    )
+    second = ts.subject_data(data, id="id").split_by("line")["2"]
+    flags = {"Response": {"best": ["CR", "PR"]}}
+    table = second.summary("best", flags=flags)
+    assert row(table, "CR") == ["0"] and row(table, "Response, n (%)") == ["1 (100)"]
+    second.summary(flags=flags, by="line")
+    assert not recwarn.list
+
+    with pytest.warns(ts.SummaryWarning, match="never holds 'none'"):
+        second.summary(flags={"Response": {"best": ["none", "PR"]}})

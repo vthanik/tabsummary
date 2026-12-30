@@ -70,6 +70,9 @@ create from the object.
     Default: one column with all subjects. The other data frames do not need this column. Subjects
     without a group are excluded, and a note counts them.
 
+    If the column is only in another data frame, [add it to the subjects
+    first](../guide/subjects.md#group-by-a-column-of-the-analysis-data).
+
     You can override `by`, `levels`, `pool`, `total` and `labels` for one table, for example
     `safety.summary("AGE", by="SEX")`.
 

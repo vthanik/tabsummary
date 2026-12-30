@@ -80,7 +80,7 @@ stages["III"].survival(
 )
 ```
 
-A loop makes all pages and saves them in one file:
+A loop makes all pages and saves them in one document ("page by"):
 
 ```{.python .skip}
 import tabreport as tr

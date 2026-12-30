@@ -49,6 +49,7 @@ The [examples](../examples/index.md) are arranged in similar groups. `tr` is the
 | | [Progression-free survival at fixed times](../examples/survival-time-points.md) | `adtte` | `.survival` |
 | | [One page for each subgroup](../examples/survival-stage.md) | `adtte` | `.split_by` |
 | | [Response in several subgroups](../examples/response-subgroups.md) | `adsl` or `adrs` | `ts.combine` |
+| | [Response by dose, one page for each line of therapy](../examples/response-dose.md) | `adsl` or `adrs` | `.split_by` |
 | | [Change from baseline](../examples/ancova.md) | `adqs` or similar | `.over_time` |
 | | [Change at each visit, one row for each treatment](../examples/ancova-visits.md) | `adqs` or similar | `.over_time` |
 | | [Intercurrent events](../examples/intercurrent-events.md) | `adice` | `.counts` |
@@ -232,7 +233,7 @@ These examples change the page layout, not the results:
 | Layout | Example |
 |---|---|
 | Study name and page number in the header or footer | [Page header and footer](../examples/page-header.md) |
-| One page per laboratory test | [One page for each](../examples/one-page-each.md) |
+| Page by: one page per laboratory test, in one document | [One page for each](../examples/one-page-each.md) |
 | Many columns | [A wide table](../examples/wide-table.md) |
 | A table when nobody had an event | [No events](../examples/no-data.md) |
 | Several outputs in one file | [Several tables in one file](../examples/several-outputs.md) |

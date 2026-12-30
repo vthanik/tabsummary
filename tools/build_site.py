@@ -62,7 +62,8 @@ EXAMPLES = {
         "medications substance-use",
         "Exposure": "exposure exposure-dose exposure-cycles exposure-changes "
         "exposure-vaccine",
-        "Efficacy": "response response-subgroups survival-trial survival-time-points "
+        "Efficacy": "response response-subgroups response-dose survival-trial "
+        "survival-time-points "
         "survival-stage subgroups ancova ancova-visits intercurrent-events "
         "intercurrent-events-visits figure-survival "
         "figure-hazard figure-states figure-forest figure-waterfall figure-swimmer "

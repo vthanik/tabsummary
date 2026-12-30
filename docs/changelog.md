@@ -22,6 +22,13 @@ New since the package became public on 29 December 2026:
 - **Every order works in both directions.** `ascending=True` puts the smallest number first, and `ascending=False`
   sorts from Z to A, as in pandas: `sort="High Dose", ascending=True`. It works in `ts.counts`, `ts.summary`,
   `ts.describe` and in the figures with `sort`. With a list in `sort` it is a list, and with a dictionary a dictionary.
+- `ts.plot.survival`: the key "Censored" stands inside the plot, beside 0, and no longer in the legend.
+- New example: [best overall response by dose, one page for each line of therapy](examples/response-dose.md).
+- `split_by`: a subgroup without a value that other subjects have, such as no complete response, no longer gives a
+  warning.
+- [Group by a column of the analysis data](guide/subjects.md#group-by-a-column-of-the-analysis-data) shows what to
+  do if the group has another name there, and if the subjects do not have it at all. The error message now says
+  it too.
 - `ts.counts`: `missing_first=True` puts the row for missing values at the top. It replaces `"missing"` in `sort`.
 - "Percentages are based on ..." no longer prints if the table shows this number: in a row `n` or in a total.
 - `at_risk` in `ts.counts`: the rows below a restricted row, such as the severities of an event, had the

@@ -129,6 +129,69 @@ crossed = ts.subject_data(pd.DataFrame({"patient": [1, 2, 3]}), id="patient")
 crossed.counts(events, {"effect": "Adverse event"}, by="given", out_of=got)
 ```
 
+## Group by a column of the analysis data
+
+Where is the group that you want? The answer decides what to do:
+
+| The group is in | Example | What to do |
+|---|---|---|
+| Both data sets, with two names | `TRTSEQP` in the subjects, `SEQ` in the laboratory data | Name the column of the subjects. No merge |
+| The analysis data only | `COHORT` in the laboratory data | Add it to the subjects with a merge |
+
+A small crossover study shows both. `TRTSEQP` is the sequence of the treatments: `AB` means first A, then B.
+
+```python
+subjects = pd.DataFrame({
+    "USUBJID": [1, 2, 3, 4, 5, 6],
+    "TRTSEQP": ["AB", "BA", "AB", "BA", "AB", "BA"],
+})
+labs = pd.DataFrame({
+    "USUBJID": [1, 2, 3, 4, 5],
+    "SEQ": ["AB", "BA", "AB", "BA", "AB"],
+    "COHORT": ["Young", "Young", "Older", "Older", "Older"],
+    "AVAL": [21, 25, 34, 30, 41],
+})
+```
+
+### The same group has two names
+
+Write the name that it has in the subject-level data. The package finds the sequence of each laboratory
+result by `USUBJID`, and `SEQ` is not used:
+
+```python
+study = ts.subject_data(subjects, id="USUBJID", by="TRTSEQP")
+study.summary(labs, {"AVAL": "ALT (U/L)"})
+```
+
+To check that both data sets agree, give the column the same name in the call. The table is the same. If a
+subject has another sequence in the laboratory data, the call stops with an error:
+
+```python
+study.summary(labs.rename(columns={"SEQ": "TRTSEQP"}), {"AVAL": "ALT (U/L)"})
+```
+
+### The group is only in the analysis data
+
+`by="COHORT"` raises an error, because the subjects have no such column. Keep one row for each subject, and
+merge:
+
+```python
+cohorts = labs[["USUBJID", "COHORT"]].drop_duplicates()
+with_cohort = subjects.merge(cohorts, on="USUBJID", how="left", validate="one_to_one")
+
+by_cohort = ts.subject_data(
+    with_cohort, id="USUBJID", by="COHORT", levels={"COHORT": ["Young", "Older"]}
+)
+by_cohort.summary(labs, {"AVAL": "ALT (U/L)"})
+```
+
+Subject 6 has no laboratory result, so nobody knows the cohort. The table leaves this subject out of N, and
+the note says so. For this reason, do not take the group from adverse events: subjects without an event would
+be missing from N. Take it from data in which every subject has a row.
+
+If a subject has more than one value, for example a treatment for each period, the merge stops with an error.
+Use `out_of` then, as for the [crossover studies](#change-the-columns-the-groups-or-the-names) above.
+
 ## Each subject is counted once
 
 A small example with six patients and five adverse events:
@@ -228,7 +291,7 @@ sex, in that table only.
 | Message | What to do |
 |---|---|
 | The data must have one row for each subject | The data set has several rows per subject. Use the subject-level data here, and pass the other data set in the call |
-| `by=`: ... is only in this table | The column is in the data set that you pass, but not in the subject-level data. Name the grouping column of the subjects |
+| `by=`: ... is only in this table | The column is in the data set that you pass, but not in the subject-level data. Name the grouping column of the subjects, or [add the column to them](#group-by-a-column-of-the-analysis-data) |
 | This table has no column ... | The subject identifier has another name in this data set. Name it in the call, for example `id="patient_no"` |
 | ... are not among the subjects | The event data contain subjects who are not in the subject-level data. Add them, or exclude their rows |
 | the two tables disagree about ... | The same subject has different treatments in the two data sets. Find out which is correct before you continue |
