@@ -78,12 +78,13 @@ def test_the_statistics_stay_on_one_page_below_the_name_of_their_block(
 ) -> None:
     many = pd.DataFrame(
         {
-            "id": [f"P{i:02}" for i in range(33)],
+            "id": [f"P{i:02}" for i in range(38)],
             "arm": "High",
             "hour": 1,
-            "value": range(33),
+            "value": range(38),
         }
     )
+    # With 36 to 41 rows the page would end among the statistics.
     table = listing(many, within="arm").stats(["n", "mean", "sd", "min", "max"])
     tr.Report(table).save(tmp_path / "x.pdf")
     with pdfplumber.open(tmp_path / "x.pdf") as file:
