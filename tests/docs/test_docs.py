@@ -57,6 +57,20 @@ def test_every_example_makes_its_files(site: Any, name: str) -> None:
         assert (site.OUT / f"examples/{name}.{kind}").stat().st_size > 1000
 
 
+def test_a_table_made_smaller_keeps_the_thickness_of_its_lines(site: Any) -> None:
+    import pandas as pd
+    import tabreport as tr
+
+    wide = pd.DataFrame(
+        {f"A long name for column {n}": ["12.3 (4.56)"] for n in range(9)}
+    )
+    html = site.table(tr.Report(wide))
+    small = float(re.findall(r'style="zoom:([\d.]+)"', html)[0])
+    lines = {float(n) for n in re.findall(r"([\d.]+)pt solid", html)}
+    assert small < 0.9
+    assert min(lines) * small >= 0.74  # below one pixel, a browser can leave it out
+
+
 def test_the_gallery_shows_every_example(site: Any) -> None:
     assert sorted(site._names()) == EXAMPLES
 

@@ -59,10 +59,11 @@
     "Vomiting"]}`.
 
 `at_risk`
-:   Restricts the denominator of single events to the subjects who can have them:
-    `at_risk={"Prostate cancer": {"SEX": "M"}}`. The key is the name of the event, the value a
-    condition on columns of the subjects, written as in `where`. Other events keep all subjects as
-    the denominator.
+:   For events that only some subjects can have. Give the name of the event first, then the condition
+    for the subjects who can have it, for example `at_risk={"Prostate cancer": {"SEX": "M"}}`. The
+    percent of this event is then calculated only for the men. If another subject has the event, it is
+    not counted, and a warning says so. Write the condition as in `where`, with a column of the
+    subjects. All other events do not change.
 
 `per_page`
 :   Maximum number of events on a page: `per_page=15`. The others continue on the next page with the
@@ -71,7 +72,8 @@
 ## Examples
 
 The data come from a public CDISC study. `adsl` has one row for each subject, and `adae` one row
-for each adverse event. `TRTEMFL` is `Y` for events that began on treatment.
+for each adverse event. `TRTEMFL` is `Y` for events that began on treatment. `adcm` contains the medications
+and `admh` the medical history.
 
 ```python
 import pandas as pd
@@ -79,6 +81,8 @@ import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 adae = pd.read_csv("data/adae.csv")
+adcm = pd.read_csv("data/adcm.csv")
+admh = pd.read_csv("data/admh.csv")
 safety = ts.subject_data(
     adsl,
     id="USUBJID",
@@ -111,6 +115,12 @@ safety.plot.butterfly(
     at_least="10%",
     labels={"AEBODSYS": "System organ class"},
 )
+```
+
+Other events work in the same way, here the medication classes:
+
+```python
+safety.plot.butterfly(adcm, "CMCLAS", labels={"CMCLAS": "Medication class"})
 ```
 
 ### `stack=`: stack by severity
@@ -147,7 +157,9 @@ safety.plot.butterfly(
 The default is `"percent"`. `"n"` shows the number of subjects:
 
 ```python
-safety.plot.butterfly(adae, "AEDECOD", where=began, at_least="10%", stats="n")
+safety.plot.butterfly(
+    admh, "MHDECOD", at_least="15%", stats="n", labels={"MHDECOD": "Disease"}
+)
 ```
 
 ### `numbers=`: remove the numbers
@@ -176,7 +188,9 @@ safety.plot.butterfly(adae, "AEDECOD", where=began, at_least="10%", sort="events
 `"alphabet"` sorts by name:
 
 ```python
-safety.plot.butterfly(adae, "AEDECOD", where=began, at_least="10%", sort="alphabet")
+safety.plot.butterfly(
+    adcm, "CMCLAS", sort="alphabet", labels={"CMCLAS": "Medication class"}
+)
 ```
 
 The name of a group sorts by this group:
@@ -199,7 +213,7 @@ stomach = ["Nausea", "Vomiting", "Diarrhoea"]
 safety.plot.butterfly(adae, "AEDECOD", where=began, levels={"AEDECOD": stomach})
 ```
 
-### `at_risk=`: restrict the denominator
+### `at_risk=`: events that only some subjects can have
 
 Only men have a prostate, so the percent of this event is calculated for the men:
 
@@ -207,10 +221,10 @@ Only men have a prostate, so the percent of this event is calculated for the men
 safety.plot.butterfly(
     adae,
     "AEDECOD",
-    levels={"AEDECOD": ["Benign prostatic hyperplasia", "Pelvic pain", "Dizziness"]},
+    levels={"AEDECOD": ["Benign prostatic hyperplasia", "Vaginal mycosis", "Dizziness"]},
     at_risk={
         "Benign prostatic hyperplasia": {"SEX": "M"},
-        "Pelvic pain": {"SEX": "F"},
+        "Vaginal mycosis": {"SEX": "F"},
     },
 )
 ```

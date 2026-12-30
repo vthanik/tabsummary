@@ -36,7 +36,7 @@ from ._ask import (
 from ._board import Board, Column, Row, RowsBehind, columns_for
 from ._compare import Source
 from ._data import Codes, Data, Mask, text_of
-from ._errors import InputError, nearest, one_of
+from ._errors import InputError, nearest, one_of, warn
 from ._groups import Group, Level, levels_of, many, natural, not_shown
 from ._order import (
     check_sort,
@@ -186,9 +186,12 @@ def counts(
               the group with the same value in this column.
             - A list of columns, for example ``["PARAM", "AVISIT"]``: the subjects of
               the group with a row for the same laboratory test at the same visit.
-        at_risk: Restricts the denominator of single rows to the subjects who can have
-            the event, for example ``at_risk={"Benign prostatic hyperplasia": {"SEX":
-            "M"}}``. A note names the restriction.
+        at_risk: For events that only some subjects can have: the name of the row, then
+            the condition for the subjects who can have it, for example
+            ``at_risk={"Benign prostatic hyperplasia": {"SEX": "M"}}``. This row and the
+            rows below it then count only the men, in both numbers of ``n/N``. If
+            another subject has the event, a warning says so. Not the same as
+            ``time_at_risk``.
         time_at_risk: Column of the subjects with the time under observation, the
             denominator of a rate, for example ``time_at_risk="TRTDURD"``. Also set
             ``time_unit``, and ask for a rate, for example with ``.stats("event rate
@@ -303,8 +306,8 @@ class Line:
     """The levels above and its own, the outermost first."""
     inside: Mask | None = None
     """The rows of the line above."""
-    risk: Mapping[str, Any] | None = None
-    """Rows or subjects that can have it."""
+    risk: tuple[Mapping[str, Any], ...] = ()
+    """Who can have it: the conditions of the lines above it and its own."""
     bases: Mapping[str, Mask] = field(default_factory=dict)
     """The columns of the lines above it, each with the rows of its line."""
     top: bool = False
@@ -463,17 +466,25 @@ def make(ask: Ask, look: Look) -> Board:
 
 
 def _what_cells_show(ask: Ask, look: Look, columns: Sequence[str], flags: bool) -> str:
-    """The text of the cells for the headings, if it is not the usual "n (%)"."""
+    """The text of the cells for the headings, if it is not the usual "n (%)".
+
+    With ``unit=`` it is always there: a note explains n, and N counts the subjects.
+    """
     own = ask.data.names
     if any(len(p) > 1 and p[0] in own for _, w, p in look.paths() if w == ".stats()"):
         return ""  # some rows have a cell of their own
     seen = set()
+    usual = "" if unit_of(ask) is None else "n (%)"
     for column in [*columns, *([None] if flags or not columns else [])]:
         found = look.patterns("categories", column, _all(ask), True)
-        if found is None or len(found) != 1:
-            return ""  # the usual text, or several rows that have names
+        if found is None:
+            return usual
+        if len(found) != 1:
+            return ""  # several rows that have names
         seen.add(found[0].label(ask.confidence))
-    return seen.pop() if len(seen) == 1 and seen != {"n (%)"} else ""
+    if seen == {"n (%)"}:
+        return usual
+    return seen.pop() if len(seen) == 1 else ""
 
 
 def _groups_below(ask: Ask, board: Board, columns: Mapping[str, str]) -> None:
@@ -1039,10 +1050,9 @@ def _lines(
         text, deep = keys[-1], len(keys) - 1
         inside = whole_of[keys[:-1]]
         rows = whole_of[keys] = inside & data.where(rules, "flags=")
-        risk = _risk(ask, text)
-        if risk is not None:
-            rows = rows & _risk_rows(ask, risk)
+        rows = _with_risk(ask, keys, rows)
         n, events = counter.of(rows)
+        risk = _risk(ask, keys)
         line = Line(text, None, text, deep, "flag", rows, n, events, keys, inside, risk)
         out.append(line)
         out += _tree(ask, counter, path, rows, keys, deep + 1)
@@ -1106,11 +1116,10 @@ def _tree(
         mask = codes == i if fast else rows & one.mask
         if not fast:
             own_n, own_events = counter.of(mask)
-        risk = _risk(ask, one.label)
-        if risk is not None:
-            mask = mask & _risk_rows(ask, risk)
-            own_n, own_events = counter.of(mask)
         keys = (*above, one.label)
+        if one.label in ask.memo["risk"]:
+            mask = _with_risk(ask, keys, mask)
+            own_n, own_events = counter.of(mask)
         kind = "outer" if len(path) > 1 else "level"
         out.append(
             Line(
@@ -1124,7 +1133,7 @@ def _tree(
                 own_events,
                 keys,
                 rows,
-                risk,
+                _risk(ask, keys),
                 bases,
             )
         )
@@ -1181,7 +1190,10 @@ def _risks(
     """
     said = ask.options["at_risk"] or {}
     if not isinstance(said, Mapping):
-        raise InputError('at_risk=: write {"Pregnancy": {"sex": "female"}}.')
+        raise InputError(
+            'at_risk=: write {"Pregnancy": {"sex": "female"}}. For a column with the '
+            "time of each subject, use time_at_risk=."
+        )
     if not said:
         return {}
     lines: dict[str, None] = dict.fromkeys(keys[-1] for keys in flags)
@@ -1213,33 +1225,88 @@ def _risks(
             raise InputError(
                 f"at_risk=: {names[line]!r} and {name!r} are the same line. Write one."
             )
+        if not isinstance(rules, Mapping):
+            raise InputError(
+                f"at_risk=: the condition for {name!r} is a dictionary, for example "
+                f'{{"sex": "female"}}, not {rules!r}.'
+            )
         out[line], names[line] = rules, name
     return out
 
 
-def _risk(ask: Ask, label: str) -> Any:
-    return ask.memo["risk"].get(label)
+Risk = tuple[Mapping[str, Any], ...]
 
 
-def _risk_rows(ask: Ask, rules: Mapping[str, Any]) -> Mask:
+def _risk(ask: Ask, keys: Sequence[str]) -> Risk:
+    """The conditions for a line: those of the lines above it and its own."""
+    said = ask.memo["risk"]
+    return tuple(said[text] for text in keys if text in said)
+
+
+def _with_risk(ask: Ask, keys: tuple[str, ...], rows: Mask) -> Mask:
+    """The rows of a line without those of subjects who cannot have it.
+
+    Remembers who is left out, for the warning.
+    """
+    risk = _risk(ask, keys)
+    if not risk:
+        return rows
+    if keys[-1] in ask.memo["risk"]:
+        can = np.append(_risk_people(ask, risk[-1:]), True)[ask.rows.subject]
+        gone = ask.rows.subject[rows & ~can & np.any(ask.rows.groups, axis=0)]
+        ask.once("outside", dict).setdefault(keys[-1], set()).update(gone.tolist())
+    return rows & _risk_rows(ask, risk)
+
+
+def _warn_risks(ask: Ask) -> None:
+    """An event of someone who cannot have it: the data or the condition is wrong."""
+    table = ask.people.table
+    for text, gone in ask.memo.pop("outside", {}).items():
+        if not gone:
+            continue
+        rules = ask.memo["risk"][text]
+        said = " and ".join(
+            condition(table.label(name), want)
+            for name, want in rules.items()
+            if name in table.names
+        )
+        one = len(gone) == 1
+        warn(
+            f"at_risk=: {many(len(gone), 'subject')} in the row {text.strip()!r} "
+            f"{'does' if one else 'do'} not meet the condition {said} and "
+            f"{'is' if one else 'are'} not counted. Check the data and the condition."
+        )
+
+
+def _risk_rows(ask: Ask, risk: Risk) -> Mask:
     """The rows of the data where it is true.
 
     The table of the subjects comes first: it also has the men without an event.
     """
-    if not _of_people(ask, rules):
-        return ask.data.where(rules, "at_risk=")
-    out: Mask = np.append(_risk_people(ask, rules), False)[ask.rows.subject]
+    out: Mask = np.append(_risk_people(ask, risk), False)[ask.rows.subject]
+    for rules in _of_data(ask, risk):
+        out = out & ask.data.where(rules, "at_risk=")
     return out
+
+
+def _of_data(ask: Ask, risk: Risk) -> list[dict[str, Any]]:
+    """The conditions on columns that the table of the subjects does not have."""
+    names = ask.people.table.names
+    split = [{k: v for k, v in rules.items() if k not in names} for rules in risk]
+    return [rules for rules in split if rules]
 
 
 def _of_people(ask: Ask, rules: Mapping[str, Any]) -> bool:
     return all(name in ask.people.table.names for name in rules)
 
 
-def _risk_people(ask: Ask, rules: Mapping[str, Any]) -> Mask:
+def _risk_people(ask: Ask, risk: Risk) -> Mask:
     """The subjects for whom it is true, from the table of the subjects."""
     people = ask.people
-    rows = people.table.where(rules, "at_risk=")
+    rows = np.ones(people.table.count, bool)
+    for rules in risk:
+        own = {k: v for k, v in rules.items() if k in people.table.names}
+        rows &= people.table.where(own, "at_risk=")
     out = np.zeros(people.count, bool)
     out[people.subject[rows]] = True
     return out
@@ -1248,15 +1315,15 @@ def _risk_people(ask: Ask, rules: Mapping[str, Any]) -> Mask:
 def _who(ask: Ask, counter: Counter, line: Line, key: str) -> Mask:
     """The subjects that can have it, for the time at risk."""
     who = counter.people[key]
-    if line.risk is None:
+    if not line.risk:
         base = _base_columns(ask.options["percent_of"])
         if line.top or not all(ask.of_subject(name) for name in base):
             return who
         names = [name for name in base if name not in counter.block.names]
         return who & _same_people(ask, line, names)
-    if _of_people(ask, line.risk):
+    if not _of_data(ask, line.risk):
         return who & _risk_people(ask, line.risk)
-    rows = ask.data.where(line.risk, "at_risk=") & counter.groups[key]
+    rows = _risk_rows(ask, line.risk) & counter.groups[key]
     out = np.zeros(ask.people.count, bool)
     out[ask.rows.subject[rows]] = True
     return who & out
@@ -1264,12 +1331,11 @@ def _who(ask: Ask, counter: Counter, line: Line, key: str) -> Mask:
 
 def _out_of(ask: Ask, counter: Counter, line: Line, key: str) -> int:
     """What 100% is in this cell."""
-    data, base = ask.data, ask.options["percent_of"]
+    base = ask.options["percent_of"]
     block, group = counter.block, counter.groups[key]
-    if line.risk is not None:
-        if not _of_people(ask, line.risk):
-            rows = data.where(line.risk, "at_risk=") & group
-            return counter.size_of(rows)
+    if line.risk:
+        if _of_data(ask, line.risk):
+            return counter.size_of(_risk_rows(ask, line.risk) & group)
         return counter.everybody(key, _risk_people(ask, line.risk))
     if line.top or base == "group":
         return counter.everybody(key)
@@ -1598,7 +1664,8 @@ def _joined(
         out.append(
             Line(
                 others, first.column, others, first.depth, kind, rows,
-                *counter.of(rows), (*above, others), first.inside, bases=first.bases,
+                *counter.of(rows), (*above, others), first.inside, _risk(ask, above),
+                first.bases,
                 others=True, joins=_left_out(ask, counter, first, keep),
             )
         )  # fmt: skip
@@ -1794,7 +1861,7 @@ def _write(
         if line.top:
             columns = (*counter.block.names, part, "any event", "row")
             own = not beside and all(name in columns for name in _base_columns(base))
-        if not part or level is None or line.risk is not None or not own:
+        if not part or level is None or line.risk or not own:
             return line, whole
         if level not in parts:
             one = _part_of(ask, replace(line, top=False), part, level)
@@ -2156,7 +2223,9 @@ def _notes(
 ) -> None:
     options, unit = ask.options, unit_of(ask)
     if unit is not None:
-        board.note(f"n = number of {unit}.")
+        heads = [board.cell_text, board.stub, *(c.label for c in board.columns)]
+        n = any(re.search(r"\bn\b", text) for text in heads)
+        board.note(f"n = number of {unit}." if n else f"Counts are numbers of {unit}.")
     elif extreme is not None and (not ask.same_table or ask.people.twice):
         word = "highest" if options["highest"] else "lowest"
         level = _name_of_extreme(ask, columns, extreme, word)
@@ -2164,7 +2233,8 @@ def _notes(
     elif ask.people.id is None:
         board.note("Each row of the data is counted as one subject.")
     names = {s.name for p in patterns for s in p.slots}
-    if said := _base_text(ask, columns, unit):
+    shares = any("percent" in name or name == "N" for name in names)
+    if shares and (said := _base_text(ask, columns, unit)):
         if not _row_shows_base(ask):
             board.note(f"Percentages are based on {said}.")
         # The rows at the top have another 100%
@@ -2178,9 +2248,9 @@ def _notes(
             board.note(f"{_some(tops)}: percentages are based on {whole}.")
     flat = _flat(check_flags(options["flags"]))
     note_empty(ask, board, {keys[-1]: _flat_rules(flat, keys) for keys in flat})
-    if any("percent" in name or name == "N" for name in names):
+    if shares:
         _note_no_value(ask, board, flat, unit)
-    _note_risks(ask, board, unit)
+    _note_risks(ask, board, unit, shares)
     note_least(board, ask, joined, unit)
     counted = np.any([*ask.rows.groups], axis=0)
     for name in columns:
@@ -2211,8 +2281,9 @@ def _notes(
         board.note_percent_ci(ask.confidence)
 
 
-def _note_risks(ask: Ask, board: Board, unit: str | None) -> None:
+def _note_risks(ask: Ask, board: Board, unit: str | None, shares: bool) -> None:
     """Who 100% is in the rows of ``at_risk=``: one note for all rows that are alike."""
+    _warn_risks(ask)
 
     def label(name: str) -> str:
         table = ask.data if name in ask.data.names else ask.people.table
@@ -2232,7 +2303,10 @@ def _note_risks(ask: Ask, board: Board, unit: str | None) -> None:
         first = next(iter(own.values()))
         what += [condition(label(n), first[n]) for n in columns if len(said[n]) == 1]
         who = f"{unit or 'subjects'} with {', '.join(what)}"
-        board.note(f"{_some([*own])}: percentages are based only on {who}.")
+        text = f"percentages are based only on {who}"
+        if not shares:
+            text = f"only {who} are counted"
+        board.note(f"{_some([*own])}: {text}.")
 
 
 def _note_no_value(
@@ -2254,9 +2328,7 @@ def _note_no_value(
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")  # the counts have said it
                 rows = ask.data.where(others, "flags=") & (subject >= 0)
-            risk = _risk(ask, keys[-1])
-            if risk is not None:
-                rows = rows & _risk_rows(ask, risk)
+            rows = rows & _risk_rows(ask, _risk(ask, keys))
             for block in ask.blocks():
                 here = rows & block.mask & np.any(ask.rows.groups, axis=0)
                 lost = here & ~known

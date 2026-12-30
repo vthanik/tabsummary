@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from functools import cached_property, partial
@@ -575,10 +576,12 @@ def _one_row_each(
             "visit with where=."
         )
     elif found.each:
+        within = [*ask.within, found.name] if ask.within else found.name
         hint = (
             f"{found.name} tells them apart ({', '.join(found.texts)}). Write "
-            f"time={[*moment.names, found.name]!r} to show each, or keep one: "
-            f"{found.where}."
+            f"within={within!r} for one block each, "
+            f"time={[*moment.names, found.name]!r} to show each below the visit, "
+            f"or keep one: {found.where}."
         )
     else:
         hint = f"Keep one: {found.where} leaves one row for each subject and visit."
@@ -677,10 +680,15 @@ def _is_change(value: Any, change: Any, subject: Any) -> bool:
     if count < 2:
         return False
     known = np.isfinite(value)
-    own = np.unique(np.c_[subject, np.round(value, 6)][known], axis=0)
+    # Files often keep 8 digits: 127.33333 less -12.666667 is 139.999997, not 140.
+    whole = math.floor(math.log10(float(np.median(np.abs(value[ok]))) or 1.0))
+    digits = min(6, 5 - whole)
+    own = np.unique(np.c_[subject, np.round(value, digits)][known], axis=0)
     with np.errstate(divide="ignore", invalid="ignore"):
         for start in (value - change, value / (1 + change / 100)):
-            start = np.nan_to_num(np.round(start[ok], 6), posinf=-1e300, neginf=-1e300)
+            start = np.nan_to_num(
+                np.round(start[ok], digits), posinf=-1e300, neginf=-1e300
+            )
             pairs = np.r_[np.c_[subject[ok], start], own]
             _, at, seen = np.unique(
                 pairs, axis=0, return_inverse=True, return_counts=True

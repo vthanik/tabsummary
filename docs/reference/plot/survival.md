@@ -292,7 +292,7 @@ efficacy.plot.survival(
     adtte,
     time="AVAL",
     event={"CNSR": 0},
-    where={"PARAMCD": "OS"},
+    where={"PARAMCD": "PFS"},
     confidence=0.90,
     bands=True,
     x_axis=months,

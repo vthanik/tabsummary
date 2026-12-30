@@ -14,7 +14,7 @@
 
 `data`
 :   Data frame with one row for each subject and visit. If it contains several tests or scores,
-    select one with `where`, or use `within` for one block each.
+    use `within` for one block each, for example `within="PARAM"`, or select one with `where`.
 
     After [`ts.subject_data`](subject_data.md) it does not need the treatment, which is found
     through the `id` column.
@@ -43,7 +43,8 @@
       `VISITNUM`. Otherwise the names are sorted, with Week 8 before Week 16.
     - A column with numbers, for example `time="day"`: the smallest comes first.
     - A list of two columns, for example `time=["AVISIT", "ATPT"]`: the visit and the time point within
-      it, such as before and after the dose.
+      it, such as before and after the dose. With `time=["AVISIT", "PARAM"]`, all tests of a visit stand
+      together.
 
 `by`
 :   Column that defines the groups, for example the treatment. Each of its values becomes a column
@@ -194,9 +195,19 @@
 
 ## Examples
 
-The data come from a public CDISC study. `adsl` has one row for each subject. `advs` (vital
-signs) and `adlb` (laboratory) have one row for each subject, test and visit. `systolic`
-contains only the systolic blood pressure.
+The data come from a public CDISC study, except the ECG data, which are simulated. Each data frame has one
+row for each subject, test and visit:
+
+| Data | Tests |
+|---|---|
+| `advs` | Vital signs: diastolic and systolic blood pressure, pulse rate |
+| `adlb` | Laboratory: ALT, bilirubin, calcium, creatinine, potassium |
+| `adeg` | ECG: only the QTcF interval |
+| `adegint` | ECG: the finding as text, such as `Normal` |
+| `adqs` | Questionnaire: only the cognitive score ADAS-Cog (11) |
+
+The column `PARAM` holds the name of the test, `PARAMCD` its short name. `adsl` has one row for each
+subject.
 
 ```python
 import pandas as pd
@@ -205,7 +216,9 @@ import tabsummary as ts
 adsl = pd.read_csv("data/adsl.csv")
 advs = pd.read_csv("data/advs.csv")
 adlb = pd.read_csv("data/adlb.csv")
-systolic = advs[advs["PARAMCD"] == "SYSBP"]
+adeg = pd.read_csv("data/adeg.csv")
+adegint = pd.read_csv("data/adegint.csv")
+adqs = pd.read_csv("data/adqs.csv")
 
 safety = ts.subject_data(
     adsl,
@@ -213,21 +226,29 @@ safety = ts.subject_data(
     by="TRT01A",
     where={"SAFFL": "Y"},
     levels={"TRT01A": ["Placebo", "Low Dose", "High Dose"]},
+    labels={"AVAL": "Value", "CHG": "Change"},
 )
 ```
 
-### A numeric column at each visit
+### A numeric column at each visit, for every test
 
-Name the column with the values and the column with the visits:
+Name the column with the values, the column with the visits, and in `within` the column with the
+tests:
 
 ```python
-safety.over_time(systolic, "AVAL", time="AVISIT")
+safety.over_time(advs, "AVAL", time="AVISIT", within="PARAM")
 ```
 
-With a single statistic, each visit has one row:
+With a single statistic, each visit has one row. The number of decimals follows the data of each test:
 
 ```python
-safety.over_time(systolic, "AVAL", time="AVISIT").stats("mean (sd)")
+safety.over_time(adlb, "AVAL", time="AVISIT", within="PARAM").stats("mean (sd)")
+```
+
+If the data hold only one test, leave `within` out:
+
+```python
+safety.over_time(adeg, {"AVAL": "QTcF interval (ms)"}, time="AVISIT")
 ```
 
 ### `columns`: the value and the change
@@ -237,7 +258,10 @@ so there is no row for it:
 
 ```python
 safety.over_time(
-    systolic, {"AVAL": "Value", "CHG": "Change from baseline"}, time="AVISIT"
+    advs,
+    {"AVAL": "Value", "CHG": "Change from baseline"},
+    time="AVISIT",
+    within="PARAM",
 ).stats("mean (sd)")
 ```
 
@@ -247,10 +271,31 @@ For text, the table shows the number and percent of subjects in each category. `
 order. The row `Missing` counts the subjects without a value:
 
 ```python
-creatinine = adlb[adlb["PARAMCD"] == "CREAT"]
+safety.over_time(
+    adegint,
+    {"AVALC": "ECG finding"},
+    time="AVISIT",
+    levels={
+        "AVALC": [
+            "Normal",
+            "Abnormal, not clinically significant",
+            "Abnormal, clinically significant",
+        ]
+    },
+)
+```
+
+Laboratory results against the normal range, for every test:
+
+```python
 order = {"Low": "LOW", "Normal": "NORMAL", "High": "HIGH"}
 safety.over_time(
-    creatinine, {"ANRIND": "Creatinine"}, time="AVISIT", levels={"ANRIND": order}
+    adlb,
+    {"ANRIND": "Result"},
+    time="AVISIT",
+    within="PARAM",
+    at="Week 24",
+    levels={"ANRIND": order},
 )
 ```
 
@@ -259,18 +304,39 @@ subjects whose value was not high:
 
 ```python
 safety.over_time(
-    creatinine, {"ANRIND": "Creatinine"}, time="AVISIT", levels={"ANRIND": order}
+    adlb,
+    {"ANRIND": "Result"},
+    time="AVISIT",
+    within="PARAM",
+    where={"PARAMCD": ["ALT", "BILI"]},
+    at="Week 24",
+    levels={"ANRIND": order},
 ).stats(categories=["n (%)", "cumulative %"])
 ```
 
 ### `where=`: select rows
 
-`advs` contains three tests. Select one of them, and the visits after baseline:
+Select some of the tests, here two of five, and the visits after baseline:
 
 ```python
 safety.over_time(
-    advs, "CHG", time="AVISIT", where={"PARAMCD": "PULSE", "AVISITN": ">1"}
+    adlb,
+    "CHG",
+    time="AVISIT",
+    within="PARAM",
+    where={"PARAMCD": ["ALT", "BILI"], "AVISITN": ">1"},
 ).stats("mean (sd)")
+```
+
+A single test needs no `within`. Put its name in the label:
+
+```python
+safety.over_time(
+    advs,
+    {"AVAL": "Pulse rate (beats/min)"},
+    time="AVISIT",
+    where={"PARAMCD": "PULSE"},
+)
 ```
 
 ### `time=`: columns that define the time
@@ -283,6 +349,15 @@ chicks = pd.read_csv("data/chicks.csv")
 first_days = chicks[chicks["day"] <= 6]
 ts.over_time(
     first_days, {"weight": "Weight (g)"}, time="day", by="diet", id="chick"
+).stats("mean (sd)")
+```
+
+With the visit and the test in `time`, all tests of a visit stand together. `within` would do the opposite,
+all visits of a test together:
+
+```python
+safety.over_time(
+    advs, "AVAL", time=["AVISIT", "PARAM"], at=["Baseline", "Week 24"]
 ).stats("mean (sd)")
 ```
 
@@ -306,29 +381,37 @@ ts.over_time(
 ).stats("mean (sd)")
 ```
 
-### `levels=`: choose, order and rename the visits
+### `levels=`: choose, order and rename the visits and the tests
 
 A list selects the visits and sets their order. A note counts the rows of the other visits:
 
 ```python
 safety.over_time(
-    systolic, "AVAL", time="AVISIT", levels={"AVISIT": ["Baseline", "Week 24"]}
+    adqs,
+    {"AVAL": "ADAS-Cog (11)"},
+    time="AVISIT",
+    levels={"AVISIT": ["Baseline", "Week 24"]},
 ).stats("mean (sd)")
 ```
 
-A dictionary also renames them. The new name comes first, then the value in the data:
+A dictionary also renames. The new name comes first, then the value in the data. The same works for the
+tests in `within`, here in the order systolic, diastolic, pulse:
 
 ```python
 safety.over_time(
-    creatinine,
-    {"ANRIND": "Creatinine"},
+    advs,
+    "AVAL",
     time="AVISIT",
+    within="PARAMCD",
     levels={
+        "PARAMCD": {
+            "Systolic (mmHg)": "SYSBP",
+            "Diastolic (mmHg)": "DIABP",
+            "Pulse (beats/min)": "PULSE",
+        },
         "AVISIT": {"Start": "Baseline", "End of the study": "Week 24"},
-        "ANRIND": order,
     },
-    missing=False,
-)
+).stats("mean (sd)")
 ```
 
 ### `at=`: select times
@@ -360,7 +443,7 @@ ts.over_time(chicks, "weight", time="day", by="diet", id="chick", at="every 6").
 If the visits have names, use the names:
 
 ```python
-safety.over_time(systolic, "AVAL", time="AVISIT", at=["Baseline", "Week 24"]).stats(
+safety.over_time(advs, "AVAL", time="AVISIT", within="PARAM", at=["Baseline", "Week 24"]).stats(
     "mean (sd)"
 )
 ```
@@ -373,15 +456,39 @@ safety.over_time(
 ).stats("mean (sd)")
 ```
 
+A dictionary prints a label above the rows:
+
+```python
+safety.over_time(
+    adlb,
+    "CHG",
+    time="AVISIT",
+    within={"PARAM": "Laboratory test"},
+    at="Week 24",
+).stats("mean (sd)")
+```
+
 The column can also belong to the subjects, such as the sex:
 
 ```python
 safety.over_time(
-    systolic,
-    "AVAL",
+    adeg,
+    {"AVAL": "QTcF interval (ms)"},
     time="AVISIT",
     within="SEX",
-    levels={"SEX": {"Women": "F", "Men": "M"}, "AVISIT": ["Baseline", "Week 24"]},
+    levels={"SEX": {"Women": "F", "Men": "M"}},
+).stats("mean (sd)")
+```
+
+A list nests the blocks, here each test by age group:
+
+```python
+safety.over_time(
+    advs,
+    "AVAL",
+    time="AVISIT",
+    within=["PARAM", "AGEGR1"],
+    at=["Baseline", "Week 24"],
 ).stats("mean (sd)")
 ```
 
@@ -392,16 +499,20 @@ below each group:
 
 ```python
 safety.over_time(
-    systolic, {"AVAL": "Value", "CHG": "Change"}, time="AVISIT", across="values"
+    adlb,
+    {"AVAL": "Value", "CHG": "Change"},
+    time="AVISIT",
+    within="PARAM",
+    across="values",
 ).stats("mean (sd)")
 ```
 
 `"stats"` places the statistics there:
 
 ```python
-safety.over_time(systolic, "AVAL", time="AVISIT", across="stats").stats(
-    ["n", "mean", "sd"]
-)
+safety.over_time(
+    adqs, {"AVAL": "ADAS-Cog (11)"}, time="AVISIT", across="stats"
+).stats(["n", "mean", "sd"])
 ```
 
 `"levels"` places the values of a category there. This example shows the tumor response in a
@@ -433,12 +544,17 @@ visit. With `"group"`, it is the number of subjects in the group, including thos
 study:
 
 ```python
+findings = [
+    "Normal",
+    "Abnormal, not clinically significant",
+    "Abnormal, clinically significant",
+]
 safety.over_time(
-    creatinine,
-    {"ANRIND": "Creatinine"},
+    adegint,
+    {"AVALC": "ECG finding"},
     time="AVISIT",
-    at=["Week 24"],
-    levels={"ANRIND": order},
+    at="Week 24",
+    levels={"AVALC": findings},
     percent_of="group",
 )
 ```
@@ -447,10 +563,11 @@ With `"row"`, it is the number of subjects in the row:
 
 ```python
 safety.over_time(
-    creatinine,
-    {"ANRIND": "Creatinine"},
+    adlb,
+    {"ANRIND": "Result"},
     time="AVISIT",
-    at=["Week 24"],
+    within="PARAM",
+    at="Week 24",
     levels={"ANRIND": order},
     percent_of="row",
     missing=False,
@@ -463,10 +580,12 @@ safety.over_time(
 
 ```python
 safety.over_time(
-    creatinine,
-    {"ANRIND": "Creatinine"},
+    adlb,
+    {"ANRIND": "Result"},
     time="AVISIT",
-    at=["Week 24"],
+    within="PARAM",
+    where={"PARAMCD": ["K", "CREAT"]},
+    at="Week 24",
     levels={"ANRIND": order},
     known="Tested",
     missing=False,
@@ -479,12 +598,12 @@ This row exists only for categories. Set its label:
 
 ```python
 safety.over_time(
-    creatinine,
-    {"ANRIND": "Creatinine"},
+    adegint,
+    {"AVALC": "ECG finding"},
     time="AVISIT",
-    at=["Week 24"],
-    levels={"ANRIND": order},
-    missing="No sample",
+    at="Week 24",
+    levels={"AVALC": findings},
+    missing="No ECG",
 )
 ```
 
@@ -492,11 +611,11 @@ safety.over_time(
 
 ```python
 safety.over_time(
-    creatinine,
-    {"ANRIND": "Creatinine"},
+    adegint,
+    {"CHGCAT": "Change from baseline"},
     time="AVISIT",
-    at=["Week 24"],
-    levels={"ANRIND": order},
+    at="Week 24",
+    levels={"CHGCAT": ["Worse", "No change", "Better"]},
     missing=False,
 )
 ```
@@ -507,14 +626,16 @@ The groups come from `safety`. A single table can use another column of the subj
 `AGEGR1`, the age group:
 
 ```python
-safety.over_time(systolic, "AVAL", time="AVISIT", by="AGEGR1").stats("mean (sd)")
+safety.over_time(advs, "AVAL", time="AVISIT", within="PARAM", by="AGEGR1").stats(
+    "mean (sd)"
+)
 ```
 
 Two columns give two levels of headings:
 
 ```python
 safety.over_time(
-    systolic, "AVAL", time="AVISIT", by=["SEX", "AGEGR1"], at=["Baseline", "Week 24"]
+    adeg, {"AVAL": "QTcF interval (ms)"}, time="AVISIT", by=["SEX", "AGEGR1"]
 ).stats("mean (sd)")
 ```
 
@@ -522,7 +643,12 @@ safety.over_time(
 
 ```python
 safety.over_time(
-    systolic, "AVAL", time="AVISIT", pool={"Any dose": ["Low Dose", "High Dose"]}
+    adlb,
+    "AVAL",
+    time="AVISIT",
+    within="PARAM",
+    at=["Baseline", "Week 24"],
+    pool={"Any dose": ["Low Dose", "High Dose"]},
 ).stats("mean (sd)")
 ```
 
@@ -531,20 +657,21 @@ safety.over_time(
 `True` uses the label `Total`. A string is your own label:
 
 ```python
-safety.over_time(systolic, "AVAL", time="AVISIT", total="All patients").stats(
-    "mean (sd)"
-)
+safety.over_time(
+    adqs, {"AVAL": "ADAS-Cog (11)"}, time="AVISIT", total="All patients"
+).stats("mean (sd)")
 ```
 
 ### `labels=`: label the columns
 
 ```python
 safety.over_time(
-    systolic,
+    advs,
     ["AVAL", "CHG"],
     time="AVISIT",
+    within="PARAM",
     at=["Week 8", "Week 24"],
-    labels={"AVAL": "Systolic blood pressure (mmHg)", "CHG": "Change"},
+    labels={"AVAL": "Value at the visit", "CHG": "Change from baseline"},
 ).stats("mean (sd)")
 ```
 
@@ -555,9 +682,10 @@ the headings:
 
 ```python
 ts.over_time(
-    systolic,
+    advs,
     "AVAL",
     time="AVISIT",
+    within="PARAM",
     by="TRT01A",
     id="USUBJID",
     out_of=adsl,
@@ -569,7 +697,11 @@ ts.over_time(
 
 ```python
 safety.over_time(
-    systolic, "CHG", time="AVISIT", where={"AVISITN": ">1"}, confidence=0.90
+    adeg,
+    {"CHG": "Change in QTcF (ms)"},
+    time="AVISIT",
+    where={"AVISITN": ">1"},
+    confidence=0.90,
 ).stats("mean (ci)")
 ```
 
@@ -579,7 +711,7 @@ safety.over_time(
 each visit. The change is empty at baseline, so `where` excludes it:
 
 ```python
-safety.over_time(systolic, "CHG", time="AVISIT", where={"AVISITN": ">1"}).stats(
+safety.over_time(advs, "CHG", time="AVISIT", within="PARAM", where={"AVISITN": ">1"}).stats(
     "mean (sd)"
 ).compare("Placebo").p_values()
 ```
@@ -588,7 +720,7 @@ safety.over_time(systolic, "CHG", time="AVISIT", where={"AVISITN": ">1"}).stats(
 parameters](compare.md).
 
 ```python
-safety.over_time(systolic, "CHG", time="AVISIT", where={"AVISITN": ">1"}).stats(
+safety.over_time(advs, "CHG", time="AVISIT", within="PARAM", where={"AVISITN": ">1"}).stats(
     "mean (sd)"
 ).compare("Placebo", adjust=["BASE"])
 ```
@@ -617,13 +749,13 @@ efficacy.over_time(
 See [all parameters](plot/means.md).
 
 ```python
-safety.plot.means(systolic, "AVAL", time="AVISIT")
+safety.plot.means(advs, "AVAL", time="AVISIT", panels="PARAM")
 ```
 
 ### Errors
 
-Two values of the same subject at the same visit. The message names the column in which they
-differ:
+Several values of the same subject at the same visit, because `within` is missing. The message
+names the column in which they differ:
 
 ```{.python .error}
 safety.over_time(advs, "AVAL", time="AVISIT")
@@ -632,5 +764,5 @@ safety.over_time(advs, "AVAL", time="AVISIT")
 Several rows for each subject, without `id`:
 
 ```{.python .error}
-ts.over_time(systolic, "AVAL", time="AVISIT")
+ts.over_time(advs, "AVAL", time="AVISIT", within="PARAM")
 ```

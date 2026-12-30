@@ -68,6 +68,23 @@ def test_missing_first_or_last() -> None:
     assert first.cell("Missing", "A") == cell(FULL[FULL["grade"].isna()], "A")
 
 
+def test_the_heading_says_n_if_n_is_not_the_subjects() -> None:
+    """The note explains n, so the table must show it. N counts the subjects."""
+    more: dict[str, Any] = {"unit": "events"}
+    table = TRIAL.counts(EVENTS, {"grade": "Grade"}, **more)
+    assert table._board.cell_text == "n (%)"
+    assert "n = number of events." in table.notes
+    assert TRIAL.counts(EVENTS, "grade")._board.cell_text == ""
+    own = TRIAL.counts(EVENTS, {"grade": "Grade, n (%)"}, **more)
+    assert own._board.cell_text == ""  # it stands above the rows already
+    rows = table.stats(["Number: n", "Share: %"])
+    assert "Counts are numbers of events." in rows.notes
+    beside = TRIAL.counts(EVENTS, ["term", "grade"], across="levels", **more)
+    assert "Counts are numbers of events." in beside.notes
+    only = TRIAL.counts(EVENTS, "grade", percent_of="any event", **more).stats("n")
+    assert "Percentages" not in " ".join(only.notes)
+
+
 def test_rows_are_counted_with_a_unit() -> None:
     doses = pd.DataFrame(
         {"id": R.integers(0, 40, 120), "taken": R.choice(["Full", "Part"], 120)}

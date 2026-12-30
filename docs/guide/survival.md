@@ -64,6 +64,19 @@ overall = patients.survival(
 overall.compare("Chemotherapy", "hazard ratio (ci)", strata=["STAGE"]).p_values()
 ```
 
+## Several endpoints in one table
+
+The data often hold several endpoints, here overall survival and progression-free survival. `within` names the
+column with the endpoints. Each endpoint has its own hazard ratio and p-value:
+
+```python
+patients.survival(
+    adtte, time={"AVAL": "Time (months)"}, event={"CNSR": 0}, within="PARAM"
+).stats(["events (%)", "median (ci)"]).compare(
+    "Chemotherapy", "hazard ratio (ci)", strata=["STAGE"]
+).p_values()
+```
+
 ## Choose the statistics
 
 ```python

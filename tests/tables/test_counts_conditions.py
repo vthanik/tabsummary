@@ -78,8 +78,9 @@ def test_one_note_for_all_rows_of_at_risk_with_the_same_column() -> None:
         "Test, change not missing."
     ]
     sexes = {"Low Hb": {"arm": "A"}, "Low Pl": {"arm": "B"}}
-    table = TRIAL.counts(LABS, flags=flags, at_risk=sexes)
-    assert len([x for x in table.notes if "based only on" in x]) == 2
+    with pytest.warns(ts.SummaryWarning, match="not counted"):
+        notes = TRIAL.counts(LABS, flags=flags, at_risk=sexes).notes
+    assert len([x for x in notes if "based only on" in x]) == 2
 
 
 def test_a_value_that_only_the_subjects_have_is_no_typing_mistake() -> None:

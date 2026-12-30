@@ -93,7 +93,7 @@ class Terms:
         column = next(iter(asked.options["columns"]))
         levels = _counts._path_levels(asked, column)
         rows = np.any([v.mask for v in levels if v.label == name], axis=0)
-        risk = _counts._risk(asked, name)
+        risk = _counts._risk(asked, (name,))
         line = _counts.Line(name, column, name, 0, "level", rows, {}, {}, risk=risk)
         return _counts._out_of(asked, counter, line, group.key)
 

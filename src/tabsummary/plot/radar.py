@@ -64,8 +64,10 @@ def radar(
         sort: Order of the spokes, as in ``bars``: ``"subjects"``, ``"events"``,
             ``"alphabet"``, or the name of a group. If you list the values of the column
             in ``levels``, that order is used.
-        at_risk: Restricts the denominator of single events to the subjects who can have
-            them, for example ``at_risk={"Prostate cancer": {"SEX": "M"}}``.
+        at_risk: For events that only some subjects can have: the name of the event,
+            then the condition for the subjects who can have it, for example
+            ``at_risk={"Prostate cancer": {"SEX": "M"}}``. Only these subjects count in
+            its percent. If another subject has the event, a warning says so.
         percent_of: Denominator of the percentages: ``"group"``, ``"any event"``, or a
             column of the subjects.
         fill: If ``True``, the area inside the line has a light color.

@@ -55,6 +55,32 @@ safety.counts(adae, terms, top_rows={"Any adverse event": "any"})
 `top_rows` adds rows above the list. `"any"` counts subjects with at least one event, `"events"` counts
 all events, and `"none"` counts subjects without an event.
 
+## Count medications, medical history and protocol deviations
+
+Other events work in the same way. Name the group first, then its members. Medications by class:
+
+```python
+adcm = pd.read_csv("data/adcm.csv")
+drugs = {"CMCLAS": "Medication class", "CMDECOD": "Medication"}
+safety.counts(adcm, drugs, top_rows={"Any medication": "any"}, at_least="8%")
+```
+
+The diseases before the study:
+
+```python
+admh = pd.read_csv("data/admh.csv")
+history = {"MHBODSYS": "System organ class", "MHDECOD": "Disease"}
+safety.counts(admh, history, top_rows={"Any disease": "any"}, at_least="15%")
+```
+
+Protocol deviations:
+
+```python
+addv = pd.read_csv("data/addv.csv")
+deviations = {"DVCAT": "Category", "DVTERM": "Deviation"}
+safety.counts(addv, deviations, top_rows={"Any deviation": "any"})
+```
+
 ## Show only frequent events
 
 ```python
@@ -95,7 +121,7 @@ safety.counts(
 Sort both the classes and the terms alphabetically:
 
 ```python
-safety.counts(adae, terms, at_least="10%", total=True, sort="alphabet")
+safety.counts(adcm, drugs, at_least="8%", total=True, sort="alphabet")
 ```
 
 All orders:
@@ -194,10 +220,11 @@ safety.counts(
 The function receives a row with `label`, `n`, `percent` and `events`. The last three hold one number
 for each group.
 
-## Restrict the denominator to subjects at risk
+## Events that only some subjects can have
 
-Only men can have a prostate disorder, so a percentage of all subjects would be too small. `at_risk`
-sets the denominator of a single row:
+Only men can have a prostate disorder. One of 86 subjects on placebo had one, which is 1.2%. But only 33
+of them are men, so the right percentage is 1 of 33, or 3.0%. In `at_risk`, give the name of the row, and
+then the condition for the subjects who can have the event:
 
 ```python
 safety.counts(
@@ -207,6 +234,9 @@ safety.counts(
     at_risk={"Benign prostatic hyperplasia": {"SEX": "M"}},
 ).stats(categories="n/N (%)")
 ```
+
+This row now counts only men. All other rows and N in the heading stay as they are. If a woman in the
+data had this event, she would not be counted, and a warning would say so.
 
 ## Use another denominator
 
@@ -233,7 +263,7 @@ in this column. See the next section for an example.
 denominator is the number of women or men in the group. The first row of each section shows this N:
 
 ```python
-safety.counts(adae, {"AEDECOD": "Preferred term"}, within="SEX", at_least="20%")
+safety.counts(admh, {"MHDECOD": "Disease"}, within="SEX", at_least="20%")
 ```
 
 For a page of its own for each subgroup, or several subgroups in one table, see

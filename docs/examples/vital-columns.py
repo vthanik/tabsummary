@@ -1,7 +1,7 @@
 """Vital signs, one column for each statistic
 
-Some table shells show the statistics in columns and the groups below each other. `within` names the
-treatment, and `across="stats"` moves the statistics into columns.
+Some table shells show the statistics in columns and the groups below each other. `within` names the vital
+sign and the treatment, and `across="stats"` moves the statistics into columns.
 
 `"ci"` belongs to the statistic before it, here the mean.
 """
@@ -19,8 +19,7 @@ table = ts.over_time(
     {"CHG": "Change"},
     time="AVISIT",
     id="USUBJID",
-    within="TRT01A",
-    where={"PARAMCD": "SYSBP"},
+    within=["PARAM", "TRT01A"],
     levels={
         "TRT01A": ["Placebo", "Low Dose", "High Dose"],
         "AVISIT": ["Week 8", "Week 16", "Week 24"],
@@ -30,7 +29,7 @@ table = ts.over_time(
 
 report = tr.Report(table).title(
     "Table 14.3.5.3",
-    "Systolic blood pressure (mmHg): change from baseline",
+    "Vital signs: change from baseline",
     "Safety population",
 )
 report.save("vital-columns.pdf", "vital-columns.docx", "vital-columns.rtf")

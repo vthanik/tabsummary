@@ -92,9 +92,10 @@
 
 ## Examples
 
-The data come from a public CDISC study. `advs` contains the blood pressure of each subject at
-each visit: `AVAL` is the value, and `CHG` the change from baseline. Baseline is the last visit
-before the treatment. `adlb` contains laboratory values.
+The data come from a public CDISC study, except the ECG data, which are simulated. Each has one row for each
+subject, test and visit: `advs` the vital signs, `adlb` five laboratory tests, `adeg` the QTcF interval of
+the ECG, and `adqs` a cognitive score. `AVAL` is the value, `CHG` the change from baseline, and `PARAM` the
+name of the test.
 
 ```python
 import pandas as pd
@@ -103,6 +104,8 @@ import tabsummary as ts
 adsl = pd.read_csv("data/adsl.csv")
 advs = pd.read_csv("data/advs.csv")
 adlb = pd.read_csv("data/adlb.csv")
+adeg = pd.read_csv("data/adeg.csv")
+adqs = pd.read_csv("data/adqs.csv")
 safety = ts.subject_data(
     adsl,
     id="USUBJID",
@@ -112,23 +115,38 @@ safety = ts.subject_data(
     labels={"AVISIT": "Visit"},
 )
 visits = {"AVISIT": ["Baseline", "Week 8", "Week 16", "Week 24"]}
-systolic = {"PARAMCD": "SYSBP"}
 ```
 
 ### `value` and `time`: the mean at each visit
 
-The vertical bars are 95% confidence intervals of the means. The numbers below are the numbers
-of subjects. `levels` sets the order of the visits. Names such as `Week 8` contain a time, so the
-visits are drawn to scale:
+`panels` names the column with the tests, so each test gets a panel. The vertical bars are 95% confidence
+intervals of the means. The numbers below are the numbers of subjects. `levels` sets the order of the visits.
+Names such as `Week 8` contain a time, so the visits are drawn to scale:
 
 ```python
 safety.plot.means(
-    advs,
+    advs, "AVAL", time="AVISIT", panels="PARAM", levels=visits, labels={"AVAL": "Value"}
+)
+```
+
+A single test, selected with `where`:
+
+```python
+safety.plot.means(
+    adlb,
     "AVAL",
     time="AVISIT",
-    where=systolic,
+    where={"PARAMCD": "K"},
     levels=visits,
-    labels={"AVAL": "Systolic blood pressure (mmHg)"},
+    labels={"AVAL": "Potassium (mmol/L)"},
+)
+```
+
+If the data hold only one test, neither `panels` nor `where` is needed:
+
+```python
+safety.plot.means(
+    adqs, "AVAL", time="AVISIT", levels=visits, labels={"AVAL": "ADAS-Cog (11)"}
 )
 ```
 
@@ -151,46 +169,45 @@ ts.plot.means(
 
 ### `stats=`: choose estimate and error bar
 
-The next figures show the change of the blood pressure, so they start at week 8.
+The next figures show the change of the QTcF interval, so they start at week 8.
 
 ```python
 change = {
     "value": "CHG",
     "time": "AVISIT",
-    "where": systolic,
     "levels": {"AVISIT": ["Week 8", "Week 16", "Week 24"]},
-    "labels": {"CHG": "Change in blood pressure (mmHg)"},
+    "labels": {"CHG": "Change in QTcF (ms)"},
 }
 ```
 
 `"mean (se)"`: the standard error measures the precision of the mean.
 
 ```python
-safety.plot.means(advs, **change, stats="mean (se)")
+safety.plot.means(adeg, **change, stats="mean (se)")
 ```
 
 `"mean (sd)"`: the standard deviation measures the variation between subjects.
 
 ```python
-safety.plot.means(advs, **change, stats="mean (sd)")
+safety.plot.means(adeg, **change, stats="mean (sd)")
 ```
 
 `"median (q1, q3)"`: the bar contains the middle half of the subjects.
 
 ```python
-safety.plot.means(advs, **change, stats="median (q1, q3)")
+safety.plot.means(adeg, **change, stats="median (q1, q3)")
 ```
 
 `"median (ci)"`: the median with its confidence interval.
 
 ```python
-safety.plot.means(advs, **change, stats="median (ci)")
+safety.plot.means(adeg, **change, stats="median (ci)")
 ```
 
 `"mean"`: no bars.
 
 ```python
-safety.plot.means(advs, **change, stats="mean")
+safety.plot.means(adeg, **change, stats="mean")
 ```
 
 `"geometric mean (ci)"` suits skewed positive values such as liver enzymes:
@@ -210,7 +227,7 @@ safety.plot.means(
 ### `confidence=`: the confidence level
 
 ```python
-safety.plot.means(advs, **change, confidence=0.9)
+safety.plot.means(adeg, **change, confidence=0.9)
 ```
 
 ### `compare=`: the difference from a reference group
@@ -219,7 +236,15 @@ The figure shows the difference between each dose and placebo. If the bar includ
 difference at this visit is not significant:
 
 ```python
-safety.plot.means(advs, **change, compare="Placebo")
+safety.plot.means(
+    advs,
+    "CHG",
+    time="AVISIT",
+    panels="PARAM",
+    levels={"AVISIT": ["Week 8", "Week 16", "Week 24"]},
+    compare="Placebo",
+    labels={"CHG": "Change from baseline"},
+)
 ```
 
 `stats` determines the measure. For a geometric mean, it is a ratio, and 1 means no difference:
@@ -242,7 +267,7 @@ safety.plot.means(
 `False` omits the line:
 
 ```python
-safety.plot.means(advs, **change, line=False)
+safety.plot.means(adeg, **change, line=False)
 ```
 
 ### `offset=`: groups exactly at the visit
@@ -250,13 +275,13 @@ safety.plot.means(advs, **change, line=False)
 `False` draws all groups at the same place, so that the error bars can cover each other:
 
 ```python
-safety.plot.means(advs, **change, offset=False)
+safety.plot.means(adeg, **change, offset=False)
 ```
 
 ### `bars="up"`: only the upper half of the error bars
 
 ```python
-safety.plot.means(advs, **change, stats="mean (sd)", bars="up")
+safety.plot.means(adeg, **change, stats="mean (sd)", bars="up")
 ```
 
 ### `subjects=True`: the values of the subjects beside the mean
@@ -287,18 +312,17 @@ This example adds a visit with the name `End of treatment`: the last value of ea
 visit. It does not follow week 24 in time, so it is separated by a line:
 
 ```python
-last = advs[advs["AVISIT"] != "Baseline"].sort_values("AVISITN")
-last = last.groupby(["USUBJID", "PARAMCD"], as_index=False).last()
-with_end = pd.concat([advs, last.assign(AVISIT="End of treatment")])
+last = adeg[adeg["AVISIT"] != "Baseline"].sort_values("AVISITN")
+last = last.groupby("USUBJID", as_index=False).last()
+with_end = pd.concat([adeg, last.assign(AVISIT="End of treatment")])
 order = {"AVISIT": ["Week 8", "Week 16", "Week 24", "End of treatment"]}
 safety.plot.means(
     with_end,
     "CHG",
     time="AVISIT",
-    where=systolic,
     levels=order,
     apart="End of treatment",
-    labels={"CHG": "Change in blood pressure (mmHg)"},
+    labels={"CHG": "Change in QTcF (ms)"},
 )
 ```
 
@@ -309,10 +333,9 @@ safety.plot.means(
     with_end,
     "CHG",
     time="AVISIT",
-    where=systolic,
     levels=order,
     apart={"Last value": "End of treatment"},
-    labels={"CHG": "Change in blood pressure (mmHg)"},
+    labels={"CHG": "Change in QTcF (ms)"},
 )
 ```
 
@@ -321,16 +344,26 @@ safety.plot.means(
 By default, the number of subjects is shown. A list shows several rows:
 
 ```python
-safety.plot.means(advs, **change, numbers_below=["n", "mean (sd)"])
+safety.plot.means(adeg, **change, numbers_below=["n", "mean (sd)"])
 ```
 
 `False` omits the numbers:
 
 ```python
-safety.plot.means(advs, **change, numbers_below=False)
+safety.plot.means(adeg, **change, numbers_below=False)
 ```
 
 ### `panels=`: one panel for each measurement
+
+Every test of the data has a panel. The scale of the value axis differs between them:
+
+```python
+safety.plot.means(
+    adlb, "AVAL", time="AVISIT", panels="PARAM", levels=visits, labels={"AVAL": "Value"}
+)
+```
+
+`levels` selects some of the tests, sets their order and gives them shorter names:
 
 ```python
 safety.plot.means(
@@ -352,7 +385,13 @@ safety.plot.means(
 
 ```python
 safety.plot.means(
-    advs, **change, pool={"Any dose": ["Low Dose", "High Dose"]}, total="All patients"
+    adqs,
+    "AVAL",
+    time="AVISIT",
+    levels=visits,
+    pool={"Any dose": ["Low Dose", "High Dose"]},
+    total="All patients",
+    labels={"AVAL": "ADAS-Cog (11)"},
 )
 ```
 
@@ -363,7 +402,7 @@ A dictionary applies to some groups, a string to all. The values of `line_types`
 
 ```python
 safety.plot.means(
-    advs,
+    adeg,
     **change,
     line_types={"Placebo": "dotted", "Low Dose": "dashed", "High Dose": "solid"},
     symbols="circle",
@@ -381,8 +420,9 @@ safety.plot.means(
     advs,
     "AVAL",
     time="AVISIT",
-    where=systolic,
+    where={"PARAMCD": "PULSE"},
     levels={"AVISIT": ["Baseline", "Week 8", "Week 24"]},
+    labels={"AVAL": "Pulse rate (beats/min)"},
     x_axis={"scale": "steps"},
 )
 ```
@@ -406,8 +446,8 @@ ts.plot.means(
 
 ### Errors
 
-Without `where`, each subject has three values at a visit: systolic, diastolic and pulse. The
-message shows how to select one:
+Without `panels` or `where`, each subject has three values at a visit: systolic, diastolic and pulse. The
+message shows the ways out:
 
 ```{.python .error}
 safety.plot.means(advs, "CHG", time="AVISIT")
@@ -416,5 +456,5 @@ safety.plot.means(advs, "CHG", time="AVISIT")
 A statistic that this figure does not support:
 
 ```{.python .error}
-safety.plot.means(advs, **change, stats="median (sd)")
+safety.plot.means(adeg, **change, stats="median (sd)")
 ```

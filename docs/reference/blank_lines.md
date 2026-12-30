@@ -21,15 +21,15 @@
 
 ## Examples
 
-The data come from a public CDISC study. `adsl` has one row for each subject, and `advs` one row
-for each measurement.
+The data come from a public CDISC study. `adsl` has one row for each subject, and `adlb` one row
+for each laboratory value.
 
 ```python
 import pandas as pd
 import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
-advs = pd.read_csv("data/advs.csv")
+adlb = pd.read_csv("data/adlb.csv")
 safety = ts.subject_data(
     adsl,
     id="USUBJID",
@@ -37,31 +37,31 @@ safety = ts.subject_data(
     where={"SAFFL": "Y"},
     levels={"TRT01A": ["Placebo", "Low Dose", "High Dose"]},
 )
-vitals = safety.over_time(
-    advs,
+labs = safety.over_time(
+    adlb,
     {"AVAL": "Value"},
     time="AVISIT",
     within="PARAM",
-    where={"PARAMCD": ["SYSBP", "DIABP"], "AVISIT": ["Baseline", "Week 8", "Week 24"]},
+    at=["Baseline", "Week 24"],
 ).stats(["n", "mean (sd)"])
 ```
 
 ### One empty row after each parameter
 
 ```python
-vitals.blank_lines()
+labs.blank_lines()
 ```
 
 ### One empty row after each visit
 
 ```python
-vitals.blank_lines(2)
+labs.blank_lines(2)
 ```
 
 ### With labels in columns
 
 ```python
-vitals.headings("column", names=["Parameter", "Visit", "Statistic"]).blank_lines()
+labs.headings("column", names=["Parameter", "Visit", "Statistic"]).blank_lines()
 ```
 
 ### All tables of a study except one
@@ -78,5 +78,5 @@ study.summary(["AGE", "SEX"]).blank_lines(0)
 ### Errors
 
 ```{.python .error}
-vitals.blank_lines("AVISIT")
+labs.blank_lines("AVISIT")
 ```

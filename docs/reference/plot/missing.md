@@ -34,8 +34,10 @@
 
 ## Examples
 
-`liver` has one row for each of 312 subjects with a liver disease. `advs` contains the blood
-pressure of a public CDISC study, with one row for each subject and visit.
+`liver` has one row for each of 312 subjects with a liver disease. The other data come
+from a public CDISC study, except the ECG data, which are simulated. They have one row for each subject, test
+and visit: `advs` the vital signs, `adlb` the laboratory tests, `adeg` the QTcF interval of the ECG, and
+`adqs` a cognitive score.
 
 ```python
 import pandas as pd
@@ -44,6 +46,9 @@ import tabsummary as ts
 liver = pd.read_csv("data/liver.csv")
 adsl = pd.read_csv("data/adsl.csv")
 advs = pd.read_csv("data/advs.csv")
+adlb = pd.read_csv("data/adlb.csv")
+adeg = pd.read_csv("data/adeg.csv")
+adqs = pd.read_csv("data/adqs.csv")
 ```
 
 ### All columns of a table
@@ -93,11 +98,7 @@ safety = ts.subject_data(
     levels={"TRT01A": ["Placebo", "Low Dose", "High Dose"]},
 )
 safety.plot.missing(
-    advs,
-    "AVAL",
-    time="AVISIT",
-    where={"PARAMCD": "SYSBP"},
-    labels={"AVISIT": "Visit", "AVAL": "Systolic blood pressure"},
+    adeg, "AVAL", time="AVISIT", labels={"AVISIT": "Visit", "AVAL": "QTcF interval"}
 )
 ```
 
@@ -105,12 +106,12 @@ safety.plot.missing(
 
 ```python
 safety.plot.missing(
-    advs,
+    adqs,
     "AVAL",
     time="AVISIT",
-    where={"PARAMCD": "SYSBP"},
     pool={"Any dose": ["Low Dose", "High Dose"]},
     total=True,
+    labels={"AVISIT": "Visit", "AVAL": "ADAS-Cog (11)"},
 )
 ```
 
@@ -120,10 +121,11 @@ The key is the new name, and the value the one in the data:
 
 ```python
 safety.plot.missing(
-    advs,
+    adlb,
     "AVAL",
     time="AVISIT",
-    where={"PARAMCD": "SYSBP"},
+    where={"PARAMCD": "BILI"},
+    labels={"AVISIT": "Visit", "AVAL": "Bilirubin"},
     levels={"AVISIT": {"Start": "Baseline", "Week 8": "Week 8", "End": "Week 24"}},
 )
 ```

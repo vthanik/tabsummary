@@ -72,10 +72,11 @@
     - A list of these, for example `["High Dose", "alphabet"]`: the second rule breaks ties of the first.
 
 `at_risk`
-:   Restricts the denominator of single events to the subjects who can have them:
-    `at_risk={"Prostate cancer": {"SEX": "M"}}`. The key is the name of the event, the value a
-    condition on columns of the subjects, written as in `where`. Other events keep all subjects as
-    the denominator.
+:   For events that only some subjects can have. Give the name of the event first, then the condition
+    for the subjects who can have it, for example `at_risk={"Prostate cancer": {"SEX": "M"}}`. The
+    percent of this event is then calculated only for the men. If another subject has the event, it is
+    not counted, and a warning says so. Write the condition as in `where`, with a column of the
+    subjects. All other events do not change.
 
 `percent_of`
 :   Denominator of the percentages.
@@ -284,7 +285,7 @@ The name of a group sorts by this group:
 safety.plot.bars(adae, "AEDECOD", at_least="12%", sort="Placebo")
 ```
 
-### `at_risk=`: restrict the denominator
+### `at_risk=`: events that only some subjects can have
 
 Only men have a prostate. Without `at_risk`, the denominator would include the women, and the
 percent would be too small.

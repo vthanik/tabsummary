@@ -61,10 +61,11 @@
     "Vomiting"]}`.
 
 `at_risk`
-:   Restricts the denominator of single events to the subjects who can have them:
-    `at_risk={"Prostate cancer": {"SEX": "M"}}`. The key is the name of the event, the value a
-    condition on columns of the subjects, written as in `where`. Other events keep all subjects as
-    the denominator.
+:   For events that only some subjects can have. Give the name of the event first, then the condition
+    for the subjects who can have it, for example `at_risk={"Prostate cancer": {"SEX": "M"}}`. The
+    percent of this event is then calculated only for the men. If another subject has the event, it is
+    not counted, and a warning says so. Write the condition as in `where`, with a column of the
+    subjects. All other events do not change.
 
 `percents`
 :   Also prints the percentages. Default: `False`.
@@ -108,7 +109,8 @@
 ## Examples
 
 The data come from a public CDISC study. `adsl` has one row for each subject, and `adae` one row
-for each adverse event. `TRTEMFL` is `Y` for events that began on treatment.
+for each adverse event. `TRTEMFL` is `Y` for events that began on treatment. `adcm` contains the medications,
+`admh` the medical history, and `addv` the protocol deviations, which are simulated.
 
 ```python
 import pandas as pd
@@ -116,6 +118,9 @@ import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 adae = pd.read_csv("data/adae.csv")
+adcm = pd.read_csv("data/adcm.csv")
+admh = pd.read_csv("data/admh.csv")
+addv = pd.read_csv("data/addv.csv")
 safety = ts.subject_data(
     adsl,
     id="USUBJID",
@@ -147,6 +152,16 @@ safety.plot.dots(
     at_least="20%",
     labels={"AEBODSYS": "System organ class"},
 )
+```
+
+Other events work in the same way, here the medication classes and the diseases before the study:
+
+```python
+safety.plot.dots(adcm, "CMCLAS", labels={"CMCLAS": "Medication class"})
+```
+
+```python
+safety.plot.dots(admh, "MHDECOD", at_least="15%", labels={"MHDECOD": "Disease"})
 ```
 
 ### `compare=`: the difference from a reference group
@@ -188,9 +203,9 @@ An integer is a number of subjects in at least one group:
 
 ```python
 safety.plot.dots(
-    adae,
-    "AEDECOD",
-    where={"TRTEMFL": "Y"},
+    admh,
+    "MHDECOD",
+    labels={"MHDECOD": "Disease"},
     levels={"TRT01A": ["Placebo", "High Dose"]},
     compare="Placebo",
     at_least=10,
@@ -201,6 +216,18 @@ safety.plot.dots(
 
 ```python
 safety.plot.dots(adae, "AEDECOD", heading="AEBODSYS", compare="Placebo", **two)
+```
+
+Medications below their class:
+
+```python
+safety.plot.dots(
+    adcm,
+    "CMDECOD",
+    heading="CMCLAS",
+    at_least="8%",
+    labels={"CMDECOD": "Medication"},
+)
 ```
 
 ### `sort=`: sort the rows
@@ -221,7 +248,9 @@ safety.plot.dots(adae, "AEDECOD", compare="Placebo", sort="events", **two)
 `"alphabet"` sorts by name:
 
 ```python
-safety.plot.dots(adae, "AEDECOD", compare="Placebo", sort="alphabet", **two)
+safety.plot.dots(
+    addv, "DVTERM", compare="Placebo", sort="alphabet", labels={"DVTERM": "Deviation"}
+)
 ```
 
 The name of a group sorts by the percent of this group:
@@ -259,7 +288,7 @@ safety.plot.dots(
 )
 ```
 
-### `at_risk=`: restrict the denominator
+### `at_risk=`: events that only some subjects can have
 
 Only men have a prostate, so the percent of this event is calculated for the men:
 
@@ -269,11 +298,11 @@ safety.plot.dots(
     "AEDECOD",
     levels={
         "TRT01A": ["Placebo", "High Dose"],
-        "AEDECOD": ["Benign prostatic hyperplasia", "Pelvic pain", "Dizziness"],
+        "AEDECOD": ["Benign prostatic hyperplasia", "Vaginal mycosis", "Dizziness"],
     },
     at_risk={
         "Benign prostatic hyperplasia": {"SEX": "M"},
-        "Pelvic pain": {"SEX": "F"},
+        "Vaginal mycosis": {"SEX": "F"},
     },
 )
 ```

@@ -198,6 +198,16 @@ efficacy.over_time(
 ).stats("mean (sd)").compare("Placebo", adjust=["BASE"]).p_values()
 ```
 
+With several tests, such as the vital signs, name their column in `within`. Each test and visit has its own
+model:
+
+```python
+advs = pd.read_csv("data/advs.csv")
+safety.over_time(
+    advs, {"CHG": "Change from baseline"}, time="AVISIT", within="PARAM", at="Week 24"
+).stats("mean (sd)").compare("Placebo", adjust=["BASE"]).p_values()
+```
+
 ## Compare within subgroups
 
 `.subgroups()` repeats one comparison in each subgroup:

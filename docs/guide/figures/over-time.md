@@ -20,21 +20,39 @@ safety = ts.subject_data(
 
 ## Mean of each group
 
+Vital signs hold several tests. `panels` names the column with the tests, here `PARAM`, so each test gets a
+panel:
+
 ```python
 safety.plot.means(
     advs,
     "CHG",
     time="AVISIT",
-    where={"PARAMCD": "SYSBP"},
+    panels="PARAM",
     levels={"AVISIT": ["Week 8", "Week 16", "Week 24"]},
     x_axis={"label": "Visit"},
-    y_axis={"label": "Change in blood pressure (mmHg)"},
+    y_axis={"label": "Change from baseline"},
 )
 ```
 
 The error bars are 95% confidence intervals. `stats="mean (se)"` and `stats="median (q1, q3)"` show other
 statistics. `compare` shows the difference from one of the groups, for example from placebo with
 `compare="Placebo"`.
+
+For a figure of one test, select it with `where`:
+
+```python
+adlb = pd.read_csv("data/adlb.csv")
+safety.plot.means(
+    adlb,
+    "AVAL",
+    time="AVISIT",
+    where={"PARAMCD": "BILI"},
+    stats="median (q1, q3)",
+    x_axis={"label": "Visit"},
+    y_axis={"label": "Bilirubin (umol/L)"},
+)
+```
 
 ## One line per subject
 

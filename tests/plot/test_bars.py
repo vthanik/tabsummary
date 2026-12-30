@@ -405,7 +405,8 @@ def test_no_n_in_the_legend_if_each_bar_has_its_own():
 def test_the_n_above_a_panel_is_the_group_also_with_at_risk():
     table, people, more = doses()
     risk = {name: {"sex": "M"} for name in "KLMN"}
-    plot = ts.plot.bars(table, "arm", out_of=people, at_risk=risk, **more)
+    with pytest.warns(ts.SummaryWarning, match="not counted"):
+        plot = ts.plot.bars(table, "arm", out_of=people, at_risk=risk, **more)
     assert titles(plot) == ["X\nN = 18", "Y\nN = 18"]
     men = (people["sex"] == "M").sum()
     assert (plot.numbers["N"] == men).all()  # also of the bar that nobody has

@@ -9,7 +9,7 @@ category at the visit.
 | You need | Use |
 |---|---|
 | [One visit](#baseline-against-one-visit) | `where={"AVISIT": "Week 8"}` |
-| [Each visit](#baseline-against-each-visit) | `within="AVISIT"` |
+| [Each visit](#baseline-against-each-visit) | `within=["PARAM", "AVISIT"]` |
 | [The worst value of all visits](#baseline-against-the-worst-value) | `highest="ANRIND"` |
 | [The lowest and the highest value](#low-and-high-values) | Two tables in `ts.combine` |
 | [Toxicity grades](#toxicity-grades) | Numbers in `levels` |
@@ -33,40 +33,43 @@ full name.
 
 ## Baseline against one visit
 
+`within` names the column with the tests. Each test gets a block of its own:
+
 ```python
 safety.crosstab(
     later,
     rows={"BNRIND": "Baseline"},
     columns={"ANRIND": "Week 8"},
-    where={"PARAMCD": "CREAT", "AVISIT": "Week 8"},
+    within="PARAM",
+    where={"AVISIT": "Week 8"},
     levels={"BNRIND": order, "ANRIND": order},
 )
 ```
 
-Each row shows the subjects in one baseline category, and the columns show their category at Week 8.
+Each row shows the subjects in one baseline category, and the columns show their category at Week 8. For
+some of the tests, or a single one, add them to `where`, for example `"PARAMCD": ["ALT", "BILI"]`.
 
 ## Baseline against each visit
 
-`within` creates a section for each visit:
+With the tests and the visits in `within`, each test has a block for each visit:
 
 ```python
 safety.crosstab(
     later,
     rows={"BNRIND": "Baseline"},
     columns={"ANRIND": "After baseline"},
-    where={"PARAMCD": "CREAT"},
-    within="AVISIT",
-    percent_of="AVISIT",
+    within=["PARAM", "AVISIT"],
+    percent_of=["PARAM", "AVISIT"],
+    where={"PARAMCD": ["ALT", "BILI"]},
     levels={"BNRIND": order, "ANRIND": order},
+    labels={"PARAM": "test", "AVISIT": "visit"},
 )
 ```
 
-Fewer subjects attend the later visits. With the column of the visits in `percent_of`, the
-percentages are based on the subjects with a result at the same visit, not on the whole group.
-
-For several laboratory tests, name the column of the tests and the column of the visits, here
-`within=["PARAM", "AVISIT"]` and `percent_of=["PARAM", "AVISIT"]`. Any other column works in the same
-way, for example `within="SEX"`.
+Fewer subjects attend the later visits. With the same columns in `percent_of`, the percentages are based on
+the subjects with a result of the same test at the same visit, not on the whole group. The
+note below the table says so, with the words from `labels`. Any other column works
+in the same way, for example `within="SEX"`.
 
 ## Baseline against the worst value
 
@@ -80,7 +83,6 @@ safety.crosstab(
     columns={"ANRIND": "Highest after baseline"},
     within="PARAM",
     highest="ANRIND",
-    where={"PARAMCD": ["ALT", "BILI"]},
     levels={"BNRIND": order, "ANRIND": order},
 )
 ```
@@ -90,7 +92,7 @@ with the totals.
 
 ## Low and high values
 
-For calcium, a low and a high value are both abnormal, so there is no single worst value. Create one
+For calcium and potassium, a low and a high value are both abnormal, so there is no single worst value. Create one
 table with `lowest` and one with `highest`, and combine them:
 
 ```python
@@ -99,15 +101,16 @@ def shift(**worst):
         later,
         rows={"BNRIND": "Baseline"},
         columns={"ANRIND": "After baseline"},
-        where={"PARAMCD": "CA"},
+        within="PARAM",
+        where={"PARAMCD": ["CA", "K"]},
         levels={"BNRIND": order, "ANRIND": order},
         **worst,
     )
 
 
 ts.combine({
-    "Lowest calcium value": shift(lowest="ANRIND"),
-    "Highest calcium value": shift(highest="ANRIND"),
+    "Lowest value": shift(lowest="ANRIND"),
+    "Highest value": shift(highest="ANRIND"),
 })
 ```
 
@@ -128,15 +131,18 @@ safety.crosstab(
     adlbgr,
     rows={"BTOXGR": "Baseline grade"},
     columns={"ATOXGR": "Worst grade after baseline"},
-    where={"PARAMCD": "SODIUM"},
+    within="PARAM",
+    where={"PARAMCD": ["ALT", "WBC", "SODIUM"]},
     levels={"BTOXGR": grades, "ATOXGR": grades},
     percent_of="BTOXGR",
     total={"first column": "N"},
-)
+    labels={"PARAM": "test"},
+).precision(percent=".0f")
 ```
 
 `total={"first column": "N"}` shows the number of subjects in each baseline grade first, which is also the
-denominator of the row. The same table for several tests, one page for each treatment: [Laboratory shift by
+denominator of the row. Three groups with five columns each make a wide table. `.precision(percent=".0f")`
+shows the percentages without decimals, which makes it narrower. The same table for several tests, with one page for each treatment: [Laboratory shift by
 grade](../examples/lab-shift-grade.md).
 
 ## Only subjects who got worse
@@ -149,7 +155,6 @@ worse = adlbgr[adlbgr["ATOXGR"] > adlbgr["BTOXGR"]]
 safety.counts(
     worse,
     {"PARAM": "Laboratory test", "ATOXGR": "Worst grade"},
-    where={"PARAMCD": ["ALT", "SODIUM"]},
     levels={"ATOXGR": {"Grade 1": 1, "Grade 2": 2, "Grade 3": 3}},
 )
 ```
@@ -160,18 +165,20 @@ safety.counts(
 |---|---|
 | default | All subjects in the group, including those without a value |
 | `percent_of="known"` | All subjects of the group who are shown in the table |
-| The column in `rows`, for example `percent_of="BNRIND"` | Subjects in the same row, here the same baseline category |
+| The column in `rows`, for example `percent_of="BNRIND"` | Subjects in the same row, here the same baseline category of the same test |
 | A column in `within`, for example `percent_of="AVISIT"` | Subjects with a row in the same section |
 
 ```python
 safety.crosstab(
     later,
     rows={"BNRIND": "Baseline"},
-    columns={"ANRIND": "Week 8"},
-    where={"PARAMCD": "CREAT", "AVISIT": "Week 8"},
+    columns={"ANRIND": "Week 24"},
+    within="PARAM",
+    where={"AVISIT": "Week 24"},
     percent_of="BNRIND",
     levels={"BNRIND": order, "ANRIND": order},
-)
+    labels={"PARAM": "test"},
+).precision(percent=".0f")
 ```
 
 A subject without any row after baseline is not in the table. To count these subjects as `Missing`, add a

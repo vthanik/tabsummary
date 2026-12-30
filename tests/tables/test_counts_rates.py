@@ -119,10 +119,12 @@ def test_the_time_can_count_other_units(unit: str, year: float) -> None:
 
 
 def test_only_those_who_can_have_it_give_time() -> None:
-    result = rates(at_risk={"Ache": {"sex": "M"}}).stats("rate and at risk: {at risk}")
-    assert values(result, "at risk")["Ache", "A"] == 2
-    result = rates(at_risk={"Ache": {"sex": "M"}}).stats("rate")
-    assert values(result, "years of the rate")["Ache", "A"] == pytest.approx(310 / YEAR)
+    with pytest.warns(ts.SummaryWarning, match="not counted"):
+        men = rates(at_risk={"Ache": {"sex": "M"}})
+        seen = values(men.stats("rate and at risk: {at risk}"), "at risk")
+        years = values(men.stats("rate"), "years of the rate")
+    assert seen["Ache", "A"] == 2
+    assert years["Ache", "A"] == pytest.approx(310 / YEAR)
 
 
 def test_the_parts_of_the_worst_grade_have_their_own_rate() -> None:

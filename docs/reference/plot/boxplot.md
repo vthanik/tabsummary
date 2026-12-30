@@ -69,8 +69,9 @@
 
 ## Examples
 
-The data come from a public CDISC study. `adsl` has one row for each subject, and `adlb` one row
-for each laboratory value. ALT is a liver enzyme.
+The data come from a public CDISC study, except the ECG data, which are simulated. `adsl` has one row for each
+subject. The others have one row for each subject, test and visit: `adlb` five laboratory tests, `advs` the
+vital signs, `adeg` the QTcF interval of the ECG, and `adqs` a cognitive score.
 
 ```python
 import pandas as pd
@@ -78,6 +79,9 @@ import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 adlb = pd.read_csv("data/adlb.csv")
+advs = pd.read_csv("data/advs.csv")
+adeg = pd.read_csv("data/adeg.csv")
+adqs = pd.read_csv("data/adqs.csv")
 safety = ts.subject_data(
     adsl,
     id="USUBJID",
@@ -87,7 +91,7 @@ safety = ts.subject_data(
     labels={
         "TRT01A": "Treatment",
         "AGE": "Age (years)",
-        "AVAL": "ALT (U/L)",
+        "AVAL": "Value",
         "AVISIT": "Visit",
     },
 )
@@ -105,11 +109,28 @@ safety.plot.boxplot(value="AGE")
 
 ### `time=`: a box at each visit
 
-`where` selects one laboratory test. The numbers of subjects are shown below.
+`panels` names the column with the tests, so each test gets a panel. The numbers of subjects are shown below.
 
 ```python
-alt = {"PARAMCD": "ALT"}
-safety.plot.boxplot(adlb, "AVAL", time="AVISIT", where=alt)
+safety.plot.boxplot(advs, "AVAL", time="AVISIT", panels="PARAM")
+```
+
+`where` selects one test:
+
+```python
+safety.plot.boxplot(
+    adlb,
+    "AVAL",
+    time="AVISIT",
+    where={"PARAMCD": "CA"},
+    labels={"AVAL": "Calcium (mmol/L)"},
+)
+```
+
+If the data hold only one test, neither is needed:
+
+```python
+safety.plot.boxplot(adeg, "AVAL", time="AVISIT", labels={"AVAL": "QTcF (ms)"})
 ```
 
 ### `y_axis=`: a log axis
@@ -117,7 +138,8 @@ safety.plot.boxplot(adlb, "AVAL", time="AVISIT", where=alt)
 A few high values make the boxes small. On a log axis, they are easier to read:
 
 ```python
-safety.plot.boxplot(adlb, "AVAL", time="AVISIT", where=alt, y_axis={"scale": "log"})
+alt = {"where": {"PARAMCD": "ALT"}, "labels": {"AVAL": "ALT (U/L)"}}
+safety.plot.boxplot(adlb, "AVAL", time="AVISIT", **alt, y_axis={"scale": "log"})
 ```
 
 ### `whiskers=`: choose the whiskers
@@ -130,9 +152,10 @@ safety.plot.boxplot(
     adlb,
     "AVAL",
     time="AVISIT",
-    where=alt,
+    where={"PARAMCD": "BILI"},
     whiskers="min, max",
     y_axis={"scale": "log"},
+    labels={"AVAL": "Bilirubin (umol/L)"},
 )
 ```
 
@@ -143,9 +166,9 @@ safety.plot.boxplot(
     adlb,
     "AVAL",
     time="AVISIT",
-    where=alt,
+    where={"PARAMCD": "CREAT"},
     whiskers="p5, p95",
-    y_axis={"scale": "log"},
+    labels={"AVAL": "Creatinine (umol/L)"},
 )
 ```
 
@@ -160,7 +183,9 @@ safety.plot.boxplot("AGE", points="all")
 `False` shows no points. A note states how many values are not shown.
 
 ```python
-safety.plot.boxplot(adlb, "AVAL", time="AVISIT", where=alt, points=False)
+safety.plot.boxplot(
+    adqs, "AVAL", time="AVISIT", points=False, labels={"AVAL": "ADAS-Cog (11)"}
+)
 ```
 
 ### `mean=False`: remove the mean
@@ -197,7 +222,7 @@ safety.plot.boxplot(
     both,
     "AVAL",
     time="AVISIT",
-    where=alt,
+    **alt,
     apart="Last value",
     y_axis={"scale": "log"},
 )
@@ -207,7 +232,12 @@ safety.plot.boxplot(
 
 ```python
 safety.plot.boxplot(
-    adlb, "AVAL", time="AVISIT", where=alt, numbers_below=False, y_axis={"scale": "log"}
+    adeg,
+    "CHG",
+    time="AVISIT",
+    levels={"AVISIT": ["Week 8", "Week 16", "Week 24"]},
+    numbers_below=False,
+    labels={"CHG": "Change in QTcF (ms)"},
 )
 ```
 
@@ -216,14 +246,13 @@ safety.plot.boxplot(
 Each group has a column directly below its box, so many statistics need little space:
 
 ```python
-chosen = {"PARAMCD": "ALT", "AVISIT": ["Baseline", "Week 8", "Week 16", "Week 24"]}
 safety.plot.boxplot(
-    adlb,
+    advs,
     "AVAL",
     time="AVISIT",
-    where=chosen,
+    where={"PARAMCD": "SYSBP"},
     x_axis={"scale": "steps"},
-    y_axis={"scale": "log"},
+    labels={"AVAL": "Systolic blood pressure (mmHg)"},
     numbers_below=["n", "mean", "sd", "min", "median", "max"],
     beside=True,
 )
@@ -235,7 +264,7 @@ If a few extreme values make the boxes too small, set the end of the axis. The n
 beyond it is printed above each box:
 
 ```python
-safety.plot.boxplot(adlb, "AVAL", time="AVISIT", where=chosen, y_axis={"max": 60})
+safety.plot.boxplot(adlb, "AVAL", time="AVISIT", **alt, y_axis={"max": 60})
 ```
 
 ### `marks=`: highlight values
@@ -249,7 +278,7 @@ safety.plot.boxplot(
     adlb,
     "AVAL",
     time="AVISIT",
-    where=chosen,
+    **alt,
     marks={"More than 60 U/L": {"where": {"AVAL": ">60"}, "color": "red"}},
 )
 ```
@@ -270,13 +299,19 @@ safety.plot.boxplot(
 safety.plot.boxplot("AGE", panels="SEX", levels={"SEX": {"Women": "F", "Men": "M"}})
 ```
 
+Every laboratory test at one visit. Each panel has its own scale:
+
+```python
+safety.plot.boxplot(adlb, "AVAL", where={"AVISIT": "Week 24"}, panels="PARAM")
+```
+
 ### Errors
 
 The data have several visits, so a subject has several values. Set the visits with `time`, or
 select one visit:
 
 ```{.python .error}
-safety.plot.boxplot(adlb, "AVAL", where=alt)
+safety.plot.boxplot(adlb, "AVAL", **alt)
 ```
 
 A value that does not exist. The message lists the possible ones:

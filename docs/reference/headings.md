@@ -58,7 +58,7 @@ vitals = safety.over_time(
     {"AVAL": "Value"},
     time="AVISIT",
     within="PARAM",
-    where={"PARAMCD": ["SYSBP", "DIABP"], "AVISIT": ["Baseline", "Week 8", "Week 24"]},
+    at=["Baseline", "Week 24"],
 ).stats(["n", "mean (sd)"])
 ```
 
@@ -95,10 +95,11 @@ safety.over_time(
     advs,
     {"CHG": "Change from baseline"},
     time="AVISIT",
-    where={"PARAMCD": "SYSBP", "AVISIT": ["Week 8", "Week 24"]},
+    within="PARAM",
+    at=["Week 8", "Week 24"],
     across="stats",
 ).stats(["n", "mean", "sd"]).compare("Placebo").p_values().headings(
-    "column", groups="rows", names=["Visit", "Treatment"]
+    "column", groups="rows", names=["Parameter", "Visit", "Treatment"]
 )
 ```
 
@@ -112,7 +113,7 @@ vitals.headings("repeat", names=["Parameter", "Visit", "Statistic"])
 
 ```python
 rows = vitals.headings("repeat").frame
-print(rows[rows["label_2"] == "Week 8"].to_string(index=False))
+print(rows[rows["label_2"] == "Week 24"].to_string(index=False))
 ```
 
 The columns are called `label_1`, `label_2` and so on, from left to right. Use the same names to mark

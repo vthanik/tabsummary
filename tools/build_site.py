@@ -292,6 +292,12 @@ def table(report: tr.Report, room: int = PAGE) -> str:
     ]
     fit = max(0.66, min(1.0, room / (96 * max(inches, default=0) + 10)))
     small = f' style="zoom:{fit:.2f}"' if fit < 1 else ""
+    if small:  # A line thinner than one pixel can disappear: it keeps its thickness.
+        html = re.sub(
+            r"([\d.]+)pt (?=solid|double|dashed|dotted)",
+            lambda line: f"{float(line[1]) / fit:.3f}pt ",
+            html,
+        )
     html = f'<div class="made"><div{small}>{html}</div></div>'
     return part(html, "rows") if html.count("<tr") > LONG else html
 

@@ -356,14 +356,15 @@ ts.survival(lung, time="days", event={"died": 1}, by="sex", confidence=0.90).sta
 
 ### `where=`: select rows
 
-`adtte` contains two endpoints for each subject. Select one:
+`adtte` contains two endpoints for each subject: overall survival (`OS`) and progression-free survival
+(`PFS`). Select one, or show [both in one table](#within-one-block-for-each-value):
 
 ```python
 ts.survival(
     adtte,
-    time={"AVAL": "Overall survival (months)"},
+    time={"AVAL": "Progression-free survival (months)"},
     event={"CNSR": 0},
-    where={"PARAMCD": "OS"},
+    where={"PARAMCD": "PFS"},
 )
 ```
 
@@ -412,6 +413,14 @@ Both endpoints in one table:
 efficacy.survival(
     adtte, time={"AVAL": "Time (months)"}, event={"CNSR": 0}, within="PARAM"
 ).stats(["events (%)", "median (ci)"])
+```
+
+Each endpoint has its own hazard ratio and p-value:
+
+```python
+efficacy.survival(
+    adtte, time={"AVAL": "Time (months)"}, event={"CNSR": 0}, within="PARAM"
+).stats(["events (%)", "median (ci)"]).compare("Chemotherapy").p_values()
 ```
 
 ### `levels=`: order, names and combined groups

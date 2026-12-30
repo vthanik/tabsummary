@@ -640,19 +640,20 @@ ts.summary(
 
 ### `out_of=`: subjects from another data frame
 
-`advs` contains the blood pressure at each visit, but not the treatment. `out_of` is the data
-frame with all subjects, and `id` the column that both data frames have. N is the number of all
-subjects, and n the number with a value at Week 24:
+`advs` contains the vital signs at each visit, but not the treatment. `out_of` is the data
+frame with all subjects, and `id` the column that both data frames have. `within` gives each vital sign a
+block. N is the number of all subjects, and n the number with a value at Week 24:
 
 ```python
 advs = pd.read_csv("data/advs.csv")
 ts.summary(
     advs,
-    {"AVAL": "Systolic blood pressure (mmHg)"},
+    {"AVAL": "Value at week 24"},
     id="USUBJID",
     out_of=adsl,
     by="TRT01A",
-    where={"PARAMCD": "SYSBP", "AVISIT": "Week 24"},
+    within="PARAM",
+    where={"AVISIT": "Week 24"},
 )
 ```
 

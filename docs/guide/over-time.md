@@ -15,23 +15,38 @@ safety = ts.subject_data(
 )
 ```
 
-## Summarize each visit
+## Summarize every test at each visit
 
-Name the column with the values, here `AVAL`, then the column with the visits, here `AVISIT`. `where`
-selects one test, here the systolic blood pressure:
+The vital signs data hold several tests, here the diastolic and systolic blood pressure and the pulse. Name the
+column with the values, here `AVAL`, then the column with the visits, here `AVISIT`. `within` names the column
+with the tests, here `PARAM`. Each test gets a block of its own:
 
 ```python
-safety.over_time(advs, "AVAL", time="AVISIT", where={"PARAMCD": "SYSBP"})
+safety.over_time(advs, "AVAL", time="AVISIT", within="PARAM").stats("mean (sd)")
 ```
 
-`n` decreases from visit to visit because subjects discontinue. `N` in the heading is the number of
-subjects in the group and does not change.
+`N` in the heading is the number of subjects in the group and does not change. Laboratory data work in the same
+way. The number of decimals follows the data of each test:
+
+```python
+adlb = pd.read_csv("data/adlb.csv")
+safety.over_time(adlb, "AVAL", time="AVISIT", within="PARAM").stats("mean (sd)")
+```
+
+`within` puts all visits of a test together. To put all tests of a visit together, name the test in `time`,
+after the visit:
+
+```python
+safety.over_time(
+    advs, "AVAL", time=["AVISIT", "PARAM"], at=["Baseline", "Week 24"]
+).stats("mean (sd)")
+```
 
 ## Show the value and the change from baseline
 
 ```python
 safety.over_time(
-    advs, ["AVAL", "CHG"], time="AVISIT", where={"PARAMCD": "SYSBP"}
+    advs, ["AVAL", "CHG"], time="AVISIT", within="PARAM"
 ).stats("mean (sd)")
 ```
 
@@ -42,11 +57,7 @@ To show both side by side:
 
 ```python
 safety.over_time(
-    advs,
-    ["AVAL", "CHG"],
-    time="AVISIT",
-    where={"PARAMCD": "SYSBP"},
-    across="values",
+    advs, ["AVAL", "CHG"], time="AVISIT", within="PARAM", across="values"
 ).stats("mean (sd)")
 ```
 
@@ -57,17 +68,31 @@ safety.over_time(
 | `"stats"` | The statistics, within each group |
 | `"levels"` | The categories of a text column, within each group |
 
-## Add a section for each test
+## Select tests and visits
+
+`where` selects the tests, and `levels` selects the visits and their order:
 
 ```python
 safety.over_time(
-    advs, "CHG", time="AVISIT", within="PARAM", levels={"AVISIT": ["Week 8", "Week 24"]}
+    advs,
+    "CHG",
+    time="AVISIT",
+    within="PARAM",
+    where={"PARAMCD": ["SYSBP", "DIABP"]},
+    levels={"AVISIT": ["Week 8", "Week 24"]},
 ).stats("mean (sd)")
 ```
 
-`levels` selects the visits and their order. Without it, the visits follow the matching numeric
-column if your data have one: `AVISITN` for `AVISIT`, or `VISITNUM` for `VISIT`. For a single visit, use
-`at`, for example `at="Week 24"`.
+Without `levels`, the visits follow the matching numeric column if your data have one: `AVISITN` for
+`AVISIT`, or `VISITNUM` for `VISIT`. For a single visit, use `at`, for example `at="Week 24"`.
+
+A single test needs no `within`. Without `.stats()`, each visit shows n, mean (SD), median, and min and max:
+
+```python
+safety.over_time(advs, "AVAL", time="AVISIT", where={"PARAMCD": "SYSBP"})
+```
+
+`n` decreases from visit to visit because subjects discontinue.
 
 ## Show the statistics in columns
 
@@ -81,7 +106,6 @@ everybody.over_time(
     "AVAL",
     time="AVISIT",
     within=["PARAM", "TRT01A"],
-    where={"PARAMCD": "SYSBP"},
     levels={
         "AVISIT": ["Baseline", "Week 24"],
         "TRT01A": {"Placebo": "Placebo", "High Dose": "High Dose", "Both": ["Placebo", "High Dose"]},
@@ -99,27 +123,27 @@ An entry of `levels` with several values, here `"Both"`, adds a block for all of
 
 ```python
 safety.over_time(
-    advs, "CHG", time="AVISIT", where={"PARAMCD": "DIABP"},
+    advs, "CHG", time="AVISIT", within="PARAM",
     levels={"AVISIT": ["Week 8", "Week 16", "Week 24"]},
 ).stats("mean (sd)").compare("Placebo").p_values()
 ```
 
-The change usually depends on the baseline value. `adjust` adds the baseline value to a model at each
-visit (ANCOVA):
+Each test and visit has its own p-value. The change usually depends on the baseline value. `adjust` adds the
+baseline value to a model for each test and visit (ANCOVA):
 
 ```python
 safety.over_time(
-    advs, "CHG", time="AVISIT", where={"PARAMCD": "DIABP"},
+    advs, "CHG", time="AVISIT", within="PARAM",
     levels={"AVISIT": ["Week 8", "Week 16", "Week 24"]},
 ).stats("mean (sd)").compare("Placebo", adjust=["BASE"]).p_values()
 ```
 
-A mixed model for repeated measures (MMRM) analyzes all visits together, so subjects who discontinue
+A mixed model for repeated measures (MMRM) analyzes all visits of a test together, so subjects who discontinue
 early still contribute their observed visits:
 
 ```python
 safety.over_time(
-    advs, "CHG", time="AVISIT", where={"PARAMCD": "DIABP"},
+    advs, "CHG", time="AVISIT", within="PARAM",
     levels={"AVISIT": ["Week 8", "Week 16", "Week 24"]},
 ).stats("mean (sd)").compare(
     "Placebo", adjust=["BASE*AVISIT"], method=ts.mmrm(covariance="unstructured")
@@ -135,12 +159,12 @@ A text column gets a count and a percentage for each category. The denominator i
 with a value at that visit:
 
 ```python
-adlb = pd.read_csv("data/adlb.csv")
 safety.over_time(
     adlb,
-    {"ANRIND": "Creatinine"},
+    {"ANRIND": "Result against the normal range"},
     time="AVISIT",
-    where={"PARAMCD": "CREAT"},
+    within="PARAM",
+    at=["Baseline", "Week 24"],
     levels={"ANRIND": {"Low": "LOW", "Normal": "NORMAL", "High": "HIGH"}},
     missing=False,
 )
@@ -200,8 +224,9 @@ twice = pd.concat([chicks, chicks.query("chick == 1 and day == 6")])
 ts.over_time(twice, "weight", time="day", by="diet", id="chick")
 ```
 
-Select one row with `where`, for example `where={"ANL01FL": "Y"}`, or show both with
-a list of two columns, the visit and the time point within it, for example `time=["AVISIT", "ATPT"]`.
+- The rows are different tests: name the column in `within`, for example `within="PARAM"`.
+- The rows are time points within the visit: give a list of two columns, for example `time=["AVISIT", "ATPT"]`.
+- One of the rows is for the analysis: select it with `where`, for example `where={"ANL01FL": "Y"}`.
 
 ## Parameters
 

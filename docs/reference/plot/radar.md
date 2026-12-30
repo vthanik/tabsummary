@@ -37,9 +37,11 @@
     If you list the values of the column in `levels`, that order is used.
 
 `at_risk`
-:   Restricts the denominator of single events to the subjects who can have them, for example
-    `at_risk={"Prostate cancer": {"SEX": "M"}}`. The key is the name of the event, the value a
-    condition on columns of the subjects.
+:   For events that only some subjects can have. Give the name of the event first, then the condition
+    for the subjects who can have it, for example `at_risk={"Prostate cancer": {"SEX": "M"}}`. The
+    percent of this event is then calculated only for the men. If another subject has the event, it is
+    not counted, and a warning says so. Write the condition as in `where`, with a column of the
+    subjects. All other events do not change.
 
 `percent_of`
 :   Denominator of the percentages.
@@ -122,12 +124,22 @@ safety.plot.radar(adae, "AEDECOD", at_least="10%", percent_of="any event")
 
 ### `at_risk=`: events that only some subjects can have
 
-All subjects can have the events shown here, so none of them needs this parameter. Only to show how it
-works, the percent of rash is calculated for women:
+Only men have a prostate, and only women have a vagina. The percent of these two events is calculated
+for the men and for the women:
 
 ```python
 safety.plot.radar(
-    adae, "AEDECOD", at_least="10%", at_risk={"Rash": {"SEX": "F"}}
+    adae,
+    "AEDECOD",
+    levels={
+        "AEDECOD": [
+            "Benign prostatic hyperplasia", "Vaginal mycosis", "Headache", "Vomiting"
+        ]
+    },
+    at_risk={
+        "Benign prostatic hyperplasia": {"SEX": "M"},
+        "Vaginal mycosis": {"SEX": "F"},
+    },
 )
 ```
 

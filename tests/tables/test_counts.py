@@ -227,7 +227,7 @@ def test_the_notes_say_how_it_was_counted() -> None:
     result = count(
         percent_of="any event", at_risk={"Itch": {"sex": ["M", None]}}, at_least=1,
         missing=False,
-    ).stats(categories="n [events]")  # fmt: skip
+    ).stats(categories="n (%) [events]")  # fmt: skip
     assert result.notes == (
         "Percentages are based on subjects with at least one record in the data.",
         "Itch: percentages are based only on subjects with sex = M or no value.",

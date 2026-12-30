@@ -179,9 +179,10 @@
 
 ## Examples
 
-`births` is a published study with 189 births, one row for each mother. `adsl` and `adlb` come
-from a public CDISC study, with one row for each subject, and one for each subject, laboratory
-test and visit.
+`births` is a published study with 189 births, one row for each mother. The other data come from a public
+CDISC study: `adsl` has one row for each subject, `adlb` one for each subject, laboratory test and visit,
+and `adlbgr` one for each subject and test, with the toxicity grades. The ECG findings in `adegint` are
+simulated.
 
 ```python
 import pandas as pd
@@ -190,6 +191,8 @@ import tabsummary as ts
 births = pd.read_csv("data/births.csv")
 adsl = pd.read_csv("data/adsl.csv")
 adlb = pd.read_csv("data/adlb.csv")
+adlbgr = pd.read_csv("data/adlbgr.csv")
+adegint = pd.read_csv("data/adegint.csv")
 ```
 
 ### `rows=` and `columns=`: two categories
@@ -214,7 +217,8 @@ ts.crosstab(
 ### A laboratory shift table
 
 A shift table compares two time points. `BNRIND` contains the category at baseline (low, normal
-or high), and `ANRIND` the category at the visit:
+or high), and `ANRIND` the category at the visit. `within` names the column with the tests, so each of the
+five tests gets a block:
 
 ```python
 safety = ts.subject_data(
@@ -224,9 +228,32 @@ safety = ts.subject_data(
     where={"SAFFL": "Y"},
     levels={"TRT01A": ["Placebo", "Low Dose", "High Dose"]},
 )
-week_8 = adlb[(adlb["PARAMCD"] == "CREAT") & (adlb["AVISIT"] == "Week 8")]
 safety.crosstab(
-    week_8, rows={"BNRIND": "Baseline"}, columns={"ANRIND": "Creatinine, week 8"}
+    adlb,
+    rows={"BNRIND": "Baseline"},
+    columns={"ANRIND": "Week 8"},
+    within="PARAM",
+    where={"AVISIT": "Week 8"},
+)
+```
+
+### A shift table without a baseline column
+
+The ECG findings have the baseline in a row of its own. Put it beside the later rows first:
+
+```python
+baseline = adegint.loc[adegint["AVISIT"] == "Baseline", ["USUBJID", "AVALC"]]
+ecg = adegint.merge(baseline.rename(columns={"AVALC": "BASEC"}), on="USUBJID")
+findings = {
+    "Normal": "Normal",
+    "Abnormal": ["Abnormal, not clinically significant", "Abnormal, clinically significant"],
+}
+safety.crosstab(
+    ecg,
+    rows={"BASEC": "Baseline"},
+    columns={"AVALC": "Week 24"},
+    where={"AVISIT": "Week 24"},
+    levels={"BASEC": findings, "AVALC": findings},
 )
 ```
 
@@ -237,9 +264,11 @@ The new name comes first, then the value in the data. A value that no subject ha
 ```python
 order = {"Low": "LOW", "Normal": "NORMAL", "High": "HIGH"}
 safety.crosstab(
-    week_8,
+    adlb,
     rows={"BNRIND": "Baseline"},
-    columns={"ANRIND": "Creatinine, week 8"},
+    columns={"ANRIND": "Week 8"},
+    within="PARAM",
+    where={"AVISIT": "Week 8"},
     levels={"BNRIND": order, "ANRIND": order},
 )
 ```
@@ -249,22 +278,40 @@ A list on the right combines values:
 ```python
 high_or_not = {"Not high": ["LOW", "NORMAL"], "High": "HIGH"}
 safety.crosstab(
-    week_8,
+    adlb,
     rows={"BNRIND": "Baseline"},
-    columns={"ANRIND": "Creatinine, week 8"},
+    columns={"ANRIND": "Week 16"},
+    within="PARAM",
+    where={"PARAMCD": ["ALT", "BILI", "CREAT"], "AVISIT": "Week 16"},
     levels={"BNRIND": high_or_not, "ANRIND": high_or_not},
+)
+```
+
+Toxicity grades are numbers. List them, and a grade that nobody has is shown too:
+
+```python
+grades = [0, 1, 2, 3]
+safety.crosstab(
+    adlbgr,
+    rows={"BTOXGR": "Baseline grade"},
+    columns={"ATOXGR": "Worst grade after baseline"},
+    within="PARAM",
+    where={"PARAMCD": ["WBC", "LYMPH", "PLAT"]},
+    levels={"BTOXGR": grades, "ATOXGR": grades},
 )
 ```
 
 ### `where=`: select rows
 
+A single test at a single visit:
+
 ```python
 safety.crosstab(
     adlb,
     rows={"BNRIND": "Baseline"},
-    columns={"ANRIND": "ALT, week 24"},
-    where={"PARAMCD": "ALT", "AVISIT": "Week 24"},
-    levels={"BNRIND": high_or_not, "ANRIND": high_or_not},
+    columns={"ANRIND": "Potassium, week 24"},
+    where={"PARAMCD": "K", "AVISIT": "Week 24"},
+    levels={"BNRIND": order, "ANRIND": order},
 )
 ```
 
@@ -278,21 +325,23 @@ later = adlb[adlb["AVISITN"] > 1]
 safety.crosstab(
     later,
     rows={"BNRIND": "Baseline"},
-    columns={"ANRIND": "Creatinine after baseline"},
-    where={"PARAMCD": "CREAT"},
+    columns={"ANRIND": "Highest after baseline"},
+    within="PARAM",
+    where={"PARAMCD": ["ALT", "BILI", "CREAT"]},
     highest="ANRIND",
     levels={"BNRIND": order, "ANRIND": order},
 )
 ```
 
-For calcium, low values are the concern, so `lowest` is appropriate:
+For calcium and potassium, low values are a concern too, so `lowest` shows the other side:
 
 ```python
 safety.crosstab(
     later,
     rows={"BNRIND": "Baseline"},
-    columns={"ANRIND": "Calcium after baseline"},
-    where={"PARAMCD": "CA"},
+    columns={"ANRIND": "Lowest after baseline"},
+    within="PARAM",
+    where={"PARAMCD": ["CA", "K"]},
     lowest="ANRIND",
     levels={"BNRIND": order, "ANRIND": order},
 )
@@ -304,26 +353,42 @@ safety.crosstab(
 safety.crosstab(
     later,
     rows={"BNRIND": "Baseline"},
-    columns={"ANRIND": "Value after baseline"},
+    columns={"ANRIND": "Highest after baseline"},
     within="PARAM",
-    where={"PARAMCD": ["ALT", "CREAT"]},
     highest="ANRIND",
     levels={"BNRIND": high_or_not, "ANRIND": high_or_not},
 )
 ```
 
-With the visit in `within`, each visit has its own block. `percent_of` uses the subjects with a result at
-this visit:
+With the test and the visit in `within`, each visit has its own block below its test. `percent_of` uses the
+subjects with a result of this test at this visit:
 
 ```python
 safety.crosstab(
     later,
     rows={"BNRIND": "Baseline"},
     columns={"ANRIND": "Value at the visit"},
-    within="AVISIT",
-    where={"PARAMCD": "CREAT"},
+    within=["PARAM", "AVISIT"],
+    where={"PARAMCD": ["ALT", "BILI"]},
     levels={"BNRIND": high_or_not, "ANRIND": high_or_not},
-    percent_of="AVISIT",
+    percent_of=["PARAM", "AVISIT"],
+)
+```
+
+The column can also belong to the subjects, such as the sex:
+
+```python
+safety.crosstab(
+    ecg,
+    rows={"BASEC": "Baseline"},
+    columns={"AVALC": "Week 24"},
+    within="SEX",
+    where={"AVISIT": "Week 24"},
+    levels={
+        "BASEC": findings,
+        "AVALC": findings,
+        "SEX": {"Women": "F", "Men": "M"},
+    },
 )
 ```
 
@@ -360,22 +425,24 @@ those without a value:
 
 ```python
 safety.crosstab(
-    week_8,
-    rows={"BNRIND": "Baseline"},
-    columns={"ANRIND": "Creatinine, week 8"},
-    levels={"BNRIND": high_or_not, "ANRIND": high_or_not},
+    ecg,
+    rows={"BASEC": "Baseline"},
+    columns={"AVALC": "ECG finding, week 24"},
+    where={"AVISIT": "Week 24"},
+    levels={"BASEC": findings, "AVALC": findings},
     percent_of="group",
 )
 ```
 
-With `"known"`, it is the number of subjects in the table, here those with a value at week 8:
+With `"known"`, it is the number of subjects in the table, here those with a finding at week 24:
 
 ```python
 safety.crosstab(
-    week_8,
-    rows={"BNRIND": "Baseline"},
-    columns={"ANRIND": "Creatinine, week 8"},
-    levels={"BNRIND": high_or_not, "ANRIND": high_or_not},
+    ecg,
+    rows={"BASEC": "Baseline"},
+    columns={"AVALC": "ECG finding, week 24"},
+    where={"AVISIT": "Week 24"},
+    levels={"BASEC": findings, "AVALC": findings},
     percent_of="known",
 )
 ```
@@ -404,9 +471,8 @@ With a column of `within`, it is the number of subjects in the block:
 safety.crosstab(
     later,
     rows={"BNRIND": "Baseline"},
-    columns={"ANRIND": "Value after baseline"},
+    columns={"ANRIND": "Highest after baseline"},
     within="PARAM",
-    where={"PARAMCD": ["ALT", "CREAT"]},
     highest="ANRIND",
     levels={"BNRIND": high_or_not, "ANRIND": high_or_not},
     percent_of="PARAM",
@@ -448,9 +514,11 @@ By default, the groups are placed side by side (`"beside"`). `"below"` gives a n
 
 ```python
 safety.crosstab(
-    week_8,
+    adlb,
     rows={"BNRIND": "Baseline"},
-    columns={"ANRIND": "Creatinine, week 8"},
+    columns={"ANRIND": "Week 8"},
+    within="PARAM",
+    where={"PARAMCD": ["CA", "K"], "AVISIT": "Week 8"},
     levels={"BNRIND": order, "ANRIND": order},
     place="below",
 )
@@ -472,10 +540,15 @@ ts.crosstab(
 
 ```python
 safety.crosstab(
-    week_8,
-    rows={"BNRIND": "Baseline"},
-    columns={"ANRIND": "Creatinine, week 8"},
-    levels={"BNRIND": high_or_not, "ANRIND": high_or_not},
+    adlbgr,
+    rows={"BTOXGR": "Baseline grade"},
+    columns={"ATOXGR": "Worst grade after baseline"},
+    within="PARAM",
+    where={"PARAMCD": ["ALT", "AST", "GGT"]},
+    levels={
+        "BTOXGR": {"0": 0, "1 or higher": [1, 2, 3, 4]},
+        "ATOXGR": {"0": 0, "1": 1, "2 or higher": [2, 3, 4]},
+    },
     pool={"Any dose": ["Low Dose", "High Dose"]},
 )
 ```
@@ -487,9 +560,11 @@ the headings:
 
 ```python
 ts.crosstab(
-    week_8,
+    adlb,
     rows={"BNRIND": "Baseline"},
-    columns={"ANRIND": "Creatinine, week 8"},
+    columns={"ANRIND": "Week 8"},
+    within="PARAM",
+    where={"AVISIT": "Week 8"},
     by="TRT01A",
     id="USUBJID",
     out_of=adsl,
@@ -590,9 +665,11 @@ compared only with subjects of the same baseline category:
 
 ```python
 safety.crosstab(
-    week_8,
+    adlb,
     rows={"BNRIND": "Baseline"},
-    columns={"ANRIND": "Creatinine, week 8"},
+    columns={"ANRIND": "Week 8"},
+    within="PARAM",
+    where={"AVISIT": "Week 8"},
     levels={"BNRIND": order, "ANRIND": order},
     place="below",
 ).p_values(strata=["BNRIND"])
@@ -604,7 +681,7 @@ A subject with several visits would be counted in several cells. The message sho
 one visit:
 
 ```{.python .error}
-safety.crosstab(later, rows="BNRIND", columns="ANRIND", where={"PARAMCD": "CREAT"})
+safety.crosstab(later, rows="BNRIND", columns="ANRIND", within="PARAM")
 ```
 
 A value that `percent_of` does not accept:

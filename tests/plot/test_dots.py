@@ -189,7 +189,8 @@ def test_classes_are_headings_and_come_again_on_the_next_page():
 def test_only_who_can_have_it():
     people = data("people")
     events = data("effects").merge(people[["id", "sex"]], on="id")
-    plot = draw(events, at_risk={"PRURITUS": {"sex": "M"}})
+    with pytest.warns(ts.SummaryWarning, match="not counted"):
+        plot = draw(events, at_risk={"PRURITUS": {"sex": "M"}})
     men = people[(people.sex == "M") & (people.group == "Placebo")]["id"]
     ill = events[(events.term == "PRURITUS") & events.id.isin(men)]["id"].nunique()
     want = 100 * ill / len(men)

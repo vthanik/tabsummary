@@ -61,15 +61,17 @@
     states the limit.
 
 `at_risk`
-:   Restricts the denominator of single events to the subjects who can have them, for example
-    `at_risk={"Prostate cancer": {"SEX": "M"}}`. The key is the name of the event, the value a
-    condition on columns of the subjects, written as in `where`. Other events keep all subjects as
-    the denominator.
+:   For events that only some subjects can have. Give the name of the event first, then the condition
+    for the subjects who can have it, for example `at_risk={"Prostate cancer": {"SEX": "M"}}`. The
+    percent of this event is then calculated only for the men. If another subject has the event, it is
+    not counted, and a warning says so. Write the condition as in `where`, with a column of the
+    subjects. All other events do not change.
 
 ## Examples
 
 The data come from a public CDISC study. `adsl` has one row for each subject, and `adae` one row
-for each adverse event. `TRTEMFL` is `Y` for events that began on treatment.
+for each adverse event. `TRTEMFL` is `Y` for events that began on treatment. `admh` contains the diseases that
+the subjects had before the study.
 
 ```python
 import pandas as pd
@@ -77,6 +79,7 @@ import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 adae = pd.read_csv("data/adae.csv")
+admh = pd.read_csv("data/admh.csv")
 safety = ts.subject_data(
     adsl,
     id="USUBJID",
@@ -105,6 +108,15 @@ safety.plot.volcano(adae, "AEDECOD", where=began, compare="Placebo")
 
 ```python
 safety.plot.volcano(adae, column="AEBODSYS", where=began, compare="Placebo")
+```
+
+Other events work in the same way, here the medical history. The diseases began before the treatment, so any
+difference is due to chance:
+
+```python
+safety.plot.volcano(
+    admh, "MHDECOD", compare="Placebo", named=5, labels={"MHDECOD": "Disease"}
+)
 ```
 
 ### Three groups
@@ -207,7 +219,7 @@ safety.plot.volcano(
 )
 ```
 
-### `at_risk=`: restrict the denominator
+### `at_risk=`: events that only some subjects can have
 
 Only men have a prostate, so the percent of these events is calculated for the men:
 

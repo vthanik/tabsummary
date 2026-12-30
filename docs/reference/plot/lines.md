@@ -68,7 +68,7 @@
 
 `chicks` contains the weights of 50 chicks on four diets, from day 0 to day 21. The other data
 come from a public CDISC study: `adsl` has one row for each subject, and `adlb` contains the
-laboratory values at each visit.
+laboratory values and `adqs` a cognitive score at each visit.
 
 ```python
 import pandas as pd
@@ -77,6 +77,7 @@ import tabsummary as ts
 chicks = pd.read_csv("data/chicks.csv")
 adsl = pd.read_csv("data/adsl.csv")
 adlb = pd.read_csv("data/adlb.csv")
+adqs = pd.read_csv("data/adqs.csv")
 names = {"weight": "Weight (g)", "day": "Day", "diet": "Diet"}
 ```
 
@@ -206,6 +207,19 @@ few.plot.lines(
 )
 ```
 
+The other tests of the same subjects, with a panel for each test:
+
+```python
+few.plot.lines(
+    adlb,
+    "AVAL",
+    time="AVISIT",
+    where={"PARAMCD": ["BILI", "CREAT", "K"]},
+    panels="PARAM",
+    labels={"AVAL": "Value"},
+)
+```
+
 ### `apart=`: separate visits
 
 This example adds a visit with the name `Highest`: the highest value of each subject at any visit. It
@@ -275,12 +289,11 @@ ts.plot.lines(
 
 ```python
 few.plot.lines(
-    adlb,
+    adqs,
     "AVAL",
     time="AVISIT",
-    where={"PARAMCD": "ALT"},
-    levels={"AVISIT": ["Baseline", "Week 8", "Week 16", "Week 24"]},
     numbers_below=["n", "median"],
+    labels={"AVAL": "ADAS-Cog (11)"},
 )
 ```
 
@@ -293,8 +306,8 @@ few.plot.lines(
     adlb,
     "AVAL",
     time="AVISIT",
-    where={"PARAMCD": "ALT"},
-    levels={"AVISIT": ["Baseline", "Week 8", "Week 16", "Week 24"]},
+    where={"PARAMCD": "BILI"},
+    labels={"AVAL": "Bilirubin (umol/L)"},
     line_types={"Placebo": "dotted", "High Dose": "solid"},
     symbols="circle",
     colors={"Placebo": "#8A8F98", "High Dose": "#C8372D"},

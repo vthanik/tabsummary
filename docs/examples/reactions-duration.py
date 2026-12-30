@@ -34,6 +34,7 @@ table = (
     )
     .stats(["n", "mean (sd)", "median", "min, max"])
     .headings("column", names=["Reaction", "Dose"])
+    # 25 of them had no reaction and one has no diary. "n" shows who had one.
     .texts({"26 subjects have no row in the data.": ""})
     .blank_lines()
 )

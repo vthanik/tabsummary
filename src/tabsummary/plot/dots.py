@@ -107,10 +107,10 @@ def dots(
             Default: all events. A note states the limit.
         sort: Order of the events, from top to bottom. One of ``"effect"``,
             ``"subjects"``, ``"events"`` or ``"alphabet"``.
-        at_risk: Restricts the denominator of single events to the subjects who can have
-            them, for example ``at_risk={"Prostate cancer": {"SEX": "M"}}``. The key is
-            the name of the event, the value a condition on columns of the subjects,
-            written as in ``where``. Other events keep all subjects as the denominator.
+        at_risk: For events that only some subjects can have: the name of the event,
+            then the condition for the subjects who can have it, for example
+            ``at_risk={"Prostate cancer": {"SEX": "M"}}``. Only these subjects count in
+            its percent. If another subject has the event, a warning says so.
         percents: Also prints the percentages. ``"beside"``: each one beside its dot, in
             the color of the group. ``"columns"``: columns with n (%) between the names
             and the dots.

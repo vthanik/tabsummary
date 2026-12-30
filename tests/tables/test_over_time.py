@@ -347,6 +347,44 @@ def test_a_change_prints_with_the_decimals_of_the_value() -> None:
     assert rows(got)[1] == (0, "4", ["56.5", "2.2", "44.0", "10.0"])
 
 
+def test_a_change_is_recognized_in_every_test_although_the_file_was_rounded() -> None:
+    # 8 significant digits, as SAS exports write them: 140 - 12.666667 is not 127.33333.
+    pressure = {
+        "SYSBP": ([140, 135.66667, 151.33333], [-12.666667, 4.3333333, -9.6666667]),
+        "PULSE": ([70, 65.666667, 81.333333], [-2.6666667, 4.3333333, -9.6666667]),
+    }
+    data = pd.DataFrame(
+        [
+            (who, test, week, float(f"{start + week * add:.8g}"), add if week else None)
+            for test, (starts, adds) in pressure.items()
+            for who, (start, add) in enumerate(zip(starts, adds, strict=True))
+            for week in (0, 1)
+        ],
+        columns=["id", "test", "week", "x", "change"],
+    )
+    table = ts.over_time(
+        data, ["x", "change"], time="week", id="id", within="test", across="values"
+    ).stats("mean")
+    assert [cells for _, label, cells in rows(table) if label == "1"] == [
+        ["69.7", "-2.7"],
+        ["136.3", "-6.0"],
+    ]
+
+
+def test_several_tests_without_within_stop_with_the_way_to_show_them_all() -> None:
+    two = pd.concat([LAB.assign(test=name) for name in ("ALT", "AST")])
+    with pytest.raises(
+        ts.InputError, match=r"within='test' for one block each"
+    ) as said:
+        over(two).cell("0")
+    assert "where={'test': 'AST'}" in str(said.value)
+    assert len(rows(over(two, within="test").stats("mean"))) > 4
+    # Another block is already there: both are in the advice
+    four = pd.concat([two.assign(place=name) for name in ("Lying", "Standing")])
+    with pytest.raises(ts.InputError, match=r"within=\['test', 'place'\]"):
+        over(four, within="test").cell("0")
+
+
 # ---- the CDISC pilot study
 
 # Table 14-6.01 of the report: n, mean and SD of the value, mean and SD of the change

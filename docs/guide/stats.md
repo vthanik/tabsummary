@@ -17,7 +17,8 @@ import tabsummary as ts
 adsl = pd.read_csv("data/adsl.csv")
 safety = ts.subject_data(
     adsl, id="USUBJID", by="TRT01A",
-    labels={"AGE": "Age (years)", "WEIGHTBL": "Weight (kg)", "SEX": "Sex"},
+    labels={"AGE": "Age (years)", "WEIGHTBL": "Weight (kg)", "HEIGHTBL": "Height (cm)",
+            "TRTDURD": "Days on treatment", "SEX": "Sex"},
 )
 safety.summary(["AGE", "SEX"])
 ```
@@ -35,7 +36,7 @@ safety.summary(["AGE", "WEIGHTBL"]).stats(["n", "mean (sd)", "median (q1, q3)"])
 With a single string there is one row per column, and the name of the statistic follows the label:
 
 ```python
-safety.summary(["AGE", "WEIGHTBL"]).stats("mean (sd)")
+safety.summary(["HEIGHTBL", "WEIGHTBL"]).stats("mean (sd)")
 ```
 
 A list with one string gives the label its own row, with the statistic below it:
@@ -136,7 +137,7 @@ safety.summary(["AGE"]).stats(["Average (SD): mean (sd)", "Youngest, oldest: min
 For full control of one cell, use curly brackets. The format follows the colon:
 
 ```python
-safety.summary(["AGE"]).stats("{mean:.1f} ({sd:.1f})")
+safety.summary(["WEIGHTBL"]).stats("{mean:.1f} ({sd:.1f})")
 ```
 
 This format is fixed. A later `.precision(mean=".2f")` raises an error.
@@ -150,7 +151,7 @@ def half_range(x):
     return (max(x) - min(x)) / 2
 
 
-safety.summary(["AGE"]).stats(["mean (sd)", half_range])
+safety.summary(["TRTDURD"]).stats(["mean (sd)", half_range])
 ```
 
 ## Zero counts and missing results

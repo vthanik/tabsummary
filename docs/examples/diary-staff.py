@@ -49,7 +49,7 @@ table = (
     )
     .show_n(False)
     .texts(
-        {
+        {  # The first row and the heading of each block say it.
             "n = number of entries.": "",
             "Percentages are based on all entries in the group.": "",
         }

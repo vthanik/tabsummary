@@ -42,6 +42,7 @@ table = (
             ),
         }
     )
+    # The heading "Highest grade" says it.
     .texts({"Each subject is counted at the highest level.": ""})
     .blank_lines()
 )

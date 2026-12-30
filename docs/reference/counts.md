@@ -201,15 +201,33 @@
     - A list of columns, for example `["PARAM", "AVISIT"]`: the subjects with the same value in all of
       them, here everybody with this test at this visit.
 
+    For another denominator in a single row, for example only the men, use `at_risk`.
+
     For example, a group has 100 subjects, 80 had an event and 20 had a rash. The rash is 20% with
     `"group"` and 25% with `"any event"`. The rows of `top_rows` always use the whole group. The
     severities below such a row have the same percentages as without it.
 
 `at_risk`
-:   Restricts the denominator of single rows to the subjects who can have the event:
-    `at_risk={"Benign prostatic hyperplasia": {"SEX": "M"}}`. The key is the label of the row, as in
-    the data or as renamed in `levels`. The conditions are written as in `flags`, and apply to
-    columns of the subjects first. A note names the restriction.
+:   For an event that only some subjects can have. Give the name of the row first, then the condition
+    for the subjects who can have the event, for example
+    `at_risk={"Benign prostatic hyperplasia": {"SEX": "M"}}`. Only men have a prostate, so this row
+    counts only men:
+
+    - Both numbers of `n/N` change: the men with the event, out of all men of the group. This row no
+      longer follows `percent_of`. Its rates, comparisons and p-values use the same subjects.
+    - The rows below it have the same denominator, for example the severities of the event.
+    - N in the heading, the class above the row and all other rows stay as they are.
+    - If somebody else has the event, here a woman, it is not counted. A warning gives the number of
+      these subjects, because the data or the condition may be wrong.
+
+    The name of the row is the one in the data, or the new one from `levels`. Write the condition as in
+    `where`, with a column of the subject-level data. A column that only the event data have finds no
+    subjects without an event, so the denominator would be too small. A footnote names the condition.
+
+    "At risk" is the statistical term for everybody who can have an event. It does not mean the
+    numbers at risk of a survival table, who are still under observation at a certain time. Two related
+    names: `time_at_risk` is the column with the time of each subject, and `"at risk"` in `.stats()`
+    prints the number of subjects behind a rate. [Example](#at_risk-events-that-only-some-subjects-can-have).
 
 `time_at_risk`
 :   Column of the subjects with the time under observation, one number for each subject, for example
@@ -321,7 +339,9 @@
 ## Examples
 
 The data come from a public CDISC study. `adsl` has one row for each subject, and `adae` one row
-for each adverse event. The examples use treatment-emergent events only.
+for each adverse event. The examples use treatment-emergent events only. Three more data frames have one row
+for each event: `adcm` for the medications, `admh` for the medical history, and `addv` for the protocol
+deviations, which are simulated.
 
 ```python
 import pandas as pd
@@ -330,6 +350,9 @@ import tabsummary as ts
 adsl = pd.read_csv("data/adsl.csv")
 adae = pd.read_csv("data/adae.csv")
 adae = adae[adae["TRTEMFL"] == "Y"]
+adcm = pd.read_csv("data/adcm.csv")
+admh = pd.read_csv("data/admh.csv")
+addv = pd.read_csv("data/addv.csv")
 ```
 
 ### Count subjects with an event
@@ -368,12 +391,35 @@ terms = {"AEBODSYS": "System organ class", "AEDECOD": "Adverse event"}
 safety.counts(adae, terms, at_least="12%")
 ```
 
+### Medications, medical history and protocol deviations
+
+The same two columns, a group and its members, exist for other events. Medications by their class:
+
+```python
+drugs = {"CMCLAS": "Medication class", "CMDECOD": "Medication"}
+safety.counts(adcm, drugs, top_rows={"Any medication": "any"}, at_least="8%")
+```
+
+Diseases that the subjects had before the study:
+
+```python
+history = {"MHBODSYS": "System organ class", "MHDECOD": "Disease"}
+safety.counts(admh, history, top_rows={"Any disease": "any"}, at_least="15%")
+```
+
+Protocol deviations by category:
+
+```python
+deviations = {"DVCAT": "Category", "DVTERM": "Deviation"}
+safety.counts(addv, deviations, top_rows={"Any deviation": "any"})
+```
+
 ### `by=`: one column, two, or none
 
 A single table can have other groups:
 
 ```python
-safety.counts(adae, term, by="SEX", at_least="15%")
+safety.counts(admh, {"MHDECOD": "Disease"}, by="SEX", at_least="15%")
 ```
 
 Two columns give two levels of headings:
@@ -385,7 +431,9 @@ safety.counts(adae, term, by=["TRT01A", "SEX"], at_least="25%")
 Without groups, the table has a single column:
 
 ```python
-ts.counts(adae, term, id="USUBJID", out_of=adsl, at_least="15%")
+ts.counts(
+    adcm, {"CMDECOD": "Medication"}, id="USUBJID", out_of=adsl, at_least="5%"
+)
 ```
 
 ### `flags=`: count conditions
@@ -428,6 +476,19 @@ safety.counts(
 )
 ```
 
+The conditions can use any column of the data, here the category of a protocol deviation:
+
+```python
+safety.counts(
+    addv,
+    flags={
+        "Any deviation": {},
+        "Eligibility": {"DVCAT": "Eligibility"},
+        "Wrong dose taken": {"DVTERM": "Wrong dose taken"},
+    },
+)
+```
+
 With `columns`, the terms are listed below each flag:
 
 ```python
@@ -440,6 +501,13 @@ safety.counts(adae, term, flags={"Serious": {"AESER": "Y"}})
 
 ```python
 safety.counts(adae, term, where={"AESEV": ["MODERATE", "SEVERE"]}, at_least="8%")
+```
+
+Only the medications of two classes:
+
+```python
+heart = {"CMCLAS": ["Cardiovascular system", "Blood and blood forming organs"]}
+safety.counts(adcm, drugs, where=heart)
 ```
 
 ### `top_rows=`: add rows at the top
@@ -465,13 +533,19 @@ safety.counts(
 `"events"` counts all events, including repeated events of a subject:
 
 ```python
-safety.counts(adae, term, top_rows={"Number of events": "events"}, at_least="15%")
+safety.counts(
+    addv, {"DVTERM": "Deviation"}, top_rows={"Number of deviations": "events"}
+)
 ```
 
 `"none"` counts the subjects without an event:
 
 ```python
-safety.counts(adae, term, top_rows={"No adverse event": "none"}, at_least="15%")
+safety.counts(
+    adcm,
+    {"CMCLAS": "Medication class"},
+    top_rows={"No medication": "none", "Any medication": "any"},
+)
 ```
 
 `"n"` shows only the number of subjects. Here, it is the N of each laboratory test, which is the
@@ -512,7 +586,7 @@ safety.counts(adae, term, at_least="20%")
 A whole number is a number of subjects:
 
 ```python
-safety.counts(adae, term, at_least=18)
+safety.counts(admh, {"MHDECOD": "Disease"}, at_least=12)
 ```
 
 ### `others=`: combine rare terms
@@ -521,7 +595,12 @@ safety.counts(adae, term, at_least=18)
 safety.counts(adae, term, at_least="20%", others="Any other event")
 ```
 
-A subject with two rare events is counted once in this row.
+A subject with two rare events is counted once in this row. With two columns, each class has such a row, and
+the rare classes are combined in one more row at the end:
+
+```python
+safety.counts(adcm, drugs, at_least="10%", others="Any other medication")
+```
 
 ### `keep=`: filter with your own function
 
@@ -585,7 +664,7 @@ By default, the rows are sorted by the number of subjects in all groups, the mos
 first. The name of a group sorts by this group:
 
 ```python
-safety.counts(adae, term, at_least="12%", sort="Placebo")
+safety.counts(admh, {"MHDECOD": "Disease"}, at_least="12%", sort="Placebo")
 ```
 
 `"events"` sorts by the number of events:
@@ -599,13 +678,13 @@ safety.counts(adae, term, at_least="12%", sort="events").stats(
 `"alphabet"` sorts alphabetically:
 
 ```python
-safety.counts(adae, term, at_least="12%", sort="alphabet")
+safety.counts(adcm, {"CMCLAS": "Medication class"}, sort="alphabet")
 ```
 
 A list adds a second criterion for ties:
 
 ```python
-safety.counts(adae, term, at_least="12%", sort=["Placebo", "High Dose"])
+safety.counts(adcm, {"CMCLAS": "Medication class"}, sort=["Placebo", "High Dose"])
 ```
 
 `"effect"` starts with the largest difference between two groups. It needs a comparison:
@@ -686,10 +765,11 @@ visits:
 adlb = pd.read_csv("data/adlb.csv")
 safety.counts(
     adlb,
-    {"CHG": "Highest change of ALT (U/L)"},
+    {"CHG": "Highest change"},
     highest="CHG",
+    within="PARAM",
     levels={"CHG": {"10 or less": "<=10", "Above 10": ">10"}},
-    where={"PARAMCD": "ALT"},
+    where={"PARAMCD": ["ALT", "BILI"]},
 )
 ```
 
@@ -733,16 +813,16 @@ With `"group"`, the default, the denominator is the number of subjects in the gr
 safety.counts(adae, term, at_least="15%", percent_of="group")
 ```
 
-With `"any event"`, it is the number of subjects with at least one event:
+With `"any event"`, it is the number of subjects with at least one event, here those with a deviation:
 
 ```python
-safety.counts(adae, term, at_least="20%", percent_of="any event")
+safety.counts(addv, deviations, percent_of="any event")
 ```
 
 With `"row"`, it is the number of subjects in the row, so the groups of a row add up to 100%:
 
 ```python
-safety.counts(adae, term, at_least=15, percent_of="row")
+safety.counts(admh, {"MHDECOD": "Disease"}, at_least=12, percent_of="row")
 ```
 
 With the name of a column, the denominator is the number of subjects with the same value in this
@@ -780,21 +860,30 @@ safety.counts(
     adlb,
     {"ANRIND": "Result"},
     within=["PARAM", "AVISIT"],
-    where={"PARAMCD": "K", "AVISIT": ["Week 8", "Week 24"]},
+    where={"PARAMCD": ["CA", "K"], "AVISIT": ["Week 8", "Week 24"]},
     levels=result,
     percent_of=["PARAM", "AVISIT"],
 ).stats("n/N (%)")
 ```
 
-### `at_risk=`: restrict the denominator
+### `at_risk=`: events that only some subjects can have
 
-Only men can have a disorder of the prostate. `at_risk` sets the denominator of a single row:
+Only men can have a disorder of the prostate. Without `at_risk`, the percentage is based on all
+subjects, also on the women, so it is too small:
+
+```python
+two = {"AEDECOD": ["Benign prostatic hyperplasia", "Pruritus"]}
+safety.counts(adae, term, where=two).stats("n/N (%)")
+```
+
+With `at_risk`, the row of the prostate counts only men. In the placebo group, 1 of 86 subjects
+becomes 1 of 33 men. The row `Pruritus` does not change:
 
 ```python
 safety.counts(
     adae,
     term,
-    where={"AEDECOD": ["Benign prostatic hyperplasia", "Pruritus"]},
+    where=two,
     at_risk={"Benign prostatic hyperplasia": {"SEX": "M"}},
 ).stats("n/N (%)")
 ```
@@ -869,8 +958,11 @@ years.counts(adae, term, time_at_risk="YEARS", time_unit="years", at_least="20%"
 ### `until=`: time at risk until the first event
 
 After the first rash, a subject is no longer at risk of a first rash. `until` is the column with
-the day of each event, counted from the first dose. `"rate"` then counts subjects instead of
-events, and `"at risk"` is the number of subjects with a known time:
+the day of each event, counted from the first dose. `"rate"` then counts subjects instead of events.
+
+In `.stats()`, `"at risk"` prints how many subjects the rate is based on: those with a known time. In
+the placebo group, these are 85 of 86. If `at_risk` limits a row, for example to men, the number is
+that of the men with a known time:
 
 ```python
 safety.counts(
@@ -988,7 +1080,7 @@ safety.counts(
 If `within` is a column of the subjects, the denominator is the number of subjects in the block:
 
 ```python
-safety.counts(adae, term, within="SEX", at_least="20%")
+safety.counts(admh, {"MHDECOD": "Disease"}, within="SEX", at_least="20%")
 ```
 
 If it is a column of the events, the denominator stays the number of subjects in the group:
@@ -1003,9 +1095,9 @@ For laboratory results, use `percent_of` to count only the subjects with a resul
 safety.counts(
     adlb,
     flags={"Above the normal range": {"ANRIND": "HIGH"}},
-    within="AVISIT",
-    percent_of="AVISIT",
-    where={"PARAMCD": "CREAT"},
+    within=["PARAM", "AVISIT"],
+    percent_of=["PARAM", "AVISIT"],
+    where={"PARAMCD": ["ALT", "BILI", "CREAT"], "AVISITN": ">1"},
 ).stats("n/N (%)")
 ```
 
@@ -1086,19 +1178,23 @@ safety.counts(adae, {"AEREL": "Related to study drug"}, missing=False)
 ### `pool=`: add a combined group
 
 ```python
-safety.counts(adae, term, pool={"Any dose": ["Low Dose", "High Dose"]}, at_least="15%")
+safety.counts(
+    adcm,
+    {"CMCLAS": "Medication class"},
+    pool={"Any dose": ["Low Dose", "High Dose"]},
+)
 ```
 
 ### `total=`: add a total column
 
 ```python
-safety.counts(adae, term, total=True, at_least="15%")
+safety.counts(addv, deviations, total=True)
 ```
 
 With your own label:
 
 ```python
-safety.counts(adae, term, total="All patients", at_least="15%")
+safety.counts(admh, {"MHDECOD": "Disease"}, total="All patients", at_least="15%")
 ```
 
 ### `labels=`: label the columns
@@ -1106,8 +1202,8 @@ safety.counts(adae, term, total="All patients", at_least="15%")
 The columns can then be a simple list:
 
 ```python
-names = {"AEBODSYS": "System organ class", "AEDECOD": "Adverse event"}
-safety.counts(adae, ["AEBODSYS", "AEDECOD"], labels=names, at_least="15%")
+names = {"CMCLAS": "Medication class", "CMDECOD": "Medication"}
+safety.counts(adcm, ["CMCLAS", "CMDECOD"], labels=names, at_least="8%")
 ```
 
 ### `confidence=`: the confidence level
@@ -1120,10 +1216,9 @@ safety.counts(adae, term, confidence=0.90, at_least="15%").stats(
 )
 ```
 
-### Other events and Polars
+### Other studies and Polars
 
-The function works for all kinds of events, such as medications, injuries or diagnoses, and with
-Polars data frames. This example counts 220 injuries of 240 players:
+The function works for events of any study, such as injuries, and with Polars data frames. This example counts 220 injuries of 240 players:
 
 ```python
 import polars as pl

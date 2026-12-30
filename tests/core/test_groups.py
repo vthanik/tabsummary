@@ -417,7 +417,8 @@ def test_a_question_only_for_some_subjects():
     found = people.counts(EVENTS, flags=flags, at_risk={"Serious": {"sex": "F"}})
     assert row(found, "Serious") == ["1 (50.0)", "1 (50.0)"]  # subjects 1 and 6
     assert row(found, "Any") == ["3 (75.0)", "3 (75.0)"]
-    men = people.counts(EVENTS, flags=flags, at_risk={"Serious": {"sex": "M"}})
+    with pytest.warns(ts.SummaryWarning, match="not counted"):
+        men = people.counts(EVENTS, flags=flags, at_risk={"Serious": {"sex": "M"}})
     assert row(men, "Serious") == ["0", "0"]  # those of the women do not count
 
 

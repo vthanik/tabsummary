@@ -20,6 +20,19 @@ New since the package became public on 29 December 2026:
   [events after each dose](examples/adverse-events-dose.md), vaccine reactions, liver events and the
   [effect of food](examples/food-effect.md) on a drug.
 - "Percentages are based on ..." no longer prints if the table shows this number: in a row `n` or in a total.
+- `at_risk` in `ts.counts`: the rows below a restricted row, such as the severities of an event, had the
+  denominator of the whole group. They now have that of the row.
+- `at_risk` gives a warning if somebody who cannot have an event has it in the data, for example a woman with a
+  prostate disorder. Such an event was left out without a word.
+- `at_risk` accepts a condition with a column of the subjects and one of the events together.
+- `ts.over_time`: a change from baseline now has the decimals of its value in every test. With several tests, one
+  of them could show one decimal more.
+- `ts.over_time`: if the data hold several tests, the error message now names `within`, which shows them all.
+- The documentation shows all tests of a dataset together, and examples with laboratory values, ECG, medications,
+  medical history and protocol deviations. Many pages had only one test, such as the systolic blood pressure.
+- `ts.counts(unit="events")` shows `n (%)` below the heading of each group. A note explained "n = number of
+  events", but the table had no n.
+- `ts.counts` no longer explains what percentages are based on if the table shows none.
 - `.show_n(False)` also hides the rows with N of a combined table, and a note removed with `.texts()` in one part
   of a combined table no longer leaves the name of the part behind.
 - [`.show_n(False)`](reference/show_n.md) hides the numbers of subjects in the headings, and

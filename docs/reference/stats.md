@@ -56,6 +56,9 @@
       table. [See the example](#categories-for-adverse-events).
     - `"years"`: denominator of the rate, in years. Requires `time_at_risk` in the table. With
       `"rate"`, it is the time until the first event, and with `"event rate"` the total time.
+    - `"at risk"`: number of subjects behind the rate, that is, those with a known time. Requires
+      `time_at_risk` in the table. If `at_risk` limits the row, for example to men, it is the number of
+      men with a known time.
     - A list with several rows for each category, for example `["n (%)", "percent ci"]`.
     - Your own label for each of these rows, for example `["Subjects: n", "Share: %"]`.
 
