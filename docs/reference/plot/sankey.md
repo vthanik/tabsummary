@@ -7,7 +7,12 @@
 | [`crosstab`](../crosstab.md) | Table of two categories, such as a laboratory shift |
 | [`plot.bars`](bars.md) | Percent of subjects in each category, as bars |
 | [`plot.flow`](flow.md) | Flow chart of the subjects in a trial |
+| [Change a figure](../figure.md) | Legend, colors, texts and size: a method for each part |
 | [Patient flow, overlap and missing data](../../guide/figures/flow.md) | User guide |
+
+## Parts
+
+{{parts}}
 
 ## Parameters
 
@@ -20,12 +25,12 @@
     combine some with `levels` if there are more. A subject without a category is shown as
     `Missing`.
 
-    - One column, if each visit has its own row, for example `value="AVALC"`. Requires `time`.
+    - One column, if each visit has its own row, for example `value="AVALC"`. Requires `x`.
     - A list of 2 to 8 columns, one for each visit, from left to right, for example `value=["BNRIND",
       "ANRIND"]`.
 
-`time`
-:   Column with the visit, if `value` is one column, for example `time="MONTH"`. The figure shows 2 to 8
+`x`
+:   Column with the visit, if `value` is one column, for example `x="MONTH"`. The figure shows 2 to 8
     visits. Set the selection, order and names in `levels`, for example `levels={"MONTH": {"Month 2":
     2, "Month 6": 6}}`.
 
@@ -44,7 +49,7 @@ tumors = pd.read_csv("data/cancer_adtr.csv")
 adlb = pd.read_csv("data/adlb.csv")
 ```
 
-### `value=`, `time=`: data with one row for each visit
+### `value=` and `x=`: data with one row for each visit
 
 Set the column with the category and the column with the visit. `levels` selects the visits. A bar is
 a category at a visit. A band shows the subjects who go from this category to the same or another one
@@ -53,7 +58,8 @@ same total.
 
 ```python
 visits = {"MONTH": {"Month 2": 2, "Month 6": 6, "Month 12": 12}}
-ts.plot.sankey(tumors, value="AVALC", id="USUBJID", time="MONTH", levels=visits)
+response = ts.plot.sankey(tumors, "AVALC", id="USUBJID", x="MONTH", levels=visits)
+response
 ```
 
 ### `value=`: data with one row for each subject
@@ -65,7 +71,7 @@ order in `levels` applies to both columns:
 ```python
 ts.plot.sankey(
     adlb,
-    value=["BNRIND", "ANRIND"],
+    ["BNRIND", "ANRIND"],
     id="USUBJID",
     where={"PARAMCD": "CREAT", "AVISIT": "Week 8"},
     labels={"BNRIND": "Baseline", "ANRIND": "Week 8"},
@@ -73,9 +79,28 @@ ts.plot.sankey(
 )
 ```
 
-### `by=`: one panel for each group
+### `by=`: one plot for each group
 
-The full height is 100% of each group:
+With `ts.subject_data`, subjects without any scan are included as `Missing`. The full height is 100%
+of each group:
+
+```python
+patients = ts.subject_data(
+    cancer, id="USUBJID", by="TRT01P", levels={"TRT01P": ["Chemotherapy", "New drug"]}
+)
+groups = patients.plot.sankey(
+    tumors, "AVALC", x="MONTH", levels={"MONTH": {"Month 2": 2, "Month 8": 8}}
+)
+groups
+```
+
+`.layout(columns=1)` puts the plots below each other, so that the bands are longer:
+
+```python
+groups.layout(columns=1)
+```
+
+### `total=` and `pool=`: a plot for all subjects
 
 ```python
 ts.plot.sankey(
@@ -83,26 +108,15 @@ ts.plot.sankey(
     "AVALC",
     id="USUBJID",
     by="TRT01P",
-    time="MONTH",
-    levels={
-        "TRT01P": ["Chemotherapy", "New drug"],
-        "MONTH": {"Month 2": 2, "Month 8": 8},
-    },
+    x="MONTH",
+    levels={"MONTH": {"Month 2": 2, "Month 6": 6}},
+    total="All patients",
 )
 ```
 
-With `ts.subject_data`, subjects without any scan are included as `Missing`:
+`pool` combines some of the groups, for example `pool={"Any dose": ["Low dose", "High dose"]}`.
 
-```python
-patients = ts.subject_data(
-    cancer, id="USUBJID", by="TRT01P", levels={"TRT01P": ["Chemotherapy", "New drug"]}
-)
-patients.plot.sankey(
-    tumors, "AVALC", time="MONTH", levels={"MONTH": {"Month 2": 2, "Month 8": 8}}
-)
-```
-
-### `levels=`, `labels=`: order, names and combined categories
+### `levels=` and `labels=`: order, names and combined categories
 
 The key is the new name. A list combines several values. The label of the category column is the
 title of the legend:
@@ -111,7 +125,7 @@ title of the legend:
 patients.plot.sankey(
     tumors,
     "AVALC",
-    time="MONTH",
+    x="MONTH",
     levels={
         "MONTH": {"Month 2": 2, "Month 8": 8},
         "AVALC": {"Response": ["CR", "PR"], "Stable": "SD", "Growing": "PD"},
@@ -120,57 +134,53 @@ patients.plot.sankey(
 )
 ```
 
-### `colors=`, `legend=`
+### Change the colors
 
-`Missing` can have a color too:
+A category is a group, also `Missing`. Its bars and bands change together:
 
 ```python
-ts.plot.sankey(
-    tumors,
-    "AVALC",
-    id="USUBJID",
-    time="MONTH",
-    levels=visits,
-    colors={
-        "CR": "#1b7f5a",
-        "PR": "#8fcfb0",
-        "SD": "#f2c14e",
-        "PD": "#c8553d",
-        "Missing": "#dddddd",
-    },
-    legend="right",
+(
+    response.group("CR", color="#1b7f5a")
+    .group("PR", color="#8fcfb0")
+    .group("SD", color="#f2c14e")
+    .group("Missing", color="#dddddd")
+    .bands(alpha=0.35)
 )
 ```
 
-### `size=`: a taller figure
+### Change the legend
 
-Up to eight visits are readable. Width and height are in inches:
+The names stand beside the last bars if they have room there. `.legend()` puts them elsewhere:
+
+```python
+response.legend("top", title="Best response so far")
+```
+
+### Change the size
+
+Up to eight visits are readable. In a taller figure, more bands have room for their number:
 
 ```python
 ts.plot.sankey(
     tumors,
     "AVALC",
     id="USUBJID",
-    time="MONTH",
+    x="MONTH",
     levels={"MONTH": {f"Month {m}": m for m in (2, 4, 6, 8, 10, 12)}},
-    size=(7.2, 4.5),
-)
+).layout(height=6)
 ```
-
-[Shared parameters of all figures](index.md#shared-parameters)
 
 ### Get the numbers
 
 For a band, the column `percent` is the percent of the subjects in the previous category:
 
 ```python
-figure = ts.plot.sankey(tumors, "AVALC", id="USUBJID", time="MONTH", levels=visits)
-figure.numbers.query("part == 'band' and subjects > 0").head(5)
+response.numbers.query("part == 'band' and subjects > 0").head(5)
 ```
 
 ### Errors
 
-A single column with several values for each subject requires the time:
+A single column with several values for each subject requires the visit:
 
 ```{.python .error}
 ts.plot.sankey(tumors, "AVALC", id="USUBJID")
@@ -183,7 +193,13 @@ ts.plot.sankey(
     adlb,
     "ANRIND",
     id="USUBJID",
-    time="AVISIT",
+    x="AVISIT",
     where={"PARAMCD": ["CREAT", "ALT"]},
 )
+```
+
+The figure has no axes, so the legend stands outside:
+
+```{.python .error}
+response.legend("upper right")
 ```

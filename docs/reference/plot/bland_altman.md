@@ -4,97 +4,120 @@
 
 | | |
 |---|---|
-| [`plot.scatter`](scatter.md) | Two numeric columns against each other |
-| [`plot.roc`](roc.md) | ROC curve of a score |
-| [Shared parameters](index.md#shared-parameters) | Colors, axes, legend and size, for all figures |
+| [`plot.scatter`](scatter.md) | Two numeric columns against each other, with the correlation |
+| [`stat.bland_altman`](../stat/correlation-and-agreement.md#bland_altman) | The mean difference and the limits as numbers |
+| [Change a figure](../figure.md) | Legend, axes, colors, texts and size: a method for each part |
 | [Relationship between two variables](../../guide/figures/two-numbers.md) | User guide |
+
+## Parts
+
+{{parts}}
 
 ## Parameters
 
 `data`
-:   Data frame with one row for each subject and one column for each method. If your data have one
-    row for each method, reshape them first, for example with `data.pivot(...)` in pandas. If a
-    subject has several rows, a note says that the intervals are too narrow.
+:   Data frame with one row for each subject and one column for each method. If your data have one row for
+    each method, [reshape them first](#one-row-for-each-method).
 
 `first`
-:   Column of the first method, usually the new one. The figure shows `first` minus `second`, so a
-    point above 0 means that the first method measured more.
+:   Column of the first method, usually the new one. The figure shows `first` minus `second`, so a point
+    above 0 means that the first method measured more.
 
 `second`
-:   Column of the second method, usually the reference, in the same unit.
+:   Column of the second method, usually the reference, in the same unit. Rows without `first` or `second`
+    are excluded, and a note counts them.
 
 `percent`
-:   If `True`, shows each difference as a percent of the mean of the pair. Use it if the differences
-    grow with the size of the values. Values must be positive: a mean of 0 excludes the pair, with a
-    note, and a negative mean raises an error.
+:   If `True`, shows each difference as a percent of the mean of the pair. Use it if the differences grow
+    with the size of the values. The values must be positive: a negative mean is an error. Pairs with a mean
+    of 0 are excluded, and a note counts them.
+
+`by`
+:   Column with the groups, for example `by="SEX"`. Each group has its own color and symbol. The lines are
+    calculated from all subjects together. For separate lines, use `panels`.
+
+`id`
+:   Column that identifies the subject. The column `subject` of `plot.numbers` then says whose point it is.
+    If a subject has several rows, a note says that the intervals are too narrow.
 
 `confidence`
-:   Confidence level of the bands around the lines, between 0 and 1. It does not affect the limits
-    of agreement, which are always the mean difference plus and minus 1.96 SD.
+:   Confidence level of the bands, between 0 and 1. It does not affect the limits of agreement, which are
+    always the mean difference plus and minus 1.96 SD. Default: 0.95.
 
 ## Examples
 
-The data contain the blood pressure of 15 subjects, measured on the arm and with a new device on
-the wrist. They are simulated. There is one row for each subject and one column for each device.
+`pressure` has the blood pressure of 15 subjects, measured on the arm and with a new device on the wrist. The
+values are simulated. There is one row for each subject and one column for each device.
 
 ```python
 import pandas as pd
 import tabsummary as ts
 
-pressure = pd.DataFrame({
-    "person": range(1, 16),
-    "sex": ["Women"] * 8 + ["Men"] * 7,
-    "arm": [118, 125, 131, 142, 99, 156, 138, 122, 147, 133, 128, 115, 161, 139, 120],
-    "wrist": [121, 122, 137, 145, 98, 165, 141, 121, 155, 134, 133, 113, 169, 146, 119],
-})
-names = {"wrist": "Wrist", "arm": "Arm", "sex": "Sex"}
+pressure = pd.DataFrame(
+    {
+        "person": range(1, 16),
+        "sex": ["Women"] * 8 + ["Men"] * 7,
+        "arm": [118, 125, 131, 142, 99, 156, 138, 122, 147, 133, 128, 115, 161, 139, 120],
+        "wrist": [121, 122, 137, 145, 98, 165, 141, 121, 155, 134, 133, 113, 169, 146, 119],
+    }
+)
+names = {"wrist": "Wrist (mmHg)", "arm": "Arm (mmHg)", "sex": "Sex"}
 ```
 
-### Two methods
+### `first=` and `second=`: two methods
 
-Each point is a subject. Its height is `first` minus `second`. These are the second and third
-parameters, so their names can be left out, as in the next examples. The middle line is the mean
-difference. The outer lines are the limits of agreement, which contain about 95% of the
-differences. The bands are the confidence intervals of the lines. Whether the differences are
+Each point is a subject. Its height is `first` minus `second`. These are the second and third parameters, so
+their names can be left out, as in the next examples:
+
+```python
+devices = ts.plot.bland_altman(pressure, first="wrist", second="arm", labels=names)
+devices
+```
+
+The solid line is the mean difference. The dashed lines are the limits of agreement, which contain about 95%
+of the differences. The bands are the confidence intervals of the three lines. Whether such differences are
 acceptable is a clinical decision.
 
+If both labels end with the same unit in parentheses, each axis names it once.
+
+### `.stats()`: more results below the plot
+
+Possible names are `"n"`, `"mean difference"`, `"lower limit"`, `"upper limit"` and `"sd"`, the standard
+deviation of the differences:
+
 ```python
-ts.plot.bland_altman(pressure, first="wrist", second="arm", labels=names)
+devices.stats("mean difference", "sd")
 ```
 
-### `x_axis=` and `y_axis=`: label the axes
+`plot.results` has all of them, not rounded:
 
 ```python
-ts.plot.bland_altman(
-    pressure,
-    "wrist",
-    "arm",
-    x_axis={"label": "Mean of both devices (mmHg)"},
-    y_axis={"label": "Wrist minus arm (mmHg)"},
-)
+devices.results
 ```
 
 ### `percent=True`: differences in percent
 
-Differences often increase with the size of the value. In this case, the difference in percent
-is more informative than the difference in mmHg.
+`pk` has the exposure to a drug (AUC) of 48 subjects, up to the last sample and extrapolated to infinity.
+The larger the exposure, the larger the difference between the two:
 
 ```python
-ts.plot.bland_altman(pressure, "wrist", "arm", percent=True, labels=names)
+pk = pd.read_csv("data/pk_dose.csv")
+exposure = {"AUCINF": "AUC to infinity (h*ng/mL)", "AUCT": "AUC to last sample (h*ng/mL)"}
+ts.plot.bland_altman(pk, "AUCINF", "AUCT", labels=exposure)
 ```
 
-### `confidence=`: the confidence level
-
-The level applies to the bands. The limits of agreement always contain about 95% of the
-differences.
+As a percent of the mean, the difference no longer depends on the size of the exposure. A
+[log axis](../figure/axes-and-grid.md#x_axis) spreads out the low values:
 
 ```python
-ts.plot.bland_altman(pressure, "wrist", "arm", confidence=0.9, labels=names)
+ts.plot.bland_altman(pk, "AUCINF", "AUCT", percent=True, labels=exposure).x_axis(
+    scale="log"
+)
 ```
 
 ### `by=`: groups with their own symbols
 
-The lines are calculated from all subjects together.
+The lines still refer to all subjects together:
 
 ```python
 ts.plot.bland_altman(pressure, "wrist", "arm", by="sex", labels=names)
@@ -106,56 +129,80 @@ ts.plot.bland_altman(pressure, "wrist", "arm", by="sex", labels=names)
 ts.plot.bland_altman(pressure, "wrist", "arm", panels="sex", labels=names)
 ```
 
-### `symbols=` and `colors=`: the style of the points
+### `.add_refline()`: the largest acceptable difference
+
+Define it before you look at the data:
 
 ```python
-ts.plot.bland_altman(
-    pressure,
-    "wrist",
-    "arm",
-    by="sex",
-    symbols={"Women": "circle", "Men": "square"},
-    colors={"Women": "#a84300", "Men": "#1b3f7a"},
-    labels=names,
+devices.add_refline(y=15, label="Largest allowed").add_refline(y=-15)
+```
+
+### `.add_points()`: highlight some subjects
+
+Calculate their place first. Here the squares are the subjects with 150 mmHg or more on the arm:
+
+```python
+high = pressure[pressure["arm"] >= 150]
+high = high.assign(
+    mean=(high["wrist"] + high["arm"]) / 2, difference=high["wrist"] - high["arm"]
+)
+devices.add_points(
+    high,
+    x="mean",
+    y="difference",
+    label="150 mmHg or more on the arm",
+    marker="square",
+    color="firebrick",
 )
 ```
 
-### `y_lines=`: an acceptance limit
-
-Define the largest acceptable difference before you look at the data:
+### `.points()`, `.lines()` and `.bands()`: the look
 
 ```python
-ts.plot.bland_altman(
-    pressure,
-    "wrist",
-    "arm",
-    y_lines={15: "Largest allowed difference", -15: ""},
-    labels=names,
+devices.points(marker="open circle", color="black").lines(color="firebrick").bands(
+    color="firebrick", alpha=0.08
 )
 ```
 
-### `marks=`: highlight subjects
-
-A mark draws a symbol on the points of selected subjects. It requires `id`, the column that
-identifies the subject.
+Lines without their bands:
 
 ```python
-ts.plot.bland_altman(
-    pressure,
-    "wrist",
-    "arm",
-    id="person",
-    marks={
-        "150 mmHg or more on the arm": {"where": {"arm": ">=150"}, "symbol": "square"}
-    },
-    labels=names,
+devices.bands(visible=False)
+```
+
+### `.x_axis()` and `.y_axis()`: your own labels
+
+```python
+devices.x_axis(label="Mean of both devices (mmHg)").y_axis(
+    label="Difference (mmHg)", limits=(-20, 20)
 )
+```
+
+### `confidence=`: the confidence level
+
+The level applies to the bands. The limits of agreement always contain about 95% of the differences.
+
+```python
+ts.plot.bland_altman(pressure, "wrist", "arm", confidence=0.9, labels=names)
+```
+
+### One row for each method
+
+`advs` has one row for each subject and visit. `pivot` makes a column for each visit. The figure then shows how
+much the pulse of a subject differs between two visits:
+
+```python
+advs = pd.read_csv("data/advs.csv")
+pulse = advs[advs["PARAMCD"] == "PULSE"]
+wide = pulse.pivot(index="USUBJID", columns="AVISIT", values="AVAL").reset_index()
+ts.plot.bland_altman(wide, "Week 8", "Baseline").x_axis(
+    label="Mean of both visits (beats/min)"
+).y_axis(label="Week 8 minus baseline (beats/min)")
 ```
 
 ### Errors
 
-The figure compares two columns. If your data have one row for each device, first create one
-column for each device, for example with `pivot` in pandas.
+A figure of agreement compares two columns:
 
 ```{.python .error}
 ts.plot.bland_altman(pressure, "wrist")
@@ -165,4 +212,10 @@ A column that does not exist:
 
 ```{.python .error}
 ts.plot.bland_altman(pressure, "wrist", "arms")
+```
+
+A difference can be negative, so it has no logarithm:
+
+```{.python .error}
+devices.y_axis(scale="log")
 ```

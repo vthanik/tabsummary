@@ -25,7 +25,8 @@ class Drawing:
         """As wide as the page and as high as looks good, or what ``layout()`` said."""
         own = self.figure._size
         wide = min(width, own[0] or width)
-        if not own[0] and self.figure._spec.wide:
+        spec = self.figure._spec
+        if not own[0] and (spec.wide or spec.wide_with):
             wide = min(width, self.figure._layout_of().width / 72)
         high = own[1] or max(0.6 * wide, self._page(wide, None).height / 72)
         return wide, min(high, height)

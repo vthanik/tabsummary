@@ -13,9 +13,9 @@ from narwhals.stable.v2.typing import IntoDataFrame
 from .._ask import Ask
 from .._data import Floats, Mask, text_of
 from .._errors import InputError, nearest, one_of
-from .._old_plot import _points, _read
-from .._old_plot._base import Draft
-from .._old_plot._colors import INK, styles
+from . import _points, _read
+from ._base import Draft
+from ._colors import INK, styles
 from ._layout import EVERYBODY
 from ._parts import parts_of
 from ._spec import Axis, Entry, Mark, Panel, PartNote, Ref, Results, Spec, no_values
@@ -235,7 +235,7 @@ class _HysLaw:
         self, asked: Ask, panels: Any, liver: str, limits: tuple[float, float]
     ) -> None:
         self.asked, self.liver, self.limits = asked, liver, limits
-        self.draft = Draft("hys_law", {}, asked.data, notes=asked.people.notes)
+        self.draft = Draft(asked.people.notes)
         self.names, self.group = _points.single_groups(asked)
         if not asked.people.by:
             self.names = [EVERYBODY]
@@ -386,7 +386,7 @@ class _HysLaw:
         some = [p for p in here if p.place == "possible"]
         return [
             Mark("data_labels", "text", np.array([p.liver]), np.array([p.bilirubin]),
-                 group=p.group, texts=(p.name,), free=True)
+                 group=p.group, texts=(p.name,), free=True, lead=True)
             for p in some
         ]  # fmt: skip
 
@@ -407,10 +407,10 @@ class _HysLaw:
 
     @property
     def days(self) -> str:
-        return _points.short(self.draft, self.within or 0)
+        return _points.short(self.within or 0)
 
     def _say(self) -> None:
-        a, b = (_points.short(self.draft, v) for v in self.limits)
+        a, b = (_points.short(v) for v in self.limits)
         when = "at any time"
         if self.within is not None:
             when = f"within {self.days} days of each other"

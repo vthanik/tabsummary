@@ -66,6 +66,45 @@ Without a legend. The results stay, in a corner:
 plot.stats(loc="upper right").legend(visible=False)
 ```
 
+## `color_bar`
+
+{{method color_bar}}
+
+**Examples**
+
+In a [heat map](../plot/heatmap.md), the color of a cell shows its number:
+
+```python
+penguins = pd.read_csv("data/penguins.csv")
+columns = ["bill_length", "bill_depth", "flipper_length", "body_mass"]
+cells = ts.plot.heatmap(penguins, columns)
+cells
+```
+
+The color bar at the right, with another label and larger letters:
+
+```python
+cells.color_bar("right", label="r", fontsize=9)
+```
+
+Other limits, so that small correlations differ more. A note says how many cells are beyond them:
+
+```python
+cells.color_bar(limits=(-0.6, 0.6))
+```
+
+Its numbers, and your own colors:
+
+```python
+cells.color_bar(ticks="every 0.25", colors=["#5E3C99", "white", "#E66101"])
+```
+
+Without it, the numbers in the cells are enough:
+
+```python
+cells.color_bar(visible=False)
+```
+
 ## `group`
 
 {{method group}}

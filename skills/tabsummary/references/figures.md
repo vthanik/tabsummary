@@ -14,19 +14,32 @@ comparison and a model also draw their own figure: `table.plot()`.
 | Time on treatment, a lane for each subject | `.plot.swimmer` |
 | Change in tumor size over time | `.plot.spider` |
 | Competing events | `.plot.cumulative_incidence` |
+| Hazard over time | `.plot.hazard` |
 | Adverse events with the risk difference | `.plot.dots` |
+| Two groups back to back, event by event | `.plot.butterfly` |
+| Difference and p-value of every event | `.plot.volcano` |
+| Percentages or means as colored cells, correlations | `.plot.heatmap` |
+| Percent in each category, on spokes | `.plot.radar` |
 | Percent in each category | `.plot.bars` |
 | Distribution | `.plot.boxplot`, `.plot.histogram`, `.plot.ecdf` |
 | Two numbers | `.plot.scatter`, `.plot.pairs` |
+| Response at each dose, with a fitted curve | `.plot.dose_response` |
+| Does a variable follow a normal distribution? | `.plot.qq` |
 | Agreement of two methods | `.plot.bland_altman` |
 | Diagnostic test | `.plot.roc` |
 | Liver safety | `.plot.hys_law` |
 | Baseline against a later value | `.plot.shift` |
+| Share of the subjects in each state over time | `.plot.states` |
+| Who changed from one category to another | `.plot.sankey` |
+| Nested categories as rings, such as the order of the treatments | `.plot.sunburst` |
+| Which conditions occur together | `.plot.venn` for 2 or 3, `.plot.upset` for more |
+| Missing values | `.plot.missing` |
 | Flow of the subjects (CONSORT) | `.plot.flow` |
 | All data of one subject | `.plot.profile`, `.plot.timeline` |
+| Several figures in one, with A, B, C | `ts.plot.combine([[a, b], [c]], letters=True)` |
+| Your own numbers, already calculated | `ts.plot.Figure(data, x="week", by="arm").add_line(y="mean", low="low", high="high")` |
 
-Others: `butterfly`, `dose_response`, `hazard`, `heatmap`, `missing`, `qq`, `radar`, `sankey`, `states`,
-`sunburst`, `upset`, `venn`, `volcano`. The page of each one has all parameters with pictures:
+The page of each one has all parameters with pictures:
 <https://vthanik.github.io/tabsummary/reference/plot/survival.html>, with the name in the address.
 
 ## Survival curves
@@ -162,12 +175,34 @@ the part. A method returns a new figure, so keep the result: `figure = figure.le
 | Numbers below the plot | `.axis_table("at risk", "events")` |
 | Printed statistics | `.stats(visible=False)` |
 | Texts | `.texts({"Number at risk": "Patients at risk"})`; an empty text removes it |
+| Letters | `.font("Arial", fontsize=8)` |
 | Size | `.layout(width=7, height=4.5)` in inches, or `width="89mm"` |
 | Grid and border | `.grid()`, `.grid(visible=False)`, `.border()` |
 
 In the function: `panels="PARAM"` draws a plot for each value, `labels={"TRT01P": "Treatment"}` gives a column its
 printed name. `figure.show(names=True)` shows the name of each part of this figure. The numbers are in
 `figure.numbers`, the statistics in `figure.results`.
+
+A part that belongs to the data, such as the line of a fit, needs its argument first: `fit="linear"` in the function,
+then `.fit_lines(color="gray")`. The error says which one is missing.
+
+## One look for all figures
+
+```python
+STUDY = ts.plot.Theme().font("Arial", fontsize=8).border().group("Placebo", color="gray")
+study = safety.plot_theme(STUDY)  # every figure of study has this look
+figure = study.plot.boxplot("AGE", labels={"AGE": "Age (years)"})
+```
+
+## Several figures in one
+
+Make each figure first, with its changes, then combine them. The result has only `.save()` and `.layout()`:
+
+```python
+curves = overall.compare("Chemotherapy").plot().x_axis(label="Months", ticks="every 6")
+both = ts.plot.combine([[curves, trial.plot.waterfall("BESTCHG")]], letters=True)
+both.layout(width="183mm").save("figure-1.pdf")
+```
 
 ## Save a figure
 

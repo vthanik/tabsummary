@@ -1,5 +1,5 @@
 # Expected values for tests/tables (test_quick_checks.py, test_model.py, test_compare.py),
-# tests/plot/test_heatmap.py and tests/stat/test_multiple.py, from
+# tests/figures/test_heatmap_figure.py and tests/stat/test_multiple.py, from
 # the printed output of SAS and from R. It also writes the two data sets of SAS.
 # Run from the root of the repository: Rscript validation/derive/fuller.R
 .libPaths(c(Sys.getenv("TS_RLIB"), .libPaths()))

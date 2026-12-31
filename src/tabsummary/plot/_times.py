@@ -10,10 +10,10 @@ import numpy as np
 from .. import _survival as tables
 from .._data import Floats
 from .._errors import InputError
-from .._old_plot import _read
-from .._old_plot._base import AT_RISK as AT_RISK
-from .._old_plot._colors import INK, Style
 from .._result import Result
+from . import _read
+from ._base import AT_RISK as AT_RISK
+from ._colors import INK, Style
 from ._spec import Axis, Entry, Mark
 
 OF_CURVE = ("Median", "Kaplan-Meier", "NE =", "Hazard ratio", "p-value", "Abbrev")

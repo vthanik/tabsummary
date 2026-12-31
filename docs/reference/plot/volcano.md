@@ -7,7 +7,12 @@
 | [`plot.dots`](dots.md) | Percents of the groups, with the difference between them |
 | [`plot.butterfly`](butterfly.md) | Bars of two groups back to back |
 | [`counts`](../counts.md) | Number of subjects with an event |
+| [Change a figure](../figure.md) | Names, symbols, axes, colors and size: a method for each part |
 | [Size of an effect](../../guide/figures/effects.md) | User guide |
+
+## Parts
+
+{{parts}}
 
 ## Parameters
 
@@ -32,8 +37,11 @@
     - `"odds ratio"`: ratio of the odds. 30% against 10% is 3.9. For rare events it is close to the
       risk ratio.
 
-    Ratios are drawn on a log axis. If nobody in a group had the event, an arrow at the edge marks
-    the point.
+    Ratios are drawn on a log axis. If nobody in a group had the event, there is no ratio. The event is
+    then a triangle at the left or right edge.
+
+`panels`
+:   Column whose values each get their own plot, for example `panels="SEX"`. The plots have the same axes.
 
 `test`
 :   Test for the p-values, which are not adjusted for multiple testing.
@@ -43,7 +51,7 @@
 
 `p_line`
 :   P-value at which a dashed line is drawn: `p_line=0.01`. Points above it are filled, points below
-    it are open. `None` removes the line and fills all points.
+    it are open. Default: 0.05. `None` removes the line and fills all points.
 
 `named`
 :   Points to label with the name of the event.
@@ -54,7 +62,8 @@
     - The name of an event, or a list of names, for example `named=["Dizziness", "Nausea"]`: these
       events, also below the line.
 
-    Labels that do not fit are not shown, and a note counts them.
+    A name stands beside its point, or farther away with a line to it. A note counts the names that do not
+    fit.
 
 `at_least`
 :   Shows only events that reach this frequency in at least one group: a percent, for example
@@ -87,72 +96,32 @@ safety = ts.subject_data(
     by="TRT01A",
     where={"SAFFL": "Y"},
     levels={"TRT01A": ["Placebo", "High Dose"]},
-    labels={"AEDECOD": "Adverse event"},
 )
 ```
 
-### `compare=`: compare each event
+### Compare each event with placebo
 
-Each point is an adverse event. Events on the right are more frequent with the high dose, and a
-higher point has a smaller p-value. The dashed line is at p = 0.05. With this many tests, some
-p-values are small by chance, so the figure indicates which events to examine and proves
-nothing:
+Give the events, the column with their names, and the reference group. Events on the right are more frequent
+with the high dose, and a higher point has a smaller p-value:
 
 ```python
 began = {"TRTEMFL": "Y"}
-safety.plot.volcano(adae, "AEDECOD", where=began, compare="Placebo")
+plot = safety.plot.volcano(adae, "AEDECOD", where=began, compare="Placebo")
+plot
 ```
 
-### `column=`: another column
+The dashed line is at p = 0.05. With this many tests, some p-values are small by chance. The figure shows which
+events to review, and it does not prove a difference.
 
-`AEBODSYS` is the system organ class of each event. A subject is counted once in each class:
+### Choose the names
 
-```python
-safety.plot.volcano(adae, column="AEBODSYS", where=began, compare="Placebo")
-```
-
-Other events work in the same way, here the medical history. The diseases began before the treatment, so any
-difference is due to chance:
-
-```python
-safety.plot.volcano(
-    admh, "MHDECOD", compare="Placebo", named=5, labels={"MHDECOD": "Disease"}
-)
-```
-
-### Three groups
-
-Each group is compared with placebo and has its own color and symbol:
-
-```python
-safety.plot.volcano(
-    adae,
-    "AEDECOD",
-    where=began,
-    levels={"TRT01A": ["Placebo", "Low Dose", "High Dose"]},
-    compare="Placebo",
-    named=3,
-)
-```
-
-The figure has 3 names in total, not 3 for each dose. The notes explain why you see fewer points
-than events:
-
-| Note | Meaning |
-|---|---|
-| `368 points at 58 positions` | Events with the same numbers of subjects lie on each other |
-| `92 comparisons with no events` | Nobody in the two groups had the event, so there is no point |
-| `8 more events above the line not labeled` | They have no name, because of `named` |
-
-### `named=`: label events
-
-An integer labels the events with the smallest p-values above the line. The default is 10:
+A number names the events with the smallest p-values above the line. The default is 10:
 
 ```python
 safety.plot.volcano(adae, "AEDECOD", where=began, compare="Placebo", named=4)
 ```
 
-A list labels these events wherever they are:
+A list names these events wherever they are:
 
 ```python
 safety.plot.volcano(
@@ -164,23 +133,27 @@ safety.plot.volcano(
 )
 ```
 
-### `p_line=`: the significance line
+### Change names, symbols and axes
 
-Points above the line are filled, the others are open:
-
-```python
-safety.plot.volcano(adae, "AEDECOD", where=began, compare="Placebo", p_line=0.01)
-```
-
-`None` removes the line:
+Each part has a method, for example `.data_labels()` for the names, `.points()` for the symbols and `.group()`
+for the color of a group:
 
 ```python
-safety.plot.volcano(
-    adae, "AEDECOD", where=began, compare="Placebo", p_line=None, named=3
+(
+    plot.data_labels(fontsize=8)
+    .group("High Dose", color="firebrick", marker="circle")
+    .x_axis(label="High dose minus placebo (percentage points)", limits=(-10, 30))
+    .y_axis(label="Fisher exact test, p-value")
 )
 ```
 
-### `measure=`: choose the measure
+The y axis is a log axis, so that small p-values are apart from each other. An axis from 0 to 1:
+
+```python
+plot.y_axis(scale="linear")
+```
+
+### `measure=`: difference or ratio
 
 The default is `"difference"`, one percent minus the other. The risk ratio is one percent
 divided by the other:
@@ -200,6 +173,20 @@ safety.plot.volcano(
 )
 ```
 
+### `p_line=`: the line above which symbols are filled
+
+```python
+safety.plot.volcano(adae, "AEDECOD", where=began, compare="Placebo", p_line=0.01)
+```
+
+`None` removes the line:
+
+```python
+safety.plot.volcano(
+    adae, "AEDECOD", where=began, compare="Placebo", p_line=None, named=3
+)
+```
+
 ### `test=`: choose the test
 
 The default is Fisher's exact test, which is also valid for rare events. The alternative is the
@@ -211,21 +198,81 @@ safety.plot.volcano(
 )
 ```
 
+### Several groups
+
+Each group is compared with the reference group and has its own color and symbol:
+
+```python
+three = safety.plot.volcano(
+    adae,
+    "AEDECOD",
+    where=began,
+    levels={"TRT01A": ["Placebo", "Low Dose", "High Dose"]},
+    compare="Placebo",
+    named=3,
+)
+three
+```
+
+The figure has 3 names in total, not 3 for each dose. The notes explain why you see fewer points
+than events:
+
+| Note | Meaning |
+|---|---|
+| `368 points at 58 positions` | Events with the same numbers of subjects are at the same position |
+| `92 comparisons with no events` | Nobody in the two groups had the event, so there is no point |
+| `8 more events above the line not labeled` | They have no name, because of `named` |
+
+`levels` can also combine groups, here both doses:
+
+```python
+safety.plot.volcano(
+    adae,
+    "AEDECOD",
+    where=began,
+    levels={
+        "TRT01A": {"Placebo": "Placebo", "Any dose": ["Low Dose", "High Dose"]}
+    },
+    compare="Placebo",
+    named=5,
+)
+```
+
+### `panels=`: one plot for each sex
+
+```python
+safety.plot.volcano(
+    adae,
+    "AEDECOD",
+    where=began,
+    compare="Placebo",
+    panels="SEX",
+    levels={"SEX": {"Women": "F", "Men": "M"}},
+    named=3,
+)
+```
+
+### Other columns and other events
+
+`AEBODSYS` is the system organ class of each event. A subject is counted once in each class:
+
+```python
+safety.plot.volcano(adae, column="AEBODSYS", where=began, compare="Placebo")
+```
+
+The medical history has diseases that began before the treatment, so any difference is due to chance:
+
+```python
+safety.plot.volcano(admh, "MHDECOD", compare="Placebo", named=5)
+```
+
 ### `at_least=`: frequent events only
 
-As a percent:
+As a percent, or as a number of subjects with `at_least=3`, in at least one group:
 
 ```python
 safety.plot.volcano(
     adae, "AEDECOD", where=began, compare="Placebo", at_least="5%", named=5
-)
-```
-
-As a number of subjects in at least one group:
-
-```python
-safety.plot.volcano(
-    adae, "AEDECOD", where=began, compare="Placebo", at_least=3, named=5
 )
 ```
 
@@ -247,18 +294,14 @@ safety.plot.volcano(
 )
 ```
 
-### `panels=`: one panel for each sex
+### The numbers
+
+`plot.numbers` has a row for each event and group. `estimate` is the difference or the ratio, and `p` the
+p-value:
 
 ```python
-safety.plot.volcano(
-    adae,
-    "AEDECOD",
-    where=began,
-    compare="Placebo",
-    panels="SEX",
-    levels={"SEX": {"Women": "F", "Men": "M"}},
-    named=3,
-)
+found = plot.numbers.dropna(subset="p")
+found.sort_values("p").head(5)
 ```
 
 ### Errors

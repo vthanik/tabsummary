@@ -46,6 +46,20 @@ growth = ts.plot.means(
 growth.lines(missing="join")
 ```
 
+## `areas`
+
+{{method areas}}
+
+**Examples**
+
+The circles of a Venn diagram are lighter, with a thicker outline:
+
+```python
+births = pd.read_csv("data/births.csv")
+overlap = ts.plot.venn(births, ["smokes", "low_weight"], id="mother")
+overlap.areas(alpha=0.3, linewidth=2)
+```
+
 ## `bands`
 
 {{method bands}}
@@ -243,6 +257,40 @@ lanes = ts.plot.swimmer(
     treated, "months", id="patient", inner_bars={"start": "from", "end": "to"}
 )
 lanes.inner_bars(color="firebrick")
+```
+
+## `cells`
+
+{{method cells}}
+
+**Examples**
+
+The cells of a [heat map](../plot/heatmap.md) with a wider line between them. Their colors belong to
+[`color_bar`](legend-and-texts.md#color_bar):
+
+```python
+penguins = pd.read_csv("data/penguins.csv")
+cells = ts.plot.heatmap(penguins, ["bill_length", "bill_depth", "body_mass"])
+cells.cells(linewidth=3)
+```
+
+## `areas`
+
+{{method areas}}
+
+**Example**
+
+The stacked areas of [`plot.states`](../plot/states.md). In black and white, a pattern separates them:
+
+```python
+periods = pd.DataFrame({
+    "patient": [1, 1, 2, 2, 3],
+    "state": ["On drug", "Stopped", "On drug", "Stopped", "On drug"],
+    "from": [0, 4, 0, 9, 0],
+    "to": [4, 12, 9, 12, 12],
+})
+stacked = ts.plot.states(periods, "state", start="from", end="to", id="patient")
+stacked.areas(group="Stopped", color="white", hatch="//")
 ```
 
 ## `marks`

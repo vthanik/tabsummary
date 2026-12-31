@@ -13,7 +13,7 @@ from looking import faults, texts
 
 import tabsummary as ts
 from tabsummary import InputError
-from tabsummary._old_plot._colors import RESPONSES, brightness
+from tabsummary.plot._colors import RESPONSES, brightness
 from tabsummary.plot._paint import marker_look
 
 DATA = Path(__file__).parents[2] / "docs" / "examples" / "data"

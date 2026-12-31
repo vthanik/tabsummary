@@ -131,8 +131,7 @@ safety.plot.states(
     start="start",
     end="end",
     levels={"state": ["Discontinued", "In treatment"]},
-    x_axis={"ticks": "every 28", "label": "Days"},
-)
+).x_axis(ticks="every 28", label="Days")
 ```
 
 The numbers below the axis are the patients who are followed at this time. They are the 100%.

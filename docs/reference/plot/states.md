@@ -7,8 +7,12 @@
 | [`plot.swimmer`](swimmer.md) | The periods of each subject, one lane for each |
 | [`plot.sankey`](sankey.md) | Changes between categories from one visit to the next |
 | [`plot.cumulative_incidence`](cumulative_incidence.md) | One type of event with a competing event |
-| [Shared parameters](index.md#shared-parameters) | Colors, axes, legend and size, for all figures |
+| [Change a figure](../figure.md) | Colors, axes, numbers below the axis and size: a method for each part |
 | [Values over time](../../guide/figures/over-time.md) | User guide |
+
+## Parts
+
+{{parts}}
 
 ## Parameters
 
@@ -18,7 +22,7 @@
 
 `state`
 :   Column with the state, for example `state="state"`. `levels` sets the order: the first state is at
-    the bottom. A state that you leave out is not drawn, but its subjects still count in the 100%.
+    the bottom. A state that is not in the list is not drawn, but its subjects still count in the 100%.
 
 `start`
 :   Column with the start of the period, a number or a date, for example `start="from"`.
@@ -100,8 +104,8 @@ gap = pd.DataFrame({
     "to": [4, 10, 10, 10],
 })
 ts.plot.states(
-    gap, "state", start="from", end="to", id="id", x_axis={"ticks": [0, 4, 4.5, 5, 10]}
-)
+    gap, "state", start="from", end="to", id="id"
+).x_axis(ticks=[0, 4, 4.5, 5, 10])
 ```
 
 ### `show_in=`: another unit of time
@@ -118,9 +122,9 @@ efficacy.plot.states(
 )
 ```
 
-### `levels=`: leave out a state
+### `levels=`: draw only some states
 
-The white area is the state that is left out. The other percents do not change:
+The white area is the state that is not in the list. The other percents do not change:
 
 ```python
 efficacy.plot.states(
@@ -133,19 +137,26 @@ efficacy.plot.states(
 )
 ```
 
-### `colors=` and `numbers_below=`: change the appearance
+### Change the colors and the numbers below the axis
+
+[`group`](../figure.md) sets the color of a state. `axis_table` writes another heading for the numbers
+at risk, or removes them with `visible=False`:
 
 ```python
-efficacy.plot.states(
-    periods,
-    "state",
-    start="start",
-    end="end",
-    levels=order,
-    time_unit="months",
-    colors={"Dead": "#4d4d4d", "Off treatment": "#f4a582", "On treatment": "#92c5de"},
-    numbers_below=False,
+plot = efficacy.plot.states(
+    periods, "state", start="start", end="end", levels=order, time_unit="months"
 )
+plot = plot.group("Dead", color="#4d4d4d").group("Off treatment", color="#f4a582")
+plot = plot.group("On treatment", color="#92c5de")
+plot.axis_table({"at risk": "Subjects"}, at=[0, 6, 12, 18, 24])
+```
+
+In black and white, a pattern separates the states:
+
+```python
+plot = plot.areas(group="Dead", color="gray")
+plot = plot.areas(group="Off treatment", color="white", hatch="//")
+plot.areas(group="On treatment", color="white").axis_table(visible=False)
 ```
 
 ### Errors
@@ -154,4 +165,10 @@ The columns with the start and the end are required:
 
 ```{.python .error}
 efficacy.plot.states(periods, "state", start="start")
+```
+
+A subject is in one state at a time. Here, all periods start at 0:
+
+```{.python .error}
+efficacy.plot.states(periods.assign(start=0), "state", start="start", end="end")
 ```

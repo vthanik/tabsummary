@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| [`plot.pairs`](pairs.md) | Each pair of several columns, as a triangle of plots |
+| [`plot.pairs`](pairs.md) | Each two of several columns, as a matrix of plots |
 | [`plot.bland_altman`](bland_altman.md) | Agreement of two methods |
 | [`correlations`](../correlations.md) | Correlations of several columns as a table |
 | [`model`](../model.md) | Regression models with several predictors |

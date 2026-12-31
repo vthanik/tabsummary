@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import copy
 import re
+import shutil
+import sys
 import textwrap
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
@@ -712,7 +715,39 @@ _MADE: dict[str, dict[str, Any]] = {
 
 
 def draw(board: Board) -> str:
-    """The table for the console."""
+    """The table for the console.
+
+    A terminal would break the lines of a table that is too wide. There, the columns
+    come in blocks below each other, each with the names of the rows.
+    """
+    grid = _grid(board)
+    room = shutil.get_terminal_size().columns if sys.stdout.isatty() else 0
+    if room and len(board.columns) > 1 and max(map(len, grid)) > room:
+        grid, rest = [], [*board.columns]
+        while rest:
+            block = _grid(_some(board, rest[:1]))
+            count = 1
+            while count < len(rest):
+                more = _grid(_some(board, rest[: count + 1]))
+                if max(map(len, more)) > room:
+                    break
+                block, count = more, count + 1
+            grid += [*([""] if grid else []), *block]
+            rest = rest[count:]
+    total = max(map(len, grid))
+    for note in board.all_notes:
+        grid += textwrap.wrap(note, max(total, 70))
+    return "\n".join(grid)
+
+
+def _some(board: Board, columns: list[Any]) -> Board:
+    out = copy.copy(board)
+    out.columns = columns
+    return out
+
+
+def _grid(board: Board) -> list[str]:
+    """The lines of the table, without its notes."""
     from ._great_tables import aligned
 
     cells = [[_single(x) for x in column] for column in aligned(board, len)]
@@ -779,9 +814,7 @@ def draw(board: Board) -> str:
         ]
         out.append("  ".join(parts).rstrip())
     out.append("─" * total)
-    for note in board.all_notes:
-        out += textwrap.wrap(note, max(total, 70))
-    return "\n".join(out)
+    return out
 
 
 def _spans(

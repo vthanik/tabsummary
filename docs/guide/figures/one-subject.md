@@ -33,7 +33,6 @@ safety.plot.timeline(
             "color": "AESEV",
         }
     },
-    colors={"MILD": "#cfe0f3", "MODERATE": "#f2a25c", "SEVERE": "#c8553d"},
 )
 ```
 

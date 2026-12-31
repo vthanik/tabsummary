@@ -12,11 +12,10 @@ from narwhals.stable.v2.typing import IntoDataFrame
 from .. import _survival as tables
 from .._data import Floats
 from .._errors import InputError
-from .._old_plot import _axes
-from .._old_plot._colors import Style, styles
 from .._result import Result
 from .._words import ci
-from . import _times
+from . import _axes, _times
+from ._colors import Style, styles
 from ._parts import parts_of
 from ._spec import Axis, Below, Entry, Mark, Panel, PartNote, Spec, no_values
 from .figure import Figure, of_study

@@ -16,7 +16,7 @@ from looking import texts as texts_of
 
 import tabsummary as ts
 from tabsummary._errors import InputError
-from tabsummary._old_plot import _dates
+from tabsummary.plot import _dates
 
 DAYS = ["2024-01-05", "2024-02-10", "2024-03-01", "2024-05-20", "2024-08-30",
         "2025-01-15"]  # fmt: skip

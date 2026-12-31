@@ -4,10 +4,16 @@
 
 | | |
 |---|---|
-| [`counts`](../counts.md) | Number of subjects with an event |
 | [`plot.dots`](dots.md) | Percents of the groups, with the difference between them |
+| [`plot.volcano`](volcano.md) | Effect and p-value of each event |
 | [`plot.bars`](bars.md) | Percent of subjects in each category, as bars |
+| [`counts`](../counts.md) | Number of subjects with an event |
+| [Change a figure](../figure.md) | Names, numbers, axes, colors and size: a method for each part |
 | [Size of an effect](../../guide/figures/effects.md) | User guide |
+
+## Parts
+
+{{parts}}
 
 ## Parameters
 
@@ -30,17 +36,13 @@
 
     The order of mild, moderate, severe, life-threatening and fatal is known, and so is that of
     `Grade 1` to `Grade 5`. For other values, set it in `levels`, from mild to severe, for example
-    `levels={"PAIN": ["a little", "much"]}`. With `stack`, `colors` refers to these values, not to the
-    groups.
+    `levels={"PAIN": ["a little", "much"]}`.
 
 `stats`
 :   Length of the bars.
 
     - `"percent"`: percent of the subjects of the group.
     - `"n"`: number of subjects.
-
-`numbers`
-:   If `True`, prints the percent or the number at the end of each bar.
 
 `at_least`
 :   Shows only events that reach this frequency in at least one group: a percent, `at_least="5%"`,
@@ -68,7 +70,6 @@
     - A list with one value for each rule, if `sort` is a list: `sort=["Placebo", "High Dose"],
       ascending=[False, True]`.
 
-
 `at_risk`
 :   For events that only some subjects can have. Give the name of the event first, then the condition
     for the subjects who can have it, for example `at_risk={"Prostate cancer": {"SEX": "M"}}`. The
@@ -77,8 +78,8 @@
     subjects. All other events do not change.
 
 `per_page`
-:   Maximum number of events on a page: `per_page=15`. The others continue on the next page with the
-    same axes. Default: 20. The events are distributed evenly over the pages.
+:   Number of rows in one picture: `per_page=15`. The other events are in the next pictures, with the
+    same axes. Default: up to 20 rows, and the events are divided evenly.
 
 ## Examples
 
@@ -173,12 +174,6 @@ safety.plot.butterfly(
 )
 ```
 
-### `numbers=`: remove the numbers
-
-```python
-safety.plot.butterfly(adae, "AEDECOD", where=began, at_least="10%", numbers=False)
-```
-
 ### `at_least=`: frequent events only
 
 An integer is a number of subjects in at least one group:
@@ -253,13 +248,15 @@ safety.plot.butterfly(
 )
 ```
 
-### `per_page=`: several pages
+### `per_page=`: several pictures
 
-By default, a page has at most 20 rows:
+By default, one picture has at most 20 rows. More events give more pictures with the same axes:
 
 ```python
 safety.plot.butterfly(adae, "AEDECOD", where=began, at_least="10%", per_page=6)
 ```
+
+In a report, each picture has its own page. To save the pictures, write `save("events-{page}.png")`.
 
 ### Three groups: combine or choose
 
@@ -286,17 +283,28 @@ safety.plot.butterfly(
 )
 ```
 
-### `x_axis=` and `colors=`
+### Change the colors, the axes and the numbers
+
+A method changes each part. [`group`](../figure.md) sets the color of a side, or of a severity if
+there is `stack`. [`x_axis`](../figure.md) changes the axes of both sides together:
 
 ```python
-safety.plot.butterfly(
-    adae,
-    "AEDECOD",
-    where=began,
-    at_least="10%",
-    x_axis={"ticks": "every 10", "max": 40},
-    colors={"Placebo": "#BFC5CC", "High Dose": "#C0392B"},
-)
+plot = safety.plot.butterfly(adae, "AEDECOD", where=began, at_least="10%")
+plot = plot.group("Placebo", color="#BFC5CC").group("High Dose", color="#C0392B")
+plot.x_axis(limits=(0, 40), ticks="every 10", label="Percent of subjects")
+```
+
+`data_labels(visible=False)` removes the numbers. A line at a limit helps to compare the rows without
+them:
+
+```python
+plot.data_labels(visible=False).add_refline(x=10, label="10%")
+```
+
+For a journal column, set the width and the size of the letters:
+
+```python
+plot.layout(width="89mm").font(fontsize=7)
 ```
 
 ### Errors
@@ -311,5 +319,5 @@ safety.plot.butterfly(adae, "AEDECOD", levels=three)
 The bars start at 0, because their length shows the value:
 
 ```{.python .error}
-safety.plot.butterfly(adae, "AEDECOD", at_least="10%", x_axis={"min": 5})
+plot.x_axis(limits=(5, None))
 ```

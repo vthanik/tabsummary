@@ -56,6 +56,12 @@ FIGURES = {
     ),
     "boxplot": lambda: ts.plot.boxplot(PEOPLE, "weight", by="arm"),
     "histogram": lambda: ts.plot.histogram(PEOPLE, "weight", by="arm", curve="normal"),
+    "pairs": lambda: ts.plot.pairs(PEOPLE, ["months", "died", "weight"], by="arm"),
+    "missing": lambda: ts.plot.missing(
+        PEOPLE.assign(weight=PEOPLE["weight"].where(PEOPLE["weight"] > 60)),
+        ["months", "weight"],
+        by="arm",
+    ),
     "ecdf": lambda: ts.plot.ecdf(PEOPLE, "weight", by="arm", at={"Heavy": 80}),
     "forest": lambda: ts.plot.forest(
         ROWS, label="part", estimate="hr", low="low", high="high"
@@ -68,6 +74,14 @@ FIGURES = {
         out_of=PEOPLE.assign(id=range(8)),
         compare="Placebo",
     ),
+    "radar": lambda: ts.plot.radar(
+        EVENTS.assign(term=["Rash", "Cough", "Rash", "Pain", "Cough"]),
+        "term",
+        id="id",
+        by="arm",
+        out_of=PEOPLE.assign(id=range(8)),
+    ),
+    "heatmap": lambda: ts.plot.heatmap(PEOPLE, "weight", rows="arm", columns="died"),
     "figure": lambda: (
         ts.plot.Figure(MEANS, x="week", by="arm")
         .add_line(y="mean", low="low", high="high", marker=True)
@@ -190,7 +204,7 @@ def test_a_part_is_explained_as_this_figure_uses_it():
     assert "quartile" not in flow and "in the boxes" in flow
     assert "quartile" in repr(FIGURES["boxplot"]().show(names=True))
     for figure, says in SAYS.items():
-        assert says.keys() <= parts_of(figure).keys(), figure
+        assert says.keys() - {"group"} <= parts_of(figure).keys(), figure
 
 
 def test_the_areas_lie_in_each_other_as_the_books_draw_them():
@@ -309,6 +323,11 @@ def test_each_dot_of_a_line_or_a_text_is_nearest_to_its_own(name):
     page, at = plot._layout_of(), dots(plot)
     for key, dot in at.items():
         own = [off_a_line(dot, s) for s in page.strokes if s.part == key]
+        for ring in [m for m in page.plots[0].marks if m.part == key == "grid"]:
+            plot = page.plots[0]  # a radar plot
+            middle = plot.left + plot.wide / 2, plot.bottom + plot.high / 2
+            radius = np.ptp(ring.y) / 2
+            own.append(abs(np.hypot(*(dot - np.array(middle))) - radius))
         if own:
             assert min(own) < 1, key
 
@@ -318,7 +337,8 @@ def test_each_dot_of_a_line_or_a_text_is_nearest_to_its_own(name):
 
         mine = [off(t) for t in page.texts if t.part == key]
         others = [off(t) for t in page.texts if t.part != key]
-        if mine and not own and key not in ("legend", "boxes", "points", "censored"):
+        shapes = ("legend", "boxes", "points", "censored", "color_bar")
+        if mine and not own and key not in shapes:
             assert min(mine) < 4 and min(mine) < min(others), key
 
 
@@ -438,3 +458,14 @@ def test_the_dot_of_the_censored_is_at_a_mark_of_a_curve():
     assert (
         np.hypot(*(np.concatenate(marks) - at).T).min() < 7.5
     )  # beside a mark, never on it
+
+
+def test_the_printed_names_come_in_two_groups_with_short_lines():
+    data = pd.DataFrame({"x": [1, 2, 3], "y": [1, 3, 2]})
+    text = repr(ts.plot.Figure(data, x="x").add_line(y="y").show(names=True))
+    seen, hidden = text.split("\nNot shown yet\n")
+    assert "\nIn this figure\n" in seen
+    assert "  .x_axis" in seen
+    assert "  .border" in hidden
+    assert max(map(len, text.splitlines())) <= 88
+    assert "``" not in text

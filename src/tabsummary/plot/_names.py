@@ -12,6 +12,7 @@ import html
 import inspect
 import os
 import re
+import textwrap
 from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import cache
@@ -27,7 +28,7 @@ from ._layout import Page, Plot, Text, path_of
 from ._measure import plain
 from ._nouns import NOUNS, says_of
 from ._paint import as_bytes, part_name
-from ._parts import PARTS, Looks
+from ._parts import NOT_AROUND, PARTS, Looks
 
 ORDER = (
     "title", "panel_headings", "legend", "x_axis", "y_axis", "x2_axis", "y2_axis",
@@ -125,12 +126,18 @@ class Names:
         return out
 
     def __repr__(self) -> str:
-        size = max(len(i.label) for i in self._items)
-        rows = [
-            f"  {i.label:<{size}}  {i.says}" + " Not shown yet." * bool(i.drawing)
-            for i in self._items
-        ]
-        return "\n".join([self.alt, *rows])
+        size = max(len(i.label) for i in self._items) + 4
+        out = [self.alt]
+        for head, hidden in (("In this figure", False), ("Not shown yet", True)):
+            some = [i for i in self._items if bool(i.drawing) == hidden]
+            out += ["", head] * bool(some)
+            for i in some:
+                out += textwrap.wrap(
+                    i.says.replace("``", ""), 88,
+                    initial_indent=f"  {i.label:<{size - 2}}",
+                    subsequent_indent=" " * size,
+                )  # fmt: skip
+        return "\n".join(out)
 
     def _repr_html_(self) -> str:
         items = self._items
@@ -187,6 +194,8 @@ def with_names(figure: Any) -> Names:
                   in svg), "")  # fmt: skip
     items, name = [], figure._spec.name
     for key in parts:
+        if key == "x_axis" and figure._spec.round:  # its names have tick_labels()
+            continue
         drawing = ""
         if not _drawn(key, svg, group):
             if key not in figure._spec.parts:
@@ -225,8 +234,10 @@ def _example(figure: Any, key: str, group: str, hidden: bool) -> str:
         return ", ".join(f'"{word}"' for word in spec.below.heads)
     if hidden and key not in ("title", "footnote"):
         return ""
-    if key == "x_axis" and spec.own_x:
+    if (key == "x_axis" and spec.own_x) or (key == "y_axis" and spec.matrix):
         return f"{EXAMPLES[key]}, panel={spec.panels[-1].name!r}"
+    if key == "y_axis" and spec.round:
+        return "limits=(0, 100)"
     return EXAMPLES.get(key) or OF_KIND[PARTS[key].kind]
 
 
@@ -393,6 +404,8 @@ def _words(
     out = []
     for word, one in inspect.signature(method).parameters.items():
         if word == "self" or (word == "panel" and len(page.plots) < 2):
+            continue
+        if key == "y_axis" and figure._spec.round and word in NOT_AROUND:
             continue
         name = f"*{word}" if one.kind == one.VAR_POSITIONAL else word
         out.append((name, now.get(word, ""), known.get(name) or WORDS.get(word, "")))

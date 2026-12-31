@@ -53,9 +53,7 @@ figure = ts.plot.bland_altman(
     pressure,
     "wrist",
     "arm",
-    labels={"wrist": "Wrist", "arm": "Arm"},
-    x_axis={"label": "Mean of the two devices (mmHg)"},
-    y_axis={"label": "Wrist minus arm (mmHg)"},
+    labels={"wrist": "Wrist (mmHg)", "arm": "Arm (mmHg)"},
 )
 
 report = tr.figure(figure).title(

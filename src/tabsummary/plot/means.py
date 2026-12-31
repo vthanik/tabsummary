@@ -12,9 +12,17 @@ from narwhals.stable.v2.typing import IntoDataFrame
 from .._data import text_of
 from .._errors import InputError, nearest, one_of
 from .._groups import Group
-from .._old_plot import _read
-from .._old_plot._colors import INK, styles
-from .._old_plot._visits import (
+from .._print import p_value, rounded
+from .._summary import METHODS
+from .._words import interval
+from ..stat._answer import Answer
+from . import _read
+from ._axes import signed
+from ._cells import STATISTICS, Visited, read_cells
+from ._colors import INK, styles
+from ._parts import Say, parts_of
+from ._spec import Axis, Entry, Mark, Panel, PartNote, Ref, Spec, no_values
+from ._visits import (
     Cell,
     Show,
     Visits,
@@ -23,13 +31,6 @@ from .._old_plot._visits import (
     joined_label,
     read_show,
 )
-from .._print import p_value
-from .._summary import METHODS
-from .._words import interval
-from ..stat._answer import Answer
-from ._cells import STATISTICS, Visited, read_cells
-from ._parts import Say, parts_of
-from ._spec import Axis, Entry, Mark, Panel, PartNote, Ref, Spec, no_values
 from .figure import Figure, of_study
 
 STEP = 7.0
@@ -370,9 +371,8 @@ class _Means(Visited):
     # ---- texts and numbers
 
     def _decimals(self, value: float) -> str:
-        draft, places = self.writer.draft, self.seen.places
-        most = max(p.centre for p in places.values())
-        return draft.number(value, 2 if self._null else most)
+        most = max(p.centre for p in self.seen.places.values())
+        return signed(rounded(value, 2 if self._null else most))
 
     def _tip(self, p: Point) -> str:
         name = ", ".join(t for t in (p.name, p.cell.visit.label) if t)

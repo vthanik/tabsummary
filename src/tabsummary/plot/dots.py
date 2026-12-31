@@ -13,10 +13,16 @@ from .._compare import _interval
 from .._data import Floats
 from .._errors import InputError, one_of
 from .._groups import Group, many
-from .._old_plot import _axes
-from .._old_plot._colors import INK, styles
-from .._old_plot._read import people_text
-from .._old_plot._terms import (
+from .._order import directions
+from .._print import rounded
+from .._words import ci
+from . import _axes
+from ._colors import INK, styles
+from ._layout import MORE
+from ._parts import parts_of
+from ._read import people_text
+from ._spec import Axis, Entry, Mark, Panel, PartNote, Ref, Spec, TextColumn, no_values
+from ._terms import (
     MEASURES,
     Term,
     Terms,
@@ -28,13 +34,7 @@ from .._old_plot._terms import (
     read_terms,
     reference_group,
 )
-from .._old_plot._visits import group_name
-from .._order import directions
-from .._print import rounded
-from .._words import ci
-from ._layout import MORE
-from ._parts import parts_of
-from ._spec import Axis, Entry, Mark, Panel, PartNote, Ref, Spec, TextColumn, no_values
+from ._visits import group_name
 from .figure import Figure, of_study
 from .forest import Item, _estimate, _places
 
@@ -207,12 +207,7 @@ class _Dots:
             return
         terms, measure = self.terms, self.measure
         self.ref, self.others = reference_group(terms, compare)
-        for g in terms.groups:
-            if g not in self.others and g.key != self.ref.key:
-                self.notes.append(
-                    f"Not compared, because of common subjects: {self.names[g.key]} "
-                    f"and {self.names[self.ref.key]}."
-                )
+        self.notes += not_compared(terms, self.ref, self.others)
         for row in self.rows:
             for g in self.others if not row.term.is_heading else ():
                 a, b = row.term.counts[g.key], row.term.counts[self.ref.key]
@@ -545,6 +540,15 @@ class _Dots:
                 for k, v, text, group in found if v == v
             ]  # fmt: skip
         return out
+
+
+def not_compared(terms: Terms, ref: Group, others: Sequence[Group]) -> list[str]:
+    """A note for each group that shares subjects with the reference."""
+    return [
+        f"Not compared, because of common subjects: {group_name(g)} and "
+        f"{group_name(ref)}."
+        for g in terms.groups if g not in others and g.key != ref.key
+    ]  # fmt: skip
 
 
 def _split(rows: Sequence[_Row], most: int) -> list[list[_Row]]:

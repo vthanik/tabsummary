@@ -12,8 +12,8 @@ import numpy as np
 from .._data import Data, Floats, is_frame, text_of
 from .._errors import InputError
 from .._groups import natural
-from .._old_plot import _dates
-from .._old_plot._colors import styles
+from . import _dates
+from ._colors import styles
 from ._parts import parts_of
 from ._spec import Axis, Below, Entry, Mark, Panel, Spec
 

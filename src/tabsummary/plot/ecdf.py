@@ -11,13 +11,13 @@ from narwhals.stable.v2.typing import IntoDataFrame
 
 from .. import _print
 from .._errors import InputError, one_of
-from .._old_plot import _axes, _dates, _read
-from .._old_plot._colors import styles
-from .._old_plot._visits import Cell, Visits, group_name
+from . import _axes, _dates, _read
 from ._cells import Cells, read_cells
+from ._colors import styles
 from ._own import Source
 from ._parts import parts_of
 from ._spec import Axis, Entry, Mark, Panel, Ref, Results, Spec, no_values
+from ._visits import Cell, Visits, group_name
 from .figure import Figure, of_study
 
 SIGNS = {"at or below": "\N{LESS-THAN OR EQUAL TO}",

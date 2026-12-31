@@ -47,6 +47,9 @@ CODE = {
     "axis_table": 'axis_table("at risk")',
     "stats": 'stats(loc="lower left")',
     "bars": "bars(alpha=0.8)",
+    "cells": "cells(linewidth=2)",
+    "color_bar": 'color_bar(label="Mean change", limits=(-20, 20))',
+    "areas": 'areas(group="Drug", alpha=0.8)',
     "inner_bars": 'inner_bars(color="navy")',
     "arrows": "arrows(linewidth=1)",
     "marks": 'marks(marker="triangle")',
@@ -109,7 +112,7 @@ TIMES = (0, 6, 12, 18, 24)
 
 
 def drawings() -> tuple[list[str], list[str]]:
-    """The four steps, four small plots, and the parts that they show."""
+    """The four steps, the small plots, and the parts that they show."""
     out: list[str] = []
     used: dict[str, None] = {}
 
@@ -409,12 +412,34 @@ def drawings() -> tuple[list[str], list[str]]:
     )
     g("stats", "text", r(40, 18, 96, 26) + t(88, 31, "Statistics"))
     sc = svg(out, 310, 200, "Scatter plot")
-    return [*steps, box, fo, sw, sc], [*used]
+    g("tick_labels", "axis", "".join(
+        t(98 + 72 * k, 14, one) for k, one in enumerate(("Week 2", "Week 4", "Week 8"))
+    ) + "".join(t(54, 40 + 34 * i, one, "end") for i, one in enumerate(("ALT", "AST"))))  # fmt: skip
+    shade = lambda x, y, w, h, much: r(
+        x, y, w, h, 0, f'fill edge" fill-opacity="{much}'
+    )
+    much = (0.25, 0.9, 0.5, 0.7, 0.1, 0.35)
+    g("cells", "dat", "".join(
+        shade(62 + 72 * (i % 3), 24 + 34 * (i // 3), 70, 32, one)
+        for i, one in enumerate(much)) + t(97, 40, "Cell"))  # fmt: skip
+    g("color_bar", "text", r(92, 104, 160, 58) + t(172, 118, "Color bar")
+      + "".join(shade(102 + 14 * i, 130, 14, 12, (i + 1) / 10) for i in range(10))
+      + t(102, 152, "0") + t(242, 152, "20"))  # fmt: skip
+    he = svg(out, 310, 172, "Heat map")
+    out.append(AXES)
+    g("areas", "dat", ln("M34 14H296V74C210 60 130 50 34 14Z", "fill edge")
+      + t(240, 44, "Area"))  # fmt: skip
+    g("areas", "dat", ln("M34 14C130 50 210 60 296 74V186H34Z", "fill edge"),
+      OTHER_GROUP)  # fmt: skip
+    g("group", "dat", t(60, 150, "Group", "start"), OTHER_GROUP)
+    st = svg(out, 310, 200, "States over time")
+    return [*steps, box, fo, sw, sc, he, st], [*used]
 
 
 def graph_layout(link: Callable[[str], str]) -> str:
     """All of it as one piece of HTML. ``link``: the page of a method."""
-    (*steps, box, fo, sw, sc), used = drawings()
+    drawn, used = drawings()
+    steps, small = drawn[: len(STEPS)], drawn[len(STEPS) :]
     info = {}
     for key in used:
         noun = NOUNS[key]
@@ -425,11 +450,11 @@ def graph_layout(link: Callable[[str], str]) -> str:
             "code": code,
             "link": link(code.partition("(")[0]) if code else "",
         }
-    names = ("Box plot", "Forest plot", "Patients over time",
-             "Scatter plot")  # fmt: skip
+    names = ("Box plot", "Forest plot", "Patients over time", "Scatter plot",
+             "Heat map", "States over time")  # fmt: skip
     more = "".join(
         f"<figure>{one}<figcaption>{name}</figcaption></figure>"
-        for one, name in zip((box, fo, sw, sc), names, strict=True)
+        for one, name in zip(small, names, strict=True)
     )
     four = "".join(
         f'<section style="--c:var(--{family})"><h3><i>{i}</i>{name}</h3><p>{says}</p>{one}</section>'

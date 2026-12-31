@@ -11,12 +11,11 @@ from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._errors import InputError
 from .._groups import SINGLE
-from .._old_plot import _read
-from .._old_plot._colors import EDGE, INK, Style, styles
-from .._old_plot._visits import Visits
-from . import _events
+from . import _events, _read
 from ._cells import read_cells
+from ._colors import EDGE, INK, Style, styles
 from ._spec import Axis, Below, Entry, Mark, Ref
+from ._visits import Visits
 from .figure import Figure, of_study
 from .lines import Thread, _Lines
 
@@ -133,9 +132,10 @@ class _Spider(_Lines):
         end = np.full(asked.people.count, np.nan)
         for t in self._every():
             end[t.subject] = max(t.at[-1] / time.factor, np.nan_to_num(end[t.subject]))
-        clock, shown = _events.Clock(self.notes), ~np.isnan(end)
+        clock, shown = _events.Clock(), ~np.isnan(end)
         clock.holds("x", False, f"x=: {x}")
         self.events = _events.read(asked, marks, clock, shown, end, time)
+        self.notes += [n for n in clock.notes if n not in self.notes]
         _events.unlike(self.events, self.names, self.split.name if self.split else "")
         self.counts = dict.fromkeys(self.names, 0)
         for group in {t.subject: t.group for t in self._every()}.values():

@@ -7,7 +7,12 @@
 | [`plot.venn`](venn.md) | Overlap of two or three sets |
 | [`plot.heatmap`](heatmap.md) | Percents, means or correlations as colors |
 | [`plot.missing`](missing.md) | Pattern of the missing values |
+| [Change a figure](../figure.md) | Legend, colors, texts and size: a method for each part |
 | [Patient flow, overlap and missing data](../../guide/figures/flow.md) | User guide |
+
+## Parts
+
+{{parts}}
 
 ## Parameters
 
@@ -105,7 +110,8 @@ everybody.plot.upset(
 
 ### `sets=`: conditions on one row for each subject
 
-The same conditions work in a data frame with one row for each subject:
+The same conditions work in a data frame with one row for each subject. Without `by`, all bars have
+one color:
 
 ```python
 risks = {
@@ -145,9 +151,9 @@ By default, at most 20 combinations are shown. A note counts the others:
 everybody.plot.upset(adae, sets, where={"TRTEMFL": "Y"}, most=6)
 ```
 
-### `by=`, `colors=`: split the bars by group
+### `by=`: split the bars by group
 
-The groups have different sizes, which are shown in the legend:
+The groups have different sizes, which are shown in the legend. `.group()` changes the color of one:
 
 ```python
 safety = ts.subject_data(
@@ -157,39 +163,44 @@ safety = ts.subject_data(
     where={"SAFFL": "Y"},
     levels={"TRT01A": ["Placebo", "Low Dose", "High Dose"]},
 )
-safety.plot.upset(
-    adae,
-    sets,
-    where={"TRTEMFL": "Y"},
-    most=10,
-    colors={"Placebo": "#c9ced6", "Low Dose": "#f2b04e", "High Dose": "#a3123a"},
-)
+groups = safety.plot.upset(adae, sets, where={"TRTEMFL": "Y"}, most=10)
+groups.group("Placebo", color="#c9ced6").legend("top")
 ```
 
-### `y_axis=`, `size=`
+### Change the texts and the look
 
-The label and tick marks of the axis, and the width and height in inches. `"max"` cuts longer bars,
-and a note counts them:
+`.texts()` replaces the words above the bars. The bars, dots and stripes have a method each:
 
 ```python
-ts.plot.upset(
-    births,
-    risks,
-    id="mother",
-    y_axis={"label": "Mothers", "ticks": "every 10"},
-    size=(6, 3),
+(
+    ts.plot.upset(births, risks, id="mother")
+    .texts(
+        {
+            "Subjects in exactly these sets": "Mothers with exactly these risks",
+            "Subjects in the set": "Mothers with it",
+        }
+    )
+    .bars(color="#a3123a")
+    .points(color="#5a5f66")
+    .stripes(visible=False)
 )
 ```
 
-[Shared parameters of all figures](index.md#shared-parameters)
+### Change the size
+
+Width and height are in inches. In a narrow figure, the numbers above the bars are turned:
+
+```python
+ts.plot.upset(births, risks, id="mother").layout(width=3.5, height=3)
+```
 
 ### Get the numbers
 
 The row `Only Smokes` is the number of mothers with this risk and no other:
 
 ```python
-figure = ts.plot.upset(births, risks, id="mother")
-figure.numbers.head(5)
+plot = ts.plot.upset(births, risks, id="mother")
+plot.numbers.head(5)
 ```
 
 ### Errors

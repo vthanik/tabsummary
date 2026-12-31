@@ -15,11 +15,10 @@ from .._ask import Ask
 from .._data import Data, Mask
 from .._errors import InputError
 from .._groups import SINGLE, Group, many
-from .._old_plot import _read
-from .._old_plot._colors import INK, Style, styles
 from .._summary import _group_masks
 from .._words import ci
-from . import _times
+from . import _read, _times
+from ._colors import INK, Style, styles
 from ._parts import parts_of
 from ._spec import Axis, Below, Entry, Mark, Panel, Results, Spec, no_values
 from .figure import Figure, of_study

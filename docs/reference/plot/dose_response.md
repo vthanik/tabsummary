@@ -4,10 +4,14 @@
 
 | | |
 |---|---|
-| [`plot.means`](means.md) | Mean of each group over time |
-| [`compare`](../compare.md) | Compare the groups: differences and ratios |
-| [Shared parameters](index.md#shared-parameters) | Colors, axes, legend and size, for all figures |
+| [`plot.means`](means.md) | Mean of each group over time or for categories |
+| [`stat.emax`](../stat/models.md#emax) | The Emax model as numbers |
+| [Change a figure](../figure.md) | Legend, axes, colors, texts and size: a method for each part |
 | [Relationship between two variables](../../guide/figures/two-numbers.md) | User guide |
+
+## Parts
+
+{{parts}}
 
 ## Parameters
 
@@ -15,11 +19,11 @@
 :   Data frame with one row for each subject. If a subject has several rows, select one with
     `where`, for example the row of one visit with `where={"AVISIT": "Week 24"}`.
 
-`value`
+`y`
 :   Numeric column, for example `"CHG"`, the change from baseline. The figure shows its mean at each
     dose. Leave it out if you use `event`.
 
-`dose`
+`x`
 :   Numeric column with the dose, drawn to scale. Its values are numbers such as `0.5`, not texts such as
     `"0.5 mg"`. Placebo is 0. Required.
 
@@ -27,11 +31,11 @@
 :   Condition that defines a response, for example `event={"AVALC": "Y"}`, a column with yes or no, or
     `event={"CHG": "<=-4"}`, a decrease of at least 4. The figure then shows the percent with a
     response at each dose instead of a mean. The conditions are written as in `where`. Not available
-    with `value`, `fit` or `subjects`.
+    with `y` or `fit`.
 
 `empty`
 :   Meaning of an empty cell in the column of `event`. `"no"`: no response, and the subject stays in
-    the denominator. Left out: unknown, and the subject is excluded.
+    the denominator. Default: unknown, and the subject is excluded.
 
     Use `"no"` for a column that is filled only for some subjects, such as the reason for
     discontinuation. Otherwise the percentages are far too high.
@@ -41,33 +45,24 @@
     the means.
 
     - `"emax"`: Emax model. Requires at least 3 different doses.
-    - `"sigmoid emax"`: Emax model with a slope parameter. Requires at least 4 different doses and
-      more subjects.
+    - `"sigmoid emax"`: Emax model with a slope parameter, the Hill exponent. Requires at least 4
+      different doses and more subjects.
 
-    The figure also shows the ED50, the dose with half of the maximum effect. If the data do not
+    The figure also prints the ED50, the dose with half of the maximum effect. If the data do not
     determine the maximum, or if there are too few doses, no curve is drawn, and a note says why.
-
-`subjects`
-:   If `True`, also draws the individual values as small gray points.
 
 `apart`
 :   Condition for subjects without a place on the dose axis, such as an active control, for example
-    `apart={"drug": "Metformin"}`. They are drawn at the right, behind a line, and are not part of
+    `apart={"drug": "Metformin"}`. They stand at the right, behind a line, and are not part of
     the fit. Their dose may be empty.
+
+`by`
+:   Column with the groups, for example `by="SEX"`. Each group has its own line or curve. If each group
+    received a single dose, as with treatment groups, all of them make one line.
 
 `confidence`
 :   Confidence level, between 0 and 1: `confidence=0.90` gives 90% intervals. It applies to the
-    points and to the band of the curve. Means use the t distribution, percentages the Wilson
-    method.
-
-`legend_numbers`
-:   Results of the fit in the legend. Requires `fit` and `by`. Without `by`, the ED50 is in the note.
-
-    - `True`: all available results.
-    - `"ed50"`: the dose with half of the maximum effect, with its interval.
-    - `False`: names only.
-    - A Python format, for example `"{ed50:.1f} ({low:.1f} to {high:.1f})"`.
-    - A dictionary with your own headings. Each value is a name or a format.
+    points, to the curve and to the ED50. Means use the t distribution, percentages the Wilson method.
 
 ## Examples
 
@@ -80,36 +75,32 @@ import tabsummary as ts
 
 teeth = pd.read_csv("data/teeth.csv")
 names = {
-    "dose": "Dose (mg a day)",
+    "dose": "Dose (mg/day)",
     "length": "Length of the tooth cells",
     "given_as": "Given as",
 }
 ```
 
-### The mean at each dose
+### `y=` and `x=`: the mean at each dose
 
-The bars are 95% confidence intervals of the means. `value` is the second parameter, so its name
-can be left out, as in the next examples.
+The bars are 95% confidence intervals of the means. The numbers below the axis count the subjects at each
+dose. `y` is the second parameter, so its name can be left out, as in the next examples.
 
 ```python
-ts.plot.dose_response(teeth, value="length", dose="dose", labels=names)
+growth = ts.plot.dose_response(teeth, y="length", x="dose", labels=names)
+growth
 ```
 
 ### `by=`: one line for each group
 
 ```python
-ts.plot.dose_response(teeth, "length", dose="dose", by="given_as", labels=names)
-```
-
-### `subjects=True`: show each subject
-
-```python
-ts.plot.dose_response(teeth, "length", dose="dose", subjects=True, labels=names)
+both = ts.plot.dose_response(teeth, "length", x="dose", by="given_as", labels=names)
+both
 ```
 
 ### `event=` and `empty=`: a binary outcome
 
-For percents, leave out `value` and define the event. Here, it is a stop of the treatment
+For percentages, leave out `y` and define the event. Here, it is a stop of the treatment
 because of an adverse event in a public CDISC study. The dose must be numeric, with 0 for
 placebo. `DCSREAS` is the reason for stopping and is empty for subjects who completed the study.
 `empty="no"` states that they did not have the event, so they are part of the denominator.
@@ -119,12 +110,11 @@ adsl = pd.read_csv("data/adsl.csv")
 adsl["dose"] = adsl["TRT01A"].map({"Placebo": 0, "Low Dose": 54, "High Dose": 81})
 safety = ts.subject_data(adsl, id="USUBJID", where={"SAFFL": "Y"})
 safety.plot.dose_response(
-    dose="dose",
+    x="dose",
     event={"DCSREAS": "Adverse event"},
     empty="no",
     labels={"dose": "Dose (mg)"},
-    y_axis={"label": "Discontinued due to an adverse event (%)"},
-)
+).y_axis(label="Discontinued due to an adverse event (%)", limits=(0, None))
 ```
 
 ### `fit="emax"`: an Emax curve
@@ -144,54 +134,38 @@ diabetes = pd.DataFrame({
     "dose": dose,
     "change": (-0.1 - effect + chance.normal(0, 0.7, 210)).round(1),
 })
-units = {"dose": "Dose (mg)", "change": "Change of HbA1c (%)"}
-new_drug = {"drug": "New drug"}
+units = {"dose": "Dose (mg)", "change": "Change in HbA1c (%)"}
 ```
 
-The effect increases with the dose and approaches a maximum. The note states the ED50, the dose
-with half of the maximum effect.
+The effect increases with the dose and approaches a maximum. The ED50 is the dose with half of the
+maximum effect.
 
 ```python
-ts.plot.dose_response(
-    diabetes, "change", dose="dose", where=new_drug, fit="emax", labels=units
-)
-```
-
-### `fit="sigmoid emax"`: a sigmoid Emax curve
-
-This curve has an additional parameter for its steepness, so it can start flat and rise later.
-It requires more doses and more subjects.
-
-```python
-ts.plot.dose_response(
-    diabetes, "change", dose="dose", where=new_drug, fit="sigmoid emax", labels=units
-)
-```
-
-### `x_axis=`: a log axis
-
-The low doses are close together. On a log axis, they are spread out. Dose 0 cannot be shown on
-a log axis, so it is placed at the left end, as a note states.
-
-```python
-ts.plot.dose_response(
+hba1c = ts.plot.dose_response(
     diabetes,
     "change",
-    dose="dose",
-    where=new_drug,
+    x="dose",
+    where={"drug": "New drug"},
     fit="emax",
-    x_axis={"scale": "log"},
     labels=units,
 )
+hba1c
 ```
 
-### `numbers_below=False`: remove the numbers
-
-The row below the axis has the number of subjects at each dose. Other numbers are not available. A
-dose with a single subject has a point without an interval.
+The low doses are close together, so not each of them has room for its number. The note names those
+without one. All numbers are in `plot.numbers`:
 
 ```python
-ts.plot.dose_response(teeth, "length", dose="dose", numbers_below=False, labels=names)
+hba1c.numbers
+```
+
+### `.x_axis(scale="log")`: spread out the low doses
+
+Dose 0 cannot be shown on a log axis, so it is placed at the left end, as a note states. The curve starts at
+the lowest dose above 0.
+
+```python
+hba1c.x_axis(scale="log")
 ```
 
 ### `apart=`: separate an active control
@@ -201,58 +175,83 @@ used for the curve.
 
 ```python
 ts.plot.dose_response(
+    diabetes, "change", x="dose", apart={"drug": "Metformin"}, fit="emax", labels=units
+).x_axis(scale="log")
+```
+
+### `fit="sigmoid emax"`: a sigmoid Emax curve
+
+This curve has an additional parameter for its steepness, the Hill exponent, so it can start flat and
+rise later. It requires more doses and more subjects.
+
+```python
+steep = ts.plot.dose_response(
     diabetes,
     "change",
-    dose="dose",
-    apart={"drug": "Metformin"},
-    fit="emax",
+    x="dose",
+    where={"drug": "New drug"},
+    fit="sigmoid emax",
     labels=units,
+).x_axis(scale="log")
+steep
+```
+
+### `.stats()`: the estimates of the model
+
+Possible names are `"e0"`, the effect at dose 0, `"emax"`, the maximum effect, `"ed50"` and, for a sigmoid
+curve, `"hill"`:
+
+```python
+steep.stats("emax", "ed50", "hill")
+```
+
+Look at the intervals first. A lower limit of the ED50 below 0, or a very wide interval, means that these
+doses do not determine it. `.stats(visible=False)` prints none of them, and `plot.results` has all of them.
+
+### `.add_points()`: show each subject
+
+Without a data frame, the points come from the data of the figure. They stand beside the interval of their
+group:
+
+```python
+both.add_points(y="length", alpha=0.4, markersize=3)
+```
+
+### `.lines()`, `.bands()` and `.axis_table()`: show or hide a part
+
+The means joined by lines, a curve without its band, and no numbers below the axis:
+
+```python
+hba1c.lines(color="gray", linestyle="dotted").bands(visible=False).axis_table(
+    visible=False
 )
+```
+
+### `.group()`: the look of a group
+
+```python
+both.group("Orange juice", color="darkorange", marker="square").group(
+    "Vitamin C", color="black", linestyle="dashed"
+)
+```
+
+### `.add_refline()`: a relevant effect
+
+```python
+hba1c.add_refline(y=-0.5, label="Smallest relevant effect")
+```
+
+### `panels=`: one panel for each value
+
+```python
+ts.plot.dose_response(teeth, "length", x="dose", panels="given_as", labels=names)
 ```
 
 ### `confidence=`: the confidence level
 
 ```python
 ts.plot.dose_response(
-    teeth, "length", dose="dose", by="given_as", confidence=0.8, labels=names
-)
-```
-
-### `panels=`: one panel for each value
-
-```python
-ts.plot.dose_response(teeth, "length", dose="dose", panels="given_as", labels=names)
-```
-
-### `symbols=` and `line_types=`: the style of the groups
-
-```python
-ts.plot.dose_response(
-    teeth,
-    "length",
-    dose="dose",
-    by="given_as",
-    symbols={"Orange juice": "square", "Vitamin C": "triangle"},
-    line_types={"Orange juice": "solid", "Vitamin C": "dotted"},
-    labels=names,
-)
-```
-
-### `legend_numbers=`: statistics in the legend
-
-`ed50` is the dose with half of the maximum effect. Look at its interval first: a lower
-limit below 0, or a very wide interval, means that these doses do not determine the ED50: more low
-doses would be needed. The format sets the number of digits:
-
-```python
-ts.plot.dose_response(
-    teeth,
-    "length",
-    dose="dose",
-    by="given_as",
-    fit="emax",
-    legend_numbers={"Half of the effect at": "{ed50:.2f} mg ({low:.2f} to {high:.2f})"},
-    labels=names,
+    teeth, "length", x="dose", by="given_as", confidence=0.8, labels=names
 )
 ```
 
@@ -261,11 +260,17 @@ ts.plot.dose_response(
 The names of the groups are not doses. First create a numeric column with the dose, as above:
 
 ```{.python .error}
-ts.plot.dose_response(adsl, "AGE", dose="TRT01A")
+ts.plot.dose_response(adsl, "AGE", x="TRT01A")
 ```
 
-A curve requires numeric values and is not available for percents:
+A curve requires numeric values and is not available for percentages:
 
 ```{.python .error}
-safety.plot.dose_response(dose="dose", event={"DCSREAS": "Adverse event"}, fit="emax")
+safety.plot.dose_response(x="dose", event={"DCSREAS": "Adverse event"}, fit="emax")
+```
+
+Without `fit`, there is no ED50 to print:
+
+```{.python .error}
+growth.stats("ed50")
 ```

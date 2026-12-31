@@ -11,7 +11,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from .._errors import InputError, nearest
-from .._old_plot._colors import INK, SOFT, SYMBOLS
+from ._colors import INK, SOFT, SYMBOLS
 from ._measure import FONTS, Font
 
 LINE = ("color", "linewidth", "linestyle", "alpha")
@@ -56,12 +56,15 @@ PARTS: Mapping[str, Part] = {
         {"fontweight": "bold"}, True),
     "stripes": Part("fill",
         {"color": "#F3F4F6"}, True),
+    "color_bar": Part("text", {}, True),
     # the data
     "lines": Part("line", {"linewidth": 1.6}),
     "fit_lines": Part("line", {"linewidth": 1.6}),
     "points": Part("point", {"markersize": 4.5}),
     "bars": Part("fill", {"linewidth": 0.6}),
     "inner_bars": Part("fill", {"linewidth": 0.8}),
+    "cells": Part("fill", {"linewidth": 1.2}),
+    "areas": Part("fill", {"linewidth": 0.5}),
     "bands": Part("fill", {"alpha": 0.16}),
     "boxes": Part("fill",
         {"linewidth": 0.8}),
@@ -93,6 +96,8 @@ PARTS: Mapping[str, Part] = {
 AXES = ("grid", "minor_grid", "border", "axis_lines", "axis_labels", "tick_labels")
 ADDED = ("reflines", "shading", "data_labels", "brackets")
 """What ``add_...`` puts in. A figure has it as soon as something was added."""
+NOT_AROUND = ("label", "minor_ticks", "scale", "reverse")
+"""Words of ``y_axis`` without a meaning if the x axis goes around a center."""
 
 FIGURES: Mapping[str, Mapping[str, bool]] = {
     "survival": {
@@ -111,6 +116,10 @@ FIGURES: Mapping[str, Mapping[str, bool]] = {
     "dots": {
         "points": True, "intervals": True, "text_columns": True, "data_labels": False,
         "legend": True, "stripes": True, "reflines": True,
+    },
+    "volcano": {
+        "points": True, "reflines": True, "data_labels": True, "legend": True,
+        "panel_headings": True,
     },
     "hazard": {
         "lines": True, "intervals": False, "axis_table": True, "legend": True,
@@ -154,6 +163,10 @@ FIGURES: Mapping[str, Mapping[str, bool]] = {
         "bars": True, "data_labels": True, "intervals": False, "axis_table": False,
         "legend": True, "panel_headings": True,
     },
+    "butterfly": {
+        "bars": True, "data_labels": True, "text_columns": True, "legend": True,
+        "panel_headings": True, "stripes": False,
+    },
     "profile": {
         "lines": True, "points": True, "bars": True, "arrows": True, "marks": True,
         "shading": True, "data_labels": True, "legend": True, "panel_headings": True,
@@ -164,13 +177,54 @@ FIGURES: Mapping[str, Mapping[str, bool]] = {
         "data_labels": True, "text_columns": True, "legend": True,
         "panel_headings": True, "stripes": False,
     },
+    "timeline": {
+        "bars": True, "marks": True, "arrows": True, "data_labels": True,
+        "text_columns": True, "legend": True, "panel_headings": True,
+        "stripes": False,
+    },
+    "states": {
+        "areas": True, "axis_table": True, "legend": True, "panel_headings": True,
+    },
     "flow": {
         "axes": False, "boxes": True, "arrows": True, "data_labels": True,
         "panel_headings": True, "stripes": True,
     },
+    "sankey": {
+        "axes": False, "bars": True, "bands": True, "data_labels": True,
+        "tick_labels": True, "panel_headings": True, "legend": True,
+    },
     "scatter": {
         "points": True, "fit_lines": True, "bands": True, "stats": True,
         "legend": True, "panel_headings": True,
+    },
+    "bland_altman": {
+        "points": True, "lines": True, "bands": True, "reflines": True, "stats": True,
+        "legend": True, "panel_headings": True,
+    },
+    "qq": {
+        "points": True, "fit_lines": True, "bands": False, "stats": True,
+        "legend": True, "panel_headings": True,
+    },
+    "dose_response": {
+        "lines": True, "points": True, "intervals": True, "fit_lines": True,
+        "bands": True, "reflines": True, "stats": True, "axis_table": True,
+        "legend": True, "panel_headings": True,
+    },
+    "roc": {
+        "lines": True, "points": True, "reflines": True, "stats": True,
+        "legend": True, "panel_headings": True,
+    },
+    "sunburst": {
+        "axes": False, "areas": True, "lines": True, "data_labels": True,
+        "panel_headings": True, "legend": True,
+    },
+    "upset": {
+        "axes": False, "bars": True, "points": True, "lines": True, "stripes": True,
+        "data_labels": True, "tick_labels": True, "axis_labels": True, "legend": True,
+    },
+    "venn": {
+        "axes": False, "areas": True, "data_labels": True, "tick_labels": True,
+        "panel_headings": True,
     },
     "waterfall": {
         "bars": True, "data_labels": False, "marks": True, "reflines": True,
@@ -179,6 +233,21 @@ FIGURES: Mapping[str, Mapping[str, bool]] = {
     "shift": {
         "points": True, "reflines": True, "shading": True, "stats": True,
         "legend": True, "panel_headings": True,
+    },
+    "heatmap": {
+        "cells": True, "data_labels": True, "color_bar": True, "panel_headings": True,
+        "grid": False, "axis_lines": False,
+    },
+    "missing": {
+        "cells": True, "text_columns": True, "axis_table": True, "data_labels": True,
+        "legend": True, "grid": False, "axis_lines": False,
+    },
+    "pairs": {
+        "points": True, "bars": True, "stats": True, "legend": True,
+    },
+    "radar": {
+        "lines": True, "points": True, "bands": True, "legend": True,
+        "panel_headings": True, "axis_lines": False, "axis_labels": False,
     },
     "figure": {
         "lines": True, "points": True, "bars": True, "bands": True,
@@ -392,6 +461,8 @@ class Looks:
                 out |= {k: v for k, v in say.words.items() if k in takes}
         if light := out.pop("tint", 0):  # a part of a bar, lighter than its group
             out["color"] = lighter(out["color"], light)
+        if out.pop("open", False):  # what it means stays with another symbol
+            out["marker"] = f"open {out['marker'].removeprefix('open ')}"
         return out
 
     def font(

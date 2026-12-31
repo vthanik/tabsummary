@@ -13,9 +13,9 @@ from .._ask import Ask
 from .._data import Floats
 from .._errors import InputError, one_of
 from .._groups import many
-from .._old_plot._visits import read_show
 from ._cells import read_cells
 from ._spec import Axis, Ref
+from ._visits import read_show
 from .figure import Figure, of_study
 from .means import _Means
 

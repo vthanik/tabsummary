@@ -112,10 +112,10 @@ def _things(page: Page) -> list[_Thing]:
         at = np.column_stack([x, np.full(6, key.y)])
         out.append(_Thing(key.part, "key", at, key.entry.group))
     for mark in page.marks:
-        at = np.column_stack([mark.x, mark.y])
-        ends = at[1:]
-        if mark.x2 is not None and mark.y2 is not None:
-            ends = np.column_stack([mark.x2, mark.y2])
+        at, ends = np.column_stack([mark.x, mark.y]), np.zeros((0, 2))
+        kind = {"polygon": "fill", "points": "symbol"}.get(mark.shape, "line")
+        if kind == "line":
+            ends = at[1:]
         if len(ends):  # not where it begins and ends, there stands a box
             at = np.concatenate(
                 [
@@ -123,7 +123,7 @@ def _things(page: Page) -> list[_Thing]:
                     for t in np.linspace(0.3, 0.7, 9)
                 ]
             )
-        out.append(_Thing(part_name(mark), "line", at))
+        out.append(_Thing(part_name(mark), kind, at, mark.group))
     for plot in page.plots:
         low = np.array([plot.left, plot.bottom])
         high = low + np.array([plot.wide, plot.high])
@@ -195,7 +195,9 @@ def _long(things: Sequence[_Thing]) -> list[_Thing]:
 def _own(things: Sequence[_Thing], key: str, group: str) -> list[_Thing]:
     """What a name means. Where something is drawn, that and not its text."""
     if key.endswith("_axis"):
-        return [t for t in _long(things) if t.axis == key.removesuffix("_axis")]
+        mine = [t for t in things if t.axis == key.removesuffix("_axis")]
+        # An axis without a line: its texts.
+        return [t for t in _long(things) if t in mine] or mine
     if key == "axis_lines":
         return _long(things)
     if key == "group":

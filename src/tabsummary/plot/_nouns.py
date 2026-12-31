@@ -59,6 +59,10 @@ NOUNS: Mapping[str, Noun] = {
         "Stripes",
         "A light ground behind every second row, so that the eye stays in its row.",
     ),
+    "color_bar": Noun(
+        "Color bar",
+        "Which color belongs to which number, as a strip with ticks.",
+    ),
     "footnote": Noun(
         "Footnote",
         "Methods, abbreviations and remarks, in small letters below everything.",
@@ -88,8 +92,16 @@ NOUNS: Mapping[str, Noun] = {
         "Thinner bars that lie on the bars, such as the time in response within the"
         " time on treatment.",
     ),
+    "cells": Noun(
+        "Cells",
+        "One rectangle for each row and column. Its color shows the value.",
+    ),
+    "areas": Noun(
+        "Areas",
+        "A region with a color, such as stacked percentages or a circle.",
+    ),
     "bands": Noun(
-        "Confidence band",
+        "Band",
         "The confidence interval along a curve, as an area.",
     ),
     "boxes": Noun(
@@ -181,6 +193,12 @@ SAYS: Mapping[str, Mapping[str, str]] = {
         "lines": "The hazard of each group. It has one height in each interval.",
         "intervals": "The confidence interval of each hazard, as a line.",
     },
+    "radar": {
+        "lines": "The percents of one group, from spoke to spoke.",
+        "points": "The percent of a group on one spoke.",
+        "bands": "The area within the line of a group.",
+        "grid": "The rings are the marks of the y axis, and each spoke is a value.",
+    },
     "bars": {
         "bars": "The length shows the percent or the number of subjects. In a stacked "
         "bar, each part is one value.",
@@ -195,6 +213,32 @@ SAYS: Mapping[str, Mapping[str, str]] = {
         "you ask for them the counts of each group.",
         "reflines": "The line of no difference: 0, or 1 for a ratio.",
         "data_labels": "The percent beside each dot.",
+    },
+    "volcano": {
+        "points": "An event. The farther right, the more frequent it is than in the "
+        "reference group, and the higher, the smaller its p-value.",
+        "reflines": "No difference, as an upright line, and the p-value of p_line=.",
+        "data_labels": "The name of an event, from named=.",
+    },
+    "butterfly": {
+        "bars": "The length shows the percent or the number of subjects. In a stacked "
+        "bar, each part is one severity.",
+        "data_labels": "The percent or the number at the end of each bar.",
+        "text_columns": "The names of the events, between the two sides.",
+        "panel_headings": "The group of this side, and its number of subjects.",
+    },
+    "states": {
+        "areas": "The height is the percent of subjects in one state at this time.",
+        "axis_table": "Number of subjects followed at each time. They are the 100%.",
+        "panel_headings": "The group, and its number of subjects.",
+    },
+    "timeline": {
+        "bars": "One period, from its first to its last day.",
+        "marks": "Events of a single day, each kind in its own row.",
+        "arrows": "The bar goes on: no end is recorded, or it started before the axis "
+        "begins.",
+        "text_columns": "What each row shows, under the heading of its section.",
+        "panel_headings": "The subject and its group.",
     },
     "swimmer": {
         "bars": "The lane of a subject. The longest stands at the top.",
@@ -212,6 +256,44 @@ SAYS: Mapping[str, Mapping[str, str]] = {
         "panel_headings": "The names of the stages at the left edge, such as "
         "Enrollment and Allocation.",
         "stripes": "The gray strip behind the name of a stage.",
+    },
+    "sankey": {
+        "group": "A category. It has the same color at every visit.",
+        "bars": "A category at a visit. The height shows how many subjects it has.",
+        "bands": "The subjects who go from one category to another or the same one "
+        "at the next visit.",
+        "data_labels": "The number of subjects of each bar and band.",
+        "tick_labels": "The names of the visits.",
+        "legend": "The names of the categories, beside the last bars if they fit.",
+        "panel_headings": "The name of the group, and how many subjects it has.",
+    },
+    "sunburst": {
+        "group": "A category of the inner ring, with everything outside of it.",
+        "areas": "The width of a segment shows how many rows belong to it. It lies "
+        "outside of the category that it divides.",
+        "lines": "From a segment of the outer ring to its name.",
+        "data_labels": "The names and numbers of the segments, and the total in the "
+        "center.",
+        "legend": "The categories of the inner ring.",
+        "panel_headings": "The name of the group. Each group has its own picture.",
+    },
+    "upset": {
+        "bars": "Above: the subjects with exactly this combination. At the left: all "
+        "subjects in the set.",
+        "points": "A dark dot: these subjects are in the set. A light one: they are "
+        "not.",
+        "lines": "Connects the dots of a combination.",
+        "data_labels": "The number of subjects at each bar.",
+        "tick_labels": "The names of the sets.",
+        "axis_labels": "What the bars above and at the left count.",
+    },
+    "venn": {
+        "group": "A set, by its name.",
+        "areas": "A circle is a set. Where circles overlap, subjects are in both sets.",
+        "data_labels": "How many subjects are in exactly these sets, in each set (n), "
+        "and in none of them.",
+        "tick_labels": "The names of the sets.",
+        "panel_headings": "The name of the group, and how many subjects it has.",
     },
     "ecdf": {
         "lines": "One curve for each group: the percent of subjects at or below each "
@@ -255,6 +337,40 @@ SAYS: Mapping[str, Mapping[str, str]] = {
         "same for all subjects.",
         "shading": "The range of the limits, if they differ between subjects.",
         "stats": "The subjects of each group, and those who became high or low.",
+    },
+    "bland_altman": {
+        "points": "A pair of measurements: the difference against the mean of both. A "
+        "larger symbol means several pairs at the same position.",
+        "lines": "The mean difference, and the limits of agreement above and below it.",
+        "bands": "The confidence interval of each line.",
+        "reflines": "No difference, and the lines that you add.",
+        "stats": "The number of points. The mean difference, the limits and the SD can "
+        "be added.",
+    },
+    "qq": {
+        "points": "One value: its height is the value, its place across is what a "
+        "normal distribution gives for its rank.",
+        "fit_lines": "The normal distribution with the mean and SD of a group.",
+        "bands": "Where single values of a normal distribution lie, with .bands().",
+        "stats": "The number of values. The mean and the SD can be added.",
+    },
+    "dose_response": {
+        "lines": "Connects the means or percentages of one group. With fit=, only if "
+        "you call .lines().",
+        "points": "The mean of a group at one dose, or the percent with a response.",
+        "intervals": "The confidence interval of each point.",
+        "fit_lines": "The curve of the model in fit=.",
+        "bands": "The confidence interval of the curve.",
+        "reflines": "The line before the group in apart=, 0 for a change, and the "
+        "lines that you add.",
+        "stats": "The ED50 of each curve. E0, Emax and the Hill exponent can be added.",
+    },
+    "roc": {
+        "lines": "One curve for each group or score. Each point of it is a cutoff.",
+        "points": "The best cutoff of each curve, with best_cut=True.",
+        "reflines": "The line of a score that is no better than chance.",
+        "stats": "The number of subjects and events, the area under each curve, and "
+        "the difference between two scores.",
     },
     "profile": {
         "lines": "Connects the values of a panel.",

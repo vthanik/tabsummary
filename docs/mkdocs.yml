@@ -90,6 +90,7 @@ nav:
           - guide/figures/laboratory.md
           - guide/figures/one-subject.md
           - guide/figures/flow.md
+          - guide/figures/combine.md
       - Output:
           - guide/files.md
           - guide/style.md

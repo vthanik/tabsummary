@@ -3,48 +3,23 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import replace
 from typing import Any
 
 import numpy as np
 
 from .._ask import Ask
-from .._data import Data, Floats, Mask
+from .._data import Floats, Mask
 from .._errors import InputError, nearest
-from .._old_plot import _dates, _marks, _read
+from . import _dates, _marks, _read
+from ._base import Draft
 from ._spec import Entry, Mark
 
 KEYS = ("data", "day", "where", "keep", "split", "text", "id")
 
 
-@dataclass
-class Clock:
-    """What the axis of time holds: numbers or dates. And what was left out."""
-
-    notes: list[str] = field(default_factory=list)
-    dated: dict[str, bool | None] = field(default_factory=lambda: {"x": None})
-
-    def note(self, text: str) -> None:
-        if text and text not in self.notes:
-            self.notes.append(text)
-
-    def column(self, which: str, data: Data, name: str, word: str) -> Floats:
-        """Times as numbers. A date is the number of days since 1970."""
-        values, dates = _dates.read(data, name, word)
-        if dates is not None:
-            self.holds(which, dates, f"{word}: {name}")
-        return values
-
-    def holds(self, which: str, dates: bool, what: str) -> None:
-        """All columns must hold dates, or none of them."""
-        if self.dated[which] is (not dates):
-            kinds = ("numbers", "dates")
-            raise InputError(
-                f"{what} holds {kinds[dates]}, but the rest of this axis holds "
-                f"{kinds[not dates]}. Use dates everywhere, or days everywhere: "
-                'df["day"] = df["date"] - df["start"].'
-            )
-        self.dated[which] = dates
+class Clock(Draft):
+    """The same for an axis of time: bars can end at a date."""
 
     def through(self, end: Floats) -> Floats:
         """The ends of bars. A bar that ends at a date holds this whole day."""
@@ -93,8 +68,7 @@ def read(
                     f"marks=, {name!r}: {key!r} is not known. "
                     + nearest(key, KEYS, "Words are")
                 )
-    draft: Any = clock
-    found = _marks.read_marks(asked, said, draft, shown, end)
+    found = _marks.read_marks(asked, said, clock, shown, end)
     return [replace(m, day=m.day * time.factor) for m in found]
 
 

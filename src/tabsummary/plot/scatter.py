@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any, Literal
 
@@ -12,11 +12,11 @@ from narwhals.stable.v2.typing import IntoDataFrame
 from .._ask import Ask
 from .._data import Codes, Floats
 from .._errors import InputError, one_of
-from .._old_plot import _dates, _points, _read
-from .._old_plot._base import Draft
-from .._old_plot._colors import styles
 from .._print import p_value
 from ..stat._input import confidence_level
+from . import _dates, _points, _read
+from ._base import Draft
+from ._colors import Style, styles
 from ._layout import EVERYBODY
 from ._parts import parts_of
 from ._spec import Axis, Entry, Mark, Panel, PartNote, Results, Spec, no_values
@@ -148,8 +148,7 @@ class _Scatter:
         self, asked: Ask, columns: Mapping[str, str], panels: Any, log: str
     ) -> None:
         self.asked, self.log = asked, log
-        axes = {f"{w}_axis": {"scale": "log"} for w in log}
-        self.draft = Draft("scatter", axes, asked.data, notes=asked.people.notes)
+        self.draft = Draft(asked.people.notes)
         self.values = {
             w: self.draft.column(w, asked.data, c, f"{w}=") for w, c in columns.items()
         }
@@ -233,19 +232,22 @@ class _Scatter:
             for p in range(len(self.panels)) for g in range(len(self.names))
         ]  # fmt: skip
         equal = _points.one_scale(
-            self.draft, self.label["x"], self.label["y"], self.drawn("x"),
-            self.drawn("y"),
-        )  # fmt: skip
+            self.label["x"], self.label["y"], self.drawn("x"), self.drawn("y"), self.log
+        )
         x, y = self._axis("x", equal), self._axis("y", equal, clouds)
         x = replace(x, low=y.low, high=y.high) if equal else x
-        heaps = {id(c): _heaps(self.drawn("x", c.rows), self.drawn("y", c.rows))
-                 for c in clouds}  # fmt: skip
-        most = max((int(n.max()) for _, n in heaps.values() if len(n)), default=0)
+        most = most_at_one_place(
+            [(self.drawn("x", c.rows), self.drawn("y", c.rows)) for c in clouds]
+        )
         panels = []
         for name in self.panels:
             here = [c for c in clouds if c.panel == name and len(c.rows)]
             marks = [m for c in here for m in self._line(c)]
-            marks += self._symbols(here, heaps, most)
+            marks += symbols(
+                [(c.group, self.look[c.group], self.drawn("x", c.rows),
+                  self.drawn("y", c.rows), self._tip(c)) for c in here],
+                len(self.shown), most,
+            )  # fmt: skip
             if equal:
                 ends = np.linspace(x.low, x.high, 101)
                 marks.insert(0, Mark("reflines", "line", ends, ends,
@@ -318,6 +320,7 @@ class _Scatter:
         own = {"color": look.line, "marker": look.marker, "markersize": LOOKS[0][1]}
         if self.fit is None:
             return Entry(group, "points", group, own)
+        own["linestyle"] = "solid"
         return Entry(group, "fit_lines", group, own, sign="points")
 
     # ---- what is drawn
@@ -326,7 +329,7 @@ class _Scatter:
         if c.line is None:
             return []
         at, line, *limits = c.line.T
-        own = {"color": self.look[c.group].line}
+        own = {"color": self.look[c.group].line, "linestyle": "solid"}
         out = [Mark("fit_lines", "line", at, line, group=c.group, own=own)]
         if limits:
             low, high = limits
@@ -334,41 +337,7 @@ class _Scatter:
             out.insert(0, band)
         return out
 
-    def _symbols(
-        self, clouds: Sequence[Cloud], heaps: Mapping[int, tuple[Codes, Codes]],
-        most: int,
-    ) -> list[Mark]:  # fmt: skip
-        """One symbol for each place. Its area shows how many points are there.
-
-        Large ones lie below small ones. The rest of the groups take turns, a tenth of
-        each and then the next tenth, so that no group covers another.
-        """
-        many = len(self.shown)
-        size, solid = next((s, a) for n, s, a in LOOKS if many <= n)
-        out: list[tuple[float, Mark]] = []
-        for c in clouds:
-            first, count = heaps[id(c)]
-            share = (count - 1) / max(most - 1, 1)
-            area = 1 + (min(most, CROWD) - 1) * share
-            turns = np.where(
-                count > 1, 9 - np.floor(9 * share), 10 + np.arange(len(count)) % 10
-            )
-            look = self.look[c.group]
-            own = {"color": look.line, "marker": look.marker, "markersize": size,
-                   "alpha": solid}  # fmt: skip
-            tips = self._tips(c, first, count) if many <= _points.CLOSE else []
-            for turn in np.unique(turns).tolist():
-                k = np.flatnonzero(turns == turn)
-                rows = c.rows[first[k]]
-                mark = Mark(
-                    "points", "points", self.drawn("x", rows), self.drawn("y", rows),
-                    group=c.group, own=own, texts=[tips[i] for i in k] if tips else (),
-                    sizes=np.sqrt(area[k]),
-                )  # fmt: skip
-                out.append((turn, mark))
-        return [m for _, m in sorted(out, key=lambda one: one[0])]
-
-    def _tips(self, c: Cloud, first: Codes, count: Codes) -> list[str]:
+    def _tip(self, c: Cloud) -> Callable[[int, int], str]:
         """Who it is, if the figure knows, and both values."""
 
         def text(which: str, row: int) -> str:
@@ -378,24 +347,20 @@ class _Scatter:
         who: list[str] = []
         if self.asked.people.id is not None:
             who = _read.subject_names(self.asked)
-        out = []
-        for row, n in zip(c.rows[first], count, strict=True):
+
+        def tip(i: int, n: int) -> str:
+            row = c.rows[i]
             at = f"{text('x', row)}, {text('y', row)}"
             if n > 1:
-                at += f" ({n} points)"
-            elif who:
-                at = f"{who[self.asked.rows.subject[row]]}: {at}"
-            out.append(at)
-        return out
+                return f"{at} ({n} points)"
+            return f"{who[self.asked.rows.subject[row]]}: {at}" if who else at
+
+        return tip
 
     # ---- texts and numbers
 
     def _part_notes(self, most: int, equal: bool) -> list[PartNote]:
-        out = []
-        if most > 1:
-            many = "2 points" if most == 2 else f"up to {most} points"
-            text = f"Larger symbols = {many} at the same position."
-            out.append(PartNote("points", text))
+        out = larger_symbols(most)
         if self.fit:
             out.append(PartNote("fit_lines", f"Line = {FITS[self.fit]}."))
         if self.fit == "linear":
@@ -547,6 +512,51 @@ def _straight(
         for r in fit.estimates if (name := str(r.measure)) in STRAIGHT
     }  # fmt: skip
     return up, {**found, "r squared": (fit.more["r_squared"],)}
+
+
+def most_at_one_place(clouds: Sequence[tuple[Floats, Floats]]) -> int:
+    """The largest number of points of one group that lie at the same position."""
+    return max((int(_heaps(x, y)[1].max()) for x, y in clouds if len(x)), default=0)
+
+
+def symbols(
+    clouds: Sequence[tuple[str, Style, Floats, Floats, Callable[[int, int], str]]],
+    many: int, most: int,
+) -> list[Mark]:  # fmt: skip
+    """One symbol for each place. Its area shows how many points are there.
+
+    A cloud is a group with its look, its points, and what the mouse says about the
+    first of so many points at a place. ``many`` counts the points of the figure.
+
+    Large ones lie below small ones. The rest of the groups take turns, a tenth of
+    each and then the next tenth, so that no group covers another.
+    """
+    size, solid = next((s, a) for n, s, a in LOOKS if many <= n)
+    out: list[tuple[float, Mark]] = []
+    for group, look, x, y, tip in clouds:
+        first, count = _heaps(x, y)
+        share = (count - 1) / max(most - 1, 1)
+        area = 1 + (min(most, CROWD) - 1) * share
+        turns = np.where(
+            count > 1, 9 - np.floor(9 * share), 10 + np.arange(len(count)) % 10
+        )
+        own = {"color": look.line, "marker": look.marker, "markersize": size,
+               "alpha": solid}  # fmt: skip
+        for turn in np.unique(turns).tolist():
+            k = np.flatnonzero(turns == turn)
+            tips = [tip(int(first[i]), int(count[i])) for i in k
+                    if many <= _points.CLOSE]  # fmt: skip
+            mark = Mark("points", "points", x[first[k]], y[first[k]], group=group,
+                        own=own, texts=tips, sizes=np.sqrt(area[k]))  # fmt: skip
+            out.append((turn, mark))
+    return [m for _, m in sorted(out, key=lambda one: one[0])]
+
+
+def larger_symbols(most: int) -> list[PartNote]:
+    """What a larger symbol means, if there is one."""
+    many = "2 points" if most == 2 else f"up to {most} points"
+    text = f"Larger symbols = {many} at the same position."
+    return [PartNote("points", text)] if most > 1 else []
 
 
 def _heaps(x: Floats, y: Floats) -> tuple[Codes, Codes]:

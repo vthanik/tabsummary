@@ -12,9 +12,9 @@ from narwhals.stable.v2.typing import IntoDataFrame
 from .._ask import Ask
 from .._data import Floats, Mask
 from .._errors import InputError, one_of
-from .._old_plot import _points, _read
-from .._old_plot._base import Draft
-from .._old_plot._colors import styles
+from . import _points, _read
+from ._base import Draft
+from ._colors import styles
 from ._layout import EVERYBODY
 from ._parts import parts_of
 from ._spec import Axis, Entry, Mark, Panel, PartNote, Ref, Results, Spec, no_values
@@ -157,7 +157,7 @@ class _Shift:
         self, asked: Ask, panels: Any, take: str, limits: Mapping[str, Any]
     ) -> None:
         self.asked, self.take, self.limits = asked, take, limits
-        self.draft = Draft("shift", {}, asked.data, notes=asked.people.notes)
+        self.draft = Draft(asked.people.notes)
         self.names, self.group = _points.single_groups(asked)
         if not asked.people.by:
             self.names = [EVERYBODY]
@@ -367,12 +367,12 @@ class _Shift:
         """What the lines are, with their numbers."""
         out = [PartNote("reflines", "Thin line = no change.")]
         if self.changes:
-            many = [_points.short(self.draft, v) for v in self.changes]
+            many = [_points.short(v) for v in self.changes]
             line = "Dotted lines" if len(many) > 1 else "Dotted line"
             out.append(PartNote("reflines", f"{line} = change by "
                                             f"{' and '.join(many)}."))  # fmt: skip
         for which, name in (("low", "lower"), ("high", "upper")):
-            at = [_points.short(self.draft, v) for v in ends[which]]
+            at = [_points.short(v) for v in ends[which]]
             what = f"{name} limit of normal ({' to '.join(at)})."
             if len(at) == 1:
                 out.append(PartNote("reflines", f"Dashed line = {what}"))

@@ -11,15 +11,15 @@ from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._data import Floats
 from .._errors import InputError, one_of
-from .._old_plot import _read
-from .._old_plot._colors import INK, styles
-from .._old_plot._visits import Cell, Visits, group_name
 from .._print import p_value
 from .._summary import METHODS, describe
+from . import _read
 from ._bracket import pairs_of
 from ._cells import Cells, read_cells
+from ._colors import INK, styles
 from ._parts import Say, parts_of
 from ._spec import Axis, Entry, Mark, Panel, PartNote, Spec
+from ._visits import Cell, Visits, group_name
 from .figure import Figure, of_study
 
 WHISKERS = {

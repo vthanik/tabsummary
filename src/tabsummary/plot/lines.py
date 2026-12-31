@@ -11,12 +11,14 @@ from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._errors import InputError
 from .._groups import SINGLE
-from .._old_plot import _read
-from .._old_plot._colors import Style, styles
-from .._old_plot._visits import Show, Visits, check_logarithms, read_show
+from .._print import rounded
+from . import _read
+from ._axes import signed
 from ._cells import Visited, read_cells
+from ._colors import Style, styles
 from ._parts import Say, parts_of
 from ._spec import Axis, Entry, Mark, Panel, PartNote, Spec, no_values
+from ._visits import Show, Visits, check_logarithms, read_show
 from .figure import Figure, of_study
 
 FEW = 12
@@ -339,8 +341,8 @@ class _Lines(Visited):
         return out
 
     def _text_of(self, value: float) -> str:
-        draft, places = self.writer.draft, self.seen.places
-        return draft.number(value, max(p.data for p in places.values()))
+        most = max(p.data for p in self.seen.places.values())
+        return signed(rounded(value, most))
 
     def _part_notes(self) -> list[PartNote]:
         if self.show is None:

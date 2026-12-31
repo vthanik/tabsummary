@@ -491,3 +491,13 @@ def test_no_rows_left():
         pytest.raises(InputError, match="no rows are left"),
     ):
         ts.plot.scatter(BODY, "height", "weight", where={"sex": "X"})
+
+
+def test_a_group_gets_its_own_type_of_line():
+    plot = ts.plot.scatter(BODY, "height", "weight", by="sex", fit="linear")
+    plot = plot.group("Men", linestyle="dashed")
+    looks = {
+        m.group: plot._looks().look(m.part, m.group, own=m.own)["linestyle"]
+        for m in marks(plot, "fit_lines")
+    }
+    assert looks == {"Men": "dashed", "Women": "solid"}

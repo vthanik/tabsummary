@@ -140,3 +140,25 @@ def test_a_text_that_is_one_line_of_a_heading():
     table = people.summary("sex").compare("A").texts({"(95% CI)": "[95% interval]"})
     assert "[95% interval]" in str(table)
     assert "(95% CI)" not in str(table)
+
+
+def test_a_wide_table_comes_in_blocks_in_a_terminal(monkeypatch):
+    import os
+    import shutil
+    import sys
+
+    data = pd.DataFrame({"site": [f"Site {i % 12:02}" for i in range(60)]})
+    data["age"] = [20 + i % 31 for i in range(60)]
+    table = ts.summary(data, ["age"], by="site")
+    whole = repr(table)
+    assert max(map(len, whole.splitlines())) > 100  # a file or a pipe gets all of it
+    monkeypatch.setattr(sys.stdout, "isatty", lambda: True, raising=False)
+    size = os.terminal_size((80, 24))
+    monkeypatch.setattr(shutil, "get_terminal_size", lambda *a: size)
+    text = repr(table)
+    assert max(map(len, text.splitlines())) <= 80
+    assert text.count("Mean (SD)") > 1
+    heads = [x for x in text.split() if x in {f"{i:02}" for i in range(12)}]
+    assert heads == [f"{i:02}" for i in range(12)]
+    size = os.terminal_size((400, 24))
+    assert repr(table) == whole

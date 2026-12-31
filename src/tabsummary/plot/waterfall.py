@@ -11,11 +11,10 @@ from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._ask import Ask
 from .._errors import InputError
-from .._old_plot import _read
-from .._old_plot._colors import EDGE, HATCHES, INK, UNKNOWN, Style, styles
-from .._old_plot._marks import Mark as Event
 from .._print import rounded
-from . import _events
+from . import _events, _read
+from ._colors import EDGE, HATCHES, INK, UNKNOWN, Style, styles
+from ._marks import Mark as Event
 from ._parts import parts_of
 from ._spec import Axis, Entry, Mark, Panel, Ref, Spec, no_values
 from .figure import Figure, of_study
@@ -207,8 +206,9 @@ class _Waterfall:
 
     def _events(self, marks: Any) -> list[Event]:
         of = "" if self.split is None else self.split.name
-        clock, time = _events.Clock(self.notes), _read.time_of(None, None)
+        clock, time = _events.Clock(), _read.time_of(None, None)
         out = _events.read(self.asked, marks, clock, self.shown, None, time)
+        self.notes += [n for n in clock.notes if n not in self.notes]
         _events.unlike(out, [*self.groups], of)
         if any(any(e.texts) for e in out):
             raise InputError('marks=: "text" has no room between the bars.')

@@ -7,8 +7,12 @@
 | [`plot.scatter`](scatter.md) | Two numeric columns against each other, with a regression line |
 | [`plot.heatmap`](heatmap.md) | The correlations as colors, also for many columns |
 | [`correlations`](../correlations.md) | The correlations as a table, with intervals and p-values |
-| [Shared parameters](index.md#shared-parameters) | Colors, axes, legend and size, for all figures |
+| [Change a figure](../figure.md) | Legend, axes, colors, texts and size: a method for each part |
 | [Relationship between two variables](../../guide/figures/two-numbers.md) | User guide |
+
+## Parts
+
+{{parts}}
 
 ## Parameters
 
@@ -16,24 +20,34 @@
 :   Data frame with one row for each subject and one column for each measurement.
 
 `columns`
-:   Three to eight numeric columns, in the order of the figure. The first is at the left, the last at
-    the bottom.
+:   Three to eight numeric columns, in the order of the figure. The first is at the left and at the
+    top.
 
     - A list of columns, for example `["ALT", "AST", "BILI"]`. The axis shows the label of the column,
       or its name.
     - A dictionary with your own labels, for example `{"ALT": "ALT (U/L)", "AST": "AST (U/L)", "BILI":
       "Bilirubin (umol/L)"}`.
 
+`by`
+:   Column with the groups, for example `by="SEX"`. Each group has its own color, symbol and
+    correlations. The bars of the histograms are stacked, so their height is the number in all groups.
+
 `correlation`
-:   Correlation coefficient above each plot, calculated from all subjects with both values.
+:   Method for the correlations above the diagonal, calculated from the subjects with both values.
 
-    - `"pearson"` or `True`: how close the points are to a straight line. The default.
-    - `"spearman"`: Pearson correlation of the ranks. Extreme values have less effect on it.
-    - `"kendall"`: Kendall tau-b, which compares all pairs of subjects.
-    - `False`: none.
+    - `"pearson"`: how close the points are to a straight line. Sensitive to extreme values. The
+      default.
+    - `"spearman"`: based on the ranks. Extreme values have less effect on it.
+    - `"kendall"`: Kendall tau-b, based on pairs of subjects. Usually closer to 0.
 
-`scale`
-:   Scale of all axes, `"linear"` or `"log"`. On a log axis, the Pearson correlation uses the logarithms.
+`log`
+:   Log axes, `True` for all columns or a list with some of them, for example `["ALT", "BILI"]`. The
+    Pearson correlation then uses the logarithms. Subjects with a value of 0 or less in such a column
+    are excluded, and a note counts them.
+
+`id`
+:   Column that identifies the subject. The column `subject` of `plot.numbers` then says whose point it
+    is.
 
 ## Examples
 
@@ -52,30 +66,37 @@ sizes = {
 }
 ```
 
-### `columns`: one plot for each pair
+### `columns`: a row and a column of plots for each
 
-Every column of the figure shares its horizontal axis, every row its vertical axis:
+A histogram shows the values of each column. The scatter plots are below it, the correlations above:
 
 ```python
-ts.plot.pairs(penguins, columns=sizes)
+plot = ts.plot.pairs(penguins, columns=sizes)
+plot
 ```
 
-### `by=`: a color for each group
+`plot.results` has all statistics as numbers, also the confidence intervals and p-values:
 
-The correlation above each plot still uses all points. Over all penguins together, longer bills are
-less deep. Within each species, longer bills are deeper:
+```python
+plot.results.head(5)
+```
+
+### `by`: a color for each group
+
+Over all penguins together, longer bills are less deep: the correlation is −0.24. Within each species,
+longer bills are deeper:
 
 ```python
 ts.plot.pairs(penguins, sizes, by="species")
 ```
 
-### `correlation=`: another coefficient
+### `correlation`: another method
 
 ```python
 ts.plot.pairs(penguins, sizes, by="species", correlation="spearman")
 ```
 
-Kendall tau-b is usually closer to 0 than the other two. The note names the coefficient:
+The note names the method. Kendall tau-b is usually closer to 0 than the other two:
 
 ```python
 ts.plot.pairs(
@@ -83,9 +104,7 @@ ts.plot.pairs(
 )
 ```
 
-For p-values and confidence intervals, use [`correlations`](../correlations.md).
-
-### `scale="log"`: laboratory values
+### `log`: laboratory values
 
 Laboratory values are often skewed, so a log axis shows them better. The data have one row for
 each laboratory value. `pivot` of pandas makes a column of each test:
@@ -94,10 +113,58 @@ each laboratory value. `pivot` of pandas makes a column of each test:
 adlb = pd.read_csv("data/adlb.csv")
 week_24 = adlb[adlb["AVISIT"] == "Week 24"]
 tests = week_24.pivot(index="USUBJID", columns="PARAMCD", values="AVAL").reset_index()
-ts.plot.pairs(tests, ["ALT", "BILI", "CREAT"], id="USUBJID", scale="log")
+names = {"ALT": "ALT (U/L)", "BILI": "Bilirubin (umol/L)", "CREAT": "Creatinine (umol/L)"}
+ts.plot.pairs(tests, names, id="USUBJID", log=True)
 ```
 
-[Shared parameters of all figures](index.md#shared-parameters)
+A list keeps the other axes linear:
+
+```python
+ts.plot.pairs(tests, names, id="USUBJID", log=["ALT", "BILI"])
+```
+
+### `out_of`: groups from another data frame
+
+`tests` has no column with the treatment. `adsl` has it, with one row for each subject:
+
+```python
+adsl = pd.read_csv("data/adsl.csv")
+ts.plot.pairs(tests, names, id="USUBJID", by="TRT01A", out_of=adsl, log=True)
+```
+
+### `where`, `levels` and `labels`
+
+```python
+ts.plot.pairs(
+    penguins,
+    ["bill_length", "bill_depth", "body_mass"],
+    by="species",
+    where={"species": ["Adelie", "Gentoo"]},
+    levels={"species": {"Gentoo penguins": "Gentoo", "Adelie penguins": "Adelie"}},
+    labels={"bill_length": "Bill length (mm)", "body_mass": "Body mass (g)"},
+)
+```
+
+### Other statistics
+
+`.stats()` chooses what is printed above the diagonal: `"r"`, `"n"`, `"r ci"` or `"p"`. If the
+statistics of the groups have no room, the figure prints those of all subjects, and a note says so:
+
+```python
+ts.plot.pairs(penguins, sizes).stats("r", "r ci", "p")
+```
+
+### One axis
+
+An axis belongs to a column of the data, so say which one with `panel=`:
+
+```python
+(
+    ts.plot.pairs(penguins, sizes, by="species")
+    .x_axis(ticks=[3000, 4500, 6000], panel="Body mass (g)")
+    .points(markersize=2)
+)
+```
 
 ### Errors
 

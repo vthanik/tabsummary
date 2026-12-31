@@ -54,7 +54,7 @@ visit:
 safety.plot.sankey(
     adlb,
     "ANRIND",
-    time="AVISIT",
+    x="AVISIT",
     where={"PARAMCD": "CREAT"},
     levels={"ANRIND": {"Low": "LOW", "Normal": "NORMAL", "High": "HIGH"}},
 )
@@ -78,7 +78,7 @@ ts.plot.sunburst(
 ```
 
 Parts smaller than 2% of the whole are combined as `Other`. The default limit is 1%, or
-2% with three rings, and `smallest=0` shows all parts. `by` creates one page for each group.
+2% with three rings, and `smallest=0` shows all parts. `by` creates one picture for each group.
 
 ## Venn diagram: two or three sets
 
@@ -123,13 +123,13 @@ pattern:
 safety.plot.missing(
     advs,
     "AVAL",
-    time="AVISIT",
+    x="AVISIT",
     where={"PARAMCD": "SYSBP"},
     labels={"AVISIT": "Visit", "AVAL": "Systolic blood pressure"},
 )
 ```
 
-Without `time`, the figure compares the columns of one data set, for example
+Without `x`, the figure compares the columns of one data set, for example
 `ts.plot.missing(adsl)`.
 
 ## Parameters

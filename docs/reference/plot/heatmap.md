@@ -8,8 +8,12 @@
 | [`plot.bars`](bars.md) | Percent of subjects in each category, as bars |
 | [`plot.scatter`](scatter.md) | Two numeric columns against each other |
 | [`correlations`](../correlations.md) | The same correlations as a table |
-| [Shared parameters](index.md#shared-parameters) | Colors, axes, legend and size, for all figures |
+| [Change a figure](../figure.md) | Colors, axes, texts and size: a method for each part |
 | [Counts and distributions](../../guide/figures/counts.md) | User guide |
+
+## Parts
+
+{{parts}}
 
 ## Parameters
 
@@ -74,20 +78,14 @@
 
     For percentages only.
 
-
 `at_least`
 :   Shows only rows that reach this frequency in at least one group: a percent, `at_least="5%"`, or
     a number of subjects, `at_least=10`. For percentages only.
 
-`limits`
-:   Values at the two ends of the color scale, the lower one first: `limits=(-20, 20)`. Values
-    beyond them have the color of the end; the printed number does not change. Use the same limits
-    in figures that are compared. Default: from the data, or -1 and 1 for correlations. If there are
-    negative values, the scale has two hues and 0 is white.
-
 `per_page`
-:   Maximum number of rows on a page: `per_page=15`. The others continue on the next page. Default:
-    20.
+:   Number of rows in one picture, for example `per_page=15`. The other rows are in further pictures with the
+    same columns and colors, and a report puts each picture on its own page. Default: up to 20 rows, divided
+    evenly.
 
 ## Examples
 
@@ -126,7 +124,7 @@ safety.plot.heatmap(adae, value="AEBODSYS", at_least="15%")
 ### `rows=`: the mean in each cell
 
 The laboratory tests have different units, so the values are first converted to percent of the
-baseline value. Blue is a decrease, and red an increase. The two colors meet at 0.
+baseline value. Blue is a decrease, and red an increase. The two colors meet at 0. The color bar explains them:
 
 ```python
 adlb["PCHG"] = 100 * adlb["CHG"] / adlb["BASE"]
@@ -183,34 +181,6 @@ safety.plot.heatmap(
 )
 ```
 
-### `limits=`: the range of the color scale
-
-By default, the largest number has the strongest color. With the same `limits`, the colors of
-two figures are comparable.
-
-```python
-safety.plot.heatmap(
-    adlb,
-    "PCHG",
-    rows="PARAM",
-    limits=(-30, 30),
-    where={"AVISIT": "Week 8"},
-    labels=names,
-)
-```
-
-Values beyond the limits have the color of the end, and their number does not change.
-
-| `limits` | Colors |
-|---|---|
-| Left out, with negative values | Blue below 0, red above, the same distance on both sides |
-| Left out, no negative values | One hue, stronger for higher numbers |
-| `(-30, 30)` | Two hues. The same change has the same strength in both directions |
-| `(-10, 50)` | Two hues, each strongest at its own end, so -10 looks as strong as 50 |
-| `(0, 50)` | One hue. A negative number has the palest color |
-
-For changes, use the same number on both sides.
-
 ### Correlations: which columns go together?
 
 A list of columns shows their correlations. 1 is a perfect positive relation, -1 a perfect
@@ -227,6 +197,16 @@ ts.plot.heatmap(liver, values)
 
 ```python
 ts.plot.heatmap(liver, values).numbers.query("row != column")
+```
+
+The names come from the columns. `labels` writes them out:
+
+```python
+ts.plot.heatmap(
+    liver,
+    values,
+    labels={"bilirubin": "Bilirubin (mg/dL)", "albumin": "Albumin (g/dL)"},
+)
 ```
 
 ### `method=`: the correlation method
@@ -272,9 +252,7 @@ safety.plot.heatmap(adae, "AEDECOD", at_least=12, sort="Placebo")
 safety.plot.heatmap(adae, "AEDECOD", at_least=12, sort="Placebo", ascending=True)
 ```
 
-### `per_page=`: several pages
-
-By default, a page has at most 20 rows.
+### `per_page=`: several pictures
 
 ```python
 safety.plot.heatmap(adae, "AEDECOD", at_least="10%", per_page=5)
@@ -287,9 +265,53 @@ In a heat map of percentages, the n above each column and the 100% are the group
 had the event, and empty if the group has no subjects in this panel.
 
 ```python
-ts.plot.heatmap(
-    liver, ["bilirubin", "albumin", "copper"], panels="treatment", size=(7.2, 2.6)
+safety.plot.heatmap(adae, "AEBODSYS", at_least="25%", panels="SEX")
+```
+
+```python
+ts.plot.heatmap(liver, ["bilirubin", "albumin", "copper"], panels="treatment")
+```
+
+### Set the range of the colors
+
+By default, the largest number has the strongest color. With the same `limits` in
+[`color_bar`](../figure/legend-and-texts.md#color_bar), the colors of two figures can be compared:
+
+```python
+change = safety.plot.heatmap(
+    adlb, "PCHG", rows="PARAM", where={"AVISIT": "Week 8"}, labels=names
 )
+change.color_bar(limits=(-30, 30))
+```
+
+A value beyond the limits has the color of the end. Its printed number does not change, and a note says how many
+cells this concerns.
+
+The same distance from 0 is always equally strong on both sides. With `limits=(-10, 40)`, -10 is therefore as pale
+as 10, and only 40 has the strongest color:
+
+```python
+change.color_bar(limits=(-10, 40))
+```
+
+### Your own colors
+
+Two colors for numbers without negative values, three with them:
+
+```python
+change.color_bar(colors=["#5E3C99", "white", "#E66101"], label="Mean change (%)")
+```
+
+### Without the numbers
+
+```python
+change.data_labels(visible=False)
+```
+
+### Turn the names of the columns
+
+```python
+ts.plot.heatmap(liver, values).x_axis(rotation=45)
 ```
 
 ### Errors
@@ -300,8 +322,14 @@ ts.plot.heatmap(
 safety.plot.heatmap(adlb, "PCHG", columns="AVISIT")
 ```
 
-`limits` requires two numbers:
+`sort` and `at_least` are for percentages:
 
 ```{.python .error}
-safety.plot.heatmap(adlb, "PCHG", rows="PARAM", limits=30)
+safety.plot.heatmap(adlb, "PCHG", rows="PARAM", sort="alphabet")
+```
+
+A list needs at least two columns:
+
+```{.python .error}
+ts.plot.heatmap(liver, ["bilirubin"])
 ```

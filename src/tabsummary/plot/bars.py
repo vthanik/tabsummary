@@ -12,19 +12,19 @@ from narwhals.stable.v2.typing import IntoDataFrame
 from .._board import Board, Have
 from .._errors import InputError, one_of
 from .._groups import Group, many
-from .._old_plot._colors import INK, styles
-from .._old_plot._levels import part_styles, severity
-from .._old_plot._read import in_text, people_text
-from .._old_plot._terms import Count, Term, Terms, read_terms
-from .._old_plot._visits import group_name
 from .._print import p_value, rounded
 from .._steps import Look
 from .._words import read_all
 from ._bracket import pairs_of
+from ._colors import INK, styles
+from ._levels import part_styles, severity
 from ._measure import Font, lines, width
 from ._own import Source
 from ._parts import parts_of
+from ._read import in_text, people_text
 from ._spec import Axis, Below, Entry, Mark, Panel, PartNote, Spec, no_values
+from ._terms import Count, Term, Terms, read_terms
+from ._visits import group_name
 from .figure import WIDE, Figure, of_study
 
 TESTS = ("chi-square", "fisher")

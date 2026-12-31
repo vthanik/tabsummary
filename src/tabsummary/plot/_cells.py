@@ -14,15 +14,15 @@ import numpy as np
 from .._ask import Ask
 from .._data import Data, Floats, text_of
 from .._errors import InputError
-from .._old_plot import _dates, _read, _visits
-from .._old_plot._base import Draft
-from .._old_plot._colors import INK
-from .._old_plot._visits import Cell, Visits, group_name
 from .._summary import METHODS
 from .._words import MEASURED, kind_of, read_all
 from ..stat._input import confidence_level
+from . import _dates, _read, _visits
+from ._base import Draft
+from ._colors import INK
 from ._own import Source
 from ._spec import Axis, Below, Ref
+from ._visits import Cell, Visits, group_name
 
 STATISTICS = ("n", "missing", "mean", "sd", "median", "q1", "q3", "min", "max")
 ROWS = (
@@ -68,8 +68,7 @@ def read_cells(
         and x is not None
         and (x in asked.levels or not (known.is_number(x) or known.is_date(x)))
     )
-    draft = Draft(name, {"x_axis": {"scale": "steps"}} if named else {}, known,
-                  notes=asked.people.notes)  # fmt: skip
+    draft = Draft(asked.people.notes, named)
     try:
         levels = _visits._time_levels(asked, x)
         values = _dates.read(known, y, word)[0] if on_x else known.floats(y, word)
@@ -105,7 +104,7 @@ class Cells:
     def __init__(self, seen: Visits, notes: list[str], x: str | None) -> None:
         self.seen, self.notes, self.x = seen, notes, x
         self.names = seen.names
-        self.writer = _visits.Below(seen, Draft("", {}))
+        self.writer = _visits.Below(seen)
 
     def note(self, text: str) -> None:
         if text and text not in self.notes:

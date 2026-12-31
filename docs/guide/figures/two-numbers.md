@@ -50,9 +50,7 @@ ts.plot.bland_altman(
     pressure,
     "wrist",
     "arm",
-    labels={"wrist": "Wrist", "arm": "Arm"},
-    x_axis={"label": "Mean of the two devices (mmHg)"},
-    y_axis={"label": "Wrist minus arm (mmHg)"},
+    labels={"wrist": "Wrist (mmHg)", "arm": "Arm (mmHg)"},
 )
 ```
 
@@ -65,17 +63,17 @@ teeth = pd.read_csv("data/teeth.csv")
 ts.plot.dose_response(
     teeth,
     "length",
-    dose="dose",
+    x="dose",
     by="given_as",
-    subjects=True,
-    labels={"given_as": "Supplement"},
-    x_axis={"label": "Dose (mg/day)"},
-    y_axis={"label": "Length of odontoblasts"},
-)
+    labels={"dose": "Dose (mg/day)", "length": "Length of odontoblasts"},
+).add_points(y="length", alpha=0.4, markersize=3)
 ```
 
+The large symbols are the means with their 95% confidence intervals. `.add_points()` adds the single animals.
+
 With three doses or more, `fit="emax"` fits an Emax model, a curve that levels off at high doses. If the
-data do not show a plateau, no curve is drawn and a footnote says so. For percentages, use
+data do not show a plateau, no curve is drawn and a footnote says so. `.x_axis(scale="log")` spreads out low
+doses. For percentages, use
 `event` instead of a column with values, for example `event={"AVALC": "Y"}`.
 
 ## Diagnostic accuracy: ROC curve
@@ -102,18 +100,14 @@ Points close to the line indicate a normal distribution. The bilirubin values cu
 because a few patients have very high values:
 
 ```python
-ts.plot.qq(liver, "bilirubin", band=True, y_axis={"label": "Bilirubin (mg/dL)"})
+bilirubin = {"bilirubin": "Bilirubin (mg/dL)"}
+ts.plot.qq(liver, "bilirubin", labels=bilirubin).bands()
 ```
 
-On a logarithmic scale the values are closer to the line, but many are still outside the band:
+`log=True` checks the logarithms. They are closer to the line, but many are still outside the band:
 
 ```python
-ts.plot.qq(
-    liver,
-    "bilirubin",
-    band=True,
-    y_axis={"label": "Bilirubin (mg/dL)", "scale": "log"},
-)
+ts.plot.qq(liver, "bilirubin", log=True, labels=bilirubin).bands()
 ```
 
 ## Parameters

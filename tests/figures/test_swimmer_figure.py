@@ -16,8 +16,8 @@ from pilot import pilot
 
 import tabsummary as ts
 from tabsummary import InputError
-from tabsummary._old_plot._colors import CHOICE, MARKS, brightness
 from tabsummary.plot import swimmer
+from tabsummary.plot._colors import CHOICE, MARKS, brightness
 from tabsummary.plot._layout import Page
 from tabsummary.plot._spec import Mark
 

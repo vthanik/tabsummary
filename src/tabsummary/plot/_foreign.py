@@ -20,7 +20,9 @@ OURS = {
     ".x2_axis()": "secondary_xaxis twiny top_axis second_x_axis",
     ".y2_axis()": "secondary_yaxis twinx right_axis second_y_axis sec_axis",
     ".tick_labels()": "xticklabels yticklabels x_tick_labels y_tick_labels tick_params",
-    ".bands()": "ci ci_band confidence_band conf_int interval_band fill_between",
+    ".bands()": "ci ci_band confidence_band conf_int interval_band fill_between "
+                "flows flow_colors links ribbons ribbon",
+    ".areas()": "circles circle segments segment wedges slices sectors",
     ".fit_lines()": "regression_line trendline geom_smooth lm loess reg fit_line",
     ".lines()": "curve curves survival_curve step",
     ".medians()": "median_line surv_median_line drop_line",
@@ -28,6 +30,7 @@ OURS = {
     ".outliers()": "fliers",
     ".data_labels()": "bar_label value_labels",
     ".whiskers()": "caps",
+    ".bars()": "nodes node",
     '.group("Placebo", color="gray")': "arm strata treatment palette colors "
                                        "update_traces",
     ".add_refline(x=12)": "vline axvline vlines reference_line refline xintercept",

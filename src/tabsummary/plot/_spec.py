@@ -52,11 +52,16 @@ class Mark:
     free: bool = False
     """For ``text``: it stands where there is room beside its point. A note counts those
     without room."""
+    lead: bool = False
+    """For a ``free`` text at a point among others: if there is no room beside it, the
+    text stands farther away, in two lines if it is long, with a line to its point."""
     open: bool = False
     """For ``bars``: an arrow shows where one goes on beyond the x axis."""
     lane: bool = False
     """For ``points`` in rows: those that would cover each other stand above each other
     in their row. For their ``text``: it stands beside its symbol, or nowhere."""
+    only: Literal["", "linear", "log"] = ""
+    """Drawn only on this scale of the x axis."""
     tip: str = ""
     key: str = ""
     """For what an ``add_...`` put in: its own name."""
@@ -65,15 +70,22 @@ class Mark:
     over: tuple[str, Mapping[str, Any]] | None = None
     """The filled part it lies on, and its look. The ink is dark or white, as can be
     seen there."""
+    panel: str = ""
+    """On a sheet without axes: the panel it belongs to."""
     unless: str = ""
     """Left out while this part is shown, because that shows the same values."""
+    axis: str = ""
+    """For the rings of a round plot: the axis that they are a part of."""
     sizes: Floats | None = None
     """For ``points``: how much larger than usual each symbol is. 1 is as usual."""
-    at_bar: Literal["", "end", "middle"] = ""
+    at_bar: Literal["", "end", "middle", "cell"] = ""
     """For ``text`` at a bar from ``x, y`` to ``x2, y2``: beyond its end, or within it
     if there is room. The numbers of bars that an axis cuts are printed also while the
     others are not. For ``points`` at an upright bar from ``y`` to ``y2``: beyond its
     end, its number and each other."""
+    values: Floats | None = None
+    """For ``bars`` that are cells: the number that gives each its color, see
+    ``Spec.shades``. For their ``text``: the same, so that it can be read there."""
 
 
 @dataclass(frozen=True)
@@ -117,6 +129,13 @@ class Axis:
     reach: Mapping[str, float | tuple[float, float]] = field(default_factory=dict)
     """By part: how high it goes, or how low and how high. The axis is longer for as
     long as it is shown."""
+    top: bool = False
+    """For the x axis: its texts and its label stand above the plot."""
+    on_log: Mapping[float, float] = field(default_factory=dict)
+    """Where these values stand on a log axis, such as a dose of 0 at its left end."""
+    thin: bool = False
+    """``ticks`` are only marked where their texts have room beside each other. The
+    first and the last are always there."""
     least: float = 0.0
     """Where a log axis starts, if the axis itself starts at 0 or below. Symbols that
     have no place on it are arrows at its edge."""
@@ -173,6 +192,21 @@ class Panel:
     """What the bars or curves count. A note says how many lie beyond the x axis."""
     more: str = ""
     """A second line of its heading, in normal letters."""
+    round: bool = False
+    """The names of the x axis stand around a center, and y is the distance from it."""
+    row: str = ""
+    """In a `Spec.matrix`: what its y axis shows. ``name`` says it for the x axis."""
+    stats: bool = False
+    """Its statistics stand in the plot, which has nothing else."""
+
+    def of(self, which: str) -> str:
+        """How the user calls the panel, if an axis is meant."""
+        return self.row if which == "y" and self.row else self.name
+
+    @property
+    def counts(self) -> bool:
+        """Is it the histogram of a matrix? Its y axis is not the one of its row."""
+        return bool(self.row) and self.y.kind == "none"
 
 
 @dataclass(frozen=True)
@@ -189,6 +223,8 @@ class Ref:
     """The axis does not grow for it. It is drawn where the axis holds it anyway."""
     log: bool = False
     """Only on a log axis. On a linear one, a limit of 0.01 would lie on the axis."""
+    part: str = "reflines"
+    """``"lines"`` for a line that is calculated from the data, such as a mean."""
 
 
 @dataclass(frozen=True)
@@ -250,7 +286,7 @@ class Results:
     shown: tuple[str, ...] = ()
     missing: Mapping[str, str] = field(default_factory=dict)
     """A statistic that needs something else, and what."""
-    about: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    about: Mapping[str, Sequence[str]] = field(default_factory=dict)
     """By note: its statistics. It is written for as long as one of them is printed."""
     whole: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
     """A statistic of all groups together, by panel: ``p = 0.003``. It has a line of its
@@ -269,6 +305,18 @@ class Below:
     shown: tuple[str, ...] = ()
     what: str = "numbers"
     """What ``n`` counts, for the note on those without a mark on the axis."""
+
+
+@dataclass(frozen=True)
+class Shades:
+    """Colors that stand for numbers, and what the color bar says about them."""
+
+    label: str
+    low: float
+    high: float
+    """The ends of the color bar, if nothing is said."""
+    says: str = ""
+    """A note that is written only while no color bar has its label."""
 
 
 @dataclass(frozen=True)
@@ -308,6 +356,10 @@ class Spec:
     legend_title: str = ""
     wide: float = 0.0
     """How wide the figure wants to be, in inches. 0: as all others."""
+    wide_with: Callable[[Any], float] | None = None
+    """The same for a figure whose width depends on its texts. It gets the `Looks`."""
+    shades: Shades | None = None
+    """What the colors of the cells mean, see ``Mark.values``."""
     heading: str = ""
     """A line above all panels that belongs to the data, such as the subject."""
     shared: bool = True
@@ -315,17 +367,31 @@ class Spec:
     says which one is meant."""
     across: int = 0
     """So many panels stand beside each other, if they have room and nothing is said."""
+    panel_wide: float = 165.0
+    """So wide is a panel at least that stands beside others, in points."""
+    matrix: bool = False
+    """As many rows as columns of panels. All in a row have one y axis, all in a column
+    have one x axis, and only the outer ones show it."""
     stacked: bool = False
     """Do the panels stand below each other, whatever their number? Each has its own y
     axis then, and all have one x axis."""
+    paired: bool = False
+    """Two panels back to back with one scale: the bars of the first go to the left, and
+    the names of the rows are between them."""
     named: str = "lines"
     """The part whose lines have the names of the groups beside them."""
     sheet: Callable[..., Any] | None = None
-    """For figures without axes: places everything by itself."""
+    """For figures without axes: places everything by itself. It gets the layout, the
+    width and the height, and gives a `Page` with its own notes. Panels have only their
+    names there."""
     others: tuple[Spec, ...] = ()
     """The same figure of the next subjects. Each is a picture of its own."""
     file: Mapping[str, str] = field(default_factory=dict)
     """What ``save("{id}.png")`` writes into the name of the file."""
+
+    @property
+    def round(self) -> bool:
+        return any(p.round for p in self.panels)
 
     @property
     def own_x(self) -> bool:

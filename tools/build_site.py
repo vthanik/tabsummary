@@ -356,9 +356,15 @@ REFERENCE = {
             "Numbers of subjects in the stages of a trial, and overlaps of categories.",
             "flow sankey sunburst venn upset",
         ),
+        "plot/together": (
+            "Several figures",
+            "Figures beside and below each other, with the letters A, B and C.",
+            "combine",
+        ),
     },
 }
 """The groups of the API reference: first the tables, then the figures."""
+FIGURE = ts.plot.Figure | ts.plot.Combined
 AS_PAGES = (
     "page-header",
     "one-page-each",
@@ -394,7 +400,7 @@ def shown(value: Any, room: int = PAGE) -> str:
     """HTML of what a block of code ends with."""
     if isinstance(value, ts.stat.Answer | list):
         return text(repr(value))
-    if type(value).__name__ == "Figure" and hasattr(value, "__tabreport__"):
+    if isinstance(value, FIGURE):
         return picture(value)
     if isinstance(value, tr.Report):
         return table(value, room)
@@ -461,20 +467,11 @@ def table(report: tr.Report, room: int = PAGE) -> str:
 
 def picture(figure: Any) -> str:
     """The pages of a figure, as drawings that stay sharp."""
-    out = []
-    if isinstance(figure, ts.plot.Figure):  # Its notes are part of the drawing.
-        for one in figure._pages():
-            wide = one._layout_of().width * 96 / 72
-            out.append(_as_image(one._bytes("svg").decode("utf-8"), wide, one))
-        return "".join(out)
-    for page in figure.pages:
-        dots = io.BytesIO()
-        page.savefig(dots, format="svg", facecolor="white")
-        svg = dots.getvalue().decode("utf-8")
-        wide = float(page.get_size_inches()[0]) * 96
-        out.append(_as_image(svg, wide, figure))
-    notes = "<br>".join(escape(note) for note in figure.notes)
-    return "".join(out) + (f'<p class="under">{notes}</p>' if notes else "")
+    return "".join(
+        _as_image(one._bytes("svg").decode("utf-8"),
+                  one._layout_of().width * 96 / 72, one)
+        for one in figure._pages()
+    )  # fmt: skip
 
 
 def _as_image(svg: str, wide: float, figure: Any) -> str:
@@ -740,8 +737,6 @@ def menu(made: dict[str, Any]) -> str:
     for part_, groups in REFERENCE.items():
         first = "index.md" if part_ == "Tables" else "plot/index.md"
         out.append(f"      - {part_}:\n          - reference/{first}\n")
-        if part_ == "Figures":
-            out.append("          - reference/plot/old.md\n")
         for file, (group, _, names) in groups.items():
             if file in SINGLE:
                 out.append(f"          - reference/{file}.md\n")
@@ -909,7 +904,7 @@ def run_block(
     try:
         # The files of the website are those in ``data/``.
         value, printed = _run(code.replace(WEB, "data/"), said, where)
-        if ".error" in marks and isinstance(value, ts.plot.Figure):
+        if ".error" in marks and isinstance(value, FIGURE):
             value._bytes("svg")  # Some errors come when a figure is drawn.
     except (ts.SummaryError, KeyError, AttributeError) as error:
         if ".error" not in marks:
@@ -1042,15 +1037,12 @@ def signature(path: Path) -> str:
     text_ = _linked(text_, path)
     own = own_words(path)
     says = {k: own.pop(k, _ticks(v)) for k, v in _says(args).items()}
-    shared = _shared(what)
     if drawn and name in ts.plot.__all__:
         for key in data_words() & says.keys() - own_words(path).keys():
             says[key] += " [All ways to write it](index.md#shared-parameters)"
-    # A word of all figures, if this page explains what it does here.
-    says |= {k: own.pop(k) for k in shared if k in own}
     rows = []
     for key, one in inspect.signature(what).parameters.items():
-        if key in ("self", "words", "options", *shared) and key not in says:
+        if key in ("self", "words", "options") and key not in says:
             continue
         star = {one.VAR_POSITIONAL: "*", one.VAR_KEYWORD: "**"}.get(one.kind, "")
         if key not in says:
@@ -1076,12 +1068,6 @@ def signature(path: Path) -> str:
     if rows:
         out += '\n## Parameters\n\n<div class="parameters" markdown>\n\n'
         out += "\n".join(rows) + "\n</div>\n"
-    if shared:
-        *some, last = [f"`{word}`" for word in shared]
-        out += (
-            f"\n## Shared parameters\n\n{', '.join(some)} and {last} are "
-            "[the same in all figures](old.md#shared-parameters).\n"
-        )
     back = _linked(gives, path) or (
         "A new table with this change. The original table does not change."
     )
@@ -1179,11 +1165,11 @@ def statistic(name: str) -> str:
 METHODS = {
     "Axes and grid": "x_axis y_axis x2_axis y2_axis axis_labels tick_labels axis_lines "
     "grid minor_grid border",
-    "Legend and texts": "legend group title footnote panel_headings stats axis_table "
-    "text_columns data_labels texts",
-    "Lines, symbols and areas": "lines points fit_lines bars inner_bars bands boxes "
-    "whiskers medians means outliers intervals censored marks arrows reflines shading "
-    "brackets stripes",
+    "Legend and texts": "legend color_bar group title footnote panel_headings stats "
+    "axis_table text_columns data_labels texts",
+    "Lines, symbols and areas": "lines points fit_lines bars inner_bars cells areas "
+    "bands boxes whiskers medians means outliers intervals censored marks arrows "
+    "reflines shading brackets stripes",
     "Put something in": "add_line add_points add_bars add_table add_refline "
     "add_shading add_text add_bracket",
     "The whole figure": "font layout theme customize save show",
@@ -1371,32 +1357,6 @@ def _says(args: str) -> dict[str, str]:
     return out
 
 
-def _shared(what: Any) -> list[str]:
-    """The words of all figures that this one takes."""
-    doc = inspect.getdoc(what) or ""
-    return re.findall(r"^    (\w+): ", doc.partition("Shared parameters:")[2], re.M)
-
-
-def figure_words(path: Path) -> str:
-    """The parameters that all figures share which are not rebuilt yet."""
-    from tabsummary import _old_plot
-
-    says, kinds = {}, {}
-    for name in _old_plot.__all__:
-        what = getattr(_old_plot, name)
-        found = _says((inspect.getdoc(what) or "").partition("Shared parameters:")[2])
-        kinds |= {k: inspect.signature(what).parameters[k] for k in found}
-        says |= found
-    says = {k: _ticks(v) for k, v in says.items()} | own_words(path)
-    rows = []
-    for key, about in says.items():
-        about, default = _default(about, None)
-        about = _about(about, path, key)
-        rows.append(f"`{key}`{_kind(kinds[key])}{default}\n:   {about}\n")
-    lines = "\n".join(rows)
-    return f'<div class="parameters" markdown>\n\n{lines}\n</div>'
-
-
 def _ticks(words: str) -> str:
     return " ".join(words.split()).replace("``", "`")
 
@@ -1404,7 +1364,7 @@ def _ticks(words: str) -> str:
 def _prose(what: Any) -> tuple[str, str, str, str]:
     """A docstring: its text, its parameters, what comes back, and the errors."""
     doc = inspect.getdoc(what) or ""
-    doc = re.split(r"\n(?:Examples|Shared parameters):\n", doc)[0]
+    doc = re.split(r"\nExamples:\n", doc)[0]
     parts = re.split(r"\n(Args|Returns|Raises):\n", doc)
     found = dict(zip(parts[1::2], parts[2::2], strict=True))
     args = re.split(r"\n(?=\S)", found.get("Args", ""), maxsplit=1)[0]
@@ -1612,7 +1572,6 @@ LISTS = {
     ),
     "graph_names": lambda _: graph_names(_in_guide),
     "signature": signature,
-    "figure_words": figure_words,
     "statistics": statistics,
     "methods": methods,
     "parts": parts,

@@ -14,7 +14,7 @@ from looking import faults, texts
 
 import tabsummary as ts
 from tabsummary import InputError
-from tabsummary._old_plot._colors import INK
+from tabsummary.plot._colors import INK
 from tabsummary.plot._layout import Layout
 from tabsummary.plot._measure import plain
 from tabsummary.plot.figure import WIDE

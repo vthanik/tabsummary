@@ -6,7 +6,12 @@
 |---|---|
 | [`counts`](../counts.md) | Number of subjects with an event |
 | [`plot.bars`](bars.md) | Percent of subjects in each category, as bars |
+| [Change a figure](../figure.md) | Legend, colors, texts and size: a method for each part |
 | [Patient flow, overlap and missing data](../../guide/figures/flow.md) | User guide |
+
+## Parts
+
+{{parts}}
 
 ## Parameters
 
@@ -17,12 +22,13 @@
 `rings`
 :   Two or three columns, from the innermost to the outermost ring, for example `rings=["AEBODSYS",
     "AEDECOD"]`. The first is the broadest category. The inner ring shows up to 8 categories; the
-    others are combined into `Other`. Empty cells are shown as `Not recorded`.
+    others are combined into `Other`, or `All others` if your data have a category `Other`. Empty
+    cells are shown as `Not recorded`.
 
 `smallest`
-:   Share of the whole below which segments are combined into `Other`, from 0 to 0.5:
-    `smallest=0.02` is 2%. Default: 1% for two rings, 2% for three. `0` combines nothing in the
-    outer rings, but the inner ring still shows at most 8 categories and `Other`. A note gives the number of combined segments.
+:   Proportion of the whole below which segments are combined, from 0 to 0.5: `smallest=0.02` is 2%. Default: 1% for two rings, 2% for three. `0` combines nothing in the
+    outer rings, but the inner ring still shows at most 8 categories and `Other`. A note gives the
+    number of combined segments.
 
 `unit`
 :   What a row represents, as a word of your own, for example `unit="events"`. The word is shown in
@@ -106,9 +112,9 @@ part starts at the top unless many names overlap there:
 ts.plot.sunburst(adae, ["AEBODSYS", "AEDECOD"], where=skin, unit="events", smallest=0)
 ```
 
-### `by=`: a page for each group
+### `by=`: a picture for each group
 
-The colors are the same on all pages:
+The colors are the same in all pictures:
 
 ```python
 safety = ts.subject_data(
@@ -118,23 +124,29 @@ safety = ts.subject_data(
     where={"SAFFL": "Y"},
     levels={"TRT01A": ["Placebo", "Low Dose", "High Dose"]},
 )
-safety.plot.sunburst(
+pictures = safety.plot.sunburst(
     adae,
     ["AEBODSYS", "AEDECOD"],
     where={"TRTEMFL": "Y"},
     unit="events",
     smallest=0.03,
 )
+pictures
 ```
 
-### `levels=`, `labels=`, `colors=`: order, names and colors
-
-By default, the largest part comes first. `levels` sets another order. The label of the inner
-column is the title of the legend. Colors are set for the inner ring, and the outer ring uses
-lighter ones:
+`.save()` writes a file for each picture. `{TRT01A}` is its group:
 
 ```python
-ts.plot.sunburst(
+pictures.save("events-{TRT01A}.png")
+```
+
+### `levels=`, `labels=`: order and names
+
+By default, the largest part comes first. `levels` sets another order and combines categories. The
+label of the inner column is the title of the legend:
+
+```python
+trial = ts.plot.sunburst(
     cancer,
     ["TRT01P", "BOR"],
     id="USUBJID",
@@ -148,11 +160,34 @@ ts.plot.sunburst(
         },
     },
     labels={"TRT01P": "Treatment"},
-    colors={"New drug": "#1b7f5a", "Chemotherapy": "#8a8f99"},
 )
+trial
 ```
 
-[Shared parameters of all figures](index.md#shared-parameters)
+### Colors
+
+[`group`](../figure/legend-and-texts.md#group) sets the color of a category of the inner ring. The outer
+rings use lighter ones:
+
+```python
+trial.group("New drug", color="#1b7f5a").group("Chemotherapy", color="#8a8f99")
+```
+
+### Legend at the side
+
+[`legend`](../figure/legend-and-texts.md#legend) moves the names of the inner ring:
+
+```python
+trial.legend("right")
+```
+
+### A small figure for a journal
+
+The rings become smaller with the page, and long names get more lines:
+
+```python
+trial.layout(width="89mm").font(fontsize=7)
+```
 
 ### Get the numbers
 

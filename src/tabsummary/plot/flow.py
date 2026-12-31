@@ -14,8 +14,8 @@ from .._ask import Ask
 from .._data import Data, Mask, text_of
 from .._errors import InputError, nearest
 from .._groups import SINGLE, unnamed
-from .._old_plot import _read
-from .._old_plot._colors import INK
+from . import _read
+from ._colors import INK
 from ._layout import Box, Layout, Page, Text, TooSmall, middle, readable
 from ._measure import Font, Run, width
 from ._parts import parts_of

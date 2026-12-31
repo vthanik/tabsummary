@@ -6,7 +6,12 @@
 |---|---|
 | [`plot.upset`](upset.md) | Overlap of many sets |
 | [`crosstab`](../crosstab.md) | Table of two categories, such as a laboratory shift |
+| [Change a figure](../figure.md) | Colors, texts and size: a method for each part |
 | [Patient flow, overlap and missing data](../../guide/figures/flow.md) | User guide |
+
+## Parts
+
+{{parts}}
 
 ## Parameters
 
@@ -17,7 +22,8 @@
     [`ts.subject_data`](../subject_data.md) contain them.
 
 `sets`
-:   Two or three sets. For more, use [`ts.plot.upset`](upset.md).
+:   Two or three sets. For more, use [`ts.plot.upset`](upset.md). The first is at the left, the second at the right
+    and the third below.
 
     - A column whose values are the sets, for example `sets="AEDECOD"`, the name of the adverse event.
       Each value of a subject has its own row. Requires `id`. Select two or three values with
@@ -144,25 +150,51 @@ safety = ts.subject_data(
 safety.plot.venn(adae, {"Itching": itching, "Redness": redness}, where={"TRTEMFL": "Y"})
 ```
 
-### `colors=`, `size=`
-
-A color for each set, and the width and height in inches:
+`pool` combines groups:
 
 ```python
-everybody.plot.venn(
+safety.plot.venn(
     adae,
     {"Itching": itching, "Redness": redness},
     where={"TRTEMFL": "Y"},
-    colors={"Itching": "#e08a00", "Redness": "#a3123a"},
-    size=(4, 2.6),
+    pool={"Any dose": ["Low Dose", "High Dose"]},
 )
 ```
 
-[Shared parameters of all figures](index.md#shared-parameters)
+Four or more groups are in two or three columns. [`layout`](../figure/the-whole-figure.md#layout) changes the
+number of columns.
+
+### Colors
+
+[`group`](../figure/legend-and-texts.md#group) changes the color of one set, and
+[`areas`](../figure/lines-symbols-and-areas.md#areas) all circles:
+
+```python
+plot = everybody.plot.venn(
+    adae, {"Itching": itching, "Redness": redness}, where={"TRTEMFL": "Y"}
+)
+plot.group("Itching", color="#e08a00").group("Redness", color="#a3123a").areas(alpha=0.3)
+```
+
+### Your own words
+
+[`texts`](../figure/legend-and-texts.md#texts) replaces a text of the figure:
+
+```python
+plot.texts({"None of them": "Neither itching nor redness"})
+```
+
+### A small figure for a journal
+
+The circles become smaller with the page, but never too small for their numbers:
+
+```python
+plot.layout(width="89mm").font(fontsize=7)
+```
 
 ### Get the numbers
 
-The column `of` is the number of subjects in the group:
+Each row is one combination. The column `of` is the number of subjects in the group:
 
 ```python
 figure = safety.plot.venn(

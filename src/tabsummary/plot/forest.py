@@ -16,10 +16,10 @@ from .._board import Board, Column, Row
 from .._compare import _interval
 from .._data import Data, Floats, is_frame, text_of
 from .._errors import InputError, SummaryError, nearest
-from .._old_plot._colors import INK, LINES
 from .._print import p_value, rounded
 from .._result import Result
 from .._words import ci
+from ._colors import INK, LINES
 from ._parts import parts_of
 from ._spec import Axis, Mark, Panel, PartNote, Ref, Spec, TextColumn
 from .figure import Figure, of_study

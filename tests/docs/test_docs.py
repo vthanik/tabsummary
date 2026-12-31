@@ -215,6 +215,7 @@ def test_every_setting_of_a_function_has_an_example(site: Any, path: Path) -> No
         "columns",
         "what",
         "tables",
+        "figures",
         "rows",
         "to",
         "measure",
@@ -225,7 +226,8 @@ def test_every_setting_of_a_function_has_an_example(site: Any, path: Path) -> No
         "show",
         "value",
     }
-    if path.parent.name == "plot" and path.stem in ts.plot.__all__:
+    plots = path.parent.name == "plot" and path.stem in ts.plot.__all__
+    if plots and path.stem != "combine":
         assert "\n## Parts\n\n{{parts}}\n" in head
         first |= site.data_words()  # They have their place on index.md.
     missing = [

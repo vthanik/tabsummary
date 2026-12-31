@@ -13,9 +13,9 @@ from .._ask import Ask
 from .._data import text_of
 from .._errors import InputError, nearest
 from .._groups import many
-from .._old_plot import _one_subject as one
-from .._old_plot import _read
-from .._old_plot._colors import EDGE, INK, LINES, Style
+from . import _one_subject as one
+from . import _read
+from ._colors import EDGE, INK, LINES, Style
 from ._parts import parts_of
 from ._spec import Axis, Entry, Mark, Panel, Spec
 from .figure import Figure, of_study
@@ -400,23 +400,12 @@ class _Page:
         """Bars of one level. An end that is not known goes on to the edge."""
 
         def fill(name: str) -> dict[str, Any]:
-            style = self.look[part.name if name in ("", UNKNOWN) else name]
-            return {"color": style.fill, "hatch": style.hatch, "edge": EDGE,
-                    "linewidth": 0.5}  # fmt: skip
+            return fill_of(self.look[part.name if name in ("", UNKNOWN) else name])
 
         self._legend(part, {s.level for s in self._shown(part)},
                      lambda name: Entry(name, "bars", name, fill(name)))  # fmt: skip
-        start, end, y, y2 = np.array([(s.start, s.end, a, b) for s, a, b in found]).T
-        texts = [
-            ", ".join(filter(None, (s.text, level, _amount(s.value))))
-            for s, _, _ in found
-        ]
         group = self._group(part, level)
-        return Mark(
-            "bars", "bars", np.where(np.isnan(start), -np.inf, start), y,
-            np.where(np.isnan(end), np.inf, end), y2, group, fill(group), texts=texts,
-            open=True,
-        )  # fmt: skip
+        return spans_mark(found, group, fill(group))
 
     # ---- values and events
 
@@ -539,6 +528,26 @@ class _Page:
             {"subject": self.id, "panel": part.name, "statistic": k, "value": float(v)}
             for k, v in found.items()
         ]
+
+
+def fill_of(style: Style) -> dict[str, Any]:
+    """The look of bars in this color."""
+    return {"color": style.fill, "hatch": style.hatch, "edge": EDGE, "linewidth": 0.5}
+
+
+def spans_mark(
+    found: Sequence[tuple[one.Span, float, float]], group: str, own: Mapping[str, Any]
+) -> Mark:
+    """Periods as bars, each from one height to another."""
+    start, end, y, y2 = np.array([(s.start, s.end, a, b) for s, a, b in found]).T
+    texts = [
+        ", ".join(filter(None, (s.text, s.level, _amount(s.value))))
+        for s, _, _ in found
+    ]
+    return Mark(
+        "bars", "bars", np.where(np.isnan(start), -np.inf, start), y,
+        np.where(np.isnan(end), np.inf, end), y2, group, own, texts=texts, open=True,
+    )  # fmt: skip
 
 
 def _in_rows(part: _Part, names: Sequence[str], marks: Sequence[Mark] = ()) -> Panel:

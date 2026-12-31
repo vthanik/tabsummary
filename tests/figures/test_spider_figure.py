@@ -12,7 +12,7 @@ from looking import faults, texts
 
 import tabsummary as ts
 from tabsummary import InputError
-from tabsummary._old_plot._colors import RESPONSES
+from tabsummary.plot._colors import RESPONSES
 
 DATA = Path(__file__).parents[2] / "docs" / "examples" / "data"
 ADSL = pd.read_csv(DATA / "cancer_adsl.csv")

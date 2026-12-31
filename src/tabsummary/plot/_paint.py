@@ -9,12 +9,13 @@ import functools
 import io
 import re
 from collections.abc import Callable, Iterator, Mapping, Sequence
+from dataclasses import dataclass
 from html import escape
 from typing import Any
 
 import numpy as np
 
-from .._old_plot._colors import EDGE, INK, SCALE, brightness, hatch_color
+from ._colors import EDGE, INK, SCALE, brightness, hatch_color
 from ._layout import Key, Page, Plot, Text, some
 from ._measure import RAISED, SCRIPT, families, plain, settings, width
 from ._parts import ARROW, DASHES, PARTS, Looks
@@ -25,18 +26,29 @@ STROKES = ("|", "_", "+", "x", ".", ",", "1", "2", "3", "4")
 
 
 class Painter:
-    def __init__(self, page: Page, looks: Looks) -> None:
+    """``sheet``, ``at``: draw this page on the sheet of another one, at this place."""
+
+    def __init__(
+        self, page: Page, looks: Looks, sheet: Painter | None = None,
+        at: tuple[float, float] = (0.0, 0.0),
+    ) -> None:  # fmt: skip
         from matplotlib.backends.backend_agg import FigureCanvasAgg
         from matplotlib.figure import Figure
         from matplotlib.transforms import Affine2D
 
-        self.page, self.looks = page, looks
-        self.figure = Figure(
-            figsize=(page.width / 72, page.height / 72), facecolor="white"
-        )
-        FigureCanvasAgg(self.figure)
-        self.points = Affine2D().scale(1 / 72) + self.figure.dpi_scale_trans
-        self.pieces: dict[str, tuple[Any, str]] = {}
+        self.page, self.looks, self.at = page, looks, at
+        self.figure: Any
+        if sheet:
+            self.figure = sheet.figure
+        else:
+            self.figure = Figure(
+                figsize=(page.width / 72, page.height / 72), facecolor="white"
+            )
+            FigureCanvasAgg(self.figure)
+        self.sheet: Page = sheet.sheet if sheet else page
+        place = Affine2D().translate(*at).scale(1 / 72)
+        self.points = place + self.figure.dpi_scale_trans
+        self.pieces: dict[str, tuple[Any, str]] = sheet.pieces if sheet else {}
         """What each drawn thing is, and what the mouse shows at it in a web page."""
         self.axes: list[Any] = []
 
@@ -49,8 +61,8 @@ class Painter:
             self._line(s, [s.x, s.x2], [s.y, s.y2], s.look, 1.4 if s.behind else 3.0)
         for plot in page.plots:
             self._plot(plot)
-        for mark in page.marks:
-            self._sheet_mark(mark)
+        for i, mark in enumerate(page.marks):  # what comes later lies on top
+            self._sheet_mark(mark, 2.0 + i / max(len(page.marks), 1))
         for key in page.keys:
             self._key(key)
         for text in page.texts:
@@ -97,7 +109,7 @@ class Painter:
             size = font.size * (SCRIPT if run.script else 1.0)
             place = np.array([text.x, text.y]) + along * x
             place = place + across * font.size * RAISED.get(run.script, 0.0)
-            letters = self.figure.text(  # type: ignore[call-arg]
+            letters = self.figure.text(
                 *place, run.text, transform=self.points, fontsize=size,
                 color=font.color, ha="left", va="baseline", rotation=text.rotation,
                 rotation_mode="anchor", parse_math=False, zorder=4.0,
@@ -137,9 +149,10 @@ class Painter:
     def _plot(self, plot: Plot) -> None:
         from matplotlib.transforms import Bbox, TransformedBbox
 
-        page = self.page
+        page = self.sheet
         ax = self.figure.add_axes(
-            (plot.left / page.width, plot.bottom / page.height,
+            ((self.at[0] + plot.left) / page.width,
+             (self.at[1] + plot.bottom) / page.height,
              plot.wide / page.width, plot.high / page.height),
             label=plot.panel.name or "plot", zorder=2.0,
         )  # fmt: skip
@@ -166,7 +179,7 @@ class Painter:
         before = self.figure.dpi_scale_trans
         for z, mark, more in _pieces(plot):
             look = self.looks.look(
-                mark.part, mark.group, plot.panel.name, key=mark.key, own=mark.own
+                mark.part, mark.group, plot.panel.name, mark.axis, mark.key, mark.own
             )
             if mark.over:
                 look["color"] = self._seen(mark, plot.panel.name, look["color"])
@@ -228,7 +241,7 @@ class Painter:
             out = [
                 ax.fill_between(
                     m.x, m.y, m.y2, step="post" if m.steps else None, transform=move,
-                    facecolor=look["color"], alpha=look.get("alpha", 1.0), lw=0,
+                    **fill_look(look),
                 )
             ]  # fmt: skip
         elif m.shape == "segments":
@@ -261,7 +274,10 @@ class Painter:
                 out.append(head)
         elif m.shape == "bars":
             assert m.x2 is not None and m.y2 is not None
+            shade = self.page.shade if m.values is not None else None
             for i, (a, b, c, d) in enumerate(zip(m.x, m.y, m.x2, m.y2, strict=True)):
+                if shade and m.values is not None:
+                    look = {**look, "color": shade(float(m.values[i]))}
                 bar = Rectangle(
                     (a, b), c - a, d - b, transform=move, **fill_look(look, True)
                 )
@@ -287,19 +303,27 @@ class Painter:
         artist.set_gid(name)
         self.pieces[name] = thing, tip
 
-    def _sheet_mark(self, m: Mark) -> None:
+    def _sheet_mark(self, m: Mark, z: float) -> None:
         """For figures without axes: everything is in points already."""
-        look = self.looks.look(m.part, m.group, own=m.own)
-        if m.shape == "line":
-            self._line(m, [*m.x], [*m.y], look, 2.0)
-            if m.caps:
-                self._arrow_head(m, look)
-        elif m.shape == "points":
-            self._line(
-                m, [*m.x], [*m.y], {}, 3.6, linestyle="none", **marker_look(look)
-            )
+        from matplotlib.patches import Polygon
 
-    def _arrow_head(self, m: Mark, look: Mapping[str, Any]) -> None:
+        look = self.looks.look(m.part, m.group, m.panel, own=m.own)
+        if m.shape == "line":
+            if PARTS[m.part].kind == "fill":  # an outline stays solid
+                look["alpha"] = None
+            self._line(m, [*m.x], [*m.y], look, z)
+            if m.caps:
+                self._arrow_head(m, look, z)
+        elif m.shape == "points":
+            sign = marker_look(look)
+            self._line(m, [*m.x], [*m.y], {}, z, linestyle="none", **sign)
+        elif m.shape == "polygon":
+            shape = Polygon(np.column_stack([m.x, m.y]), closed=True, zorder=z,
+                            transform=self.points, **fill_look(look))  # fmt: skip
+            self.figure.add_artist(shape)
+            self._is(shape, m, 0)
+
+    def _arrow_head(self, m: Mark, look: Mapping[str, Any], z: float) -> None:
         from matplotlib.patches import Polygon
 
         end, way = (
@@ -311,7 +335,7 @@ class Painter:
         a, b = end - way * m.caps + side * m.caps * 0.45, end - way * m.caps
         shape = Polygon(
             [end, a, b - side * m.caps * 0.45], closed=True, transform=self.points,
-            facecolor=look["color"], edgecolor="none", zorder=2.1,
+            facecolor=look["color"], edgecolor="none", zorder=z,
         )  # fmt: skip
         self.figure.add_artist(shape)
         self._is(shape, m)
@@ -408,21 +432,36 @@ def fill_look(look: Mapping[str, Any], edged: bool = False) -> dict[str, Any]:
 # ---- files
 
 
+@dataclass(frozen=True)
+class Placed:
+    """A figure on the sheet of a combined one."""
+
+    page: Page
+    looks: Looks
+    change: Sequence[Callable[..., Any]]
+    at: tuple[float, float]
+
+
 def drawn(
-    page: Page, looks: Looks, change: Sequence[Callable[..., Any]] = ()
-) -> Painter:
+    page: Page, looks: Looks, change: Sequence[Callable[..., Any]] = (),
+    placed: Sequence[Placed] = (),
+) -> Painter:  # fmt: skip
     """``change``: functions of the user, for what no method of ours can do."""
-    painter = Painter(page, looks)
-    painter.paint()
-    for function in change:
-        axes = painter.axes
-        function(painter.figure, axes[0] if len(axes) == 1 else axes)
-    return painter
+    sheet = Painter(page, looks)
+    every = [(sheet, change)]
+    every += [(Painter(p.page, p.looks, sheet, p.at), p.change) for p in placed]
+    for painter, functions in every:
+        painter.paint()
+        for function in functions:
+            axes = painter.axes
+            function(painter.figure, axes[0] if len(axes) == 1 else axes)
+    return sheet
 
 
 def as_bytes(
     page: Page, looks: Looks, kind: str, dpi: float, about: str,
     change: Sequence[Callable[..., Any]] = (), says: Callable[[Any], str] | None = None,
+    placed: Sequence[Placed] = (),
 ) -> bytes:  # fmt: skip
     """``says``: in an SVG, the attributes of each piece. Then its ground is clear."""
     out = io.BytesIO()
@@ -432,7 +471,7 @@ def as_bytes(
     }  # fmt: skip
     when = known.get(kind, {})
     with settings(looks.base().names):
-        painter = drawn(page, looks, change)
+        painter = drawn(page, looks, change, placed)
         extra: dict[str, Any] = {"metadata": when} if when else {}
         if kind == "tiff":
             extra = {"pil_kwargs": {"compression": "tiff_lzw"}}

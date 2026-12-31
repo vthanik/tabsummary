@@ -12,13 +12,13 @@ from narwhals.stable.v2.typing import IntoDataFrame
 from .._data import Floats
 from .._errors import InputError, one_of
 from .._groups import many
-from .._old_plot import _dates, _read
-from .._old_plot._colors import styles
-from .._old_plot._visits import Cell, Visits, group_name
+from . import _dates, _read
 from ._cells import Cells, read_cells
+from ._colors import styles
 from ._own import Source
 from ._parts import parts_of
 from ._spec import Axis, Mark, Panel, PartNote, Spec, no_values
+from ._visits import Cell, Visits, group_name
 from .figure import Figure, of_study
 
 CURVES = {

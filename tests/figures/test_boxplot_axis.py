@@ -191,7 +191,7 @@ def test_a_group_keeps_its_look_when_another_is_left_out():
 def test_twenty_groups_have_twenty_looks_and_patterns_can_be_seen():
     from matplotlib.colors import to_hex
 
-    from tabsummary._old_plot._colors import brightness, hatch_color
+    from tabsummary.plot._colors import brightness, hatch_color
 
     many = LAB.assign(arm=[f"Arm {i % 20:02d}" for i in range(len(LAB))])
     many = many[many["week"] == 0].assign(id=range(len(LAB) // 4))

@@ -7,8 +7,12 @@
 | [`plot.bars`](bars.md) | The same percents as bars, easier to compare one by one |
 | [`plot.dots`](dots.md) | Percents of two groups, with their difference |
 | [`counts`](../counts.md) | The same percents as a table |
-| [Shared parameters](index.md#shared-parameters) | Colors, axes, legend and size, for all figures |
+| [Change a figure](../figure.md) | Rings, areas, legend, colors and size: a method for each part |
 | [Counts and distributions](../../guide/figures/counts.md) | User guide |
+
+## Parts
+
+{{parts}}
 
 ## Parameters
 
@@ -20,6 +24,14 @@
 :   Column to count, for example `column="AEDECOD"`, the name of the event. Each value has a spoke,
     clockwise from the top. At least 3 are needed. `levels` sets the order and the names. Empty
     cells have the spoke [`Missing`](bars.md#missing-values).
+
+`by`
+:   Column with the groups, for example `by="TRT01A"`. Each group has its own line. Default: one line
+    for all subjects.
+
+`panels`
+:   Column that splits the figure, for example `panels="SEX"`. Each value has a plot of its own, and
+    all plots have the same rings.
 
 `at_least`
 :   Shows only events that reach this frequency in at least one group.
@@ -47,7 +59,6 @@
     - A list with one value for each rule, if `sort` is a list: `sort=["Placebo", "High Dose"],
       ascending=[False, True]`.
 
-
 `at_risk`
 :   For events that only some subjects can have. Give the name of the event first, then the condition
     for the subjects who can have it, for example `at_risk={"Prostate cancer": {"SEX": "M"}}`. The
@@ -64,8 +75,11 @@
       spoke must have the same value, for example `percent_of="STAGE"` if each spoke is a stage. For
       men and women separately, use `panels="SEX"`.
 
-`fill`
-:   If `True`, the area inside the line has a light color. `fill=False` draws the lines only.
+`pool`
+:   Adds groups made of several groups, for example `pool={"Any dose": ["Low Dose", "High Dose"]}`.
+
+`total`
+:   `True` adds a group with all subjects. A text gives it a name, for example `total="All subjects"`.
 
 ## Examples
 
@@ -87,7 +101,7 @@ safety = ts.subject_data(
 )
 ```
 
-### `column=` and `at_least=`: one spoke for each event
+### `column` and `at_least`: one spoke for each event
 
 The further out the line, the higher the percent of subjects with the event:
 
@@ -95,21 +109,33 @@ The further out the line, the higher the percent of subjects with the event:
 safety.plot.radar(adae, column="AEDECOD", at_least="10%")
 ```
 
-### `fill=`: lines only
+### `by` and `levels`: the lines
 
-`levels` selects two of the three groups:
+The groups are already in `safety`. `levels` selects two of the three. Without `ts.subject_data`, give
+`id`, `by` and `out_of` in the call:
 
 ```python
-safety.plot.radar(
+ts.plot.radar(
     adae,
     "AEDECOD",
+    id="USUBJID",
+    by="TRT01A",
+    out_of=adsl,
     at_least="10%",
     levels={"TRT01A": ["Placebo", "High Dose"]},
-    fill=False,
 )
 ```
 
-### `sort=`: order of the spokes
+### Lines without areas
+
+Each line has a light area within it. `.bands(visible=False)` leaves only the lines:
+
+```python
+plot = safety.plot.radar(adae, "AEDECOD", at_least="10%")
+plot.bands(visible=False)
+```
+
+### `sort` and `ascending`: order of the spokes
 
 By the percent in one group:
 
@@ -125,20 +151,42 @@ safety.plot.radar(
 )
 ```
 
-### `y_axis=`: the rings
+### The rings
 
-`"max"` is the percent at the outer ring, and `"ticks"` sets the rings:
+The rings are the y axis. `limits` ends with the percent at the outer ring, and `ticks` sets the rings:
+
+```python
+plot.y_axis(limits=(0, 40), ticks=[20, 40])
+```
+
+The center is always 0. The outer ring cannot be lower than the highest percent, because a line cannot
+leave the plot.
+
+### `where`: selected events
+
+Only the events that began under treatment:
 
 ```python
 safety.plot.radar(
-    adae, "AEDECOD", at_least="10%", y_axis={"max": 40, "ticks": "every 20"}
+    adae, "AEDECOD", where={"TRTEMFL": "Y"}, at_least="10%"
 )
 ```
 
-`"max"` cannot be lower than the highest percent, because a line cannot leave the plot. The rings
-always start at 0, and only `"max"`, `"ticks"` and `"show"` apply.
+### `pool` and `total`: combined groups
 
-### `panels=`: one radar for each value
+The two doses together and all subjects, each as one more line:
+
+```python
+safety.plot.radar(
+    adae,
+    "AEDECOD",
+    at_least="15%",
+    pool={"Any dose": ["Low Dose", "High Dose"]},
+    total="All subjects",
+)
+```
+
+### `panels`: one plot for each value
 
 The 100% is the group in the panel, for example all women on the high dose. With `at_least`, an
 event that is frequent in one panel has a spoke in all of them:
@@ -147,7 +195,7 @@ event that is frequent in one panel has a spoke in all of them:
 safety.plot.radar(adae, "AEDECOD", at_least="15%", panels="SEX")
 ```
 
-### `percent_of=`: another denominator
+### `percent_of`: another denominator
 
 The percent of the subjects who had any adverse event:
 
@@ -155,7 +203,7 @@ The percent of the subjects who had any adverse event:
 safety.plot.radar(adae, "AEDECOD", at_least="10%", percent_of="any event")
 ```
 
-### `at_risk=`: events that only some subjects can have
+### `at_risk` and `labels`: events that only some subjects can have
 
 Only men have a prostate, and only women have a vagina. The percent of these two events is calculated
 for the men and for the women:

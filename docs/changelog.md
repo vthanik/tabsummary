@@ -13,10 +13,18 @@ The newest changes are at the top:
     - `ts.plot.Figure(data, x="week", by="arm")` draws your own numbers: lines, points, bars and rows of text below.
     - `ts.plot.Theme()` keeps the look of a study or a journal for every figure.
     - Names of groups stand at the lines if there is room, otherwise in a legend.
-    - New in this design: waterfall, spider, swimmer, dots, concentration, shift and the plot for liver safety
-      (`hys_law`). `ongoing={"EOTSTT": "ONGOING"}` puts an arrow at the end of a lane in the swimmer plot.
+    - All 36 figures work this way: what you learn for one is true for the others.
+    - `ongoing={"EOTSTT": "ONGOING"}` puts an arrow at the end of a lane in the swimmer plot.
+    - `ts.plot.heatmap(data, ["albumin", "copper"])` shows correlations, with a color bar.
+    - `ts.plot.pairs(data, ["albumin", "copper", "age"])` shows every pair of columns: histograms, scatter plots and
+      correlations.
+    - `ts.plot.missing(data, "weight", x="visit")` shows which values are missing at each visit.
+    - `ts.plot.combine([[a, b], [c]], letters=True)` puts [several figures into one](guide/figures/combine.md), with one
+      legend for all if they share it.
     - No text is cut or covered. If a figure is too small, the error says which size it needs.
     - `plot.numbers` has the numbers that are drawn, and `plot.results` the statistics, not rounded.
+- **A table with many groups stays readable in a terminal.** If it is wider than the window, its columns come in blocks
+  below each other, each with the names of the rows.
 - **A table in Excel**: `tr.Report(table).save("table-1.xlsx")`, one sheet for each table. [Files](guide/files.md).
 - **Three new pages**: [Table 1 in Python](guide/table-1.md), [adverse event tables from ADaM](guide/adverse-events-adam.md)
   and [for users of gtsummary](guide/gtsummary.md), with the functions of both packages side by side.

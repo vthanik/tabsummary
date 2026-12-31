@@ -7,7 +7,12 @@
 | [`plot.profile`](profile.md) | Values, doses and events of one subject |
 | [`plot.swimmer`](swimmer.md) | One lane for each subject, with treatment and events |
 | [`counts`](../counts.md) | Number of subjects with an event |
+| [Change a figure](../figure.md) | Colors, symbols, axes and size: a method for each part |
 | [Individual patients](../../guide/figures/one-subject.md) | User guide |
+
+## Parts
+
+{{parts}}
 
 ## Parameters
 
@@ -17,7 +22,7 @@
 
 `subject`
 :   Id of the subject, as in the data, for example `subject="01-701-1211"`. A list of ids, for example
-    `["01-718-1170", "01-717-1174"]`, draws a page for each, with the same colors. The group of the
+    `["01-718-1170", "01-717-1174"]`, makes a picture for each, with the same colors. The group of the
     subject is shown in the heading. You can leave it out only if the data contain a single subject.
 
 `bars`
@@ -32,7 +37,7 @@
 
     - `"start"` and `"end"`: columns with the first and the last day. At least one is required. An
       empty end or start is drawn as an arrow.
-    - `"text"`: column with the name beside the bar. Bars with the same name share a line if they do
+    - `"text"`: column with the name beside the bar. Bars with the same name share a row if they do
       not overlap.
     - `"color"`: column whose values set the color. Severity is drawn from light to dark. Default:
       gray.
@@ -45,6 +50,12 @@
 
     Duplicate bars are drawn once. A row without start and end is not drawn, and a note counts it.
 
+`marks`
+:   Events of a single day. For each, write a name and the column with the day, for example
+    `marks={"Death": "death_day"}`. Each event has its own row at the top. For events in another data
+    frame, write a dictionary: [all words of `marks`](swimmer.md#marks-day-an-event-on-its-day). Without
+    `"day"`, the symbol is on the last day that the bars of the subject contain.
+
 `time_unit`
 :   Unit of the time in the data: `"days"`, `"weeks"`, `"months"` or `"years"`. With days, a bar
     includes its last day, and there is no day 0. `None` leaves the times as they are and labels the
@@ -52,10 +63,15 @@
 
 `show_in`
 :   Unit to convert the times to, for example `time_unit="days", show_in="months"`. Requires
-    `time_unit`. A month has 30.4375 days, a year 365.25 days. It also converts `marks`. Numbers in
-    `x_axis` and `x_lines` are in the converted unit.
+    `time_unit`. A month has 30.4375 days, a year 365.25 days. It also converts `marks`.
 
     `time_unit` and `show_in` are not for dates.
+
+`start`
+:   Where the time axis begins, in the unit that is shown, for example `start=-28`, or a date,
+    `start="2024-01-01"`. Default: day 1 or the first date, or the first event of `marks` if it is
+    earlier. A bar that began before has an arrow. A bar that ended before is not drawn, and a note
+    counts it.
 
 ## Examples
 
@@ -109,15 +125,18 @@ Mild, moderate and severe have their own colors from light to dark:
 safety.plot.timeline(subject="01-701-1211", bars=events | {"color": "AESEV"})
 ```
 
-### `colors=` and `levels=`: colors, order and names
+### `levels=`: order and names
+
+`levels` renames the values of a column, and sets their order. `group` sets the color of a value:
 
 ```python
-safety.plot.timeline(
+plot = safety.plot.timeline(
     subject="01-701-1211",
     bars=events | {"color": "AESEV"},
     levels={"AESEV": {"Mild": "MILD", "Moderate": "MODERATE", "Severe": "SEVERE"}},
-    colors={"Mild": "#cfe0f3", "Moderate": "#7aa6d8", "Severe": "#1d4e9e"},
 )
+plot = plot.group("Mild", color="#cfe0f3").group("Moderate", color="#7aa6d8")
+plot.group("Severe", color="#1d4e9e")
 ```
 
 ### `bars=`, `"where"`: select bars
@@ -129,9 +148,9 @@ safety.plot.timeline(
 )
 ```
 
-### `bars=` with several parts
+### `bars=`: several types of bars
 
-Set a name for each section. The study contains no days for the medications, so these three are
+Write a heading for each type. The study contains no days for the medications, so these three are
 simulated. `"id"` is the subject column if it has another name:
 
 ```python
@@ -156,7 +175,9 @@ safety.plot.timeline(
 )
 ```
 
-### A list in `subject=`: one page for each subject
+### `subject=`: several subjects
+
+A list makes a picture for each subject. In a report, each has its own page:
 
 ```python
 safety.plot.timeline(
@@ -164,28 +185,28 @@ safety.plot.timeline(
 )
 ```
 
-### `marks=`: single-day events
+### `marks=`: events of a single day
 
-Marks are drawn in a lane at the top. The key of the dictionary is the name in the legend.
-`"day"` is the column with the day. Without it, the mark is placed on the last day that the bars of the
-subject contain:
+Each event has a row at the top. `"day"` is the column with the day. Without it, the symbol is on the
+last day that the bars of the subject contain:
 
 ```python
 safety.plot.timeline(
     subject="01-701-1211",
     bars=events,
     marks={
-        "Blood test": {"data": adlb, "day": "ADY", "symbol": "triangle"},
-        "Died": {"where": {"DTHFL": "Y"}, "symbol": "square", "color": "black"},
+        "Blood test": {"data": adlb, "day": "ADY"},
+        "Died": {"where": {"DTHFL": "Y"}},
     },
 )
 ```
 
 `"where"` selects the rows, and `"keep"` only the `"first"` or `"last"` day. `"split"` shows
-each value of a column with its own symbol. `"fill": False` draws an open symbol:
+each value of a column with its own symbol. The method [`marks`](../figure.md) changes a symbol:
 
 ```python
-safety.plot.timeline(
+high = {"PARAMCD": "BILI", "ANRIND": "HIGH", "ADY": ">0"}
+plot = safety.plot.timeline(
     subject="01-701-1239",
     bars=events,
     marks={
@@ -196,21 +217,16 @@ safety.plot.timeline(
             "split": "ANRIND",
         },
         "First high bilirubin": {
-            "data": adlb,
-            "day": "ADY",
-            "where": {"PARAMCD": "BILI", "ANRIND": "HIGH", "ADY": ">0"},
-            "keep": "first",
-            "symbol": "circle",
-            "color": "black",
-            "fill": False,
+            "data": adlb, "day": "ADY", "where": high, "keep": "first",
         },
     },
 )
+plot.marks(group="First high bilirubin", marker="open circle", color="black")
 ```
 
-[All keys of `marks`](swimmer.md#marks-day-an-event-on-its-day)
+[All words of `marks`](swimmer.md#marks-day-an-event-on-its-day)
 
-### `x_axis=`: the time before day 1
+### `start=`: the time before day 1
 
 By default, the figure starts at day 1. A bar that began earlier has an arrow on the left. One that ended
 earlier is not shown, and a note counts it:
@@ -219,13 +235,13 @@ earlier is not shown, and a note counts it:
 safety.plot.timeline(subject="01-702-1082", bars=events)
 ```
 
-`"min"` also shows the days before:
+`start` also shows the days before:
 
 ```python
-safety.plot.timeline(
-    subject="01-702-1082", bars=events, x_axis={"min": -28, "ticks": "every 14"}
-)
+safety.plot.timeline(subject="01-702-1082", bars=events, start=-28)
 ```
+
+### Dates instead of days
 
 With dates, the axis is a calendar and starts at the first date. The data are made up:
 
@@ -240,16 +256,18 @@ ts.plot.timeline(
     medication,
     id="patient",
     bars={"start": "start", "end": "end", "text": "name"},
-    x_axis={"ticks": "every 2 weeks"},
-)
+).x_axis(ticks="every 2 weeks")
 ```
 
-### `x_lines=`: a reference line
+### A line at a day
+
+[`add_refline`](../figure.md) draws a line, `x_axis` sets the ticks, and `stripes` helps the eye to stay
+in a row:
 
 ```python
-safety.plot.timeline(
-    subject="01-702-1082", bars=events, x_lines={80: "Last day of the drug"}
-)
+plot = safety.plot.timeline(subject="01-702-1082", bars=events)
+plot = plot.add_refline(x=80, label="Last day of the drug")
+plot.x_axis(ticks="every 28", label="Study day").stripes()
 ```
 
 ### `time_unit=`: where a day is drawn
@@ -279,8 +297,6 @@ safety.plot.timeline(
     subject="01-702-1082", bars=events, time_unit="days", show_in="weeks"
 )
 ```
-
-[Shared parameters of all figures](index.md#shared-parameters)
 
 ### Errors
 

@@ -17,8 +17,8 @@ from scipy.stats import chi2_contingency, fisher_exact
 
 import tabsummary as ts
 from tabsummary import InputError
-from tabsummary._old_plot._levels import SEVERITY
 from tabsummary.plot._layout import Key
+from tabsummary.plot._levels import SEVERITY
 from tabsummary.plot._paint import drawn as painted
 from tabsummary.plot._paint import fill_look
 from tabsummary.stat import shares

@@ -20,12 +20,13 @@ from numbers import Real
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, Self, TypeVar, cast
 
+from .._ask import listed
 from .._errors import InputError, SummaryWarning, nearest
-from .._old_plot import _dates
+from . import _dates, _shades
 from ._foreign import unknown
 from ._layout import Layout, Page, TooSmall, another_unit, arrange
 from ._measure import installed
-from ._parts import ADDED, PARTS, Looks, Say, checked, not_known
+from ._parts import ADDED, NOT_AROUND, PARTS, Looks, Say, checked, not_known
 from ._spec import Ref, Spec
 
 F = TypeVar("F", bound=Callable[..., Any])
@@ -94,6 +95,8 @@ class _Looks:
 
     def _checked_axis(self, where: str, axis: str) -> None: ...
     def _checked_times(self) -> None: ...
+
+    def _checked_loc(self, loc: Any) -> None: ...
 
     def _say(self, part: str, words: Mapping[str, Any], **only: Any) -> Self:
         where = f"{part}()"
@@ -383,7 +386,45 @@ class _Looks:
             )
         if ncols is not None and (not isinstance(ncols, int) or ncols < 1):
             raise InputError(f"legend(): ncols= is 1 or more, not {ncols!r}.")
+        self._checked_loc(loc)
         return self._say("legend", locals())
+
+    @part
+    def color_bar(
+        self, loc: Literal["bottom", "top", "left", "right"] | None = None, *,
+        label: str | None = None, limits: tuple[Any, Any] | None = None,
+        ticks: Any = None, colors: Sequence[str] | None = None,
+        fontsize: float | None = None, visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Set the colors that stand for numbers, and the strip that explains them.
+
+        Without negative values, one color gets stronger with the number. With
+        negative values, two colors meet at 0, and the same distance from 0 is equally
+        strong on both sides.
+
+        Args:
+            loc: ``"bottom"``, ``"top"``, ``"left"`` or ``"right"`` of the plot.
+            label: What the colors show, with its unit. ``""`` leaves it out.
+            limits: The values at the two ends, ``(-20, 20)``. ``None`` leaves an end as
+                it is, ``(0, None)``. A value beyond them has the color of the end, and
+                its printed number stays. Figures with the same limits can be compared.
+            ticks: ``"every 10"`` or a list ``[0, 25, 50]``.
+            colors: Two colors, for the lowest and the highest value,
+                ``["white", "darkgreen"]``, or three, for the lowest value, the middle
+                and the highest value. If there are negative values, the middle is 0.
+            fontsize: Size of its letters in points.
+            visible: ``False`` hides the strip. The cells keep their colors.
+        """
+        if loc not in (None, "bottom", "top", "left", "right"):
+            raise InputError(
+                f"color_bar(): {loc!r} is no place. "
+                + nearest(loc, ["bottom", "top", "left", "right"], "Places are")
+            )
+        _shades.check(limits, colors)
+        out = self._say("color_bar", locals())
+        if isinstance(out, Figure):  # a wrong tick is an error where it stands
+            _shades.shade_of(out._spec, out._looks())
+        return out
 
     # ---- how the data look
 
@@ -494,11 +535,60 @@ class _Looks:
         return self._say("inner_bars", locals())
 
     @part
+    def cells(
+        self, *, color: str | None = None, linewidth: float | None = None,
+        alpha: float | None = None, hatch: str | None = None,
+        group: str | None = None, panel: str | None = None,
+        visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Set how the cells look.
+
+        Where the color of a cell shows a number, ``color_bar(colors=...)`` chooses it.
+
+        Args:
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            linewidth: Width of the white line between the cells in points.
+            alpha: How solid the color is, from 0 (invisible) to 1.
+            hatch: A pattern such as ``"//"`` or ``".."``.
+            group: Only the cells of this kind, by its name in the legend.
+            panel: Only this panel, by its heading.
+            visible: ``False`` hides it, ``True`` shows it.
+        """
+        spec = getattr(self, "_spec", None)
+        if color is not None and spec is not None and spec.shades is not None:
+            raise InputError(
+                "cells(): here the color shows the value. Write "
+                f'.color_bar(colors=["white", {color!r}]).'
+            )
+        return self._say("cells", locals())
+
+    @part
+    def areas(
+        self, *, color: str | None = None, hatch: str | None = None,
+        linewidth: float | None = None, alpha: float | None = None,
+        group: str | None = None, panel: str | None = None, visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Set how the areas look, such as stacked percentages or circles.
+
+        Args:
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            hatch: A pattern in the area, for example ``"/"``, ``"x"`` or ``"."``.
+            linewidth: Width of the line around each area in points.
+            alpha: How solid the color is, from 0 (invisible) to 1.
+            group: Only this area, by its name in the figure.
+            panel: Only this panel, by its heading.
+            visible: ``False`` hides it, ``True`` shows it.
+        """
+        return self._say("areas", locals())
+
+    @part
     def bands(
         self, *, color: str | None = None, alpha: float | None = None,
         group: str | None = None, panel: str | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Show the confidence intervals as areas behind the lines.
+
+        In a radar plot, they are the areas within the lines.
 
         Args:
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
@@ -861,7 +951,44 @@ def _words(say: Say) -> str:
     )
 
 
-class Figure(_Looks):
+class Saved:
+    """What a figure and a combined figure share: how they become a file."""
+
+    @property
+    def alt(self) -> str:
+        """What the figure shows, in words, for people who cannot see it."""
+        raise NotImplementedError
+
+    def _bytes(self, kind: str, dpi: float = 300, page: Any = None) -> bytes:
+        raise NotImplementedError
+
+    def _save(self, name: str, dpi: float) -> Path:
+        path = Path(name).expanduser()
+        kind = path.suffix.lower().lstrip(".").replace("tif", "tiff").replace(
+            "tifff", "tiff")  # fmt: skip
+        if kind not in ("pdf", "png", "svg", "tiff", "html"):
+            raise InputError(
+                f"save(): {path.name!r} must end in .pdf, .png, .svg, .tiff or .html."
+            )
+        if kind == "html":
+            path.write_text(self._html(), encoding="utf-8")
+        else:
+            path.write_bytes(self._bytes(kind, dpi))
+        return path
+
+    def _html(self) -> str:
+        svg = self._bytes("svg").decode()
+        name = html.escape(self.alt)
+        return (
+            '<!doctype html>\n<html lang="en">\n<meta charset="utf-8">\n'
+            f"<title>{name}</title>\n<style>body{{margin:1.5rem;background:#fff}}"
+            "figure{margin:0}svg{max-width:100%;height:auto}</style>\n"
+            f'<figure role="img" aria-label="{name}">{svg[svg.index("<svg") :]}'
+            "</figure>\n</html>\n"
+        )
+
+
+class Figure(_Looks, Saved):
     """A figure. Every part that you see has a method with its name.
 
     The functions of ``ts.plot`` give one. ``Figure(data, x="week", by="arm")`` starts
@@ -914,6 +1041,13 @@ class Figure(_Looks):
     def _needs_axes(self, name: str) -> bool:
         """A sheet of boxes has no axes, and no place for data."""
         on_axes = name.endswith("_axis") or name.startswith("add_")
+        if self._spec.round and name != "y_axis":
+            return on_axes or name in (
+                *ADDED,
+                "axis_lines",
+                "axis_labels",
+                "minor_grid",
+            )
         return on_axes and self._spec.sheet is not None
 
     def _only_rows(self) -> bool:
@@ -928,6 +1062,12 @@ class Figure(_Looks):
         )
 
     def _has(self, name: str) -> None:
+        if self._needs_axes(name) and self._spec.round:
+            raise InputError(
+                f"{name}(): not for a {self._spec.name} plot. The percents have "
+                ".y_axis(limits=(0, 60), ticks=[20, 40, 60]). For other names of the "
+                "spokes write levels= where the figure is made."
+            )
         if self._needs_axes(name):
             raise InputError(f"{name}(): a {self._spec.name} plot has no axes.")
         if name == "y_axis" and self._only_rows():
@@ -999,10 +1139,20 @@ class Figure(_Looks):
                 "cumulative_incidence. Here each estimate has its interval already."
             )
 
+    def _checked_loc(self, loc: Any) -> None:
+        spec = self._spec
+        named = spec.named in spec.parts
+        places = [p for p in OUTSIDE if p != "lines" or named]
+        if spec.sheet is not None and loc is not None and loc not in places:
+            raise InputError(
+                f"legend(): a {spec.name} plot has no axes, so {loc!r} is no place. "
+                f"Places are {listed(map(repr, places))}."
+            )
+
     def _one_panel(self, where: str) -> None:
         """In panels with their own y axes, a value has a place only in one of them."""
         names = [p.name for p in self._spec.panels]
-        if self._spec.stacked and len(names) > 1:
+        if (self._spec.stacked or self._spec.matrix) and len(names) > 1:
             raise InputError(
                 f"{where}: each panel has its own y axis. Say in which one: "
                 f"panel={names[0]!r}."
@@ -1011,7 +1161,8 @@ class Figure(_Looks):
     def _one_x_axis(self, where: str) -> None:
         """The same for panels that measure different things from left to right."""
         if self._spec.own_x:
-            names = " or ".join(f"panel={p.name!r}" for p in self._spec.panels)
+            some = dict.fromkeys(p.name for p in self._spec.panels if not p.stats)
+            names = " or ".join(f"panel={name!r}" for name in some)
             raise InputError(
                 f"{where}: each plot has its own x axis. Say which one: {names}."
             )
@@ -1037,6 +1188,17 @@ class Figure(_Looks):
                 f"{where}: limits= are two values, (0, 24). None leaves an end open: "
                 "(0, None)."
             )
+        if self._spec.paired and which == "x" and given.get("reverse") is not None:
+            raise InputError(
+                f"{where}: reverse=: the two sides go in opposite directions already. "
+                "The first group of levels= stands at the left."
+            )
+        for word in NOT_AROUND:
+            if self._spec.round and given.get(word) is not None:
+                raise InputError(
+                    f"{where}: {word}=: not for a {self._spec.name} plot. Its rings "
+                    "have limits=(0, 60) and ticks=[20, 40, 60]."
+                )
         scale = given.get("scale")
         if scale not in (None, "linear", "log", "equal"):
             raise InputError(
@@ -1075,6 +1237,10 @@ class Figure(_Looks):
             given.get(word) is not None for word in measures
         ):  # fmt: skip
             self._one_x_axis(where)
+        if which == "y" and self._spec.matrix and given.get("panel") is None and any(
+            given.get(word) is not None for word in measures
+        ):  # fmt: skip
+            self._one_panel(where)
         out = self._say(f"{which}_axis", given)
         out._layout_of(ticks_only=True)
         return out
@@ -1685,7 +1851,7 @@ class Figure(_Looks):
         if columns is not None and (not isinstance(columns, int) or columns < 1):
             raise InputError(f"layout(): columns= is 1 or more, not {columns!r}.")
         spec = self._spec
-        alone = spec.sheet is not None or spec.stacked
+        alone = spec.stacked or (spec.sheet is not None and len(spec.panels) < 2)
         if (columns or 1) > 1 and (alone or [p.name for p in spec.panels] == [""]):
             raise InputError(
                 f"layout(): columns= puts panels beside each other. A {spec.name} plot "
@@ -1762,7 +1928,7 @@ class Figure(_Looks):
     ) -> Page:  # fmt: skip
         """``width``, ``height``: in inches, instead of the size of the figure."""
         looks = self._looks()
-        w = (width or self._size[0] or self._spec.wide or WIDE) * 72
+        w = (width or self._size[0] or self._wide(looks)) * 72
         h = height or self._size[1]
         size = (w, None if h is None else h * 72)
         if ticks_only:  # a wrong word is an error where it stands, a size is not
@@ -1780,6 +1946,13 @@ class Figure(_Looks):
         for text in page.warnings:
             warnings.warn(text, SummaryWarning, stacklevel=4)
         return page
+
+    def _wide(self, looks: Looks) -> float:
+        """In inches, if nobody said how wide the figure is."""
+        spec = self._spec
+        if spec.wide_with is not None:
+            return min(spec.wide_with(looks), WIDE)
+        return spec.wide or WIDE
 
     def _all_there(self, page: Page, looks: Looks, wide: float) -> None:
         """Every text to change must be there. Those of a study may be missing.
@@ -1847,7 +2020,7 @@ class Figure(_Looks):
             path: Path of the file. The extension sets the format. In an HTML file, the
                 values appear when you point at them. A figure of several pictures
                 writes a file for each. Write what they differ in in braces: the column
-                of the subject, ``"profile-{patient}.png"``, or the page,
+                of the subject or group, ``"profile-{patient}.png"``, or the page,
                 ``"swimmer-{page}.png"``.
             dpi: Resolution of a PNG or TIFF file, in dots per inch.
 
@@ -1864,31 +2037,6 @@ class Figure(_Looks):
             )
         files = [p._save(one, dpi) for p, one in zip(pages, paths, strict=True)]
         return files if len(files) > 1 else files[0]
-
-    def _save(self, name: str, dpi: float) -> Path:
-        path = Path(name).expanduser()
-        kind = path.suffix.lower().lstrip(".").replace("tif", "tiff").replace(
-            "tifff", "tiff")  # fmt: skip
-        if kind not in ("pdf", "png", "svg", "tiff", "html"):
-            raise InputError(
-                f"save(): {path.name!r} must end in .pdf, .png, .svg, .tiff or .html."
-            )
-        if kind == "html":
-            path.write_text(self._html(), encoding="utf-8")
-        else:
-            path.write_bytes(self._bytes(kind, dpi))
-        return path
-
-    def _html(self) -> str:
-        svg = self._bytes("svg").decode()
-        name = html.escape(self.alt)
-        return (
-            '<!doctype html>\n<html lang="en">\n<meta charset="utf-8">\n'
-            f"<title>{name}</title>\n<style>body{{margin:1.5rem;background:#fff}}"
-            "figure{margin:0}svg{max-width:100%;height:auto}</style>\n"
-            f'<figure role="img" aria-label="{name}">{svg[svg.index("<svg") :]}'
-            "</figure>\n</html>\n"
-        )
 
     def show(self, *, names: bool = False) -> Any:
         """Show the figure in a notebook. ``names=True`` writes the method at each part.
@@ -1978,13 +2126,16 @@ def frame(rows: Sequence[Mapping[str, Any]], spec: Spec) -> Any:
     """Rows as a data frame of the library that the data came from."""
     import narwhals.stable.v2 as nw
 
-    from .._old_plot._base import _kind_of, _plain
+    from ._base import _kind_of, _plain
 
     names = list(dict.fromkeys(k for r in rows for k in r))
     columns = {k: [_plain(r.get(k)) for r in rows] for k in names}
     for k in spec.dates & columns.keys():
         columns[k] = _dates.objects(columns[k])
     schema = {k: _kind_of(v) for k, v in columns.items()}
+    for k in spec.dates & columns.keys():
+        if not any(columns[k]):  # no value tells that it is a column of dates
+            schema[k] = nw.Date()
     for k, kind in schema.items():
         if kind == nw.Float64():
             columns[k] = [None if v is None else float(v) for v in columns[k]]

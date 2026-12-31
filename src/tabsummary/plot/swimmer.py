@@ -13,10 +13,9 @@ from .._ask import Ask
 from .._data import Floats, Mask, text_of
 from .._errors import InputError, nearest
 from .._groups import many
-from .._old_plot import _marks, _one_subject, _read
-from .._old_plot._base import even_pages
-from .._old_plot._colors import EDGE, Style, styles
-from . import _events
+from . import _events, _marks, _one_subject, _read
+from ._base import even_pages
+from ._colors import EDGE, Style, styles
 from ._parts import parts_of
 from ._spec import Axis, Entry, Mark, Panel, Spec, TextColumn, no_values
 from .figure import Figure, of_study
@@ -35,7 +34,7 @@ LANE, SYMBOL, HIGHEST = 14.0, 7.2, 420.0
 
 
 @dataclass(frozen=True)
-class _Piece:
+class Piece:
     """A bar in a lane, in the unit of the axis."""
 
     subject: int
@@ -49,7 +48,7 @@ class _Bars:
     """All bars of one kind, and what their colors mean."""
 
     part: str
-    pieces: Sequence[_Piece]
+    pieces: Sequence[Piece]
     split: _read.Split | None = None
     of_subject: bool = False
     """Does the color say something about the subject, and not about a piece?"""
@@ -194,7 +193,7 @@ def _read_bars(
                 )
         if said.get("end") is None:
             raise InputError(f'{word}: name the column with the "end".')
-        out = _periods(asked, said, part, time, clock)
+        out = periods(asked, said, part, time, clock)
     if hidden := _hidden(out.pieces):
         clock.note(f"Not visible: {many(hidden, 'bar')} behind another bar ({word}).")
     return out
@@ -221,18 +220,21 @@ def _lengths(
         split = _read.group_split(asked) if color is None else (
             _read.split_by(asked, color, "color="))  # fmt: skip
     pieces = [
-        _Piece(int(i), 0.0, float(length[i]), split.of(int(i)) if split else None)
+        Piece(int(i), 0.0, float(length[i]), split.of(int(i)) if split else None)
         for i in np.flatnonzero(~np.isnan(length) & _read.in_groups(asked))
     ]
     return _Bars(part, pieces, split, part == "bars", table.label(name))
 
 
-def _periods(
+def periods(
     asked: Ask, said: Mapping[str, Any], part: str, time: _read.Time,
-    clock: _events.Clock,
+    clock: _events.Clock, word: str = "", thing: str = "bar",
 ) -> _Bars:  # fmt: skip
-    """Bars with a start and an end, each perhaps in its own color."""
-    word = f"{part}="
+    """Bars with a start and an end, each perhaps in its own color.
+
+    ``word``, ``thing``: how the errors call the argument and one of its bars.
+    """
+    where, word = "" if word else f" ({part}=)", word or f"{part}="
     table, subject = _one_subject.rows_of(asked, said, word)
     end = clock.column("x", table, said["end"], f"{word}: end")
     start = np.zeros(table.count)
@@ -241,7 +243,9 @@ def _periods(
         if (end < start).any():
             i = int(np.flatnonzero(end < start)[0])
             who = text_of(table.values(str(said.get("id") or asked.people.id))[i])
-            raise InputError(f"{word}: a bar of subject {who} ends before it starts.")
+            raise InputError(
+                f"{word}: a {thing} of subject {who} ends before it starts."
+            )
         if clock.dated["x"]:
             end = clock.through(end)
         elif time.days:  # day 5 to day 7 are three days, and there is no day 0
@@ -257,23 +261,21 @@ def _periods(
     use = (subject >= 0) & _read.in_groups(asked)[subject]
     known = ~(np.isnan(start) | np.isnan(end))
     if lost := int((use & ~known).sum()):
-        clock.note(
-            f"Not shown: {many(lost, 'bar')} with missing start or end ({word})."
-        )
+        clock.note(f"Not shown: {many(lost, thing)} with missing start or end{where}.")
     level: list[str | None] = [None] * table.count
     split = None
     if (name := said.get("color")) is not None:
         level, split = _one_subject.levels_in(asked, table, name, f"{word}: color")
     pieces = [
-        _Piece(int(subject[i]), start[i] * time.factor, end[i] * time.factor, level[i])
+        Piece(int(subject[i]), start[i] * time.factor, end[i] * time.factor, level[i])
         for i in np.flatnonzero(use & known)
     ]
     return _Bars(part, pieces, split, False, table.label(said["end"]))
 
 
-def _hidden(pieces: Sequence[_Piece]) -> int:
+def _hidden(pieces: Sequence[Piece]) -> int:
     """Bars that a later bar of the same subject covers from start to end."""
-    later: dict[int, list[_Piece]] = {}
+    later: dict[int, list[Piece]] = {}
     count = 0
     for one in reversed(pieces):
         seen = later.setdefault(one.subject, [])
@@ -518,7 +520,7 @@ class _Swimmer:
                             texts=tips, open=True))  # fmt: skip
         return out
 
-    def _length(self, p: _Piece, level: str) -> str:
+    def _length(self, p: Piece, level: str) -> str:
         """What the mouse shows at a bar."""
         clock, end = self.clock, self.clock.last(p.end)
         text = f"{p.end - p.start:.4g} {self.time.unit}".strip()
@@ -600,10 +602,10 @@ class _Swimmer:
         return tuple(out)
 
 
-def _in_layers(pieces: Sequence[_Piece]) -> list[tuple[str | None, list[_Piece]]]:
+def _in_layers(pieces: Sequence[Piece]) -> list[tuple[str | None, list[Piece]]]:
     """Bars of one level together. What a later bar covers is in a layer before it."""
-    layers: list[tuple[str | None, list[_Piece]]] = []
-    lanes: dict[int, list[tuple[_Piece, int]]] = {}
+    layers: list[tuple[str | None, list[Piece]]] = []
+    lanes: dict[int, list[tuple[Piece, int]]] = {}
     for one in pieces:
         own = lanes.setdefault(one.subject, [])
         least = max((i for o, i in own if o.start < one.end and one.start < o.end),
