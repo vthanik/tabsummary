@@ -62,7 +62,6 @@ class About:
     measure: str
     also: tuple[str, ...] = ()
     mean: str = "Adjusted mean"
-    has_events: bool = True
     has_means: bool = True
 
     @property
@@ -74,16 +73,16 @@ class About:
 KINDS: dict[str, About] = {
     "logistic": About(("event",), "odds ratio", mean="Adjusted %"),
     "cox": About(("time", "event"), "hazard ratio", ("strata",), has_means=False),
-    "linear": About(("value",), "difference", has_events=False),
-    "mmrm": About(("value", "time", "id"), "difference", has_events=False),
-    "ordinal": About(("value",), "odds ratio", has_events=False, has_means=False),
+    "linear": About(("value",), "difference"),
+    "mmrm": About(("value", "time", "id"), "difference"),
+    "ordinal": About(("value",), "odds ratio", has_means=False),
     "poisson": About(("value",), "rate ratio", ("exposure",), "Adjusted rate"),
     "negative binomial": About(
         ("value",), "rate ratio", ("exposure",), "Adjusted rate"
     ),
 }
 LOGARITHMS = About(
-    ("value",), "mean ratio", mean="Adjusted geometric mean", has_events=False
+    ("value",), "mean ratio", mean="Adjusted geometric mean"
 )
 """``ts.linear(log=True)``."""
 OUTCOME = ("value", "event", "time", "strata", "exposure", "empty")

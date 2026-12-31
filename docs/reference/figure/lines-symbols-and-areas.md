@@ -1,7 +1,9 @@
 # Lines, symbols and areas
 
 What the data themselves look like. `group=` changes one group, `panel=` one panel. To change a group everywhere,
-also in the legend, use [`group`](legend-and-texts.md#group). The examples change two figures:
+also in the legend, use [`group`](legend-and-texts.md#group). All names of line styles, symbols and
+patterns, with pictures: [Line styles, symbols and patterns](../../guide/figures/line-styles.md). The examples change two
+figures:
 
 ```python
 import pandas as pd
@@ -60,6 +62,19 @@ overlap = ts.plot.venn(births, ["smokes", "low_weight"], id="mother")
 overlap.areas(alpha=0.3, linewidth=2)
 ```
 
+The stacked areas of [`plot.states`](../plot/states.md). In black and white, a pattern separates them:
+
+```python
+periods = pd.DataFrame({
+    "patient": [1, 1, 2, 2, 3],
+    "state": ["On drug", "Stopped", "On drug", "Stopped", "On drug"],
+    "from": [0, 4, 0, 9, 0],
+    "to": [4, 12, 9, 12, 12],
+})
+stacked = ts.plot.states(periods, "state", start="from", end="to", id="patient")
+stacked.areas(group="Stopped", color="white", hatch="//")
+```
+
 ## `bands`
 
 {{method bands}}
@@ -76,6 +91,14 @@ Only for one group, lighter:
 
 ```python
 plot.bands(group="Women", alpha=0.1)
+```
+
+In place of the error bars of the [means](../plot/means.md):
+
+```python
+chicks = pd.read_csv("data/chicks.csv")
+weight = ts.plot.means(chicks, "weight", x="day", by="diet")
+weight.bands()
 ```
 
 ## `intervals`
@@ -148,6 +171,18 @@ Boxes of one group with a pattern, for printing without colors:
 
 ```python
 box.boxes(group="Drug", hatch="//")
+```
+
+White boxes with a dark outline, and a red one for one group:
+
+```python
+box.boxes(color="white").boxes(group="Drug", edgecolor="firebrick", linewidth=1.5)
+```
+
+A line without a width has no color:
+
+```{.python .error}
+box.boxes(edgecolor="firebrick", linewidth=0)
 ```
 
 A part that this figure does not have:
@@ -280,25 +315,6 @@ cells = ts.plot.heatmap(penguins, ["bill_length", "bill_depth", "body_mass"])
 cells.cells(linewidth=3)
 ```
 
-## `areas`
-
-{{method areas}}
-
-**Example**
-
-The stacked areas of [`plot.states`](../plot/states.md). In black and white, a pattern separates them:
-
-```python
-periods = pd.DataFrame({
-    "patient": [1, 1, 2, 2, 3],
-    "state": ["On drug", "Stopped", "On drug", "Stopped", "On drug"],
-    "from": [0, 4, 0, 9, 0],
-    "to": [4, 12, 9, 12, 12],
-})
-stacked = ts.plot.states(periods, "state", start="from", end="to", id="patient")
-stacked.areas(group="Stopped", color="white", hatch="//")
-```
-
 ## `marks`
 
 {{method marks}}
@@ -345,6 +361,12 @@ few.marks(group="Died", marker="x", color="black")
 ```python
 adsl = pd.read_csv("data/adsl.csv")
 ts.plot.flow(adsl, by="TRT01P").arrows(color="#1D4E9E", linewidth=1.5)
+```
+
+The arrows of [`.add_text(arrow_to=)`](put-something-in.md#add_text):
+
+```python
+plot.add_text("Year 1", x=16, y=80, arrow_to=(12, 55)).arrows(linewidth=1.5)
 ```
 
 ## `reflines`

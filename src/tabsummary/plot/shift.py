@@ -40,6 +40,7 @@ def shift(
     high: str | float | None = None,
     multiples: bool = False,
     changes: float | Sequence[float] = (),
+    named: str | Sequence[str] | None = None,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
     labels: Mapping[str, str] | None = None,
@@ -76,6 +77,8 @@ def shift(
             of normal, so that 2 means twice the limit. Requires ``high``.
         changes: Dotted lines at the same change for all subjects, for example
             ``changes=[-20, 20]``.
+        named: Subjects with their id beside the point, for example ``named=["1015",
+            "1022"]``. Requires ``id``. With ``panels``, in each plot.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and panels, for example
             ``{"ARM": ["Placebo", "Low Dose"]}``.
@@ -114,6 +117,7 @@ def shift(
     chart.read(y, baseline, time)
     if multiples:
         chart.divide()
+    chart.name(named)
     return Figure._of(chart.spec(asked.data.label(y)))
 
 
@@ -152,6 +156,8 @@ class _Shift:
 
     changes: tuple[float, ...] = ()
     unit = ""
+    named: Sequence[str] | None = None
+    """The subjects with their names. ``None``: nobody asked for names."""
 
     def __init__(
         self, asked: Ask, panels: Any, take: str, limits: Mapping[str, Any]
@@ -257,6 +263,10 @@ class _Shift:
         ]  # fmt: skip
         self.unit = " (times the upper limit)"
 
+    def name(self, said: Any) -> None:
+        drawn = {p.name for p in self.pairs}
+        self.named = _points.named_subjects(self.asked, said, drawn, self.draft.note)
+
     # ---- the figure
 
     def spec(self, label: str) -> Spec:
@@ -276,6 +286,10 @@ class _Shift:
                 for m in self._symbols(name, *heaps[panel, name], most)
             ]  # fmt: skip
             lines = self._lines(axis) if marks else [no_values(x, y)]
+            marks += _points.name_marks(
+                _points.Named(p.baseline, p.later, p.group, p.name)
+                for p in self.pairs if p.panel == panel and p.name in (self.named or ())
+            )  # fmt: skip
             panels.append(Panel(panel, (*lines, *marks), x, y, square=True))
         ends = {w: self._ends(w) for w in ("low", "high")}
         refs = [Ref(a, at) for at in ends.values() if at for a in "xy"]
@@ -292,6 +306,9 @@ class _Shift:
             alt=f"{TAKE[self.take]} {label} after baseline versus baseline, {many}",
             numbers=self._numbers(), statistics=self._statistics(),
             data=self.asked.data, refs=tuple(refs),
+            needs={} if self.named is not None else {
+                "data_labels": _points.NO_NAMES.format("shift")
+            },
             part_notes=tuple(self._part_notes(ends, most)),
             legend_title="" if title == " and ".join(self.asked.people.by) else title,
             wide=4.8 if len(self.panels) == 1 else 0.0,
@@ -408,6 +425,8 @@ class _Shift:
         for panel in self.panels:
             for name in self.names:
                 own = self._of(panel, name)
+                if not own and len(self.panels) > 1:
+                    continue  # a group that is not in this panel
                 texts[panel, name] = {"n": str(len(own))}
                 for w in have:
                     went, could = self._became(own, w)

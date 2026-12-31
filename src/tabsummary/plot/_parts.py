@@ -11,12 +11,12 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from .._errors import InputError, nearest
-from ._colors import INK, SOFT, SYMBOLS
+from ._colors import EDGE, INK, SOFT, SYMBOLS, brightness
 from ._measure import FONTS, Font
 
 LINE = ("color", "linewidth", "linestyle", "alpha")
 POINT = ("color", "marker", "markersize", "alpha")
-FILL = ("color", "alpha", "hatch", "linewidth")
+FILL = ("color", "alpha", "hatch", "linewidth", "edgecolor")
 TEXT = ("color", "fontsize", "fontweight")
 WORDS = {"line": LINE, "point": POINT, "fill": FILL, "text": TEXT}
 
@@ -32,9 +32,19 @@ class Part:
     """Does it stand around the data? A theme can show and hide only those."""
     more: tuple[str, ...] = ()
     """Words beside those of its kind."""
+    less: tuple[str, ...] = ()
+    """Words of its kind without a meaning: a light ground has no edge."""
+
+    @property
+    def words(self) -> tuple[str, ...]:
+        """The words that say how it looks. Its method takes these, and no others."""
+        all_ = (*WORDS[self.kind], *self.more)
+        return tuple(w for w in all_ if w not in self.less)
 
 
 THIN = "#D5D8DC"
+NO_EDGE = ("hatch", "linewidth", "edgecolor")
+"""A light ground has no line around it."""
 PARTS: Mapping[str, Part] = {
     # around the data
     "title": Part("text",
@@ -55,7 +65,7 @@ PARTS: Mapping[str, Part] = {
     "panel_headings": Part("text",
         {"fontweight": "bold"}, True),
     "stripes": Part("fill",
-        {"color": "#F3F4F6"}, True),
+        {"color": "#F3F4F6"}, True, less=NO_EDGE),
     "color_bar": Part("text", {}, True),
     # the data
     "lines": Part("line", {"linewidth": 1.6}),
@@ -65,7 +75,7 @@ PARTS: Mapping[str, Part] = {
     "inner_bars": Part("fill", {"linewidth": 0.8}),
     "cells": Part("fill", {"linewidth": 1.2}),
     "areas": Part("fill", {"linewidth": 0.5}),
-    "bands": Part("fill", {"alpha": 0.16}),
+    "bands": Part("fill", {"alpha": 0.16}, less=NO_EDGE),
     "boxes": Part("fill",
         {"linewidth": 0.8}),
     "whiskers": Part("line",
@@ -84,7 +94,7 @@ PARTS: Mapping[str, Part] = {
     "arrows": Part("line", {"color": SOFT, "linewidth": 0.9}),
     "reflines": Part("line",
         {"color": SOFT, "linewidth": 0.8, "linestyle": "dashed"}),
-    "shading": Part("fill", {"color": "#E9ECF1"}),
+    "shading": Part("fill", {"color": "#E9ECF1"}, less=NO_EDGE),
     "brackets": Part("line",
         {"color": INK, "linewidth": 0.7, "linestyle": "solid"}),
     "axis_table": Part("text"),
@@ -94,7 +104,7 @@ PARTS: Mapping[str, Part] = {
 }  # fmt: skip
 
 AXES = ("grid", "minor_grid", "border", "axis_lines", "axis_labels", "tick_labels")
-ADDED = ("reflines", "shading", "data_labels", "brackets")
+ADDED = ("reflines", "shading", "data_labels", "brackets", "arrows")
 """What ``add_...`` puts in. A figure has it as soon as something was added."""
 NOT_AROUND = ("label", "minor_ticks", "scale", "reverse")
 """Words of ``y_axis`` without a meaning if the x axis goes around a center."""
@@ -111,7 +121,7 @@ FIGURES: Mapping[str, Mapping[str, bool]] = {
     },
     "forest": {
         "points": True, "intervals": True, "text_columns": True, "stripes": True,
-        "panel_headings": True, "reflines": True,
+        "legend": True, "panel_headings": True, "reflines": True,
     },
     "dots": {
         "points": True, "intervals": True, "text_columns": True, "data_labels": False,
@@ -122,21 +132,22 @@ FIGURES: Mapping[str, Mapping[str, bool]] = {
         "panel_headings": True,
     },
     "hazard": {
-        "lines": True, "intervals": False, "axis_table": True, "legend": True,
+        "lines": True, "bands": False, "intervals": False, "axis_table": True,
+        "legend": True,
         "panel_headings": True,
     },
     "boxplot": {
         "boxes": True, "whiskers": True, "medians": True, "outliers": True,
-        "means": False, "points": False, "axis_table": True, "legend": True,
-        "panel_headings": True,
-    },
-    "means": {
-        "lines": True, "points": True, "intervals": True, "axis_table": True,
+        "means": False, "points": False, "data_labels": True, "axis_table": True,
         "legend": True, "panel_headings": True,
     },
+    "means": {
+        "lines": True, "points": True, "bands": False, "intervals": True,
+        "axis_table": True, "legend": True, "panel_headings": True,
+    },
     "concentration": {
-        "lines": True, "points": True, "intervals": True, "axis_table": True,
-        "legend": True, "panel_headings": True, "reflines": True,
+        "lines": True, "points": True, "bands": False, "intervals": True,
+        "axis_table": True, "legend": True, "panel_headings": True, "reflines": True,
     },
     "hys_law": {
         "points": True, "reflines": True, "data_labels": True, "stats": True,
@@ -195,7 +206,7 @@ FIGURES: Mapping[str, Mapping[str, bool]] = {
     },
     "scatter": {
         "points": True, "fit_lines": True, "bands": True, "stats": True,
-        "legend": True, "panel_headings": True,
+        "data_labels": True, "legend": True, "panel_headings": True,
     },
     "bland_altman": {
         "points": True, "lines": True, "bands": True, "reflines": True, "stats": True,
@@ -232,7 +243,7 @@ FIGURES: Mapping[str, Mapping[str, bool]] = {
     },
     "shift": {
         "points": True, "reflines": True, "shading": True, "stats": True,
-        "legend": True, "panel_headings": True,
+        "data_labels": True, "legend": True, "panel_headings": True,
     },
     "heatmap": {
         "cells": True, "data_labels": True, "color_bar": True, "panel_headings": True,
@@ -259,12 +270,15 @@ FIGURES: Mapping[str, Mapping[str, bool]] = {
 
 
 GROUPS: Mapping[str, tuple[str, ...]] = {
-    "linewidth": ("lines", "fit_lines", "bars", "inner_bars", "boxes", "areas"),
+    "linewidth": (
+        "lines", "fit_lines", "bars", "inner_bars", "boxes", "areas", "cells",
+    ),
     "linestyle": ("lines", "fit_lines"),
     "marker": ("points", "outliers", "censored"),
     "markersize": ("points", "outliers", "censored"),
-    "hatch": ("bars", "inner_bars", "boxes", "areas"),
-}
+    "hatch": ("bars", "inner_bars", "boxes", "areas", "cells"),
+    "edgecolor": ("bars", "inner_bars", "boxes", "areas", "cells"),
+}  # fmt: skip
 """The parts that a word of ``.group()`` changes. Color and alpha change all."""
 
 
@@ -293,30 +307,46 @@ WEIGHTS = ("normal", "bold")
 FOREIGN = {
     "lw": "linewidth", "width": "linewidth", "ls": "linestyle", "dash": "linestyle",
     "linetype": "linestyle", "c": "color", "colour": "color", "fill": "color",
-    "col": "color", "facecolor": "color", "size": "fontsize", "ms": "markersize",
-    "symbol": "marker", "shape": "marker", "weight": "fontweight", "bold": "fontweight",
+    "col": "color", "facecolor": "color", "ec": "edgecolor", "outline": "edgecolor",
+    "linecolor": "edgecolor", "bordercolor": "edgecolor", "size": "fontsize",
+    "ms": "markersize", "symbol": "marker", "shape": "marker",
+    "weight": "fontweight", "bold": "fontweight",
     "thickness": "linewidth", "opacity": "alpha",
     "angle": "rotation",
+    "fmt": "format", "digits": "format", "decimals": "format", "precision": "format",
     "position": "loc", "pos": "loc", "location": "loc", "columns": "ncols",
     "ncol": "ncols", "min": "limits", "max": "limits", "lim": "limits",
     "range": "limits", "show": "visible", "text": "label", "name": "label",
-    "frameon": "border", "frame": "border", "box": "border",
+    "frameon": "border", "frame": "border", "box": "border", "bbox": "border",
+    "arrow": "arrow_to", "arrowprops": "arrow_to",
     "log": "scale", "step": "ticks", "breaks": "ticks", "vjust": "y", "hjust": "x",
 }  # fmt: skip
 
 
+LIGHT, OUTLINE = 0.86, 0.5
+"""From this brightness on, an area gets a dark outline of this width by itself."""
 ONE_FONT = 'All texts of a figure have one font. Write .font("Arial").'
 SLANTED = 'Write the text as tabreport.markdown("*P. falciparum*").'
 SAYS = {
     ("group()", "label"): 'Another name: .texts({"Old name": "New name"}).',
     ("group()", "name"): 'Another name: .texts({"Old name": "New name"}).',
     ("group()", "order"): "The order is that of levels=, where the figure is made.",
+    **{("groups()", one): f'Write .groups({word}={some}) for all groups, or '
+       f'.group("Placebo", {one}={one_of}) for one.'
+       for one, word, some, one_of in (
+           ("color", "colors", '["black", "gray"]', '"gray"'),
+           ("linestyle", "linestyles", '["solid", "dashed"]', '"dashed"'),
+           ("marker", "markers", '["circle", "square"]', '"circle"'),
+           ("hatch", "hatches", '["", "//"]', '"//"'),
+       )},
     ("boxes()", "width"): "The boxes share the room that there is. linewidth= is the "
                           "width of their lines.",
     ("bars()", "width"): "The bars share the room that there is. linewidth= is the "
                          "width of their lines.",
     ("intervals()", "capsize"): "The ends of the intervals have one fixed width.",
     ("whiskers()", "capsize"): "The ends of the whiskers have one fixed width.",
+    ("points()", "labels"): "The names beside some points are named= in the function.",
+    ("points()", "label"): "The names beside some points are named= in the function.",
     ("data_labels()", "rotation"): "The numbers turn by themselves if they have no "
                                    "room.",
 }  # fmt: skip
@@ -362,7 +392,7 @@ def not_known(where: str, word: str, known: Sequence[str]) -> InputError:
 def checked(where: str, word: str, value: Any) -> Any:
     """One word that says how a part looks."""
     number = isinstance(value, int | float) and not isinstance(value, bool)
-    if word == "color":
+    if word in ("color", "edgecolor"):
         from matplotlib.colors import is_color_like
 
         if not isinstance(value, str) or not is_color_like(value):
@@ -375,7 +405,13 @@ def checked(where: str, word: str, value: Any) -> Any:
                 f"{where}: {value!r} is not a color. Write a name such as 'orange' or "
                 "a code such as '#c8553d'."
             )
-    elif word in ("linewidth", "markersize", "fontsize"):
+    elif word == "linewidth":
+        if not number or not 0 <= value <= 100:
+            raise InputError(
+                f"{where}: linewidth= is a number of points, 0 for no line, not "
+                f"{value!r}."
+            )
+    elif word in ("markersize", "fontsize"):
         if not number or not 0 < value <= 100:
             raise InputError(
                 f"{where}: {word}= is a number of points above 0, not {value!r}."
@@ -387,6 +423,8 @@ def checked(where: str, word: str, value: Any) -> Any:
                 f"{value!r}."
             )
     elif word == "linestyle":
+        if isinstance(value, tuple | list):
+            return own_dashes(where, value)
         value = SIGNS.get(value, value) if isinstance(value, str) else value
         if not isinstance(value, str) or value not in DASHES:
             raise InputError(
@@ -400,12 +438,18 @@ def checked(where: str, word: str, value: Any) -> Any:
         if isinstance(value, str) and value in MARKERS:
             value = MARKERS[value]
         elif isinstance(value, str) and value.removeprefix("open ") in MARKERS:
-            value = "open " + MARKERS[value.removeprefix("open ")]
+            bare = value.removeprefix("open ")
+            if MARKERS[bare] in ("|", "x", ""):
+                raise InputError(
+                    f"{where}: {value!r} is not a marker. {bare!r} has no inside, so "
+                    f"write {bare!r}."
+                )
+            value = "open " + MARKERS[bare]
         elif not isinstance(value, str) or value not in signs - {"None", "none"}:
             raise InputError(
                 f"{where}: {value!r} is not a marker. "
                 + (
-                    "Did you mean 'down'?"
+                    "Did you mean 'triangle down'?"
                     if "down" in str(value).lower()
                     else nearest(
                         value, [m for m in MARKERS if m != "none"], "Markers are"
@@ -424,12 +468,91 @@ def checked(where: str, word: str, value: Any) -> Any:
     return value
 
 
+EACH = {
+    "colors": "color", "linestyles": "linestyle", "markers": "marker",
+    "hatches": "hatch",
+}  # fmt: skip
+"""The words of ``.groups()``, and that of ``.group()`` for each value of the list."""
+SOME = {"color": '["black", "gray"]', "linestyle": '["solid", "dashed"]',
+        "marker": '["circle", "square"]', "hatch": '["", "//"]'}  # fmt: skip
+
+
+def checked_list(word: str, values: Any) -> tuple[Any, ...]:
+    """One value for each group, in their order."""
+    one = EACH[word]
+    if isinstance(values, Mapping):
+        raise InputError(
+            f"groups(): {word}= is a list in the order of the groups. For a name write "
+            f'.group("Placebo", {one}=...).'
+        )
+    if not isinstance(values, list | tuple) or not values:
+        raise InputError(
+            f"groups(): {word}= is a list with one value for each group, "
+            f"{word}={SOME[one]}, not {values!r}."
+        )
+    return tuple(checked("groups()", one, v) for v in values)
+
+
+def not_a_list(words: Mapping[str, Any]) -> None:
+    """``.group()`` is for one group. Its own line style is a list of numbers."""
+    for word, one in EACH.items():
+        value = words.get(one)
+        if isinstance(value, list | tuple) and (
+            one != "linestyle" or any(isinstance(v, str | list | tuple) for v in value)
+        ):
+            raise InputError(
+                f"group(): {one}= is for one group. A list for all groups, in their "
+                f"order: .groups({word}={SOME[one]})."
+            )
+
+
+def own_dashes(where: str, value: Sequence[Any]) -> tuple[float, ...]:
+    """``(8, 2)``: how long the line and the gap are, in line widths."""
+    if len(value) == 2 and isinstance(value[1], tuple | list):
+        inner = ", ".join(map(str, value[1]))  # (0, (8, 2)) of matplotlib
+        raise InputError(f"{where}: {value!r} is not a line style. Write ({inner}).")
+    if not value or len(value) % 2 or not all(
+        isinstance(v, int | float) and not isinstance(v, bool) and 0 < v <= 100
+        for v in value
+    ):  # fmt: skip
+        raise InputError(
+            f"{where}: {value!r} is not a line style. Your own has a line and a gap by "
+            "turns: (8, 2), or (8, 2, 2, 2) with a dot between the lines."
+        )
+    return tuple(value)
+
+
+def one_line(where: str, words: Mapping[str, Any]) -> None:
+    """A line without a width has no color."""
+    if words.get("linewidth") == 0 and words.get("edgecolor", "none") != "none":
+        raise InputError(
+            f"{where}: edgecolor= is the color of the outline, and linewidth=0 leaves "
+            "it out. Write one of the two."
+        )
+
+
+def is_light(color: str) -> bool:
+    """Would an area of this color not be seen on white paper?"""
+    from matplotlib.colors import to_hex, to_rgba
+
+    return not to_rgba(color)[3] or brightness(to_hex(color)) > LIGHT
+
+
 def lighter(color: str, share: float) -> str:
     """So much of the way to white."""
     from matplotlib.colors import to_hex, to_rgb
 
     r, g, b = (v + (1 - v) * share for v in to_rgb(color))
     return to_hex((r, g, b))
+
+
+def _outline(look: Mapping[str, Any], said: Mapping[str, Any]) -> dict[str, Any]:
+    """A dark line around a light area, unless the user chose its color or none."""
+    if "edgecolor" in said or said.get("linewidth") == 0 or not is_light(look["color"]):
+        return {}
+    if look.get("linewidth") and not is_light(look.get("edgecolor", INK)):
+        return {}
+    return {"edgecolor": EDGE, "linewidth": said.get("linewidth", OUTLINE)}
 
 
 # ---- what was said
@@ -446,6 +569,7 @@ class Say:
     axis: str | None = None
     key: str | None = None
     """Only for the one thing that an ``add_...`` put in."""
+    of_theme: bool = False
 
     def meant(self, part: str, group: str, panel: str, axis: str, key: str) -> bool:
         if self.part == "group":
@@ -506,6 +630,13 @@ class Looks:
                 out = say.words.get("visible", True)
         return out and not hidden
 
+    def named(self, part: str, group: str = "", panel: str = "") -> bool:
+        """Did the user ask for it in this figure? A theme does not."""
+        return any(
+            s.part == part and not s.of_theme and s.meant(part, group, panel, "", "")
+            for s in self.says
+        )
+
     def look(
         self, part: str, group: str = "", panel: str = "", axis: str = "",
         key: str = "", own: Mapping[str, Any] | None = None,
@@ -521,8 +652,8 @@ class Looks:
         of_group |= {w for w, parts in GROUPS.items() if part in parts}
         if "color" in of_group:
             of_group |= {"alpha"}
-        words = WORDS[PARTS[part].kind] + PARTS[part].more
-        out = {**PARTS[part].look, **own}
+        words = PARTS[part].words
+        out, said = {**PARTS[part].look, **own}, dict[str, Any]()
         for say in self.says:
             if say.meant(part, group, panel, axis, key):
                 takes = of_group if say.part == "group" else words
@@ -533,9 +664,14 @@ class Looks:
                 if say.part == "group" and "alpha" in new and "alpha" not in own:
                     # A band is light already, and stays lighter than its line.
                     new["alpha"] *= PARTS[part].look.get("alpha", 1)
+                if new.get("edgecolor", "none") != "none" and not out.get("linewidth"):
+                    new = {"linewidth": OUTLINE, **new}
                 out |= new
+                said |= new
         if light := out.pop("tint", 0):  # a part of a bar, lighter than its group
             out["color"] = lighter(out["color"], light)
+        if "edgecolor" in words and "color" in out:
+            out |= _outline(out, said)
         if out.pop("open", False):  # what it means stays with another symbol
             out["marker"] = f"open {out['marker'].removeprefix('open ')}"
         return out

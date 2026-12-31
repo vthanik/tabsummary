@@ -50,7 +50,7 @@
 
 `confidence`
 :   Confidence level, between 0 and 1: `confidence=0.90` gives 90% intervals. It applies to the method
-    `.intervals()`. Default: 0.95.
+    `.intervals()` and `.bands()`. Default: 0.95.
 
 ## Examples
 
@@ -100,6 +100,14 @@ hazard of 0 and no confidence interval. It also has none if all subjects at risk
 
 ```python
 sexes.intervals()
+```
+
+### `.bands()`: the confidence intervals as shaded areas
+
+The area goes in steps like the line. It has a gap where an interval of time has no confidence interval:
+
+```python
+sexes.bands()
 ```
 
 ### `confidence=`: the confidence level
@@ -179,6 +187,12 @@ An interval needs a width above 0:
 
 ```{.python .error}
 ts.plot.hazard(lung, width=0, **died)
+```
+
+A shaded area belongs to the whole line of a group, so it has no times to choose:
+
+```{.python .error}
+sexes.bands(at=[6, 12])
 ```
 
 The figure prints no statistics:

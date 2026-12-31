@@ -3,17 +3,19 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Container, Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
 
 from .._ask import Ask
-from .._data import Codes, Floats, Mask, is_frame
-from .._errors import InputError
+from .._data import Codes, Floats, Mask, is_frame, text_of
+from .._errors import InputError, nearest
 from .._groups import SINGLE, Group, unnamed
 from . import _axes, _read
 from ._base import Draft
+from ._spec import Mark
 
 EVERYBODY = "All subjects"
 SIGNS = {
@@ -167,6 +169,84 @@ def one_row_each(asked: Ask, shown: Codes, panel: Codes) -> None:
             'subject, where={"visit": "Week 24"}, or a small figure for each visit, '
             'panels="visit".'
         )
+
+
+# ---- names beside some points
+
+
+NO_NAMES = 'no point has a name. Write the ids in {}(): named=["1015", "1022"].'
+
+
+def named_subjects(
+    asked: Ask, said: Any, drawn: Container[str], note: Callable[[str], None],
+    also: Sequence[str] = (),
+) -> list[str] | None:  # fmt: skip
+    """The subjects that ``named=`` lists and that have a point. ``None``: not asked.
+
+    ``drawn``: all that have one. A note says who has none. ``also``: a word that
+    ``named=`` knows beside the ids, for the errors.
+    """
+    if said is None:
+        return None
+    if isinstance(said, int | float | np.number) and not isinstance(said, bool):
+        raise InputError(
+            "named=: a number is only for volcano(), where it means the smallest "
+            f'p-values. Here write a list of ids: named=["{said}"].'
+        )
+    if isinstance(said, Mapping) or not hasattr(said, "__iter__"):
+        raise InputError(f'named=: write a list of ids, ["1015"], not {said!r}.')
+    if asked.people.id is None:
+        raise InputError(
+            "named=: the figure needs to know who is who. Write id=, the column that "
+            "identifies the subject."
+        )
+    names = _read.subject_names(asked)
+    out: list[str] = []
+    without: list[str] = []
+    for one in dict.fromkeys(map(text_of, [said] if isinstance(said, str) else said)):
+        if one not in names:
+            raise InputError(
+                f"named=: there is no {asked.people.id} {one!r}. "
+                + nearest(one, [*also, *names], "There are")
+            )
+        (out if one in drawn else without).append(one)
+    if without:
+        has = "has" if len(without) == 1 else "have"
+        note(f"Not named: {', '.join(without)}, who {has} no point in this figure.")
+    return out
+
+
+@dataclass(frozen=True)
+class Named:
+    """A point with its name."""
+
+    x: float
+    y: float
+    group: str
+    name: str
+    about: float | None = None
+    """See ``Mark.about``."""
+
+
+def name_marks(points: Iterable[Named], must: bool = True, **more: Any) -> list[Mark]:
+    """The names beside their points. The first has the first choice of a place.
+
+    Points at one place have one text.
+    """
+    places: dict[tuple[float, float], list[Named]] = {}
+    for one in points:
+        places.setdefault((one.x, one.y), []).append(one)
+    out = []
+    for (x, y), same in places.items():
+        groups = {one.group for one in same}
+        text = "; ".join(dict.fromkeys(one.name for one in same))
+        about = None if same[0].about is None else np.array([same[0].about])
+        out.append(
+            Mark("data_labels", "text", np.array([x]), np.array([y]), texts=(text,),
+                 group=groups.pop() if len(groups) == 1 else "", free=True, lead=True,
+                 must=must, about=about, **more)
+        )  # fmt: skip
+    return out
 
 
 # ---- axes

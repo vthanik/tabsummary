@@ -12,14 +12,15 @@ from narwhals.stable.v2.typing import IntoDataFrame
 from .._data import Mask
 from .._errors import InputError
 from .._groups import many
-from . import _read
+from .._order import turned
+from . import _read, _rows
 from ._colors import EDGE, INK, styles
 from ._layout import Layout, Page, TooSmall
 from ._measure import Font, Line, width
 from ._parts import parts_of
 from ._sets import Sets, groups_of, read_sets
 from ._sheet import Sheet, empty
-from ._spec import Entry, Spec
+from ._spec import Entry, Labels, Spec
 from .figure import Figure, of_study
 
 HIGH = 15.0
@@ -37,6 +38,8 @@ def upset(
     sets: str | Sequence[str] | Mapping[str, Any] | None = None,
     *,
     most: int = 20,
+    sort: str | Sequence[str] | None = None,
+    ascending: bool | Sequence[bool] | None = None,
     id: str | None = None,
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
@@ -61,6 +64,11 @@ def upset(
             each set, for example ``sets={"Smokers": {"smoker": "yes"}}``.
         most: Number of combinations to show, from 1 to 60, the largest first, for
             example ``most=6``. A note counts the others and their subjects.
+        sort: Order of the combinations from left to right: ``"subjects"``, the largest
+            first, or ``"sets"``, by the number of their sets, those with one set first.
+            A list such as ``["sets", "subjects"]`` has both. Default: ``"subjects"``.
+        ascending: Direction of ``sort``. ``True``: smallest number first. It does not
+            change which combinations ``most`` chooses.
         id: Column that identifies the subject, for example ``id="patient"``.
         by: Column with the groups, for example ``by="arm"``.
         where: Selects rows, for example ``where={"country": "France"}``.
@@ -88,6 +96,7 @@ def upset(
     data, sets = _read.split_first(data, sets)
     if isinstance(most, bool) or not isinstance(most, int) or not 1 <= most <= 60:
         raise InputError(f"most=: write a number from 1 to 60, not {most!r}.")
+    order = _rows.rules(sort, ascending, "subjects", ("subjects", "sets"))
     words = {
         "id": id, "by": by, "where": where, "out_of": out_of, "levels": levels,
         "labels": labels,
@@ -103,15 +112,15 @@ def upset(
     groups = groups_of(asked)
     if not groups:
         raise InputError("upset(): there is no group in by=.")
-    chart = _Chart(_by_size(found, groups), groups)
+    chart = _Chart(_by_size(found, groups), groups, order)
     chart.count(most, notes)
     names = [name for name, _ in groups if name]
     split = _read.group_split(asked)
     title = split.label if split else ""
     chart.look = {
-        name: {"color": s.fill, "hatch": s.hatch, "edge": EDGE}
+        name: {"color": s.fill, "hatch": s.hatch, "edgecolor": EDGE}
         for name, s in styles(names, places=asked.people.places).items()
-    } or {"": {"color": BLUE, "edge": EDGE}}
+    } or {"": {"color": BLUE, "edgecolor": EDGE}}
     return Figure._of(
         Spec(
             "upset", parts_of("upset"), (), groups=tuple(names), notes=tuple(notes),
@@ -121,11 +130,8 @@ def upset(
             ),
             legend_title="" if title == " and ".join(asked.people.by) else title,
             alt=chart.alt(), numbers=tuple(chart.rows), data=asked.data,
-            statistics=tuple(
-                {k: r[k] for k in ("part", "sets", "group")}
-                | {"statistic": "n", "value": float(r["subjects"])} for r in chart.rows
-            ),
-            named="", sheet=chart.page,
+            statistics=tuple(chart.statistics()),
+            named="", sheet=chart.page, labels=Labels(of=chart.whole()),
         )
     )  # fmt: skip
 
@@ -143,8 +149,9 @@ def _by_size(sets: Sets, groups: Sequence[tuple[str, Mask]]) -> Sets:
 class _Chart:
     sets: Sets
     groups: Sequence[tuple[str, Mask]]
+    order: _rows.Rules
     kinds: list[Kind] = field(default_factory=list)
-    """The combinations that get a bar, the largest first."""
+    """The combinations that get a bar, from left to right."""
     counts: dict[str, list[int]] = field(default_factory=dict)
     """By group: the subjects in each of them."""
     sizes: dict[str, list[int]] = field(default_factory=dict)
@@ -159,7 +166,14 @@ class _Chart:
             verb = "is" if none == 1 else "are"
             notes.append(f"{_read.people_text(none)} {verb} in none of these sets.")
         order = sorted(found, key=lambda k: (-found[k], sum(k), [not v for v in k]))
-        self.kinds = order[:most]
+
+        def place(kind: Kind) -> list[Any]:
+            return [
+                turned(found[kind], up is True) if word == "subjects"
+                else turned(sum(kind), up is not False) for word, up in self.order
+            ]  # fmt: skip
+
+        self.kinds = sorted(order[:most], key=place)
         if rest := order[most:]:
             people = _read.people_text(sum(found[k] for k in rest))
             more = many(len(rest), "more combination")
@@ -178,11 +192,38 @@ class _Chart:
                 for text, n in zip(names, counts[group], strict=True)
             ]
 
+    def statistics(self) -> list[dict[str, Any]]:
+        """The rows of ``.results``. ``group=""``: all groups, as the figure prints."""
+        whole = {g: int(who.sum()) for g, who in self.groups}
+        rows, every = list(self.rows), dict[tuple[str, str], int]()
+        for r in self.rows:
+            key = r["part"], r["sets"]
+            every[key] = every.get(key, 0) + r["subjects"]
+        if len(whole) > 1:
+            whole[""] = sum(whole.values())
+            rows += [{"part": p, "sets": s, "group": "", "subjects": n}
+                     for (p, s), n in every.items()]  # fmt: skip
+        return [
+            {k: r[k] for k in ("part", "sets", "group")} | {"statistic": k, "value": v}
+            for r in rows
+            for k, v in (("n", float(r["subjects"])),
+                         ("percent", 100 * r["subjects"] / whole[r["group"]]
+                          if whole[r["group"]] else None))
+        ]  # fmt: skip
+
+    def whole(self) -> str:
+        """What 100% of a label is."""
+        if len(self.groups) > 1:
+            return "the subjects of all groups shown"
+        return _read.people_text(int(self.groups[0][1].sum()))
+
     def alt(self) -> str:
         whole = np.sum([*self.counts.values()], axis=0)
         pairs = zip(self.kinds[:5], whole, strict=False)
         first = "; ".join(f"{self.sets.text(k)}: {int(n)}" for k, n in pairs)
-        what = f"Combinations of {len(self.sets.names)} sets, the largest first. "
+        rule, up = self.order[0]
+        usual = ", the largest first" * (rule == "subjects" and up is not True)
+        what = f"Combinations of {len(self.sets.names)} sets{usual}. "
         return what + (first or "No values")
 
     # ---- the picture
@@ -190,7 +231,8 @@ class _Chart:
     def page(self, layout: Layout, wide: float, room: float | None) -> Page:
         if not self.kinds:
             return empty(layout, wide, room)
-        self.sheet, looks = Sheet(layout, wide), layout.looks
+        self.layout, looks = layout, layout.looks
+        self.sheet = Sheet(layout, wide)
         f, self.font = looks.base().size, looks.font("data_labels")
         self.seen = [g for g, _ in self.groups if looks.visible("bars", g)]
         heads, names = looks.font("axis_labels"), looks.font("tick_labels")
@@ -218,7 +260,9 @@ class _Chart:
         # From top to bottom.
         above = layout.lines(ABOVE, heads, wide - left) if shown else []
         total = np.sum([self.counts[g] for g in self.seen or self.counts], axis=0)
-        texts = [self.sheet.number(int(n), self.font) for n in total]
+        self.people = sum(int(who.sum()) for g, who in self.groups
+                          if g in (self.seen or self.counts))  # fmt: skip
+        texts = [self._text(int(n)) for n in total]
         broad = max(width(t, self.font) for t in texts)
         turned = broad > slot - 1
         over = 0.4 * f + (broad if turned else self.font.size)
@@ -274,7 +318,7 @@ class _Chart:
             self.sheet.shape("stripes", at, "", {})
         whole = [sum(self.sizes[g][k] for g in self.seen or self.sizes)
                  for k in range(len(self.sets.names))]  # fmt: skip
-        texts = [self.sheet.number(n, self.font) for n in whole]
+        texts = [self._text(n) for n in whole]
         room = side - 3 - max(width(t, self.font) for t in texts)
         scale, x, y = room / max(1, *whole), side, low + high / 2
         thick = 1.2 * self.font.size
@@ -296,6 +340,9 @@ class _Chart:
             tip = f"{sets}: {_read.people_text(n)}"
             tip = f"{group}, {tip}" if group else tip
             self.sheet.shape("bars", at, group, self.look[group], tip)
+
+    def _text(self, n: int) -> Line:
+        return self.layout.lines(self.layout.label(n, self.people), self.font)[0]
 
     def number(
         self, line: Line, x: float, y: float, align: str, turn: float = 0.0

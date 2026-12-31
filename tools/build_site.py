@@ -1171,8 +1171,8 @@ def statistic(name: str) -> str:
 METHODS = {
     "Axes and grid": "x_axis y_axis x2_axis y2_axis axis_labels tick_labels axis_lines "
     "grid minor_grid border",
-    "Legend and texts": "legend color_bar group title footnote panel_headings stats "
-    "axis_table text_columns data_labels texts",
+    "Legend and texts": "legend color_bar group groups title footnote panel_headings "
+    "stats axis_table text_columns data_labels texts",
     "Lines, symbols and areas": "lines points fit_lines bars inner_bars cells areas "
     "bands boxes whiskers medians means outliers intervals censored marks arrows "
     "reflines shading brackets stripes",

@@ -910,24 +910,7 @@ def check_used(plan: Plan, word: str) -> None:
         raise InputError(f"{word}: method={plan.method!r} does not fit this table.")
 
 
-_INTERNAL = {
-    "x", "y", "events", "out_of", "time", "event", "group", "treated", "strata",
-    "reference", "confidence", "until", "at", "measure", "covariates", "tables",
-    "table", "groups", "p", "x_strata", "y_strata", "person_time",
-}  # fmt: skip
 _WORDS = ("strata", "adjust", "model", "use", "weights", "of", "place", "groups")
-
-
-def _statistics() -> list[Callable[..., Any]]:
-    from .stat import ranks, shares, strata, survival
-    from .stat.numbers import geometric_mean_ratio, t_test
-
-    return [
-        t_test, geometric_mean_ratio, ranks.wilcoxon, ranks.hodges_lehmann,
-        shares.risk_difference, shares.chi_square, strata.common_risk_difference,
-        strata.cmh, survival.hazard_ratio, survival.log_rank,
-        survival.survival_quantile_difference,
-    ]  # fmt: skip
 
 
 Homes = dict[int, Row]
@@ -1312,7 +1295,7 @@ def _effect(
             f"belongs to its logarithm, so do not print it beside the ratio: write "
             f"'{shown} (ci)'. .tables[\"comparisons\"] has it as log_std_error."
         )
-    _check_model(measure, source, plan, text)
+    _check_model(measure, source, plan)
     if (plan.modelled or plan.way.strata) and measure.name == "median difference":
         if text is not None:
             raise InputError(NO_MEDIANS)
@@ -1365,9 +1348,7 @@ NO_MEDIANS = (
 )
 
 
-def _check_model(
-    measure: Measure, source: Source, plan: Plan, text: str | None
-) -> None:
+def _check_model(measure: Measure, source: Source, plan: Plan) -> None:
     """Say what a model, or strata, cannot give."""
     if plan.way.model is not None and source.kind != "numbers":
         raise InputError(

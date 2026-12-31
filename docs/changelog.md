@@ -6,6 +6,57 @@ The first version. Names can still change until version 1.0.
 
 The newest changes are at the top:
 
+- **Several results in one row of a forest plot:** `ts.plot.forest(data, ..., by="model")` puts them below each other,
+  each with its color, symbol and numbers, and adds a legend. [Example](reference/plot/forest.md#by-several-results-in-one-row).
+- **Texts in a figure:** `.add_text("...", loc="upper right", border=True)` writes into a corner, with a border around
+  the text. `arrow_to=(9, 48)` draws an arrow from the text to a point. `.stats(border=True)` puts a border around
+  calculated results. [Examples](reference/figure/put-something-in.md#add_text).
+- **Heights of rows:** `ts.plot.combine([[a], [b]], heights=[2, 1])`. A size that one of the figures has from its own
+  `.layout()` is not used in a combined figure, and a warning says so now.
+  [Example](reference/plot/combine.md#heights-one-row-higher-than-the-other).
+- **Horizontal box plots:** `ts.plot.boxplot(..., horizontal=True)` draws the values from left to right, with the groups
+  or visits at the y axis, [the first one on top](reference/plot/boxplot.md#horizontaltrue-the-values-from-left-to-right).
+  In horizontal box plots and bar charts, `.axis_table("n")` puts the numbers in columns at the right, and
+  `.add_bracket("Placebo", "Drug", y="Week 8")` a bracket.
+- **Survival at fixed times in the figure:** `ts.plot.survival(..., at=[12, 24])` prints the percent without the event
+  after 12 and 24 months beside the names of the curves, with the texts of the table. `table.plot()` keeps the `at` of
+  the table, and `ts.plot.cumulative_incidence` takes a list too. `.stats("at 12")` chooses one of them.
+- **P-values below each visit:** `ts.plot.means(..., compare="Placebo").axis_table("n", "p")` prints a row for each
+  other group, with the texts of the table. It works the same in `ts.plot.boxplot`, and with `relative_to` in the means.
+  `.add_table(data, text="p")` prints your own p-values. It lost a group if the groups came from `ts.subject_data`, and
+  two rows for one place are an error now.
+- **Shaded areas for means, concentration and hazard:** `.bands()` draws the intervals as areas in place of the error
+  bars, and `.bands().intervals()` draws both. The label of the axis no longer says "(95% CI)" when no interval is
+  shown.
+- **Notes below combined figures:** `ts.plot.combine` left all notes out of the picture. Now they stand below the
+  figures, with the text of your own `.footnote("...")`.
+- **Figures, order of the rows:** `sort=` and `ascending=` set the order in `swimmer`, `waterfall`, `timeline`, `upset`
+  and `missing`, for example `sort=["BOR", "BESTCHG"], ascending=[True, False]`. With the ids in `levels=`, a swimmer
+  plot and a waterfall plot show these subjects in this order. Before, a waterfall plot ignored them without a word.
+- **Figures, names of subjects:** `named=["1015", "1022"]` writes the ids beside their points in `scatter`, `shift`,
+  `hys_law` and `boxplot`. `named="outliers"` names every value beyond the whiskers of a box plot.
+- **Numbers and percents in a figure:** `.data_labels("n (%)", format=".0f")` says what stands at the bars, cells and
+  areas: `"n"`, `"percent"` or `"n (%)"`. `format=` rounds as the tables do, and in a waterfall plot or a heat map of
+  means it rounds the value. It also works in `ts.plot.hys_law`. The percents are also in `.results`.
+- **All groups at once:** `.groups(colors=["black", "gray"], linestyles=[...], markers=[...], hatches=[...])` follows
+  the order of the legend, also in a `Theme`. `.group("Placebo", ...)` wins, wherever it stands.
+- **Outlines:** `edgecolor="black"` colors the outline of `.bars()`, `.inner_bars()`, `.boxes()`, `.areas()`,
+  `.cells()` and of one `.group()`, `"none"` removes it. A white or very light area has a dark outline by itself, also
+  in a waterfall plot with many bars, in `ts.plot.missing` and in a Venn diagram. The pattern (`hatch`) keeps its own
+  color.
+- **Lines, symbols and patterns:** every part of a figure takes all look words of its kind, for example
+  `.axis_table(fontweight="bold")` or `.intervals(alpha=0.5)`. A line style of your own is `linestyle=(8, 2)`, and
+  `linewidth=0` leaves an outline out. New symbols: `"triangle down"` and `"x"`.
+  [All of them in pictures, with their names in SAS](guide/figures/line-styles.md).
+- **Figures, calls that did nothing or something wrong:**
+    - `add_table()` with one number for all groups, such as a p-value for each visit, printed the heading without the
+      numbers. It takes the names of visits now.
+    - In `ts.plot.roc` and `ts.plot.shift`, new texts for the ticks of one axis also changed the other axis.
+    - `add_refline(y=5)` on an axis with names drew a line at the fifth name. It is an error that says which axis to take.
+    - A group in `add_line()` has the color that it has in the figure.
+    - `.texts({"0": "Fully active"})` renames a group and leaves the numbers of the axes as they are.
+    - `.brackets(visible=False)` hides the brackets.
+    - Calls without any effect are errors that say why, such as `.legend("lines")` in a bar chart.
 - **Figures are new from the ground up.** What changes a number stays in the function. How the figure looks stands behind
   it, as a method with the name of the part: `.x_axis(ticks="every 6", rotation=45)`, `.legend("upper right")`,
   `.group("Placebo", color="gray", linewidth=2)`, `.add_refline(x=12)`. [Figures](guide/figures.md).

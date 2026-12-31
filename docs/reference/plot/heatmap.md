@@ -121,6 +121,12 @@ event. `value` is the second parameter, so its name can be left out, as in the n
 safety.plot.heatmap(adae, value="AEBODSYS", at_least="15%")
 ```
 
+The number of subjects beside the percent:
+
+```python
+safety.plot.heatmap(adae, value="AEBODSYS", at_least="15%").data_labels("n (%)")
+```
+
 ### `rows=`: the mean in each cell
 
 The laboratory tests have different units, so the values are first converted to percent of the

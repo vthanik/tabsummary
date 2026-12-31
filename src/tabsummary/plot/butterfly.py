@@ -16,7 +16,7 @@ from ._colors import styles
 from ._levels import part_styles
 from ._parts import parts_of
 from ._read import people_text
-from ._spec import Axis, Entry, Mark, Panel, Spec, TextColumn, no_values
+from ._spec import Axis, Entry, Labels, Mark, Panel, Spec, TextColumn, no_values
 from ._terms import Count, Term, Terms, read_terms
 from ._visits import group_name
 from .figure import Figure, of_study
@@ -166,7 +166,7 @@ class _Butterfly:
         if stack is None:
             self.look = styles(self.names, places=terms.asked.people.places)
         else:
-            self.look = part_styles(terms.levels, None, ordered=True)
+            self.look = part_styles(terms.levels, ordered=True)
         self.rows = terms.lines
 
     def _size(self, n: int, of: int) -> float:
@@ -228,6 +228,7 @@ class _Butterfly:
             notes=tuple(self.notes), alt=self._alt(), numbers=numbers,
             statistics=self._statistics(numbers), data=self.terms.asked.data,
             legend_title=title, paired=True,
+            labels=Labels("n" if self.stats == "n" else "percent"),
         )  # fmt: skip
 
     def _x_axis(self) -> Axis:
@@ -267,6 +268,7 @@ class _Butterfly:
         out.append(
             Mark("data_labels", "text", 0 * start[known], known - THICK / 2,
                  start[known], known + THICK / 2, texts=texts, at_bar="end",
+                 raw=[(each[i][0].n, each[i][0].out_of) for i in known],
                  group="" if self.stack else name)
         )  # fmt: skip
         return out

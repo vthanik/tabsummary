@@ -12,9 +12,7 @@ from typing import Any
 
 import numpy as np
 
-from .._errors import InputError, nearest
-
-INK, SOFT, HAIR, STRIPE = "#1A1A1A", "#5A5F66", "#D5D8DC", "#F3F4F6"
+INK, SOFT = "#1A1A1A", "#5A5F66"
 """Text, lines of help, thin lines, the stripe behind every other row."""
 
 LINES = (
@@ -36,17 +34,22 @@ EDGE = "#4A4F57"
 MARKS = ("#C8372D", "#1D4E9E", "#1A1A1A", "#1B7A3D", "#7B3FA0", "#E07B00", "#5A5F66")
 """For symbols on top of bars."""
 DASHES: tuple[Any, ...] = (
-    "-", (0, (5, 1.6)), (0, (1.3, 1.3)), (0, (6, 1.5, 1.2, 1.5)),
-    (0, (9, 2)), (0, (3, 1.2)), (0, (6, 1.2, 1.2, 1.2, 1.2, 1.2)), (0, (1.2, 2.6)),
+    "-", (5, 1.6), (1.3, 1.3), (6, 1.5, 1.2, 1.5), (9, 2), (3, 1.2),
+    (6, 1.2, 1.2, 1.2, 1.2, 1.2), (1.2, 2.6),
 )  # fmt: skip
 HATCHES = ("", "/////", ".....", "xxxxx")
 SYMBOLS = {
-    "circle": "o", "triangle": "^", "down": "v", "diamond": "D", "square": "s",
-    "cross": "X", "star": "*", "plus": "P", "line": "|", "arrow": "arrow",
+    "circle": "o", "triangle": "^", "triangle down": "v", "diamond": "D",
+    "square": "s", "cross": "X", "star": "*", "plus": "P", "x": "x", "line": "|",
+    "arrow": "arrow",
 }  # fmt: skip
-CHOICE = ("triangle", "diamond", "cross", "square", "star", "circle", "plus", "down")
+CHOICE = (
+    "triangle", "diamond", "cross", "square", "star", "circle", "plus", "triangle down",
+)  # fmt: skip
 """The order in which symbols are taken when the user names none."""
-POINTS = ("circle", "square", "triangle", "diamond", "down", "star", "plus", "cross")
+POINTS = (
+    "circle", "square", "triangle", "diamond", "triangle down", "star", "plus", "cross",
+)  # fmt: skip
 """For the points of lines, one for each group."""
 SCALE = {"*": 1.5, "D": 0.88, "s": 0.92, "|": 1.3, "^": 1.05, "v": 1.05, "X": 1.1}
 """Symbols of one size look different in size. This evens them out."""
@@ -77,17 +80,29 @@ class Style:
         return DASHES[self.place // len(LINES) % len(DASHES)]
 
 
+def places_of(looks: Mapping[str, Mapping[str, Any]]) -> dict[str, int]:
+    """By group: which look it has, from the color and the pattern in a figure."""
+    out = {}
+    for name, own in looks.items():
+        color = own.get("color")
+        if color in LINES:
+            out[name] = LINES.index(color)
+        elif color in FILLS:
+            out[name] = FILLS.index(color)
+            out[name] += len(FILLS) * HATCHES.index(own.get("hatch") or "")
+    return out
+
+
 def styles(
-    names: Sequence[str], said: Mapping[str, str] | None = None, *,
-    number: bool = False, places: Mapping[str, int] | None = None,
+    names: Sequence[str], *, number: bool = False,
+    places: Mapping[str, int] | None = None,
 ) -> dict[str, Style]:  # fmt: skip
     """A look for each name. The same place always gets the same look.
 
-    ``said``: the colors that the user wrote. ``number``: the names are amounts.
+    ``number``: the names are amounts.
     ``places``: ``People.places``, so that a group keeps its look in a figure that
     leaves another group out.
     """
-    said = check_colors(said, names)
     known = bool(names) and set(names) <= set(RESPONSES)
     own = [places.get(n, len(LINES)) for n in names] if places else []
     if not own or max(own) >= len(LINES):
@@ -106,9 +121,6 @@ def styles(
             hatch = ""
             if name == "NE":
                 line = "#8A8F98"
-        if name in said:
-            line = fill = said[name]
-            hatch = ""
         # The ninth group has the first color again, with another line and symbol.
         other = i + i // len(LINES)
         out[name] = Style(
@@ -129,37 +141,6 @@ def hatch_color(fill: str) -> str:
     """For the lines of a pattern: grey, or white where grey cannot be seen."""
     contrast = (brightness(fill) + 0.05) / (brightness(EDGE) + 0.05)
     return EDGE if contrast > 2.5 else "white"
-
-
-def check_colors(
-    said: Mapping[str, str] | None, names: Sequence[str]
-) -> dict[str, str]:
-    """The colors of the user, each a real one and for a name that exists."""
-    if said is None:
-        return {}
-    if not isinstance(said, Mapping):
-        raise InputError('colors=: write a dictionary, {"Placebo": "#1D4E9E"}.')
-    # One dictionary for all responses serves a figure too in which nobody has NE.
-    known = {*names, *(RESPONSES if set(names) & {*RESPONSES} else ())}
-    for name, color in said.items():
-        if name not in known:
-            raise InputError(
-                f"colors=: {name!r} is not in this figure. "
-                + nearest(name, names, "There are")
-            )
-        check_color(color, "colors=")
-    return dict(said)
-
-
-def check_color(color: Any, word: str) -> str:
-    from matplotlib.colors import is_color_like
-
-    if not isinstance(color, str) or not is_color_like(color):
-        raise InputError(
-            f"{word}: {color!r} is not a color. Write a name such as 'orange' or a "
-            "code such as '#c8553d'."
-        )
-    return color
 
 
 def _between(light: str, dark: str, share: float) -> str:

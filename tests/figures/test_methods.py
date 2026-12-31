@@ -13,7 +13,7 @@ from looking import faults, texts
 import tabsummary as ts
 from tabsummary import InputError, SummaryWarning
 from tabsummary.plot import _foreign
-from tabsummary.plot._parts import ADDED, FIGURES, PARTS
+from tabsummary.plot._parts import ADDED, FIGURES, PARTS, WORDS
 
 PEOPLE = pd.DataFrame(
     {
@@ -212,8 +212,8 @@ def test_a_figure_can_be_copied():
         (lambda p: p.group("Placbo", color="red"), "Did you mean 'Placebo'"),
         (lambda p: p.group("Drug", color="redd"), "'redd' is not a color"),
         (lambda p: p.lines(linestyle="dash"), "is not a line style"),
-        (lambda p: p.lines(linewidth=-1), "above 0"),
-        (lambda p: p.lines(linewidth=True), "above 0"),
+        (lambda p: p.lines(linewidth=-1), "0 for no line"),
+        (lambda p: p.lines(linewidth=True), "0 for no line"),
         (lambda p: p.bands(alpha=3), "from 0"),
         (lambda p: p.censored(marker="sq"), "is not a marker"),
         (lambda p: p.legend("upper rihgt"), "Did you mean 'upper right'"),
@@ -353,3 +353,35 @@ def test_the_help_of_every_method_explains_every_word(home):
         assert told == words, f"{home.__name__}.{name}"
         seen += len(words)
     assert seen > 100
+
+
+# ---- the same words on every part
+
+
+@pytest.mark.parametrize("part", [*PARTS])
+def test_a_method_takes_every_word_of_its_kind_and_no_other(part):
+    look = {w for words in WORDS.values() for w in words}
+    takes = {*inspect.signature(getattr(ts.plot.Figure, part)).parameters} & look
+    assert takes == {*PARTS[part].words}
+
+
+@pytest.mark.parametrize(
+    ("method", "kind"),
+    [
+        ("add_line", "line"), ("add_points", "point"), ("add_bars", "fill"),
+        ("add_refline", "line"), ("add_text", "text"), ("add_bracket", "line"),
+    ],
+)  # fmt: skip
+def test_what_you_put_in_takes_the_same_words(method, kind):
+    takes = {*inspect.signature(getattr(ts.plot.Figure, method)).parameters}
+    assert {*WORDS[kind]} <= takes
+
+
+def test_a_dash_of_your_own_is_drawn_as_it_is_written():
+    plot = curves().lines(linestyle=(8, 2), linewidth=2)
+    assert re.search(r"stroke-dasharray: ?16,4", plot._bytes("svg").decode())
+
+
+def test_a_width_of_0_is_no_line_and_no_error():
+    for style in ("dashed", (8, 2)):
+        assert curves().lines(linewidth=0, linestyle=style)._bytes("png", 60)

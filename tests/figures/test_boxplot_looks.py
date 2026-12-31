@@ -45,7 +45,7 @@ def drawn(plot, part, panel=0):
     "marker, name",
     [
         ("circle", "Circles"), ("open circle", "Circles"), ("cross", "Crosses"),
-        ("x", "Crosses"), ("square", "Squares"), ("down", "Triangles"),
+        ("x", "Crosses"), ("square", "Squares"), ("triangle down", "Triangles"),
         ("open diamond", "Diamonds"), ("star", "Stars"), ("+", "Plus signs"),
         ("h", "Symbols"),
     ],

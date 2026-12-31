@@ -13,15 +13,18 @@ import numpy as np
 
 from .._ask import Ask
 from .._data import Data, Floats, text_of
-from .._errors import InputError
+from .._errors import InputError, one_of
+from .._print import p_value
 from .._summary import METHODS
 from .._words import MEASURED, kind_of, read_all
 from ..stat._input import confidence_level
 from . import _dates, _read, _visits
 from ._base import Draft
+from ._bracket import pairs_of
 from ._colors import INK
 from ._own import Source
 from ._spec import Axis, Below, Ref
+from ._times import NE
 from ._visits import Cell, Visits, group_name
 
 STATISTICS = ("n", "missing", "mean", "sd", "median", "q1", "q3", "min", "max")
@@ -94,17 +97,38 @@ def read_cells(
 class Cells:
     """All groups at all places, and what is known about them."""
 
+    compares = ""
+    """The function to write ``compare=`` in, if it has this word."""
     place: Mapping[str, float]
     """By the name of a visit."""
     scaled: bool
     """Do numbers and dates stand to scale?"""
     grouped: bool
     """Are there several groups at a place?"""
+    horizontal = False
+    """Do the values go from left to right?"""
 
     def __init__(self, seen: Visits, notes: list[str], x: str | None) -> None:
         self.seen, self.notes, self.x = seen, notes, x
         self.names = seen.names
         self.writer = _visits.Below(seen)
+        self.tested: dict[tuple[str, str, float], str] = {}
+        """The p-values as they are printed below the axis, by their place."""
+        self.versus = ""
+        """The group that the others are compared with."""
+        self.methods: list[str] = []
+        """The notes on the p-values."""
+        self.no_p = (
+            'is not calculated here. Print your own with .add_table(data, text="p").'
+        )
+        """Why there are none."""
+        if self.compares and self.names == ["All"]:
+            self.no_p = "compares groups. Name them with by=, and one in compare=."
+        elif self.compares:
+            self.no_p = (
+                "needs the group to compare with, such as "
+                f"compare={self.names[0]!r} in {self.compares}()."
+            )
 
     def note(self, text: str) -> None:
         if text and text not in self.notes:
@@ -125,10 +149,9 @@ class Cells:
     def _source(self, known: Data) -> Source:
         """Where ``add_points`` finds the place and the group of a row."""
         of = self.seen.asked.people.by
-        by = of[0] if len(of) == 1 and of[0] in known.names else None
-        panels = [p for p in self.seen.asked.within if p in known.names]
+        by = of[0] if len(of) == 1 else None
         by, x = (by, self.x) if self.x else (None, by)
-        return Source(known, x, by, panels[0] if panels else None)
+        return Source(known, x, by, next(iter(self.seen.asked.within), None))
 
     def _kind(self) -> Literal["number", "date", "names"]:
         if not self.scaled:
@@ -164,19 +187,94 @@ class Cells:
         subjects = self.seen.asked.people.id is not None or self.x is None
         heads = {w: self.writer._head(p) for w in ROWS for p in read_all(w, "mean", "")}
         many = "Number of subjects" if subjects else "Number of values"
-        heads["n"] = many if self.grouped else "n"
-        cells: dict[tuple[str, str, float], Cell] = {}
-        for c in self.seen.cells.values():
-            group = group_name(c.group) if self.x is not None else ""
-            cells[c.panel, group, round(self.at(c), 9)] = c
+        heads["n"] = many if self.grouped and not self.horizontal else "n"
+        cells = {self._key(c): c for c in self.seen.cells.values()}
+        tested = {g for _, g, _ in self.tested}
+        if tested:
+            heads["p"] = f"p-value vs {self.versus}"
+        few = any(len(c.values) < 2 for c in cells.values())
+        if few or "NE" in self.tested.values():
+            self.note(NE)  # printed only if "NE" is
 
         def count(word: str, panel: str, group: str, at: Sequence[float]) -> list[str]:
+            if word == "p":
+                return [self.tested.get((panel, group, round(v, 9)), "") for v in at]
             found = [cells.get((panel, group, round(v, 9))) for v in at]
             return [self._text(c, word) if c and c.whole else "" for c in found]
 
         groups = tuple(self.names) if self.x is not None else ("",)
-        return Below(_Heads(heads, self.writer._head), count, groups, ("n",),
-                     many.removeprefix("Number of "))  # fmt: skip
+        return Below(
+            _Heads(heads, self.writer._head), count, groups, ("n",),
+            many.removeprefix("Number of "),
+            only={"p": [g for g in groups if g in tested]},
+            needs={} if tested else {"p": self.no_p}, notes={"p": self.methods},
+        )  # fmt: skip
+
+    def _key(self, cell: Cell) -> tuple[str, str, float]:
+        """The place of a number below the axis: panel, row and place."""
+        group = group_name(cell.group) if self.x is not None else ""
+        return cell.panel, group, round(self.at(cell), 9)
+
+    # ---- comparisons
+
+    def _tests(self, compare: Any, test: str) -> list[dict[str, Any]]:
+        """A p-value for two groups at each place, or for two places."""
+        across = len(self.names) < 2
+        names = [*self.place] if across else self.names
+        if len(names) < 2 or (across and (self.x is None or self.scaled)):
+            raise InputError("compare=: name the column with the groups, by=.")
+        pairs = pairs_of(compare, names)
+        out = []
+        for panel in self.seen.panels:
+            for place in ("",) if across else self.place:
+                here = {
+                    c.visit.label if across else group_name(c.group): c
+                    for c in self.seen.of(panel) if across or c.visit.label == place
+                }  # fmt: skip
+                for first, second in pairs:
+                    a, b = here[first], here[second]
+                    if self._common(a, b, first, second):
+                        continue
+                    found = p_of(test, b.values, a.values)
+                    if a.whole and b.whole:
+                        self.tested[self._key(b)] = found.get("text", "NE")
+                    if found:
+                        where = self._where(b) | {"group": second, "versus": first}
+                        out.append({**where, **found})
+        self._say_tests(out, pairs[0][0])
+        if not self.tested:
+            self.no_p = f"is not there: nothing could be compared with {pairs[0][0]!r}."
+        if len({first for first, _ in pairs}) > 1:
+            self.tested = {}
+            self.no_p = (
+                "has one row for each group, and compare='all pairs' gives several "
+                f"p-values for a group. Name one group, such as compare={names[0]!r}, "
+                "or print one pair with .add_bracket() in a box plot."
+            )
+        return out
+
+    def _common(self, a: Cell, b: Cell, first: str, second: str) -> bool:
+        """Do they have subjects in common? The tests are for different subjects."""
+        if not np.intersect1d(a.subject, b.subject).size:
+            return False
+        by_place = not self.grouped and self.x is not None
+        if by_place and self.seen.asked.people.id is not None:
+            raise InputError(
+                f"compare=: the same subjects are at {first} and at {second}. This "
+                "test is for different subjects. Name the groups with by=."
+            )
+        self.note(f"Not compared, because of common subjects: {first} and {second}.")
+        return True
+
+    def _say_tests(self, tests: Sequence[Mapping[str, Any]], versus: str) -> None:
+        self.versus = versus
+        self.methods = [
+            f"p-value: {m}." for m in dict.fromkeys(r["method"] for r in tests)
+        ]
+        if len(tests) > 1:
+            self.methods.append(
+                "The p-values are not adjusted for multiple comparisons."
+            )
 
     def _where(self, cell: Cell) -> dict[str, Any]:
         out: dict[str, Any] = {"panel": cell.panel, "group": group_name(cell.group)}
@@ -198,6 +296,38 @@ class Cells:
                          "method": rule}
                     )  # fmt: skip
         return out
+
+
+def p_of(test: str, a: Floats, b: Floats) -> dict[str, Any]:
+    """The p-value for two groups, as the tables print it, or nothing."""
+    if min(len(a), len(b)) < 2:
+        return {}
+    from ..stat import numbers, ranks  # loads scipy, which is slow
+
+    how: dict[str, Callable[..., Any]] = {
+        "wilcoxon": ranks.wilcoxon,
+        "t test": numbers.t_test,
+        "t test of logarithms": numbers.geometric_mean_ratio,
+    }
+    answer = how[test](a, b)
+    if answer.p_value is None or answer.p_value != answer.p_value:
+        return {}
+    return {
+        "statistic": "p", "value": float(answer.p_value),
+        "text": p_value(answer.p_value, ".3f"), "method": answer.method,
+    }  # fmt: skip
+
+
+def read_test(compare: Any, test: Any, usual: str) -> str:
+    """The word of ``test=``, or the test that fits what is drawn."""
+    if test is None:
+        return usual
+    if compare in (None, False):
+        raise InputError(
+            "test=: this is the test for compare=. Name the group to compare with, or "
+            "write compare=True for the first group."
+        )
+    return one_of(test, ("wilcoxon", "t test"), "test")
 
 
 class Visited(Cells):

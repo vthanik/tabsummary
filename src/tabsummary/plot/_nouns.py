@@ -142,7 +142,7 @@ NOUNS: Mapping[str, Noun] = {
     "axis_table": Noun(
         "Axis table",
         "Numbers below the axis, each under its place on it: the number at risk, "
-        "the events, the number of patients.",
+        "the events, the number of patients. In a horizontal figure at the right.",
     ),
     "text_columns": Noun(
         "Text columns",
@@ -181,6 +181,7 @@ SAYS: Mapping[str, Mapping[str, str]] = {
         "lines": "Connects the means of one group.",
         "points": "The mean of a group at one time. On a log axis, a mean of 0 is an "
         "arrow at the edge.",
+        "bands": "The standard deviation, or what stats= asks for, as an area.",
         "intervals": "The standard deviation, or what stats= asks for, as a line.",
         "reflines": "The limit of quantification, on a log axis.",
     },
@@ -191,6 +192,7 @@ SAYS: Mapping[str, Mapping[str, str]] = {
     },
     "hazard": {
         "lines": "The hazard of each group. It has one height in each interval.",
+        "bands": "The confidence interval of each hazard, as an area.",
         "intervals": "The confidence interval of each hazard, as a line.",
     },
     "radar": {

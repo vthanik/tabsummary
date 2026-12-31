@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
@@ -498,11 +499,11 @@ def read_times(at: Any, last: float, word: str = "at=") -> tuple[float, ...]:
         if count > 10_000:
             raise InputError(f"{word} {at!r} gives {count} steps. Use a larger step.")
         return tuple(float(start + i * step) for i in range(max(count, 0)))
-    many = [at] if isinstance(at, int | float) else at
-    if not isinstance(many, Iterable):
-        many = [at]
+    many = at if isinstance(at, Iterable) else [at]
     try:
-        out = tuple(float(v) for v in many)
+        out = tuple(math.nan if isinstance(v, bool) else float(v) for v in many)
+        if not all(map(math.isfinite, out)):
+            raise ValueError
     except (TypeError, ValueError):
         raise InputError(
             f"{word} {at!r} must be numbers. Write 'every 3', '0 to 24 by 3', or a "

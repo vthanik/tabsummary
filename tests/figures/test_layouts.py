@@ -256,7 +256,7 @@ def test_the_border_of_a_legend_holds_all_of_it_and_nothing_else(loc):
     before = plot.legend(loc or "bottom")._layout_of()
     page = plot.legend(loc, border=True)._layout_of()
     small, box = sorted(
-        (b for b in page.boxes if b.look.get("edge")), key=lambda b: b.w
+        (b for b in page.boxes if b.look.get("edgecolor")), key=lambda b: b.w
     )
     (word,), (sign,) = [t for t in page.texts if t.part == "censored"], [
         k for k in page.keys if k.part == "censored"]  # fmt: skip
@@ -268,7 +268,7 @@ def test_the_border_of_a_legend_holds_all_of_it_and_nothing_else(loc):
         < word.corners[:, 1].max()
         < (small.y + small.h)
     )
-    assert not [b for b in before.boxes if b.look.get("edge")], "off by default"
+    assert not [b for b in before.boxes if b.look.get("edgecolor")], "off by default"
     assert faults(page) == []
     inside = [t for t in page.texts if t.part in ("legend", "stats")]
     if loc == "upper right":  # the results stay below the plot
@@ -332,7 +332,7 @@ def test_the_word_censored_has_its_own_border():
         (word,) = [t for t in page.texts if t.part == "censored"]
         around = [
             b.x < word.x < b.x + b.w and b.y < word.y < b.y + b.h
-            for b in page.boxes if b.look.get("edge")
+            for b in page.boxes if b.look.get("edgecolor")
         ]  # fmt: skip
         return "censored" if around == [True] else "legend" if around == [False] else (
             len(around)

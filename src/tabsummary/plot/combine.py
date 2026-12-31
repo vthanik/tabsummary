@@ -9,23 +9,26 @@ import math
 import os
 import string
 import warnings
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+import numpy as np
+
 from .._errors import InputError, SummaryWarning
 from ._layout import PAD, Layout, Page, Text, TooSmall, arrange, middle
 from ._paint import Placed
-from .figure import WIDE, Figure, Saved, length
+from .figure import WIDE, Figure, Saved, known_words, length
 
 GAP = 10.0
 """Between two figures, in points."""
 
 
+@known_words
 def combine(
     figures: Sequence[Any], *, letters: bool | str = False,
-    widths: Sequence[float] | None = None,
+    widths: Sequence[float] | None = None, heights: Sequence[float] | None = None,
 ) -> Combined:  # fmt: skip
     """Put several figures into one, beside and below each other.
 
@@ -42,6 +45,9 @@ def combine(
         widths: How wide the figures of a row are, compared with each other:
             ``[2, 1]`` makes the first one twice as wide. A row with another number of
             figures has equal widths.
+        heights: The same for the rows: ``[2, 1]`` makes the first one twice as high.
+            The whole figure stays as high as it was; ``.layout(height=)`` changes that.
+            Default: each row is as high as its figures need.
 
     Returns:
         A figure with ``save()`` and ``layout()``. Change a part, such as an axis,
@@ -77,17 +83,36 @@ def combine(
                 f"combine(): a {one._spec.name} plot here has "
                 f"{len(one._pages())} pictures. Choose one, with where= or subject=."
             )
-    if widths is not None:
-        bad = any(isinstance(w, bool) or not isinstance(w, int | float) or w <= 0
-                  for w in widths)  # fmt: skip
-        if bad or len(widths) not in {len(row) for row in rows}:
-            raise InputError(
-                "combine(): widths= has a number above 0 for each figure of a row, "
-                f"such as {[1] * max(map(len, rows))}."
-            )
+    most = max(map(len, rows))
+    wide = _numbers("widths", widths, {*map(len, rows)}, "figure of a row", most)
+    high = _numbers("heights", heights, {len(rows)}, "row", len(rows))
     if letters not in (True, False, "A", "a"):
         raise InputError(f'combine(): letters= is True or "a", not {letters!r}.')
-    return Combined(rows, letters, tuple(widths or ()))
+    if any(one._size != (None, None) for row in rows for one in row):
+        warnings.warn(
+            "combine(): the .layout(width=, height=) of a single figure is not used. "
+            "widths= and heights= share the room between the figures, and .layout() of "
+            "the combined figure sets the size of the whole.",
+            SummaryWarning, stacklevel=3,
+        )  # fmt: skip
+    return Combined(rows, letters, wide, high)
+
+
+def _numbers(
+    word: str, given: Any, counts: set[int], each: str, count: int
+) -> tuple[float, ...]:
+    if given is None:
+        return ()
+    values = () if isinstance(given, Mapping) or not np.iterable(given) else (*given,)
+    if len(values) not in counts or any(
+        isinstance(v, bool) or not isinstance(v, int | float | np.integer)
+        or not 0 < v < math.inf for v in values
+    ):  # fmt: skip
+        raise InputError(
+            f"combine(): {word}= has a number above 0 for each {each}, such as "
+            f"{[1] * count}."
+        )
+    return values
 
 
 @dataclass(frozen=True, repr=False)
@@ -97,9 +122,11 @@ class Combined(Saved):
     _rows: tuple[tuple[Figure, ...], ...]
     _letters: bool | str = False
     _widths: tuple[float, ...] = ()
+    _heights: tuple[float, ...] = ()
     _size: tuple[float | None, float | None] = field(default=(None, None))
     _foot: bool = True
 
+    @known_words
     def layout(
         self, *, width: float | str | None = None, height: float | str | None = None
     ) -> Combined:
@@ -220,7 +247,8 @@ class Combined(Saved):
     def _arranged(self, wide: float, high: float | None) -> tuple[Page, list[Placed]]:
         rows, legend = self._bare(wide)
         lead = rows[0][0]
-        looks = replace(lead._looks(), shown={**lead._looks().shown, "footnote": True})
+        # The notes of all figures come from `_notes`, with the look of the first one.
+        looks = lead._say("footnote", {"visible": True, "label": ""})._looks()
         base = looks.base()
         sheet = Layout(replace(lead._spec, notes=()), looks, wide, None)
         mark = replace(base, size=base.size + 2, bold=True)
@@ -233,20 +261,23 @@ class Combined(Saved):
             )
         fixed = strip * len(rows) + GAP * (len(rows) - 1)
         fixed += block.high + 8 + PAD if block else 0.0
-        shares = [None] * len(rows) if high is None else self._shares(rows, wide)
+        shares, room = [0.0] * len(rows), None
+        if self._heights or high is not None:
+            shares, room = self._shares(rows, wide)
         foot = sheet._foot(())
         notes: tuple[str, ...] = ()
         for _ in range(4):
-            free = None if high is None else high - fixed - foot.high - PAD
+            free = room if high is None else high - fixed - foot.high - PAD
             made = [
-                self._row(row, wide, None if free is None else free * (share or 0))
+                self._row(row, wide, None if free is None else free * share)
                 for row, share in zip(rows, shares, strict=True)
             ]
-            now = self._notes([p for line, _ in made for p in line])
+            those = [p for line, _ in made for p in line]
+            now = self._notes(those)
             if now == notes:
                 break
             notes = now
-            foot = sheet._foot(notes) if self._foot else foot
+            foot = sheet._foot(self._notes(those, True)) if self._foot else foot
         total = sum(h for _, h in made) + fixed + foot.high + PAD
         page = Page(wide, total if high is None else high, notes=notes)
         placed, y, names = [], page.height, iter(self._named(sum(map(len, rows))))
@@ -282,10 +313,12 @@ class Combined(Saved):
             tuple(f._say("legend", {"visible": False}) for f in row) for row in rows
         ), True
 
-    def _shares(self, rows: Any, wide: float) -> list[float]:
-        """A given height is divided as the rows would like to have it."""
+    def _shares(self, rows: Any, wide: float) -> tuple[list[float], float]:
+        """How the rows share a height, and the height that all of them would like."""
         highs = [self._row(row, wide, None)[1] for row in rows]
-        return [h / sum(highs) for h in highs]
+        given = self._heights or highs
+        shares = [h / sum(given) for h in given]
+        return shares, sum(highs) + 0.01
 
     def _row(
         self, row: Sequence[Figure], wide: float, high: float | None
@@ -326,11 +359,15 @@ class Combined(Saved):
             x += w + GAP
         return out, h
 
-    def _notes(self, placed: Sequence[Placed]) -> tuple[str, ...]:
+    def _notes(self, placed: Sequence[Placed], drawn: bool = False) -> tuple[str, ...]:
         """Once each. With letters, a note of only some figures says of which."""
         of: dict[str, list[str]] = {}
-        for name, one in zip(self._named(len(placed)), placed, strict=True):
-            for note in one.page.notes:
+        for (name, figure), one in zip(self._each(), placed, strict=True):
+            looks = figure._looks()
+            if drawn and not looks.visible("footnote"):
+                continue
+            own = looks.words("footnote").get("label")
+            for note in (*one.page.notes, *([own] if own else [])):
                 of.setdefault(note, []).append(name)
         return tuple(
             f"{', '.join(names)}: {note}"

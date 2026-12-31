@@ -944,11 +944,11 @@ def _in_full(part: Part) -> Content:
     if column.few or not column.measured:
         if column.unlike:
             return [*out, Table([], _short_view(part), "lll")]
-        out.append(_count_table(column.name, part.counted(MOST), part.n))
+        out.append(_count_table(part.counted(MOST), part.n))
     return out
 
 
-def _count_table(name: str, lines: Sequence[Counted], n: int) -> Table:
+def _count_table(lines: Sequence[Counted], n: int) -> Table:
     """Every value with its count, percent and cumulative percent."""
     table = Table(["", "n", "%", "Cumulative %", ""], [], "lrrrl")
     so_far, most = 0, max(one.n for one in lines if not one.rest)
@@ -988,7 +988,7 @@ def _dates_in_full(part: Part) -> Content:
         if len(lines) > MOST:
             more = f"[{len(lines) - MOST} more]"
             lines[MOST:] = [Counted(more, sum(x.n for x in lines[MOST:]), True)]
-        out.append(_count_table("", lines, sum(days.values())))
+        out.append(_count_table(lines, sum(days.values())))
     state = part.states
     if found["incomplete"] or found["not_valid"]:
         order = [name for name in FORMS[INCOMPLETE] if name in state[INCOMPLETE]]

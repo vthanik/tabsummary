@@ -81,6 +81,7 @@ nav:
       - Figures:
           - Introduction: guide/figures.md
           - guide/figures/layout.md
+          - guide/figures/line-styles.md
           - guide/figures/time-to-event.md
           - guide/figures/effects.md
           - guide/figures/cancer.md

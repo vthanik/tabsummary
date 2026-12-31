@@ -12,7 +12,7 @@ from narwhals.stable.v2.typing import IntoDataFrame
 from .._errors import InputError, nearest, one_of
 from .._groups import Group, many
 from .._print import p_value, rounded
-from . import _axes
+from . import _axes, _points
 from ._colors import INK, styles
 from ._parts import parts_of
 from ._read import people_text
@@ -21,10 +21,10 @@ from ._terms import (
     MEASURES,
     Count,
     Terms,
-    axis_of_effects,
     drawn_effect,
     effect,
     effect_label,
+    limits_of_effects,
     read_terms,
     reference_group,
 )
@@ -178,6 +178,7 @@ class _Volcano:
         self.points: list[_Point] = []
         self.numbers: list[dict[str, Any]] = []
         self.statistics: list[dict[str, Any]] = []
+        self.listed = False
         self.nobody = self.every = self.few = self.unnamed = 0
         for term in terms.lines:
             for g in terms.groups:
@@ -205,7 +206,8 @@ class _Volcano:
         self.numbers.append(where | found)
         places = 2 if self.ratio else 1
         texts = {
-            "n": str(a.n), "N": str(a.out_of), "percent": rounded(a.percent, 1),
+            "n": str(a.n), "N": str(a.out_of),
+            "percent": rounded(a.percent, 1) if a.out_of else "",
             "estimate": rounded(x, places) if np.isfinite(x) else str(x),
             "p": p_value(p, ".3f") if p == p else "",
         }  # fmt: skip
@@ -252,6 +254,7 @@ class _Volcano:
                 for point in here[:named]:
                     point.label = point.event
             return
+        self.listed = True
         some = [named] if isinstance(named, str) else named
         if not isinstance(some, Sequence) or not all(isinstance(v, str) for v in some):
             raise InputError(
@@ -300,9 +303,7 @@ class _Volcano:
         )  # fmt: skip
 
     def _x_axis(self) -> Axis:
-        _, (low, high) = axis_of_effects(
-            _axes.Axis("x_axis"), self.measure, [p.x for p in self.points]
-        )
+        low, high = limits_of_effects(self.measure, [p.x for p in self.points])
         label = effect_label(self.measure, group_name(self.ref), self.names)
         if self.ratio:  # those with no ratio are arrows at the edge
             low, high = low / 1.15, high * 1.15
@@ -345,20 +346,9 @@ class _Volcano:
 
     def _names(self, here: Sequence[_Point]) -> list[Mark]:
         """The smallest p-value has the first choice of a place."""
-        places: dict[tuple[float, float], list[_Point]] = {}
-        for q in sorted(here, key=lambda q: (q.p, q.event)):
-            if q.label:
-                places.setdefault((q.x, q.p), []).append(q)
-        out = []
-        for (x, p), same in places.items():
-            groups = {q.group for q in same}
-            text = "; ".join(dict.fromkeys(q.label for q in same))
-            out.append(
-                Mark("data_labels", "text", np.array([x]), np.array([p]), texts=(text,),
-                     group=groups.pop() if len(groups) == 1 else "", free=True,
-                     lead=True)
-            )  # fmt: skip
-        return out
+        some = sorted((q for q in here if q.label), key=lambda q: (q.p, q.event))
+        points = [_points.Named(q.x, q.p, q.group, q.label) for q in some]
+        return _points.name_marks(points, must=self.listed)
 
     def _entries(self) -> list[Entry]:
         """One comparison is named by the axis and the notes."""

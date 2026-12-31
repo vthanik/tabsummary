@@ -61,11 +61,12 @@
     equal) and for bilirubin (greater than). The default, `(3, 2)`, is the usual definition of Hy's
     law.
 
-`stats`
-:   Text beside the name of each quadrant.
+`named`
+:   Subjects to name in the plot, for example `named=["01-705-1310"]`. Default: the possible cases. A list
+    replaces them, and `named=[]` names nobody.
 
-    - `"n"`: number of subjects, the default.
-    - `"n (%)"`: also the percent of all subjects in the plot, or in the panel.
+    A name stands beside its point, or farther away with a line to it. A note counts the names that do not
+    fit. [`.data_labels()`](../figure/legend-and-texts.md#data_labels) changes their look.
 
 ## Examples
 
@@ -232,7 +233,24 @@ safety.plot.hys_law(
 )
 ```
 
-### `stats=`: percent in the quadrants
+### `named=`: name some subjects
+
+By default, only the possible cases have their names. A list names the subjects that you want to see:
+
+```python
+safety.plot.hys_law(
+    adlb,
+    "AVAL",
+    test="PARAMCD",
+    liver="ALT",
+    bilirubin="BILI",
+    upper="ANRHI",
+    where=after,
+    named=["01-705-1310", "01-708-1286", "01-701-1239"],
+)
+```
+
+### `.data_labels("n (%)")`: percent in the quadrants
 
 The percent is calculated from all subjects with both tests in the plot:
 
@@ -245,8 +263,7 @@ safety.plot.hys_law(
     bilirubin="BILI",
     upper="ANRHI",
     where=after,
-    stats="n (%)",
-)
+).data_labels("n (%)")
 ```
 
 ### `panels=`: one panel for each value of a column
@@ -300,5 +317,20 @@ ts.plot.hys_law(
     liver="ALAT",
     bilirubin="BILI",
     upper="limit",
+)
+```
+
+A subject that does not exist. The message suggests the closest ids:
+
+```{.python .error}
+ts.plot.hys_law(
+    labs,
+    "value",
+    id="patient",
+    test="test",
+    liver="ALT",
+    bilirubin="BILI",
+    upper="limit",
+    named=["12"],
 )
 ```

@@ -72,7 +72,7 @@ both = ts.plot.combine([[curves, change]], letters=True, widths=[3, 2])
 both.layout(width="183mm").save("figure-1.pdf")
 ```
 
-`widths=[3, 2]` makes the first figure wider than the second, 3 to 2. If the figures have no room, the message says
+`widths=[3, 2]` makes the first figure wider than the second, 3 to 2. `heights=[2, 1]` does the same for the rows. If the figures have no room, the message says
 which width is enough.
 
 ## Put it in a report

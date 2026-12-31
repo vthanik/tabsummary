@@ -7,7 +7,7 @@ import pandas as pd
 import polars as pl
 import pytest
 from looking import faults
-from test_new_means import ARMS, GAP, SAID, alt, data, marks, notes, r_numbers, shown
+from test_means_figure import ARMS, GAP, SAID, alt, data, marks, notes, r_numbers, shown
 
 import tabsummary as ts
 from tabsummary import InputError

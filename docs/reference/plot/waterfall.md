@@ -23,7 +23,7 @@
 
 `y`
 :   Numeric column with the height of the bars, for example `"BESTCHG"`, the best percent change in tumor
-    size. The bars are sorted from the highest to the lowest. A subject without a value has no bar, and a
+    size. The bars are sorted from the highest to the lowest, unless `sort` says otherwise. A subject without a value has no bar, and a
     note counts these subjects.
 
     The best change is not calculated for you. If your data have a row for each scan, calculate it first.
@@ -45,6 +45,24 @@
 :   Column that tells the bars of a subject apart, for example `pair="MONTH"`, the month of the scan. The
     bars stand side by side, the first one plain and the others with a pattern. The higher bar decides the
     place of the subject. Select the bars with `where`, and set their order and names in `levels`.
+
+`sort`
+:   Order of the bars. Default: the highest bar at the left.
+
+    - A column of the subjects or of `data`, for example `sort="BOR"`, the best response. It needs one value
+      for each subject. The responses are in their order CR, PR, SD, PD, and `levels` can set another one.
+      Subjects with the same value stay in the default order. Subjects without a value are last, and a
+      note counts them.
+    - `"alphabet"`: by the id of the subjects.
+    - A list, for example `sort=["BOR", "BESTCHG"]`: by the first column, and within its values by the next.
+
+    For an order of your own, list the subjects in `levels`, for example `levels={"USUBJID": ["C-024",
+    "C-010"]}`. Only these are then shown.
+
+`ascending`
+:   Direction of `sort`. `True`, the default for a column: the smallest value or the first category is at the
+    left. `False`: the largest. With a list in `sort`, one for each column, for example `ascending=[True,
+    False]`. Without `sort`, `ascending=True` puts the lowest bar at the left.
 
 `marks`
 :   Symbols at the end of the bars. The key is the name in the legend, and the value says which subjects have
@@ -126,6 +144,20 @@ stage3.plot.waterfall(
 )
 ```
 
+### `sort=` and `ascending=`: the order of the bars
+
+The bars of each response together, and within a response from the highest to the lowest:
+
+```python
+stage3.plot.waterfall("BESTCHG", color="BOR", sort="BOR")
+```
+
+By age, the oldest subject first:
+
+```python
+stage3.plot.waterfall("BESTCHG", color="BOR", sort="AGE", ascending=False)
+```
+
 ### `.add_refline()`: lines at +20% and -30%
 
 There is no line without it. For RECIST, -30% is the limit for a partial response, and +20% for a
@@ -164,7 +196,7 @@ stage3.plot.waterfall(
 ### `.marks()`: another symbol or color
 
 `group` is the name of the mark. `"open circle"` is a circle that is not filled. All symbols are in the
-[list of symbols](../figure/lines-symbols-and-areas.md#marks).
+[list of symbols](../../guide/figures/line-styles.md#symbols).
 
 ```python
 stage3.plot.waterfall("BESTCHG", color="BOR", marks=events).marks(
@@ -176,6 +208,12 @@ stage3.plot.waterfall("BESTCHG", color="BOR", marks=events).marks(
 
 ```python
 stage3.plot.waterfall("BESTCHG", color="BOR").data_labels()
+```
+
+With one decimal:
+
+```python
+stage3.plot.waterfall("BESTCHG", color="BOR").data_labels(format=".1f")
 ```
 
 ### `.y_axis(limits=)`: cut long bars
@@ -254,6 +292,12 @@ A subject with two values. The message says how to choose one:
 
 ```{.python .error}
 stage3.plot.waterfall(scans, "PCHG", where={"MONTH": [2, 12]})
+```
+
+A column that is not in the data:
+
+```{.python .error}
+stage3.plot.waterfall("BESTCHG", sort="RESPONSE")
 ```
 
 An axis that would cut all bars:

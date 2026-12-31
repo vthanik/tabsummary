@@ -42,6 +42,17 @@
 :   Number of patterns with a row of their own, the most common first: `most=3`. The others share
     the last row, which gives their number. Default: 15.
 
+`sort`
+:   Order of the patterns, from top to bottom. The row that several patterns share stays the last one.
+
+    - `"subjects"`: most subjects first. This is the default.
+    - `"missing"`: by the number of missing values in the pattern, subjects without any first.
+    - A list, for example `sort=["missing", "subjects"]`: by the first one, and then by the next.
+
+`ascending`
+:   Direction of `sort`. `True`: the smallest number first. `False`: the largest. With a list in `sort`, one
+    for each. Default: `False` for `"subjects"` and `True` for `"missing"`.
+
 `pool`
 :   Adds groups made of several groups, for example `pool={"Any dose": ["Low Dose", "High Dose"]}`.
 
@@ -159,6 +170,14 @@ By default, 15 patterns have their own row. The rarer ones are combined in the l
 ts.plot.missing(liver, id="patient", most=3)
 ```
 
+### `sort`: the order of the patterns
+
+The subjects with the most missing values first:
+
+```python
+ts.plot.missing(liver, id="patient", sort="missing", ascending=False)
+```
+
 ### `labels`: label the columns
 
 `by` accepts a column of the same data frame:
@@ -207,6 +226,12 @@ A subject with several rows needs `x`:
 
 ```{.python .error}
 ts.plot.missing(advs, "AVAL", id="USUBJID", where={"PARAMCD": "SYSBP"})
+```
+
+A word that `sort` does not have:
+
+```{.python .error}
+ts.plot.missing(liver, id="patient", sort="alphabet")
 ```
 
 Data without missing values:

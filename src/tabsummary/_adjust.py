@@ -24,7 +24,6 @@ if TYPE_CHECKING:
     from .stat._fit import Fit
 
 Index = NDArray[np.intp]
-GROUP = "group"
 
 
 @dataclass(frozen=True)

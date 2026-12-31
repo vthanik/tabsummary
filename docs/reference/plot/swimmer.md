@@ -21,7 +21,7 @@
     leave it out, for example `patients.plot.swimmer("TRTDURM")`.
 
 `bars`
-:   Length of the lanes. The longest is at the top.
+:   Length of the lanes. The longest is at the top, unless `sort` says otherwise.
 
     - A column with a duration, for example `bars="TRTDURM"`, the months on treatment. Each lane starts
       at 0.
@@ -72,6 +72,24 @@
 
     - One column or a list, for example `columns=["AGE", "SEX"]`. The headings come from `labels`.
     - A dictionary with each column and its heading, for example `columns={"AGE": "Age"}`.
+
+`sort`
+:   Order of the lanes. Default: the longest lane at the top.
+
+    - A column of the subjects or of `data`, for example `sort="BOR"`, the best response. It needs one value
+      for each subject. The responses are in their order CR, PR, SD, PD, and `levels` can set another one.
+      Subjects with the same value stay in the default order. Subjects without a value are last, and a
+      note counts them.
+    - `"alphabet"`: by the id of the subjects.
+    - A list, for example `sort=["BOR", "BESTCHG"]`: by the first column, and within its values by the next.
+
+    For an order of your own, list the subjects in `levels`, for example `levels={"USUBJID": ["C-024",
+    "C-010"]}`. Only these are then shown.
+
+`ascending`
+:   Direction of `sort`. `True`, the default for a column: the smallest value or the first category is at the
+    top. `False`: the largest. With a list in `sort`, one for each column, for example `ascending=[True,
+    False]`. Without `sort`, `ascending=True` puts the shortest lane at the top.
 
 `per_page`
 :   Number of lanes in each plot of a picture, for example `per_page=30`. The other subjects are in
@@ -246,6 +264,30 @@ patients.plot.swimmer(
     color="BOR",
     levels={"BOR": {"Response": ["CR", "PR"], "Stable": "SD", "Worse": "PD"}},
 )
+```
+
+### `sort=` and `ascending=`: the order of the lanes
+
+The best response first, and within each response the longest treatment first:
+
+```python
+patients.plot.swimmer(
+    "TRTDURM", color="BOR", sort=["BOR", "TRTDURM"], ascending=[True, False]
+)
+```
+
+`ascending=True` alone puts the shortest lane at the top:
+
+```python
+patients.plot.swimmer("TRTDURM", ascending=True)
+```
+
+### `levels=` with ids: choose the subjects
+
+List the subjects in the order that you want. A note counts the others:
+
+```python
+patients.plot.swimmer("TRTDURM", levels={"USUBJID": ["C-024", "C-010", "C-094"]})
 ```
 
 ### `columns=`: text beside the lanes
@@ -473,6 +515,14 @@ An unknown key in `marks`:
 ```{.python .error}
 patients.plot.swimmer(
     "TRTDURM", marks={"Response": {"data": adrs, "month": "STARTM"}}
+)
+```
+
+Two orders for the same lanes:
+
+```{.python .error}
+patients.plot.swimmer(
+    "TRTDURM", sort="AGE", levels={"USUBJID": ["C-024", "C-010", "C-094"]}
 )
 ```
 

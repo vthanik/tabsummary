@@ -193,6 +193,7 @@ class _Curves(Cells):
     def _results(self, several: bool) -> Results | None:
         sign = SIGNS[self.count]
         heads = {"n": "n"}
+        alone = len(self.seen.panels) == 1
         for v in self.places:
             text = self._place(v) if self.dates else _axes.plain_text(v)
             heads[self._word(v)] = f"{sign} {text}"
@@ -202,7 +203,7 @@ class _Curves(Cells):
                 **{self._word(v): self._reached(c, v)[1] for v in self.places
                    if len(c.values)},
             }
-            for c in self.seen.cells.values()
+            for c in self.seen.cells.values() if len(c.values) or alone
         }  # fmt: skip
         shown = tuple(heads) if several else tuple(heads)[1:]
         missing = {self.count: f"a value, such as at=5 in the call: {self.count!r} "

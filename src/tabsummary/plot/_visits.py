@@ -65,7 +65,7 @@ class Show:
         return middle, low, high
 
     def note(self, confidence: float) -> str:
-        """What the bars are."""
+        """What the error bars or the shaded areas are, see ``PartNote``."""
         if not self.spread:
             return ""
         first, *more = self.spread
@@ -74,31 +74,28 @@ class Show:
             return self._up(first, more, confidence)
         if first.endswith(" ci"):
             how = METHODS.get(first, "")
-            return f"Error bars = {confidence * 100:.10g}% CI for the {middle} ({how})."
+            return f"{{Bars}} = {confidence * 100:.10g}% CI for the {middle} ({how})."
         if first == "geometric sd":
-            return (
-                "Error bars = geometric mean divided and multiplied by the geometric "
-                "SD."
-            )
+            return "{Bars} = geometric mean divided and multiplied by the geometric SD."
         if not more:
             what = {"sd": "SD", "se": "SE"}[first]
-            return f"Error bars = {middle} \N{PLUS-MINUS SIGN} {what}."
+            return f"{{Bars}} = {middle} \N{PLUS-MINUS SIGN} {what}."
         rule = "" if first == "min" else f" ({METHODS['median']})"
         texts = [_NAMES.get(s, f"P{s[1:]}") for s in self.spread]
-        return f"Error bars = {texts[0]} to {texts[1]}{rule}."
+        return f"{{Bars}} = {texts[0]} to {texts[1]}{rule}."
 
     def _up(self, first: str, more: Sequence[str], confidence: float) -> str:
         middle = self.centre
         if first.endswith(" ci"):
             end = f"upper limit of the {confidence * 100:.10g}% CI"
-            return f"Error bars = {middle} to {end} ({METHODS.get(first, '')})."
+            return f"{{Bars}} = {middle} to {end} ({METHODS.get(first, '')})."
         if first == "geometric sd":
-            return "Error bars = geometric mean multiplied by the geometric SD."
+            return "{Bars} = geometric mean multiplied by the geometric SD."
         if not more:
-            return f"Error bars = {middle} + { {'sd': 'SD', 'se': 'SE'}[first] }."
+            return f"{{Bars}} = {middle} + { {'sd': 'SD', 'se': 'SE'}[first] }."
         rule = "" if first == "min" else f" ({METHODS['median']})"
         end = _NAMES.get(more[0], f"P{more[0][1:]}")
-        return f"Error bars = {middle} to {end}{rule}."
+        return f"{{Bars}} = {middle} to {end}{rule}."
 
 
 _NAMES = {
@@ -200,13 +197,6 @@ class Visits:
     def names(self) -> list[str]:
         return [group_name(g) for g in self.groups]
 
-    @property
-    def numbered(self) -> bool:
-        """Are the visits bare numbers? Then many of them need no mark each."""
-        return self.calendar or (
-            self.true_scale and self.asked.data.is_number(str(self.time))
-        )
-
     def cell(self, panel: str, group: Group, visit: Visit) -> Cell:
         return self.cells[panel, group.key, visit.label]
 
@@ -299,7 +289,7 @@ def _gather(
     in_block = np.logical_or.reduce(
         [np.zeros(data.count, bool), *(b.mask for b in blocks)]
     )
-    _note_rows(asked, time, levels, inside, known, in_block, draft)
+    _note_rows(asked, time, inside, known, draft)
     kept = [v for v in levels if (v.mask & known & in_block).any()]
     kept = kept or levels[:1]
     if not kept:  # an empty table
@@ -355,9 +345,8 @@ def _gather(
 
 
 def _note_rows(
-    asked: Ask, time: str | None, levels: list[Level], inside: Mask,
-    known: Mask, in_block: Mask, draft: Draft,
-) -> None:  # fmt: skip
+    asked: Ask, time: str | None, inside: Mask, known: Mask, draft: Draft
+) -> None:
     """Count everything that is not in the figure."""
     data, subject = asked.data, asked.rows.subject
     in_groups = _read.in_groups(asked)
@@ -440,7 +429,9 @@ def _times(
         return None if any(v != v for v in xs) else xs, ""
     values = data.codes(time)[1]
     if time not in asked.levels and values and all(map(_dates.is_text, values)):
-        more = ' For equal distances write x_axis={"scale": "steps"}.'
+        first = text_of(next(v for v in values if isinstance(v, str)))
+        more = (" For equal distances write the order, for example "
+                f'levels={{"{time}": ["{first}", ...]}}.')  # fmt: skip
         _dates.refuse_text(time, values, "time=", more)
     found, unit = times_in([v.label for v in levels])
     if found is None:  # The user gave new names. The time stands in the old ones.

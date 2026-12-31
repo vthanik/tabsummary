@@ -244,8 +244,8 @@ def test_every_setting_of_a_function_has_an_example(site: Any, path: Path) -> No
 def test_every_method_of_a_figure_has_its_place_and_an_example(site: Any) -> None:
     """Colors, sizes and the like mean the same everywhere. All other words of a method
     stand in one of its programs."""
-    looks = "color|linewidth|linestyle|alpha|marker|markersize|hatch|fontsize|"
-    looks += "fontweight|group|panel|axis|visible|words|data"
+    looks = "color|linewidth|linestyle|alpha|marker|markersize|hatch|edgecolor|"
+    looks += "fontsize|fontweight|group|panel|axis|visible|words|data"
     block = r"```(?:python|\{\.python.*?)\n(.*?)```"
     site.methods(Path())  # It ends with an error if a method has no page.
     for group, names in site.METHODS.items():
@@ -318,3 +318,13 @@ def test_the_table_of_calls_in_the_reference_runs(page: str, least: int) -> None
                 warnings.simplefilter("ignore", ts.SummaryWarning)
                 made = eval(call, dict(said))
             assert made if isinstance(made, dict | int) else len(made.frame)
+
+
+def test_the_page_of_line_styles_shows_every_name() -> None:
+    from tabsummary.plot._parts import DASHES, HATCHES, MARKERS
+
+    page = (ROOT / "docs/guide/figures/line-styles.md").read_text("utf-8")
+    for name in {*DASHES, *MARKERS}:
+        assert f'"{name}"' in page, name
+    drawn = page.partition("patterns = [")[2].partition("]")[0]
+    assert {*HATCHES} - {*drawn} == {"O"}  # a larger "o"

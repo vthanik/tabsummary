@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
+from dataclasses import replace
 from typing import Any, Literal
 
 import numpy as np
@@ -12,6 +13,7 @@ from narwhals.stable.v2.typing import IntoDataFrame
 from .. import _survival as tables
 from .._data import Floats
 from .._errors import InputError
+from .._print import rounded
 from .._result import Result
 from .._steps import Look
 from . import _read, _times
@@ -32,6 +34,7 @@ def survival(
     where: Mapping[str, Any] | None = None,
     panels: str | None = None,
     compare: str | bool | None = None,
+    at: float | Sequence[float] | str | None = None,
     time_unit: Literal["days", "weeks", "months", "years"] | None = None,
     show_in: Literal["days", "weeks", "months", "years"] | None = None,
     one_minus: bool = False,
@@ -63,6 +66,9 @@ def survival(
         panels: Column that splits the figure, one plot for each value.
         compare: Reference group for the hazard ratios and the log-rank test. ``True``
             uses the first group.
+        at: Time, or list of times, at which the legend shows the percent without the
+            event with its interval, in the unit of the axis, for example
+            ``at=[12, 24]``.
         time_unit: Unit of the time in the data.
         show_in: Unit to convert the times to. Requires ``time_unit``. A month has
             30.4375 days.
@@ -92,7 +98,8 @@ def survival(
     """
     said = {
         "time": time, "event": event, "by": by, "id": id, "where": where,
-        "within": panels, "empty": empty, "time_unit": time_unit, "show_in": show_in,
+        "within": panels, "empty": empty, "at": at, "time_unit": time_unit,
+        "show_in": show_in,
         "method": method, "confidence": confidence, "out_of": out_of, "levels": levels,
         "pool": pool, "total": total or None, "labels": labels,
     }  # fmt: skip
@@ -126,7 +133,8 @@ HEADS = {
 def _spec(result: Result, one_minus: bool) -> Spec:
     asked = result._ask
     times = tables.times_of(asked)
-    printed = _printed(result)
+    counted = _numbers(result, one_minus)
+    printed = _printed(result, counted)
     refs = _references(result)
     ref = refs if len(refs) == 1 else set()
     blocks = {b.text: ", ".join(b.labels) for b in asked.blocks()}
@@ -163,12 +171,12 @@ def _spec(result: Result, one_minus: bool) -> Spec:
         return _times.counted(curves.get((panel, group)), word, at)
 
     compared = [s for s in ("hazard ratio", "p") if any(s in t for t in texts.values())]
-    known = {k: HEADS[k] for k in ("events", "median", *compared)}
-    level = f"({100 * asked.confidence:g}% CI)"
+    level = f"{100 * asked.confidence:g}% CI"
+    at, near = _times.at_times(times.at, times.unit, "At", level)
     known = {
-        k: f"{v} {level}" if k in ("median", "hazard ratio") else v
-        for k, v in known.items()
-    }
+        "events": HEADS["events"], "median": f"{HEADS['median']} ({level})", **at,
+        **{k: HEADS[k] + f" ({level})" * (k != "p") for k in compared},
+    }  # fmt: skip
 
     def intervals(panel: str, at: Sequence[float]) -> list[Mark]:
         here = {
@@ -190,9 +198,15 @@ def _spec(result: Result, one_minus: bool) -> Spec:
         if note := _read.not_compared(group, list(asked.groups)):
             notes.append(note)
             about[note] = ("hazard ratio", "p")
+    if at:
+        what = "with" if one_minus else "without"
+        notes.append(note := f"At a given time: percentage {what} the event.")
+        about[note] = tuple(at)
     results = Results(
-        known, texts, tuple(known) if curves else (),
-        {k: "the p-values of the table: .compare(...).p_values()"
+        known, texts,
+        tuple(k for k in known if k in near or k not in at) if curves else (),
+        dict.fromkeys(("at", "event-free", "survival"), _times.NEEDS_TIME)
+        | {k: "the p-values of the table: .compare(...).p_values()"
          if k == "p" and "hazard ratio" in known else need
          for k in ("hazard ratio", "p") if k not in known},
         about,
@@ -211,7 +225,7 @@ def _spec(result: Result, one_minus: bool) -> Spec:
         entries=tuple(entries), results=results,
         below=Below(_times.AT_RISK, count, names, ("at risk",)), notes=tuple(notes),
         alt=f"Kaplan-Meier curves of {times.label}, {many}" if curves else "No data",
-        numbers=tuple(rows), statistics=tuple(_statistics(result, blocks)),
+        numbers=tuple(rows), statistics=tuple(_statistics(result, blocks, counted)),
         data=asked.data, intervals_at=intervals,
         level=f"{100 * asked.confidence:.10g}% CI",
         without_interval={n: re.sub(r" with .* CI \(.*\)\.$", ".", n) for n in notes
@@ -264,12 +278,55 @@ def _references(result: Result) -> set[str]:
     return {str(r["versus"]) for r in rows if r.get("table") == "compare"}
 
 
-def _printed(result: Result) -> dict[tuple[str, str], dict[str, str]]:
+def _numbers(result: Result, one_minus: bool) -> list[Mapping[str, Any]]:
+    """Every number as the table prints it, those of a time with the name ``at 12``."""
+    asked = replace(result._ask, options={**result._ask.options, "across": None})
+    plain = Result(result._make, asked, tables.look_of(Look()))
+    out: list[Mapping[str, Any]] = []
+    for table in (plain, result):
+        rows = table._board.numbers
+        for row in _turned(rows) if one_minus else rows:
+            what, at = str(row["statistic"]), row.get("level")
+            if row.get("table") == "survival" and at is not None:
+                own = what.startswith("event-free")  # others are "at risk at 12"
+                new = what.replace("event-free", f"at {at}") if own else None
+                row = {**row, "statistic": new or f"{what} at {at}", "level": None}
+            out.append(row)
+    return out
+
+
+def _turned(rows: Sequence[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
+    """100% minus each percentage at a time. The lower limit becomes the upper one."""
+
+    def key(row: Mapping[str, Any], what: str) -> tuple[Any, ...]:
+        return row.get("within"), row.get("group"), row.get("level"), what
+
+    value = {key(r, r["statistic"]): r["value"] for r in rows}
+    both = ("event-free ci high", "event-free ci low")
+    ends = {"event-free": ("event-free",), both[0]: both, both[1]: both}
+    out = []
+    for row in rows:
+        if row["value"] is not None and (of := ends.get(str(row["statistic"]))):
+            new = [100 - value[key(row, end)] for end in of]
+            left = iter(new)
+
+            def turned(found: re.Match[str], left: Iterator[float] = left) -> str:
+                return rounded(next(left), len(found[1] or ""))
+
+            text = re.sub(r"\d+(?:\.(\d+))?", turned, str(row["text"]))
+            which = -1 if str(row["statistic"]).endswith("high") else 0
+            row = {**row, "value": new[which], "text": text}
+        out.append(row)
+    return out
+
+
+def _printed(
+    result: Result, numbers: Sequence[Mapping[str, Any]]
+) -> dict[tuple[str, str], dict[str, str]]:
     """Every statistic as the table prints it, by part and group."""
-    plain = Result(result._make, result._ask, tables.look_of(Look()))
     several = len(_references(result)) > 1
     out: dict[tuple[str, str], dict[str, str]] = {}
-    for row in [*plain._board.numbers, *result._board.numbers]:
+    for row in numbers:
         if row.get("table") in ("compare", "p_values") and several:
             continue  # every group with every other has no place in a figure
         if row.get("level") is None and row.get("text"):
@@ -285,7 +342,8 @@ def _cells(curve: Any, printed: Mapping[str, str], reference: bool) -> dict[str,
         return printed[name] if alone else f"{printed[name]} ({inside})"
 
     out = {"events": f"{curve.total_events} / {curve.n}"}
-    out |= {k: both(k) for k in ("median", "hazard ratio") if k in printed}
+    ranges = re.compile(r"median|hazard ratio|at \d\S*")
+    out |= {k: both(k) for k in printed if ranges.fullmatch(k)}
     if "p" in printed:
         out["p"] = printed["p"]
     if reference:
@@ -293,13 +351,14 @@ def _cells(curve: Any, printed: Mapping[str, str], reference: bool) -> dict[str,
     return {k: re.sub(r"\s+", " ", v) for k, v in out.items()}
 
 
-def _statistics(result: Result, blocks: Mapping[str, str]) -> list[dict[str, Any]]:
+def _statistics(
+    result: Result, blocks: Mapping[str, str], numbers: Sequence[Mapping[str, Any]]
+) -> list[dict[str, Any]]:
     """All statistics, not rounded, with their text: the rows of ``.results``."""
-    plain = Result(result._make, result._ask, tables.look_of(Look()))
     names = {g.key: ", ".join(g.names) for g in result._ask.groups}
     out: dict[tuple[Any, ...], dict[str, Any]] = {}
     counted = ""
-    for row in [*plain._board.numbers, *result._board.numbers]:
+    for row in numbers:
         key, what = str(row.get("group")), str(row.get("statistic"))
         if what in ("events", "censored"):
             counted = what

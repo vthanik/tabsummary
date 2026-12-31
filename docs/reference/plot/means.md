@@ -60,6 +60,22 @@
     not drawn, and a note says so. Each visit is analyzed separately and without covariates. For adjusted
     differences, use [`ts.model`](../model.md).
 
+`compare`
+:   Reference group for p-values, for example `compare="Placebo"`. `True` uses the first group. All groups
+    stay in the figure with their own means. `.axis_table("n", "p")` prints a row of p-values for each
+    other group below the axis, and `plot.results` has them not rounded. With `"all pairs"`, every two
+    groups are compared, and the p-values are only in `plot.results`.
+
+    The p-values are not adjusted for the number of tests, and a note says so. `compare` and `relative_to`
+    do not go together, because `relative_to` has its own p-values.
+
+`test`
+:   Test for `compare`. The default fits `stats`:
+
+    - Mean, `"t test"`: Welch's t test, without equal variances.
+    - Median, `"wilcoxon"`: the Wilcoxon rank-sum test.
+    - Geometric mean, `"t test"`: Welch's t test of the logarithms.
+
 `intervals`
 :   `"both"` is the default. `"upper"` draws only the upper half of the error bars.
 
@@ -231,6 +247,40 @@ safety.plot.means(
 )
 ```
 
+`.axis_table("n", "p")` prints them below each visit:
+
+```python
+versus.axis_table("n", "p")
+```
+
+### `compare=` and `.axis_table("p")`: p-values below each visit
+
+The figure keeps the means of all groups. Each dose has a row with its p-values against placebo:
+
+```python
+safety.plot.means(adeg, **change, compare="Placebo").axis_table("n", "p")
+```
+
+The test fits `stats`. For another one, write `test`:
+
+```python
+safety.plot.means(adeg, **change, compare="Placebo", test="wilcoxon").axis_table("p")
+```
+
+P-values of your own, such as those of a model, come from a data frame with a row for each group and visit.
+A group without a number gets no row:
+
+```python
+model = pd.DataFrame(
+    {
+        "TRT01A": ["Low Dose"] * 3 + ["High Dose"] * 3,
+        "AVISIT": ["Week 8", "Week 16", "Week 24"] * 2,
+        "p": ["0.412", "0.087", "0.033", "0.120", "0.009", "<0.001"],
+    }
+)
+safety.plot.means(adeg, **change).add_table(model, text="p", label="p-value (model)")
+```
+
 ### `panels=`: a plot for each test
 
 Every test has its own scale:
@@ -336,6 +386,25 @@ gap.lines(missing="join")
 safety.plot.means(adeg, **change, stats="mean (sd)", intervals="upper")
 ```
 
+### `.bands()`: a shaded area instead of the error bars
+
+With many visits, an area is calmer than error bars. It ends where the error bars would end:
+
+```python
+ts.plot.means(
+    chicks,
+    "weight",
+    x="day",
+    by="diet",
+    id="chick",
+    where={"diet": ["Diet 1", "Diet 3"]},
+    labels={"weight": "Weight (g)", "day": "Day"},
+).bands()
+```
+
+`.bands().intervals()` shows both. A visit that no line joins to another one, such as one in `apart`, keeps
+its error bar. The area has a gap where the line has one.
+
 ### `.axis_table()`: the numbers below
 
 By default, the number of subjects is shown. Every statistic of the tables can stand there:
@@ -414,6 +483,12 @@ message shows the ways out:
 safety.plot.means(advs, "CHG", x="AVISIT")
 ```
 
+An area needs an interval, and `stats="mean"` has none:
+
+```{.python .error}
+safety.plot.means(adeg, **change, stats="mean").bands()
+```
+
 A statistic that this figure does not support:
 
 ```{.python .error}
@@ -424,4 +499,10 @@ A group that does not exist:
 
 ```{.python .error}
 safety.plot.means(adeg, **change, relative_to="Placebos")
+```
+
+P-values without a group to compare with:
+
+```{.python .error}
+safety.plot.means(adeg, **change).axis_table("n", "p")
 ```

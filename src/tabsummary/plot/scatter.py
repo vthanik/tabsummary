@@ -46,6 +46,7 @@ def scatter(
     fit: Literal["linear", "loess"] | None = None,
     correlation: Literal["pearson", "spearman", "kendall"] = "pearson",
     log: Literal["x", "y", "xy"] | None = None,
+    named: str | Sequence[str] | None = None,
     confidence: float = 0.95,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
@@ -81,6 +82,8 @@ def scatter(
         log: Axis with logarithms: ``"x"``, ``"y"`` or ``"xy"``. The line and the
             Pearson correlation use them too. ``.x_axis(scale="log")`` changes only the
             axis.
+        named: Subjects with their id beside the points, for example ``named=["1015",
+            "1022"]``. Requires ``id``. Each point of these subjects gets the name.
         confidence: Confidence level, between 0 and 1.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and panels, for example
@@ -119,6 +122,7 @@ def scatter(
     y = _read.column(asked, y, 'y, such as "weight".')
     chart = _Scatter(asked, {"x": x, "y": y}, panels, log or "")
     chart.fit, chart.method, chart.level = fit, correlation, level
+    chart.name(named)
     return Figure._of(chart.spec())
 
 
@@ -143,6 +147,8 @@ class _Scatter:
     fit: str | None = None
     method = "pearson"
     level = 0.95
+    named: Sequence[str] | None = None
+    """The subjects with their names. ``None``: nobody asked for names."""
 
     def __init__(
         self, asked: Ask, columns: Mapping[str, str], panels: Any, log: str
@@ -178,6 +184,11 @@ class _Scatter:
     def drawn(self, which: str, rows: Codes | None = None) -> Floats:
         out: Floats = self.values[which][self.shown if rows is None else rows]
         return out
+
+    def name(self, said: Any) -> None:
+        who = _read.subject_names(self.asked)
+        drawn = {who[s] for s in self.asked.rows.subject[self.shown]}
+        self.named = _points.named_subjects(self.asked, said, drawn, self.draft.note)
 
     # ---- what is calculated
 
@@ -248,6 +259,7 @@ class _Scatter:
                   self.drawn("y", c.rows), self._tip(c)) for c in here],
                 len(self.shown), most,
             )  # fmt: skip
+            marks += self._names(here)
             if equal:
                 ends = np.linspace(x.low, x.high, 101)
                 marks.insert(0, Mark("reflines", "line", ends, ends,
@@ -303,11 +315,14 @@ class _Scatter:
         return replace(axis, low=float(ends[0]), high=float(ends[1]))
 
     def _needs(self) -> dict[str, str]:
+        out = {}
+        if self.named is None:
+            out["data_labels"] = _points.NO_NAMES.format("scatter")
         if self.fit == "linear":
-            return {}
-        out = {
-            "bands": 'only a straight line has a band. Write fit="linear" in scatter().'
-        }
+            return out
+        out["bands"] = (
+            'only a straight line has a band. Write fit="linear" in scatter().'
+        )
         if self.fit is None:
             out["fit_lines"] = (
                 'no line was calculated. Write fit="linear" or fit="loess" in '
@@ -336,6 +351,19 @@ class _Scatter:
             band = Mark("bands", "area", at, low, y2=high, group=c.group, own=own)
             out.insert(0, band)
         return out
+
+    def _names(self, clouds: Sequence[Cloud]) -> list[Mark]:
+        if not self.named:
+            return []
+        who, subject = _read.subject_names(self.asked), self.asked.rows.subject
+        return _points.name_marks(
+            _points.Named(float(x), float(y), c.group, who[subject[r]])
+            for c in clouds
+            for r, x, y in zip(
+                c.rows, self.drawn("x", c.rows), self.drawn("y", c.rows), strict=True
+            )
+            if who[subject[r]] in self.named
+        )
 
     def _tip(self, c: Cloud) -> Callable[[int, int], str]:
         """Who it is, if the figure knows, and both values."""

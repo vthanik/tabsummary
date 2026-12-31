@@ -12,13 +12,13 @@ from narwhals.stable.v2.typing import IntoDataFrame
 from .._data import text_of
 from .._errors import InputError, nearest, one_of
 from .._groups import Group
-from .._print import p_value, rounded
+from .._print import rounded
 from .._summary import METHODS
 from .._words import interval
 from ..stat._answer import Answer
 from . import _read
 from ._axes import signed
-from ._cells import STATISTICS, Visited, read_cells
+from ._cells import STATISTICS, Visited, p_of, read_cells, read_test
 from ._colors import INK, styles
 from ._parts import Say, parts_of
 from ._spec import Axis, Entry, Mark, Panel, PartNote, Ref, Spec, no_values
@@ -49,6 +49,8 @@ def means(
     panels: str | None = None,
     stats: str = "mean (ci)",
     relative_to: str | bool | None = None,
+    compare: str | bool | None = None,
+    test: Literal["wilcoxon", "t test"] | None = None,
     intervals: Literal["both", "upper"] = "both",
     apart: str | Sequence[str] | Mapping[str, str] | None = None,
     confidence: float = 0.95,
@@ -88,7 +90,15 @@ def means(
         relative_to: Reference group, for example ``"Placebo"``. The figure then shows
             how much each other group differs from it: the difference of the means, the
             Hodges-Lehmann estimate for medians, or the ratio of the geometric means.
-            ``True`` uses the first group. P-values are in ``plot.results``.
+            ``True`` uses the first group. P-values are in ``plot.results``, and
+            ``.axis_table("n", "p")`` prints them below the axis.
+        compare: Reference group for p-values, for example ``"Placebo"``. ``True`` uses
+            the first group. All groups stay in the figure. The p-values are in
+            ``plot.results``, and ``.axis_table("n", "p")`` prints a row for each other
+            group below the axis.
+        test: Test for ``compare``: ``"t test"`` compares the means without equal
+            variances, ``"wilcoxon"`` the ranks. Default: the test that fits ``stats``,
+            Wilcoxon for medians, and for geometric means the t test of the logarithms.
         intervals: ``"upper"`` draws only the upper half of each error bar.
         apart: Visits that are no point in time, such as the last value of each subject.
             They stand at the right, behind a dotted line, for example
@@ -131,8 +141,18 @@ def means(
     )
     ref = None
     if relative_to not in (None, False):
+        if word := "compare" if compare else "test" if test else "":
+            raise InputError(
+                f"{word}=: relative_to= compares with a group already. "
+                '.axis_table("n", "p") prints its p-values.'
+            )
         ref = _reference(seen, relative_to)
-    return _Means(seen, notes, x, show, ref).figure()
+    usual = {"median": "wilcoxon", "geometric mean": "t test of logarithms"}
+    fits = usual.get(show.centre, "t test")
+    how = read_test(compare, test, fits)
+    if show.centre == "geometric mean" and how == "t test":
+        how = fits
+    return _Means(seen, notes, x, show, ref).figure(compare, how)
 
 
 def _reference(seen: Visits, said: Any) -> Group:
@@ -164,7 +184,7 @@ class Point:
 
 
 class _Means(Visited):
-    name = "means"
+    name = compares = "means"
 
     def __init__(
         self, seen: Visits, notes: list[str], x: str | None, show: Show,
@@ -230,19 +250,26 @@ class _Means(Visited):
     def _null(self) -> float:
         return 1.0 if self._word == "mean ratio" else 0.0
 
-    def _label(self) -> str:
+    def _label(self) -> tuple[str, str]:
+        """The label of the y axis, and its end that is about the intervals."""
         level = self.seen.asked.confidence
         text = self.show.pattern.label(level)
+        _, _, spread = text.lower().partition(self.show.centre)
+        spread = text[len(text) - len(spread) :]
         if self.ref is not None:
             what = "ratio" if self._null else "difference"
-            text = f"{self.show.centre} {what} to {group_name(self.ref)}"
-            text += f" ({level * 100:.10g}% CI)"
-        return joined_label(self.seen.label, text)
+            spread = f" ({level * 100:.10g}% CI)"
+            text = f"{self.show.centre} {what} to {group_name(self.ref)}{spread}"
+        return joined_label(self.seen.label, text), spread
 
     # ---- the figure
 
-    def figure(self) -> Figure:
+    def figure(self, compare: Any = None, test: str = "t test") -> Figure:
         seen = self.seen
+        if self.ref is not None:
+            tests = self._comparisons(self.ref, test)
+        else:
+            tests = self._tests(compare, test) if compare not in (None, False) else []
         parts = parts_of(self.name)
         if self.x is None:
             del parts["lines"], parts["legend"]
@@ -250,6 +277,8 @@ class _Means(Visited):
             parts["lines"] = self._ordered()
         if not self._bars():
             del parts["intervals"]
+        if self._needs():
+            del parts["bands"]
         out = [
             Panel(name, tuple(self._marks(name)), self._x_axis(), self._y_axis([name]))
             for name in seen.panels
@@ -260,7 +289,7 @@ class _Means(Visited):
         if few := sum(p.low != p.low for p in self.points) if self._bars() else 0:
             what = "1 point has" if few == 1 else f"{few} points have"
             self.note(f"{what} no error bar because of too few distinct values.")
-        alt = self._label()
+        alt, _ = self._label()
         alt += f" by {seen.time_label}" if self.x is not None else ""
         alt += f", {_read.people_text(seen.shown())}"
         if len(self.names) > 1:
@@ -274,11 +303,29 @@ class _Means(Visited):
             below=self._below(), notes=tuple(self.notes),
             part_notes=tuple(self._part_notes()), alt=alt,
             numbers=tuple(self._numbers()),
-            statistics=(*self._statistics(), *self._comparisons()),
+            statistics=(*self._statistics(), *tests),
             data=seen.asked.data, dates=frozenset(["x"] if dates else []),
-            refs=self._refs(), aside=self.aside,
+            refs=self._refs(), aside=self.aside, needs=self._needs(),
         )  # fmt: skip
         return Figure._of(spec, says)._with(_own=self._source(seen.asked.data))
+
+    def _needs(self) -> dict[str, str]:
+        """Why there can be no shaded areas."""
+        if not self._bars():
+            word = self.show.centre
+            why = f"stats={word!r} has no interval. Write for example "
+            why += f'stats="{word} (ci)" in {self.name}().'
+        elif self.x is None:
+            why = "here is one mean for each group, so there is nothing to join. Name "
+            why += "the column with the visits, x=."
+        elif len({*self.place} - self.apart) < 2:
+            why = "here is one visit, so there is nothing to join."
+        elif not self._ordered():
+            why = f"{self.x!r} has no order, so nothing lies between its values. If it "
+            why += f"has one, write levels={{{self.x!r}: [...]}} in {self.name}()."
+        else:
+            return {}
+        return {"bands": why}
 
     def _bars(self) -> bool:
         return bool(self.show.spread) or self.ref is not None
@@ -289,7 +336,8 @@ class _Means(Visited):
             for v in (p.value, p.value if self.show.up else p.low, p.high) if v == v
         ]  # fmt: skip
         low, high = (min(found), max(found)) if found else (0.0, 1.0)
-        return Axis(self._label(), low=low, high=high, grid=True)
+        label, spread = self._label()
+        return Axis(label, low=low, high=high, grid=True, spread=spread)
 
     def _refs(self) -> tuple[Ref, ...]:
         out = self._zero()
@@ -307,18 +355,24 @@ class _Means(Visited):
         here = [p for p in self.points if p.cell.panel == panel]
         if not here:
             return [no_values(self._x_axis(), self._y_axis(self.seen.panels))]
-        lines, bars, signs = [], [], []
+        areas, lines, bars, signs = [], [], [], []
+        up, ordered = self.show.up, not self._needs()
         for g in self.drawn:
             own = sorted((p for p in here if p.name == g), key=lambda p: p.at)
             if not own:
                 continue
             of = "" if self.x is None else g
             color = {"color": self.look[g].line}
-            joined = [(p.at, p.value) for p in own
-                      if p.cell.visit.label not in self.apart]  # fmt: skip
-            joined += [(v, np.nan) for v in self._gaps(panel, g, [*joined])]
+            joined = [(p.at, p.value, p.value + 0 * p.low if up else p.low, p.high)
+                      for p in own if p.cell.visit.label not in self.apart]  # fmt: skip
+            have = [(at, value) for at, value, *_ in joined]
+            nan = np.nan
+            joined += [(v, nan, nan, nan) for v in self._gaps(panel, g, have)]
             if self.x is not None and joined:
-                a, b = np.array(sorted(joined)).T
+                a, b, low, high = np.array(sorted(joined)).T
+                if ordered:
+                    areas.append(Mark("bands", "area", a, low, y2=high, group=g,
+                                      own=color, aside=self.aside[g]))  # fmt: skip
                 look = {k: self._own(g)[k] for k in ("color", "linestyle", "linewidth")}
                 lines.append(Mark("lines", "line", a, b, group=g, own=look,
                                   aside=self.aside[g]))  # fmt: skip
@@ -327,10 +381,10 @@ class _Means(Visited):
                     [(p.at, p.value, p.low, p.high) for p in some]
                 ).T
                 bars.append(
-                    Mark("intervals", "segments", at, value if self.show.up else low,
+                    Mark("intervals", "segments", at, value if up else low,
                          at, high, group=g, own=color, caps=5.0,
-                         caps_at="end" if self.show.up else "both",
-                         aside=self.aside[g], tip=of)
+                         caps_at="end" if up else "both",
+                         aside=self.aside[g], tip=of, unless="bands")
                 )  # fmt: skip
             at, value = np.array([(p.at, p.value) for p in own]).T
             sign = {"marker": self.look[g].marker, "markersize": 5.2}
@@ -338,7 +392,7 @@ class _Means(Visited):
                 Mark("points", "points", at, value, group=g, own={**color, **sign},
                      aside=self.aside[g], texts=[self._tip(p) for p in own])
             )  # fmt: skip
-        return [*lines, *bars, *signs]
+        return [*areas, *lines, *bars, *signs]
 
     def _gaps(
         self, panel: str, group: str, have: Sequence[tuple[float, float]]
@@ -388,7 +442,7 @@ class _Means(Visited):
             how = {interval(p.answer.conf_method): None for p in self.points
                    if p.answer and p.answer.conf_method}  # fmt: skip
             of = f" ({', '.join(how)})" if how else ""
-            text = f"Error bars = {level * 100:.10g}% CI for the comparison{of}."
+            text = f"{{Bars}} = {level * 100:.10g}% CI for the comparison{of}."
         return [PartNote("intervals", text)] if text else []
 
     def _numbers(self) -> list[dict[str, Any]]:
@@ -420,29 +474,33 @@ class _Means(Visited):
                 ]  # fmt: skip
         return out
 
-    def _comparisons(self) -> list[dict[str, Any]]:
+    def _comparisons(self, ref: Group, test: str) -> list[dict[str, Any]]:
         """The differences and their p-values, as the rows of the tables."""
-        out = []
+        for cell in self.seen.cells.values():
+            other = self.seen.cell(cell.panel, ref, cell.visit)
+            if group_name(cell.group) in self.drawn and cell.whole and other.whole:
+                self.tested[self._key(cell)] = "NE"
+        out, tests = [], []
         for p in self.points:
-            if (a := p.answer) is None or self.ref is None:
+            if (a := p.answer) is None:
                 continue
-            both = f"{self._decimals(p.low)}, {self._decimals(p.high)}"
-            word, shown = self._word, self._decimals(p.value)
-            rows: list[tuple[str, float, str, str | None]] = [
-                (word, p.value, shown, None)
-            ]
+            shown = self._decimals(p.value)
+            rows: list[tuple[Any, ...]] = [(self._word, p.value, shown, None)]
             if p.low == p.low:
-                for k, v in (("low", p.low), ("high", p.high)):
-                    rows.append((f"{word} ci {k}", v, both, a.conf_method))
-            if a.p_value is not None and a.p_value == a.p_value:
-                rows.append(
-                    ("p", float(a.p_value), p_value(a.p_value, ".3f"), a.method)
-                )
+                both = f"{self._decimals(p.low)}, {self._decimals(p.high)}"
+                rows += [(f"{self._word} ci {k}", v, both, a.conf_method)
+                         for k, v in (("low", p.low), ("high", p.high))]  # fmt: skip
+            other = self.seen.cell(p.cell.panel, ref, p.cell.visit)
+            if found := p_of(test, p.cell.values, other.values):
+                tests.append(found)
+                self.tested[self._key(p.cell)] = found["text"]
+                rows.append(tuple(found.values()))
             out += [
                 {**self._where(p.cell), "statistic": k, "value": v, "text": t,
-                 "versus": group_name(self.ref), "method": how}
+                 "versus": group_name(ref), "method": how}
                 for k, v, t, how in rows
             ]  # fmt: skip
+        self._say_tests(tests, group_name(ref))
         return out
 
 

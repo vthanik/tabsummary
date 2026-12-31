@@ -216,6 +216,9 @@ class _Lines(Visited):
             notes=tuple(self.notes), part_notes=tuple(self._part_notes()), alt=alt,
             numbers=tuple(self._numbers()),
             statistics=() if crowd else tuple(self._statistics()),
+            needs={} if self.strong else {
+                "data_labels": "the names stand at the lines that you highlight. "
+                               f"Write highlight= in {self.figure_name}()."},
             data=seen.asked.data,
             dates=frozenset(["x"] if self.bare and self._kind() == "date" else []),
             refs=self._before_apart(), named=self._thick or "lines",

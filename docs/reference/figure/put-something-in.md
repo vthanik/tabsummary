@@ -150,10 +150,54 @@ plot.add_shading(y=(40, 60), alpha=0.5)
 
 {{method add_text}}
 
-**Example**
+**Examples**
+
+At a place of the data:
 
 ```python
-plot.add_text("Last patient\nstill followed", x=33.6, y=20, align="right")
+plot.add_text("Last patient\nstill followed", x=33.5, y=20, align="right")
+```
+
+In a corner of the plot, with a border. The words are those of
+[`.legend()`](legend-and-texts.md#legend), and `loc=(0.5, 0.9)` is a place between the corners:
+
+```python
+plot.add_text("Data of a published trial", loc="upper right", border=True)
+```
+
+An arrow from the text to a point:
+
+```python
+plot.add_text("Half of the women\nare still alive", x=20, y=75, arrow_to=(14, 50))
+```
+
+`arrow_to` takes what the axes show: numbers, dates, visits and the names of rows. `loc` and `arrow_to` go together
+too. `color` changes the text and its arrow, and
+[`.arrows(linewidth=1.5)`](lines-symbols-and-areas.md#arrows) changes all arrows. If the point lies outside the axes,
+the text stays, the arrow is left out, and a note says so.
+
+If the figure has several panels, a text in a corner stands in each of them. `panel="..."` chooses one.
+
+A hazard ratio or a p-value does not need to be typed. [`.stats()`](legend-and-texts.md#stats) prints the calculated
+one, which stays right when the data change:
+
+```python
+compared = ts.plot.survival(
+    lung,
+    time="days",
+    event={"died": 1},
+    by="sex",
+    compare="Men",
+    time_unit="days",
+    show_in="months",
+)
+compared.stats("hazard ratio", "p", loc="upper right", border=True)
+```
+
+A place outside the plot:
+
+```{.python .error}
+plot.add_text("Data of a published trial", loc="bottom")
 ```
 
 ## `add_bracket`
@@ -168,6 +212,14 @@ compared = ts.plot.boxplot(
     liver, "albumin", x="stage", by="treatment", compare="Placebo"
 )
 compared.add_bracket("Placebo", "Drug", x=4)
+```
+
+In a horizontal figure the brackets stand at the right, and the place is `y`:
+
+```python
+ts.plot.boxplot(
+    liver, "albumin", x="stage", by="treatment", compare="Placebo", horizontal=True
+).add_bracket("Placebo", "Drug", y=4)
 ```
 
 Your own text:

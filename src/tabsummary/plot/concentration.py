@@ -173,7 +173,7 @@ class _Rule:
 
 
 class _Concentration(_Means):
-    name = "concentration"
+    name, compares = "concentration", ""
     limit: float | None = None
 
     def _y_axis(self, panels: Sequence[str]) -> Axis:

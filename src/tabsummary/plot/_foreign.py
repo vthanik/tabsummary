@@ -9,6 +9,8 @@ from .._errors import InputError, nearest
 
 OURS = {
     '.axis_table("at risk")': "risk_table at_risk number_at_risk risktable",
+    '.axis_table("n", "p")': "p_values p_value pvalue pvalues add_pvalue "
+                              "stat_compare_means",
     '.axis_table("n")': "counts n_table count_table xaxistable numbers_below",
     ".stats()": "statistics table inset stats_table results_text annotate_stats",
     '.add_table(data, text="...")': "data_table",
@@ -34,12 +36,17 @@ OURS = {
     ".data_labels()": "bar_label value_labels",
     ".whiskers()": "caps",
     ".bars()": "nodes node",
-    '.group("Placebo", color="gray")': "arm strata treatment palette colors "
+    '.group("Placebo", color="gray")': "arm strata treatment "
                                        "update_traces",
+    '.groups(colors=["black", "gray"])': "palette colors colormap cmap "
+                                         "set_palette color_cycle",
     ".add_refline(x=12)": "vline axvline vlines reference_line refline xintercept",
     ".add_refline(y=0)": "hline axhline hlines yintercept",
     ".add_shading(x=(0, 6))": "axvspan axhspan shade region span add_vrect add_hrect",
     '.add_text("...", x=6, y=50)': "annotate text annotation add_annotation",
+    '.add_text("...", x=6, y=50, arrow_to=(9, 48))': "add_arrow arrow",
+    '.add_text("...", loc="upper right", border=True)': "anchored_text text_box "
+                                                         "textbox add_textbox",
     '.footnote("...")': "caption source note notes_below",
     '.title("...")': "suptitle set_title subtitle ggtitle labs heading",
     ".axis_lines()": "spine spines despine",
@@ -58,10 +65,16 @@ CALLS = {
     "by=": "hue group groups color colour group_by arm treatment",
     "panels=": "facet facets col row panel facet_wrap",
     "binwidth=": "bins nbins breaks",
-    "horizontal=True": "orientation orient coord_flip",
+    "widths=": "width_ratios",
+    "heights=": "height_ratios",
+    "horizontal=True": "orientation orient coord_flip vert vertical flip",
     "correlation=": "method corr",
-    "compare=": "reference ref control test",
+    "compare=": "reference ref control test versus vs",
     "event=": "status censor cnsr",
+    "at=": "times timepoints time_points landmark landmarks milestones survival_at",
+    "sort=": "order order_by sort_by arrange fct_reorder",
+    "ascending=False": "descending decreasing",
+    "named=": "name names point_labels label_points highlight label_outliers",
     "confidence=0.95": "alpha conf_level level ci_level",
 }
 """Words of a call that other tools use, and ours."""
@@ -71,6 +84,16 @@ STRATA = (
     '"Placebo", strata=["stage"]).p_values().plot().'
 )
 
+LYING = {
+    "means": "In this figure time runs from left to right, so it is always upright.",
+    "dots": "This figure is always horizontal: leave it out.",
+}
+"""Figures with one direction only, and why."""
+
+
+COUNTED = ("hys_law", "sankey", "sunburst", "upset", "venn")
+"""Figures whose labels are counts, without an own ``stats=``."""
+
 
 def not_asked(
     name: str, word: str, known: Sequence[str], methods: Sequence[str]
@@ -79,11 +102,15 @@ def not_asked(
     ours = _ASKED.get(word, "")
     if name == "survival" and word in ("strata", "stratify", "strat"):
         says = STRATA
-    elif name == "swimmer" and word in ("sort", "order", "ascending"):
-        says = "The longest bar stands first. panels= makes a plot for each group."
+    elif name in LYING and "horizontal" in (word, ours.partition("=")[0]):
+        says = LYING[name]
     elif ours.partition("=")[0] in known:
         says = f"Write {ours}."
-    elif word in _OF:
+    elif word in ("stats", "labels") and name in COUNTED:
+        says = 'For percents in the labels write .data_labels("n (%)").'
+    elif word in ("size", "sizes", "s") and name in ("scatter", "volcano"):
+        says = "Call the method with its name: .points(markersize=8)."
+    elif word in _OF and _OF[word][1:].partition("(")[0] in methods:
         says = f"Call the method with its name: {_OF[word]}."
     elif word in methods:
         says = f"Call the method with its name: .{word}(...)."

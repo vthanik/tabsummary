@@ -320,6 +320,7 @@ class _Curves:
         heads |= {k: k.capitalize() for k in CUT} if self.best else {}
         texts: dict[tuple[str, str], dict[str, str]] = {}
         rows: list[dict[str, Any]] = []
+        unknown = False
 
         def add(
             c: _Curve, name: str, value: float | None, text: str,
@@ -348,9 +349,11 @@ class _Curves:
                 }  # fmt: skip
                 for k, v in zip(CUT, found, strict=True):
                     add(c, k, v, own[k], "Youden index")
-            texts[c.panel, c.name] = own
+            if c.n or len(self.panels) == 1:  # else it is not in this panel
+                texts[c.panel, c.name] = own
+                unknown |= not c.known
         about: dict[str, tuple[str, ...]] = {"CI for the area: DeLong.": ("area",)}
-        if any(not c.known for c in self.curves):
+        if unknown:
             about["NE = not estimable (subjects with and without the event are "
                   "needed)."] = ("area", *CUT)  # fmt: skip
         whole: dict[str, dict[str, str]] = {}

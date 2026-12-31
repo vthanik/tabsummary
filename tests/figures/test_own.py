@@ -186,3 +186,10 @@ def test_a_figure_says_if_groups_cannot_be_told_apart():
     assert said in many(70).notes
     assert not [n for n in many(20).notes if "too many" in n]
     assert said not in many(70).legend(visible=False).notes
+
+
+def test_a_list_of_numbers_gives_the_axis_no_name() -> None:
+    plot = ts.plot.Figure().add_line(x=[0, 1], y=[1, 2])
+    assert texts(plot._layout_of(), "axis_labels") == []
+    named = ts.plot.Figure().x_axis(label="Week").add_line(x=[0, 1], y=[1, 2])
+    assert texts(named._layout_of(), "axis_labels") == ["Week"]

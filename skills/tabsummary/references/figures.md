@@ -68,6 +68,9 @@ figure = (
 )
 ```
 
+`at=[12, 24]` in `trial.survival(...)` or `trial.plot.survival(...)` prints the percent without the event at these
+times beside the names. `.stats("median", "at 12")` chooses what is printed.
+
 The numbers at risk stand below the ticks of the axis: `"every 3"` prints them every 3 months.
 
 ## Forest plot of subgroups
@@ -95,6 +98,12 @@ figure = safety.plot.means(
 )
 ```
 
+`compare="Placebo"` with `.axis_table("n", "p")` prints a row of p-values for each other group below the visits, also in
+`boxplot`. P-values of a model: `.add_table(data, text="p")`, one row of `data` for each group and visit.
+
+`.bands()` draws the intervals as shaded areas instead of error bars, also in `concentration` and `hazard`;
+`.bands().intervals()` draws both.
+
 ## Drug concentration
 
 The groups are those of the subjects. `below` says what to do with a value below the limit of the laboratory, and
@@ -119,6 +128,28 @@ figure = (
 )
 ```
 
+## Forest plot with several results in a row
+
+A data frame with one row for each result. `by` says which result it is, and `levels` sets the order:
+
+```python
+models = pd.DataFrame(
+    {
+        "factor": ["Smoker", "Diabetes"] * 2,
+        "model": ["Crude"] * 2 + ["Adjusted"] * 2,
+        "odds": [2.10, 1.38, 1.84, 1.12],
+        "from": [1.43, 0.90, 1.22, 0.71],
+        "to": [3.08, 2.12, 2.77, 1.77],
+    }
+)
+figure = ts.plot.forest(
+    models, label="factor", estimate="odds", low="from", high="to", measure="Odds ratio",
+    by="model", levels={"model": ["Crude", "Adjusted"]},
+)
+```
+
+To compare two tables or models, join `table.plot().numbers` of both and add the column for `by`.
+
 ## Swimmer plot
 
 `marks` are the events in the lane of a subject: a column of the subjects, or a dictionary for another data set.
@@ -138,6 +169,17 @@ figure = trial.plot.swimmer(
 ```
 
 With more than 50 subjects in a picture the names have no room: they are left out, and a note says so.
+
+The longest lane is at the top. `sort` takes columns, and `levels` with the ids shows only these subjects, in this
+order. The waterfall plot has the same words:
+
+```python
+figure = trial.plot.swimmer("TRTDURM", color="BOR", sort=["BOR", "TRTDURM"], ascending=[True, False])
+figure = trial.plot.swimmer("TRTDURM", levels={"USUBJID": ["C-028", "C-010"]})
+```
+
+Other words for `sort`: `"start"`, `"alphabet"` or a column in `timeline`, `"subjects"` or `"sets"` in `upset`,
+`"subjects"` or `"missing"` in `missing`.
 
 ## Waterfall and spider plot
 
@@ -161,6 +203,19 @@ figure = trial.plot.spider(adtr, "PCHG", x="MONTH", color="BOR")
 - `highlight=["C-028"]` in `spider` names one line and makes the others gray.
 - The bars start at 0, so `.y_axis(limits=...)` must hold 0.
 
+## Names of subjects beside their points
+
+`named` takes a list of ids in `scatter`, `shift`, `hys_law` and `boxplot`, and it needs `id` outside a study. In a box
+plot, `"outliers"` names every value beyond the whiskers. In `hys_law`, the possible cases have their names without it.
+In `volcano`, it takes events, or a number for the smallest p-values.
+
+```python
+adlb = pd.read_csv("data/adlb.csv")
+figure = safety.plot.boxplot(
+    adlb, "AVAL", where={"PARAMCD": "ALT", "AVISIT": "Week 8"}, named="outliers"
+)
+```
+
 ## Change the look
 
 What changes a number is an argument of the function. How the figure looks is a method behind it, with the name of
@@ -170,7 +225,14 @@ the part. A method returns a new figure, so keep the result: `figure = figure.le
 |---|---|
 | Axis | `.x_axis(label="Weeks", limits=(0, 24), ticks="every 4", rotation=45)`, `.y_axis(scale="log")` |
 | Line at a value | `.add_refline(x=12, label="Primary analysis")` |
+| Text in a corner, or with an arrow | `.add_text("Safety set", loc="upper right", border=True)`, `.add_text("Dose reduced", x=12, y=50, arrow_to=(9, 48))`. For a calculated number use `.stats(..., loc="upper right", border=True)` |
 | One group | `.group("Placebo", color="gray", linewidth=2)` |
+| Numbers at bars, cells, areas: `"n"`, `"percent"`, `"n (%)"` | `.data_labels("n (%)", format=".0f")`; for values (waterfall, heat map of means) only `format=` |
+| All groups, in the order of the legend | `.groups(colors=["black", "gray"], linestyles=[...], markers=[...], hatches=[...])`; in a theme for several figures, `.group("Placebo", ...)` is safer |
+| Line style | `linestyle="dashed"`, `"dotted"`, `"dashdot"`, or line and gap in line widths: `(8, 2)` |
+| Symbol | `marker="circle"`, `"square"`, `"triangle"`, `"triangle down"`, `"diamond"`, `"star"`, `"plus"`, `"cross"`, each also `"open ..."`; `"x"`, `"line"` |
+| Pattern | `.bars(hatch="//")` |
+| Outline | `.bars(edgecolor="black", linewidth=1)`, `edgecolor="none"`; a white area has a dark one by itself |
 | Legend | `.legend("upper right")`, `.legend("bottom", title="Treatment")`, `.legend(visible=False)` |
 | Numbers below the plot | `.axis_table("at risk", "events")` |
 | Printed statistics | `.stats(visible=False)` |
@@ -185,6 +247,10 @@ printed name. `figure.show(names=True)` shows the name of each part of this figu
 
 A part that belongs to the data, such as the line of a fit, needs its argument first: `fit="linear"` in the function,
 then `.fit_lines(color="gray")`. The error says which one is missing.
+
+`horizontal=True` in `.plot.boxplot` and `.plot.bars` turns the figure. `x=` and `y=` still name the same columns, but the
+methods mean the axis that is drawn: the values are at `.x_axis(scale="log")` and `.add_refline(x=30)`, the names at
+`.y_axis()`, a bracket at `.add_bracket("Placebo", "Drug", y="Week 8")`. `.axis_table("n")` gives columns at the right.
 
 ## One look for all figures
 
@@ -203,6 +269,9 @@ curves = overall.compare("Chemotherapy").plot().x_axis(label="Months", ticks="ev
 both = ts.plot.combine([[curves, trial.plot.waterfall("BESTCHG")]], letters=True)
 both.layout(width="183mm").save("figure-1.pdf")
 ```
+
+`widths=[2, 1]` shares the room in a row and `heights=[2, 1]` the room of the rows. `.layout()` of the combined figure
+sets the size of the whole; a `.layout(width=, height=)` of a single figure is not used, with a warning.
 
 ## Save a figure
 

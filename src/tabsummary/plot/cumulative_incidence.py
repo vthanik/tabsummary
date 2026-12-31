@@ -36,7 +36,7 @@ def cumulative_incidence(
     where: Mapping[str, Any] | None = None,
     panels: str | None = None,
     compare: str | bool | None = None,
-    at: float | None = None,
+    at: float | Sequence[float] | str | None = None,
     competing_curves: bool = False,
     time_unit: Literal["days", "weeks", "months", "years"] | None = None,
     show_in: Literal["days", "weeks", "months", "years"] | None = None,
@@ -74,8 +74,8 @@ def cumulative_incidence(
         compare: Reference group for the subdistribution hazard ratios of Fine and Gray
             and for Gray's test of each pair. ``True`` uses the first group. Default:
             one test of all groups.
-        at: Time at which the legend shows the cumulative incidence with its interval,
-            in the unit of the axis.
+        at: Time, or list of times, at which the legend shows the cumulative incidence
+            with its interval, in the unit of the axis, for example ``at=[12, 24]``.
         competing_curves: If ``True``, also draws the cumulative incidence of the
             competing events, as thin dashed lines.
         time_unit: Unit of the time in the data.
@@ -109,10 +109,6 @@ def cumulative_incidence(
     """
     main, name = _condition(event, "event=", {"status": 1})
     others, other = _condition(competing, "competing=", {"status": 2})
-    if at is not None and not (
-        isinstance(at, int | float) and not isinstance(at, bool) and 0 <= at < np.inf
-    ):
-        raise InputError(f"at=: write one time, for example at=12, not {at!r}.")
     said = {
         "time": time, "event": main[0], "by": by, "id": id, "where": where,
         "within": panels, "empty": "no", "time_unit": time_unit, "show_in": show_in,
@@ -132,7 +128,7 @@ def cumulative_incidence(
     if unclear:
         who = many(unclear, "subject")
         notes.append(f"Counted as censored: {who} with missing event status.")
-    return Figure._of(_spec(ask, kind, (name, other), at, ref, competing_curves, notes))
+    return Figure._of(_spec(ask, kind, (name, other), ref, competing_curves, notes))
 
 
 # ---- reading
@@ -343,8 +339,8 @@ def _overall(out: _Statistics, lines: Sequence[_Line]) -> None:
 
 
 def _spec(
-    ask: Ask, kind: Any, names: tuple[str, str], at: float | None, ref: Group | None,
-    both: bool, notes: list[str],
+    ask: Ask, kind: Any, names: tuple[str, str], ref: Group | None, both: bool,
+    notes: list[str],
 ) -> Spec:  # fmt: skip
     times = tables.times_of(ask)
     lines = _lines(ask, kind, both)
@@ -357,8 +353,8 @@ def _spec(
         here = [v for v in lines if v.panel == panel]
         for line in here:
             done.count(line)
-            if at is not None:
-                done.ratio(line, "incidence", line.curve.at(at)[0], 1, "%", None,
+            for t in times.at:
+                done.ratio(line, f"at {t:g}", line.curve.at(t)[0], 1, "%", None,
                            "Aalen-Johansen")  # fmt: skip
         if ref is None:
             _overall(done, here)
@@ -382,9 +378,8 @@ def _spec(
     if done.whole:
         about["Gray's test: overall comparison of all groups."] = ("p",)
     heads = {"events": "Events / N", "competing": "Competing"}
-    if at is not None:
-        unit = f" {times.unit[:-1] if at == 1 else times.unit}" if times.unit else ""
-        heads["incidence"] = f"Until {at:g}{unit} ({level})"
+    at, near = _times.at_times(times.at, times.unit, "Until", level)
+    heads |= at
     if pairs:
         heads |= {"hazard ratio": f"Hazard ratio ({level})", "p": "p-value"}
     elif done.whole:
@@ -428,7 +423,8 @@ def _spec(
             *kinds, *censored,
         ),
         results=Results(
-            heads, done.texts, tuple(heads) if lines else (),
+            heads, done.texts,
+            tuple(k for k in heads if k in near or k not in at) if lines else (),
             {k: v for k, v in _NEEDS.items() if k not in heads},
             about, done.whole,
         ),
@@ -444,14 +440,14 @@ def _spec(
 
 
 _NEEDS = {
-    "incidence": "a time, at=12", "p": "groups, by=",
+    "at": _times.NEEDS_TIME, "incidence": _times.NEEDS_TIME, "p": "groups, by=",
     "hazard ratio": "a group to compare with, compare=",
 }  # fmt: skip
 """What a statistic needs that is not there."""
 
 _OF_KIND: tuple[dict[str, Any], dict[str, Any]] = (
     {"linestyle": "-", "linewidth": 1.6},
-    {"linestyle": (0, (4, 2)), "linewidth": 1.0},
+    {"linestyle": (4, 2), "linewidth": 1.0},
 )
 """The line of the event, and that of a competing one."""
 

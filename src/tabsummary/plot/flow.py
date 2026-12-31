@@ -695,7 +695,7 @@ class _Picture:
     def look(self, group: str) -> dict[str, Any]:
         """Empty if the boxes are hidden."""
         looks = self.layout.looks
-        own = {"color": "white", "edge": INK, "linewidth": 0.8}
+        own = {"color": "white", "edgecolor": INK, "linewidth": 0.8}
         shown = looks.visible("boxes", group)
         return looks.look("boxes", group, own=own) if shown else {}
 

@@ -43,6 +43,18 @@
 :   Number of combinations to show, from 1 to 60, the largest first: `most=6`. Default: 20. A
     note counts the others and their subjects.
 
+`sort`
+:   Order of the combinations, from left to right. It does not change which ones are shown: `most` always
+    chooses the largest.
+
+    - `"subjects"`: most subjects first. This is the default.
+    - `"sets"`: by the number of sets in the combination, subjects in a single set first.
+    - A list, for example `sort=["sets", "subjects"]`: by the first one, and then by the next.
+
+`ascending`
+:   Direction of `sort`. `True`: the smallest number first. `False`: the largest. With a list in `sort`, one
+    for each. Default: `False` for `"subjects"` and `True` for `"sets"`.
+
 ## Examples
 
 A set is a group of subjects with a common property, such as an adverse event. `adsl`, `adae`
@@ -151,6 +163,20 @@ By default, at most 20 combinations are shown. A note counts the others:
 everybody.plot.upset(adae, sets, where={"TRTEMFL": "Y"}, most=6)
 ```
 
+### `sort=`: the order of the combinations
+
+First the subjects in a single set, then those in two sets, and so on:
+
+```python
+everybody.plot.upset(adae, sets, where={"TRTEMFL": "Y"}, sort="sets")
+```
+
+`ascending=True` alone puts the smallest combination first:
+
+```python
+everybody.plot.upset(adae, sets, where={"TRTEMFL": "Y"}, ascending=True)
+```
+
 ### `by=`: split the bars by group
 
 The groups have different sizes, which are shown in the legend. `.group()` changes the color of one:
@@ -186,6 +212,14 @@ groups.group("Placebo", color="#c9ced6").legend("top")
 )
 ```
 
+### `.data_labels("n (%)")`: numbers and percents
+
+The percent is of all subjects, and a note says how many they are:
+
+```python
+ts.plot.upset(births, risks, id="mother").data_labels("n (%)")
+```
+
 ### Change the size
 
 Width and height are in inches. In a narrow figure, the numbers above the bars are turned:
@@ -209,6 +243,12 @@ The figure requires at least two sets:
 
 ```{.python .error}
 ts.plot.upset(births, {"Smokes": {"smokes": "yes"}}, id="mother")
+```
+
+A word that `sort` does not have:
+
+```{.python .error}
+ts.plot.upset(births, risks, id="mother", sort="size")
 ```
 
 With one row for each mother, the values of a single column cannot overlap:

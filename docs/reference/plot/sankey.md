@@ -134,6 +134,14 @@ patients.plot.sankey(
 )
 ```
 
+### `.data_labels("n (%)")`: numbers and percents
+
+The percent in a bar is of all subjects, and the percent in a band is of the bar at its left:
+
+```python
+response.data_labels("n (%)", format=".0f")
+```
+
 ### Change the colors
 
 A category is a group, also `Missing`. Its bars and bands change together:

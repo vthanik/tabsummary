@@ -34,8 +34,10 @@
     `"all pairs"` compares every two groups. With `x`, the test is done at each place, and with
     `panels` in each panel. The p-values are not adjusted for the number of tests.
 
-    The figure prints a p-value only where you ask for it with
-    [`.add_bracket()`](../figure/put-something-in.md#add_bracket). `plot.results` has all of them.
+    The figure prints a p-value only where you ask for it: `.axis_table("n", "p")` prints a row for each
+    other group below the axis, and
+    [`.add_bracket()`](../figure/put-something-in.md#add_bracket) one above two boxes. `plot.results` has
+    all of them. With `"all pairs"` of three or more groups, there are no rows below the axis.
 
 `test`
 :   Test for `compare`.
@@ -51,10 +53,27 @@
     - `"min, max"`: the smallest and the largest value.
     - `"p5, p95"`: the 5th and the 95th percentile, for large groups with many values beyond.
 
+`named`
+:   Subjects to name in the plot. Requires `id`.
+
+    - `"outliers"`: every value beyond the whiskers.
+    - A list of ids, for example `named=["01-705-1310"]`: their values beyond the whiskers, at each visit. A
+      value within the whiskers has no symbol, so it has a name only with [`.points()`](#points-every-value),
+      and a note says so.
+
+    A name stands beside its point, or farther away with a line to it. A note counts the names that do not
+    fit. [`.data_labels()`](../figure/legend-and-texts.md#data_labels) changes their look.
+
 `notches`
 :   If `True`, draws a notch around the median. If the notches of two boxes do not overlap, the
     medians probably differ. This is a visual guide, not a test. In small groups, the notch ends at
     the end of the box.
+
+`horizontal`
+:   Direction of the boxes. `False`: upright. This is the default. `True`: the values go from left to
+    right, and the groups or visits stand at the y axis, the first one on top. `y` and `x` name the same
+    columns as before. `.x_axis()` is then the axis with the values, and `.y_axis()` the one with the
+    names.
 
 ## Examples
 
@@ -184,6 +203,14 @@ ts.plot.boxplot(
 ).add_bracket("Placebo", "Drug", x=3)
 ```
 
+### `compare=` and `.axis_table("p")`: p-values below each place
+
+```python
+ts.plot.boxplot(
+    liver, "albumin", x="stage", by="treatment", compare="Placebo"
+).axis_table("n", "p")
+```
+
 ### `levels=`: order and names
 
 List the groups in the order that you want. Values that you do not list are left out, and a note says so:
@@ -243,6 +270,41 @@ circles outside:
 enzyme.y_axis(limits=(0, 60))
 ```
 
+### `horizontal=True`: the values from left to right
+
+Long names have more room at the y axis. The numbers stand in columns at the right. Here: the birth weight
+of babies in a hospital, by the smoking and the race of the mother.
+
+```python
+births = pd.read_csv("data/births.csv")
+ts.plot.boxplot(
+    births,
+    "birth_weight",
+    x="race",
+    by="smokes",
+    horizontal=True,
+    levels={"smokes": {"Does not smoke": "no", "Smokes": "yes"}},
+    labels={"birth_weight": "Birth weight (g)", "race": "Mother"},
+).axis_table("n", "median (q1, q3)")
+```
+
+`y=` and `x=` still name the columns with the values and the visits. The methods mean the axis that you
+see: the values are now on the x axis, so a log axis is `.x_axis(scale="log")`, and a limit is
+`.add_refline(x=...)`.
+
+```python
+lying = safety.plot.boxplot(adlb, "AVAL", x="AVISIT", horizontal=True, **alt)
+lying.x_axis(scale="log").add_refline(x=30, label="Upper limit")
+```
+
+The brackets stand at the right of the boxes. With groups side by side, `y` says at which place:
+
+```python
+ts.plot.boxplot(
+    liver, "albumin", x="stage", by="treatment", compare="Placebo", horizontal=True
+).add_bracket("Placebo", "Drug", y=3)
+```
+
 ### `whiskers=`: where the whiskers end
 
 From the lowest to the highest value:
@@ -283,6 +345,28 @@ Without them. A note says how many are not shown:
 
 ```python
 enzyme.outliers(visible=False)
+```
+
+### `named=`: name the values beyond the whiskers
+
+`"outliers"` names all of them, here at one visit:
+
+```python
+safety.plot.boxplot(
+    adlb,
+    "AVAL",
+    where={"PARAMCD": "ALT", "AVISIT": "Week 8"},
+    labels={"AVAL": "ALT (U/L)"},
+    named="outliers",
+)
+```
+
+A list names some subjects at each visit:
+
+```python
+safety.plot.boxplot(
+    adlb, "AVAL", x="AVISIT", named=["01-705-1310", "01-701-1239"], **alt
+)
 ```
 
 ### `.axis_table()`: the numbers below
@@ -377,8 +461,26 @@ A value that does not exist. The message lists the possible ones:
 safety.plot.boxplot("AGE", whiskers="2 iqr")
 ```
 
+P-values without a group to compare with:
+
+```{.python .error}
+safety.plot.boxplot("AGE").axis_table("n", "p")
+```
+
+Names need the column with the ids:
+
+```{.python .error}
+ts.plot.boxplot(liver, "albumin", by="stage", named="outliers")
+```
+
 A bracket for two groups that were not compared:
 
 ```{.python .error}
 tested.add_bracket("Low Dose", "High Dose")
+```
+
+In a horizontal figure the visits stand at the y axis, so a line at a value needs `x`:
+
+```{.python .error}
+lying.add_refline(y=30)
 ```

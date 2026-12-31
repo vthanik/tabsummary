@@ -208,7 +208,7 @@ def _spec(result: Result, width: Any) -> Spec:
         below=Below(_times.AT_RISK, count, groups, ("at risk",)),
         notes=_times.in_order(notes),
         part_notes=(
-            PartNote("intervals", f"Error bars = {level} for the hazard (normal "
+            PartNote("intervals", f"{{Bars}} = {level} for the hazard (normal "
                      "approximation)."),
         ),
         alt=f"Hazard of {times.label}, {many}" if lines else "No data",
@@ -220,11 +220,12 @@ def _y_axis(lines: Sequence[_Line], label: str) -> Axis:
     rates = np.concatenate([np.zeros(0), *(v.hazard for v in lines)])
     highs = np.concatenate([np.zeros(0), *(v.high for v in lines)])
     top = float(rates.max(initial=0.0)) or 1.0
+    most = 1.02 * float(highs[highs == highs].max(initial=0.0))
     # On a log axis a line without an event goes out below. A note says so.
     least = float(rates[rates > 0].min(initial=top)) / 1.5
     return Axis(
         label, low=0.0, high=1.04 * top, exact=True, most=6, grid=True, least=least,
-        reach={"intervals": 1.02 * float(highs[highs == highs].max(initial=0.0))},
+        reach={"bands": most, "intervals": most},
     )  # fmt: skip
 
 
@@ -234,7 +235,11 @@ def _marks(line: _Line, look: Style, groups: Sequence[str]) -> list[Mark]:
     place = (groups.index(line.group) + 1) / (len(groups) + 1)
     some = line.high == line.high
     at = (line.edges[:-1] + place * np.diff(line.edges))[some]
+    # Each interval begins and ends, so that a missing one next to it is a gap.
+    both = np.column_stack([line.edges[:-1], line.edges[1:]]).ravel()
     return [
+        Mark("bands", "area", both, np.repeat(line.low, 2),
+             y2=np.repeat(line.high, 2), group=line.group, own={"color": look.line}),
         Mark("intervals", "segments", at, line.low[some], at, line.high[some],
              group=line.group, own={"color": look.line}, caps=4.5),
         Mark("lines", "line", line.edges, ends, group=line.group, steps=True,

@@ -126,6 +126,42 @@ A name that is not there:
 plot.group("Womn", color="gray")
 ```
 
+## `groups`
+
+{{method groups}}
+
+**Examples**
+
+All groups at once, in the order of the legend:
+
+```python
+plot.groups(
+    colors=["black", "gray"],
+    linestyles=["solid", "dashed"],
+    markers=["circle", "open circle"],
+)
+```
+
+One group is different. `.group()` wins, before or after the list:
+
+```python
+plot.groups(colors=["black", "gray"]).group("Women", color="firebrick")
+```
+
+For a print without colors:
+
+```python
+liver = pd.read_csv("data/liver.csv")
+boxes = ts.plot.boxplot(liver, "albumin", by="stage")
+boxes.groups(colors=["white"] * 4, hatches=["", "//", "xx", ".."])
+```
+
+A list that is too short:
+
+```{.python .error}
+plot.groups(colors=["black"])
+```
+
 ## `title`
 
 {{method title}}
@@ -184,6 +220,12 @@ With your own heading, in a corner of the plot:
 plot.stats({"events": "Deaths / N"}, "median", loc="upper right")
 ```
 
+With a border around it:
+
+```python
+plot.stats("events", "median", loc="upper right", border=True)
+```
+
 Only the names of the groups:
 
 ```python
@@ -220,6 +262,23 @@ Several statistics below a box plot, each number right below its box:
 liver = pd.read_csv("data/liver.csv")
 box = ts.plot.boxplot(liver, "albumin", x="stage", by="treatment")
 box.axis_table("n", "mean", "sd", "median", beside=True)
+```
+
+In a horizontal figure they are columns at the right:
+
+```python
+ts.plot.boxplot(
+    liver, "albumin", x="stage", by="treatment", horizontal=True
+).axis_table("n", "mean (sd)")
+```
+
+P-values below each place, with `compare` in the box plot or in the [means](../plot/means.md):
+
+```python
+compared = ts.plot.boxplot(
+    liver, "albumin", x="stage", by="treatment", compare="Placebo"
+)
+compared.axis_table("n", {"p": "p-value, drug against placebo"})
 ```
 
 No numbers below the axis:
@@ -274,10 +333,38 @@ forest.text_columns("estimate", loc="left")
 
 {{method data_labels}}
 
-**Example**
+**Examples**
+
+The number and the percent at each bar. The bars keep their length, and the texts are printed as in
+the tables:
 
 ```python
 trial = pd.read_csv("data/adsl.csv")
+sex = ts.plot.bars(trial, "SEX", id="USUBJID", by="TRT01P")
+sex.data_labels("n (%)")
+```
+
+`"n"`, `"percent"` and `"n (%)"` work in `bars`, `butterfly`, `dots`, `hys_law`, `sankey`, `sunburst`,
+`upset`, `venn` and in a `heatmap` of percents. A note says what 100% is where the figure does not
+show it.
+
+`format=` rounds the percent as the tables do, half up, so 12.5 becomes 13:
+
+```python
+sex.data_labels("n (%)", format=".0f")
+```
+
+In a waterfall plot and in a heat map of means, a number is a value. There `format=` rounds the
+value, `.data_labels(format=".1f")`, and the words for counts are an error:
+
+```{.python .error}
+trial["CHANGE"] = trial["WEIGHTBL"] - 75
+ts.plot.waterfall(trial, "CHANGE", id="USUBJID").data_labels("n (%)")
+```
+
+The look of the texts, in any figure:
+
+```python
 flow = ts.plot.flow(trial, by="TRT01P")
 flow.data_labels(color="#1D4E9E")
 ```

@@ -205,6 +205,16 @@ ts.plot.concentration(twodoses, **tablets, **after, stats="mean")
 ts.plot.concentration(twodoses, **tablets, **first_day, intervals="upper")
 ```
 
+### `.bands()`: a shaded area instead of the error bars
+
+`.bands().intervals()` shows both:
+
+```python
+ts.plot.concentration(twodoses, **tablets, **first_day).bands()
+```
+
+On a log axis, an area with a lower limit of 0 or below goes down to the edge of the plot, and a note says so.
+
 ### `confidence=`: the confidence level
 
 ```python
@@ -265,4 +275,10 @@ The column must hold numbers. Leave the cell of a text empty, and use `below_whe
 
 ```{.python .error}
 patients.plot.concentration(adpc, "AVALC", x="HOUR")
+```
+
+An area needs an interval, and `stats="mean"` has none:
+
+```{.python .error}
+ts.plot.concentration(twodoses, **tablets, **after, stats="mean").bands()
 ```

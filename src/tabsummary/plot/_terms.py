@@ -6,7 +6,7 @@ They are counted by the code of `ts.counts`, so a figure shows what the table pr
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from functools import partial
 from typing import Any
 
@@ -19,7 +19,7 @@ from .._errors import InputError, one_of
 from .._groups import Group
 from .._steps import Look
 from ..stat._answer import Answer
-from . import _axes, _levels, _read
+from . import _levels, _read
 from ._base import Draft
 
 Triple = tuple[float, float, float]
@@ -275,44 +275,22 @@ def drawn_effect(measure: str, a: Count, b: Count, found: Answer) -> Triple:
     return middle, low, high
 
 
-def axis_of_effects(
-    said: _axes.Axis, measure: str, middles: Sequence[float], ends: Sequence[float] = ()
-) -> tuple[_axes.Axis, tuple[float, float]]:
-    """The axis for a difference or a ratio, and its limits.
-
-    A ratio stands on a log axis, with marks at powers of 2 as long as they fit.
-    """
+def limits_of_effects(
+    measure: str, middles: Sequence[float], ends: Sequence[float] = ()
+) -> tuple[float, float]:
+    """The lowest and highest value of the axis for a difference or a ratio."""
     ratio = measure != "difference"
     null = 1.0 if ratio else 0.0
-    if ratio and "scale" not in said.said:
-        said = replace(said, scale="log")
     middles = [v for v in middles if np.isfinite(v) and (v or not ratio)]
     ends = [e for e in ends if np.isfinite(e)]
     low, high = min([null, *middles, *ends]), max([null, *middles, *ends])
-    if not said.log:
+    if not ratio:
         room = 0.03 * (high - low)
-        return said, (float(low - room), float(high + room))
+        return float(low - room), float(high + room)
     # Very long intervals would leave no room for the rest.
     low = max(low, min([null, *middles]) / 4)
     high = min(high, max([null, *middles]) * 4)
-    powers = np.log2(high) - np.log2(low) <= 9
-    if powers and "base" not in said.said:
-        said = replace(said, base=2)
-    low, high = min(low, 0.5), max(high, 2.0)
-    if powers and not said.said & {"base", "ticks"}:
-        a, b = int(np.floor(np.log2(low))), int(np.ceil(np.log2(high)))
-        step = 1 if b - a < 8 else 2
-        a, b = step * (a // step), step * -(-b // step)
-        ticks = {_fraction(k): 2.0**k for k in range(a, b + 1, step)}
-        least = -np.inf if said.min is None else said.min
-        most = np.inf if said.max is None else said.max
-        ticks = {k: v for k, v in ticks.items() if least <= v <= most}
-        said = replace(said, ticks=ticks)
-    return said, (float(low), float(high))
-
-
-def _fraction(power: int) -> str:
-    return str(2**power) if power >= 0 else f"1/{2**-power}"
+    return float(min(low, 0.5)), float(max(high, 2.0))
 
 
 def effect_label(measure: str, reference: str, others: Sequence[str]) -> str:

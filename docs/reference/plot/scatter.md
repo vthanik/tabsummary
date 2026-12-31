@@ -36,6 +36,13 @@
     is. If a subject has several rows, a note says that the intervals and p-values treat them as
     independent.
 
+`named`
+:   Subjects to name in the plot, for example `named=["130", "133"]`. Requires `id`. If a subject has several
+    points, each has the name.
+
+    A name stands beside its point, or farther away with a line to it. A note counts the names that do not
+    fit. [`.data_labels()`](../figure/legend-and-texts.md#data_labels) changes their look.
+
 `fit`
 :   Line through the points of each group. A line needs at least 3 points with different values of `x`.
 
@@ -256,6 +263,21 @@ ts.plot.scatter(liver, "bilirubin", "albumin", log="x", labels=units).add_points
 )
 ```
 
+### `named=`: name some subjects
+
+`id` is the column with the names. Here: the mothers of the heaviest baby and of the two lightest:
+
+```python
+ts.plot.scatter(
+    births,
+    "mother_kg",
+    "birth_weight",
+    id="mother",
+    named=["130", "131", "132"],
+    labels=names,
+)
+```
+
 ### `.add_refline()`: limits
 
 ```python
@@ -313,6 +335,12 @@ A line must be calculated first:
 
 ```{.python .error}
 ts.plot.scatter(births, "mother_kg", "birth_weight").fit_lines(color="black")
+```
+
+A subject that does not exist:
+
+```{.python .error}
+ts.plot.scatter(births, "mother_kg", "birth_weight", id="mother", named=["500"])
 ```
 
 Two columns are required:

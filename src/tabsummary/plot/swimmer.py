@@ -13,7 +13,7 @@ from .._ask import Ask
 from .._data import Floats, Mask, text_of
 from .._errors import InputError, nearest
 from .._groups import many
-from . import _events, _marks, _one_subject, _read
+from . import _events, _marks, _one_subject, _read, _rows
 from ._base import even_pages
 from ._colors import EDGE, Style, styles
 from ._parts import parts_of
@@ -73,6 +73,8 @@ def swimmer(
     columns: str | Sequence[str] | Mapping[str, str] | None = None,
     panels: str | None = None,
     per_page: int | None = None,
+    sort: str | Sequence[str] | None = None,
+    ascending: bool | Sequence[bool] | None = None,
     id: str | None = None,
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
@@ -82,7 +84,7 @@ def swimmer(
     levels: Mapping[str, Any] | None = None,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
-    """Draw a swimmer plot: one lane for each subject, the longest first.
+    """Draw a swimmer plot: one lane for each subject, the longest at the top.
 
     The lanes usually show the time on treatment. ``marks`` adds events such as a
     response or a death, and ``ongoing`` an arrow for subjects still on treatment. To
@@ -116,6 +118,12 @@ def swimmer(
             ``panels="arm"``.
         per_page: Number of lanes in one picture. Default: up to 20, divided evenly. A
             report gets a page for each picture.
+        sort: Order of the lanes: a column of the subjects, for example
+            ``sort="response"``, a list, or ``"alphabet"`` for the ids. Default: the
+            longest lane first, and this also decides between equal values.
+        ascending: Direction of ``sort``. ``True``: smallest value first, or the first
+            level. A list has a value for each column. Without ``sort``,
+            ``ascending=True`` puts the shortest lane first.
         id: Column that identifies the subject, for example ``id="patient"``.
         by: Column with the group of the subject, for example ``by="arm"``. It sets the
             color, unless there is ``color``.
@@ -127,7 +135,8 @@ def swimmer(
             has 30.4375 days.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the values of a column, for example
-            ``levels={"dose": ["Low", "High"]}``.
+            ``levels={"dose": ["Low", "High"]}``. A list for the column in ``id``
+            chooses the subjects and their order.
         labels: Labels for your columns, for example ``labels={"patient": "Patient"}``.
 
     Returns:
@@ -164,7 +173,7 @@ def swimmer(
         kinds.append(_read_bars(asked, inner_bars, None, "inner_bars", time, clock))
     if clock.dated["x"]:
         _read.no_unit(time_unit, show_in, None)
-    figure = _Swimmer(asked, kinds, time, clock, panels)
+    figure = _Swimmer(asked, kinds, time, clock, panels, sort, ascending)
     figure.read_events(marks, ongoing)
     figure.read_columns(columns)
     label = "Date" if clock.dated["x"] else _label(asked, bars, time)
@@ -300,7 +309,9 @@ def _looks(kinds: Sequence[_Bars]) -> list[dict[str, dict[str, Any]]]:
     out, before = [], dict[str, Style]()
     for kind in kinds:
         split, inner = kind.split, kind.part == "inner_bars"
-        edge = {"edge": "white"} if inner else {"edge": EDGE, "linewidth": 0.5}
+        edge = (
+            {"edgecolor": "white"} if inner else {"edgecolor": EDGE, "linewidth": 0.5}
+        )
         found: dict[str, dict[str, Any]] = {}
         if split is None:
             fill = THIN if inner else PLAIN
@@ -314,7 +325,7 @@ def _looks(kinds: Sequence[_Bars]) -> list[dict[str, dict[str, Any]]]:
             for name in split.levels:
                 own = look[name]
                 found[name] = {"color": own.fill, "hatch": own.hatch, **edge}
-            found[UNKNOWN] = {"color": EMPTY, **edge, "edge": EDGE}
+            found[UNKNOWN] = {"color": EMPTY, **edge, "edgecolor": EDGE}
         out.append(found)
     return out
 
@@ -325,17 +336,17 @@ def _looks(kinds: Sequence[_Bars]) -> list[dict[str, dict[str, Any]]]:
 class _Swimmer:
     def __init__(
         self, asked: Ask, kinds: Sequence[_Bars], time: _read.Time,
-        clock: _events.Clock, panels: str | None,
+        clock: _events.Clock, panels: str | None, sort: Any, ascending: Any,
     ) -> None:  # fmt: skip
         self.asked, self.kinds, self.time, self.clock = asked, kinds, time, clock
-        self.names = _read.subject_names(asked)
+        self.names = _rows.names_of(asked)
         self.looks = _looks(kinds)
         first, end = (np.full(len(self.names), v) for v in (np.inf, np.nan))
         for p in kinds[0].pieces:
             first[p.subject] = min(first[p.subject], p.start)
             end[p.subject] = np.nanmax([end[p.subject], p.end])
         self.end: Floats = end
-        self.length = end - first if clock.dated["x"] else end
+        length = end - first if clock.dated["x"] else end
         inside = _read.in_groups(asked)
         self.shown: Mask = ~np.isnan(end) & inside
         self.panels, split = _read.panels_of(asked, panels, [kinds[0].split])
@@ -343,6 +354,11 @@ class _Swimmer:
         self.shown &= self.panel_of >= 0
         lost = {"with no bar": int((inside & ~self.shown).sum())}
         clock.note(_read.not_shown(int(inside.sum()), lost))
+        self.order = _rows.subjects_in_order(
+            asked, {int(s): float(length[s]) for s in np.flatnonzero(self.shown)},
+            sort, ascending, clock.note,
+        )  # fmt: skip
+        self.shown = np.isin(np.arange(len(end)), self.order)
         self.marks: list[_marks.Mark] = []
         self.going: Mask = np.zeros(len(end), bool)
         self.rows: list[dict[str, Any]] = []
@@ -382,9 +398,8 @@ class _Swimmer:
             self.columns.append((name, str(head), texts))
 
     def spec(self, label: str, per_page: int | None) -> Spec:
-        order = sorted(np.flatnonzero(self.shown), key=lambda s: -self.length[s])
         lists = [
-            [int(s) for s in order if self.panel_of[s] == i]
+            [s for s in self.order if self.panel_of[s] == i]
             for i in range(len(self.panels))
         ]
         longest = max(1, *map(len, lists))
@@ -548,7 +563,9 @@ class _Swimmer:
     # ---- what stands around it
 
     def _groups(self) -> tuple[str, ...]:
-        names = [k for look in self.looks for k in look if k]
+        there = {e.group for e in self._legend()}
+        names = [k for look in self.looks for k in look
+                 if k and (k != UNKNOWN or k in there)]  # fmt: skip
         names += ["Ongoing"] if self.going.any() else []
         return tuple(dict.fromkeys([*names, *(m.name for m in self.marks)]))
 

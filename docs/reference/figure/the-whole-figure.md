@@ -75,6 +75,15 @@ What the figure itself says lies on top:
 plot.theme(STUDY).group("Men", color="#1D4E9E")
 ```
 
+A list for all groups. A figure with fewer groups takes the first values, and a group without a value keeps its look:
+
+```python
+plot.theme(ts.plot.Theme().groups(colors=["black", "gray", "firebrick"]))
+```
+
+The list follows the order of the groups, and this can differ from figure to figure. For a report,
+`.group("Men", color="gray")` is safer: the color stays with the name.
+
 For all figures of a study, give it once to the subjects:
 
 ```python

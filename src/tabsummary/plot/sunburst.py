@@ -23,7 +23,7 @@ from ._measure import Font, Line, width
 from ._parts import parts_of
 from ._sets import groups_of
 from ._sheet import Sheet, empty
-from ._spec import Entry, Spec
+from ._spec import Entry, Labels, Spec
 from .figure import Figure, of_study
 
 OTHER, UNKNOWN = "Other", "Not recorded"
@@ -152,6 +152,7 @@ def sunburst(
                 for row in whole.rows
                 for name, key in (("n", "count"), ("percent", "percent"))
             ),
+            labels=Labels(of=f"{whole.total} {tree.unit}"),
             data=asked.data, heading=whole.group, sheet=partial(picture.page, whole),
             file=dict(zip(asked.people.by, names, strict=False)),
         )
@@ -330,12 +331,12 @@ def _looks(tree: _Tree, wholes: Sequence[_Whole]) -> dict[str, dict[str, Any]]:
     if not tree.fixed[0] and any(_levels.severity(n) is None for n in names):
         names.sort(key=lambda n: -size[n])
     split = _read.Split("", "", names, np.empty(0, np.int64), tree.number)
-    out = _levels.styles_of(_levels.kind_of(split), names, {}) if names else {}
+    out = _levels.styles_of(_levels.kind_of(split), names) if names else {}
     look = {n: (s.fill, s.hatch) for n, s in out.items()}
     for name, gray in zip((tree.other, UNKNOWN), GRAYS, strict=True):
         if name in size:
             look[name] = (gray, "")
-    edge = {"edge": EDGE, "linewidth": 0.5}
+    edge = {"edgecolor": EDGE, "linewidth": 0.5}
     return {n: {"color": c, "hatch": h, **edge} for n, (c, h) in look.items()}
 
 
@@ -366,7 +367,7 @@ class _Picture:
     ) -> Page:
         if not whole.total:
             return empty(layout, wide, room)
-        self.layout, self.looks = layout, layout.looks
+        self.layout, self.looks, self.total = layout, layout.looks, whole.total
         self.sheet = Sheet(layout, wide)
         self.font = self.looks.font("data_labels")
         size = max(self.looks.base().size, self.font.size / 0.875) / 8
@@ -429,7 +430,7 @@ class _Picture:
         for s in whole.segments:
             seen = self.looks.visible("data_labels", s.first)
             if s.ring == self.rings - 1 and seen and self._seen(s):
-                lines = self._text(s, self.font, have)
+                lines = self._text(s, self.font, have, whole.total)
                 high = len(lines) * self.font.line + 0.2 * self.font.size
                 out.append(_Label(s.middle, lines, high))
         return out
@@ -437,9 +438,12 @@ class _Picture:
     def _seen(self, s: _Segment) -> bool:
         return self.looks.visible("areas", s.first)
 
-    def _text(self, s: _Segment, font: Font, room: float) -> list[Line]:
+    def _text(self, s: _Segment, font: Font, room: float, total: int) -> list[Line]:
         """The name can be changed with ``texts()``, and the number stays behind it."""
-        text = f"{self.layout.own(s.name)} ({self.layout.number(str(s.count))})"
+        number = self.layout.label(s.count, total, s.first)
+        text = f"{self.layout.own(s.name)} ({number})"
+        if number.endswith(")"):  # n (%) has its own
+            text = f"{self.layout.own(s.name)}, {number}"
         return self.layout.lines(text, font, room)
 
     def _turn(
@@ -539,13 +543,14 @@ class _Picture:
         angle = s.middle + turn
         x, y = middle + far * np.array([np.sin(angle), np.cos(angle)])
         if s.ring == 0:
-            number = self.sheet.number(s.count, font)
-            if arc * far <= max(width(number, font) + 3, 1.15 * font.size):
-                return False
-            self.sheet.write_on(look, number, font, x, y)
-            return True
+            text = self.layout.label(s.count, self.total, s.first)
+            number = self.layout.lines(text, font)[0]
+            place = self._place(s, turn, width(number, font) + 3, 1.15 * font.size)
+            if place is not None:
+                self.sheet.write_on(look, number, font, *(middle + place))
+            return place is not None
         # Along the radius, and never upside down.
-        lines = self._text(s, font, outer - inner - 6)
+        lines = self._text(s, font, outer - inner - 6, self.total)
         tall = len(lines) * font.line
         if (arc < np.pi and tall > 2 * (inner + 3) * np.tan(arc / 2)) or (
             max(width(v, font) for v in lines) > outer - inner - 6
@@ -559,6 +564,22 @@ class _Picture:
                 y + up * np.cos(flat), "data_labels", "center", float(np.degrees(flat)),
             )  # fmt: skip
         return True
+
+    def _place(
+        self, s: _Segment, turn: float, wide: float, high: float
+    ) -> Floats | None:
+        """Where a number lies whole in its segment, as near to the middle as it can."""
+        inner, outer = self.radius[s.ring], self.radius[s.ring + 1]
+        edge = np.array([(i, j) for i in (-1, 0, 1) for j in (-1, 0, 1)]) / 2
+        for part in sorted(np.linspace(0, 1, 81), key=lambda v: abs(v - 0.5)):
+            angle = s.start + part * (s.end - s.start) + turn
+            at: Floats = (inner + outer) / 2 * np.array([np.sin(angle), np.cos(angle)])
+            x, y = (at + edge * (wide, high)).T
+            far, around = np.hypot(x, y), np.arctan2(x, y) - s.start - turn
+            if (inner <= far.min() and far.max() <= outer
+                    and (around % (2 * np.pi)).max() <= s.end - s.start):  # fmt: skip
+                return at
+        return None
 
     def _center(self, middle: Floats, total: int) -> None:
         """How many rows there are, and what they are."""

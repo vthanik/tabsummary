@@ -55,6 +55,9 @@ class Mark:
     lead: bool = False
     """For a ``free`` text at a point among others: if there is no room beside it, the
     text stands farther away, in two lines if it is long, with a line to its point."""
+    must: bool = False
+    """For a ``lead`` text that was asked for: if there is no other way, its line
+    crosses other points."""
     open: bool = False
     """For ``bars``: an arrow shows where one goes on beyond the x axis."""
     lane: bool = False
@@ -66,14 +69,18 @@ class Mark:
     key: str = ""
     """For what an ``add_...`` put in: its own name."""
     about: Floats | None = None
-    """The places on the x axis that it belongs to, see ``Panel.widest``."""
+    """The places on the axis of the groups that it belongs to, see ``Panel.widest``."""
     over: tuple[str, Mapping[str, Any]] | None = None
     """The filled part it lies on, and its look. The ink is dark or white, as can be
     seen there."""
     panel: str = ""
     """On a sheet without axes: the panel it belongs to."""
     unless: str = ""
-    """Left out while this part is shown, because that shows the same values."""
+    """Left out while this part is shown, because that shows the same values. An error
+    bar is left out only where the shaded area is, and not if the user names it."""
+    of: str = ""
+    """For the ``text`` that names a symbol: the part of the symbol. Without it there
+    is nothing to name."""
     axis: str = ""
     """For the rings of a round plot: the axis that they are a part of."""
     sizes: Floats | None = None
@@ -86,6 +93,18 @@ class Mark:
     values: Floats | None = None
     """For ``bars`` that are cells: the number that gives each its color, see
     ``Spec.shades``. For their ``text``: the same, so that it can be read there."""
+    loc: str | tuple[float, float] | None = None
+    """For ``text`` without a place in the data: its corner, as that of a legend."""
+    border: bool = False
+    """For ``text``: a line around it, on a white ground."""
+    arrow_to: tuple[float, float] | None = None
+    """For ``text``: the place in the data that its arrow points at."""
+
+    raw: Sequence[tuple[int, int] | float] = ()
+    """For ``text`` that is a number: each count with what is 100%, or each value. For
+    other words of ``.data_labels()``, see ``Spec.labels``."""
+    around: tuple[str, str] = ("", "")
+    """What stands before and behind such a number."""
 
 
 @dataclass(frozen=True)
@@ -124,6 +143,8 @@ class Axis:
     """Is the grid of this axis shown when nothing is said?"""
     reverse: bool = False
     percent: bool = False
+    spread: str = ""
+    """The end of the label that is about the intervals, left out without them."""
     around: float = 0.0
     """So far a box reaches beyond its place. ``limits=`` leave it whole."""
     reach: Mapping[str, float | tuple[float, float]] = field(default_factory=dict)
@@ -182,7 +203,7 @@ class Panel:
     """The value of the x axis between these two texts. ``None``: they stand at the
     ends of the plot."""
     widest: tuple[float, float] = (0.0, 0.0)
-    """Boxes of this width, in units of the x axis, get no wider than so many points.
+    """Boxes of this width, in units of their axis, get no wider than so many points.
     Everything with ``about`` moves with them."""
     square: bool = False
     """As high as wide, because both axes measure the same."""
@@ -233,7 +254,7 @@ class Bracket:
 
     panel: str
     ends: tuple[tuple[float, float], tuple[float, float]]
-    """Twice a place on the x axis, and how far beside it the group stands."""
+    """Twice a place on the axis, and how far beside it the group stands."""
     text: str
     key: str
 
@@ -250,9 +271,12 @@ class PartNote:
 
     part: str
     text: str
-    """``{Symbols}`` becomes the name of the symbols that are drawn: "Circles"."""
+    """``{Symbols}`` becomes the name of the symbols that are drawn: "Circles", and
+    ``{Bars}`` what shows the intervals: "Error bars" or "Shaded area"."""
     word: str = ""
     """Not true any more if the user sets this word of the part."""
+    unless: str = ""
+    """Not true either while this part is shown."""
 
 
 @dataclass(frozen=True)
@@ -307,6 +331,24 @@ class Below:
     """What ``n`` counts, for the note on those without a mark on the axis."""
     at: tuple[float, ...] = ()
     """The places of the numbers, if the user gave them with the numbers."""
+    single: frozenset[str] = frozenset()
+    """The words with one row of numbers for all groups together."""
+    only: Mapping[str, Sequence[str]] = field(default_factory=dict)
+    """By word: the groups with a row, if not all have one."""
+    needs: Mapping[str, str] = field(default_factory=dict)
+    """By word: what to write first, because it was not calculated."""
+    notes: Mapping[str, Sequence[str]] = field(default_factory=dict)
+    """By word: how it was calculated, written while its rows are shown."""
+
+
+@dataclass(frozen=True)
+class Labels:
+    """The numbers at the bars, cells or areas."""
+
+    word: Literal["", "n", "percent"] = "n"
+    """What they show if nothing is said. ``""``: a value, which is no count."""
+    of: str = ""
+    """What 100% is, ``"60 subjects"``, unless the figure says it anyway."""
 
 
 @dataclass(frozen=True)
@@ -348,7 +390,10 @@ class Spec:
     """By note: what it says while no interval is drawn or printed."""
     brackets: tuple[Bracket, ...] = ()
     beside: Mapping[str, float] = field(default_factory=dict)
-    """How far each group stands beside its place, in units of the x axis."""
+    """How far each group stands beside its place, in units of the axis."""
+    horizontal: bool = False
+    """The groups stand at the y axis, and the values go to the right. The rows of
+    ``below`` are columns at the right of the plot then."""
     aside: Mapping[str, float] = field(default_factory=dict)
     """The same in points, see ``Mark.aside``."""
     intervals_at: Callable[[str, Sequence[float]], Sequence[Mark]] | None = None
@@ -362,6 +407,8 @@ class Spec:
     """The same for a figure whose width depends on its texts. It gets the `Looks`."""
     shades: Shades | None = None
     """What the colors of the cells mean, see ``Mark.values``."""
+    labels: Labels | None = None
+    """What the texts at the data are, if they are such numbers."""
     heading: str = ""
     """A line above all panels that belongs to the data, such as the subject."""
     shared: bool = True
@@ -391,9 +438,39 @@ class Spec:
     file: Mapping[str, str] = field(default_factory=dict)
     """What ``save("{id}.png")`` writes into the name of the file."""
 
+    def turned(self) -> Spec:
+        """The same with the values from left to right, the first group on top."""
+
+        def lying(m: Mark) -> Mark:
+            return replace(m, x=m.y, y=m.x, x2=m.y2, y2=m.x2)
+
+        return replace(
+            self, horizontal=True, refs=tuple(
+                replace(r, axis={"x": "y", "y": "x"}[r.axis]) for r in self.refs
+            ),
+            panels=tuple(
+                replace(p, x=p.y, y=replace(p.x, reverse=True),
+                        marks=tuple(map(lying, p.marks))) for p in self.panels
+            ),
+        )  # fmt: skip
+
     @property
     def round(self) -> bool:
         return any(p.round for p in self.panels)
+
+    def has_mark(self, part: str) -> bool:
+        marks = [m for p in self.panels for m in p.marks]
+        arrow = part == "arrows" and any(m.arrow_to for m in marks)
+        return arrow or any(m.part == part for m in marks)
+
+    def label_of(self, axis: Axis, visible: Callable[..., bool]) -> str:
+        """The label of an axis. Without an interval in the figure, it names none."""
+        shown = any(
+            visible(part, m.group, p.name)
+            for p in self.panels for m in p.marks if m.part == "intervals" and not m.key
+            for part in filter(None, ("intervals", m.unless))
+        )  # fmt: skip
+        return axis.label if shown else axis.label.removesuffix(axis.spread)
 
     @property
     def own_x(self) -> bool:

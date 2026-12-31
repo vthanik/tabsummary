@@ -15,11 +15,11 @@ from .._correlations import METHODS, pairs
 from .._data import Data, Floats, Mask
 from .._errors import InputError, one_of
 from .._print import rounded
-from . import _axes, _points, _read
+from . import _axes, _labels, _points, _read
 from ._base import Draft, even_pages
 from ._measure import Font, lines, width
 from ._parts import Looks, parts_of
-from ._spec import Axis, Mark, Panel, Shades, Spec, no_values
+from ._spec import Axis, Labels, Mark, Panel, Shades, Spec, no_values
 from ._terms import Count, read_terms
 from .figure import Figure, of_study
 
@@ -32,7 +32,7 @@ FITS = {
 NAME, CELL, ROW = 21.0, (3.75, 9.25), 17.0
 """A longer name of a row takes a second line. The smallest and the largest width of a
 cell. Both are for letters of 1 point. Then the height of a row for those of 8."""
-EMPTY = {"color": "white", "edge": "#B9BDC4", "linewidth": 0.5}
+EMPTY = {"color": "white", "edgecolor": "#B9BDC4", "linewidth": 0.5}
 
 
 @of_study
@@ -195,6 +195,8 @@ class _Grid:
     """For each panel: the subjects of each column."""
     ends: tuple[float, float] | None = None
     """The ends of the colors, if they are always the same."""
+    of: NDArray[np.int64] | None = None
+    """For percents: the subjects of whom ``n`` have it."""
 
     def pages(self, per_page: int | None) -> Spec:
         """One picture, or several with the same columns and colors."""
@@ -232,7 +234,7 @@ class _Grid:
             alt=f"Heat map, {self.label}, {what}", data=self.data,
             numbers=self._numbers(rows), statistics=self._statistics(rows),
             shades=shades, wide_with=self._wide, across=len(self.panels),
-            panel_wide=CELL[0] * 8 * max(len(self.columns), 1),
+            labels=self.labels, panel_wide=CELL[0] * 8 * max(len(self.columns), 1),
         )  # fmt: skip
 
     def _heads(self, p: int) -> tuple[str, ...]:
@@ -253,6 +255,15 @@ class _Grid:
     def text(self, value: float) -> str:
         return "" if np.isnan(value) else rounded(value, self.decimals)
 
+    def raw(self, p: int, i: int, j: int) -> tuple[int, int] | float:
+        if self.of is None:
+            return float(self.value[p, i, j])
+        return int(self.n[p, i, j]), int(self.of[p, i, j])
+
+    @property
+    def labels(self) -> Labels:
+        return Labels("" if self.of is None else "percent")
+
     def _marks(self, p: int, rows: Sequence[int]) -> tuple[Mark, ...]:
         names, heads = self.rows, self.columns
         cells = [(j, at, float(self.value[p, i, j]), f"{names[i]}, {heads[j]}")
@@ -262,14 +273,16 @@ class _Grid:
         x, y, value = (np.array([c[k] for c in full], np.float64) for k in range(3))
         u, v = (np.array([c[k] for c in empty], np.float64) for k in range(2))
         texts = [self.text(one) for one in value]
+        raw = [self.raw(p, i, j) for _, i, j in self._shown(rows)
+               if not np.isnan(self.value[p, i, j])]  # fmt: skip
         tips = [f"{c[3]}: {t}" for c, t in zip(full, texts, strict=True)]
         none = [f"{c[3]}: no value" for c in empty]
         out = (
             Mark("cells", "bars", x - 0.5, y - 0.5, x + 0.5, y + 0.5,
-                 own={"edge": "white"}, texts=tips, values=value),
+                 own={"edgecolor": "white"}, texts=tips, values=value),
             Mark("cells", "bars", u - 0.44, v - 0.38, u + 0.44, v + 0.38, own=EMPTY,
                  texts=none),
-            Mark("data_labels", "text", x, y, texts=texts, values=value,
+            Mark("data_labels", "text", x, y, texts=texts, values=value, raw=raw,
                  at_bar="cell", own={"fontsize": 1.0}),
         )  # fmt: skip
         return tuple(m for m in out if len(m.x))
@@ -297,7 +310,12 @@ class _Grid:
         words = [w for t in heads for w in t.split("\n")[0].split()]
         words += [line for t in heads for line in t.split("\n")[1:]]
         names = [w for t in self.columns if (w := width(t, top)) < 7 * top.size]
-        texts = [self.text(v) for v in self.value.ravel()]
+        said = looks.words("data_labels")
+        new = "stats" in said or "format" in said
+        texts = [
+            _labels.label(self.raw(*at), said, self.labels) if new else self.text(v)
+            for at, v in np.ndenumerate(self.value) if not np.isnan(v)
+        ]  # fmt: skip
         need = max(widest(texts, inside) + 7, widest(words, top) + 6,
                    *(w + 6 for w in names), 0.0)  # fmt: skip
         cell = float(np.clip(need, CELL[0] * top.size, CELL[1] * top.size))
@@ -417,6 +435,7 @@ def _percents(
     found = {(t.panel, t.name): t for t in terms.lines}
     shape = (len(panels), len(names), len(groups))
     out, n = np.full(shape, np.nan), np.zeros(shape, np.int64)
+    of = np.zeros(shape, np.int64)
     for p, i, j in np.ndindex(shape):
         term, group = found.get((panels[p], names[i])), groups[j]
         count = (
@@ -425,11 +444,12 @@ def _percents(
             else term.counts[group.key]
         )
         out[p, i, j], n[p, i, j] = count.percent, count.n
+        of[p, i, j] = count.out_of
     heads = [_points.name_of(g) or "All" for g in groups]
     return _Grid(
         terms.asked.data, panels, names, heads, out, n, 1, "percent", "Subjects (%)",
         "Cells = percentage of subjects.", draft.notes, side=terms.title,
-        sizes=[[terms.whole(p, g) for g in groups] for p in panels],
+        sizes=[[terms.whole(p, g) for g in groups] for p in panels], of=of,
     )  # fmt: skip
 
 

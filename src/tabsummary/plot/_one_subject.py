@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -13,7 +13,7 @@ from .._data import Data, text_of
 from .._errors import InputError, nearest
 from .._groups import many
 from . import _levels, _read
-from ._colors import EDGE, Style, check_colors
+from ._colors import EDGE, Style
 from ._events import Clock
 
 KEYS = ("data", "start", "end", "text", "color", "where", "id")
@@ -122,11 +122,8 @@ def read_section(
             f"{_head(name)}{many(int(empty.sum()), 'record')} with missing start and "
             "end not shown."
         )
-    texts, split = [name] * table.count, None
+    texts, split = texts_of(table, said, name, word), None
     level: list[str | None] = [None] * table.count
-    if said.get("text") is not None:
-        values = table.values(table.need(said["text"], f"{word}: text"))
-        texts = ["Not recorded" if v is None else text_of(v) for v in values]
     if said.get("color") is not None:
         level, split = levels_in(asked, table, said["color"], f"{word}: color")
     value = amounts_in(table, said, empty, name, draft, word)
@@ -140,6 +137,14 @@ def read_section(
         if not any(_same(one, other) for other in own):
             own.append(one)
     return Section(name, spans, split)
+
+
+def texts_of(table: Data, said: Mapping[str, Any], name: str, word: str) -> list[str]:
+    """The name of each bar. Without ``"text"``, all have that of their section."""
+    if said.get("text") is None:
+        return [name] * table.count
+    values = table.values(table.need(said["text"], f"{word}: text"))
+    return ["Not recorded" if v is None else text_of(v) for v in values]
 
 
 def amounts_in(
@@ -227,14 +232,24 @@ class Lane:
     spans: tuple[Span, ...] = ()
 
 
-def lanes_of(section: Section, subject: int, low: float) -> list[Lane]:
-    """One lane for each text, the earliest first. Bars never cover each other."""
+def lanes_of(
+    section: Section, subject: int, low: float,
+    place: Callable[[str, float], Any] | None = None,
+) -> list[Lane]:  # fmt: skip
+    """One lane for each text, the earliest first. Bars never cover each other.
+
+    ``place``: another order, from the text and its first start.
+    """
     spans = [s for s in section.spans[subject] if not gone(s, low)]
     texts: dict[str, list[Span]] = {}
     for one in sorted(spans, key=lambda s: _from(s, low)):
         texts.setdefault(one.text, []).append(one)
+    order = [*texts]
+    if place is not None:
+        order.sort(key=lambda text: place(text, _from(texts[text][0], low)))
     out = []
-    for text, own in texts.items():
+    for text in order:
+        own = texts[text]
         rows: list[list[Span]] = []
         for one in own:
             free = [r for r in rows if _to(r[-1]) <= _from(one, low) + ENDS]
@@ -276,12 +291,12 @@ def room_for_open(sections: Sequence[Section], subject: int, span: float) -> flo
     return 0.04 * span if going else 0.0
 
 
-def looks(sections: Sequence[Section], said: Any) -> dict[str, Style]:
+def looks(sections: Sequence[Section]) -> dict[str, Style]:
     """A look for every level.
 
     The same values look the same in every figure of one subject. Severity and amounts
     go from light to dark, each in its own hue. Parts without a color of their own are
-    grey. ``said``: the colors of the user.
+    grey.
     """
     kinds: dict[str, list[str]] = {}
     levels: list[str] = []
@@ -291,14 +306,13 @@ def looks(sections: Sequence[Section], said: Any) -> dict[str, Style]:
             kinds.setdefault(_levels.kind_of(one.split), []).extend(new)
             levels += new
     plain = [s.name for s in sections if s.name not in levels]
-    mine = check_colors(said, [*levels, *plain])
     out: dict[str, Style] = {}
     for kind, names in kinds.items():
         # The first color for names is also the first for amounts. Leave it to them.
         first = ["\0"] if kind == "name" else []
-        look = _levels.styles_of(kind, [*first, *names], mine)
+        look = _levels.styles_of(kind, [*first, *names])
         out |= {k: v for k, v in look.items() if k != "\0"}
-    return out | {k: Style(EDGE, mine.get(k, PLAIN), "-", "circle") for k in plain}
+    return out | {k: Style(EDGE, PLAIN, "-", "circle") for k in plain}
 
 
 def time_label(time: _read.Time) -> str:

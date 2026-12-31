@@ -73,7 +73,7 @@ def test_each_bar_is_as_high_as_its_combination() -> None:
     assert numbers == sorted(numbers, reverse=True)
     nobody = 100 - len(COMBINED)
     assert f"{nobody} subjects are in none of these sets." in plot.notes
-    found = plot.results
+    found = plot.results.query("statistic == 'n'")
     assert found["value"].tolist() == plot.numbers["subjects"].tolist()
 
 

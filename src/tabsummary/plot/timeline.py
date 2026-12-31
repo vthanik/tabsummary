@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any, Literal
 
@@ -11,9 +11,10 @@ import numpy as np
 from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._ask import Ask
-from .._errors import InputError
-from .._groups import many
-from . import _dates, _events, _marks, _read
+from .._errors import InputError, nearest
+from .._groups import many, natural
+from .._order import turned
+from . import _dates, _events, _marks, _read, _rows
 from . import _one_subject as one
 from ._parts import parts_of
 from ._spec import Axis, Entry, Mark, Panel, Spec, TextColumn
@@ -21,6 +22,8 @@ from .figure import Figure, of_study
 from .profile import UNKNOWN, fill_of, spans_mark
 
 DATA = ("bars", "arrows", "marks", "data_labels")
+_Order = Mapping[str, tuple[Any, Any]]
+"""By heading: what the user said in ``sort=`` and in ``ascending=``."""
 
 
 @of_study
@@ -30,6 +33,11 @@ def timeline(
     *,
     bars: Mapping[str, Any] | None = None,
     marks: Mapping[str, str | Mapping[str, Any]] | None = None,
+    sort: str | Sequence[str] | Mapping[str, str | Sequence[str]] | None = None,
+    ascending: bool
+    | Sequence[bool]
+    | Mapping[str, bool | Sequence[bool]]
+    | None = None,
     id: str | None = None,
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
@@ -65,6 +73,12 @@ def timeline(
             the column with the day, for example ``marks={"Death": "death_day"}``. A
             dictionary has the words ``"data"``, ``"day"``, ``"where"``, ``"keep"``,
             ``"split"``, ``"text"`` and ``"id"``.
+        sort: Order of the rows: ``"start"``, the earliest first, ``"alphabet"``, or a
+            column of the data frame with the bars, for example ``sort="severity"``. Of
+            several bars in a row, the one that comes first decides. A list has several
+            rules, and a dictionary one for each heading of ``bars``. Default:
+            ``"start"``, which also decides between equal values.
+        ascending: Direction of ``sort``. ``True``: smallest value first, or A to Z.
         id: Column that identifies the subject, for example ``id="patient"``.
         by: Column with the group of the subject, for example ``by="arm"``. The group
             stands beside the id.
@@ -115,6 +129,13 @@ def timeline(
     asked = _read.question("timeline", data, words, *bars.values())
     who = one.subjects_of(asked, subject)
     time, clock = _read.time_of(time_unit, show_in), _events.Clock()
+    for said in bars.values():
+        name = said.get("text")
+        if name in (levels or {}) and said.get("color") != name:
+            raise InputError(
+                f"levels=: {name!r} holds the names of the bars. Their order is that "
+                'of sort=: "start", "alphabet" or a column.'
+            )
     reader: Any = clock
     sections = [
         one.read_section(
@@ -139,8 +160,10 @@ def timeline(
     for name in names:
         _events.unlike(events, [name], names[name])
     begin = _begin(start, clock)
-    look = one.looks(sections, None)
-    chart = _Chart(asked, sections, events, time, clock, look)
+    look = one.looks(sections)
+    own = {str(k): v for k, v in bars.items()}
+    order = _by_heading(sort, ascending, [*own])
+    chart = _Chart(asked, sections, events, time, clock, look, own, order)
     pages = []
     common = clock.notes
     for s in who:
@@ -167,6 +190,31 @@ def _begin(start: Any, clock: _events.Clock) -> float | None:
     return float(start)
 
 
+def _by_heading(sort: Any, ascending: Any, names: Sequence[str]) -> _Order:
+    """What ``sort=`` and ``ascending=`` say about the bars of each heading."""
+    for word, said in {"sort": sort, "ascending": ascending}.items():
+        for name in said if isinstance(said, Mapping) else ():
+            if name not in names:
+                known = nearest(name, names, "They are") if names != [""] else (
+                    "There is one kind of bars, so write it without a dictionary."
+                )  # fmt: skip
+                raise InputError(
+                    f"{word}=: {name!r} is not one of the headings in bars=. {known}"
+                )
+    if isinstance(sort, Mapping) and not isinstance(ascending, Mapping | None):
+        raise InputError(
+            "ascending=: sort= has a rule for each heading, so write the heading here "
+            f"too: ascending={{{next(iter(sort), names[0])!r}: {ascending!r}}}."
+        )
+    return {
+        name: (
+            sort.get(name) if isinstance(sort, Mapping) else sort,
+            ascending.get(name) if isinstance(ascending, Mapping) else ascending,
+        )
+        for name in names
+    }
+
+
 @dataclass
 class _Chart:
     """The rows of one subject after the other."""
@@ -177,6 +225,8 @@ class _Chart:
     time: _read.Time
     clock: _events.Clock
     look: Mapping[str, Any]
+    bars: Mapping[str, Mapping[str, Any]]
+    order: _Order
 
     def spec(self, subject: int, start: float | None) -> Spec:
         clock, dated = self.clock, bool(self.clock.dated["x"])
@@ -200,7 +250,7 @@ class _Chart:
         # A bar without an end needs some length also if it starts on the last day.
         high += one.room_for_open(self.sections, subject, high - low)
         headed = any(s.name for s in self.sections)
-        marks = self._events(here, subject, low, headed)
+        marks = self._events(here, subject, headed)
         for section in self.sections:
             marks += self._section(section, subject, low, headed)
         names = self.names or [("None", False, 0)]
@@ -235,7 +285,7 @@ class _Chart:
     # ---- events of one day
 
     def _events(
-        self, marks: Sequence[_marks.Mark], subject: int, low: float, headed: bool
+        self, marks: Sequence[_marks.Mark], subject: int, headed: bool
     ) -> list[Mark]:
         """A row for each kind of event, with its name beside it."""
         out: list[Mark] = []
@@ -277,7 +327,8 @@ class _Chart:
             if not shown:
                 self.names.append(("None", False, 1))
         found = []
-        for lane in one.lanes_of(section, subject, low):
+        place = self._place(name, subject, {s.text for s in shown}, head)
+        for lane in one.lanes_of(section, subject, low, place):
             row = float(len(self.names))
             self.names.append((lane.text, False, int(headed)))
             found += [(s, row - 0.31, row + 0.31) for s in lane.spans]
@@ -291,6 +342,53 @@ class _Chart:
             out.append(spans_mark(own, self._group(section, level),
                                   fill_of(self.look[level or name])))  # fmt: skip
         return out
+
+    def _place(
+        self, name: str, subject: int, texts: set[str], head: str
+    ) -> Callable[[str, float], Any]:
+        """Where a row stands, from its name and its first day."""
+        rules = [
+            (rule, up is not False)
+            for rule, up in _rows.rules(*self.order[name], "start")
+        ]
+        columns = {
+            rule: self._by_column(name, self.bars[name], rule, up, subject, texts, head)
+            for rule, up in rules
+            if rule not in ("start", "alphabet")
+        }
+
+        def place(text: str, start: float) -> list[Any]:
+            own = {"start": start, "alphabet": natural(text)}
+            return [
+                columns[rule][text] if rule in columns else turned(own[rule], up)
+                for rule, up in rules
+            ]
+
+        return place
+
+    def _by_column(
+        self, name: str, said: Mapping[str, Any], rule: str, up: bool, subject: int,
+        texts: set[str], head: str,
+    ) -> dict[str, tuple[bool, Any]]:  # fmt: skip
+        """The place of each row: that of its first bar in this direction."""
+        table, who = one.rows_of(self.asked, said, "bars=")
+        for heading, other in self.bars.items() if rule not in table.names else ():
+            if rule in one.rows_of(self.asked, other, "bars=")[0].names:
+                raise InputError(
+                    f"sort=: the data of {name!r} have no column {rule!r}. Say for "
+                    f"which heading it is: sort={{{heading!r}: {rule!r}}}."
+                )
+        rank = _rows.ranks(self.asked, table, rule)
+        names = one.texts_of(table, said, name, "bars=")
+        found: dict[str, list[float]] = {}
+        for i in np.flatnonzero((who == subject) & ~np.isnan(rank)):
+            found.setdefault(names[i], []).append(float(rank[i]))
+        lost = len(texts - {*found})
+        _rows.say_last(self.asked, table, rule, lost, "row", self.clock.note, head)
+        return dict.fromkeys(texts, (True, 0)) | {
+            text: (False, turned(min(own) if up else max(own), up))
+            for text, own in found.items()
+        }
 
     def _first(self, low: float) -> str:
         """The name of the place where the axis begins."""

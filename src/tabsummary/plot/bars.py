@@ -22,7 +22,7 @@ from ._measure import Font, lines, width
 from ._own import Source
 from ._parts import parts_of
 from ._read import in_text, people_text
-from ._spec import Axis, Below, Entry, Mark, Panel, PartNote, Spec, no_values
+from ._spec import Axis, Below, Entry, Labels, Mark, Panel, PartNote, Spec, no_values
 from ._terms import Count, Term, Terms, read_terms
 from ._visits import group_name
 from .figure import WIDE, Figure, of_study
@@ -241,7 +241,7 @@ class _Bars:
         """By heading: the block of the counts, and its groups."""
         self.look = styles(self.all, places=terms.asked.people.places)
         if self.levels and not self.shaded:
-            self.look = part_styles(self.levels, None, ordered=not whole)
+            self.look = part_styles(self.levels, ordered=not whole)
         self.bars = [b for p in self.panels for b in (
             self._whole(p) if whole else self._single(p))]  # fmt: skip
         self.slots = self.all if whole else names
@@ -371,9 +371,11 @@ class _Bars:
                 inside = [b for b, k in zip(bars, some, strict=True) if k]
                 if inside:
                     texts = [self._text(b.parts[level], b.out_of) for b in inside]
+                    raw = [(b.parts[level], b.out_of) for b in inside]
                     out.append(
                         self._rectangles("data_labels", "text", inside, a[some],
                                          (a + size)[some], group=name, texts=texts,
+                                         raw=raw,
                                          at_bar="middle", over=("bars", own))
                     )  # fmt: skip
         if self.stack is not True:
@@ -408,7 +410,8 @@ class _Bars:
         size = np.array([self._size(b.n, b.out_of) for b in bars])
         texts = [self._text(b.n, b.out_of) for b in bars]
         return self._rectangles("data_labels", "text", bars, 0 * size, size,
-                                group=group, texts=texts, at_bar="end")  # fmt: skip
+                                group=group, texts=texts, at_bar="end",
+                                raw=[(b.n, b.out_of) for b in bars])  # fmt: skip
 
     def _fill(self, name: str, level: int = 0) -> dict[str, Any]:
         """The color of a group or a part. A shade goes from the color to white."""
@@ -440,7 +443,7 @@ class _Bars:
         self._explain()
         beside = {
             g: (i - (self.crowd - 1) / 2) * self.wide
-            for i, g in enumerate(self.all) if self.crowd > 1 and not self.level
+            for i, g in enumerate(self.all) if self.crowd > 1
         }  # fmt: skip
         spec = Spec(
             "bars", {k: v for k, v in parts.items() if k not in needs}, tuple(panels),
@@ -448,9 +451,10 @@ class _Bars:
             entries=tuple(self._entries()), notes=tuple(self.notes), alt=self._alt(),
             below=None if "axis_table" in needs else self._below(),
             legend_title=self._stack_label() if not self.shaded else "", needs=needs,
-            numbers=tuple(self._numbers()), beside=beside,
+            numbers=tuple(self._numbers()), beside=beside, horizontal=self.level,
             statistics=(*self._statistics(method), *tests), data=self.terms.asked.data,
             part_notes=() if "intervals" in needs else (self._about(method),),
+            labels=Labels("n" if self.stats == "n" else "percent", self._all_of()),
         )  # fmt: skip
         return Figure._of(spec)._with(_own=self._source())
 
@@ -492,10 +496,6 @@ class _Bars:
         if self.stack is True:
             out["axis_table"] = (
                 "with stack=True a bar is a whole group, and its N stands at its name."
-            )
-        elif self.level:
-            out["axis_table"] = (
-                "the numbers stand below upright bars. Write horizontal=False."
             )
         return out
 
@@ -558,6 +558,14 @@ class _Bars:
             for n in self._whole_of(next(iter(self.panels))):
                 self.notes.append(f"Percentages are of {many(n, 'subject')}.")
 
+    def _all_of(self) -> str:
+        """What 100% of a label is, where the axis does not count in percent."""
+        if self.stats != "n" or self.terms.asked.options["percent_of"] != "group":
+            return ""
+        if len(self.all) > 1 or len(self.panels) > 1:
+            return "the subjects in each group"
+        return people_text(self.terms.people)
+
     def _alt(self) -> str:
         what = "Number" if self.stats == "n" else "Percent"
         out = f"{what} of subjects by {self.terms.label}, "
@@ -572,7 +580,7 @@ class _Bars:
         """Where ``add_points`` finds the place and the group of a row."""
         asked = self.terms.asked
         of = asked.people.by
-        by = of[0] if len(of) == 1 and of[0] in asked.data.names else None
+        by = of[0] if len(of) == 1 else None
         panels = by if self.apart else next(iter(asked.within), None)
         x = next(iter(asked.options["columns"]))
         if self.stack is True:
@@ -625,7 +633,7 @@ class _Bars:
         return out
 
     def _below(self) -> Below:
-        """Rows of numbers under upright bars, one for each group."""
+        """Rows of numbers under upright bars, or columns beside horizontal ones."""
         board, one = Board(Look()), self.crowd == 1
         cells = {(b.panel, "" if one else b.group, b.at): b for b in self.bars}
 
@@ -641,6 +649,8 @@ class _Bars:
             return out
 
         heads = _Heads({w: _head(w) for w in ("n", "n/N", "n (%)", "percent")})
+        if self.level:
+            heads["n"] = "n"
         return Below(heads, count, ("",) if one else tuple(self.all), ("n",))
 
     # ---- statistics

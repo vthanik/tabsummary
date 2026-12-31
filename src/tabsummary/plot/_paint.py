@@ -5,9 +5,11 @@
 
 from __future__ import annotations
 
+import contextlib
 import functools
 import io
 import re
+import warnings
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from html import escape
@@ -15,10 +17,11 @@ from typing import Any
 
 import numpy as np
 
-from ._colors import EDGE, INK, SCALE, brightness, hatch_color
+from .._errors import SummaryWarning
+from ._colors import INK, SCALE, brightness, hatch_color
 from ._layout import Key, Page, Plot, Text, some
-from ._measure import RAISED, SCRIPT, families, plain, settings, width
-from ._parts import ARROW, DASHES, PARTS, Looks
+from ._measure import RAISED, SCRIPT, families, settings, width
+from ._parts import ARROW, DASHES, PARTS, Looks, lighter
 from ._spec import Mark
 
 STROKES = ("|", "_", "+", "x", ".", ",", "1", "2", "3", "4")
@@ -62,7 +65,7 @@ class Painter:
         for plot in page.plots:
             self._plot(plot)
         for i, mark in enumerate(page.marks):  # what comes later lies on top
-            self._sheet_mark(mark, 2.0 + i / max(len(page.marks), 1))
+            self._sheet_mark(mark, 2.0 + (i + 1) / (len(page.marks) + 1))
         for key in page.keys:
             self._key(key)
         for text in page.texts:
@@ -95,6 +98,7 @@ class Painter:
             # In the legend, what has an edge in the plot has one too.
             **fill_look(look, isinstance(thing, Key) and "linewidth" in look),
         )  # fmt: skip
+        patterned(box, look)
         self.figure.add_artist(box)
         self._is(box, thing)
 
@@ -244,6 +248,7 @@ class Painter:
                     **fill_look(look),
                 )
             ]  # fmt: skip
+            patterned(out[0], look)
         elif m.shape == "segments":
             assert m.x2 is not None and m.y2 is not None
             level = bool(len(m.x)) and bool(np.all(m.y == m.y2))
@@ -281,12 +286,14 @@ class Painter:
                 bar = Rectangle(
                     (a, b), c - a, d - b, transform=move, **fill_look(look, True)
                 )
+                patterned(bar, look)
                 ax.add_patch(bar)
                 self._is(bar, m, i)
                 out.append(bar)
         elif m.shape == "polygon":
             shape = Polygon(np.column_stack([m.x, m.y]), closed=True, transform=move,
                             **fill_look(look, True))  # fmt: skip
+            patterned(shape, look)
             ax.add_patch(shape)
             out = [shape]
         if m.shape not in ("segments", "arrows", "bars", "points"):
@@ -307,10 +314,10 @@ class Painter:
         """For figures without axes: everything is in points already."""
         from matplotlib.patches import Polygon
 
-        look = self.looks.look(m.part, m.group, m.panel, own=m.own)
+        look = self.looks.look(m.part, m.group, m.panel, key=m.key, own=m.own)
         if m.shape == "line":
             if PARTS[m.part].kind == "fill":  # an outline stays solid
-                look["alpha"] = None
+                look |= {"alpha": None, "color": look["edgecolor"]}
             self._line(m, [*m.x], [*m.y], look, z)
             if m.caps:
                 self._arrow_head(m, look, z)
@@ -318,8 +325,11 @@ class Painter:
             sign = marker_look(look)
             self._line(m, [*m.x], [*m.y], {}, z, linestyle="none", **sign)
         elif m.shape == "polygon":
+            if look.get("outlined"):  # by a line of its own, over all areas
+                look["linewidth"] = 0.0
             shape = Polygon(np.column_stack([m.x, m.y]), closed=True, zorder=z,
                             transform=self.points, **fill_look(look))  # fmt: skip
+            patterned(shape, look)
             self.figure.add_artist(shape)
             self._is(shape, m, 0)
 
@@ -374,6 +384,10 @@ def line_look(look: Mapping[str, Any]) -> dict[str, Any]:
     """The words of matplotlib for a line."""
     style = look.get("linestyle", "solid")
     out: dict[str, Any] = {}
+    if isinstance(style, tuple):
+        style = 0, style
+    # A dash times a width of 0 is an error in matplotlib.
+    style = DASHES.get(style, style) if look.get("linewidth", 1.0) else "-"
     if halo := look.get("halo"):
         from matplotlib.patheffects import withStroke
 
@@ -382,7 +396,7 @@ def line_look(look: Mapping[str, Any]) -> dict[str, Any]:
     return {
         **out,
         "color": look.get("color", INK), "linewidth": look.get("linewidth", 1.0),
-        "linestyle": DASHES.get(style, style) if isinstance(style, str) else style,
+        "linestyle": style,
         "alpha": look.get("alpha"),
     }  # fmt: skip
 
@@ -414,19 +428,27 @@ def _arrow() -> Any:
 
 
 def fill_look(look: Mapping[str, Any], edged: bool = False) -> dict[str, Any]:
-    color, hatch = look.get("color", "white"), look.get("hatch")
-    edge = look.get("edge", INK if edged else "none")
-    out = {
-        "facecolor": color, "alpha": look.get("alpha"),
+    edge = look.get("edgecolor", INK if edged else "none")
+    return {
+        "facecolor": look.get("color", "white"), "alpha": look.get("alpha"),
         "edgecolor": edge, "linewidth": look.get("linewidth", 0.0),
+        "hatch": look.get("hatch") or None,
     }  # fmt: skip
-    if hatch:  # The lines of a pattern take the color of the edge.
-        from matplotlib.colors import to_hex
 
-        out |= {"hatch": hatch, "edgecolor": hatch_color(to_hex(color))}
-        if out["linewidth"] == 0:
-            out["edgecolor"] = EDGE
-    return out
+
+def patterned(area: Any, look: Mapping[str, Any]) -> None:
+    """The lines of a pattern have their own color, not that of the outline."""
+    from matplotlib.colors import to_hex, to_rgba
+
+    if not look.get("hatch"):
+        return
+    alpha = look.get("alpha")
+    ground = lighter(look["color"], 1 - (1 if alpha is None else alpha))
+    color = hatch_color(to_hex(ground))
+    if hasattr(area, "set_hatchcolor"):
+        area.set_hatchcolor(color)
+    else:  # matplotlib before 3.11 has only this
+        area._hatch_color = to_rgba(color, alpha)
 
 
 # ---- files
@@ -477,7 +499,8 @@ def as_bytes(
             extra = {"pil_kwargs": {"compression": "tiff_lzw"}}
         if says:
             extra["transparent"] = True
-        painter.figure.savefig(out, format=kind, dpi=dpi, **extra)
+        with _letters_there():
+            painter.figure.savefig(out, format=kind, dpi=dpi, **extra)
     if kind != "svg":
         return out.getvalue()
     text = out.getvalue().decode()
@@ -490,10 +513,26 @@ def as_bytes(
     return re.sub(r'<g id="(piece-\d+)">', named, text).encode()
 
 
+@contextlib.contextmanager
+def _letters_there() -> Iterator[None]:
+    """One warning for all letters that no font of the figure has."""
+    with warnings.catch_warnings(record=True) as seen:
+        warnings.simplefilter("always")
+        yield
+    lost: dict[str, None] = {}
+    for one in seen:
+        if found := re.match(r"Glyph (\d+) .* missing", str(one.message)):
+            lost[chr(int(found[1]))] = None
+        else:
+            warnings.warn_explicit(one.message, one.category, one.filename, one.lineno)
+    if lost:
+        warnings.warn(
+            f"The font has no {', '.join(map(repr, lost))}, so a box stands there. "
+            'Write a font of this computer that has them, for example .font("Arial '
+            'Unicode MS").', SummaryWarning, stacklevel=2,
+        )  # fmt: skip
+
+
 def part_name(thing: Any) -> str:
     """The part that a piece of the page belongs to."""
     return str(thing.part)
-
-
-def texts_of(page: Page) -> list[str]:
-    return [plain(t.line) for t in page.texts]

@@ -21,7 +21,7 @@ from ._measure import Font, Line, width
 from ._parts import parts_of
 from ._sets import groups_of
 from ._sheet import Sheet, empty
-from ._spec import Entry, Panel, Spec
+from ._spec import Entry, Labels, Panel, Spec
 from .figure import Figure, of_study
 
 MISSING = "Missing"
@@ -126,8 +126,17 @@ def sankey(
             ),
             numbers=tuple(rows), statistics=tuple(_statistics(rows)), data=asked.data,
             legend_title=title, named="bars", sheet=picture.page,
+            labels=Labels(of=_whole(groups)),
         )
     )  # fmt: skip
+
+
+def _whole(groups: Sequence[tuple[str, Mask]]) -> str:
+    """What 100% of the labels is."""
+    every = "all subjects of the group"
+    if len(groups) == 1:
+        every = _read.people_text(int(groups[0][1].sum()))
+    return f"{every}. In a band: of the bar at its left"
 
 
 # ---- who is where
@@ -324,13 +333,14 @@ class _Picture:
     ) -> None:  # fmt: skip
         self.steps, self.title = steps, title
         self.groups = [(name, int(who.sum())) for name, who in groups]
+        self.people = dict(self.groups)
         self.count = {
             (r["group"], r["visit"], r["from"], r["to"]): r["subjects"] for r in rows
         }
         known = [n for n in steps.names if n != MISSING]
         split = _read.Split("", "", known, steps.code[:, 0], steps.number)
-        look = _levels.styles_of(_levels.kind_of(split), known, {})
-        edge = {"edge": EDGE, "linewidth": 0.6}
+        look = _levels.styles_of(_levels.kind_of(split), known)
+        edge = {"edgecolor": EDGE, "linewidth": 0.6}
         self.look: dict[str, dict[str, Any]] = {
             n: {"color": s.fill, "hatch": s.hatch, **edge} for n, s in look.items()
         }
@@ -349,18 +359,30 @@ class _Picture:
         f = self.looks.base().size
         self.font = self.looks.font("data_labels")
         self.gap = max(1.25 * f, 1.1 * self.font.size)
-        most = max(width(str(n), self.font) for n in self.count.values())
-        self.node = max(2.9 * f, most + 4)
+        self.texts = {
+            (group, visit, name, to): layout.label(
+                n, self.people[group] if to is None else
+                self.count[group, visit, name, None], name, group)
+            for (group, visit, name, to), n in self.count.items()
+        }  # fmt: skip
+        bars, bands = (
+            max((width(t, self.font) for k, t in self.texts.items()
+                 if self.count[k] and (k[3] is None) is bar), default=0.0)
+            for bar in (True, False)
+        )  # fmt: skip
+        self.node = max(2.9 * f, bars + 4)
 
         # From left to right.
         beside, after = self._names(wide) if layout.lines_named else ({}, 0.0)
         gaps, between = len(visits) - 1, 3.2 * f
-        fit = int((wide + between) // (self.node + after + 8.8 * f * gaps + between))
+        short = max(4 * f, bands + 8)  # of a band with its number
+        long = max(8.8 * f, self.node + short)
+        fit = int((wide + between) // (self.node + after + long * gaps + between))
         across = layout.across or max(1, min(3, fit))
         across = min(across, len(self.groups))
         self.wide = (wide - between * (across - 1)) / across
         self.apart = (self.wide - 1 - after - self.node) / gaps
-        if (free := self.apart - self.node - 4 * f) < 0:
+        if (free := self.apart - self.node - short) < 0:
             raise TooSmall("the bands have no room between the visits",
                            -free * gaps * across)  # fmt: skip
 
@@ -486,10 +508,15 @@ class _Picture:
             edges.append(own)
         for i, visit in enumerate(visits[:-1]):
             x = left + i * self.apart + self.node
-            self._bands(group, visit, visits[i + 1], x, edges[i], edges[i + 1], scale)
+            self._bands(group, visit, x, edges[i], edges[i + 1], scale)
         for i, visit in enumerate(visits):
             self._bars(group, visit, left + i * self.apart, edges[i])
         return edges[-1]
+
+    def _number(
+        self, font: Font, group: str, visit: str, name: str, to: str | None = None
+    ) -> Line:
+        return self.layout.lines(self.texts[group, visit, name, to], font)[0]
 
     def _bars(
         self, group: str, visit: str, x: float, edges: Mapping[str, tuple[float, float]]
@@ -504,7 +531,7 @@ class _Picture:
             if not self.looks.visible("data_labels", name, group):
                 continue
             font = self.looks.font("data_labels", name, group)
-            line = self.sheet.number(count, font)
+            line = self._number(font, group, visit, name)
             half, middle = x + self.node / 2, (top + low) / 2
             if top - low >= 1.05 * font.size and self.looks.visible("bars", name):
                 look = self.looks.look("bars", name, group, own=own)
@@ -515,7 +542,7 @@ class _Picture:
                                  panel=group)  # fmt: skip
 
     def _bands(
-        self, group: str, visit: str, after: str, x: float,
+        self, group: str, visit: str, x: float,
         starts: Mapping[str, tuple[float, float]],
         ends: Mapping[str, tuple[float, float]], scale: float,
     ) -> None:  # fmt: skip
@@ -536,9 +563,7 @@ class _Picture:
                     "data_labels", name, group
                 ):
                     if high >= 1.05 * font.size:
-                        line = self.layout.lines(self.layout.number(str(count)), font)[
-                            0
-                        ]
+                        line = self._number(font, group, visit, name, to)
                         look = self.looks.look("bands", name, group, own=own)
                         self.sheet.write(line, self.sheet.on(font, look), x + 4,
                                          start - high / 2, "data_labels",

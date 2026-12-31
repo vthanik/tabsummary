@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from importlib.util import find_spec
+from itertools import count
 from typing import Any
 
 import numpy as np
@@ -13,7 +14,7 @@ from .._data import Data, Floats, is_frame, text_of
 from .._errors import InputError
 from .._groups import natural
 from . import _dates
-from ._colors import styles
+from ._colors import places_of, styles
 from ._parts import parts_of
 from ._spec import Axis, Below, Entry, Mark, Panel, Spec
 
@@ -82,11 +83,10 @@ def start(
     return Source(table, x, by, panels, levels or {}, labels or {})
 
 
-def text_mark(label: str, at: tuple[float, float], align: str, key: str) -> Mark:
-    return Mark(
-        "data_labels", "text", np.array([at[0]]), np.array([at[1]]),
-        texts=(label,), align=align, key=key,
-    )  # fmt: skip
+def text_mark(label: str, at: Sequence[float], **more: Any) -> Mark:
+    """``at``: nothing for a text in a corner."""
+    x, y = np.array(at[:1], float), np.array(at[1:], float)
+    return Mark("data_labels", "text", x, y, texts=(label,), **more)
 
 
 def _numbers(data: Data, name: str, axis: Axis, word: str) -> Floats:
@@ -99,6 +99,11 @@ def _numbers(data: Data, name: str, axis: Axis, word: str) -> Floats:
                 f"{', '.join(axis.names)}."
             )
         return np.array([*(float(axis.names.index(v)) for v in known), np.nan])[codes]
+    if axis.places:  # visits have names and stand at numbers
+        codes, values = data.codes(name)
+        known = [text_of(v) for v in values]
+        if known and all(v in axis.places for v in known):
+            return np.array([*(float(axis.places[v]) for v in known), np.nan])[codes]
     return _dates.read(data, name, word)[0]
 
 
@@ -133,12 +138,12 @@ def add(figure: Any, part: str, words: Mapping[str, Any]) -> Any:
         raise InputError(f"{name}(): the first is a data frame, then y=, a column.")
     table = Data(given, source.labels) if given is not None else source.data
     y, x = words["y"], words.get("x") or source.x
-    if not isinstance(y, str):  # lists of numbers
+    listed = not isinstance(y, str)
+    if listed:  # numbers without a name
         table, by = _of_lists(name, x, y), None
         x, y = "x", "y"
     else:
-        by = words.get("by") or (source.by if given is None or _holds(table, source.by)
-                                 else None)  # fmt: skip
+        by = words.get("by") or (source.by if _holds(table, source.by) else None)
     if table is None:
         raise InputError(f"{name}(): give a data frame, or start with Figure(data).")
     first = spec.panels[0]
@@ -153,7 +158,8 @@ def add(figure: Any, part: str, words: Mapping[str, Any]) -> Any:
         axis.high < axis.low
     ):  # fmt: skip
         axis = source.axis(axis, table, str(x))
-        axis = replace(axis, label=axis.label or source.label(x))
+        named = "" if listed else source.label(x)
+        axis = replace(axis, label=axis.label or named)
     xs = np.zeros(table.count) if only else _numbers(table, str(x), axis, "x=")
     ys = table.finite(y, "y=")
     low, high = (
@@ -172,7 +178,10 @@ def add(figure: Any, part: str, words: Mapping[str, Any]) -> Any:
     if label and not names:
         names = (str(label),)
         groups = tuple(dict.fromkeys([*groups, *names]))
-    look = styles(groups)
+    taken = places_of({e.group: e.own for e in spec.entries if e.group})
+    free = (i for i in count() if i not in taken.values())
+    look = styles(groups, places={g: taken[g] if g in taken else next(free)
+                                  for g in groups})  # fmt: skip
     codes, values = table.codes(by) if by else (np.zeros(len(ys), int), [""])
     texts = [text_of(v) for v in values] if by else [label or ""]
     split = source.panels if _holds(table, source.panels) else None
@@ -361,6 +370,7 @@ def add(figure: Any, part: str, words: Mapping[str, Any]) -> Any:
             "marker",
             "markersize",
             "hatch",
+            "edgecolor",
             "alpha",
         )
         if words.get(k) is not None
@@ -369,6 +379,7 @@ def add(figure: Any, part: str, words: Mapping[str, Any]) -> Any:
         del look_words["marker"]  # none, or each group has its own
     if part == "lines" and "marker" in look_words:
         dots = {k: v for k, v in look_words.items() if k in ("marker", "color")}
+        dots |= {k: look_words.pop(k) for k in ("markersize",) if k in look_words}
         out = out._say("points", dots, key=key)
         del look_words["marker"]
     if look_words:
@@ -383,9 +394,12 @@ def _has(spec: Spec, part: str) -> bool:
 
 
 def _upright(name: str, spec: Spec) -> None:
-    if spec.panels and all(p.y.kind == "names" for p in spec.panels):
+    if spec.horizontal or (
+        spec.panels and all(p.y.kind == "names" for p in spec.panels)
+    ):
         raise InputError(
-            f"{name}(): this needs the names on the x axis. Write horizontal=False."
+            f"{name}(): this needs the groups or names on the x axis. Write "
+            "horizontal=False."
         )
 
 
@@ -434,40 +448,53 @@ def add_table(
     groups = [""] * table.count
     if by:
         groups = [text_of(v) if v is not None else "" for v in table.values(by)]
+    places = sorted({float(v) for v in xs if v == v})
     split = source.panels if _holds(table, source.panels) else None
     where = [text_of(v) for v in table.values(split)] if split else [""] * table.count
-    cells = {
-        (p, g, round(float(v), 9)): "" if t is None else text_of(t)
-        for p, g, v, t in zip(where, groups, xs, table.values(text), strict=True)
-        if v == v
-    }
+    cells: dict[tuple[str, str, float], str] = {}
+    names_of_x = [text_of(v) for v in table.values(x)]
+    for i, (p, g, v, t) in enumerate(
+        zip(where, groups, xs, table.values(text), strict=True)
+    ):
+        if v != v:
+            continue
+        if (cell := (p, g, round(float(v), 9))) in cells:
+            who = " in ".join(filter(None, [g, p]))
+            what = "Which rows belong to which group? Name that column with by=."
+            raise InputError(
+                f"add_table(): the data have two rows for {x} {names_of_x[i]}"
+                + (f" and {who}. Keep one of them." if who else f". {what}")
+            )
+        cells[cell] = "" if t is None else text_of(t)
     word = label or source.label(text)
-    old = spec.below
+    old = spec.below or Below({}, lambda *_: [], ())
 
     def count(kind: str, panel: str, group: str, at: Sequence[float]) -> list[str]:
-        if kind != word and old is not None:
+        if kind != word:
             return old.count(kind, panel, group, at)
         panel = panel if split else ""
         return [cells.get((panel, group, round(float(v), 9)), "") for v in at]
 
-    heads = {**(old.heads if old else {}), word: word}
-    shown = (*(old.shown if old else ()), word)
-    order = tuple(dict.fromkeys([*(old.groups if old else ()), *names]))
-    places = sorted({float(v) for v in xs if v == v})
+    order = tuple(
+        dict.fromkeys([*old.groups, *(names if by or not spec.below else ())])
+    )
+    below = replace(
+        old, heads={**old.heads, word: word}, count=count, groups=order,
+        shown=(*(w for w in old.shown if w != word), word),
+        at=() if axis.kind == "names" or spec.below else tuple(places),
+        single=frozenset({*old.single} - {word} | ({*()} if by else {word})),
+        only={**old.only, word: names} if by else old.only,
+        needs={k: v for k, v in old.needs.items() if k != word},
+        notes={k: v for k, v in old.notes.items() if k != word},
+    )  # fmt: skip
     panels = tuple(
         replace(p, x=replace(p.x, ticks=p.x.ticks or places))
         if p.x.kind == "number" else p for p in spec.panels
     )  # fmt: skip
-    return figure._with(
-        _spec=replace(
-            spec, panels=panels,
-            below=Below(heads, count, order, shown,
-                        at=() if axis.kind == "names" or old else tuple(places)),
-            parts={**spec.parts, "axis_table": True},
-        ),
-        _own=source,
-    )  # fmt: skip
-
-
-def entry_groups(entries: Sequence[Entry]) -> list[str]:
-    return [e.group for e in entries]
+    new = replace(
+        spec, panels=panels, below=below, parts={**spec.parts, "axis_table": True}
+    )
+    out = figure._with(_spec=new, _own=source)
+    # The rows that the user chose before stay, and these are added to them.
+    said = figure._looks().words("axis_table").get("rows")
+    return out._say("axis_table", {"rows": {**said, word: word}}) if said else out

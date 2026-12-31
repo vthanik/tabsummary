@@ -131,7 +131,7 @@ def profile(
         ], notes
 
     every, _ = read(who)  # a level has the same color for every subject
-    look = one.looks([p.section for p in every], None)
+    look = one.looks([p.section for p in every])
     pages = [_Page(asked, s, *read([s]), look, time, start).spec() for s in who]
     groups = tuple(dict.fromkeys(g for p in pages for g in p.groups))
     parts = {k: v for p in pages for k, v in p.parts.items()}
@@ -532,7 +532,12 @@ class _Page:
 
 def fill_of(style: Style) -> dict[str, Any]:
     """The look of bars in this color."""
-    return {"color": style.fill, "hatch": style.hatch, "edge": EDGE, "linewidth": 0.5}
+    return {
+        "color": style.fill,
+        "hatch": style.hatch,
+        "edgecolor": EDGE,
+        "linewidth": 0.5,
+    }
 
 
 def spans_mark(

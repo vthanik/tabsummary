@@ -16,12 +16,14 @@ from .._board import Board, Column, Row
 from .._compare import _interval
 from .._data import Data, Floats, is_frame, text_of
 from .._errors import InputError, SummaryError, nearest
+from .._groups import levels_of, unnamed
 from .._print import p_value, rounded
 from .._result import Result
 from .._words import ci
-from ._colors import INK, LINES
+from ._colors import INK, LINES, styles
+from ._layout import MORE
 from ._parts import parts_of
-from ._spec import Axis, Mark, Panel, PartNote, Ref, Spec, TextColumn
+from ._spec import Axis, Entry, Mark, Panel, PartNote, Ref, Spec, TextColumn
 from .figure import Figure, of_study
 
 FOUND = {
@@ -49,7 +51,7 @@ class Found:
 
 @dataclass
 class Item:
-    """One row of the figure."""
+    """One row of the figure, or with ``by=`` one of the lines of a row."""
 
     label: str
     indent: int = 0
@@ -57,6 +59,10 @@ class Item:
     overall: bool = False
     group: str = ""
     """The heading above it."""
+    by: str = ""
+    """Which result of the row this is."""
+    place: float = 0.0
+    """On the y axis: 2 is the middle of the third row."""
     found: dict[str, Found] = field(default_factory=dict)
     """By panel."""
     cells: dict[tuple[str, str], str] = field(default_factory=dict)
@@ -82,6 +88,10 @@ class Sheet:
     """What the size of a square shows."""
     label: str = ""
     """Of the axis, if it says more than the measure."""
+    by: Sequence[str] = ()
+    """The results that each row can have, in their order."""
+    title: str = ""
+    """Of the legend."""
 
 
 @of_study
@@ -93,6 +103,7 @@ def forest(
     low: str | None = None,
     high: str | None = None,
     heading: str | None = None,
+    by: str | None = None,
     overall: str | Sequence[str] | None = None,
     columns: str | Sequence[str] | Mapping[str, str] | None = None,
     p: str | None = None,
@@ -102,6 +113,7 @@ def forest(
     favors: Sequence[str] | None = None,
     panels: str | None = None,
     where: Mapping[str, Any] | None = None,
+    levels: Mapping[str, Any] | None = None,
     decimals: int | None = None,
     confidence: float | None = None,
     labels: Mapping[str, str] | None = None,
@@ -127,8 +139,12 @@ def forest(
         heading: Column that groups the rows, for example ``"part"`` with "Sex" for the
             rows "Women" and "Men". Each value is a bold heading with its rows below.
             Sort the data by it first. A row with an empty cell has no heading.
+        by: Column that says which result a row of the data is, if a row of the figure
+            has several, for example ``"model"`` with "Crude" and "Adjusted". They stand
+            below each other, each with its color, its symbol and its numbers.
         overall: Name of the row with the overall estimate, or a list of names, for
-            example ``"All patients"``. It gets a diamond and a bold name.
+            example ``"All patients"``. It gets a diamond and a bold name. With ``by``
+            only the name is bold, because the symbols show the results.
         columns: Further columns of your data between the names and the plot, for
             example ``{"n": "Patients"}``. ``.text_columns()`` moves them.
         p: Column with the p-values, as numbers or as text, for example ``"p"``.
@@ -146,6 +162,8 @@ def forest(
         panels: Column that splits the figure, one plot for each value, for example
             ``"endpoint"``.
         where: Selects rows, for example ``where={"PARAMCD": "OS"}``.
+        levels: Order and names of the results of ``by``, for example
+            ``{"model": ["Crude", "Adjusted"]}``. Default: natural order.
         decimals: Number of decimals of the printed estimates, for example ``1``.
             Default: 2. A table keeps its own, set with ``.precision()``.
         confidence: Confidence level of your limits, for example ``0.9``. It is only
@@ -173,9 +191,16 @@ def forest(
     """
     names = {
         "label": label, "estimate": estimate, "low": low, "high": high,
-        "heading": heading, "weight": weight, "p": p,
+        "heading": heading, "by": by, "weight": weight, "p": p,
     }  # fmt: skip
     if isinstance(data, Result):
+        if by is not None or levels is not None:
+            raise InputError(
+                f"forest(): {'by' if by is not None else 'levels'}= is for a data "
+                "frame. This table has one result in each row. To put the results of "
+                "two tables into one row, join the numbers of both, table.plot()"
+                ".numbers, into one data frame with a column that says which is which."
+            )
         more = {
             "overall": overall, "columns": columns, "panels": panels, "where": where,
             "labels": labels,
@@ -205,7 +230,7 @@ def forest(
         sheet = _from_frame(
             source, names, panels, columns, measure or "Estimate",
             2 if decimals is None else decimals, overall,
-            f"{100 * (0.95 if confidence is None else confidence):g}% CI",
+            f"{100 * (0.95 if confidence is None else confidence):g}% CI", levels,
         )  # fmt: skip
     if measure is not None:
         sheet.measure, sheet.label = measure, ""
@@ -217,7 +242,7 @@ def forest(
 
 def _from_frame(
     data: Data, names: Mapping[str, str | None], panels: str | None, columns: Any,
-    measure: str, decimals: int, overall: Any, interval: str,
+    measure: str, decimals: int, overall: Any, interval: str, levels: Any = None,
 ) -> Sheet:  # fmt: skip
     found = {}
     for word, column in names.items():
@@ -237,6 +262,7 @@ def _from_frame(
     label = texts(found["label"])
     group = texts(found["heading"]) if "heading" in found else empty
     panel = empty if panels is None else texts(data.need(panels, "panels="))
+    kinds, kind, gone = _results_of(data, found, levels, label)
     size = data.floats(found["weight"], "weight=") if "weight" in found else None
     if size is not None and (size < 0).any():
         raise InputError("weight=: an amount is negative.")
@@ -253,7 +279,7 @@ def _from_frame(
     left = {data.need(k, "columns="): str(v) for k, v in columns.items()}
     beside = {k: texts(k) for k in left}
     p_texts, p_numbers = _p_values(data, found["p"]) if "p" in found else ([], [])
-    items: dict[tuple[str, str], Item] = {}
+    items: dict[tuple[str, str], dict[str, Item]] = {}
     seen: set[str] = set()
     out: list[Item] = []
     for i in range(data.count):
@@ -267,16 +293,19 @@ def _from_frame(
                     f"heading=: the rows of {group[i]!r} are not next to each other. "
                     f"Sort the data by {found['heading']} first."
                 )
-            items[key] = Item(
-                label[i], int(bool(group[i])), overall=label[i] in whole,
-                group=group[i],
-            )  # fmt: skip
-            out.append(items[key])
-        item, here = items[key], panel[i]
+            items[key] = {
+                k: Item(label[i], int(bool(group[i])), overall=label[i] in whole,
+                        group=group[i], by=k)
+                for k in kinds or [""]
+            }  # fmt: skip
+            out += items[key].values()
+        item, here = items[key][kind[i]], panel[i]
         if here in item.found:
+            twice = f"{label[i]!r}" + (f" for {kind[i]!r}" if kinds else "")
+            words = "heading= or panels=" if kinds else "heading=, by= or panels="
             raise InputError(
-                f"forest(): there are two rows {label[i]!r}. Name the column that "
-                "tells them apart with heading= or panels=."
+                f"forest(): there are two rows {twice}. Name the column that tells "
+                f"them apart with {words}."
             )
         point = float(y[i]), float(a[i]), float(b[i])
         item.found[here] = Found(point, p=p_numbers[i] if p_numbers else None)
@@ -293,14 +322,83 @@ def _from_frame(
     heads = {"estimate": f"{measure}\n({interval})"}
     if "p" in found:
         heads["p"] = said(found["p"], "p-value")
+    right = {k: heads for k in dict.fromkeys(panel)} or {"": heads}
+    notes = [_no_result(out, [*right], gone)] if kinds else []
+    if (y != y).any():
+        notes.append(_abbreviations.line({"NE": "not estimable"}))
     sheet = Sheet(
-        out, left, {k: heads for k in dict.fromkeys(panel)} or {"": heads}, measure,
-        stub=said(found["label"], ""),
-        notes=[_abbreviations.line({"NE": "not estimable"})] if (y != y).any() else [],
+        out, left, right, measure, stub=said(found["label"], ""),
+        notes=[*filter(None, notes)], by=kinds,
+        title=said(found["by"], "") if kinds else "",
     )  # fmt: skip
     if "weight" in found:
         sheet.amount = f"the value of {data.label(found['weight'])}"
     return sheet
+
+
+def _results_of(
+    data: Data, found: Mapping[str, str], levels: Any, label: Sequence[str]
+) -> tuple[list[str], list[str], list[str]]:
+    """The results that a row can have, in their order, and the one of each row.
+
+    Last the names of ``levels=`` that are nowhere in the data.
+    """
+    own = found.get("by")
+    if own is None:
+        if levels is not None:
+            raise InputError(
+                "levels=: the rows stand as in the data. levels= sets the order of the "
+                "results in a row, and by= names their column."
+            )
+        return [], [""] * data.count, []
+    if not isinstance(levels, Mapping | None) or any(k != own for k in levels or ()):
+        known = [text_of(v) for v in data.codes(own)[1]]
+        raise InputError(
+            "levels=: the rows stand as in the data, only the results of by= have "
+            f"another order. Write levels={{{own!r}: {known[:3]}}}, not {levels!r}."
+        )
+    if same := next((k for k, v in found.items() if v == own and k != "by"), None):
+        raise InputError(f"forest(): by= and {same}= name the same column, {own!r}.")
+    order, out = levels_of(data, own, levels), [""] * data.count
+    if (lost := unnamed(data, own, order)).any():
+        more = ", ".join(repr(text_of(v)) for v in data.keep(lost).codes(own)[1][:5])
+        raise InputError(
+            f"levels=: {own} also holds {more}. Name all values, or choose rows with "
+            "where=."
+        )
+    for level in order:
+        for i in np.flatnonzero(level.mask):
+            if out[i]:
+                raise InputError(
+                    f"levels=: a value of {own} is in {out[i]!r} and in "
+                    f"{level.label!r}. A result has only one name."
+                )
+            out[i] = level.label
+    if "" in out:
+        raise InputError(
+            f"by=: the row {label[out.index('')]!r} has no value in {own}. Fill it in, "
+            "or choose rows with where=."
+        )
+    names = [v.label for v in order]
+    gone = [v for v in names if levels and v not in out]
+    return [v for v in names if v in out], out, gone
+
+
+def _no_result(
+    items: Sequence[Item], panels: Sequence[str], gone: Sequence[str]
+) -> str:
+    """Names the lines that stay empty in a row with other results."""
+    names = iter(_places(items))
+    lost = [*gone]
+    for own in _rows(items):
+        name = next(names)
+        for panel in panels:
+            if any(panel in i.found for i in own):
+                where = f" ({panel})" if panel else ""
+                lost += [f"{name}, {i.by}{where}" for i in own if panel not in i.found]
+    if len(lost) > 5:
+        lost = [*lost[:4], f"and {len(lost) - 4} more"]
+    return f"No result: {'; '.join(lost)}." if lost else ""
 
 
 def _p_values(data: Data, column: str) -> tuple[list[str], list[float | None]]:
@@ -678,7 +776,12 @@ def _spec(sheet: Sheet, data: Data, line: float | None, favors: Any) -> Spec:
     if favors is not None and (isinstance(favors, str) or len(favors) != 2):
         raise InputError('favors=: write two texts, ("Drug better", "Placebo better").')
     inside = [v for p in points for v in p if np.isfinite(v) and (v > 0 or not log)]
-    rows = max(len(sheet.items), 1)
+    count = len(sheet.by)
+    for at, own in enumerate(_rows(sheet.items)):
+        for i in own:
+            k = sheet.by.index(i.by) - (count - 1) / 2 if i.by else 0.0
+            i.place = at + k * _step(count)
+    rows = max(len(_rows(sheet.items)), 1)
     x = Axis(
         sheet.label or sheet.measure, low=min([line, *inside]),
         high=max([line, *inside]), log=log, doubling=log, most=6,
@@ -697,9 +800,14 @@ def _spec(sheet: Sheet, data: Data, line: float | None, favors: Any) -> Spec:
     notes = [PartNote("points", "The size of the {symbols} increases with "
                       f"{sheet.amount}.", "markersize")] if largest else []  # fmt: skip
     many = len(points)
+    names = sheet.by or dict.fromkeys(i.label for i in sheet.items if i.found)
+    alone = "this figure has one result in each row, so there is nothing to explain. "
     return Spec(
         "forest", parts_of("forest"), tuple(out),
-        groups=tuple(dict.fromkeys(i.label for i in sheet.items if i.found)),
+        groups=tuple(names), legend_title=sheet.title,
+        entries=tuple(Entry(g, "points", g, {"color": s.line, "marker": s.marker})
+                      for g, s in styles(sheet.by).items()),
+        needs={} if sheet.by else {"legend": f"{alone}by= puts several into a row."},
         notes=tuple(sheet.notes), part_notes=tuple(notes),
         alt=f"Forest plot of {sheet.measure}, {many} estimate{'s' * (many != 1)}",
         numbers=tuple(_numbers(sheet)), statistics=tuple(_statistics(sheet)),
@@ -710,34 +818,55 @@ def _spec(sheet: Sheet, data: Data, line: float | None, favors: Any) -> Spec:
 
 def _places(items: Sequence[Item]) -> tuple[str, ...]:
     """What ``add_text(y=)`` takes: "Women", or "Smoker, Yes" if "Yes" occurs twice."""
-    many = Counter(i.label for i in items)
+    rows = [own[0] for own in _rows(items)]
+    many = Counter(i.label for i in rows)
     return tuple(
         f"{i.group}, {i.label}" if many[i.label] > 1 and i.indent else i.label
-        for i in items
+        for i in rows
     )
 
 
+def _rows(items: Sequence[Item]) -> list[list[Item]]:
+    """The results that stand in one row. Without ``by=`` each has its own."""
+    out: list[list[Item]] = []
+    for i in items:
+        if i.by and out and out[-1][0].by and i.by not in [v.by for v in out[-1]]:
+            out[-1].append(i)
+        else:
+            out.append([i])
+    return out
+
+
+def _step(count: int) -> float:
+    """Between two of so many things in a row, where the height of the row is 1."""
+    return MORE / (1 + MORE * (count - 1))
+
+
 def _marks(sheet: Sheet, panel: str, largest: float, line: float) -> tuple[Mark, ...]:
-    lines, signs = [], []
+    lines, signs, look = [], [], styles(sheet.by)
     if not any(i.found for i in sheet.items):
         at = np.array([line]), np.array([0.0])
         return (Mark("data_labels", "text", *at, texts=("No values",)),)
-    for i, item in enumerate(sheet.items):
+    for item in sheet.items:
         found = item.found.get(panel)
         if found is None or found.point[0] != found.point[0]:
             continue
-        y = np.array([float(i)])
+        y, group = np.array([item.place]), item.by or item.label
         middle, low, high = (np.array([v]) for v in found.point)
         name = f"{item.group}, {item.label}" if item.indent else item.label
+        name = f"{name}, {item.by}" if item.by else name
         tip = f"{name}: {item.cells.get((panel, 'estimate'), '')}"
-        own = {"color": INK, "linewidth": 1.1}
+        style = look.get(item.by)
+        own = {"color": style.line if style else INK, "linewidth": 1.1}
         if low[0] == low[0] and high[0] == high[0]:
-            lines.append(Mark("intervals", "segments", low, y, high, y, item.label,
-                              own, tip=tip))  # fmt: skip
+            lines.append(Mark("intervals", "segments", low, y, high, y, group, own,
+                              tip=tip))  # fmt: skip
         size = _size(item.weight.get(panel, float("nan")), largest)
         sign = {"marker": "D" if item.overall else "s", "color": LINES[0],
                 "markersize": size}  # fmt: skip
-        signs.append(Mark("points", "points", middle, y, group=item.label, own=sign,
+        if style:
+            sign |= {"marker": style.marker, "color": style.line}
+        signs.append(Mark("points", "points", middle, y, group=group, own=sign,
                           tip=tip))  # fmt: skip
     return (*lines, *signs)
 
@@ -749,34 +878,52 @@ def _size(weight: float, largest: float) -> float:
 
 
 def _columns(sheet: Sheet, panel: str) -> tuple[TextColumn, ...]:
-    items, at = sheet.items, range(len(sheet.items))
-    bold = [i.heading or i.overall for i in items]
+    items, rows = sheet.items, _rows(sheet.items)
+    names = [own[0] for own in rows]
+    bold = [i.heading or i.overall for i in names]
     out = [
-        TextColumn(sheet.stub, [i.label for i in items], at, "left", "left", bold,
-                   [i.indent for i in items], "label", first=True, once=True)
+        TextColumn(sheet.stub, [i.label for i in names], range(len(rows)), "left",
+                   "left", bold, [i.indent for i in names], "label", first=True,
+                   once=True)
     ]  # fmt: skip
     for k, head in sheet.left.items():
         by_row = [
             [i.cells[q, k] for q in sheet.right if (q, k) in i.cells] for i in items
         ]
         once = all(len(set(v)) < 2 for v in by_row)
-        texts = [
-            (v or [""])[0] if once else i.cells.get((panel, k), "")
+        found = {
+            id(i): v[0] if once else i.cells[panel, k]
             for i, v in zip(items, by_row, strict=True)
-        ]
-        out.append(TextColumn(head, texts, at, key=k, once=once))
+            if (v and once) or (panel, k) in i.cells
+        }
+        texts: list[tuple[str, float, str]] = []
+        for at, own in enumerate(rows):
+            some = [(found[id(i)], i.place, i.by) for i in own if id(i) in found]
+            if len({text for text, _, _ in some}) == 1:  # the same for all results
+                some = [(some[0][0], at, "")]
+            texts += some
+        out.append(_column(head, texts, k, once=once))
     out += [
-        TextColumn(head, [i.cells.get((panel, k), "") for i in items], at, "right",
-                   key=k)
+        _column(head, [(i.cells.get((panel, k), ""), i.place, i.by) for i in items], k,
+                side="right")
         for k, head in sheet.right[panel].items()
     ]  # fmt: skip
     return tuple(out)
+
+
+def _column(
+    head: str, cells: Sequence[tuple[str, float, str]], key: str, **more: Any
+) -> TextColumn:
+    """``cells``: each text with its place and its result."""
+    texts, at, by = zip(*cells, strict=True) if cells else ((), (), ())
+    return TextColumn(head, texts, at, key=key, groups=by, **more)
 
 
 def _numbers(sheet: Sheet) -> list[dict[str, Any]]:
     return [
         {
             "panel": panel, "heading": i.group if i.indent else "", "label": i.label,
+            **({"group": i.by} if sheet.by else {}),
             "estimate": i.found[panel].point[0], "low": i.found[panel].point[1],
             "high": i.found[panel].point[2], "weight": i.weight.get(panel),
         }
@@ -807,7 +954,7 @@ def _statistics(sheet: Sheet) -> list[dict[str, Any]]:
             out += [
                 {
                     "panel": panel, "heading": i.group if i.indent else "",
-                    "label": i.label, "group": group, "statistic": statistic,
+                    "label": i.label, "group": i.by or group, "statistic": statistic,
                     "value": value, "text": shown, "versus": versus, "method": method,
                 }
                 for statistic, value, shown, group, versus, method in values

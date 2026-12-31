@@ -76,7 +76,7 @@ def test_first_colors_differ_in_grey():
 
 
 def test_groups_differ_without_color():
-    looks = _colors.styles([str(i) for i in range(8)], None).values()
+    looks = _colors.styles([str(i) for i in range(8)]).values()
     assert len({(s.dash, s.point) for s in looks}) == 8
 
 

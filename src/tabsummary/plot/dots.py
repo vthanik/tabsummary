@@ -16,27 +16,36 @@ from .._groups import Group, many
 from .._order import directions
 from .._print import rounded
 from .._words import ci
-from . import _axes
 from ._colors import INK, styles
-from ._layout import MORE
 from ._parts import parts_of
 from ._read import people_text
-from ._spec import Axis, Entry, Mark, Panel, PartNote, Ref, Spec, TextColumn, no_values
+from ._spec import (
+    Axis,
+    Entry,
+    Labels,
+    Mark,
+    Panel,
+    PartNote,
+    Ref,
+    Spec,
+    TextColumn,
+    no_values,
+)
 from ._terms import (
     MEASURES,
     Term,
     Terms,
     Triple,
-    axis_of_effects,
     drawn_effect,
     effect,
     effect_label,
+    limits_of_effects,
     read_terms,
     reference_group,
 )
 from ._visits import group_name
 from .figure import Figure, of_study
-from .forest import Item, _estimate, _places
+from .forest import Item, _estimate, _places, _step
 
 PERCENT, EFFECT = "percent", "effect"
 """The names of the two plots, for ``x_axis(panel="effect")``."""
@@ -323,6 +332,7 @@ class _Dots:
             statistics=tuple(self._statistics()), data=self.terms.asked.data,
             refs=(line,) if compared and items else (), needs=needs, shared=False,
             across=2,
+            labels=Labels("percent"),
             part_notes=(PartNote("points", ONE_SIDED),) if self._one_sided() else (),
         )  # fmt: skip
 
@@ -367,7 +377,8 @@ class _Dots:
             out.append(Mark("points", "points", x, y, group=name, own=self._own(name),
                             texts=tips))  # fmt: skip
             left = np.array([self._is_lower(t, key) for _, t, _ in rows], bool)
-            texts += _beside(name, x, y, said, left)
+            raw = [(c.n, c.out_of) for _, _, c in rows]
+            texts += _beside(name, x, y, said, left, raw)
         # The first group lies on top, so that two equal percents are both seen.
         return (*reversed(out), *texts) or (_nothing(self._percent_axis()),)
 
@@ -398,10 +409,9 @@ class _Dots:
         """``sides``: a text stands at each side of the line, and needs room there."""
         assert self.ref is not None
         found = [v for r in self.rows for v in r.effects.values()]
-        _, (low, high) = axis_of_effects(
-            _axes.Axis("x_axis"), self.measure, [v[0] for v in found],
-            [e for v in found for e in v[1:]],
-        )  # fmt: skip
+        low, high = limits_of_effects(
+            self.measure, [v[0] for v in found], [e for v in found for e in v[1:]]
+        )
         if sides:
             way: Any = np.log if self.ratio else float
             left, right = way(self.null) - way(low), way(high) - way(self.null)
@@ -572,21 +582,22 @@ def _nothing(x: Axis, y: Axis | None = None) -> Mark:
     return replace(no_values(x, y or Axis(low=0, high=0)), key="nothing")
 
 
-def _step(count: int) -> float:
-    """Between two of so many things in a row, where the height of the row is 1."""
-    return MORE / (1 + MORE * (count - 1))
-
-
 def _beside(
-    name: str, x: Floats, y: Floats, texts: Sequence[str], left: Any
+    name: str,
+    x: Floats,
+    y: Floats,
+    texts: Sequence[str],
+    left: Any,
+    raw: Sequence[tuple[int, int]],
 ) -> list[Mark]:
     """The percent at each dot, at its left or right."""
     out = []
     for here, align, away in ((left, "right", -5.0), (~left, "left", 5.0)):
         if here.any():
             some = [t for t, k in zip(texts, here, strict=True) if k]
+            own = [r for r, k in zip(raw, here, strict=True) if k]
             out.append(
                 Mark("data_labels", "text", x[here], y[here], group=name, texts=some,
-                     away=(away, 0.0), align=align)
+                     away=(away, 0.0), align=align, raw=own)
             )  # fmt: skip
     return out

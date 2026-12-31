@@ -302,19 +302,33 @@ Bold, and in another size:
 trial.plot.bars("BOR").data_labels(fontsize=10, fontweight="bold")
 ```
 
+The percent beside the number, without decimals. The bars keep their length:
+
+```python
+trial.plot.bars("BOR").data_labels("n (%)", format=".0f")
+```
+
 Without them:
 
 ```python
 trial.plot.bars("BOR").data_labels(visible=False)
 ```
 
-### `.axis_table()`: numbers below the bars
+### `.axis_table()`: numbers below the bars, or at the right
 
 One row for each group, below upright bars. The words are patterns as in a table, made of `n`, `N` and
 `percent`:
 
 ```python
 trial.plot.bars("BOR").axis_table("n/N").data_labels(visible=False)
+```
+
+With horizontal bars they are columns at the right, each number beside its bar:
+
+```python
+trial.plot.bars("BOR", horizontal=True).axis_table("n/N", "percent").data_labels(
+    visible=False
+)
 ```
 
 ### `horizontal=`: the direction of the bars
@@ -324,6 +338,14 @@ names and numbers are turned:
 
 ```python
 safety.plot.bars(adae, "AEDECOD", at_least="10%", horizontal=False)
+```
+
+With horizontal bars, the category of a bracket stands at the y axis, so its place is `y`:
+
+```python
+trial.plot.bars("BOR", compare="Chemotherapy", horizontal=True).add_bracket(
+    "Chemotherapy", "New drug", y="Complete response"
+)
 ```
 
 ### `at_least=`: frequent categories only
@@ -497,4 +519,10 @@ The axis cannot begin above 0:
 
 ```{.python .error}
 trial.plot.bars("BOR").y_axis(limits=(10, 50))
+```
+
+`beside=` belongs to the rows below upright bars. At horizontal bars each number has its bar already:
+
+```{.python .error}
+trial.plot.bars("BOR", horizontal=True).axis_table("n", beside=True)
 ```

@@ -56,6 +56,21 @@
     frame, write a dictionary: [all words of `marks`](swimmer.md#marks-day-an-event-on-its-day). Without
     `"day"`, the symbol is on the last day that the bars of the subject contain.
 
+`sort`
+:   Order of the rows. The rows of `marks` stay at the top.
+
+    - `"start"`: the row that begins first is at the top. This is the default.
+    - `"alphabet"`: by the name beside the bar.
+    - A column of the bars, for example `sort="AESEV"`, the severity, from mild to severe. The first bar of a
+      row in this order decides its place. Rows without a value are last, and a note counts them.
+    - A list, for example `sort=["AESEV", "start"]`: by the first one, and then by the next.
+    - A dictionary, if `bars` has several headings, for example `sort={"Medications": "alphabet"}`. The other
+      headings keep the default.
+
+`ascending`
+:   Direction of `sort`. `True`, the default: the first day, the letter A or the smallest value is at the top.
+    `False`: the last one. With a list in `sort`, one for each.
+
 `time_unit`
 :   Unit of the time in the data: `"days"`, `"weeks"`, `"months"` or `"years"`. With days, a bar
     includes its last day, and there is no day 0. `None` leaves the times as they are and labels the
@@ -137,6 +152,19 @@ plot = safety.plot.timeline(
 )
 plot = plot.group("Mild", color="#cfe0f3").group("Moderate", color="#7aa6d8")
 plot.group("Severe", color="#1d4e9e")
+```
+
+### `sort=`: the order of the rows
+
+The most severe events first. `sort="alphabet"` sorts by the names:
+
+```python
+safety.plot.timeline(
+    subject="01-701-1211",
+    bars=events | {"color": "AESEV"},
+    sort="AESEV",
+    ascending=False,
+)
 ```
 
 ### `bars=`, `"where"`: select bars
@@ -304,6 +332,12 @@ An ID that is not in the data. The message suggests the closest one:
 
 ```{.python .error}
 safety.plot.timeline(subject="01-701-1212", bars=events)
+```
+
+A column that is not in the data frame of the bars:
+
+```{.python .error}
+safety.plot.timeline(subject="01-701-1211", bars=events, sort="SEVERITY")
 ```
 
 The columns with the days are required:

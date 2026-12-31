@@ -19,7 +19,7 @@ from ._measure import Font, Line, width
 from ._parts import parts_of
 from ._sets import Sets, groups_of, read_sets
 from ._sheet import Sheet, empty
-from ._spec import Panel, Spec
+from ._spec import Labels, Panel, Spec
 from .figure import Figure, of_study
 
 APART = {2: 1.1, 3: 1.15}
@@ -125,6 +125,8 @@ def venn(
                 for r in rows
             ),
             data=asked.data, named="", sheet=circles.page,
+            labels=Labels(of=_read.people_text(int(groups[0][1].sum()))
+                          if len(groups) == 1 else "the subjects in each group"),
         )
     )  # fmt: skip
 
@@ -141,6 +143,7 @@ class _Circles:
         self.many = len(self.sets.names)
         every = product((True, False), repeat=self.many)
         self.kinds: list[Kind] = sorted(every, reverse=True)
+        self.people = {name: int(who.sum()) for name, who in self.groups}
         self.counts = {}
         for group, who in self.groups:
             found, total = self.sets.combinations(who), int(who.sum())
@@ -152,12 +155,10 @@ class _Circles:
             ]  # fmt: skip
         style = styles(self.sets.names)
         self.look = {
-            n: {"color": s.fill, "hatch": s.hatch, "alpha": 0.55, "edge": "none",
-                "linewidth": 0.0}
+            n: {"color": s.fill, "hatch": s.hatch, "alpha": 0.55, "edgecolor": s.line,
+                "linewidth": 1.3}
             for n, s in style.items()
         }  # fmt: skip
-        self.outline = {n: {"color": s.line, "linewidth": 1.3}
-                        for n, s in style.items()}  # fmt: skip
 
     def page(self, layout: Layout, wide: float, room: float | None) -> Page:
         if not any(who.any() for _, who in self.groups):
@@ -225,6 +226,17 @@ class _Circles:
             self._one(group, who, x, y - heads - above, radius, lines, names)
         return self.sheet.out
 
+    def _text(self, count: int, group: str) -> str:
+        return self.layout.label(count, self.people[group], panel=group)
+
+    def _number(self, count: int, group: str) -> Line:
+        return self.layout.lines(self._text(count, group), self.font)[0]
+
+    def _size(self, count: int, group: str) -> str:
+        """``n = 30``, or ``n (%) = 30 (50.0)``."""
+        said = self.layout.looks.words("data_labels", panel=group).get("stats", "n")
+        return f"{said.replace('percent', '%')} = {self._text(count, group)}"
+
     def _heading(self, name: str, total: int, font: Font) -> list[Line]:
         if not name or not self.layout.looks.visible("panel_headings"):
             return []
@@ -242,15 +254,18 @@ class _Circles:
         ring = np.column_stack([np.cos(ROUND), np.sin(ROUND)]) * radius
         for name, middle, size in zip(self.sets.names, middles, sizes, strict=True):
             tip = f"{name}: {_read.people_text(size)}"
-            self.sheet.shape("areas", ring + middle, name, self.look[name], tip, group)
+            look = {**self.look[name], "outlined": True}
+            self.sheet.shape("areas", ring + middle, name, look, tip, group)
         for name, middle in zip(self.sets.names, middles, strict=True):
-            self.sheet.line("areas", ring + middle, self.outline[name], name, group)
+            edge = self.look[name]
+            color = self.layout.looks.look("areas", name, group, own=edge)["color"]
+            if color != edge["color"]:  # the line has the new color of its circle
+                edge = {**edge, "edgecolor": color}
+            self.sheet.line("areas", ring + middle, edge, name, group)
 
         gap = 0.4 * names.size
         for i, (own, size) in enumerate(zip(lines, sizes, strict=True)):
-            number = self.layout.lines(
-                f"n = {self.layout.number(str(size))}", self.font
-            )
+            number = self.layout.lines(self._size(size, group), self.font)
             every = [*((v, names) for v in own),
                      *((v, self.font) for v in number if self.shown)]  # fmt: skip
             broad = max((width(v, font) for v, font in every), default=0.0)
@@ -268,11 +283,11 @@ class _Circles:
         for kind, count in zip(self.kinds, self.counts[group], strict=True):
             if any(kind):
                 spot = np.array([x, top - radius]) + _place(kind) * radius
-                line = self.sheet.number(count, self.font)
+                line = self._number(count, group)
                 font = readable(self.font, self._ground(kind, group))
                 self.sheet.write(line, font, spot[0], spot[1], "data_labels", "center",
                                  panel=group)  # fmt: skip
-        nobody = self.layout.number(str(self.counts[group][-1]))
+        nobody = self._text(self.counts[group][-1], group)
         none = f"{self.layout.own(NONE)}: {nobody}"
         low = middles[:, 1].min() - radius - 0.9 * self.font.line
         if self.many == 3:
@@ -309,8 +324,10 @@ class _Circles:
     def _fits(
         self, kind: Kind, i: int, radius: float, middles: Floats, high: float
     ) -> bool:
-        most = max(counts[i] for counts in self.counts.values())
-        half = width(self.sheet.number(most, self.font), self.font) / 2 + 1
+        half = 1 + max(
+            width(self._number(counts[i], group), self.font) / 2
+            for group, counts in self.counts.items()
+        )
         corners = _place(kind) * radius + [
             (a * half, b * high) for a in (-1, 1) for b in (-1, 1)
         ]

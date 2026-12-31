@@ -59,7 +59,6 @@ class CoxFit:
     converged: bool
     """False also when a coefficient runs to infinity."""
     note: str | None = None
-    score_test_df: int = 0
     _problem: _Problem | None = field(default=None, repr=False)
 
     @property
@@ -736,7 +735,6 @@ def _fit(problem: _Problem, cluster: Ints | None) -> CoxFit:
         events=events,
         converged=top.converged,
         note=top.note,
-        score_test_df=len(top.usable),
         _problem=problem,
     )
 

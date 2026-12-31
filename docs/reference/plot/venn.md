@@ -176,6 +176,12 @@ plot = everybody.plot.venn(
 plot.group("Itching", color="#e08a00").group("Redness", color="#a3123a").areas(alpha=0.3)
 ```
 
+### `.data_labels("n (%)")`: numbers and percents
+
+```python
+plot.data_labels("n (%)")
+```
+
 ### Your own words
 
 [`texts`](../figure/legend-and-texts.md#texts) replaces a text of the figure:

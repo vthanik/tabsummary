@@ -7,7 +7,7 @@ go from light to dark.
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from typing import Any
 
 from .._ask import Ask
@@ -67,6 +67,14 @@ def known_order(table: Data, name: str) -> list[Any] | None:
     return None
 
 
+def in_known_order(names: Sequence[str]) -> bool:
+    """Are these responses or grades of severity, with colors that everybody knows?"""
+    real = {*names} - {"Not recorded", "Missing"}
+    return bool(real) and (
+        real <= {*RESPONSES} or all(severity(n) is not None for n in real)
+    )
+
+
 def kind_of(split: _read.Split) -> str:
     """Which family of colors these levels get."""
     names = split.levels
@@ -77,35 +85,28 @@ def kind_of(split: _read.Split) -> str:
     return "amount" if split.number else "name"
 
 
-def styles_of(
-    kind: str, names: Sequence[str], said: Mapping[str, str]
-) -> dict[str, Style]:
-    """``said``: the colors of the user, already checked."""
-    mine = {k: said[k] for k in names if k in said}
+def styles_of(kind: str, names: Sequence[str]) -> dict[str, Style]:
+    """The colors of a family of levels."""
     if kind == "severity":
         out = {}
         for name in names:
             place = severity(name) or 0
-            color = mine.get(name) or [*SEVERITY.values()][place]
+            color = [*SEVERITY.values()][place]
             out[name] = Style(color, color, "-", POINTS[place])
         return out
-    return styles(names, mine, number=kind == "amount")
+    return styles(names, number=kind == "amount")
 
 
-def part_styles(
-    levels: list[str], colors: Mapping[str, str] | None, ordered: bool = False
-) -> dict[str, Style]:
+def part_styles(levels: list[str], ordered: bool = False) -> dict[str, Style]:
     """Colors of the parts.
 
     From light to dark, if they have an order. Severity has the same colors as in the
     other figures.
     """
     known = [n for n in levels if n != "Missing"]
-    said = {k: v for k, v in (colors or {}).items() if k != "Missing"}
-    look = styles(known, said or None, number=ordered)
+    look = styles(known, number=ordered)
     if ordered and known and all(severity(n) is not None for n in known):
-        look = styles_of("severity", known, said)
+        look = styles_of("severity", known)
     if "Missing" in levels:
-        white = (colors or {}).get("Missing", UNKNOWN)
-        look["Missing"] = Style(white, white, "-", "circle")
+        look["Missing"] = Style(UNKNOWN, UNKNOWN, "-", "circle")
     return look

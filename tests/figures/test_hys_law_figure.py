@@ -164,7 +164,7 @@ def test_panels_and_percents_count_their_own() -> None:
     data = labs(120, 3)
     want = counted(data, None)
     arm = data.groupby("id")["arm"].first()
-    plot = draw(data, panels="arm", stats="n (%)")
+    plot = draw(data, panels="arm").data_labels("n (%)")
     for i, name in enumerate(sorted(arm.unique())):
         one = want[arm == name]
         np.testing.assert_allclose(drawn(plot, i), in_order(one[["liver", "bili"]]))
@@ -266,3 +266,17 @@ def test_wrong_values() -> None:
         draw(labs(4).assign(top=0))
     with pytest.raises(InputError, match="a value is below 0"):
         draw(labs(4).assign(value=-1))
+
+
+@pytest.mark.parametrize("wide", [3.5, 7])
+def test_the_text_of_a_corner_does_not_lie_on_the_threshold(wide) -> None:
+    page = draw(labs(40)).layout(width=wide)._layout_of()
+    (at,) = {s.x for s in page.strokes if s.part == "reflines" and s.x == s.x2}
+    crossed = [t for t in page.texts if t.part == "data_labels"
+               and t.corners[:, 0].min() < at < t.corners[:, 0].max()]  # fmt: skip
+    free = [b for b in page.boxes if not b.behind and b.x < at < b.x + b.w]
+    assert len(crossed) == len(free)
+    assert bool(crossed) == (wide == 3.5)
+    for t, b in zip(crossed, free, strict=True):
+        low, high = t.corners[:, 1].min(), t.corners[:, 1].max()
+        assert b.y <= low + 1 and b.y + b.h >= high - 1

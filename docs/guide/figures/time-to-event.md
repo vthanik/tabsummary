@@ -52,6 +52,7 @@ chemotherapy group in gray, shades the confidence intervals and marks the first 
 | Set the [tick marks](../figures.md#tick-marks-on-an-axis) | `.x_axis(ticks="every 6")`, `"0 to 24 by 6"`, `[0, 3, 12, 24]` or `{"Start": 0, "1 year": 12}` |
 | Show the confidence intervals | `.bands()`, or `.intervals(at=[6, 12, 24])` for bars at these times |
 | Choose the statistics | `.stats("median", "hazard ratio")`. Also `"events"` and `"p"` |
+| Print the percent alive after 1 and 2 years | `at=[12, 24]` where the table or the figure is made |
 | Print the statistics in the plot | `.stats("hazard ratio", "p", loc="lower left")` |
 | Show only the names of the groups | `.stats(visible=False)` |
 | Remove the legend | `.legend(visible=False)` |
@@ -97,7 +98,7 @@ p-value for each dose. The parts are changed as in a survival figure:
 
 ```python
 (
-    stopped.stats("incidence", "p")
+    stopped.stats("at 84", "p")
     .intervals(at=[56, 112, 168])
     .axis_table("at risk", "events")
 )

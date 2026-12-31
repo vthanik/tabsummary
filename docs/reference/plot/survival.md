@@ -59,6 +59,15 @@
     For a table, use [`.compare()`](../compare.md) before `.plot()`. It can also adjust for other
     columns.
 
+`at`
+:   Time, or list of times, at which the figure prints the percent without the event with its interval, for
+    example `at=[12, 24]`. The times are in the unit of the axis, so in months with `show_in="months"`. The
+    texts are those of the table [`ts.survival`](../survival.md) with the same `at`. Where no subject was
+    followed for that long, it prints `NE`. If everybody had the event before, it prints 0.
+
+    With `one_minus=True`, it is the percent with the event. More than four times have no room beside the
+    names: a warning says how to choose some of them. A table keeps its own `at` in `.plot()`.
+
 `one_minus`
 :   If `True`, draws the percent with the event, which rises from 0%. This is easier to read for
     rare events. If another event can occur first, use
@@ -144,6 +153,24 @@ ts.plot.survival(
     pool={"1 or more": ["1", "2", "3"]},
 )
 ```
+
+### `at=`: survival at fixed times
+
+The percent of subjects who are alive after 6, 12 and 24 months, with its 95% interval:
+
+```python
+ts.plot.survival(
+    lung,
+    time="days",
+    event={"died": 1},
+    by="sex",
+    time_unit="days",
+    show_in="months",
+    at=[6, 12, 24],
+).y_axis(label="Alive (%)")
+```
+
+[`.stats()`](#stats-which-results-are-printed) chooses among the times and writes other headings.
 
 ### `time_unit=` and `show_in=`: convert days to months
 
@@ -245,10 +272,19 @@ By default, only the number at risk stands below the curve, as most journals ask
 
 Without a comparison, the figure prints the number of events and the median, the time at which
 half of the subjects have had the event. A curve that stays above 50% has no median. Possible names are
-`"events"`, `"median"`, `"hazard ratio"` and `"p"`, in the order that you want:
+`"events"`, `"median"`, `"hazard ratio"` and `"p"`, in the order that you want. A time of `at=[12, 24]` is
+called `"at 12"` or `"at 24"`:
 
 ```python
 compared.plot().stats("median", "hazard ratio")
+```
+
+A dictionary writes your own heading:
+
+```python
+ts.plot.survival(
+    lung, time="days", event={"died": 1}, by="sex", at=365
+).stats("events", {"at 365": "Alive after 1 year, % (95% CI)"})
 ```
 
 In a corner of the plot, with the names at the curves:
@@ -375,6 +411,12 @@ A number that requires a comparison:
 
 ```{.python .error}
 overall.plot().stats("median", "hazard ratio")
+```
+
+A percent at a certain time requires the time:
+
+```{.python .error}
+overall.plot().stats("median", "at 12")
 ```
 
 A table already contains its data. Set these parameters when you create the table:

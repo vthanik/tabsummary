@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
+from looking import faults, texts
 
 import tabsummary as ts
 from tabsummary import InputError
@@ -82,13 +83,42 @@ def test_letters_and_the_notes_of_each_figure(means, ages):
     assert not [t for t in plain._sheet()[0].texts if t.part == "letters"]
 
 
+def foot(whole) -> str:
+    return " ".join(texts(whole._sheet()[0], "footnote"))
+
+
+def test_the_notes_are_drawn_below_the_figures(means, ages):
+    both = ts.plot.combine([[means, ages]], letters=True)
+    assert "A: Error bars = 95% CI" in foot(both)
+    assert "B: Box = " in foot(both)
+    assert faults(both._sheet()[0]) == []
+
+
+def test_the_own_note_of_each_figure_is_kept(means, ages):
+    both = ts.plot.combine(
+        [[means.footnote("Interim data."), ages.footnote("Final data.")]], letters=True
+    )
+    assert "A: Interim data." in both.notes
+    assert "B: Final data." in both.notes
+    assert "A: Interim data." in foot(both)
+    assert foot(both).count("Interim data.") == 1
+    assert "B: Final data." in foot(both)
+
+
+def test_a_hidden_note_stays_hidden(means, ages):
+    both = ts.plot.combine([[means, ages.footnote(visible=False)]], letters=True)
+    assert "A: Error bars" in foot(both)
+    assert "Box = " not in foot(both)
+    assert any(n.startswith("B: Box = ") for n in both.notes)
+
+
 def test_a_note_of_all_figures_stands_there_once(means):
     both = ts.plot.combine([means, means], letters=True)
     assert both.notes == means.notes
 
 
 def test_one_legend_if_all_would_show_the_same(means):
-    small = means.layout(width=3.5).legend("bottom")
+    small = means.legend("bottom")
     page, placed = ts.plot.combine([small, small])._sheet()
     assert [k.entry.label for k in page.keys] == ["Placebo", "Low Dose", "High Dose"]
     assert not any(one.page.keys for one in placed)

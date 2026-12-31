@@ -1,103 +1,21 @@
-"""The words for the axes: ``x_axis={"ticks": "every 3", "label": "Months"}``."""
+"""The marks of an axis, ``.x_axis(ticks="every 3")``, and numbers as text."""
 
 from __future__ import annotations
 
 import math
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from typing import Any
 
 from .._errors import InputError
 from . import _dates
 
-LOG_ONLY = ("power", "exponent")
 _NUMBER = r"[-+]?\d+(?:\.\d+)?"
 _EVERY = re.compile(rf"every\s+({_NUMBER})")
 _RANGE = re.compile(rf"({_NUMBER})\s+to\s+({_NUMBER})\s+by\s+({_NUMBER})")
 MOST = 200
 """More marks than this on an axis are a mistake."""
-
-
-@dataclass(frozen=True)
-class Axis:
-    """What the user said about one axis."""
-
-    word: str
-    ticks: Any = None
-    label: str | None = None
-    min: float | None = None
-    max: float | None = None
-    scale: str = "linear"
-    base: float = 10
-    show: str = "number"
-    reverse: bool = False
-    format: str | None = None
-    """How dates are written, ``"%d %b %Y"``."""
-    grid: bool | None = None
-    """``None``: as the figure has it."""
-    minor_ticks: Any = None
-    minor_grid: bool = False
-    said: frozenset[str] = field(default_factory=frozenset)
-    dates: Mapping[str, bool] = field(default_factory=dict)
-    """For ``ticks``, ``minor_ticks``, ``min``, ``max``: is it a date, or a number?"""
-
-    @property
-    def log(self) -> bool:
-        return self.scale == "log"
-
-    @property
-    def linear(self) -> Axis:
-        """For the linear one of two axes: without the words for the log one."""
-        if self.show not in LOG_ONLY:
-            return self
-        return replace(self, show="number", said=self.said - {"show"})
-
-    def check_log(self) -> None:
-        """Some words mean something on a log axis only."""
-        if self.log or not ("base" in self.said or self.show in LOG_ONLY):
-            return
-        word = "base" if "base" in self.said else "show"
-        raise InputError(
-            f'{self.word}=: "{word}": {getattr(self, word)!r} is for a log axis. Leave '
-            'it out, or write "scale": "log" too.'
-        )
-
-    def check(self, dates: bool) -> None:
-        """Do these words fit an axis of dates, or one of numbers?"""
-        word = self.word
-        if not dates:
-            wrong = [k for k, date in self.dates.items() if date]
-            if wrong or self.format is not None:
-                key = wrong[0] if wrong else "format"
-                instead = {
-                    "ticks": 'Write "every 3" or [0, 6, 12].',
-                    "minor_ticks": 'Write "every 1" or True.',
-                    "format": "Leave it out.",
-                }
-                raise InputError(
-                    f'{word}=: "{key}" is written for dates, but this axis holds none. '
-                    + instead.get(key, f'Write a number, "{key}": 0.')
-                )
-            return
-        if self.log:
-            raise InputError(
-                f'{word}=: dates have no log scale. Leave out "scale", or calculate '
-                'the days first: df["days"] = df["date"] - df["start"].'
-            )
-        if more := sorted(self.said & {"base", "show"}):
-            raise InputError(
-                f'{word}=: "{more[0]}" is for numbers, but this axis holds dates. '
-                'Write for example "format": "%d %b %Y".'
-            )
-        for key, date in self.dates.items():
-            if not date:
-                raise InputError(
-                    f'{word}=: "{key}" is written for numbers, but this axis holds '
-                    "dates. "
-                    + (DATE_HELP if "ticks" in key else f'Write "{key}": "2024-01-31".')
-                )
 
 
 def _kind_of_ticks(said: Any) -> bool | None:
@@ -120,7 +38,7 @@ def are_numbers(said: Any) -> bool:
 
 
 def _by_name(said: Mapping[Any, Any]) -> Mapping[Any, Any]:
-    """``{14: "Week 2"}``, written as in ``x_lines=``, is ``{"Week 2": 14}``."""
+    """``{14: "Week 2"}`` is ``{"Week 2": 14}``."""
     if all(map(_is_place, said)) and not any(map(_is_place, said.values())):
         return {text: place for place, text in said.items()}
     return said
@@ -260,16 +178,15 @@ def good_ticks(low: float, high: float, most: int = 8, unit: str = "") -> list[f
     return [round((first + i) * step, 12) for i in range(count)]
 
 
-def log_ticks(low: float, high: float, base: float = 10) -> list[float]:
-    """Powers of the base. Too few: also 2 and 5 times a power of ten."""
-    a = math.ceil(math.log(low, base) - 1e-9)
-    b = math.floor(math.log(high, base) + 1e-9)
-    out = [_exact(base**i) for i in range(a, b + 1)]
-    if base == 10 and len(out) < 3:
+def log_ticks(low: float, high: float) -> list[float]:
+    """Powers of ten. Too few: also 2 and 5 times a power of ten."""
+    a, b = math.ceil(math.log10(low) - 1e-9), math.floor(math.log10(high) + 1e-9)
+    out = [_exact(10.0**i) for i in range(a, b + 1)]
+    if len(out) < 3:
         tens = [10.0**i for i in range(a - 1, b + 2)]
         out = [_exact(m * t) for t in tens for m in (1, 2, 5)]
         out = [v for v in out if low * (1 - 1e-9) <= v <= high * (1 + 1e-9)]
-    if base == 10 and len(out) < 3:  # Less than a factor of about 4.
+    if len(out) < 3:  # Less than a factor of about 4.
         out = good_ticks(low, high, 5, "")
     return out
 
@@ -279,16 +196,17 @@ PARTS = (5, 4, 3, 2)
 
 
 def minor_ticks(
-    says: Axis, ticks: Sequence[float], low: float, high: float, unit: str, dates: bool
-) -> list[float]:
+    said: Any, ticks: Sequence[float], low: float, high: float, word: str, *,
+    log: bool = False, powers: bool = False, unit: str = "", dates: bool = False,
+) -> list[float]:  # fmt: skip
     """The short marks between the others. ``True`` finds them.
 
     On a log axis they are at 2, 3 ... 9, on one of dates at the next smaller part of
-    the calendar.
+    the calendar. ``powers``: the marks are powers of ten, whatever they look like.
     """
-    said, word = says.minor_ticks, f"{says.word}: minor_ticks"
     if said is None or said is True:
-        at = _between(says, ticks, low, high, unit, dates)
+        ten = log and (powers or _powers(ticks))
+        at = _tens(low, high) if ten else _between(ticks, low, high, word, unit, dates)
     elif said is False:
         return []
     else:
@@ -298,47 +216,46 @@ def minor_ticks(
         v
         for v in at
         if low - near <= v <= high + near
-        and all(abs(v - t) > 1e-6 * (abs(t) if says.log else high - low) for t in ticks)
+        and all(abs(v - t) > 1e-6 * (abs(t) if log else high - low) for t in ticks)
     ]
 
 
+def _tens(low: float, high: float) -> list[float]:
+    """2, 3 ... 9 times each power of ten."""
+    tens = range(math.floor(math.log10(low)), math.ceil(math.log10(high)))
+    return [_exact(m * 10.0**i) for i in tens for m in range(1, 10)]
+
+
+class UnevenError(InputError):
+    """The ticks are not equally far apart, so nothing says where small ones are."""
+
+
 def _between(
-    says: Axis, ticks: Sequence[float], low: float, high: float, unit: str, dates: bool
+    ticks: Sequence[float], low: float, high: float, word: str, unit: str, dates: bool
 ) -> list[float]:
-    if len(ticks) < 2 and not says.log:
+    if len(ticks) < 2:
         return []
     if dates:
         gap = min(b - a for a, b in pairwise(ticks))
         part = _dates.smaller(gap)
         return _dates.starts(part, low, high) if part else []
-    if says.log and (says.ticks is not None or _powers(ticks, says.base)):
-        if says.base < 3 or says.base % 1:
-            raise InputError(
-                f'{says.word}=: with base {says.base:g}, write "minor_ticks" as a '
-                "list, for example [3, 6, 12]."
-            )
-        tens = range(
-            math.floor(math.log(low, says.base)), math.ceil(math.log(high, says.base))
-        )
-        firsts = range(1, int(says.base))
-        return [_exact(m * says.base**i) for i in tens for m in firsts]
     steps = [b - a for a, b in pairwise(ticks)]
     step = steps[0]
     if any(abs(s - step) > 1e-6 * step for s in steps):
-        raise InputError(
-            f"{says.word}=: the ticks are not equally far apart, so write where the "
-            'small ones are: "minor_ticks": "every 1".'
+        raise UnevenError(
+            f"{word}: the ticks are not equally far apart. Write where the small "
+            'ones are, for example minor_ticks="every 1".'
         )
     size = step / _parts(step, bool(unit))
     first = math.ceil((low - ticks[0]) / size - 1e-9)
     last = math.floor((high - ticks[0]) / size + 1e-9)
-    _not_too_many(last - first + 1, "True", f"{says.word}: minor_ticks")
+    _not_too_many(last - first + 1, "True", word)
     return [round(ticks[0] + i * size, 12) for i in range(first, last + 1)]
 
 
-def _powers(ticks: Sequence[float], base: float) -> bool:
+def _powers(ticks: Sequence[float]) -> bool:
     """Are these 1, 2 or 5 times a power? A short log axis has 0.6, 0.8, 1.0."""
-    firsts = [v / base ** math.floor(math.log(v, base) + 1e-9) for v in ticks]
+    firsts = [v / 10 ** math.floor(math.log10(v) + 1e-9) for v in ticks]
     return all(min(abs(f - m) for m in (1, 2, 5)) < 1e-6 for f in firsts)
 
 
@@ -363,21 +280,12 @@ def _exact(value: float) -> float:
 # ---- numbers as text
 
 
-def tick_texts(
-    values: Sequence[float], show: str = "number", mark: str = ".", base: float = 10
-) -> list[str]:
-    """All with the same number of decimals, unless they lie on a log axis."""
-    if show == "exponent":
-        return [plain_text(math.log(v, base), mark) for v in values]
-    if show == "power":
-        return [
-            f"$\\mathregular{{{base:g}^{{{math.log(v, base):.6g}}}}}$" for v in values
-        ]
-    if show == "percent":
+def tick_texts(values: Sequence[float], percent: bool = False) -> list[str]:
+    """All with the same number of decimals."""
+    if percent:
         values = [100 * v for v in values]
     need = enough_decimals(values)
-    sign = "%" if show == "percent" else ""
-    return [signed(f"{v:.{need}f}", mark) + sign for v in values]
+    return [signed(f"{v:.{need}f}") + ("%" if percent else "") for v in values]
 
 
 def enough_decimals(values: Sequence[float]) -> int:

@@ -176,10 +176,6 @@ class _Series:
     found: dict[str, Three] = field(default_factory=dict)
     """The estimates of the model."""
 
-    @property
-    def n(self) -> int:
-        return sum(s.n for s in self.spots)
-
 
 class _Doses:
     """Who got which dose, and what came out."""
@@ -210,12 +206,14 @@ class _Doses:
             assert y is not None
             what = data.label(y)
             self.y = data.finite(y, "y=")
-            self.label = joined_label(what, f"mean ({self.ci})")
+            self.spread = f" ({self.ci})"
+            self.label = joined_label(what, f"mean{self.spread}")
         else:
             happened, known, _ = event_of(data, event, empty)
             self.y = np.where(known, happened, np.nan)
             what = " and ".join(map(data.label, event))
-            self.label = f"Subjects with response (%), {self.ci}"
+            self.spread = f", {self.ci}"
+            self.label = f"Subjects with response (%){self.spread}"
             if empty and any((data.codes(n)[0] < 0).any() for n in event):
                 self.draft.note("Missing values are counted as no event.")
         self.within = panels
@@ -379,7 +377,8 @@ class _Doses:
         spots = [s for one in self.series for s in one.spots]
         values = [s.value for s in spots] + [0.0] * percent
         if not spots:
-            return Axis(self.label, high=100.0 if percent else 1.0, grid=True)
+            return Axis(self.label, high=100.0 if percent else 1.0, grid=True,
+                        spread=self.spread)  # fmt: skip
         ends = [v for s in spots for v in (s.low, s.high) if np.isfinite(v)]
         reach = {"intervals": (min(ends), max(ends))} if ends else {}
         low, high = min([*values, *ends]), max([*values, *ends])
@@ -391,6 +390,7 @@ class _Doses:
                 a, b = np.concatenate(seen).min(), np.concatenate(seen).max()
                 reach[part] = max(float(a), low - room), min(float(b), high + room)
         return Axis(self.label, low=min(values), high=max(values), grid=True,
+                    spread=self.spread,
                     percent=percent, reach=reach)  # fmt: skip
 
     # ---- the figure
@@ -426,10 +426,9 @@ class _Doses:
 
     def _source(self) -> Source:
         """Where ``add_points`` finds the dose and the group of a row."""
-        known, by = self.asked.data, self.asked.people.by
-        group = by[0] if len(by) == 1 and by[0] in known.names else None
-        within = self.within if self.within in known.names else None
-        return Source(known, self.x, group, within)
+        by = self.asked.people.by
+        group = by[0] if len(by) == 1 else None
+        return Source(self.asked.data, self.x, group, self.within)
 
     def _needs(self) -> dict[str, str]:
         if self.fit is not None:

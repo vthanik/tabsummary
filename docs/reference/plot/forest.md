@@ -48,10 +48,16 @@
     indented below. Sort the data by this column first. A row with an empty cell has no heading, for
     example the row with all subjects.
 
+`by`
+:   Column that says which result a row of your data is, if each row of the figure has several, for example
+    `by="model"` with `Crude` and `Adjusted`. The results stand below each other in the row. Each has its own
+    color, symbol and numbers, and a legend names them. The name of the row, and a text that is the same for all
+    results, are printed once. If a row has no such result, its line stays empty and a note names it.
+
 `overall`
 :   Name of the row with the overall estimate, for example `overall="All patients"`, or a list of
     names. It gets a diamond and a bold name; other rows get squares. A table with `.subgroups()`
-    has its diamond already.
+    has its diamond already. With `by`, only the name is bold, because the symbols show the results.
 
 `columns`
 :   Further columns of your data between the names and the plot, printed as they are.
@@ -71,6 +77,11 @@
 :   Column that sets the size of the squares, such as the number of subjects or events:
     `weight="patients"`. A larger number gives a larger square, and a note says so. Default: squares of
     equal size. A table with `.subgroups()` uses the number of subjects.
+
+`levels`
+:   Order and names of the results of `by`, for example `{"model": ["Crude", "Adjusted"]}`, or with your own names
+    `{"model": {"Not adjusted": "Crude", "Adjusted": "Adjusted"}}`. Default: from A to Z, and numbers in their order.
+    The rows of the figure stand as in your data.
 
 `measure`
 :   Name of the estimate: `measure="Hazard ratio"`. It labels the axis and the printed numbers.
@@ -261,30 +272,67 @@ ratios = {"label": "who", "estimate": "ratio", "low": "from", "high": "to"}
 ts.plot.forest(both, **ratios, measure="Hazard ratio", panels="result")
 ```
 
-### Two models for each row
+### `by=`: several results in one row
 
-With the variables as headings and the models as rows, the two estimates stand below each other, so
-they are easy to compare:
+`models` has two odds ratios for each risk factor: one of the factor alone, and one adjusted for the others. They
+stand below each other, so they are easy to compare:
 
 ```python
 models = pd.DataFrame({
-    "variable": ["Age (per 10 years)"] * 2 + ["Smoker"] * 2 + ["Diabetes"] * 2,
-    "model": ["Alone", "Adjusted"] * 3,
-    "odds": [1.42, 1.31, 2.10, 1.84, 1.38, 1.12],
-    "from": [1.21, 1.10, 1.43, 1.22, 0.90, 0.71],
-    "to": [1.67, 1.56, 3.08, 2.77, 2.12, 1.77],
+    "factor": ["Age (per 10 years)", "Smoker", "Diabetes"] * 2,
+    "patients": [512, 148, 67] * 2,
+    "model": ["Alone"] * 3 + ["Adjusted"] * 3,
+    "odds": [1.42, 2.10, 1.38, 1.31, 1.84, 1.12],
+    "from": [1.21, 1.43, 0.90, 1.10, 1.22, 0.71],
+    "to": [1.67, 3.08, 2.12, 1.56, 2.77, 1.77],
 })
+words = {"label": "factor", "estimate": "odds", "low": "from", "high": "to"}
 compared = ts.plot.forest(
     models,
-    label="model",
-    heading="variable",
-    estimate="odds",
-    low="from",
-    high="to",
+    **words,
+    by="model",
+    levels={"model": ["Alone", "Adjusted"]},
+    columns={"patients": "Patients"},
     measure="Odds ratio",
 )
-compared.group("Alone", color="gray")
+compared
 ```
+
+`.group()` changes one of the results, and `.legend()` the legend:
+
+```python
+compared.group("Alone", color="gray", marker="open circle").legend("right", title="Model")
+```
+
+Results of two tables or models come into one figure the same way. `.plot().numbers` has the numbers of each, and a
+new column says which is which:
+
+```python
+births = pd.read_csv("data/births.csv")
+factors = {"age": "Age (years)", "smokes": "Smokes"}
+settings = {
+    "kind": "logistic",
+    "event": {"low_weight": "yes"},
+    "reference": {"smokes": "no"},
+}
+first = ts.model(births, predictors=factors, **settings).plot()
+second = ts.model(births, predictors={**factors, "race": "Race"}, **settings).plot()
+both_models = pd.concat([
+    first.numbers.assign(model="Without race"),
+    second.numbers.assign(model="With race"),
+])
+ts.plot.forest(
+    both_models,
+    low="low",
+    high="high",
+    heading="heading",
+    by="model",
+    levels={"model": ["Without race", "With race"]},
+    measure="Odds ratio",
+)
+```
+
+Race is only in the second model, so the other line of these rows is empty and the note names them.
 
 ### From a subgroup table: `.plot()`
 
@@ -331,7 +379,6 @@ effect.subgroups(["SEX", "STAGE"], interaction=True).plot()
 ### From a model
 
 ```python
-births = pd.read_csv("data/births.csv")
 ts.model(
     births,
     kind="logistic",
@@ -426,6 +473,12 @@ The estimate must lie between its limits. Here, two columns are swapped:
 
 ```{.python .error}
 ts.plot.forest(numbers, label="who", estimate="ratio", low="to", high="from")
+```
+
+Two results have the same name, and no column tells them apart:
+
+```{.python .error}
+ts.plot.forest(models, **words)
 ```
 
 A table without a comparison:

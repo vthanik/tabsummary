@@ -372,7 +372,7 @@ WORDS: dict[str, str] = {
 }
 """Every word for a number of one column, and its short label.
 
-Any other percentile works too: ``"p2.5"``, ``"p33"``. See ``label_of``.
+Any other percentile works too: ``"p2.5"``, ``"p33"``.
 """
 
 _SINGLE: dict[str, Callable[[_Column], float]] = {
@@ -414,21 +414,6 @@ def _percentile(word: str) -> float | None:
     found = re.fullmatch(r"p(\d+(?:\.\d+)?)", word)
     value = float(found[1]) if found else NAN
     return value if 0 <= value <= 100 else None
-
-
-def label_of(word: str) -> str:
-    """The short label of a word: ``"sd"`` to ``"SD"``.
-
-    Percentiles become ``"2.5th percentile"``.
-    """
-    if word in WORDS:
-        return WORDS[word]
-    if _percentile(word) is None:
-        raise InputError(_unknown(word))
-    text = word[1:]
-    last = "" if "." in text or text[-2:] in ("11", "12", "13") else text[-1]
-    ending = {"1": "st", "2": "nd", "3": "rd"}.get(last, "th")
-    return f"{text}{ending} percentile"
 
 
 def _unknown(word: object) -> str:

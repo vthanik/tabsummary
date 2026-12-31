@@ -256,8 +256,8 @@ def _spec(
     clock: _events.Clock,
 ) -> Spec:  # fmt: skip
     look = {
-        k: {"color": v.fill, "hatch": v.hatch, "edge": EDGE}
-        for k, v in part_styles([*names], None).items()
+        k: {"color": v.fill, "hatch": v.hatch, "edgecolor": EDGE}
+        for k, v in part_styles([*names]).items()
     }
     y = Axis("Subjects (%)", low=0.0, high=100.0, exact=True, flat=True, grid=True,
              percent=True)  # fmt: skip

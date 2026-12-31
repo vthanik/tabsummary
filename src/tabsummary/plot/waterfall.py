@@ -12,11 +12,11 @@ from narwhals.stable.v2.typing import IntoDataFrame
 from .._ask import Ask
 from .._errors import InputError
 from .._print import rounded
-from . import _events, _read
+from . import _events, _read, _rows
 from ._colors import EDGE, HATCHES, INK, UNKNOWN, Style, styles
 from ._marks import Mark as Event
 from ._parts import parts_of
-from ._spec import Axis, Entry, Mark, Panel, Ref, Spec, no_values
+from ._spec import Axis, Entry, Labels, Mark, Panel, Ref, Spec, no_values
 from .figure import Figure, of_study
 
 FEWEST = 14
@@ -40,6 +40,8 @@ def waterfall(
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
     panels: str | None = None,
+    sort: str | Sequence[str] | None = None,
+    ascending: bool | Sequence[bool] | None = None,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
     labels: Mapping[str, str] | None = None,
@@ -73,9 +75,17 @@ def waterfall(
         by: Column with the groups, for example ``"TRT01A"``. Each has its own color.
         where: Selects rows, for example ``where={"PARAMCD": "SUMDIAM"}``.
         panels: Column that splits the figure, one plot for each value.
+        sort: Order of the bars from left to right: a column of the subjects, for
+            example ``sort="BOR"``, a list such as ``sort=["BOR", "BESTCHG"]``, or
+            ``"alphabet"`` for the ids. Default: the highest bar first, and this also
+            decides between equal values.
+        ascending: Direction of ``sort``. ``True``: smallest value first, or the first
+            level. A list has a value for each column. Without ``sort``,
+            ``ascending=True`` puts the lowest bar first.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups, colors and panels, for example
-            ``{"BOR": ["CR", "PR", "SD", "PD"]}``.
+            ``{"BOR": ["CR", "PR", "SD", "PD"]}``. A list for the column in ``id``
+            chooses the subjects and their order.
         labels: Labels for your columns, for example ``{"BOR": "Best response"}``.
 
     Returns:
@@ -104,7 +114,7 @@ def waterfall(
     y = asked.data.need(y, "y=")
     split = _read.group_split(asked)
     split = split if color is None else _read.split_by(asked, color, "color=")
-    return _Waterfall(asked, y, pair, split, panels, marks).figure()
+    return _Waterfall(asked, y, pair, split, panels, marks, sort, ascending).figure()
 
 
 @dataclass(frozen=True)
@@ -118,17 +128,21 @@ class _Bar:
 class _Waterfall:
     def __init__(
         self, asked: Ask, y: str, pair: str | None, split: _read.Split | None,
-        panels: Any, marks: Any,
+        panels: Any, marks: Any, sort: Any, ascending: Any,
     ) -> None:  # fmt: skip
         self.asked, self.y, self.split = asked, y, split
         self.notes = [*asked.people.notes]
-        self.names = _read.subject_names(asked)
+        self.names = _rows.names_of(asked)
         self.parts, part = self._parts(pair)
         self.bars = self._bars(part)
         self.panels, panel = _read.panels_of(asked, panels, [split])
         # The highest first. Of a pair, the higher bar counts.
         top = {s: max(b.value for b in bars) for s, bars in self.bars.items()}
-        order = np.array(sorted(top, key=lambda s: (-top[s], s)), np.int64)
+        order = np.array(
+            _rows.subjects_in_order(asked, top, sort, ascending, self.notes.append),
+            np.int64,
+        )
+        self.bars = {s: self.bars[s] for s in order.tolist()}
         where = np.zeros(len(order), np.int64) if panel is None else panel.code[order]
         self.order = {p: order[where == i] for i, p in enumerate(self.panels)}
         if panel is not None and (lost := int((where < 0).sum())):
@@ -240,7 +254,7 @@ class _Waterfall:
                 Ref("y", (0.0,), panel=p, key="reflines-zero", own=own, quiet=True)
                 for p, subjects in self.order.items() if len(subjects)
             ),
-            legend_title=self._legend_title(),
+            legend_title=self._legend_title(), labels=Labels(""),
         )  # fmt: skip
         return Figure._of(spec)
 
@@ -254,7 +268,8 @@ class _Waterfall:
         return {
             "color": style.fill if style else PLAIN,
             "hatch": HATCHES[part % len(HATCHES)] or (style.hatch if style else ""),
-            "edge": EDGE, "linewidth": 0.5 if self.most * len(self.parts) < MANY else 0,
+            "edgecolor": EDGE,
+            "linewidth": 0.5 if self.most * len(self.parts) < MANY else 0,
         }  # fmt: skip
 
     def _entries(self) -> list[Entry]:
@@ -299,7 +314,14 @@ class _Waterfall:
             out.append(Mark("bars", "bars", **ends, own=own, texts=texts))
             texts = [rounded(b.value, self.decimals) for b in bars]
             numbers.append(
-                Mark("data_labels", "text", **ends, texts=texts, at_bar="end")
+                Mark(
+                    "data_labels",
+                    "text",
+                    **ends,
+                    texts=texts,
+                    at_bar="end",
+                    raw=[b.value for b in bars],
+                )
             )
         return [*out, *numbers, *(m for e in self.events for m in self._signs(e, at))]
 

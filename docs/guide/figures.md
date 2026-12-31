@@ -68,7 +68,7 @@ A method that begins with `add_` puts something new into the figure.
 
 | You want to change | You write |
 |---|---|
-| Color, line and symbol of one group | `.group("Placebo", color="gray", linestyle="dotted", marker="circle")` |
+| Color, [line and symbol](figures/line-styles.md) of one group | `.group("Placebo", color="gray", linestyle="dotted", marker="circle")` |
 | [Tick marks](#tick-marks-on-an-axis), label and range of an axis | `.x_axis(label="Months", ticks="every 3", limits=(0, 24))` |
 | Turned labels | `.x_axis(rotation=45)` |
 | Logarithmic axis | `.y_axis(scale="log")` |

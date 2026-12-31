@@ -11,6 +11,7 @@ import contextlib
 import functools
 import html
 import inspect
+import math
 import os
 import re
 import warnings
@@ -21,31 +22,40 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, Self, TypeVar, cast
 
 from .._ask import listed
+from .._data import text_of
 from .._errors import InputError, SummaryWarning, nearest
-from . import _dates, _shades
+from . import _dates, _labels, _shades
 from ._foreign import not_asked, unknown
 from ._layout import Layout, Page, TooSmall, another_unit, arrange
+from ._levels import in_known_order
 from ._measure import installed
 from ._parts import (
     ADDED,
+    EACH,
     GROUPS,
     NOT_AROUND,
     PARTS,
     Looks,
     Say,
     checked,
+    checked_list,
+    not_a_list,
     not_known,
+    one_line,
+    parts_of,
 )
 from ._spec import Ref, Spec
 
 F = TypeVar("F", bound=Callable[..., Any])
-Linestyle = Literal["solid", "dashed", "dotted", "dashdot"]
+Linestyle = Literal["solid", "dashed", "dotted", "dashdot"] | tuple[float, ...]
 Loc = Literal[
     "top", "bottom", "left", "right", "lines", "upper left", "upper center",
     "upper right", "center left", "center", "center right", "lower left",
     "lower center", "lower right",
 ]  # fmt: skip
 OUTSIDE = ("top", "bottom", "left", "right", "lines")
+OWN_COLORS = ("flow", "forest", "missing")
+"""Their groups are not those of a study, so the lists of a theme are not for them."""
 WIDE = 7.2
 """Width of a figure in inches, if nothing is said."""
 
@@ -59,6 +69,8 @@ def part(function: F) -> F:
     @functools.wraps(function)
     def call(self: Any, *args: Any, **words: Any) -> Any:
         self._has(name)
+        if name == "group":
+            not_a_list(words)
         for word in words:
             if word not in known:
                 raise not_known(f"{name}()", word, known)
@@ -74,15 +86,38 @@ def part(function: F) -> F:
     return cast(F, call)
 
 
-def of_study(function: F) -> F:
-    """A figure of a table or of ``ts.subject_data`` has their words and theme."""
+def known_words(function: F) -> F:
+    """An unknown word is an error that names ours, not one of Python."""
     known = [*inspect.signature(function).parameters]
+    name = function.__qualname__.removesuffix(".__init__").split(".")[-1]
 
     @functools.wraps(function)
     def call(*args: Any, **words: Any) -> Any:
         for word in words:
             if word not in known:
-                raise not_asked(function.__name__, word, known, dir(Figure))
+                if name in ("Figure", "combine"):
+                    raise not_asked(name, word, known, ())
+                raise not_known(f"{name}()", word, [k for k in known if k != "self"])
+        return function(*args, **words)
+
+    return cast(F, call)
+
+
+def of_study(function: F) -> F:
+    """A figure of a table or of ``ts.subject_data`` has their words and theme."""
+    known = inspect.signature(function).parameters
+
+    @functools.wraps(function)
+    def call(*args: Any, **words: Any) -> Any:
+        for word, value in words.items():
+            if word not in known:
+                have = parts_of(function.__name__)
+                there = [m for m in dir(Figure) if m not in PARTS or m in have]
+                raise not_asked(function.__name__, word, [*known], there)
+            if known[word].annotation == "bool" and value not in (True, False):
+                raise InputError(
+                    f"{function.__name__}(): {word}= is True or False, not {value!r}."
+                )
         plot = function(*args, **words)
         for one in (*args, *words.values()):
             if (look := getattr(one, "_look", None)) is not None:
@@ -110,7 +145,30 @@ class _Looks:
     def _checked_times(self) -> None: ...
     def _checked_words(self, words: Mapping[str, Any]) -> None: ...
 
+    def _checked_lists(self, words: Mapping[str, Sequence[Any]]) -> None: ...
+
     def _checked_loc(self, loc: Any) -> None: ...
+
+    def _checked_inside(self, where: str, loc: Any) -> None:
+        """A corner of the plot, or two numbers from 0 to 1."""
+        if isinstance(loc, tuple | list):
+            ok = len(loc) == 2 and all(
+                isinstance(v, int | float) and 0 <= v <= 1 for v in loc
+            )
+            if not ok:
+                raise InputError(
+                    f"{where}: two numbers from 0 to 1 are a place in the plot, for "
+                    f"example (0.6, 0.9), not {loc!r}."
+                )
+        elif loc not in Layout.INSIDE:
+            raise InputError(
+                f"{where}: {loc!r} is no place in the plot. "
+                + nearest(loc, Layout.INSIDE, "Places are")
+            )
+
+    def _checked_labels(
+        self, stats: Any, format: Any, group: str, panel: str
+    ) -> None: ...
 
     def _say(self, part: str, words: Mapping[str, Any], **only: Any) -> Self:
         where = f"{part}()"
@@ -119,10 +177,11 @@ class _Looks:
             if v is not None and k not in ("self", "group", "panel", "axis")
         }  # fmt: skip
         for word in ("color", "linewidth", "linestyle", "alpha", "marker", "markersize",
-                     "hatch", "fontsize", "fontweight", "border",
+                     "hatch", "edgecolor", "fontsize", "fontweight", "border",
                      "visible"):  # fmt: skip
             if word in given:
                 given[word] = checked(where, word, given[word])
+        one_line(where, given)
         group, panel = words.get("group"), words.get("panel")
         axis = words.get("axis")
         if group is not None:
@@ -184,7 +243,8 @@ class _Looks:
         self, group: str, *, color: str | None = None, linewidth: float | None = None,
         linestyle: Linestyle | None = None, marker: str | None = None,
         markersize: float | None = None, hatch: str | None = None,
-        alpha: float | None = None, visible: bool | None = None,
+        edgecolor: str | None = None, alpha: float | None = None,
+        visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how one group looks: its line, area, symbols, bars and legend.
 
@@ -192,14 +252,52 @@ class _Looks:
             group: Name of the group, for example ``.group("Placebo", color="gray")``.
             color: A name such as ``"gray"`` or a code such as ``"#1D4E9E"``.
             linewidth: Width of its lines in points.
-            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"`` or ``"dashdot"``.
+            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"``, ``"dashdot"``, or your
+                own: ``(8, 2)`` is a line of 8 and a gap of 2, times the line width.
             marker: Its symbol, for example ``"circle"`` or ``"open circle"``.
             markersize: Size of its symbols in points.
             hatch: Pattern of its bars, for example ``"//"``.
+            edgecolor: Color of the outline of its bars, boxes or areas, for example
+                ``"black"``. ``"none"`` removes it.
             alpha: From 0, clear, to 1, full.
             visible: ``False`` leaves the group out. The statistics do not change.
         """
         return self._say("group", locals())
+
+    @part
+    def groups(
+        self, *, colors: Sequence[str] | None = None,
+        linestyles: Sequence[Linestyle] | None = None,
+        markers: Sequence[str] | None = None, hatches: Sequence[str] | None = None,
+    ) -> Self:  # fmt: skip
+        """Set the colors, line styles, symbols or patterns of all groups at once.
+
+        A list follows the order of the groups in the legend. What ``.group()`` says
+        for one group wins, wherever it stands. In a theme for several figures,
+        ``.group("Placebo", color="gray")`` is safer: another figure can have other
+        groups, or the same ones in another order.
+
+        In a figure, a list has one value for each group. In a theme, it can have more,
+        and groups without a value keep their look. The colors of a response (CR, PR,
+        SD, PD) and of severity change only with a list in the figure itself.
+
+        Args:
+            colors: Names or codes, for example ``["black", "gray", "#1D4E9E"]``.
+            linestyles: For example ``["solid", "dashed", (8, 2)]``.
+            markers: For example ``["circle", "open circle"]``.
+            hatches: Patterns, for example ``["", "//", "xx"]``. ``""`` is none.
+        """
+        said = {
+            k: checked_list(k, v)
+            for k, v in locals().items() if k != "self" and v is not None
+        }  # fmt: skip
+        if not said:
+            raise InputError(
+                'groups(): write what all groups get, for example colors=["black", '
+                '"gray"].'
+            )
+        self._checked_lists(said)
+        return self._with(_says=(*self._says, Say("groups", said)))
 
     # ---- around the data
 
@@ -223,7 +321,8 @@ class _Looks:
     @part
     def footnote(
         self, label: str | None = None, *, color: str | None = None,
-        fontsize: float | None = None, visible: bool | None = None,
+        fontsize: float | None = None, fontweight: str | None = None,
+        visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Add a note below the figure, after those that it writes by itself.
 
@@ -233,6 +332,7 @@ class _Looks:
             label: The text of the note.
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
             fontsize: Size of the letters in points.
+            fontweight: ``"normal"`` or ``"bold"``.
             visible: ``False`` hides it, ``True`` shows it.
         """
         return self._say("footnote", locals())
@@ -241,7 +341,7 @@ class _Looks:
     def grid(
         self, *, axis: Literal["x", "y"] | None = None, color: str | None = None,
         linewidth: float | None = None, linestyle: Linestyle | None = None,
-        visible: bool | None = None,
+        alpha: float | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Show the lines behind the data, at the numbers of the axes.
 
@@ -251,7 +351,9 @@ class _Looks:
             axis: ``"x"`` or ``"y"``. Default: both.
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
             linewidth: Width of the line in points.
-            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"`` or ``"dashdot"``.
+            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"``, ``"dashdot"``, or your
+                own: ``(8, 2)`` is a line of 8 and a gap of 2, times the line width.
+            alpha: How solid the color is, from 0 (invisible) to 1.
             visible: ``False`` hides it, ``True`` shows it.
         """
         return self._say("grid", locals())
@@ -260,7 +362,7 @@ class _Looks:
     def minor_grid(
         self, *, axis: Literal["x", "y"] | None = None, color: str | None = None,
         linewidth: float | None = None, linestyle: Linestyle | None = None,
-        visible: bool | None = None,
+        alpha: float | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Show finer lines between those of the grid, at the minor ticks.
 
@@ -268,7 +370,9 @@ class _Looks:
             axis: ``"x"`` or ``"y"``. Default: both.
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
             linewidth: Width of the line in points.
-            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"`` or ``"dashdot"``.
+            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"``, ``"dashdot"``, or your
+                own: ``(8, 2)`` is a line of 8 and a gap of 2, times the line width.
+            alpha: How solid the color is, from 0 (invisible) to 1.
             visible: ``False`` hides it, ``True`` shows it.
         """
         return self._say("minor_grid", locals())
@@ -276,15 +380,17 @@ class _Looks:
     @part
     def border(
         self, *, color: str | None = None, linewidth: float | None = None,
-        linestyle: Linestyle | None = None, panel: str | None = None,
-        visible: bool | None = None,
+        linestyle: Linestyle | None = None, alpha: float | None = None,
+        panel: str | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Draw a line around each plot.
 
         Args:
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
             linewidth: Width of the line in points.
-            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"`` or ``"dashdot"``.
+            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"``, ``"dashdot"``, or your
+                own: ``(8, 2)`` is a line of 8 and a gap of 2, times the line width.
+            alpha: How solid the color is, from 0 (invisible) to 1.
             panel: Only this panel, by its heading.
             visible: ``False`` hides it, ``True`` shows it.
         """
@@ -293,7 +399,8 @@ class _Looks:
     @part
     def axis_lines(
         self, *, axis: Literal["x", "y"] | None = None, color: str | None = None,
-        linewidth: float | None = None, visible: bool | None = None,
+        linewidth: float | None = None, linestyle: Linestyle | None = None,
+        alpha: float | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how the lines of the axes and their ticks look.
 
@@ -301,6 +408,9 @@ class _Looks:
             axis: ``"x"`` or ``"y"``. Default: both.
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
             linewidth: Width of the line in points.
+            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"``, ``"dashdot"``, or your
+                own: ``(8, 2)`` is a line of 8 and a gap of 2, times the line width.
+            alpha: How solid the color is, from 0 (invisible) to 1.
             visible: ``False`` hides it, ``True`` shows it.
         """
         return self._say("axis_lines", locals())
@@ -355,11 +465,15 @@ class _Looks:
         return self._say("panel_headings", locals())
 
     @part
-    def stripes(self, *, color: str | None = None, visible: bool | None = None) -> Self:
+    def stripes(
+        self, *, color: str | None = None, alpha: float | None = None,
+        visible: bool | None = None,
+    ) -> Self:  # fmt: skip
         """Show a light ground behind every second row.
 
         Args:
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            alpha: How solid the color is, from 0 (invisible) to 1.
             visible: ``False`` hides it, ``True`` shows it.
         """
         return self._say("stripes", locals())
@@ -368,6 +482,7 @@ class _Looks:
     def legend(
         self, loc: Loc | tuple[float, float] | None = None, *, title: str | None = None,
         ncols: int | None = None, fontsize: float | None = None,
+        color: str | None = None, fontweight: str | None = None,
         border: bool | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Choose the place of the legend.
@@ -385,18 +500,13 @@ class _Looks:
                 column. ``""`` leaves it out.
             ncols: Number of columns.
             fontsize: Size of its letters in points.
+            color: Color of the letters.
+            fontweight: ``"normal"`` or ``"bold"``.
             border: ``True`` draws a line around the legend, also around "Censored".
             visible: ``False`` hides the legend.
         """
         if isinstance(loc, tuple | list):
-            ok = len(loc) == 2 and all(
-                isinstance(v, int | float) and 0 <= v <= 1 for v in loc
-            )
-            if not ok:
-                raise InputError(
-                    "legend(): two numbers from 0 to 1 are a place in the plot, for "
-                    f"example (0.6, 0.9), not {loc!r}."
-                )
+            self._checked_inside("legend()", loc)
         elif loc is not None and loc not in (*OUTSIDE, *Layout.INSIDE):
             raise InputError(
                 f"legend(): {loc!r} is no place. "
@@ -412,7 +522,8 @@ class _Looks:
         self, loc: Literal["bottom", "top", "left", "right"] | None = None, *,
         label: str | None = None, limits: tuple[Any, Any] | None = None,
         ticks: Any = None, colors: Sequence[str] | None = None,
-        fontsize: float | None = None, visible: bool | None = None,
+        fontsize: float | None = None, color: str | None = None,
+        fontweight: str | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set the colors that stand for numbers, and the strip that explains them.
 
@@ -431,6 +542,8 @@ class _Looks:
                 ``["white", "darkgreen"]``, or three, for the lowest value, the middle
                 and the highest value. If there are negative values, the middle is 0.
             fontsize: Size of its letters in points.
+            color: Color of the letters.
+            fontweight: ``"normal"`` or ``"bold"``.
             visible: ``False`` hides the strip. The cells keep their colors.
         """
         if loc not in (None, "bottom", "top", "left", "right"):
@@ -458,7 +571,8 @@ class _Looks:
         Args:
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
             linewidth: Width of the line in points.
-            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"`` or ``"dashdot"``.
+            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"``, ``"dashdot"``, or your
+                own: ``(8, 2)`` is a line of 8 and a gap of 2, times the line width.
             alpha: How solid the color is, from 0 (invisible) to 1.
             missing: Where a visit has no value, ``"gap"`` interrupts the line and
                 ``"join"`` leads it on to the next value.
@@ -484,7 +598,8 @@ class _Looks:
         Args:
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
             linewidth: Width of the line in points.
-            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"`` or ``"dashdot"``.
+            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"``, ``"dashdot"``, or your
+                own: ``(8, 2)`` is a line of 8 and a gap of 2, times the line width.
             alpha: How solid the color is, from 0 (invisible) to 1.
             group: Only this group, by its name in the figure.
             panel: Only this panel, by its heading.
@@ -502,9 +617,10 @@ class _Looks:
 
         Args:
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
-            marker: The symbol: ``"circle"``, ``"square"``, ``"triangle"``, ``"down"``,
-                ``"diamond"``, ``"star"``, ``"plus"``, ``"cross"`` or ``"line"``. With
-                ``open``, only its edge: ``"open circle"``.
+            marker: The symbol: ``"circle"``, ``"square"``, ``"triangle"``,
+                ``"triangle down"``, ``"diamond"``, ``"star"``, ``"plus"``,
+                ``"cross"``, ``"x"`` or ``"line"``. With ``open``, only its edge:
+                ``"open circle"``.
             markersize: Size of the symbols in points.
             alpha: How solid the color is, from 0 (invisible) to 1.
             group: Only this group, by its name in the figure.
@@ -516,15 +632,18 @@ class _Looks:
     @part
     def bars(
         self, *, color: str | None = None, hatch: str | None = None,
-        linewidth: float | None = None, alpha: float | None = None,
-        group: str | None = None, panel: str | None = None, visible: bool | None = None,
+        edgecolor: str | None = None, linewidth: float | None = None,
+        alpha: float | None = None, group: str | None = None, panel: str | None = None,
+        visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how the bars look.
 
         Args:
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
             hatch: A pattern in the area, for example ``"/"``, ``"x"`` or ``"."``.
-            linewidth: Width of the line in points.
+            edgecolor: Color of the outline. A white or very light area has a dark one
+                by itself. ``"none"`` removes it.
+            linewidth: Width of the outline in points. ``0``: none.
             alpha: How solid the color is, from 0 (invisible) to 1.
             group: Only this group, by its name in the figure.
             panel: Only this panel, by its heading.
@@ -535,9 +654,9 @@ class _Looks:
     @part
     def inner_bars(
         self, *, color: str | None = None, alpha: float | None = None,
-        hatch: str | None = None, linewidth: float | None = None,
-        group: str | None = None, panel: str | None = None,
-        visible: bool | None = None,
+        hatch: str | None = None, edgecolor: str | None = None,
+        linewidth: float | None = None, group: str | None = None,
+        panel: str | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how the thinner bars look that lie on the bars.
 
@@ -545,7 +664,9 @@ class _Looks:
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
             alpha: How solid the color is, from 0 (invisible) to 1.
             hatch: A pattern such as ``"//"`` or ``".."``.
-            linewidth: Width of the edge in points.
+            edgecolor: Color of the outline. A white or very light area has a dark one
+                by itself. ``"none"`` removes it.
+            linewidth: Width of the outline in points. ``0``: none.
             group: Only this group, by its name in the figure.
             panel: Only this panel, by its heading.
             visible: ``False`` hides it, ``True`` shows it.
@@ -556,8 +677,8 @@ class _Looks:
     def cells(
         self, *, color: str | None = None, linewidth: float | None = None,
         alpha: float | None = None, hatch: str | None = None,
-        group: str | None = None, panel: str | None = None,
-        visible: bool | None = None,
+        edgecolor: str | None = None, group: str | None = None,
+        panel: str | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how the cells look.
 
@@ -565,9 +686,11 @@ class _Looks:
 
         Args:
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
-            linewidth: Width of the white line between the cells in points.
+            linewidth: Width of the line between the cells in points.
             alpha: How solid the color is, from 0 (invisible) to 1.
             hatch: A pattern such as ``"//"`` or ``".."``.
+            edgecolor: Color of the line between the cells, white at first. White or
+                very light cells have a dark one by themselves. ``"none"`` removes it.
             group: Only the cells of this kind, by its name in the legend.
             panel: Only this panel, by its heading.
             visible: ``False`` hides it, ``True`` shows it.
@@ -589,15 +712,18 @@ class _Looks:
     @part
     def areas(
         self, *, color: str | None = None, hatch: str | None = None,
-        linewidth: float | None = None, alpha: float | None = None,
-        group: str | None = None, panel: str | None = None, visible: bool | None = None,
+        edgecolor: str | None = None, linewidth: float | None = None,
+        alpha: float | None = None, group: str | None = None, panel: str | None = None,
+        visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how the areas look, such as stacked percentages or circles.
 
         Args:
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
             hatch: A pattern in the area, for example ``"/"``, ``"x"`` or ``"."``.
-            linewidth: Width of the line around each area in points.
+            edgecolor: Color of the outline. A white or very light area has a dark one
+                by itself. ``"none"`` removes it.
+            linewidth: Width of the outline in points. ``0``: none.
             alpha: How solid the color is, from 0 (invisible) to 1.
             group: Only this area, by its name in the figure.
             panel: Only this panel, by its heading.
@@ -612,7 +738,9 @@ class _Looks:
     ) -> Self:  # fmt: skip
         """Show the confidence intervals as areas behind the lines.
 
-        In a radar plot, they are the areas within the lines.
+        In `means`, `concentration` and `hazard` they stand in place of the error bars.
+        For both write ``.bands().intervals()``. A visit that no line joins to another
+        one keeps its error bar. In a radar plot, they are the areas within the lines.
 
         Args:
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
@@ -626,15 +754,18 @@ class _Looks:
     @part
     def boxes(
         self, *, color: str | None = None, hatch: str | None = None,
-        linewidth: float | None = None, alpha: float | None = None,
-        group: str | None = None, panel: str | None = None, visible: bool | None = None,
+        edgecolor: str | None = None, linewidth: float | None = None,
+        alpha: float | None = None, group: str | None = None, panel: str | None = None,
+        visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how the boxes look, from the first to the third quartile.
 
         Args:
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
             hatch: A pattern in the area, for example ``"/"``, ``"x"`` or ``"."``.
-            linewidth: Width of the line in points.
+            edgecolor: Color of the outline. A white or very light area has a dark one
+                by itself. ``"none"`` removes it.
+            linewidth: Width of the outline in points. ``0``: none.
             alpha: How solid the color is, from 0 (invisible) to 1.
             group: Only this group, by its name in the figure.
             panel: Only this panel, by its heading.
@@ -645,15 +776,17 @@ class _Looks:
     @part
     def whiskers(
         self, *, color: str | None = None, linewidth: float | None = None,
-        linestyle: Linestyle | None = None, group: str | None = None,
-        panel: str | None = None, visible: bool | None = None,
+        linestyle: Linestyle | None = None, alpha: float | None = None,
+        group: str | None = None, panel: str | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how the lines beyond the boxes look.
 
         Args:
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
             linewidth: Width of the line in points.
-            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"`` or ``"dashdot"``.
+            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"``, ``"dashdot"``, or your
+                own: ``(8, 2)`` is a line of 8 and a gap of 2, times the line width.
+            alpha: How solid the color is, from 0 (invisible) to 1.
             group: Only this group, by its name in the figure.
             panel: Only this panel, by its heading.
             visible: ``False`` hides it, ``True`` shows it.
@@ -663,15 +796,17 @@ class _Looks:
     @part
     def medians(
         self, *, color: str | None = None, linewidth: float | None = None,
-        linestyle: Linestyle | None = None, group: str | None = None,
-        panel: str | None = None, visible: bool | None = None,
+        linestyle: Linestyle | None = None, alpha: float | None = None,
+        group: str | None = None, panel: str | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how the medians look.
 
         Args:
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
             linewidth: Width of the line in points.
-            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"`` or ``"dashdot"``.
+            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"``, ``"dashdot"``, or your
+                own: ``(8, 2)`` is a line of 8 and a gap of 2, times the line width.
+            alpha: How solid the color is, from 0 (invisible) to 1.
             group: Only this group, by its name in the figure.
             panel: Only this panel, by its heading.
             visible: ``False`` hides it, ``True`` shows it.
@@ -682,19 +817,22 @@ class _Looks:
     def means(
         self, *, color: str | None = None, marker: str | None = None,
         markersize: float | None = None, linewidth: float | None = None,
-        linestyle: Linestyle | None = None, group: str | None = None,
-        panel: str | None = None, visible: bool | None = None,
+        linestyle: Linestyle | None = None, alpha: float | None = None,
+        group: str | None = None, panel: str | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Mark the means: symbols in a box plot, thick lines over the subjects.
 
         Args:
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
-            marker: The symbol: ``"circle"``, ``"square"``, ``"triangle"``, ``"down"``,
-                ``"diamond"``, ``"star"``, ``"plus"``, ``"cross"`` or ``"line"``. With
-                ``open``, only its edge: ``"open circle"``.
+            marker: The symbol: ``"circle"``, ``"square"``, ``"triangle"``,
+                ``"triangle down"``, ``"diamond"``, ``"star"``, ``"plus"``,
+                ``"cross"``, ``"x"`` or ``"line"``. With ``open``, only its edge:
+                ``"open circle"``.
             markersize: Size of the symbols in points.
             linewidth: Width of the lines in points, where the means are lines.
-            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"`` or ``"dashdot"``.
+            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"``, ``"dashdot"``, or your
+                own: ``(8, 2)`` is a line of 8 and a gap of 2, times the line width.
+            alpha: How solid the color is, from 0 (invisible) to 1.
             group: Only this group, by its name in the figure.
             panel: Only this panel, by its heading.
             visible: ``False`` hides it, ``True`` shows it.
@@ -713,17 +851,19 @@ class _Looks:
     @part
     def outliers(
         self, *, color: str | None = None, marker: str | None = None,
-        markersize: float | None = None, group: str | None = None,
-        panel: str | None = None, visible: bool | None = None,
+        markersize: float | None = None, alpha: float | None = None,
+        group: str | None = None, panel: str | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how the values beyond the whiskers look.
 
         Args:
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
-            marker: The symbol: ``"circle"``, ``"square"``, ``"triangle"``, ``"down"``,
-                ``"diamond"``, ``"star"``, ``"plus"``, ``"cross"`` or ``"line"``. With
-                ``open``, only its edge: ``"open circle"``.
+            marker: The symbol: ``"circle"``, ``"square"``, ``"triangle"``,
+                ``"triangle down"``, ``"diamond"``, ``"star"``, ``"plus"``,
+                ``"cross"``, ``"x"`` or ``"line"``. With ``open``, only its edge:
+                ``"open circle"``.
             markersize: Size of the symbols in points.
+            alpha: How solid the color is, from 0 (invisible) to 1.
             group: Only this group, by its name in the figure.
             panel: Only this panel, by its heading.
             visible: ``False`` hides it, ``True`` shows it.
@@ -734,7 +874,8 @@ class _Looks:
     def intervals(
         self, *, at: Sequence[float] | None = None, color: str | None = None,
         linewidth: float | None = None, linestyle: Linestyle | None = None,
-        group: str | None = None, panel: str | None = None, visible: bool | None = None,
+        alpha: float | None = None, group: str | None = None, panel: str | None = None,
+        visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Show the confidence intervals as lines.
 
@@ -742,7 +883,9 @@ class _Looks:
             at: For curves, the times at which they stand, for example ``[6, 12, 24]``.
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
             linewidth: Width of the line in points.
-            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"`` or ``"dashdot"``.
+            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"``, ``"dashdot"``, or your
+                own: ``(8, 2)`` is a line of 8 and a gap of 2, times the line width.
+            alpha: How solid the color is, from 0 (invisible) to 1.
             group: Only this group, by its name in the figure.
             panel: Only this panel, by its heading.
             visible: ``False`` hides it, ``True`` shows it.
@@ -763,8 +906,8 @@ class _Looks:
     @part
     def censored(
         self, *, color: str | None = None, marker: str | None = None,
-        markersize: float | None = None, border: bool | None = None,
-        group: str | None = None, panel: str | None = None,
+        markersize: float | None = None, alpha: float | None = None,
+        border: bool | None = None, group: str | None = None, panel: str | None = None,
         visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how the marks of the censored subjects look.
@@ -773,10 +916,12 @@ class _Looks:
 
         Args:
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
-            marker: The symbol: ``"circle"``, ``"square"``, ``"triangle"``, ``"down"``,
-                ``"diamond"``, ``"star"``, ``"plus"``, ``"cross"`` or ``"line"``. With
-                ``open``, only its edge: ``"open circle"``.
+            marker: The symbol: ``"circle"``, ``"square"``, ``"triangle"``,
+                ``"triangle down"``, ``"diamond"``, ``"star"``, ``"plus"``,
+                ``"cross"``, ``"x"`` or ``"line"``. With ``open``, only its edge:
+                ``"open circle"``.
             markersize: Size of the symbols in points.
+            alpha: How solid the color is, from 0 (invisible) to 1.
             border: ``True`` draws a line around the word "Censored", ``False`` none.
                 Default: as the legend.
             group: Only this group, by its name in the figure.
@@ -793,17 +938,19 @@ class _Looks:
     @part
     def marks(
         self, *, color: str | None = None, marker: str | None = None,
-        markersize: float | None = None, group: str | None = None,
-        panel: str | None = None, visible: bool | None = None,
+        markersize: float | None = None, alpha: float | None = None,
+        group: str | None = None, panel: str | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how the marks of single events look.
 
         Args:
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
-            marker: The symbol: ``"circle"``, ``"square"``, ``"triangle"``, ``"down"``,
-                ``"diamond"``, ``"star"``, ``"plus"``, ``"cross"``, ``"line"`` or
-                ``"arrow"``. With ``open``, only its edge: ``"open circle"``.
+            marker: The symbol: ``"circle"``, ``"square"``, ``"triangle"``,
+                ``"triangle down"``, ``"diamond"``, ``"star"``, ``"plus"``,
+                ``"cross"``, ``"x"``, ``"line"`` or ``"arrow"``. With ``open``, only
+                its edge: ``"open circle"``.
             markersize: Size of the symbols in points.
+            alpha: How solid the color is, from 0 (invisible) to 1.
             group: Only this group, by its name in the figure.
             panel: Only this panel, by its heading.
             visible: ``False`` hides it, ``True`` shows it.
@@ -813,14 +960,17 @@ class _Looks:
     @part
     def arrows(
         self, *, color: str | None = None, linewidth: float | None = None,
-        linestyle: Linestyle | None = None, visible: bool | None = None,
+        linestyle: Linestyle | None = None, alpha: float | None = None,
+        visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how the arrows look.
 
         Args:
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
             linewidth: Width of the line in points.
-            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"`` or ``"dashdot"``.
+            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"``, ``"dashdot"``, or your
+                own: ``(8, 2)`` is a line of 8 and a gap of 2, times the line width.
+            alpha: How solid the color is, from 0 (invisible) to 1.
             visible: ``False`` hides it, ``True`` shows it.
         """
         return self._say("arrows", locals())
@@ -828,15 +978,17 @@ class _Looks:
     @part
     def reflines(
         self, *, color: str | None = None, linewidth: float | None = None,
-        linestyle: Linestyle | None = None, panel: str | None = None,
-        visible: bool | None = None,
+        linestyle: Linestyle | None = None, alpha: float | None = None,
+        panel: str | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how all reference lines look. ``add_refline`` puts in a new one.
 
         Args:
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
             linewidth: Width of the line in points.
-            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"`` or ``"dashdot"``.
+            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"``, ``"dashdot"``, or your
+                own: ``(8, 2)`` is a line of 8 and a gap of 2, times the line width.
+            alpha: How solid the color is, from 0 (invisible) to 1.
             panel: Only this panel, by its heading.
             visible: ``False`` hides it, ``True`` shows it.
         """
@@ -860,15 +1012,17 @@ class _Looks:
     @part
     def brackets(
         self, *, color: str | None = None, linewidth: float | None = None,
-        linestyle: Linestyle | None = None, panel: str | None = None,
-        visible: bool | None = None,
+        linestyle: Linestyle | None = None, alpha: float | None = None,
+        panel: str | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how all brackets look. ``add_bracket`` puts in a new one.
 
         Args:
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
             linewidth: Width of the line in points.
-            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"`` or ``"dashdot"``.
+            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"``, ``"dashdot"``, or your
+                own: ``(8, 2)`` is a line of 8 and a gap of 2, times the line width.
+            alpha: How solid the color is, from 0 (invisible) to 1.
             panel: Only this panel, by its heading.
             visible: ``False`` hides it, ``True`` shows it.
         """
@@ -877,9 +1031,9 @@ class _Looks:
     @part
     def text_columns(
         self, *columns: str | Mapping[str, str],
-        loc: Literal["left", "right", "center"] | None = None,
-        panel: str | None = None, color: str | None = None,
-        fontsize: float | None = None, visible: bool | None = None,
+        loc: Literal["left", "right", "center"] | None = None, panel: str | None = None,
+        color: str | None = None, fontsize: float | None = None,
+        fontweight: str | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Choose, order and move the columns of text beside the plot.
 
@@ -893,9 +1047,11 @@ class _Looks:
             panel: Only for this panel.
             color: Color of the letters.
             fontsize: Size of the letters in points.
+            fontweight: ``"normal"`` or ``"bold"``.
             visible: ``False`` leaves these columns out, or all of them.
         """
-        words = {"color": color, "fontsize": fontsize, "visible": visible}
+        words = {"color": color, "fontsize": fontsize, "fontweight": fontweight,
+                 "visible": visible}  # fmt: skip
         if columns or loc:
             words |= self._columns_said(columns, loc, panel, visible)
         return self._say("text_columns", {**words, "panel": panel})
@@ -911,13 +1067,18 @@ class _Looks:
 
     @part
     def data_labels(
-        self, *, color: str | None = None, fontsize: float | None = None,
-        fontweight: str | None = None, group: str | None = None,
-        panel: str | None = None, visible: bool | None = None,
+        self, stats: Literal["n", "percent", "n (%)"] | None = None, *,
+        format: str | None = None, color: str | None = None,
+        fontsize: float | None = None, fontweight: str | None = None,
+        group: str | None = None, panel: str | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
-        """Set how the texts at the data look.
+        """Set what the numbers at the data show, and how the texts look.
 
         Args:
+            stats: For bars, cells and areas that count: ``"n"``, ``"percent"`` or
+                ``"n (%)"``. The length of a bar does not change.
+            format: Decimals of the percent, for example ``".0f"``. In a waterfall plot
+                and a heat map of values, those of the value. Rounded as in the tables.
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
             fontsize: Size of the letters in points.
             fontweight: ``"normal"`` or ``"bold"``.
@@ -925,7 +1086,10 @@ class _Looks:
             panel: Only this panel, by its heading.
             visible: ``False`` hides it, ``True`` shows it.
         """
-        return self._say("data_labels", locals())
+        words = locals()
+        if stats is not None or format is not None:
+            self._checked_labels(stats, format, group or "", panel or "")
+        return self._say("data_labels", words)
 
 
 class Theme(_Looks):
@@ -963,6 +1127,12 @@ class Theme(_Looks):
                     f"{part}(): {word}= belongs to one figure, not to a theme."
                 )
         return super()._say(part, words, **only)
+
+    def _checked_labels(self, stats: Any, format: Any, *_: str) -> None:
+        word = "format=" if stats is None else repr(stats)
+        raise InputError(
+            f"data_labels(): {word} belongs to one figure, not to a theme."
+        )
 
     def __repr__(self) -> str:  # noqa: D105
         return "\n".join(["Theme", *(f"  {s.part}({_words(s)})" for s in self._says)])
@@ -1034,6 +1204,7 @@ class Figure(_Looks, Saved):
     _beside: tuple[Spec, ...] = ()
     """All pictures of the figure, if this is one of them."""
 
+    @known_words
     def __init__(  # noqa: D107
         self, data: Any = None, *, x: str | None = None, by: str | None = None,
         panels: str | None = None, levels: Mapping[str, Any] | None = None,
@@ -1057,8 +1228,8 @@ class Figure(_Looks, Saved):
         ]  # fmt: skip
         if look.decimal_mark:
             says.append(Say("texts", {"decimal_mark": look.decimal_mark}))
-        theme = look.theme._says if look.theme else self._theme
-        return self._with(_study=(*self._study, *says), _theme=theme)
+        out = self._with_theme(look.theme._says) if look.theme else self
+        return out._with(_study=(*self._study, *says))
 
     # ---- what fits this figure
 
@@ -1099,7 +1270,9 @@ class Figure(_Looks, Saved):
             raise self._no_y_axis("y_axis()")
         if name in ("font", "group", "title", "footnote") or name not in PARTS:
             return
-        if name in self._spec.needs:
+        if name in ("data_labels", "brackets") and self._spec.brackets:
+            return
+        if name in self._spec.needs and not self._spec.has_mark(name):
             raise InputError(f"{name}(): {self._spec.needs[name]}")
         spec = self._spec
         if name == "panel_headings" and not (
@@ -1117,11 +1290,7 @@ class Figure(_Looks, Saved):
             name == ("shading" if len(r.at) > 1 else r.part) for r in self._spec.refs
         ):
             return
-        if name in ADDED and any(
-            m.part == name for p in self._spec.panels for m in p.marks
-        ):
-            return
-        if name in ("data_labels", "brackets") and self._spec.brackets:
+        if name in ADDED and self._spec.has_mark(name):
             return
         kind = self._spec.name
         have = [k for k in self._spec.parts if not PARTS[k].around]
@@ -1135,6 +1304,7 @@ class Figure(_Looks, Saved):
             "shading": " Put it in with add_shading(x=(0, 6)).",
             "data_labels": " Put a text in with add_text(...).",
             "brackets": ' Put one in with add_bracket("Placebo", "Drug").',
+            "arrows": ' Put one in with add_text("...", x=6, y=50, arrow_to=(9, 48)).',
         }
         hint = f" It has: {', '.join(have)}." if have else ""
         if self._spec.sheet is None:
@@ -1155,6 +1325,14 @@ class Figure(_Looks, Saved):
     def _checked_axis(self, where: str, axis: str) -> None:
         if axis == "y" and self._only_rows():
             raise self._no_y_axis(where)
+        ends = [getattr(p, axis) for p in self._spec.panels]
+        if where == "tick_labels()" and all(
+            a.kind == "none" and a.ticks is None for a in ends
+        ) and not self._looks().words(f"{axis}_axis").get("ticks"):  # fmt: skip
+            raise InputError(
+                f"{where}: the {axis} axis of a {self._spec.name} plot has no numbers "
+                "and no names."
+            )
 
     def _checked_group(self, where: str, group: str) -> None:
         if not any(self._spec.groups):
@@ -1179,7 +1357,13 @@ class Figure(_Looks, Saved):
 
     def _checked_words(self, words: Mapping[str, Any]) -> None:
         """Does each word of ``.group()`` change a part of this figure?"""
-        spec = self._spec
+        for word in words:
+            if says := self._lack(word):
+                raise InputError(says)
+
+    def _lack(self, said: str) -> str:
+        """Why a word of ``.group()`` or ``.groups()`` would change nothing."""
+        spec, word = self._spec, EACH.get(said, said)
         marks = [m for p in spec.panels for m in p.marks]
         there = {*spec.parts} - {*spec.needs}
         if spec.name == "figure":  # it has what was put in
@@ -1190,18 +1374,81 @@ class Figure(_Looks, Saved):
         }
         there -= {r.part for r in spec.refs}
         there -= {"lines"} if spec.sheet else set()
-        for word in words:
-            if not there or word not in GROUPS or there.intersection(GROUPS[word]):
-                continue
-            what = {"hatch": "areas to fill", "marker": "symbols",
-                    "markersize": "symbols"}.get(word, "lines")  # fmt: skip
-            if word[:4] == "line" and "intervals" in there:
-                says = f"Their intervals: .intervals(group=..., {word}=...)."
-            else:
-                says = f"{word}= would change nothing."
+        if not there or word not in GROUPS or there.intersection(GROUPS[word]):
+            return ""
+        what = {
+            "hatch": "areas to fill", "edgecolor": "areas to fill",
+            "marker": "symbols", "markersize": "symbols",
+        }.get(word, "lines")  # fmt: skip
+        if word[:4] == "line" and "intervals" in there:
+            says = f"Their intervals: .intervals(group=..., {word}=...)."
+        else:
+            says = f"{said}= would change nothing."
+        where = "groups()" if said in EACH else "group()"
+        return f"{where}: the groups of this figure have no {what}. {says}"
+
+    def _groups(self) -> tuple[str, ...]:
+        """The names for a list, in the order of the legend. Events are no groups."""
+        spec = (*self._beside, self._spec)[0]
+        marks = [m for p in spec.panels for m in p.marks]
+        events = {m.group for m in marks if m.part in ("marks", "arrows")}
+        events -= {m.group for m in marks if m.part not in ("marks", "arrows")}
+        return tuple(g for g in spec.groups if g and g not in events)
+
+    def _checked_lists(self, words: Mapping[str, Sequence[Any]]) -> None:
+        names = self._groups()
+        if not names:
             raise InputError(
-                f"group(): the groups of this figure have no {what}. {says}"
+                "groups(): this figure has no groups. A method with the name of a part "
+                "changes all of it."
             )
+        self._checked_words(words)
+        for word, values in words.items():
+            if len(values) != len(names):
+                n, many = len(values), len(names)
+                raise InputError(
+                    f"groups(): {word}= has {n} {'value' if n == 1 else 'values'}, and "
+                    f"the figure has {many} {'group' if many == 1 else 'groups'}: "
+                    f"{', '.join(map(repr, names))}."
+                )
+
+    def _each_group(
+        self, says: Sequence[Say], theme: bool = False
+    ) -> tuple[list[Say], dict[str, None]]:
+        """A list becomes one word for each group, below those of ``.group()``.
+
+        Also the groups for which the list of a theme is too short.
+        """
+        out, lost = list[Say](), dict[str, None]()
+        own = {(s.group, w) for s in says if s.part == "group" for w in s.words}
+        names = () if theme and self._spec.name in OWN_COLORS else self._groups()
+        ranked = theme and in_known_order(names)
+        for say in says:
+            if say.part != "groups":
+                out.append(say)
+                continue
+            for word, values in say.words.items():
+                if (ranked and word == "colors") or (theme and self._lack(word)):
+                    continue
+                for i, name in enumerate(names):
+                    if (name, EACH[word]) in own:
+                        continue
+                    if i < len(values):
+                        out.append(Say("group", {EACH[word]: values[i]}, name))
+                    else:
+                        lost[name] = None
+        return out, lost
+
+    def _with_theme(self, says: tuple[Say, ...]) -> Self:
+        _, lost = self._each_group(says, theme=True)
+        if lost:
+            warnings.warn(
+                "theme(): the lists of groups() are too short for this figure. "
+                f"{', '.join(map(repr, lost))} "
+                + ("keeps its look." if len(lost) == 1 else "keep their look."),
+                SummaryWarning, stacklevel=4,
+            )  # fmt: skip
+        return self._with(_theme=says)
 
     def _checked_times(self) -> None:
         if self._spec.intervals_at is None:
@@ -1219,6 +1466,18 @@ class Figure(_Looks, Saved):
                 f"legend(): a {spec.name} plot has no axes, so {loc!r} is no place. "
                 f"Places are {listed(map(repr, places))}."
             )
+        marks = [m for p in spec.panels for m in p.marks]
+        if loc == "lines" and spec.sheet is None and spec.name != "figure" and not any(
+            m.part == spec.named and m.shape == "line" and m.group for m in marks
+        ):  # fmt: skip
+            raise InputError(
+                "legend(): this figure has no lines of groups, so 'lines' is no "
+                "place. Others are 'right' and 'upper right'."
+            )
+
+    def _checked_labels(self, stats: Any, format: Any, group: str, panel: str) -> None:
+        said = self._looks().words("data_labels", group, panel)
+        _labels.check(self._spec, stats, format, said)
 
     def _one_panel(self, where: str) -> None:
         """In panels with their own y axes, a value has a place only in one of them."""
@@ -1263,6 +1522,14 @@ class Figure(_Looks, Saved):
             raise InputError(
                 f"{where}: reverse=: the two sides go in opposite directions already. "
                 "The first group of levels= stands at the left."
+            )
+        if self._spec.paired and which == "x" and limits and any(
+            isinstance(v, int | float) and v < 0 for v in limits
+        ):  # fmt: skip
+            end = max(abs(v) for v in limits if isinstance(v, int | float))
+            raise InputError(
+                f"{where}: limits=: both sides start at 0. Write the range of one "
+                f"side, (0, {end:g})."
             )
         for word in NOT_AROUND:
             if self._spec.round and given.get(word) is not None:
@@ -1505,17 +1772,24 @@ class Figure(_Looks, Saved):
     def axis_table(
         self, *rows: str | Mapping[str, str], at: Any = None,
         beside: bool | None = None, fontsize: float | None = None,
-        color: str | None = None, visible: bool | None = None,
+        fontweight: str | None = None, color: str | None = None,
+        visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """The numbers below the axis, such as the number at risk (risk table).
 
+        In a horizontal figure they are columns at the right, each number beside its box
+        or bar.
+
         Args:
-            *rows: For curves ``"at risk"``, ``"events"`` and ``"censored"``. To write
-                your own heading, use a dictionary: ``{"at risk": "Still in study"}``.
+            *rows: For curves ``"at risk"``, ``"events"`` and ``"censored"``. For means
+                and box plots any statistic, such as ``"n"`` or ``"mean (sd)"``, and
+                with ``compare=`` also ``"p"``, the p-values. To write your own
+                heading, use a dictionary: ``{"at risk": "Still in study"}``.
             at: Their places on the axis, ``at=[0, 12, 24]``. The ticks move there too.
             beside: ``True`` puts each number right below its box, if the groups stand
                 side by side. Default: a row for each group.
             fontsize: Size of the letters in points.
+            fontweight: ``"normal"`` or ``"bold"``.
             color: Color of the letters.
             visible: ``False`` leaves the rows out.
         """
@@ -1526,28 +1800,38 @@ class Figure(_Looks, Saved):
             for word, head in (
                 row.items() if isinstance(row, Mapping) else [(row, None)]
             ):
+                if need := below.needs.get(word):
+                    raise InputError(f"axis_table(): {word!r} {need}")
                 if word not in below.heads:
                     raise InputError(
                         f"axis_table(): {word!r} is not known here. "
                         + nearest(word, below.heads, "Write")
                     )
                 chosen[word] = below.heads[word] if head is None else str(head)
+        if beside is not None and self._spec.horizontal:
+            raise InputError(
+                f"axis_table(beside={beside}): in a horizontal figure each number "
+                "stands at the right of its box or bar already. Leave out beside=."
+            )
         if beside and not self._spec.beside:
             raise InputError(
                 "axis_table(beside=True): here no groups stand side by side. That is "
                 "so in a box plot with by= and x=."
             )
         words = {"rows": chosen or None, "beside": beside, "fontsize": fontsize,
-                 "color": color, "visible": visible,
+                 "fontweight": fontweight, "color": color, "visible": visible,
                  "at": None if at is None else True}  # fmt: skip
         out = self._say("axis_table", words)
-        return out if at is None else out.x_axis(ticks=at)
+        if at is None:
+            return out
+        return out.y_axis(ticks=at) if self._spec.horizontal else out.x_axis(ticks=at)
 
     @part
     def stats(
         self, *statistics: str | Mapping[str, str],
         loc: Loc | tuple[float, float] | None = None, fontsize: float | None = None,
-        color: str | None = None, visible: bool | None = None,
+        fontweight: str | None = None, color: str | None = None,
+        border: bool | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """The statistics that the figure prints: median, hazard ratio, p-value.
 
@@ -1555,11 +1839,15 @@ class Figure(_Looks, Saved):
         a data frame, not rounded, printed or not.
 
         Args:
-            *statistics: For example ``"median"``, ``"hazard ratio"``, ``"p"``. To write
-                your own heading, use a dictionary: ``{"events": "Deaths / N"}``.
+            *statistics: For example ``"median"``, ``"hazard ratio"``, ``"p"``, or
+                ``"at 12"`` for a time of ``at=``. To write your own heading, use a
+                dictionary: ``{"events": "Deaths / N"}``.
             loc: A corner of the plot such as ``"upper right"``, instead of the legend.
             fontsize: Size of the letters in points.
+            fontweight: ``"normal"`` or ``"bold"``.
             color: Color of the letters.
+            border: ``True`` draws a line around them, if ``loc`` puts them into the
+                plot.
             visible: ``False`` leaves them out.
         """
         found = self._spec.results
@@ -1569,8 +1857,9 @@ class Figure(_Looks, Saved):
             for word, head in (
                 one.items() if isinstance(one, Mapping) else [(one, None)]
             ):
-                if word in found.missing:
-                    raise InputError(f"stats(): {word!r} needs {found.missing[word]}.")
+                late = word not in found.heads and re.match(r"at \d", word)
+                if need := found.missing.get("at" if late else word):
+                    raise InputError(f"stats(): {word!r} needs {need}.")
                 if word in Layout.INSIDE:
                     raise InputError(f"stats(): for its place write loc={word!r}.")
                 if word not in found.heads:
@@ -1579,18 +1868,34 @@ class Figure(_Looks, Saved):
                         + nearest(word, found.heads, "Write")
                     )
                 chosen[word] = found.heads[word] if head is None else str(head)
-        if loc is not None and loc not in Layout.INSIDE and not isinstance(loc, tuple):
+        if loc is not None:
+            self._checked_inside("stats()", loc)
+        elif border and not self._looks().words("stats").get("loc"):
             raise InputError(
-                f"stats(): {loc!r} is no place in the plot. "
-                + nearest(loc, Layout.INSIDE, "Places are")
+                'stats(): border= needs a place in the plot, loc="upper right". In the '
+                "legend the border is that of .legend(border=True)."
             )
         words = {
             "statistics": tuple(chosen) or None, "heads": chosen or None, "loc": loc,
-            "fontsize": fontsize, "color": color, "visible": visible,
+            "fontsize": fontsize, "fontweight": fontweight, "color": color,
+            "border": border, "visible": visible,
         }  # fmt: skip
         return self._say("stats", words)
 
     # ---- new things
+
+    def _checked_place(
+        self, name: str, axis: str, there: Any, value: Any, part: str
+    ) -> None:
+        """A number among names is most often meant for the other axis."""
+        if part != "reflines" or there.kind != "names" or text_of(value) in there.names:
+            return
+        if isinstance(value, int | float):
+            other = {"x": "y", "y": "x"}[axis]
+            raise InputError(
+                f"{name}: the {axis} axis shows names. Write {other}={value!r} for a "
+                f"line at this value, or a name, {axis}={there.names[0]!r}."
+            )
 
     def _add_ref(
         self, part: str, x: Any, y: Any, label: str, panel: str | None,
@@ -1615,6 +1920,7 @@ class Figure(_Looks, Saved):
             if panel in (None, p.name):
                 for v in at:
                     layout.place(axis, getattr(p, axis), v)
+                    self._checked_place(name, axis, getattr(p, axis), v, part)
         out = self._with(_spec=spec)
         return out._say(part, look, key=key) if any(
             v is not None for v in look.values()) else out  # fmt: skip
@@ -1623,7 +1929,8 @@ class Figure(_Looks, Saved):
     def add_refline(
         self, *, x: Any = None, y: Any = None, label: str | None = None,
         color: str | None = None, linewidth: float | None = None,
-        linestyle: Linestyle | None = None, panel: str | None = None,
+        linestyle: Linestyle | None = None, alpha: float | None = None,
+        panel: str | None = None,
     ) -> Self:  # fmt: skip
         """Put in a line at one value, behind the data. On bars it lies in front.
 
@@ -1633,7 +1940,9 @@ class Figure(_Looks, Saved):
             label: Text at the line, outside the plot, so that it covers nothing.
             color: Color of this line.
             linewidth: Its width in points.
-            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"`` or ``"dashdot"``.
+            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"``, ``"dashdot"``, or your
+                own: ``(8, 2)`` is a line of 8 and a gap of 2, times the line width.
+            alpha: How solid the color is, from 0 (invisible) to 1.
             panel: Only in this panel.
         """
         if isinstance(x, list | tuple | set) or isinstance(y, list | tuple | set):
@@ -1641,7 +1950,10 @@ class Figure(_Looks, Saved):
                 "add_refline(): one line for each call: .add_refline(x=6)"
                 ".add_refline(x=12). A range is .add_shading(x=(6, 12))."
             )
-        look = {"color": color, "linewidth": linewidth, "linestyle": linestyle}
+        look = {
+            "color": color, "linewidth": linewidth, "linestyle": linestyle,
+            "alpha": alpha,
+        }  # fmt: skip
         return self._add_ref("reflines", x, y, label or "", panel, look)
 
     @part
@@ -1675,31 +1987,74 @@ class Figure(_Looks, Saved):
 
     @part
     def add_text(
-        self, label: str, *, x: Any, y: Any, align: str = "center",
-        color: str | None = None, fontsize: float | None = None,
-        panel: str | None = None,
+        self, label: str, *, x: Any = None, y: Any = None,
+        loc: Loc | tuple[float, float] | None = None,
+        arrow_to: tuple[Any, Any] | None = None, align: str | None = None,
+        border: bool = False, color: str | None = None, fontsize: float | None = None,
+        fontweight: str | None = None, panel: str | None = None,
     ) -> Self:  # fmt: skip
-        r"""Write a text at a place of the data, in all panels or in one.
+        r"""Write a text into the plot: at a place of the data, or in a corner.
+
+        A number that the figure calculates itself, such as a hazard ratio, is better in
+        ``.stats(loc="upper right")``: it changes with the data, and a typed one does
+        not.
 
         Args:
             label: The text. ``\n`` starts a new line.
-            x: Its place on the x axis, as the axis shows it, for example ``12``.
+            x: Its place on the x axis, as the axis shows it, for example ``12``, a date
+                or ``"Week 12"``. ``y`` belongs to it.
             y: Its place on the y axis. In a forest plot the name of a row, ``"Women"``.
-            align: Which end stands at the place: ``"left"``, ``"center"`` or
-                ``"right"``.
-            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            loc: Instead of ``x`` and ``y`` a corner of the plot, for example
+                ``"upper right"``, with the words of ``.legend()``. The text gets a
+                white ground.
+            arrow_to: The point that an arrow goes to from the text, as x and y of the
+                axes, for example ``(9, 48)``. ``.arrows()`` sets how it looks.
+            align: At ``x`` and ``y``, which end of the text stands there: ``"left"``,
+                ``"center"`` or ``"right"``. Default: ``"center"``. With ``loc``, how
+                its lines stand below each other. Default: ``"left"``.
+            border: ``True`` draws a line around the text, on a white ground.
+            color: Of the text and its arrow: a name such as ``"gray"``, or a code such
+                as ``"#1D4E9E"``.
             fontsize: Size of the letters in points.
-            panel: Only this panel, by its heading.
+            fontweight: ``"normal"`` or ``"bold"``.
+            panel: Only this panel, by its heading. Default: all panels.
         """
         from ._own import text_mark
 
+        where, places = "add_text()", [x, y] if loc is None else []
+        if loc in OUTSIDE:
+            raise InputError(
+                f"{where}: {loc!r} is outside the plot. A text above it is "
+                '.title("..."), one below it .footnote("...").'
+            )
+        if loc is not None:
+            self._checked_inside(where, loc)
+            if x is not None or y is not None:
+                raise InputError(f"{where}: write loc=, or x= and y=, and not both.")
+        elif x is None or y is None:
+            raise InputError(
+                f"{where}: say where the text stands, with x= and y=, or in a corner, "
+                'loc="upper right".'
+            )
+        if arrow_to is not None:
+            if not isinstance(arrow_to, tuple | list) or len(arrow_to) != 2:
+                raise InputError(
+                    f"{where}: arrow_to= is the x and the y of a point, such as "
+                    f"arrow_to=(9, 48), not {arrow_to!r}."
+                )
+            places += arrow_to
+        if not label and (loc is not None or arrow_to is None):
+            raise InputError(f"{where}: the text is empty.")
         if panel is not None:
-            self._checked_panel("add_text()", panel)
-        else:
-            self._one_panel("add_text()")
-            self._one_x_axis("add_text()")
+            self._checked_panel(where, panel)
+        elif places:
+            self._one_panel(where)
+            self._one_x_axis(where)
+        if align is None:
+            align = "center" if loc is None else "left"
         if align not in ("left", "center", "right"):
-            raise InputError("add_text(): align= is 'left', 'center' or 'right'.")
+            raise InputError(f"{where}: align= is 'left', 'center' or 'right'.")
+        checked(where, "border", border)
         key = f"text-{len(self._says)}"
         layout = Layout(self._spec, self._looks(), WIDE * 72, None)
         done, lost = [], None
@@ -1707,29 +2062,43 @@ class Figure(_Looks, Saved):
             one = page._spec
             first = next(p for p in one.panels if panel in (None, p.name))
             try:
-                at = layout.place("x", first.x, x), layout.place("y", first.y, y)
+                at = [
+                    layout.place("xy"[i % 2], (first.x, first.y)[i % 2], v)
+                    for i, v in enumerate(places)
+                ]
             except InputError as problem:  # the row stands in another picture
                 lost = problem
                 done.append(one)
                 continue
-            mark = text_mark(label, at, align, key)
+            if not all(map(math.isfinite, at)):
+                raise InputError(f"{where}: {places!r} is no place in the plot.")
+            split = 2 if loc is None else 0
+            mark = text_mark(
+                label, at[:split], key=key, align=align, border=border, loc=loc,
+                arrow_to=tuple(at[split:]) or None,
+            )  # fmt: skip
             done.append(one.with_marks(panel, mark))
         if lost and not any(m.key == key for s in done for p in s.panels
                             for m in p.marks):  # fmt: skip
             raise lost
         out = self._with(_spec=replace(done[0], others=tuple(done[1:])))
-        return out._say("data_labels", {"color": color, "fontsize": fontsize}, key=key)
+        look = {"color": color, "fontsize": fontsize, "fontweight": fontweight}
+        if arrow_to is not None:
+            out = out._say("arrows", {"color": color}, key=key)
+        return out._say("data_labels", look, key=key)
 
     @part
     def add_bracket(
         self, first: str, second: str, *, text: str = "p = {p}", x: Any = None,
-        panel: str | None = None, color: str | None = None,
-        linewidth: float | None = None, fontsize: float | None = None,
+        y: Any = None, panel: str | None = None, color: str | None = None,
+        linewidth: float | None = None, linestyle: Linestyle | None = None,
+        alpha: float | None = None, fontsize: float | None = None,
+        fontweight: str | None = None,
     ) -> Self:  # fmt: skip
         """Connect two groups with a line and a text above them.
 
         It stands higher than all boxes, whiskers and symbols between the two. Several
-        lie above each other.
+        lie above each other. In a horizontal figure they stand at the right.
 
         Args:
             first: One of the two, for example ``"Placebo"``.
@@ -1738,20 +2107,30 @@ class Figure(_Looks, Saved):
                 Your own text is possible too: ``text="n.s."``.
             x: Place on the x axis, if each place has several groups, for example
                 ``x="Week 12"``. Default: every place where the two were compared.
+            y: The same in a horizontal figure, where the places stand at the y axis.
             panel: Only in this panel.
             color: Color of the line.
             linewidth: Its width in points.
+            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"``, ``"dashdot"``, or your
+                own: ``(8, 2)`` is a line of 8 and a gap of 2, times the line width.
+            alpha: How solid the color is, from 0 (invisible) to 1.
             fontsize: Size of the text in points.
+            fontweight: ``"normal"`` or ``"bold"``.
         """
         from ._bracket import brackets
 
         if panel is not None:
             self._checked_panel("add_bracket()", panel)
         layout = Layout(self._spec, self._looks(), WIDE * 72, None)
-        spec, key = brackets(self._spec, layout, first, second, text, x, panel)
+        spec, key = brackets(self._spec, layout, first, second, text, x, y, panel)
         out = self._with(_spec=spec)
-        out = out._say("brackets", {"color": color, "linewidth": linewidth}, key=key)
-        return out._say("data_labels", {"fontsize": fontsize}, key=key)
+        look = {
+            "color": color, "linewidth": linewidth, "linestyle": linestyle,
+            "alpha": alpha,
+        }  # fmt: skip
+        out = out._say("brackets", look, key=key)
+        letters = {"fontsize": fontsize, "fontweight": fontweight}
+        return out._say("data_labels", letters, key=key)
 
     @part
     def add_line(
@@ -1759,7 +2138,8 @@ class Figure(_Looks, Saved):
         low: str | None = None, high: str | None = None, label: str | None = None,
         color: str | None = None, linewidth: float | None = None,
         linestyle: Linestyle | None = None, marker: bool | str | None = None,
-        alpha: float | None = None, panel: str | None = None,
+        markersize: float | None = None, alpha: float | None = None,
+        panel: str | None = None,
     ) -> Self:  # fmt: skip
         """Put in lines through your own numbers, one for each group.
 
@@ -1773,9 +2153,11 @@ class Figure(_Looks, Saved):
             label: Name in the legend, if there are no groups.
             color: One color for all of them.
             linewidth: Width in points.
-            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"`` or ``"dashdot"``.
+            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"``, ``"dashdot"``, or your
+                own: ``(8, 2)`` is a line of 8 and a gap of 2, times the line width.
             marker: ``True`` puts a symbol at each value, another one for each group. Or
                 its name, for example ``"circle"``.
+            markersize: Size of the symbols in points.
             alpha: How solid the color is, from 0 (invisible) to 1.
             panel: Only in this panel.
         """
@@ -1805,9 +2187,10 @@ class Figure(_Looks, Saved):
             high: Column with the upper limits.
             label: Name in the legend. The symbols of all groups are then the same.
             color: One color for all of them.
-            marker: The symbol: ``"circle"``, ``"square"``, ``"triangle"``, ``"down"``,
-                ``"diamond"``, ``"star"``, ``"plus"``, ``"cross"`` or ``"line"``. With
-                ``open``, only its edge: ``"open circle"``.
+            marker: The symbol: ``"circle"``, ``"square"``, ``"triangle"``,
+                ``"triangle down"``, ``"diamond"``, ``"star"``, ``"plus"``,
+                ``"cross"``, ``"x"`` or ``"line"``. With ``open``, only its edge:
+                ``"open circle"``.
             markersize: Size of the symbols in points.
             alpha: How solid the color is, from 0 (invisible) to 1. For many symbols.
             panel: Only in this panel.
@@ -1821,7 +2204,9 @@ class Figure(_Looks, Saved):
     def add_bars(
         self, data: Any = None, *, y: Any, x: Any = None, by: str | None = None,
         low: str | None = None, high: str | None = None, label: str | None = None,
-        color: str | None = None, hatch: str | None = None, panel: str | None = None,
+        color: str | None = None, alpha: float | None = None, hatch: str | None = None,
+        edgecolor: str | None = None, linewidth: float | None = None,
+        panel: str | None = None,
     ) -> Self:  # fmt: skip
         """Put in a bar for each of your numbers, groups side by side. See ``add_line``.
 
@@ -1836,7 +2221,10 @@ class Figure(_Looks, Saved):
             high: Column with the upper limits.
             label: Name in the legend, if there are no groups.
             color: One color for all of them.
+            alpha: How solid the color is, from 0 (invisible) to 1.
             hatch: A pattern in the area, for example ``"/"``, ``"x"`` or ``"."``.
+            edgecolor: Color of the outline. ``"none"``: no outline.
+            linewidth: Width of the outline in points. ``0``: none.
             panel: Only in this panel.
         """
         from ._own import add
@@ -1850,6 +2238,8 @@ class Figure(_Looks, Saved):
         by: str | None = None, label: str | None = None,
     ) -> Self:  # fmt: skip
         """Put a row of your numbers for each group below the axis.
+
+        A group without a number in the data gets no row.
 
         Args:
             data: Data frame with one row for each group and place.
@@ -1889,7 +2279,7 @@ class Figure(_Looks, Saved):
                         f"theme(): the figure has no group {say.group!r}. {near}",
                         SummaryWarning, stacklevel=2,
                     )  # fmt: skip
-        return self._with(_theme=theme._says)
+        return self._with_theme(theme._says)
 
     def texts(
         self, texts: Mapping[str, str] | None = None, *, decimal_mark: str | None = None
@@ -1907,6 +2297,7 @@ class Figure(_Looks, Saved):
         words = {"texts": dict(texts or {}), "decimal_mark": decimal_mark}
         return self._say("texts", words)
 
+    @known_words
     def layout(
         self, *, width: float | str | None = None, height: float | str | None = None,
         columns: int | None = None,
@@ -1976,7 +2367,12 @@ class Figure(_Looks, Saved):
     @property
     def alt(self) -> str:
         """What the figure shows, in words, for people who cannot see it."""
-        texts = [p._spec.alt or f"{p._spec.name} plot" for p in self._pages()]
+        texts, visible = [], self._looks().visible
+        for spec in (p._spec for p in self._pages()):
+            text = spec.alt or f"{spec.name} plot"
+            for axis in (p.y for p in spec.panels):
+                text = text.replace(axis.label, spec.label_of(axis, visible))
+            texts.append(text)
         return "\n".join(texts)
 
     # ---- to draw
@@ -1987,7 +2383,8 @@ class Figure(_Looks, Saved):
         says = [*self._study, *(s for s in self._theme if s.part in base)]
         says += [s for s in self._says if s.part in base]
         shown = dict(self._spec.parts)
-        for s in self._theme:
+        for s in self._each_group(self._theme, theme=True)[0]:
+            s = replace(s, of_theme=True)
             if s.part not in base:
                 data = s.part in PARTS and not PARTS[s.part].around
                 if data and s.group is None:
@@ -1996,7 +2393,7 @@ class Figure(_Looks, Saved):
                         s, words={**s.words, "visible": shown.get(s.part, True)}
                     )
                 says.append(s)
-        says += [s for s in self._says if s.part not in base]
+        says += [s for s in self._each_group(self._says)[0] if s.part not in base]
         return Looks(tuple(says), shown)
 
     def _layout_of(
@@ -2100,6 +2497,7 @@ class Figure(_Looks, Saved):
         page = page or self._layout_of()
         return as_bytes(page, self._looks(), kind, dpi, self.alt, self._change)
 
+    @known_words
     def save(self, path: str | os.PathLike[str] | Any, *, dpi: float = 300) -> Any:
         """Save the figure as a PDF, PNG, SVG, TIFF or HTML file.
 

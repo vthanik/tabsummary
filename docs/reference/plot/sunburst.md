@@ -164,6 +164,12 @@ trial = ts.plot.sunburst(
 trial
 ```
 
+### `.data_labels("n (%)")`: numbers and percents
+
+```python
+trial.data_labels("n (%)")
+```
+
 ### Colors
 
 [`group`](../figure/legend-and-texts.md#group) sets the color of a category of the inner ring. The outer

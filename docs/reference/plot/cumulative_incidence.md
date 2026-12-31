@@ -57,9 +57,10 @@
     and `pool` are not in this test, because they share subjects with the others.
 
 `at`
-:   Time at which the figure prints the cumulative incidence with its interval, for example `at=12`. It is
-    in the unit of the axis, so in months with `show_in="months"`. Where no subject was followed for that
-    long, it prints `NE`.
+:   Time, or list of times, at which the figure prints the cumulative incidence with its interval, for
+    example `at=12` or `at=[12, 24]`. The times are in the unit of the axis, so in months with
+    `show_in="months"`. Where no subject was followed for that long, it prints `NE`. More than four times
+    have no room beside the names: a warning says how to choose some of them.
 
 `competing_curves`
 :   If `True`, also draws the cumulative incidence of the competing events, as thin dashed lines in
@@ -143,10 +144,10 @@ ts.plot.cumulative_incidence(liver, by="treatment", **waiting)
 
 ### `at=`: the incidence at a fixed time
 
-The percent of subjects with the event until 5 years:
+The percent of subjects with the event until 2 and 5 years:
 
 ```python
-ts.plot.cumulative_incidence(liver, by="treatment", at=5, **waiting)
+ts.plot.cumulative_incidence(liver, by="treatment", at=[2, 5], **waiting)
 ```
 
 ### `compare=`: hazard ratio and p-value
@@ -247,8 +248,8 @@ arms.axis_table("at risk (events)")
 
 ### `.stats()`: which results are printed
 
-Possible names are `"events"`, `"competing"`, `"p"`, and with `at` or `compare` also `"incidence"` and
-`"hazard ratio"`, in the order that you want. A dictionary sets your own headings:
+Possible names are `"events"`, `"competing"` and `"p"`, with `compare` also `"hazard ratio"`, and with
+`at=[2, 5]` also `"at 2"` and `"at 5"`, in the order that you want. A dictionary sets your own headings:
 
 ```python
 stopped.stats({"events": "Adverse event / N", "competing": "Other reason"})
@@ -293,5 +294,5 @@ ts.plot.cumulative_incidence(liver, time="days", event={"outcome": "died"})
 A percent at a certain time requires the time:
 
 ```{.python .error}
-arms.stats("events", "incidence")
+arms.stats("events", "at 5")
 ```

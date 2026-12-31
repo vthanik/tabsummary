@@ -77,7 +77,7 @@ def random_forest(seed: int) -> tuple[Any, Any]:
     })  # fmt: skip
 
 
-def random_boxes(seed: int) -> tuple[Any, Any]:
+def random_boxes(seed: int, horizontal: bool = False) -> tuple[Any, Any]:
     r, g = random.Random(seed), np.random.default_rng(seed)
 
     def name(k: int) -> str:
@@ -98,7 +98,7 @@ def random_boxes(seed: int) -> tuple[Any, Any]:
         for v in g.gamma(2, 1, r.choice([2, 7, 40])) * scale
     ]  # fmt: skip
     if not rows:  # all left out by chance
-        return random_boxes(seed + 1)
+        return random_boxes(seed + 1, horizontal)
     data = pd.DataFrame(rows)
     groups = [*dict.fromkeys(data["group"])]
     places = [*data["x"].unique()]
@@ -108,15 +108,16 @@ def random_boxes(seed: int) -> tuple[Any, Any]:
         panels="panel" if len(panels) > 1 else None,
         compare="all pairs" if several else None, notches=r.random() < 0.3,
         whiskers=r.choice(["1.5 iqr", "min, max", "p5, p95"]),
-        labels={"y": name(r.choice([1, 9]))},
+        labels={"y": name(r.choice([1, 9]))}, horizontal=horizontal,
     )  # fmt: skip
+    values, at = ("x", "y") if horizontal else ("y", "x")
     steps: dict[str, Callable[[Any], Any]] = {
         "points": lambda p: p.points(), "means": lambda p: p.means(),
-        "limits": lambda p: p.y_axis(limits=(0, 3 * scale)),
+        "limits": lambda p: getattr(p, f"{values}_axis")(limits=(0, 3 * scale)),
         "rows": lambda p: p.axis_table("n", "median (q1, q3)"),
         "legend": lambda p: p.legend("right") if several and kind != "none" else p,
         "title": lambda p: p.title(name(8)).footnote(name(12)),
-        "line": lambda p: p.add_refline(y=2 * scale, label=name(2)),
+        "line": lambda p: p.add_refline(**{values: 2 * scale}, label=name(2)),
         "comma": lambda p: p.texts(decimal_mark=","),
     }  # fmt: skip
     if several:
@@ -127,7 +128,7 @@ def random_boxes(seed: int) -> tuple[Any, Any]:
 
             def step(p: Any, pair: Any = pair, text: str = text, x: Any = place) -> Any:
                 try:
-                    return p.add_bracket(*pair, text=text, x=x)
+                    return p.add_bracket(*pair, text=text, **{at: x})
                 except InputError as error:
                     if "were not compared" not in str(error):
                         raise

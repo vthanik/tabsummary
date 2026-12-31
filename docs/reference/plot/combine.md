@@ -29,6 +29,13 @@
 :   How wide the figures of a row are, compared with each other: `widths=[2, 1]` makes the first one twice as
     wide. A row with another number of figures has equal widths. Default: equal widths.
 
+`heights`
+:   The same for the rows: `heights=[2, 1]` makes the first row twice as high as the second. Default: each row is as
+    high as its figures need.
+
+    The whole figure stays as high as it was. `.layout(height=)` changes that. If a row has too little room for its
+    texts, the figure becomes higher.
+
 ## Returns
 
 A combined figure with these members:
@@ -39,7 +46,8 @@ A combined figure with these members:
 | `.layout(width="183mm", height="auto")` | Sets the size of the whole figure. Default: 7.2 inches wide, or more if the figures need it |
 | `.notes` | The notes below the figure |
 
-A size that you gave to one of the figures with its own `.layout()` is not used here.
+The size that one of the figures has from its own `.layout(width=, height=)` is not used here, and a warning says so.
+Write `widths=` and `heights=`, and `.layout()` of the combined figure.
 
 ## Examples
 
@@ -82,6 +90,12 @@ ts.plot.combine([[spread, points]], letters="a")
 ts.plot.combine([growth, spread], widths=[2, 1])
 ```
 
+### `heights=`: one row higher than the other
+
+```python
+ts.plot.combine([[growth], [spread]], heights=[2, 1]).layout(height=6)
+```
+
 ### The size
 
 ```python
@@ -95,6 +109,12 @@ A table is not a figure. `table.plot()` gives its figure, if it has one:
 ```{.python .error}
 table = ts.summary(births, ["mother_weight"], by="smokes")
 ts.plot.combine([spread, table])
+```
+
+`heights` has one number for each row, and here are two rows:
+
+```{.python .error}
+ts.plot.combine([[growth], [spread]], heights=[2, 1, 1])
 ```
 
 Three figures beside each other need more room than this. The message says how much:

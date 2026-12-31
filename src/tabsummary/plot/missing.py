@@ -13,7 +13,8 @@ from .._ask import Ask
 from .._data import Data, Mask
 from .._errors import InputError
 from .._groups import SINGLE
-from . import _points, _read
+from .._order import turned
+from . import _points, _read, _rows
 from ._base import Draft
 from ._layout import EVERYBODY
 from ._measure import Font, width
@@ -39,6 +40,8 @@ def missing(
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
     most: int = 15,
+    sort: str | Sequence[str] | None = None,
+    ascending: bool | Sequence[bool] | None = None,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
     pool: Mapping[str, Sequence[str]] | None = None,
@@ -67,6 +70,12 @@ def missing(
         where: Selects rows, for example ``where={"SAFFL": "Y"}``.
         most: Number of patterns with a row of their own, the most common first. The
             others share the last row.
+        sort: Order of the patterns from top to bottom: ``"subjects"``, the most common
+            first, or ``"missing"``, by the number of missing values, the pattern with
+            the fewest first. A list such as ``["missing", "subjects"]`` has both.
+            Default: ``"subjects"``.
+        ascending: Direction of ``sort``. ``True``: smallest number first. It does not
+            change which patterns ``most`` chooses.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups or of the visits.
         pool: Adds groups made of several groups.
@@ -94,6 +103,7 @@ def missing(
     data, columns = _read.split_first(data, columns)
     if isinstance(most, bool) or not isinstance(most, int) or most < 1:
         raise InputError("most=: write how many patterns get a row, 15.")
+    order = _rows.rules(sort, ascending, "subjects", ("subjects", "missing"))
     words = {
         "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
         "pool": pool, "total": total, "labels": labels,
@@ -106,7 +116,7 @@ def missing(
         found = _of_visits(asked, columns, x, draft)
     if not found.columns:
         raise InputError("missing(): no value is missing, so there is nothing to draw.")
-    found.count(asked, most)
+    found.count(asked, most, order)
     return Figure._of(_Picture(found, draft, asked, x is not None).spec())
 
 
@@ -126,7 +136,7 @@ class _Found:
     """A pattern, ``None`` for all the rare ones, and its subjects."""
     rare: int = 0
 
-    def count(self, asked: Ask, most: int) -> None:
+    def count(self, asked: Ask, most: int, rules: _rows.Rules) -> None:
         self.inside = inside = _read.in_groups(asked)
         for group in asked.groups:
             name = _points.name_of(group) if asked.people.by else EVERYBODY
@@ -141,7 +151,14 @@ class _Found:
         pattern = np.full(len(inside), -1)
         pattern[inside] = np.asarray(which).reshape(-1)
         shown = order if len(order) <= most + 1 else order[:most]
-        self.rows = [(kinds[i], pattern == i) for i in shown]
+
+        def place(i: int) -> list[Any]:
+            return [
+                turned(sizes[i], up is True) if word == "subjects"
+                else turned(kinds[i].sum(), up is not False) for word, up in rules
+            ]  # fmt: skip
+
+        self.rows = [(kinds[i], pattern == i) for i in sorted(shown, key=place)]
         if len(shown) < len(order):
             self.rare = len(order) - most
             self.rows.append((None, np.isin(pattern, order[most:])))
@@ -259,7 +276,7 @@ class _Picture:
         return Spec(
             "missing", parts_of("missing"), (panel,), groups=(*CELLS,),
             entries=tuple(
-                Entry(name, "cells", name, {"color": color, "edge": "white"})
+                Entry(name, "cells", name, {"color": color, "edgecolor": "white"})
                 for name, color in CELLS.items()
             ) if rows else (),
             below=Below({"percent": "Missing (%)", "n": "Missing (n)"}, self._below,
@@ -281,7 +298,8 @@ class _Picture:
             a, b = cells.T
             tips = [f"{found.columns[int(i)]}: {name.lower()}" for i in a]
             out.append(Mark("cells", "bars", a - 0.5, b - 0.5, a + 0.5, b + 0.5, name,
-                            {"color": color, "edge": "white"}, texts=tips))  # fmt: skip
+                            {"color": color, "edgecolor": "white"},
+                            texts=tips))  # fmt: skip
         if found.rare:
             middle = np.array([(len(found.columns) - 1) / 2])
             last = np.array([float(len(found.rows) - 1)])

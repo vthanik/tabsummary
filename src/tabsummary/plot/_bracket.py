@@ -1,4 +1,4 @@
-"""The brackets above two compared groups: who stands where, and what is printed."""
+"""The brackets at two compared groups: who stands where, and what is printed."""
 
 from __future__ import annotations
 
@@ -31,14 +31,17 @@ def pairs_of(compare: Any, names: Sequence[str]) -> list[tuple[str, str]]:
 
 def brackets(
     spec: Spec, layout: Layout, first: str, second: str, text: str, x: Any,
-    panel: str | None,
+    y: Any, panel: str | None,
 ) -> tuple[Spec, str]:  # fmt: skip
     """The figure with one more comparison, and the name of its looks."""
-    names = spec.panels[0].x.names if spec.panels else ()
-    if any(p.y.kind == "names" for p in spec.panels):
+    axis, other = ("y", "x") if spec.horizontal else ("x", "y")
+    if (wrong := x if spec.horizontal else y) is not None:
         raise InputError(
-            f"{WHERE}: a bracket stands above upright bars. Write horizontal=False."
+            f"{WHERE}: here the groups stand at the {axis} axis. Write "
+            f"{axis}={wrong!r}, not {other}=."
         )
+    at = y if spec.horizontal else x
+    names = getattr(spec.panels[0], axis).names if spec.panels else ()
     grouped = bool(spec.beside)
     known = [*spec.beside] if grouped else [*names]
     if not known:
@@ -52,8 +55,8 @@ def brackets(
             )
     if first == second:
         raise InputError(f"{WHERE}: name two different groups, not {first!r} twice.")
-    if x is not None and not grouped:
-        raise InputError(f"{WHERE}: x= is for a figure with by= and x=.")
+    if at is not None and not grouped:
+        raise InputError(f"{WHERE}: {axis}= is for a figure with by= and x=.")
     key = f"brackets-{len(spec.brackets)}"
     pair = {first, second}
     rows = [r for r in spec.statistics if {r.get("group"), r.get("versus")} == pair]
@@ -62,7 +65,7 @@ def brackets(
         if panel not in (None, p.name):
             continue
         here = [r for r in rows if r.get("panel", "") == p.name]
-        for place, found in _places(p, here, x, grouped, layout):
+        for place, found in _places(axis, p, here, at, grouped, layout):
             words = {str(r["statistic"]): r for r in found}
             said = _filled(text, words)
             if said is None:
@@ -77,8 +80,13 @@ def brackets(
             more += [w["note"] for w in printed if w.get("note")]
     if not new:
         word = (re.findall(r"{([^{}]+)}", text) or [""])[0]
+        have = dict.fromkeys(f"{{{r['statistic']}}}" for r in rows)
+        if word and have and f"{{{word}}}" not in have:
+            raise InputError(
+                f"{WHERE}: {{{word}}} is not known. There are: {', '.join(have)}."
+            )
         raise InputError(
-            f"{WHERE}: write x=, the place on the x axis."
+            f"{WHERE}: write {axis}=, the place on the {axis} axis."
             if not word
             else f"{WHERE}: {first!r} and {second!r} were not compared, so there is no "
             f"{{{word}}}. Write compare={first!r} in {spec.name}(...), or your own "
@@ -97,20 +105,22 @@ def brackets(
 
 
 def _places(
-    panel: Panel, rows: list[Mapping[str, Any]], x: Any, grouped: bool, layout: Layout
-) -> list[tuple[float, list[Mapping[str, Any]]]]:
+    which: str, panel: Panel, rows: list[Mapping[str, Any]], said: Any, grouped: bool,
+    layout: Layout,
+) -> list[tuple[float, list[Mapping[str, Any]]]]:  # fmt: skip
     """Where the two were compared, with the statistics of each place."""
     if not grouped:
         return [(0.0, rows)]
+    axis = getattr(panel, which)
     by_place: dict[float, list[Mapping[str, Any]]] = {}
     for r in rows:
         at = r["x"] if "x" in r else r["name"]
-        if panel.x.kind != "date" or not isinstance(at, float):
-            at = layout.place("x", panel.x, at)
+        if axis.kind != "date" or not isinstance(at, float):
+            at = layout.place(which, axis, at)
         by_place.setdefault(at, []).append(r)
-    if x is None:
+    if said is None:
         return [*by_place.items()]
-    at = layout.place("x", panel.x, x)
+    at = layout.place(which, axis, said)
     return [(at, by_place.get(at, []))]
 
 

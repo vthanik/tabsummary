@@ -68,6 +68,13 @@
     negative number is a decrease. The thin line at no change is always there. To remove all lines, write
     [`.reflines(visible=False)`](../figure/lines-symbols-and-areas.md#reflines).
 
+`named`
+:   Subjects to name in the plot, for example `named=["01-705-1310"]`. Each of their points has the name, also
+    in `panels`.
+
+    A name stands beside its point, or farther away with a line to it. A note counts the names that do not
+    fit. [`.data_labels()`](../figure/legend-and-texts.md#data_labels) changes their look.
+
 `multiples`
 :   If `True`, divides the values of each subject by their upper limit of normal, so that 2 means
     twice the limit. Requires `high`. Use it if the limits differ a lot, or for tests with different
@@ -243,6 +250,19 @@ safety.plot.shift(
 )
 ```
 
+### `named=`: name some subjects
+
+```python
+safety.plot.shift(
+    adlb,
+    "AVAL",
+    where=alt,
+    baseline={"AVISIT": "Baseline"},
+    high="ANRHI",
+    named=["01-705-1310", "01-708-1286", "01-701-1239"],
+)
+```
+
 ### `panels=`: one panel for each test
 
 The legend gives the numbers of each panel. With `multiples=True`, tests with different units share the same axes:
@@ -310,6 +330,14 @@ figure.numbers.head(4)
 
 ```{.python .error}
 safety.plot.shift(adlb, "AVAL", where=alt, baseline={"AVISIT": "Baseline"}, take="last")
+```
+
+A number names nobody. Write the ids:
+
+```{.python .error}
+safety.plot.shift(
+    adlb, "AVAL", where=alt, baseline={"AVISIT": "Baseline"}, named=3
+)
 ```
 
 With two tests, a subject has two baseline values:

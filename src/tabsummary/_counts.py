@@ -451,7 +451,7 @@ def make(ask: Ask, look: Look) -> Board:
         said += [name for names in flags for name in names]
         text = _what_cells_show(ask, look, [*columns], bool(flags))
         if text and not any(text in one for one in said):
-            _show_cells(ask, board, text)  # "Preferred term, n (%)" says it already
+            _show_cells(board, text)  # "Preferred term, n (%)" says it already
     if _is_below(ask):
         _groups_below(ask, board, columns)
     joined = several = False
@@ -517,7 +517,7 @@ def _what_cells_show(ask: Ask, look: Look, columns: Sequence[str], flags: bool) 
     return seen.pop() if len(seen) == 1 else ""
 
 
-def _show_cells(ask: Ask, board: Board, text: str) -> None:
+def _show_cells(board: Board, text: str) -> None:
     """Below "N = 86", once for each group, or behind the name of the levels."""
     beside = [c for c in board.columns if c.count is None and c.spanners]
     if not beside:

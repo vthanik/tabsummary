@@ -97,6 +97,15 @@ def directions(said: Any, rules: int) -> list[bool | None]:
     return [bool(one) for one in each]
 
 
+def not_a_direction(word: str) -> None:
+    """``sort="descending"`` says a direction, but not what to sort."""
+    if word in ("ascending", "descending", "asc", "desc"):
+        raise InputError(
+            "sort=: write the direction on its own: "
+            f"ascending={word.startswith('asc')}."
+        )
+
+
 def words_of(
     ask: Ask, name: str, more: Sequence[str] = ()
 ) -> list[tuple[str, bool | None]]:
@@ -115,11 +124,7 @@ def words_of(
     known = ["subjects", "events", "alphabet", *more, *sorted(groups)]
     for one in words:
         if one not in known and one not in ask.data.names:
-            if one in ("ascending", "descending", "asc", "desc"):
-                raise InputError(
-                    f"sort=: write the direction on its own: "
-                    f"ascending={one.startswith('asc')}."
-                )
+            not_a_direction(one)
             if one == "missing" and "missing_first" in ask.options:
                 raise InputError(
                     "sort=: to put the row of missing values at the top, write "

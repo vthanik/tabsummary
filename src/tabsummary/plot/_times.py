@@ -9,7 +9,7 @@ import numpy as np
 
 from .. import _survival as tables
 from .._data import Floats
-from .._errors import InputError
+from .._errors import InputError, warn
 from .._result import Result
 from . import _read
 from ._base import AT_RISK as AT_RISK
@@ -69,6 +69,32 @@ def time_axis(times: tables.Times, last: float) -> Axis:
         times.label.removesuffix(f", {times.unit}"), times.column, times.unit
     )
     return Axis(label, low=0.0, high=last, exact=True, unit=times.unit)
+
+
+MOST = 4
+"""More times than this have no room beside the names of the groups."""
+
+
+def at_times(
+    at: Sequence[float], unit: str, head: str, level: str
+) -> tuple[dict[str, str], dict[str, str]]:  # fmt: skip
+    """The statistics ``at 12`` with their headings, and those that are shown."""
+    out = {}
+    for t in at:
+        time = f"{t:g} {unit.removesuffix('s') if t == 1 else unit}".rstrip()
+        out[f"at {t:g}"] = f"{head} {time} ({level})"
+    if len(out) <= MOST:
+        return out, out
+    warn(
+        f"at=: {len(out)} times are too many to stand beside the names. Choose some of "
+        f'them with .stats("{next(iter(out))}"). plot.results has all.'
+    )
+    return out, {}
+
+
+NEEDS_TIME = (
+    'a time, at=12 where the figure is made. The statistic is then called "at 12"'
+)
 
 
 def line_look(look: Style) -> dict[str, Any]:

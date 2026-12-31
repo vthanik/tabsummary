@@ -5,20 +5,32 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any
 
 import numpy as np
 from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._ask import Ask
 from .._data import Floats, Mask, text_of
-from .._errors import InputError, nearest, one_of
+from .._errors import InputError, nearest
+from .._print import percent
 from . import _points, _read
 from ._base import Draft
 from ._colors import INK, styles
 from ._layout import EVERYBODY
 from ._parts import parts_of
-from ._spec import Axis, Entry, Mark, Panel, PartNote, Ref, Results, Spec, no_values
+from ._spec import (
+    Axis,
+    Entry,
+    Labels,
+    Mark,
+    Panel,
+    PartNote,
+    Ref,
+    Results,
+    Spec,
+    no_values,
+)
 from .figure import Figure, of_study
 from .scatter import LOOKS
 
@@ -45,7 +57,7 @@ def hys_law(
     time: str | None = None,
     within_days: float | None = None,
     limits: tuple[float, float] = (3, 2),
-    stats: Literal["n", "n (%)"] = "n",
+    named: str | Sequence[str] | None = None,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
     labels: Mapping[str, str] | None = None,
@@ -60,7 +72,8 @@ def hys_law(
     diagnosis: rule out other causes, such as cholestasis or viral hepatitis.
 
     To change a part, call the method with its name: ``.data_labels(visible=False)``
-    removes the texts in the plot, ``.stats(visible=False)`` the numbers in the legend.
+    removes the texts in the plot, ``.data_labels("n (%)")`` adds the percent to the
+    numbers in the corners, ``.stats(visible=False)`` the numbers in the legend.
 
     Args:
         data: Data frame with one row for each subject, test and visit. It may contain
@@ -82,14 +95,15 @@ def hys_law(
         panels: Column that splits the figure, one plot for each value.
         time: Column with the day, for example ``time="ADY"``. The two elevations must
             then occur within ``within_days``. A subject with both, but further apart,
-            is drawn as a cross and counted in parentheses, such as "(+1)".
+            is drawn as a cross and counted with a plus sign, such as "(+1)".
         within_days: Maximum number of days between the two elevations. Requires
             ``time``. Default: 30.
         limits: Thresholds as multiples of the upper limit of normal, for the liver
             enzyme (greater than or equal) and for bilirubin (greater than). The
             default, ``(3, 2)``, is the usual definition of Hy's law.
-        stats: What the corners show: ``"n"``, the number of subjects in each quadrant,
-            or ``"n (%)"``, also their percent of all subjects in the plot.
+        named: Subjects with their id beside the point, for example ``named=["1015",
+            "1022"]``. Default: those in the upper right quadrant. ``named=[]`` names
+            nobody.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and panels, for example
             ``{"ARM": ["Placebo", "Low Dose"]}``.
@@ -118,7 +132,6 @@ def hys_law(
         >>> plot.numbers["possible"].to_list()
         [True, False]
     """
-    one_of(stats, ("n", "n (%)"), "stats")
     data, y = _read.split_first(data, y)
     words = {
         "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
@@ -151,12 +164,12 @@ def hys_law(
         raise InputError("hys_law(): bilirubin= names a test that is in liver= too.")
     chart = _HysLaw(asked, panels, " or ".join(names), _checked(limits))
     chart.possible = BOTH if any(map(BILE.search, names)) else HY
-    chart.percent = stats == "n (%)"
     day = None
     if time is not None:
         day = asked.data.floats(asked.data.need(time, "time="))
         chart.within = WITHIN if within_days is None else within_days
     chart.read(_multiples(asked, y, upper, tests[0] | tests[1]), day, tests)
+    chart.name(named)
     return Figure._of(chart.spec())
 
 
@@ -228,8 +241,9 @@ class _HysLaw:
     """The subjects with both tests, and what is known about them."""
 
     possible = HY
-    percent = False
     within: float | None = None
+    named: Sequence[str] | None = None
+    """The subjects with their names. ``None``: the possible cases."""
 
     def __init__(
         self, asked: Ask, panels: Any, liver: str, limits: tuple[float, float]
@@ -285,6 +299,10 @@ class _HysLaw:
                 f"Not classified as {self.possible}: {what} but missing days."
             )
 
+    def name(self, said: Any) -> None:
+        drawn = {p.name for p in self.people}
+        self.named = _points.named_subjects(self.asked, said, drawn, self.draft.note)
+
     def count(self, place: str, among: Sequence[_Person] | None = None) -> int:
         return sum(p.place == place for p in (self.people if among is None else among))
 
@@ -314,6 +332,8 @@ class _HysLaw:
             data=self.asked.data,
             refs=(Ref("x", (self.limits[0],)), Ref("y", (self.limits[1],))),
             part_notes=tuple(self._part_notes()),
+            labels=Labels(of="the subjects with both tests in the "
+                          + ("panel" if len(self.panels) > 1 else "plot")),
             legend_title="" if title == " and ".join(self.asked.people.by) else title,
         )  # fmt: skip
 
@@ -359,36 +379,34 @@ class _HysLaw:
 
     def _corners(self, here: Sequence[_Person]) -> list[Mark]:
         """How many subjects are in each quadrant, at the four corners of the plot."""
-
-        def counted(place: str) -> str:
-            n = self.count(place, here)
-            if not self.percent or not n:
-                return str(n)
-            return f"{n} ({self.draft.number(100 * n / len(here), 1)})"
-
-        late = self.count("apart", here)
-        texts = {
-            (0, 1): ("High bilirubin only", counted("bilirubin only")),
-            (1, 1): (self.possible, counted("possible") + (f" (+{late})" * bool(late))),
-            (0, 0): ("Neither high", counted("neither")),
-            (1, 0): (f"High {self.liver} only", counted("liver only")),
+        late, one = self.count("apart", here), len(self.panels) == 1
+        corners = {
+            (0, 1): ("High bilirubin only", "bilirubin only"),
+            (1, 1): (self.possible, "possible"),
+            (0, 0): ("Neither high", "neither"),
+            (1, 0): (f"High {self.liver} only", "liver only"),
         }
-        return [
-            Mark("data_labels", "text", np.array([np.inf if right else -np.inf]),
-                 np.array([np.inf if top else -np.inf]),
-                 texts=(n if len(self.panels) > 1 else f"{name}: {n}",),
-                 own={"fontweight": "bold"} if right and top else {})
-            for (right, top), (name, n) in texts.items()
-        ]  # fmt: skip
+        out = []
+        for (right, top), (name, place) in corners.items():
+            n = self.count(place, here)
+            head = f"{name}: " if one else ""
+            tail = f" (+{late})" if late and place == "possible" else ""
+            out.append(
+                Mark("data_labels", "text", np.array([np.inf if right else -np.inf]),
+                     np.array([np.inf if top else -np.inf]),
+                     texts=(f"{head}{n}{tail}",),
+                     raw=((n, len(here)),), around=(head, tail),
+                     own={"fontweight": "bold"} if right and top else {})
+            )  # fmt: skip
+        return out
 
     def _who(self, here: Sequence[_Person]) -> list[Mark]:
-        """The names of those who need a review."""
-        some = [p for p in here if p.place == "possible"]
-        return [
-            Mark("data_labels", "text", np.array([p.liver]), np.array([p.bilirubin]),
-                 group=p.group, texts=(p.name,), free=True, lead=True)
-            for p in some
-        ]  # fmt: skip
+        """The names of those who need a review, or of those that were asked for."""
+        return _points.name_marks(
+            _points.Named(p.liver, p.bilirubin, p.group, p.name)
+            for p in here
+            if (p.place == "possible" if self.named is None else p.name in self.named)
+        )
 
     def _entries(self) -> list[Entry]:
         size = LOOKS[0][1]
@@ -427,16 +445,10 @@ class _HysLaw:
         say = []
         if len(self.panels) > 1:
             say.append("Numbers in the corners = subjects in each quadrant.")
-        if self.percent:
-            where = "panel" if len(self.panels) > 1 else "plot"
-            say.append(
-                f"Percentages are based on the subjects with both tests in the {where}."
-            )
         if late := self.count("apart"):
-            sign = "With a plus sign" if self.percent else "In parentheses"
             say.append(
-                f"{sign}: {late} with both values high, but not within {self.days} "
-                "days of each other."
+                f"With a plus sign: {late} with both values high, but not within "
+                f"{self.days} days of each other."
             )
         return out + [PartNote("data_labels", text) for text in say]
 
@@ -445,6 +457,8 @@ class _HysLaw:
         for panel in self.panels:
             for name in self.names:
                 own = self._of(panel, name)
+                if not own and len(self.panels) > 1:
+                    continue  # a group that is not in this panel
                 texts[panel, name] = {
                     "n": str(len(own)), "possible": str(self.count("possible", own)),
                 }  # fmt: skip
@@ -462,14 +476,24 @@ class _HysLaw:
         places = ["possible", "liver only", "bilirubin only", "neither"]
         if self.within is not None:
             places.insert(1, "apart")
+        every = [""] * (len(self.names) > 1)
         for panel in self.panels:
-            for name in self.names:
+            for name in (*self.names, *every):
                 own = self._of(panel, name)
+                if not name:  # all groups, as the corners count them
+                    own = [p for p in self.people if p.panel == panel]
                 found = {"n": len(own)} | {k: self.count(k, own) for k in places}
                 out += [
                     {"panel": panel, "group": name, "statistic": k, "value": float(n),
                      "text": str(n), "versus": None, "method": None}
                     for k, n in found.items()
+                ]  # fmt: skip
+                out += [
+                    {"panel": panel, "group": name, "statistic": f"{k} (%)",
+                     "value": 100 * found[k] / len(own),
+                     "text": percent(found[k], len(own), ".1f"), "versus": None,
+                     "method": None}
+                    for k in places if own
                 ]  # fmt: skip
         return out
 

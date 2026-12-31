@@ -3,19 +3,17 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Literal
 
 import numpy as np
 from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._data import Floats
-from .._errors import InputError, one_of
-from .._print import p_value
+from .._errors import one_of
 from .._summary import METHODS, describe
-from . import _read
-from ._bracket import pairs_of
-from ._cells import Cells, read_cells
+from . import _points, _read
+from ._cells import Cells, read_cells, read_test
 from ._colors import INK, styles
 from ._parts import Say, parts_of
 from ._spec import Axis, Entry, Mark, Panel, PartNote, Spec
@@ -29,10 +27,14 @@ WHISKERS = {
     "min, max": "minimum and maximum",
     "p5, p95": "5th and 95th percentiles",
 }
+OUTLIERS = "outliers"
+"""What ``named=`` knows beside a list of subjects."""
 FEW = 5
 """With fewer values a box would show more than there is."""
 SHARE = 0.82
 """Of the distance between two places, so much is for the boxes."""
+THICK = 24.0
+"""A box from left to right gets no thicker, in points."""
 
 
 @of_study
@@ -46,9 +48,11 @@ def boxplot(
     where: Mapping[str, Any] | None = None,
     panels: str | None = None,
     compare: str | bool | None = None,
-    test: Literal["wilcoxon", "t test"] = "wilcoxon",
+    test: Literal["wilcoxon", "t test"] | None = None,
     whiskers: Literal["1.5 iqr", "min, max", "p5, p95"] = "1.5 iqr",
     notches: bool = False,
+    horizontal: bool = False,
+    named: str | Sequence[str] | None = None,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
     pool: Mapping[str, Sequence[str]] | None = None,
@@ -79,12 +83,20 @@ def boxplot(
             ``"SEX"``.
         compare: Reference group for p-values, for example ``"Placebo"``. ``True`` uses
             the first group, ``"all pairs"`` compares every two. The p-values are in
-            ``plot.results``, and ``.add_bracket("Placebo", "High Dose")`` prints one.
-        test: Test for ``compare``: ``"wilcoxon"`` compares the ranks, ``"t test"`` the
-            means without equal variances.
+            ``plot.results``. ``.axis_table("n", "p")`` prints them below the axis, and
+            ``.add_bracket("Placebo", "High Dose")`` prints one above the boxes.
+        test: Test for ``compare``: ``"wilcoxon"``, the default, compares the ranks,
+            ``"t test"`` the means without equal variances.
         whiskers: End of the whiskers: ``"1.5 iqr"``, ``"min, max"`` or ``"p5, p95"``.
         notches: If ``True``, the box gets a notch around the median. If the notches of
             two boxes do not overlap, the medians probably differ. This is no test.
+        horizontal: If ``True``, the values go from left to right, and the groups or
+            visits stand at the y axis, the first one on top. ``y`` and ``x`` name the
+            same columns as before. The numbers stand at the right of the boxes.
+        named: Ids beside the points: ``"outliers"``, all values beyond the whiskers, or
+            a list of subjects, for example ``named=["1015", "1022"]``. Requires ``id``.
+            A value within the whiskers has a point, and so a name, only with
+            ``.points()``.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups, places and panels, for example
             ``{"AVISIT": ["Baseline", "Week 8"]}``. A column of numbers that stands here
@@ -109,13 +121,15 @@ def boxplot(
         [2.0, 7.0]
     """
     one_of(whiskers, tuple(WHISKERS), "whiskers")
-    one_of(test, ("wilcoxon", "t test"), "test")
+    test_ = read_test(compare, test, "wilcoxon")
     words = {
         "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
         "pool": pool, "total": total, "labels": labels,
     }  # fmt: skip
     seen, notes = read_cells("boxplot", data, y, x, panels, words, steps=True)
-    return _Boxes(seen, notes, x, whiskers, notches).figure(compare, test)
+    chart = _Boxes(seen, notes, x, whiskers, notches, horizontal)
+    chart.name(named)
+    return chart.figure(compare, test_)
 
 
 @dataclass(frozen=True)
@@ -152,11 +166,19 @@ def box_of(values: Floats, rule: str) -> Box:
 class _Boxes(Cells):
     """All boxes, where they stand, and what is known about them."""
 
+    compares = "boxplot"
+    named: Sequence[str] | None = None
+    """The subjects with their names, or `OUTLIERS`: all values beyond the whiskers."""
+
     def __init__(
-        self, seen: Visits, notes: list[str], x: str | None, rule: str, notches: bool
-    ) -> None:
+        self, seen: Visits, notes: list[str], x: str | None, rule: str, notches: bool,
+        horizontal: bool,
+    ) -> None:  # fmt: skip
         super().__init__(seen, notes, x)
-        self.rule, self.notches = rule, notches
+        self.who = _read.subject_names(seen.asked)
+        self.found: set[str] = set()
+        """Those with a name while only the outliers are shown."""
+        self.rule, self.notches, self.horizontal = rule, notches, horizontal
         self.look = styles(self.names, places=seen.asked.people.places)
         self.grouped = x is not None and len(self.names) > 1
         crowd = len(self.names) if self.grouped else 1
@@ -184,6 +206,20 @@ class _Boxes(Cells):
             for c in seen.cells.values() if len(c.values)
         }  # fmt: skip
 
+    def name(self, said: Any) -> None:
+        """Whose values have a name."""
+        known = self.seen.asked.people.id is not None
+        if known and isinstance(said, str) and said == OUTLIERS:
+            self.named = OUTLIERS
+            if not any(len(b.beyond) for b in self.boxes.values()):
+                self.note("No value is beyond the whiskers.")
+            return
+        cells = [c for p in self.seen.panels for c, _, _ in self.cells(p)]
+        drawn = {self.who[s] for c in cells for s in c.subject}
+        self.named = _points.named_subjects(
+            self.seen.asked, said, drawn, self.note, (OUTLIERS,)
+        )
+
     # ---- the figure
 
     def figure(self, compare: Any, test: str) -> Figure:
@@ -191,12 +227,13 @@ class _Boxes(Cells):
         tests = self._tests(compare, test) if compare not in (None, False) else []
         out = [
             Panel(name, tuple(self._marks(name)), self._x_axis(), self._y_axis([name]),
-                  widest=(self.wide, self.most))
+                  widest=(self.wide, THICK if self.horizontal else self.most),
+                  height=self._height() if self.horizontal else 0.0)
             for name in seen.panels
         ]  # fmt: skip
         says = []
         if self._own_scales():
-            says = [Say("y_axis", {"shared": False})]
+            says = [Say("x_axis" if self.horizontal else "y_axis", {"shared": False})]
         few = sum(len(c.values) < FEW for p in seen.panels for c, _, _ in self.cells(p))
         if few:
             who = "1 box" if few == 1 else f"{few} boxes"
@@ -219,8 +256,19 @@ class _Boxes(Cells):
             statistics=(*self._statistics(), *tests), data=known,
             dates=frozenset(["x"] if self._kind() == "date" else []),
             beside=self.beside if self.grouped else {}, refs=self._zero(),
+            needs={} if self.named is not None else {
+                "data_labels": _points.NO_NAMES.format("boxplot")
+            },
         )  # fmt: skip
+        spec = spec.turned() if self.horizontal else spec
         return Figure._of(spec, says)._with(_own=self._source(known))
+
+    def _height(self) -> float:
+        """Of a plot with boxes from left to right, in points."""
+        at = [*self.place.values()] if self.x is not None else range(len(self.names))
+        crowd = len(self.names) if self.grouped else 1
+        slots = (max(at) - min(at)) / (self.slot if self.x is not None else 1.0) + 1
+        return min(max(slots * (13.0 * crowd + 10.0), 60.0), 430.0)
 
     def _x_axis(self) -> Axis:
         label = self.seen.time_label
@@ -262,6 +310,8 @@ class _Boxes(Cells):
                 out.append(self._each("points", g, own))
             if full := [v for v in own if len(v[0].values) >= FEW]:
                 out += self._full(panel, g, full)
+            if self.named:
+                out += self._names(panel, g, few, own)
         return out
 
     def _full(self, panel: str, g: str, cells: list[tuple[Cell, float]]) -> list[Mark]:
@@ -313,13 +363,48 @@ class _Boxes(Cells):
         picture each time.
         """
         there = np.repeat([x for _, x in cells], [len(c.values) for c, _ in cells])
-        side = [(np.arange(1, len(c.values) + 1) * 0.618034) % 1 - 0.5
-                for c, _ in cells]  # fmt: skip
-        x = there + self.beside[g] + 0.7 * self.wide * np.concatenate(side)
+        x = there + self.beside[g] + np.concatenate([self._side(c) for c, _ in cells])
         y = np.concatenate([np.sort(c.values) for c, _ in cells])
         sign = {"color": self.look[g].line, "edge": INK, "marker": "o",
                 "markersize": 4.0 if part == "boxes" else 2.8}  # fmt: skip
         return Mark(part, "points", x, y, group=g, own=sign, about=there, unless=unless)
+
+    def _side(self, cell: Cell) -> Floats:
+        """How far beside the middle each value stands, the lowest first."""
+        turn = (np.arange(1, len(cell.values) + 1) * 0.618034) % 1 - 0.5
+        out: Floats = 0.7 * self.wide * turn
+        return out
+
+    def _names(
+        self, panel: str, g: str, few: list[tuple[Cell, float]],
+        cells: list[tuple[Cell, float]],
+    ) -> list[Mark]:  # fmt: skip
+        """The ids: at the outliers, or at all points while those are shown."""
+        outliers, single, points = [], [], []
+        for c, about in cells:
+            order, side = np.argsort(c.values, kind="stable"), self._side(c)
+            b = self.boxes[panel, g, c.visit.label]
+            alone = any(c is one for one, _ in few)
+            for i, y in enumerate(c.values[order].tolist()):
+                who, middle = self.who[c.subject[order[i]]], about + self.beside[g]
+                beyond = not alone and not b.low <= y <= b.high
+                if not (
+                    beyond if self.named == OUTLIERS else who in (self.named or ())
+                ):
+                    continue
+                point = _points.Named(middle + side[i], y, g, who, about)
+                points.append(point)
+                if alone:
+                    single.append(point)
+                elif beyond:
+                    outliers.append(replace(point, x=middle))
+        self.found |= {p.name for p in (*outliers, *single)}
+        must = self.named != OUTLIERS
+        return [
+            *_points.name_marks(points, must, of="points"),
+            *_points.name_marks(single, must, of="boxes", unless="points"),
+            *_points.name_marks(outliers, must, of="outliers", unless="points"),
+        ]
 
     # ---- texts and numbers
 
@@ -339,6 +424,10 @@ class _Boxes(Cells):
             PartNote("means", "{Symbols} = means."),
             PartNote("points", "Points = individual values."),
         ]  # fmt: skip
+        if self.named and self.named != OUTLIERS:
+            inside = [name for name in self.named if name not in self.found]
+            text = f"Not named: {', '.join(inside)}, within the whiskers."
+            out += [PartNote("boxes", text, unless="points")] if inside else []
         if self.notches:
             text = (
                 "Notch = median \N{PLUS-MINUS SIGN} 1.58 times the interquartile range "
@@ -360,56 +449,6 @@ class _Boxes(Cells):
                     }
                 )  # fmt: skip
         return out
-
-    # ---- comparisons
-
-    def _tests(self, compare: Any, test: str) -> list[dict[str, Any]]:
-        """A p-value for two groups at each place, or for two places."""
-        across = len(self.names) < 2
-        names = [*self.place] if across else self.names
-        if len(names) < 2 or (across and (self.x is None or self.scaled)):
-            raise InputError("compare=: name the column with the groups, by=.")
-        pairs = pairs_of(compare, names)
-        out = []
-        for panel in self.seen.panels:
-            for place in ("",) if across else self.place:
-                here = {
-                    c.visit.label if across else group_name(c.group): c
-                    for c in self.seen.of(panel) if across or c.visit.label == place
-                }  # fmt: skip
-                for first, second in pairs:
-                    if found := self._one_test(here, first, second, test):
-                        where = self._where(here[second]) | {"group": second}
-                        out.append({**where, **found})
-        return out
-
-    def _one_test(
-        self, here: Mapping[str, Cell], first: str, second: str, test: str
-    ) -> dict[str, Any]:
-        a, b = here[first], here[second]
-        same = np.intersect1d(a.subject, b.subject).size
-        if same and self.seen.asked.people.id is not None:
-            if not self.grouped and self.x is not None:
-                raise InputError(
-                    f"compare=: the same subjects are at {first} and at {second}. This "
-                    "test is for different subjects. Name the groups with by=."
-                )
-        if same:
-            self.note(
-                f"Not compared, because of common subjects: {first} and {second}."
-            )
-        if same or min(len(a.values), len(b.values)) < 2:
-            return {}
-        from ..stat import t_test, wilcoxon  # loads scipy, which is slow
-
-        answer = (wilcoxon if test == "wilcoxon" else t_test)(b.values, a.values)
-        if answer.p_value is None or answer.p_value != answer.p_value:
-            return {}
-        return {
-            "statistic": "p", "value": float(answer.p_value),
-            "text": p_value(answer.p_value, ".3f"), "versus": first,
-            "method": answer.method,
-        }  # fmt: skip
 
 
 SHAPE = np.array(

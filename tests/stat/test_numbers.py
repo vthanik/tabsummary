@@ -365,20 +365,6 @@ def test_the_interval_of_the_median_covers_enough() -> None:
         assert max(shorter) < 0.95
 
 
-def test_label_of() -> None:
-    assert N.label_of("sd") == "SD"
-    assert [N.label_of(p) for p in ("p1", "p2.5", "p11", "p22", "p33", "p97.5")] == [
-        "1st percentile",
-        "2.5th percentile",
-        "11th percentile",
-        "22nd percentile",
-        "33rd percentile",
-        "97.5th percentile",
-    ]
-    with pytest.raises(InputError, match="no statistic 'p101'"):
-        N.label_of("p101")
-
-
 # ---- Hard cases -------------------------------------------------------------
 
 
@@ -667,7 +653,7 @@ def test_one_word_alone() -> None:
 def test_exports_and_catalogue() -> None:
     assert all(hasattr(N, name) for name in N.__all__)
     calls = " ".join(e.direct for e in N.CATALOGUE)
-    for name in set(N.__all__) - {"WORDS", "calculate", "describe", "label_of"}:
+    for name in set(N.__all__) - {"WORDS", "calculate", "describe"}:
         if name != "standardized_difference_shares":
             assert f"ts.stat.{name}(" in calls, name
 
