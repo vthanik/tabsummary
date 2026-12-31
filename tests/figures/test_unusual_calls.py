@@ -212,6 +212,20 @@ def test_a_legend_without_anything_to_explain_warns() -> None:
     own.add_line(y="mean", by="arm")._layout_of()
 
 
+def test_the_look_of_a_line_that_is_not_there_is_an_error() -> None:
+    curves = FIGURES["survival"]()
+    with pytest.raises(InputError, match=r"has no reflines.*\.medians\("):
+        curves.reflines(color="red")
+    with pytest.raises(InputError, match=r"add_shading\(x="):
+        curves.shading(color="red")
+    curves.add_refline(x=50).reflines(color="red")._layout_of()
+    curves.theme(ts.plot.Theme().reflines(color="red"))._layout_of()
+    ts.plot.forest(
+        pd.DataFrame({"who": ["A"], "hr": [0.8], "lo": [0.5], "hi": [1.6]}),
+        label="who", estimate="hr", low="lo", high="hi",
+    ).reflines(color="red")  # fmt: skip
+
+
 def test_the_interval_of_a_bar_stays_black() -> None:
     plot = FIGURES["bars"](confidence=0.95).intervals()
     plot = plot.group("Arm A", color="gray")

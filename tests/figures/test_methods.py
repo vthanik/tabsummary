@@ -223,7 +223,10 @@ def test_a_figure_can_be_copied():
         (lambda p: p.x_axis(rotation=120), "from -90 to 90"),
         (lambda p: p.y_axis(scale="ln"), "'linear', 'log' or 'equal'"),
         (lambda p: p.boxes(), "a survival plot has no boxes"),
-        (lambda p: p.reflines(color="red", group="Drug"), "group= is not known"),
+        (
+            lambda p: p.add_refline(x=6).reflines(color="red", group="Drug"),
+            "group= is not known",
+        ),
         (lambda p: p.lines(panel="Men"), "has no panels"),
         (lambda p: p.grid(axis="z"), "axis= is 'x' or 'y'"),
         (lambda p: p.add_refline(x=1, y=2), "write x= or y="),

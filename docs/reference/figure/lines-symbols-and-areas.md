@@ -123,6 +123,12 @@ plot.censored(visible=False)
 In curves, the lines that lead to the median time:
 
 ```python
+plot.medians(color="gray", linestyle="dashed", linewidth=1)
+```
+
+Without them:
+
+```python
 plot.medians(visible=False)
 ```
 
@@ -348,7 +354,9 @@ ts.plot.flow(adsl, by="TRT01P").arrows(color="#1D4E9E", linewidth=1.5)
 **Example**
 
 ```python
-plot.add_refline(x=12).add_refline(y=50).reflines(color="firebrick")
+plot.add_refline(x=12).add_refline(y=50).reflines(
+    color="firebrick", linestyle="dashed", linewidth=1.5
+)
 ```
 
 ## `shading`

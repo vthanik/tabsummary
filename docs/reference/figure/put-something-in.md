@@ -110,11 +110,25 @@ own.add_line(y="mean").add_table(
 plot.add_refline(x=12, label="Year 1")
 ```
 
-A value on the other axis, solid:
+With its own color, style and thickness:
 
 ```python
-plot.add_refline(y=50, label="Half", linestyle="solid")
+plot.add_refline(x=12, label="Year 1", color="firebrick", linestyle="dotted", linewidth=2)
 ```
+
+`linestyle` is `"solid"`, `"dashed"`, `"dotted"` or `"dashdot"`, and `linewidth` is in points.
+
+Two lines, each with its own look:
+
+```python
+(
+    plot.add_refline(x=12, label="Year 1", linestyle="solid")
+    .add_refline(y=25, label="25%", color="seagreen", linestyle="dashdot")
+)
+```
+
+To change all of them at once, write [`.reflines()`](lines-symbols-and-areas.md#reflines). The dotted lines to the
+medians of survival curves have a method of their own: [`.medians()`](lines-symbols-and-areas.md#medians).
 
 ## `add_shading`
 

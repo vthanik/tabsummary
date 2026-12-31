@@ -1088,11 +1088,12 @@ class Figure(_Looks, Saved):
             return
         if name in self._spec.needs:
             raise InputError(f"{name}(): {self._spec.needs[name]}")
-        if name in self._spec.parts:
+        lines = name in ("reflines", "shading")
+        if name in self._spec.parts and not lines:
             return
-        if name in ADDED and any(
-            (r.key.startswith(name)) for r in self._spec.refs
-        ):  # fmt: skip
+        if lines and any(
+            name == ("shading" if len(r.at) > 1 else r.part) for r in self._spec.refs
+        ):
             return
         if name in ADDED and any(
             m.part == name for p in self._spec.panels for m in p.marks
@@ -1103,7 +1104,12 @@ class Figure(_Looks, Saved):
         kind = self._spec.name
         have = [k for k in self._spec.parts if not PARTS[k].around]
         added = {
-            "reflines": " Put one in with add_refline(x=12).",
+            "reflines": " Put one in with add_refline(x=12)."
+            + (
+                " The lines to the medians are .medians()."
+                if kind == "survival"
+                else ""
+            ),
             "shading": " Put it in with add_shading(x=(0, 6)).",
             "data_labels": " Put a text in with add_text(...).",
             "brackets": ' Put one in with add_bracket("Placebo", "Drug").',
