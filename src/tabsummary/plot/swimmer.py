@@ -394,6 +394,8 @@ class _Swimmer:
         slots, pages = min(each, longest), -(-longest // each)
         x = self._axis(label)
         entries, groups = self._legend(), self._groups()
+        if pages > 1 and any(e.label.endswith(")") for e in entries):
+            self.clock.note("The numbers in the legend are those of all pictures.")
         found = []
         for page in range(pages):
             self.rows = []
@@ -570,7 +572,8 @@ class _Swimmer:
                 if not any(e.group == name and e.title == split.label for e in out):
                     out.append(new)
         if going := int(self.going.sum()):
-            out.append(Entry(f"Ongoing ({going})", "arrows", "Ongoing", title="Events"))
+            out.append(Entry(f"Ongoing ({going})", "arrows", "Ongoing", title="Events",
+                             said=True))  # fmt: skip
         return (*out, *map(_events.entry, self.marks))
 
     def _statistics(self) -> tuple[dict[str, Any], ...]:

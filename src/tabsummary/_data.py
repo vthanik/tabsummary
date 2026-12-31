@@ -122,6 +122,7 @@ class Data:
         self.other: Data | None = None
         """The table of the subjects. A value that stands there is no typing mistake."""
         self._lists: dict[str, list[Any]] = {}
+        self._endless: set[str] = set()
         self._codes: dict[str, tuple[Codes, list[Any]]] = {}
 
     # ---- columns
@@ -210,6 +211,19 @@ class Data:
                     f"{word}: {name} must be numeric, but it holds {value!r}."
                 ) from None
         return np.asarray(out, np.float64)
+
+    def finite(self, name: str, word: str = "columns") -> Floats:
+        """The numbers for a figure. An infinite one has no place on an axis."""
+        out = self.floats(name, word)
+        many = int(np.isinf(out).sum())
+        if many and name not in self._endless:
+            self._endless.add(name)
+            is_, count_ = ("is", "counts") if many == 1 else ("are", "count")
+            warn(
+                f"{name}: {many} value{'s' * (many > 1)} {is_} infinite and {count_} "
+                "as missing."
+            )
+        return np.where(np.isinf(out), np.nan, out)
 
     def times(self, name: str) -> Floats:
         """The numbers of ``time=``. None of them is below 0."""

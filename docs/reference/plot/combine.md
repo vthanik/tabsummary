@@ -70,6 +70,12 @@ ts.plot.combine([[spread, points], [growth]])
 ts.plot.combine([[spread, points]], letters=True)
 ```
 
+Small letters, as some journals ask for:
+
+```python
+ts.plot.combine([[spread, points]], letters="a")
+```
+
 ### `widths=`: one figure wider than the other
 
 ```python

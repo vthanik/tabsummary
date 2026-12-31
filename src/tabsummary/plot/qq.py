@@ -110,7 +110,7 @@ class _Values:
         self.asked, self.log, self.level = asked, log, level
         self.draft = Draft(asked.people.notes)
         self.label = asked.data.label(column)
-        self.y = asked.data.floats(column, "y")
+        self.y = asked.data.finite(column, "y")
         self.names, group = _points.single_groups(asked)
         if not asked.people.by:
             self.names = [EVERYBODY]

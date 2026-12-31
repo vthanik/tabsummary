@@ -295,9 +295,29 @@ FOREIGN = {
 }  # fmt: skip
 
 
+SAYS = {
+    ("group()", "label"): 'Another name: .texts({"Old name": "New name"}).',
+    ("group()", "name"): 'Another name: .texts({"Old name": "New name"}).',
+    ("group()", "order"): "The order is that of levels=, where the figure is made.",
+    ("boxes()", "width"): "The boxes share the room that there is. linewidth= is the "
+                          "width of their lines.",
+    ("bars()", "width"): "The bars share the room that there is. linewidth= is the "
+                         "width of their lines.",
+    ("intervals()", "capsize"): "The ends of the intervals have one fixed width.",
+    ("whiskers()", "capsize"): "The ends of the whiskers have one fixed width.",
+    ("data_labels()", "rotation"): "The numbers turn by themselves if they have no "
+                                   "room.",
+}  # fmt: skip
+"""By method and word of another tool: what to do instead."""
+
+
 def not_known(where: str, word: str, known: Sequence[str]) -> InputError:
     """An error that names our word for theirs."""
+    if says := SAYS.get((where, word)):
+        return InputError(f"{where}: {word}= is not known. {says}")
     ours = FOREIGN.get(word)
+    if word in ("size", "s") and "markersize" in known:
+        ours = "markersize"
     if ours in known:
         return InputError(f"{where}: {word}= is not known. Write {ours}=.")
     return InputError(
@@ -458,6 +478,9 @@ class Looks:
         for say in self.says:
             if say.meant(part, group, panel, axis, key):
                 takes = of_group if say.part == "group" else words
+                if say.part == "group" and part == "intervals" and own.get(
+                    "color") == INK:  # fmt: skip
+                    takes = {*takes} - {"color"}  # black on a bar of any color
                 out |= {k: v for k, v in say.words.items() if k in takes}
         if light := out.pop("tint", 0):  # a part of a bar, lighter than its group
             out["color"] = lighter(out["color"], light)

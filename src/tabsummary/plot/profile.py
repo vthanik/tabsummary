@@ -229,10 +229,10 @@ def _read_points(
     table, subject = one.rows_of(asked, said, word)
     keep = np.isin(subject, who)
     table, subject = table.keep(keep), subject[keep]
-    day = table.floats(said["day"], f"{word}: day") * time.factor
+    day = table.finite(said["day"], f"{word}: day") * time.factor
     value = np.zeros(table.count)
     if kind == "value":
-        value = table.floats(said["value"], f"{word}: value")
+        value = table.finite(said["value"], f"{word}: value")
     lost = np.isnan(day) | np.isnan(value)
     if lost.any():
         what = "a missing day or value" if kind == "value" else "a missing day"
@@ -252,7 +252,7 @@ def _read_points(
         if isinstance(at, int | float) and not isinstance(at, bool):
             limit = np.full(table.count, float(at))
         elif at is not None:
-            limit = table.floats(str(at), f"{word}: {key}")
+            limit = table.finite(str(at), f"{word}: {key}")
         ends.append(np.where(np.isnan(limit), none, limit))
     points: dict[int, list[_Point]] = {int(s): [] for s in who}
     for i in np.flatnonzero(~lost):

@@ -110,6 +110,18 @@ report.save("table-1.docx", "table-1.xlsx", "table-1.png")
 
 [Files](files.md)
 
+## How do I write m² or CO₂ in a figure?
+
+Put the raised part between `^` and the lowered part between `~`, in `tr.markdown`. It works in every text of a
+figure:
+
+```python
+import tabreport as tr
+
+plot = ts.plot.boxplot(adsl, "BMIBL", by="TRT01P", id="USUBJID")
+plot.y_axis(label=tr.markdown("BMI (kg/m^2^)"))
+```
+
 ## Common errors
 
 The package raises an error when an input is ambiguous or the table could be wrong. The message states the

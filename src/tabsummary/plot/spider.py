@@ -107,11 +107,11 @@ def spider(
         seen, notes = read_cells("spider", data, y, x, panels, words, most=None)
     except InputError:  # a date or a name says more about the problem
         known = _read.question("spider", data, words).data
-        known.floats(known.need(x, "x="), "x=")
+        known.finite(known.need(x, "x="), "x=")
         raise
     if seen.asked.people.id is None:
         raise InputError('spider(): name the column with the subject, such as id="id".')
-    seen.asked.data.floats(x, "x=")
+    seen.asked.data.finite(x, "x=")
     return _Spider(seen, notes, x, color, highlight, marks, from_zero, time).figure()
 
 

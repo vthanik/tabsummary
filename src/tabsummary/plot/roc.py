@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any, Literal
 import numpy as np
 from narwhals.stable.v2.typing import IntoDataFrame
 
-from .._ask import Ask
+from .._ask import Ask, listed
 from .._data import Data, Floats, Mask
 from .._errors import InputError, one_of, warn
 from .._names import in_text
@@ -37,7 +37,7 @@ def roc(
     score: str | Sequence[str] | None = None,
     *,
     event: Mapping[str, Any] | None = None,
-    event_when: Literal["high", "low"] = "high",
+    event_when: Literal["high", "low"] | Mapping[str, str] = "high",
     best_cut: bool = False,
     by: str | Sequence[str] | None = None,
     id: str | None = None,
@@ -66,7 +66,8 @@ def roc(
             "died"}``. All other subjects have no event. Those with an empty cell are
             excluded, and a note counts them.
         event_when: ``"high"``: high scores indicate the event. ``"low"``: low scores
-            do.
+            do. For several scores, name those with low values:
+            ``{"albumin": "low"}``.
         best_cut: If ``True``, marks the cutoff with the largest sum of sensitivity and
             specificity (Youden index), and prints it.
         by: Column with the groups, for example ``"SEX"``. Each gets a curve. For
@@ -103,7 +104,6 @@ def roc(
     data, score = _read.split_first(data, score)
     if not isinstance(event, Mapping) or not event:
         raise InputError('roc(): event= says who has the event: {"ill": "yes"}.')
-    one_of(event_when, ("high", "low"), "event_when")
     level = confidence_level(confidence)
     words = {
         "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
@@ -114,14 +114,25 @@ def roc(
     scores = [_read.column(asked, s, 'score, such as "marker".') for s in scores]
     if len(set(scores)) < len(scores) or not scores:
         raise InputError("roc(): write one or more different columns with scores.")
+    low = {s for s, w in _directions(event_when, scores).items() if w == "low"}
     if len(scores) > 1 and asked.people.by:
         of = by if by is not None else asked.people.by[0]
         raise InputError(
             "roc(): by= needs one score. With several scores, give each group its own "
             f"panel: panels={of!r}."
         )
-    return Figure._of(_Curves(asked, scores, event, event_when, best_cut, level,
+    return Figure._of(_Curves(asked, scores, event, low, best_cut, level,
                               panels).spec())  # fmt: skip
+
+
+def _directions(said: Any, scores: Sequence[str]) -> dict[str, str]:
+    """For each score: do high or low values indicate the event?"""
+    if not isinstance(said, Mapping):
+        said = dict.fromkeys(scores, said)
+    for name, way in said.items():
+        one_of(name, scores, "event_when")
+        one_of(way, ("high", "low"), "event_when")
+    return dict.fromkeys(scores, "high") | dict(said)
 
 
 def _with_event(data: Data, event: Mapping[str, Any]) -> Mask:
@@ -146,6 +157,12 @@ class _Curve:
     n: int
     events: int
     answer: Answer
+    low: bool = False
+    """Do low scores indicate the event?"""
+
+    @property
+    def sign(self) -> int:
+        return -1 if self.low else 1
 
     @property
     def known(self) -> bool:
@@ -156,22 +173,26 @@ class _Curves:
     """All curves, and what is calculated from them."""
 
     def __init__(
-        self, asked: Ask, scores: Sequence[str], event: Mapping[str, Any], when: str,
-        best: bool, level: float, panels: Any,
+        self, asked: Ask, scores: Sequence[str], event: Mapping[str, Any],
+        low: set[str], best: bool, level: float, panels: Any,
     ) -> None:  # fmt: skip
-        self.asked, self.low, self.best, self.level = asked, when == "low", best, level
+        self.asked, self.best, self.level = asked, best, level
+        self.low = [s in low for s in scores]
         self.draft = Draft(asked.people.notes)
+        self.columns = scores
         self.labels = [asked.data.label(s) for s in scores]
-        self.scores = [asked.data.floats(s, "score") for s in scores]
+        self.scores = [asked.data.finite(s, "score") for s in scores]
         self.yes = _with_event(asked.data, event)
         self.panels, self.panel = _points.row_panels(asked, panels, self.draft)
         shown = self._shown(event)
         if len(scores) > 1:
             self.names = _different(self.labels, scores)
             rows = [(n, v, shown) for n, v in zip(self.names, self.scores, strict=True)]
+            low_ones = self.low
         else:
             groups = _points.all_groups(asked)
             rows = [(name, self.scores[0], r & shown) for name, _, r in groups]
+            low_ones = self.low * len(rows)
             self.names = (
                 [name for name, _, _ in rows] if asked.people.by else [EVERYBODY]
             )
@@ -179,9 +200,11 @@ class _Curves:
         self.look = styles(self.names, places=asked.people.places)
         self.shown = shown
         self.curves = [
-            self._curve(p, name, values, use)
+            self._curve(p, name, values, use, low)
             for p in range(len(self.panels))
-            for name, (_, values, use) in zip(self.names, rows, strict=True)
+            for name, (_, values, use), low in zip(
+                self.names, rows, low_ones, strict=True
+            )
         ]
 
     def _shown(self, event: Mapping[str, Any]) -> Mask:
@@ -202,24 +225,26 @@ class _Curves:
         _points.one_row_each(asked, np.flatnonzero(shown), self.panel)
         return shown
 
-    def _curve(self, panel: int, name: str, score: Floats, rows: Mask) -> _Curve:
+    def _curve(
+        self, panel: int, name: str, score: Floats, rows: Mask, low: bool
+    ) -> _Curve:  # fmt: skip
         from ..stat.agreement import roc
 
         rows = rows & (self.panel == panel)
         yes = self.yes[rows]
-        answer = roc(yes.astype(float), self._sign * score[rows], self.level)
+        answer = roc(yes.astype(float), (-1 if low else 1) * score[rows], self.level)
         if answer.estimate is not None and answer.estimate < 0.5:
-            other = "high" if self.low else "low"
+            other = "high" if low else "low"
             who = self.labels[0] if name == EVERYBODY else name
+            says = f'"{other}"'
+            if len(self.labels) > 1:
+                says = f'{{"{self.columns[self.names.index(name)]}": {says}}}'
             warn(
                 f"roc(): the area of {who} is {answer.estimate:.2f}, below 0.5. If a "
-                f'{other} score indicates the event, write event_when="{other}".'
+                f"{other} score indicates the event, write event_when={says}."
             )
-        return _Curve(self.panels[panel], name, len(yes), int(yes.sum()), answer)
-
-    @property
-    def _sign(self) -> int:
-        return -1 if self.low else 1
+        return _Curve(self.panels[panel], name, len(yes), int(yes.sum()), answer,
+                      low)  # fmt: skip
 
     # ---- the figure
 
@@ -274,7 +299,7 @@ class _Curves:
                      np.array([sensitivity]), group=c.name,
                      own={"color": look.line, "marker": look.marker,
                           "markersize": 6.0},
-                     texts=(f"Best cutoff {self._cut_text(cut)}",))
+                     texts=(f"Best cutoff {self._cut_text(cut, c.low)}",))
             )  # fmt: skip
         return out
 
@@ -282,10 +307,10 @@ class _Curves:
 
     def _cut(self, c: _Curve) -> tuple[float, float, float]:
         cut, sensitivity, specificity, _ = c.answer.more["best"]
-        return self._sign * cut, sensitivity, specificity
+        return c.sign * cut, sensitivity, specificity
 
-    def _cut_text(self, cut: float) -> str:
-        sign = _points.SIGNS["at or below" if self.low else "at or above"]
+    def _cut_text(self, cut: float, low: bool) -> str:
+        sign = _points.SIGNS["at or below" if low else "at or above"]
         return f"{sign} {_points.short(cut)}"
 
     def _results(self) -> tuple[list[dict[str, Any]], Results]:
@@ -317,7 +342,8 @@ class _Curves:
                 found = self._cut(c) if c.known else (None, None, None)
                 own |= {
                     k: "NE" if v is None else
-                    self._cut_text(v) if k == "best cut" else self.draft.number(v, 2)
+                    self._cut_text(v, c.low) if k == "best cut" else
+                    self.draft.number(v, 2)
                     for k, v in zip(CUT, found, strict=True)
                 }  # fmt: skip
                 for k, v in zip(CUT, found, strict=True):
@@ -336,8 +362,11 @@ class _Curves:
                   "test."] = ("difference",)  # fmt: skip
         for note in about:
             self.draft.note(note)
-        if self.low:
+        if all(self.low):
             self.draft.note("Low scores indicate the event.")
+        elif any(self.low):
+            names = [n for n, low in zip(self.names, self.low, strict=True) if low]
+            self.draft.note(f"Low scores of {listed(names)} indicate the event.")
         missing = (
             dict.fromkeys(CUT, "best_cut=True in the call") if not self.best else {}
         )
@@ -368,8 +397,8 @@ class _Curves:
         for i, panel in enumerate(self.panels):
             rows = self.shown & (self.panel == i)
             a = compare_roc(
-                self.yes[rows].astype(float), self._sign * one[rows],
-                self._sign * two[rows], self.level,
+                self.yes[rows].astype(float), (-1 if self.low[0] else 1) * one[rows],
+                (-1 if self.low[1] else 1) * two[rows], self.level,
             )  # fmt: skip
             first = next(c for c in self.curves if c.panel == panel)
             self._three(add, first, "difference", a, "DeLong", self.names[1])
@@ -384,7 +413,7 @@ class _Curves:
         """A row for each cutoff. The first has none: there nobody is positive."""
         return [
             {"panel": c.panel, "group": c.name,
-             "cut": float(self._sign * cut) if np.isfinite(cut) else None,
+             "cut": float(c.sign * cut) if np.isfinite(cut) else None,
              "sensitivity": float(a), "specificity": float(b)}
             for c in self.curves if c.known
             for cut, a, b in zip(

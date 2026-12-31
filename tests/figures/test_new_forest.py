@@ -108,7 +108,7 @@ def test_the_results_of_a_table_are_its_numbers(kind):
     want = want.rename(columns={"conf_low": "low", "conf_high": "high"})
     same(plot.numbers, want)
     found = plot.results
-    values = found[~found["statistic"].str.contains(" ci |^p$", regex=True)]["value"]
+    values = found[~found["statistic"].str.contains(" ci |^p", regex=True)]["value"]
     np.testing.assert_allclose(values, want["estimate"])
     assert faults(plot._layout_of(7.2)) == []
 

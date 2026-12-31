@@ -21,6 +21,12 @@ The newest changes are at the top:
     - `ts.plot.missing(data, "weight", x="visit")` shows which values are missing at each visit.
     - `ts.plot.combine([[a, b], [c]], letters=True)` puts [several figures into one](guide/figures/combine.md), with one
       legend for all if they share it.
+    - `event_when={"albumin": "low"}` in `ts.plot.roc` compares a score of which low values indicate the event with one of
+      which high values do.
+    - `.results` of a forest plot has the p-values that the table prints, also those for interaction. With
+      `.p_values("wilcoxon")` and subgroups it had those of the t-test. The table and the figure were right.
+    - An infinite value counts as missing, and a warning names its column.
+    - A word of another tool, such as `hue=` or `bins=`, is an error that says what to write here.
     - No text is cut or covered. If a figure is too small, the error says which size it needs.
     - `plot.numbers` has the numbers that are drawn, and `plot.results` the statistics, not rounded.
 - **A table with many groups stays readable in a terminal.** If it is wider than the window, its columns come in blocks

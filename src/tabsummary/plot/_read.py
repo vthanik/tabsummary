@@ -125,7 +125,7 @@ def subject_numbers(asked: Ask, name: str, word: str) -> Floats:
     """One number for each subject, ``nan`` where there is none."""
     table, subject = _table_with(asked, name, word)
     out = np.full(asked.people.count, np.nan)
-    for i, value in zip(subject, table.floats(name, word), strict=True):
+    for i, value in zip(subject, table.finite(name, word), strict=True):
         if i < 0 or value != value:
             continue
         if out[i] == out[i] and out[i] != value:

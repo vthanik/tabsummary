@@ -301,7 +301,7 @@ def test_errors_say_what_to_write():
         figure(below, "x", "y", percent=True)
     with pytest.raises(InputError, match="a difference can be 0 or below"):
         figure(made(5), "x", "y").y_axis(scale="log").save("never.png")
-    with pytest.raises(TypeError, match="total"):
+    with pytest.raises(InputError, match="total"):
         figure(made(5), "x", "y", total=True)
 
 

@@ -192,7 +192,9 @@ def _spec(result: Result, one_minus: bool) -> Spec:
             about[note] = ("hazard ratio", "p")
     results = Results(
         known, texts, tuple(known) if curves else (),
-        {k: need for k in ("hazard ratio", "p") if k not in known},
+        {k: "the p-values of the table: .compare(...).p_values()"
+         if k == "p" and "hazard ratio" in known else need
+         for k in ("hazard ratio", "p") if k not in known},
         about,
     )  # fmt: skip
     censored = any(c.censored.sum() for c in curves.values())
@@ -296,11 +298,16 @@ def _statistics(result: Result, blocks: Mapping[str, str]) -> list[dict[str, Any
     plain = Result(result._make, result._ask, tables.look_of(Look()))
     names = {g.key: ", ".join(g.names) for g in result._ask.groups}
     out: dict[tuple[Any, ...], dict[str, Any]] = {}
+    counted = ""
     for row in [*plain._board.numbers, *result._board.numbers]:
-        key = str(row.get("group"))
+        key, what = str(row.get("group")), str(row.get("statistic"))
+        if what in ("events", "censored"):
+            counted = what
+        elif what == "percent":  # it stands behind its count
+            what = f"{counted} percent"
         one = {
             "panel": blocks.get(row.get("within") or "", ""),
-            "group": names.get(key, key), "statistic": row.get("statistic"),
+            "group": names.get(key, key), "statistic": what,
             "value": row.get("value"), "text": row.get("text"),
             "versus": names.get(str(row.get("versus"))),
             "method": row.get("method"),

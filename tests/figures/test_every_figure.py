@@ -52,7 +52,7 @@ TIME = {"time": "days", "event": {"end": 1}}
 
 
 def people(name: str, *what: Any, data: Any = PEOPLE, **more: Any) -> Any:
-    return lambda **w: getattr(ts.plot, name)(
+    return lambda data=data, **w: getattr(ts.plot, name)(
         data, *what, **{"id": "id", "by": "arm", **more, **w}
     )
 

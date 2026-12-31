@@ -121,16 +121,11 @@ A **low** albumin value indicates a severe disease:
 ts.plot.roc(liver, "albumin", event=died, event_when="low")
 ```
 
-All scores of a figure have the same direction. To compare albumin with bilirubin, change the sign of one
-of them:
+To compare it with bilirubin, of which a **high** value indicates the disease, name the score that is low:
 
 ```python
-liver["low_albumin"] = -liver["albumin"]
 ts.plot.roc(
-    liver,
-    ["bilirubin", "low_albumin"],
-    event=died,
-    labels={"bilirubin": "Bilirubin", "low_albumin": "Low albumin"},
+    liver, ["bilirubin", "albumin"], event=died, event_when={"albumin": "low"}
 )
 ```
 

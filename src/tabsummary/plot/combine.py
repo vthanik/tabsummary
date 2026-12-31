@@ -12,7 +12,7 @@ import warnings
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from .._errors import InputError, SummaryWarning
 from ._layout import PAD, Layout, Page, Text, TooSmall, arrange, middle
@@ -24,7 +24,7 @@ GAP = 10.0
 
 
 def combine(
-    figures: Sequence[Any], *, letters: bool = False,
+    figures: Sequence[Any], *, letters: bool | str = False,
     widths: Sequence[float] | None = None,
 ) -> Combined:  # fmt: skip
     """Put several figures into one, beside and below each other.
@@ -37,7 +37,8 @@ def combine(
         figures: A list of rows, and each row is a list of figures: ``[[a, b], [c]]``
             puts ``a`` and ``b`` beside each other and ``c`` below them. ``[a, b]`` is
             one row.
-        letters: ``True`` writes A, B, C at the upper left of the figures.
+        letters: ``True`` writes A, B, C at the upper left of the figures, ``"a"``
+            writes a, b, c.
         widths: How wide the figures of a row are, compared with each other:
             ``[2, 1]`` makes the first one twice as wide. A row with another number of
             figures has equal widths.
@@ -84,7 +85,9 @@ def combine(
                 "combine(): widths= has a number above 0 for each figure of a row, "
                 f"such as {[1] * max(map(len, rows))}."
             )
-    return Combined(rows, bool(letters), tuple(widths or ()))
+    if letters not in (True, False, "A", "a"):
+        raise InputError(f'combine(): letters= is True or "a", not {letters!r}.')
+    return Combined(rows, letters, tuple(widths or ()))
 
 
 @dataclass(frozen=True, repr=False)
@@ -92,7 +95,7 @@ class Combined(Saved):
     """Several figures in one, from `combine`."""
 
     _rows: tuple[tuple[Figure, ...], ...]
-    _letters: bool = False
+    _letters: bool | str = False
     _widths: tuple[float, ...] = ()
     _size: tuple[float | None, float | None] = field(default=(None, None))
     _foot: bool = True
@@ -116,11 +119,28 @@ class Combined(Saved):
         )  # fmt: skip
         return replace(self, _size=size)
 
+    if not TYPE_CHECKING:
+
+        def __getattr__(self, name: str) -> Any:
+            """Only for what is not there: say where a method of a figure belongs."""
+            if name[0] == "_" or not hasattr(Figure, name):
+                return object.__getattribute__(self, name)
+            raise AttributeError(
+                f"Combined figures have no .{name}(). Change each figure first, then "
+                f"combine them: ts.plot.combine([a.{name}(...), b])."
+            )
+
     # ---- to read
+
+    def _named(self, count: int) -> list[str]:
+        """A to Z, then AA, AB."""
+        one = string.ascii_uppercase
+        names = [*one, *(a + b for a in one for b in one)][:count]
+        return [n.lower() for n in names] if self._letters == "a" else names
 
     def _each(self) -> Iterator[tuple[str, Figure]]:
         every = [f for row in self._rows for f in row]
-        yield from zip(_names(len(every)), every, strict=True)
+        yield from zip(self._named(len(every)), every, strict=True)
 
     @property
     def notes(self) -> tuple[str, ...]:
@@ -229,7 +249,7 @@ class Combined(Saved):
             foot = sheet._foot(notes) if self._foot else foot
         total = sum(h for _, h in made) + fixed + foot.high + PAD
         page = Page(wide, total if high is None else high, notes=notes)
-        placed, y, names = [], page.height, iter(_names(sum(map(len, rows))))
+        placed, y, names = [], page.height, iter(self._named(sum(map(len, rows))))
         for line, h in made:
             for one in line:
                 name = next(names)
@@ -309,7 +329,7 @@ class Combined(Saved):
     def _notes(self, placed: Sequence[Placed]) -> tuple[str, ...]:
         """Once each. With letters, a note of only some figures says of which."""
         of: dict[str, list[str]] = {}
-        for name, one in zip(_names(len(placed)), placed, strict=True):
+        for name, one in zip(self._named(len(placed)), placed, strict=True):
             for note in one.page.notes:
                 of.setdefault(note, []).append(name)
         return tuple(
@@ -411,12 +431,6 @@ def _above(page: Page) -> float:
 
 def _below(page: Page) -> float:
     return min((p.bottom for p in page.plots), default=0.0)
-
-
-def _names(count: int) -> list[str]:
-    """A to Z, then AA, AB."""
-    one = string.ascii_uppercase
-    return [*one, *(a + b for a in one for b in one)][:count]
 
 
 def _legend_of(f: Figure) -> str:

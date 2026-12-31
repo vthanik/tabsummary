@@ -248,7 +248,7 @@ def test_errors_say_what_to_write(more, says):
 
 @pytest.mark.parametrize("word", ["total", "pool"])
 def test_a_subject_has_one_line_so_there_are_no_added_groups(word):
-    with pytest.raises(TypeError, match=word):
+    with pytest.raises(InputError, match=word):
         draw(**{word: True})
 
 

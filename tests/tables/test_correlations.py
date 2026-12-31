@@ -109,7 +109,7 @@ def test_every_number_is_that_of_r(want: tuple[Any, ...], engine: Any) -> None:
 def test_the_table_and_the_heat_map_have_equal_numbers(method: str) -> None:
     data = PENGUINS.assign(bill_depth=PENGUINS["bill_depth"].where(lambda x: x > 15))
     table = ts.correlations(data, [*NAMES], method=method).stats(["r (ci)", "p", "n"])
-    drawn = ts.plot.heatmap(data, [*NAMES], method=method).numbers
+    drawn = ts.plot.heatmap(data, [*NAMES], correlation=method).numbers
     drawn = drawn[drawn["row"] != drawn["column"]].set_index(["row", "column"])
     ours = pairs(table)
     assert {*ours.index} == {*drawn.index}

@@ -194,7 +194,7 @@ class _Doses:
         self.ci = f"{100 * level:.10g}% CI"
         self.draft = Draft(asked.people.notes)
         self.word = "mean" if event is None else "percent"
-        self.dose = data.floats(x, "x=")
+        self.dose = data.finite(x, "x=")
         self.beside = np.zeros(data.count, bool)
         self.apart = ""
         if apart is not None:
@@ -209,7 +209,7 @@ class _Doses:
         if event is None:
             assert y is not None
             what = data.label(y)
-            self.y = data.floats(y, "y=")
+            self.y = data.finite(y, "y=")
             self.label = joined_label(what, f"mean ({self.ci})")
         else:
             happened, known, _ = event_of(data, event, empty)

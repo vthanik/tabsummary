@@ -61,7 +61,8 @@ def test_one_group_has_a_legend_only_if_the_user_wants_it():
     plot = draw(one, levels=None)
     assert legend(plot) == []
     assert legend(plot.legend("right")) == ["Blinded"]
-    assert legend(draw(one, levels=None, by=None).legend("right")) == []
+    with pytest.warns(ts.SummaryWarning, match="nothing that a legend could explain"):
+        assert legend(draw(one, levels=None, by=None).legend("right")) == []
 
 
 def test_one_named_group_has_its_name_below_its_box():

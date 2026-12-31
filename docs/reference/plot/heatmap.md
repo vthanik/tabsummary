@@ -48,7 +48,7 @@
 `stat`
 :   Statistic of a heat map of means, `"mean"` (default) or `"median"`. Requires `rows`.
 
-`method`
+`correlation`
 :   Correlation coefficient.
 
     - `"pearson"`: linear association. Sensitive to extreme values.
@@ -209,19 +209,19 @@ ts.plot.heatmap(
 )
 ```
 
-### `method=`: the correlation method
+### `correlation=`: the correlation method
 
 The default is `"pearson"`, which measures a linear relation. `"spearman"` uses the ranks, so it
 is less affected by extreme values:
 
 ```python
-ts.plot.heatmap(liver, values, method="spearman")
+ts.plot.heatmap(liver, values, correlation="spearman")
 ```
 
 `"kendall"` compares all pairs of subjects. Its values are usually closer to 0:
 
 ```python
-ts.plot.heatmap(liver, values, method="kendall")
+ts.plot.heatmap(liver, values, correlation="kendall")
 ```
 
 ### `at_least=`: frequent rows only

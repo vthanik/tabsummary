@@ -170,7 +170,7 @@ class _Shift:
     def read(self, column: str, baseline: Any, time: str | None) -> None:
         asked, subject = self.asked, self.asked.rows.subject
         data = asked.data
-        y = data.floats(column, "y")
+        y = data.finite(column, "y")
         day = np.zeros(len(y))
         if time is not None:
             day = data.floats(data.need(time, "time="), "time=")
@@ -207,7 +207,7 @@ class _Shift:
         if said is None:
             return np.full(data.count, np.nan)
         if isinstance(said, str):
-            return data.floats(data.need(said, f"{which}="), f"{which}=")
+            return data.finite(data.need(said, f"{which}="), f"{which}=")
         if isinstance(said, bool) or not isinstance(said, int | float):
             raise InputError(f"{which}=: write a column or a number, not {said!r}.")
         return np.full(data.count, float(said))
@@ -224,7 +224,7 @@ class _Shift:
                 'says which rows have it: {"visit": "Baseline"}.'
             )
         column = data.need(baseline, "baseline=")
-        return data.floats(column, "baseline="), np.ones(data.count, bool)
+        return data.finite(column, "baseline="), np.ones(data.count, bool)
 
     def _say_lost(self, use: Mask, reasons: dict[str, int], pairs: int) -> None:
         """Without panels, count subjects. With them, one counts in each panel."""

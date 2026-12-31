@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Any, Literal, Self, TypeVar, cast
 from .._ask import listed
 from .._errors import InputError, SummaryWarning, nearest
 from . import _dates, _shades
-from ._foreign import unknown
+from ._foreign import not_asked, unknown
 from ._layout import Layout, Page, TooSmall, another_unit, arrange
 from ._measure import installed
 from ._parts import ADDED, NOT_AROUND, PARTS, Looks, Say, checked, not_known
@@ -67,9 +67,13 @@ def part(function: F) -> F:
 
 def of_study(function: F) -> F:
     """A figure of a table or of ``ts.subject_data`` has their words and theme."""
+    known = [*inspect.signature(function).parameters]
 
     @functools.wraps(function)
     def call(*args: Any, **words: Any) -> Any:
+        for word in words:
+            if word not in known:
+                raise not_asked(function.__name__, word, known, dir(Figure))
         plot = function(*args, **words)
         for one in (*args, *words.values()):
             if (look := getattr(one, "_look", None)) is not None:
@@ -135,6 +139,8 @@ class _Looks:
             # A private name is none of ours. A property that failed has its own error.
             if name[0] == "_" or hasattr(type(self), name):
                 return object.__getattribute__(self, name)
+            if isinstance(self, Theme) and hasattr(Figure, name):
+                raise unknown(name, [], "A theme")
             raise unknown(name, dir(self))
 
     @part
@@ -559,6 +565,12 @@ class _Looks:
             raise InputError(
                 "cells(): here the color shows the value. Write "
                 f'.color_bar(colors=["white", {color!r}]).'
+            )
+        kinds = [e.group for e in spec.entries if e.part == "cells"] if spec else []
+        if color is not None and group is None and len(kinds) > 1:
+            raise InputError(
+                f"cells(): {' and '.join(map(repr, kinds))} would get the same color. "
+                f"Say which one: group={kinds[-1]!r}."
             )
         return self._say("cells", locals())
 
@@ -1467,7 +1479,8 @@ class Figure(_Looks, Saved):
                 "so in a box plot with by= and x=."
             )
         words = {"rows": chosen or None, "beside": beside, "fontsize": fontsize,
-                 "color": color, "visible": visible}  # fmt: skip
+                 "color": color, "visible": visible,
+                 "at": None if at is None else True}  # fmt: skip
         out = self._say("axis_table", words)
         return out if at is None else out.x_axis(ticks=at)
 
@@ -1943,6 +1956,13 @@ class Figure(_Looks, Saved):
                 return self._layout_of(WIDE, height)
             raise self._needs(error, looks, size) from None
         self._all_there(page, looks, w)
+        asked = any(s.part == "legend" and s.words.get("loc") for s in self._says)
+        if asked and not (self._spec.entries or self._spec.results):
+            page.warnings += (
+                "legend(): this figure has nothing that a legend could explain."
+                if len(self._spec.panels) < 2 else
+                "legend(): each group has its own panel, and its name stands above it.",
+            )  # fmt: skip
         for text in page.warnings:
             warnings.warn(text, SummaryWarning, stacklevel=4)
         return page
@@ -1969,10 +1989,13 @@ class Figure(_Looks, Saved):
                 seen |= arrange(spec, looks, (wide, None), self._across).seen
         for old in lost:
             if old not in seen:
+                begins = [t for t in seen if old and t.startswith(f"{old} (")]
+                words = [t for t in seen if re.search("[^\\W\\d_]{2}", t)]
                 raise InputError(
                     f"texts(): the figure has no text {old!r}. "
-                    + nearest(old, seen, "Its texts are")
-                )
+                    + (f"Write the whole text, {begins[0]!r}." if begins else
+                       nearest(old, sorted(words, key=len), "Its texts are"))
+                )  # fmt: skip
 
     def _needs(
         self, error: TooSmall, looks: Looks, size: tuple[float, float | None]

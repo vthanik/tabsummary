@@ -94,7 +94,7 @@ def read(data: Data, name: str, word: str) -> tuple[Floats, bool | None]:
     if data.is_date(name):
         return np.array([*map(number_of, values), np.nan])[codes], True
     refuse_text(name, values, word)
-    return data.floats(name, word), False
+    return data.finite(name, word), False
 
 
 def is_text(value: Any) -> bool:

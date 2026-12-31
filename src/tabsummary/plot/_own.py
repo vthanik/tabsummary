@@ -155,7 +155,7 @@ def add(figure: Any, part: str, words: Mapping[str, Any]) -> Any:
         axis = source.axis(axis, table, str(x))
         axis = replace(axis, label=axis.label or source.label(x))
     xs = np.zeros(table.count) if only else _numbers(table, str(x), axis, "x=")
-    ys = table.floats(y, "y=")
+    ys = table.finite(y, "y=")
     low, high = (
         table.floats(words[w], f"{w}=") if words.get(w) else None
         for w in ("low", "high")
@@ -318,6 +318,13 @@ def add(figure: Any, part: str, words: Mapping[str, Any]) -> Any:
                         said=not by,
                     )
                 )
+        # Points that stand beside each other take their line with them.
+        moved = {m.group: m.aside for m in marks if m.key and m.aside}
+        marks = [
+            replace(m, aside=moved[m.group])
+            if m.key and m.group in moved and m.shape in ("line", "points", "area")
+            else m for m in marks
+        ]  # fmt: skip
         wide = _grown(axis, xs)
         if part == "bars" and axis.kind != "names":
             wide = _grown(wide, xs - 0.5 * step, xs + 0.5 * step)
@@ -453,7 +460,9 @@ def add_table(
     )  # fmt: skip
     return figure._with(
         _spec=replace(
-            spec, below=Below(heads, count, order, shown), panels=panels,
+            spec, panels=panels,
+            below=Below(heads, count, order, shown,
+                        at=() if axis.kind == "names" or old else tuple(places)),
             parts={**spec.parts, "axis_table": True},
         ),
         _own=source,

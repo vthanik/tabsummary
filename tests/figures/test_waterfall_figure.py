@@ -106,7 +106,7 @@ def test_bars_have_no_log_axis():
 
 @pytest.mark.parametrize("word", ["total", "pool", "per_page"])
 def test_each_subject_has_one_bar_so_there_are_no_added_groups(word):
-    with pytest.raises(TypeError, match=word):
+    with pytest.raises(InputError, match=word):
         draw(by="arm", **{word: True})
 
 

@@ -48,6 +48,12 @@ means = ts.plot.means(advs, "AVAL", x="AVISIT", id="USUBJID", levels=visits, **p
 means.x_axis(scale="equal")
 ```
 
+Shorter names of the visits. The new text comes first, then the name in the data:
+
+```python
+means.x_axis(ticks={"BL": "Baseline", "W8": "Week 8", "W24": "Week 24"})
+```
+
 From right to left, with one digit after the decimal point:
 
 ```python

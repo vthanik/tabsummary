@@ -187,6 +187,31 @@ def test_a_p_value_that_cannot_be_calculated():
     assert found.loc[("Rash", "p"), "text"] in ("", "NE")
 
 
+def test_every_p_value_of_the_table_is_in_the_results():
+    """With a Wilcoxon test, the results had the p-value of the t-test."""
+    rng = np.random.default_rng(5)
+    data = pd.DataFrame(
+        {
+            "id": range(90), "arm": ["A", "B", "C"] * 30,
+            "x": rng.lognormal(1, 1, 90), "ok": rng.choice(["yes", "no"], 90),
+            "stage": np.repeat(["II", "III", "IV"], 30),
+        }
+    )  # fmt: skip
+    people = ts.subject_data(data, id="id", by="arm")
+    ok = people.summary("ok").compare("A").p_values()
+    x = people.summary("x").compare("A").p_values("wilcoxon")
+    for table in (ok, x.subgroups("stage", interaction=True)):
+        want = [
+            (r["group"], r["versus"], r["value"], r["text"], r["method"])
+            for r in table._board.numbers
+            if r["table"] in ("p_values", "interaction")
+        ]
+        found = table.plot().results.query("statistic.str.startswith('p')")
+        names = ["group", "versus", "value", "text", "method"]
+        assert len(want) > 1
+        assert sorted(found[names].itertuples(index=False, name=None)) == sorted(want)
+
+
 def test_the_p_value_in_the_results_is_the_printed_one():
     table = compared(["Placebo", "Drug"]).p_values().precision(p=".4f")
     table = table.subgroups("sex")

@@ -108,7 +108,7 @@ def test_panels_have_it_only_at_the_outside() -> None:
 def test_what_stands_beyond_the_plot_stands_beyond_the_second_axis() -> None:
     plot = points().add_refline(x=12, label="One year").add_refline(y=50, label="Low")
     plot = plot.x2_axis(label="Years", multiply=1 / 12, ticks="every 1").y2_axis()
-    page = second(plot.legend("top"), "x")[0]
+    page = second(plot, "x")[0]
     at = {plain(t.line): t.corners for t in page.texts}
     top = max(t.corners[:, 1].max() for t in page.texts if t.axis == "x2")
     right = max(t.corners[:, 0].max() for t in page.texts if t.axis == "y2")

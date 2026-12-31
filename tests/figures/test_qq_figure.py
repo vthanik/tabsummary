@@ -234,7 +234,7 @@ def test_errors_say_what_to_write():
         figure(made(5), "arm")
     with pytest.raises(InputError, match="is a proportion"):
         figure(made(5), "y", confidence=95)
-    with pytest.raises(TypeError, match="band"):
+    with pytest.raises(InputError, match="band"):
         figure(made(5), "y", band=True)
     with pytest.raises(InputError, match="quantiles can be 0 or below"):
         figure(made(5), "y").x_axis(scale="log")

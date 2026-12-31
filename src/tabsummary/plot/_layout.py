@@ -34,6 +34,7 @@ from ._read import in_text
 from ._shades import Shade, letters_on, shade_of
 from ._spec import Axis, Below, Entry, Mark, Panel, Ref, Spec, TextColumn
 
+_TEX = re.compile(r"\$[^$]*[\\^_][^$]*\$")
 _NUMBERS = re.compile(r"(NE|NA|[\d\s.,;()/%<>\N{INFINITY}\N{MINUS SIGN}-])*")
 _MINUS = re.compile(r"(?<![\w.)-])-(?=[\d\N{INFINITY}])")
 """The hyphen before a number. The one in "2024-01-31" or "3-8" stays."""
@@ -397,6 +398,7 @@ class Layout:
         self.lying: float | None = 0.0
         """The angle of the numbers on upright bars. ``None``: they have no room."""
         self.no_log = 0
+        self.cut_bars = 0
         """Symbols at 0 or below on a log axis."""
         self.arrows: dict[str, dict[str, None]] = {}
         """What the arrows at the start and at the end of bars say."""
@@ -408,6 +410,12 @@ class Layout:
         """The words that the user wrote instead."""
         self.seen[text] = None
         new = self.new_texts.get(text, text)
+        if new and _TEX.search(new):
+            says = (
+                f"{new!r} has $...$, which is printed as it stands. For a raised or "
+                'lowered letter write tr.markdown("kg/m^2^") or tr.markdown("H~2~O").'
+            )
+            self.warnings.append(says)
         if text not in self.new_texts and "\N{MINUS SIGN}" in text:
             typed = text.replace("\N{MINUS SIGN}", "-")  # what a keyboard has
             if typed in self.new_texts:
@@ -528,6 +536,7 @@ class Layout:
         self._across(plots, across, beside, below)
         self.outside, self.cut, self.arrows = Counter(), set(), {}
         self.no_log = 0
+        self.cut_bars = 0
         for plot in plots:
             plot.marks = self._marks(plot)
         self._meanings(plots)
@@ -665,6 +674,13 @@ class Layout:
             other.get(n, n) for n in self.spec.notes
             if n not in hidden and not n.startswith(_abbreviations.HEADS)
         ]  # fmt: skip
+        away = {
+            group: None for (_, group), texts in (found.texts.items() if found else ())
+            if not self.looks.visible(self.spec.named, group)
+            and any(texts.get(s) == "Reference" for s in shown)
+        }  # fmt: skip
+        if away:  # without its curve, nothing else names it
+            out.append(f"Reference group: {', '.join(map(self.own, away))}.")
         if self.shade and self.spec.shades and self.spec.shades.says:
             if not (self.looks.visible("color_bar") and self.shade.label):
                 out.insert(0, self.spec.shades.says)
@@ -782,6 +798,8 @@ class Layout:
             and (_is_log(axis, said) or not r.log)
             for v in r.at
         ]
+        if axis.kind != "names" and said.get("limits") is None:
+            refs += self._asked_ticks(which, axis, said)
         shown = self.looks.visible
         reach = [
             v for part, v in axis.reach.items()
@@ -811,6 +829,23 @@ class Layout:
             # A curve at 100% does not lie on the border.
             scale.high += 0.04 * (scale.high - scale.low)
         return Side(axis, said, scale)
+
+    def _asked_ticks(
+        self, which: str, axis: Axis, said: Mapping[str, Any]
+    ) -> list[float]:
+        """The ticks that the user lists. The axis is as long as they need."""
+        ticks = said.get("ticks")
+        if isinstance(ticks, Mapping):
+            if _named(axis):  # its places are on the axis already
+                return []
+            ticks = [*ticks.values()]
+        if not isinstance(ticks, list | tuple):
+            return []
+        try:
+            found = [self.place(which, axis, v) for v in ticks]
+        except InputError:  # `_ticks` says what to write
+            return []
+        return [v for v in found if v > 0 or not _is_log(axis, said)]
 
     def _second(self, plot: Plot, which: str) -> Side | None:
         """The same axis once more, or its values in another unit."""
@@ -1057,7 +1092,7 @@ class Layout:
             names = {v: k for k, v in axis.places.items()}
             names |= {float(i): k for i, k in enumerate(axis.names)}
             if below:
-                marked = scale(p.x.places)
+                marked = scale(self._times(p))
                 lost |= {
                     k: None for v, k in names.items()
                     if abs((at := scale(v)) - 0.5) <= 0.5
@@ -1249,6 +1284,10 @@ class Layout:
                 "Arrow at the edge = a value of 0 or below, which has no place on a "
                 f"log axis ({self.no_log})."
             )
+        if self.cut_bars:
+            self.note(
+                "A bar that touches the edge of the plot goes on beyond the axis range."
+            )
         for end, why in self.arrows.items():
             said = ", or ".join(sorted(why, reverse=True))
             self.note(f"Arrow at the {end} of a bar = {said}.")
@@ -1276,9 +1315,9 @@ class Layout:
         (x0, x1), (y0, y1) = (
             (s.scale.low, s.scale.high) for s in (plot.x, plot.y)
         )  # fmt: skip
-        if m.shape == "arrows" and m.x2 is None:  # a bar that is cut has its own arrow
-            here = (m.x >= x0) & (m.x < x1)
-            x, y = m.x[here], m.y[here]
+        if m.shape == "arrows" and m.x2 is None:
+            here = m.x >= x0
+            x, y = np.minimum(m.x[here], x1 - ARROW * (x1 - x0)), m.y[here]
             return [replace(m, x=x, y=y, x2=x + ARROW * (x1 - x0), y2=y)]
         if m.shape not in ("area", "bars") or m.y2 is None:
             return [m]
@@ -1302,6 +1341,11 @@ class Layout:
         left = np.where(before, np.minimum(x0 + size, x2), edged.x)
         right = np.where(after, np.maximum(x1 - size, m.x), edged.x2)
         middle_ = (edged.y + edged.y2) / 2
+        ongoing = [a for a in plot.panel.marks if a.shape == "arrows" and a.x2 is None]
+        if ongoing:  # here an arrow means something else, so a bar that is cut has none
+            self.cut_bars += int((before | after).sum())
+            going = np.isin(middle_, np.concatenate([a.y for a in ongoing]))
+            return [replace(edged, x2=np.where(after & going, right, edged.x2))]
         arrows = []
         for name, k, own, start, end, beyond in (
             ("start", before, m.x, left, x0, "it began before the axis range"),
@@ -1373,6 +1417,15 @@ class Layout:
         axis, said, scale = side.axis, side.said, side.scale
         dates = axis.kind == "date"
         wanted = said.get("ticks", axis.ticks)
+        if _named(axis) and isinstance(wanted, Mapping) and "ticks" in said:
+            known = [*axis.places, *axis.places.values()]
+            if any(v not in known for v in wanted.values()):
+                old = next(iter(axis.places))
+                raise InputError(
+                    f"{which}_axis(): ticks=: this axis shows names. Write the new "
+                    f'text, then the name: {{"New text": {old!r}}}.'
+                )
+            wanted = {k: axis.places.get(v, v) for k, v in wanted.items()}
         if isinstance(wanted, list | tuple) and any(
             isinstance(v, str) and v in axis.places for v in wanted
         ):
@@ -1429,6 +1482,8 @@ class Layout:
             form = "power"  # 0.0000001 is not read, it is counted
         if form == "power":
             return [f"10^{math.log10(v):.6g}^" if v > 0 else "0" for v in places]
+        if form == "," and all(float(v).is_integer() for v in places):
+            form = ",.0f"
         if form:
             try:
                 return [self.number(_axes.signed(format(v, form))) for v in places]
@@ -1882,6 +1937,10 @@ class Layout:
         return dict(said) if said else {k: below.heads[k] for k in below.shown}
 
     def _times(self, plot: Plot) -> list[float]:
+        below = self.spec.below
+        if below and below.at and not self.looks.words("axis_table").get("at"):
+            scale = plot.x.scale
+            return [v for v in below.at if abs(scale(v) - 0.5) <= 0.5 + 1e-9]
         return plot.x.places
 
     def _by_box(self) -> bool:
@@ -3690,6 +3749,9 @@ class Layout:
             room -= 2 * INSET
         font = self.looks.font("legend")
         title = said.get("title", self.spec.legend_title)
+        if "title" in said and entries:  # the first names are what the figure is about
+            first = entries[0].title
+            entries = [replace(e, title="") if e.title == first else e for e in entries]
         every, results = results, self._by_group(results)
         if results:
             if said.get("ncols", 1) > 1:
@@ -4331,6 +4393,10 @@ def covered(plot: Plot, box: Floats) -> str:
     """What of the data lies in this box."""
     count: dict[str, int] = {}
     for m in plot.marks:
+        if m.shape == "bars" or (m.shape == "area" and m.part != "bands"):
+            if _under(plot, m, box):
+                count[m.part] = count.get(m.part, 0) + 1
+            continue
         if m.shape not in ("line", "points", "segments"):
             continue
         at = path_of(plot, m)
@@ -4338,6 +4404,33 @@ def covered(plot: Plot, box: Floats) -> str:
         if inside.any():
             count[m.part] = count.get(m.part, 0) + 1
     return ", ".join(count)
+
+
+def _named(axis: Axis) -> bool:
+    """Do its places have names, such as "Baseline", and not only numbers?"""
+    try:
+        for place in axis.places:
+            float(place)
+    except ValueError:
+        return axis.kind == "number"
+    return False
+
+
+def _under(plot: Plot, m: Mark, box: Floats) -> bool:
+    """Does a bar or an area lie in this box?"""
+    (left, low), (right, high) = box
+    if m.y2 is None:
+        return False
+    x, y = plot.at(m.x, m.y)
+    x2, y2 = plot.at(m.x if m.x2 is None else m.x2, m.y2)
+    if m.shape == "area":  # its edges at a few places in the box
+        order, at = np.argsort(x), np.linspace(left, right, 9)
+        at = at[(at >= x.min()) & (at <= x.max())] if len(x) else at[:0]
+        y, y2 = (np.interp(at, x[order], v[order]) for v in (y, y2))
+        x = x2 = at
+    inside = (np.minimum(x, x2) < right) & (np.maximum(x, x2) > left)
+    inside &= (np.minimum(y, y2) < high) & (np.maximum(y, y2) > low)
+    return bool(inside.any())
 
 
 def ink_of(plot: Plot, mark: Mark, look: Mapping[str, Any]) -> Floats:

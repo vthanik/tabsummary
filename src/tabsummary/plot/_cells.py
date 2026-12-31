@@ -71,7 +71,7 @@ def read_cells(
     draft = Draft(asked.people.notes, named)
     try:
         levels = _visits._time_levels(asked, x)
-        values = _dates.read(known, y, word)[0] if on_x else known.floats(y, word)
+        values = _dates.read(known, y, word)[0] if on_x else known.finite(y, word)
         values = values if change is None else change(asked, values)
         seen = _visits._gather(asked, y, x, values, levels, apart, draft)
     except InputError as error:  # the tables say time=
@@ -257,7 +257,7 @@ class Visited(Cells):
         asked = self.seen.asked
         codes, values = asked.data.codes(str(self.x))
         names = [*map(text_of, values), ""]
-        missing = ~np.isfinite(asked.data.floats(self.seen.value, "y="))
+        missing = ~np.isfinite(asked.data.finite(self.seen.value, "y="))
         rows = np.logical_or.reduce(asked.rows.groups) & missing & (codes >= 0)
         for block in asked.blocks():
             if ", ".join(block.labels) == panel:

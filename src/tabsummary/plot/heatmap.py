@@ -25,7 +25,7 @@ from .figure import Figure, of_study
 
 STATS: dict[str, Callable[[Floats], Any]] = {"mean": np.mean, "median": np.median}
 FITS = {
-    "rows": "means", "columns": "means", "stat": "means", "method": "correlations",
+    "rows": "means", "columns": "means", "stat": "means", "correlation": "correlations",
     "sort": "percents", "ascending": "percents", "at_least": "percents",
 }  # fmt: skip
 """The kind of figure that each word is for."""
@@ -47,7 +47,7 @@ def heatmap(
     where: Mapping[str, Any] | None = None,
     panels: str | None = None,
     stat: Literal["mean", "median"] | None = None,
-    method: Literal["pearson", "spearman", "kendall"] | None = None,
+    correlation: Literal["pearson", "spearman", "kendall"] | None = None,
     at_least: int | str | None = None,
     sort: str | Sequence[str] | Mapping[str, str | Sequence[str]] | None = None,
     ascending: bool
@@ -89,7 +89,7 @@ def heatmap(
         where: Selects rows, for example ``where={"TRTEMFL": "Y"}``.
         panels: Column that splits the figure, one heat map for each value.
         stat: ``"mean"`` (default) or ``"median"``. Needs ``rows``.
-        method: Correlation: ``"pearson"`` (default), ``"spearman"`` or ``"kendall"``.
+        correlation: ``"pearson"`` (default), ``"spearman"`` or ``"kendall"``.
         at_least: Shows only rows that reach this frequency in at least one group:
             ``at_least="5%"``, or a number of subjects, ``at_least=10``.
         sort: Order of the rows of percentages: ``"subjects"``, ``"events"``,
@@ -123,16 +123,16 @@ def heatmap(
     if isinstance(data, list | tuple) and value is None:
         data, value = None, data
     data, value = _read.split_first(data, value)
-    said = {"rows": rows, "columns": columns, "stat": stat, "method": method,
+    said = {"rows": rows, "columns": columns, "stat": stat, "correlation": correlation,
             "sort": sort, "ascending": ascending, "at_least": at_least}  # fmt: skip
     listed = isinstance(value, list | tuple)
     kind = "correlations" if listed else "percents" if rows is None else "means"
     for word, what in said.items():
         if what is not None and FITS[word] != kind:
             raise InputError(_no_place(word, kind))
-    stat, method = stat or "mean", method or "pearson"
+    stat, method = stat or "mean", correlation or "pearson"
     one_of(stat, STATS, "stat")
-    one_of(method, METHODS, "method")
+    one_of(method, METHODS, "correlation")
     if per_page is not None and (not isinstance(per_page, int) or per_page < 1):
         raise InputError(f"per_page=: write a number of rows, 15, not {per_page!r}.")
     words = {
@@ -155,8 +155,8 @@ def _no_place(word: str, kind: str) -> str:
             f"heatmap(): {word}= is for {FITS[word]}, and a list of columns gives "
             f"correlations. Leave {word}= out."
         )
-    if word == "method":
-        return "heatmap(): method= needs a list of columns, for correlations."
+    if word == "correlation":
+        return "heatmap(): correlation= needs a list of columns, for correlations."
     if kind == "percents":
         return f"heatmap(): {word}= needs rows=, the column that makes the rows."
     more = " Write the order of the rows in levels=." if word == "sort" else ""
@@ -375,7 +375,7 @@ def _correlations(
     draft = Draft(asked.people.notes)
     panels, panel = _points.row_panels(asked, words.get("panels"), draft)
     use = _read.in_groups(asked)[asked.rows.subject] & (asked.rows.subject >= 0)
-    x = [asked.data.floats(v, "columns") for v in names]
+    x = [asked.data.finite(v, "columns") for v in names]
     shape = (len(panels), len(names), len(names))
     out, n = np.full(shape, np.nan), np.zeros(shape, np.int64)
     more = {k: np.full(shape, np.nan) for k in ("p_value", "conf_low", "conf_high")}
@@ -441,7 +441,7 @@ def _means(
     value = _read.column(asked, value, 'the values, such as "weight".')
     draft = Draft(asked.people.notes)
     panels, panel = _points.row_panels(asked, words.get("panels"), draft)
-    y = asked.data.floats(value, "value")
+    y = asked.data.finite(value, "value")
     use = _read.in_groups(asked)[asked.rows.subject] & (asked.rows.subject >= 0)
     use &= panel >= 0
     across = _classes(asked, columns, use, draft)

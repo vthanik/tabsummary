@@ -306,8 +306,13 @@ def test_own_things_can_be_put_in():
     assert "Expected" in texts(more._layout_of(), "legend")
     assert faults(more.add_refline(x=65, label="65 years")._layout_of()) == []
     for where in ("lines", "right", "upper right"):
-        for start in (plot, draw(curve="normal")):
-            assert faults(start.legend(where)._layout_of()) == []
+        for start, says in (
+            (plot, "nothing that a legend could explain"),
+            (draw(curve="normal"), "each group has its own panel"),
+        ):
+            with pytest.warns(ts.SummaryWarning, match=says):
+                page = start.legend(where)._layout_of()
+            assert faults(page) == []
 
 
 def test_a_reference_line_lies_on_the_bars():

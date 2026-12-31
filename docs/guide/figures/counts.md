@@ -170,7 +170,7 @@ liver = pd.read_csv("data/liver.csv")
 ts.plot.heatmap(
     liver,
     ["bilirubin", "albumin", "cholesterol", "copper", "platelets"],
-    method="spearman",
+    correlation="spearman",
 )
 ```
 

@@ -156,7 +156,7 @@ class _Waterfall:
         for i, level in enumerate(levels):
             part[level.mask] = i
         subject = self.asked.rows.subject
-        known = (subject >= 0) & ~np.isnan(data.floats(self.y, "y="))
+        known = (subject >= 0) & ~np.isnan(data.finite(self.y, "y="))
         if (known & (part < 0)).any():
             raise InputError(
                 f"pair=: {pair} is empty in some rows. Choose the others with where=."
@@ -165,7 +165,7 @@ class _Waterfall:
 
     def _bars(self, part: Any) -> dict[int, list[_Bar]]:
         """By subject: its bars. A note counts the subjects without one."""
-        subject, y = self.asked.rows.subject, self.asked.data.floats(self.y, "y=")
+        subject, y = self.asked.rows.subject, self.asked.data.finite(self.y, "y=")
         inside = _read.in_groups(self.asked)
         use = (subject >= 0) & inside[subject]
         out: dict[int, list[_Bar]] = {}

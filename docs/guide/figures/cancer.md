@@ -78,8 +78,9 @@ patients.plot.swimmer(
 | `"where"` | The rows to include | All rows |
 | `"keep"` | `"first"` or `"last"` event of each patient | All events |
 | `"split"` | A column. Each of its values gets its own symbol | One symbol |
-| `"symbol"` | `circle` `triangle` `down` `diamond` `square` `cross` `star` `plus` `line` `arrow` | Assigned automatically |
-| `"color"`, `"fill"` | A color name or `"#c8553d"`. `"fill": False` gives an open symbol | Assigned automatically |
+
+To change a symbol or its color, call `.marks()` with the name of the event:
+`.marks(group="Response", marker="star", color="green")`.
 
 The arrow marks patients whose treatment is ongoing. With more than 25 patients per page, the figure
 continues on another page. `per_page` changes this number.

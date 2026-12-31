@@ -175,7 +175,7 @@ def test_correlations(method):
     data["b"] += data["a"]
     data["c"] -= 2 * data["a"]
     data.loc[3, "a"] = np.nan
-    plot = ts.plot.heatmap(data, list("abcd"), method=method)
+    plot = ts.plot.heatmap(data, list("abcd"), correlation=method)
     want = data.corr(method).to_numpy()
     seen = printed(good(plot)[0])
     assert set(seen) == {(i, j) for i in range(4) for j in range(i + 1)}
@@ -205,7 +205,7 @@ def test_correlations_have_a_p_value_and_an_interval_as_in_r():
 def test_correlations_have_the_p_value_that_sas_printed(method):
     printed = pd.read_csv(HOME / "sas/examples/corr_fitness/expected.csv")
     printed = printed.set_index("element")["value"]
-    drawn = ts.plot.heatmap(MEN, ["weight", "oxygen", "runtime"], method=method)
+    drawn = ts.plot.heatmap(MEN, ["weight", "oxygen", "runtime"], correlation=method)
     drawn = drawn.numbers.set_index(["column", "row"])
     pairs = [("weight", "oxygen"), ("weight", "runtime"), ("oxygen", "runtime")]
     for one, two in pairs:
@@ -513,9 +513,9 @@ FEW = pd.DataFrame({"id": range(6), "arm": list("AB") * 3, "x": range(6), "y": 2
         (["x"], {}, "two or more different columns"),
         ("y", {"rows": "arm", "sort": "alphabet"}, "sort= is for percents"),
         ("y", {"rows": "arm", "at_least": 2}, "at_least= is for percents"),
-        ("y", {"rows": "arm", "method": "kendall"}, "method= needs a list"),
+        ("y", {"rows": "arm", "correlation": "kendall"}, "correlation= needs a list"),
         ("arm", {"stat": "median"}, "stat= needs rows="),
-        ("arm", {"method": "pearson"}, "method= needs a list"),
+        ("arm", {"correlation": "pearson"}, "correlation= needs a list"),
         (["x", "y"], {"stat": "mean"}, "Leave stat= out"),
         (["x", "y"], {"rows": "arm"}, "Leave rows= out"),
         (["x", "y"], {"columns": "arm"}, "Leave columns= out"),

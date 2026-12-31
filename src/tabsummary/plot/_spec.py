@@ -305,6 +305,8 @@ class Below:
     shown: tuple[str, ...] = ()
     what: str = "numbers"
     """What ``n`` counts, for the note on those without a mark on the axis."""
+    at: tuple[float, ...] = ()
+    """The places of the numbers, if the user gave them with the numbers."""
 
 
 @dataclass(frozen=True)

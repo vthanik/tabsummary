@@ -117,7 +117,7 @@ class _Pairs:
         self.draft = Draft(asked.people.notes)
         data = asked.data
         self.labels = data.label(first), data.label(second)
-        self.pair = data.floats(first, "first"), data.floats(second, "second")
+        self.pair = data.finite(first, "first"), data.finite(second, "second")
         self.names, self.group = _points.single_groups(asked)
         if not asked.people.by:
             self.names = [EVERYBODY]

@@ -128,7 +128,7 @@ class _Pairs:
         groups, self.group = _points.single_groups(asked)
         self.groups = groups if asked.people.by else [EVERYBODY]
         self.look = styles(self.groups, places=asked.people.places)
-        values = [asked.data.floats(n, "columns=") for n in names]
+        values = [asked.data.finite(n, "columns=") for n in names]
         use = (asked.rows.subject >= 0) & (self.group >= 0)
         known = [~np.isnan(v) for v in values]
         lost = {"with fewer than two values": np.sum(known, axis=0) < 2}

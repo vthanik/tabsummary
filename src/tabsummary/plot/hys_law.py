@@ -185,9 +185,9 @@ def _multiples(asked: Ask, y: str, upper: Any, rows: Mask) -> Floats:
 
     Only for the ``rows`` of the two tests; other tests may have odd limits.
     """
-    value = asked.data.floats(y, "y")
+    value = asked.data.finite(y, "y")
     if isinstance(upper, str):
-        top = asked.data.floats(asked.data.need(upper, "upper="), "upper=")
+        top = asked.data.finite(asked.data.need(upper, "upper="), "upper=")
     elif isinstance(upper, int | float) and not isinstance(upper, bool) and upper > 0:
         top = np.full(len(value), float(upper))
     else:

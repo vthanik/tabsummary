@@ -61,6 +61,8 @@ class Item:
     """By panel."""
     cells: dict[tuple[str, str], str] = field(default_factory=dict)
     """By panel and column of text."""
+    tests: dict[tuple[str, str], Mapping[str, Any]] = field(default_factory=dict)
+    """The number behind each p-value that is printed."""
     weight: dict[str, float] = field(default_factory=dict)
 
 
@@ -402,6 +404,8 @@ def _from_result(result: Result, decimals: int | None, measure: str | None) -> S
             panel = names[c.key]
             for k, column in right[c.key].items():
                 item.cells[panel, k] = row.cells.get(column.key, "")
+                if test := _test_behind(board, row, column):
+                    item.tests[panel, k] = test
             found = lookup.get((key, panel)) or lookup.get((key, _panel_name(c)))
             if found is not None:
                 item.found[panel] = found
@@ -471,6 +475,26 @@ def _key(row: Row, compared: bool) -> Key:
     if compared and row.source is not None:
         return row.source.column, row.source.level, row.source.within
     return row.block, row.label, ""
+
+
+def _test_behind(board: Board, row: Row, column: Column) -> Mapping[str, Any] | None:
+    """The number that is printed in this cell, if it is a p-value of a test."""
+    if column.role != "p" or not row.cells.get(column.key):
+        return None
+    inner = column.key.startswith("p for interaction")
+    source = row.source
+    name = row.block if inner else source.column if source else ""
+    within = source.within or "" if source and not inner else ""
+    for r in board.numbers:
+        pair = f"{r['group']} and {r['versus']}"
+        if (
+            r.get("table") == ("interaction" if inner else "p_values")
+            and (r["column"], r["within"] or "") == (name, within)
+            and (within or r["level"] in (None, source and source.level, row.label))
+            and (r["versus"] is None or column.key.partition(", ")[2] in ("", pair))
+        ):
+            return r
+    return None
 
 
 def _panel_name(column: Column) -> str:
@@ -646,9 +670,9 @@ def _spec(sheet: Sheet, data: Data, line: float | None, favors: Any) -> Spec:
         line = 0.0 if zero else 1.0
     log = line > 0 and (line == 1 or ("ratio" in name and not zero))
     points = [f.point for i in sheet.items for f in i.found.values()]
-    if log and any(p[0] < 0 for p in points):
+    if log and any(v < 0 for p in points for v in p):
         raise InputError(
-            "forest(): an estimate is below 0, so it cannot be a ratio. For "
+            "forest(): an estimate or a limit is below 0, so these are no ratios. For "
             "differences write line=0."
         )
     if favors is not None and (isinstance(favors, str) or len(favors) != 2):
@@ -764,22 +788,28 @@ def _statistics(sheet: Sheet) -> list[dict[str, Any]]:
     out = []
     for panel in sheet.right:
         for i in sheet.items:
-            if panel not in i.found:
-                continue
-            f, name = i.found[panel], sheet.measure.lower()
-            text = i.cells.get((panel, "estimate"), "")
-            values = [(name, f.point[0], text), (f"{name} ci low", f.point[1], text),
-                      (f"{name} ci high", f.point[2], text)]  # fmt: skip
-            if f.p is not None:
-                known = "" if f.p != f.p else p_value(f.p, ".3f")
-                values.append(("p", f.p, i.cells.get((panel, "p"), known)))
+            values: list[tuple[str, Any, str, Any, Any, Any]] = []
+            if f := i.found.get(panel):
+                name, text = sheet.measure.lower(), i.cells.get((panel, "estimate"), "")
+                values += [
+                    (name + end, v, text, f.group, f.versus, f.method)
+                    for end, v in zip(("", " ci low", " ci high"), f.point, strict=True)
+                ]
+                if f.p is not None and (panel, "p") not in i.tests:
+                    known = "" if f.p != f.p else p_value(f.p, ".3f")
+                    shown = i.cells.get((panel, "p"), known)
+                    values.append(("p", f.p, shown, f.group, f.versus, None))
+            values += [  # a test may stand in the heading, without an estimate
+                (k, r["value"], r["text"], r["group"], r["versus"], r["method"])
+                for (where, k), r in i.tests.items()
+                if where == panel
+            ]
             out += [
                 {
                     "panel": panel, "heading": i.group if i.indent else "",
-                    "label": i.label, "group": f.group, "statistic": statistic,
-                    "value": value, "text": shown, "versus": f.versus,
-                    "method": f.method if statistic != "p" else None,
+                    "label": i.label, "group": group, "statistic": statistic,
+                    "value": value, "text": shown, "versus": versus, "method": method,
                 }
-                for statistic, value, shown in values
+                for statistic, value, shown, group, versus, method in values
             ]  # fmt: skip
     return out
