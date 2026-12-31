@@ -18,7 +18,6 @@ theme:
   favicon: favicon.svg
   features:
     - navigation.tracking
-    - navigation.sections
     - navigation.instant
     - navigation.tabs
     - navigation.tabs.sticky
