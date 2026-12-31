@@ -13144,18 +13144,10 @@ appear in the legend. <code>ongoing</code> puts an arrow at the end of the bars 
 <td>A column. Each of its values gets its own symbol</td>
 <td>One symbol</td>
 </tr>
-<tr>
-<td><code>"symbol"</code></td>
-<td><code>circle</code> <code>triangle</code> <code>down</code> <code>diamond</code> <code>square</code> <code>cross</code> <code>star</code> <code>plus</code> <code>line</code> <code>arrow</code></td>
-<td>Assigned automatically</td>
-</tr>
-<tr>
-<td><code>"color"</code>, <code>"fill"</code></td>
-<td>A color name or <code>"#c8553d"</code>. <code>"fill": False</code> gives an open symbol</td>
-<td>Assigned automatically</td>
-</tr>
 </tbody>
 </table>
+<p>To change a symbol or its color, call <code>.marks()</code> with the name of the event:
+<code>.marks(group="Response", marker="star", color="green")</code>.</p>
 <p>The arrow marks patients whose treatment is ongoing. With more than 25 patients per page, the figure
 continues on another page. <code>per_page</code> changes this number.</p>
 <h2 id="spider-plot-change-over-time">Spider plot: change over time<a class="headerlink" href="#spider-plot-change-over-time" title="Permanent link">&para;</a></h2>

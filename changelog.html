@@ -12995,6 +12995,12 @@
 <li><code>ts.plot.missing(data, "weight", x="visit")</code> shows which values are missing at each visit.</li>
 <li><code>ts.plot.combine([[a, b], [c]], letters=True)</code> puts <a href="guide/figures/combine.html">several figures into one</a>, with one
   legend for all if they share it.</li>
+<li><code>event_when={"albumin": "low"}</code> in <code>ts.plot.roc</code> compares a score of which low values indicate the event with one of
+  which high values do.</li>
+<li><code>.results</code> of a forest plot has the p-values that the table prints, also those for interaction. With
+  <code>.p_values("wilcoxon")</code> and subgroups it had those of the t-test. The table and the figure were right.</li>
+<li>An infinite value counts as missing, and a warning names its column.</li>
+<li>A word of another tool, such as <code>hue=</code> or <code>bins=</code>, is an error that says what to write here.</li>
 <li>No text is cut or covered. If a figure is too small, the error says which size it needs.</li>
 <li><code>plot.numbers</code> has the numbers that are drawn, and <code>plot.results</code> the statistics, not rounded.</li>
 </ul>
