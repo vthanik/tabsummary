@@ -258,6 +258,16 @@ FIGURES: Mapping[str, Mapping[str, bool]] = {
 """For each figure its parts beside those that all have, and: shown at first?"""
 
 
+GROUPS: Mapping[str, tuple[str, ...]] = {
+    "linewidth": ("lines", "fit_lines", "bars", "inner_bars", "boxes", "areas"),
+    "linestyle": ("lines", "fit_lines"),
+    "marker": ("points", "outliers", "censored"),
+    "markersize": ("points", "outliers", "censored"),
+    "hatch": ("bars", "inner_bars", "boxes", "areas"),
+}
+"""The parts that a word of ``.group()`` changes. Color and alpha change all."""
+
+
 def parts_of(name: str) -> dict[str, bool]:
     """Every part of a figure, and if it is shown when nothing is said."""
     own = dict(FIGURES[name])
@@ -285,7 +295,7 @@ FOREIGN = {
     "linetype": "linestyle", "c": "color", "colour": "color", "fill": "color",
     "col": "color", "facecolor": "color", "size": "fontsize", "ms": "markersize",
     "symbol": "marker", "shape": "marker", "weight": "fontweight", "bold": "fontweight",
-    "opacity": "alpha", "transparency": "alpha", "pattern": "hatch",
+    "thickness": "linewidth", "opacity": "alpha",
     "angle": "rotation",
     "position": "loc", "pos": "loc", "location": "loc", "columns": "ncols",
     "ncol": "ncols", "min": "limits", "max": "limits", "lim": "limits",
@@ -295,6 +305,8 @@ FOREIGN = {
 }  # fmt: skip
 
 
+ONE_FONT = 'All texts of a figure have one font. Write .font("Arial").'
+SLANTED = 'Write the text as tabreport.markdown("*P. falciparum*").'
 SAYS = {
     ("group()", "label"): 'Another name: .texts({"Old name": "New name"}).',
     ("group()", "name"): 'Another name: .texts({"Old name": "New name"}).',
@@ -315,7 +327,29 @@ def not_known(where: str, word: str, known: Sequence[str]) -> InputError:
     """An error that names our word for theirs."""
     if says := SAYS.get((where, word)):
         return InputError(f"{where}: {word}= is not known. {says}")
+    if "fontsize" in known and word in ("family", "fontfamily", "fontname", "font"):
+        return InputError(f"{where}: {word}= is not known. {ONE_FONT}")
+    if "fontsize" in known and word in ("fontstyle", "italic", "style"):
+        return InputError(f"{where}: {word}= is not known. {SLANTED}")
+    if "marker" in known and word in ("fillstyle", "fill", "filled"):
+        return InputError(
+            f'{where}: {word}= is not known. Write marker="open circle" for a symbol '
+            "that is not filled."
+        )
+    if word == "transparency" and "alpha" in known:
+        return InputError(
+            f"{where}: transparency= is not known. Write alpha=, which is the other "
+            "way round: 1 is full and 0 is clear. A transparency of 0.7 is alpha=0.3."
+        )
+    if word.endswith("attrs"):
+        some = [w for w in known if w in {w for words in WORDS.values() for w in words}]
+        return InputError(
+            f"{where}: {word}= is not known. Write its words one by one: "
+            f"{', '.join(f'{w}=' for w in some)}."
+        )
     ours = FOREIGN.get(word)
+    if word == "pattern":
+        ours = "linestyle" if "linestyle" in known else "hatch"
     if word in ("size", "s") and "markersize" in known:
         ours = "markersize"
     if ours in known:
@@ -332,6 +366,11 @@ def checked(where: str, word: str, value: Any) -> Any:
         from matplotlib.colors import is_color_like
 
         if not isinstance(value, str) or not is_color_like(value):
+            if isinstance(value, str) and is_color_like(f"#{value[2:]}"):
+                if value[:2].upper() in ("CX", "0X"):
+                    raise InputError(
+                        f"{where}: {value!r} is not a color here. Write '#{value[2:]}'."
+                    )
             raise InputError(
                 f"{where}: {value!r} is not a color. Write a name such as 'orange' or "
                 "a code such as '#c8553d'."
@@ -349,7 +388,7 @@ def checked(where: str, word: str, value: Any) -> Any:
             )
     elif word == "linestyle":
         value = SIGNS.get(value, value) if isinstance(value, str) else value
-        if value not in DASHES:
+        if not isinstance(value, str) or value not in DASHES:
             raise InputError(
                 f"{where}: {value!r} is not a line style. "
                 + nearest(value, DASHES, "Line styles are")
@@ -362,10 +401,16 @@ def checked(where: str, word: str, value: Any) -> Any:
             value = MARKERS[value]
         elif isinstance(value, str) and value.removeprefix("open ") in MARKERS:
             value = "open " + MARKERS[value.removeprefix("open ")]
-        elif value not in signs - {"None", "none"}:
+        elif not isinstance(value, str) or value not in signs - {"None", "none"}:
             raise InputError(
                 f"{where}: {value!r} is not a marker. "
-                + nearest(value, MARKERS, "Markers are")
+                + (
+                    "Did you mean 'down'?"
+                    if "down" in str(value).lower()
+                    else nearest(
+                        value, [m for m in MARKERS if m != "none"], "Markers are"
+                    )
+                )
             )
     elif word == "hatch":
         if not isinstance(value, str) or value.strip(HATCHES):
@@ -467,12 +512,15 @@ class Looks:
     ) -> dict[str, Any]:  # fmt: skip
         """``own``: the words that come from its group or its meaning.
 
-        ``.group("Placebo", linewidth=2)`` changes only those: a wider curve, and not
-        wider whiskers or lines to the median.
+        ``.group("Placebo", linewidth=2)`` changes those and the parts in ``GROUPS``:
+        a wider curve, and not wider whiskers or lines to the median.
         """
         own = own or {}
         thin = part == "medians" and "halo" not in own
         of_group = {"color"} & own.keys() if thin else own.keys()
+        of_group |= {w for w, parts in GROUPS.items() if part in parts}
+        if "color" in of_group:
+            of_group |= {"alpha"}
         words = WORDS[PARTS[part].kind] + PARTS[part].more
         out = {**PARTS[part].look, **own}
         for say in self.says:
@@ -481,7 +529,11 @@ class Looks:
                 if say.part == "group" and part == "intervals" and own.get(
                     "color") == INK:  # fmt: skip
                     takes = {*takes} - {"color"}  # black on a bar of any color
-                out |= {k: v for k, v in say.words.items() if k in takes}
+                new = {k: v for k, v in say.words.items() if k in takes}
+                if say.part == "group" and "alpha" in new and "alpha" not in own:
+                    # A band is light already, and stays lighter than its line.
+                    new["alpha"] *= PARTS[part].look.get("alpha", 1)
+                out |= new
         if light := out.pop("tint", 0):  # a part of a bar, lighter than its group
             out["color"] = lighter(out["color"], light)
         if out.pop("open", False):  # what it means stays with another symbol

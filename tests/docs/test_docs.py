@@ -58,7 +58,7 @@ def test_every_example_makes_its_files(site: Any, name: str) -> None:
     title, first, told, _ = site.example(name)
     assert title and first
     assert told == "", "an example must not warn"
-    for kind in ("pdf", "docx", "rtf"):
+    for kind in ("pdf", "docx", "rtf", "xlsx"):
         assert (site.OUT / f"examples/{name}.{kind}").stat().st_size > 1000
 
 

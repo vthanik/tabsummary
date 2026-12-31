@@ -100,7 +100,7 @@ def counts(
     unit: str | None = None,
     levels: Mapping[str, Any] | None = None,
     pool: Mapping[str, Sequence[str]] | None = None,
-    total: bool | str = False,
+    total: bool | str | Mapping[str, str] = False,
     missing: bool | str | Sequence[str] = "Missing",
     missing_first: bool = False,
     across: Literal["stats", "levels"] | Sequence[str] | None = None,
@@ -237,7 +237,9 @@ def counts(
             Dose", "High Dose"]}``. The original groups stay in the table. To replace
             them, use ``levels``.
         total: Adds a column with all subjects at the right. ``True`` labels it "Total";
-            a string is your own heading.
+            a string is your own heading. With ``across="levels"``, a dictionary adds a
+            column with the number of subjects that are 100% in the row, for example
+            ``{"first column": "N"}``. ``"last column"`` puts it at the right.
         missing: Label of the row that counts events with an empty cell in ``columns``.
             The row appears only if there are empty cells. ``False``: no such row; a
             note then counts them. A list names the columns that get the row, for
@@ -279,6 +281,8 @@ def counts(
         >>> table.cell("Headache", "A")
         '1 (50.0)'
     """
+    totals = total if isinstance(total, Mapping) else {}
+    total = False if isinstance(total, Mapping) else total
     table, people = one_table(
         data, id=id, by=by, out_of=out_of, where=where, levels=levels, pool=pool,
         total=total, labels=labels,
@@ -295,7 +299,7 @@ def counts(
         missing_first=missing_first, at_least=at_least, others=others,
         percent_of=percent_of, at_risk=at_risk, missing=missing, across=across,
         keep=keep, time_at_risk=time_at_risk, until=until, time_unit=time_unit, per=per,
-        unit=unit, place=place,
+        unit=unit, place=place, totals=totals,
     )  # fmt: skip
     return Result(make, question, Look())
 
@@ -415,11 +419,22 @@ def make(ask: Ask, look: Look) -> Board:
     patterns = look.patterns("categories", last, _all(ask), True) or ()
     inner = None
     stats = [(p.label(ask.confidence), p.label(ask.confidence)) for p in patterns]
+    sums = _sums(ask, sides)
     if "levels" in sides:
         inner = [(x.label, x.label) for x in _levels_beside(ask, path, extreme)]
+        if both := {*sums.values()} & {x for x, _ in inner}:
+            raise InputError(
+                f"total=: {min(both)!r} is a level of the last column too. Write "
+                "another name for the column with the number of subjects."
+            )
+        for place, name in sums.items():
+            inner.insert(0 if place == "first column" else len(inner), (name, name))
     elif sides:
         inner = stats
     board.columns = columns_for(ask.groups, counts, inner)
+    for c in board.columns:
+        if inner and c.label in sums.values():
+            c.role = "n"
     if len(sides) == 2:
         board.columns = [
             replace(
@@ -623,6 +638,27 @@ def _sides(ask: Ask) -> tuple[str, ...]:
 
     out: tuple[str, ...] = ask.once("across", read)
     return out
+
+
+def _sums(ask: Ask, sides: tuple[str, ...]) -> dict[str, str]:
+    """Where the column with the number of subjects stands, and its name."""
+    said = ask.options.get("totals") or {}
+    if not said:
+        return {}
+    if not {*said} <= {"first column", "last column"} or not all(
+        isinstance(x, str) and x for x in said.values()
+    ):
+        raise InputError(
+            'total=: write True, a heading, or {"first column": "N"} for a column with '
+            'the number of subjects. The other place is "last column".'
+        )
+    if sides != ("levels",):
+        raise InputError(
+            f"total={said!r}: this column stands beside the levels of the last column. "
+            'Write across="levels". Without it, top_rows={"N": "n"} is a row with this '
+            "number."
+        )
+    return dict(said)
 
 
 def _is_below(ask: Ask) -> bool:
@@ -2042,7 +2078,9 @@ def _write(
         board.rows.append(row)
     deep -= bool(more) and not line.label
     if beside:
-        _beside_cells(ask, board, counter, line, extreme, inside or (), row, write)
+        _beside_cells(
+            ask, board, counter, line, extreme, inside or (), row, write, whole
+        )
         return
     for p in more:
         cells = {
@@ -2170,10 +2208,12 @@ def _beside_cells(
     patterns: Sequence[Pattern],
     row: Row,
     write: Callable[..., str],
+    whole: Mapping[str, int],
 ) -> None:
     """The levels as columns, in the row of the line and in rows below it.
 
     With ``place="below"`` every group has a row, and its N stands behind its name.
+    ``whole``: how many subjects are 100% in this line.
     """
     if not patterns:
         return
@@ -2194,6 +2234,11 @@ def _beside_cells(
                     key = _inner(ask, board, g, p, line.kind, label)
                 found.setdefault((g.key, p), {})[key] = text
     first, more = _split(patterns, sides)
+    for name in _sums(ask, sides).values():
+        for g in ask.groups:
+            text = write(read_all("n")[0], g, whole[g.key], whole[g.key], name, part)
+            key = name if below else f"{g.key} | {name}"
+            found.setdefault((g.key, first[0]), {})[key] = text
 
     def cells(groups: Sequence[Group], some: Sequence[Pattern]) -> dict[str, str]:
         out: dict[str, str] = {}
@@ -2470,6 +2515,10 @@ def _name_of_extreme(
 def _base_text(ask: Ask, columns: Mapping[str, str], unit: str | None) -> str:
     """What 100% is, if it is not the N of the heading."""
     base, who = ask.options["percent_of"], unit or "subjects"
+
+    def named(name: str) -> str:
+        return ask.block_labels.get(name) or columns.get(name) or ask.data.label(name)
+
     if base == "group":
         if unit is None:
             return ""
@@ -2479,17 +2528,16 @@ def _base_text(ask: Ask, columns: Mapping[str, str], unit: str | None) -> str:
     if base == "any event":
         # A block of the data, such as one test, has its own
         own = [x for x in ask.within if not ask.of_subject(x)]
-        same = listed(map(ask.data.label, own))
+        same = listed(map(named, own))
         same = f" for the same {same}" if same else ""
         if unit is not None:
             return f"all {unit}{same}" + " in the group" * bool(ask.people.by)
         return f"subjects with at least one record in the data{same}"
     names = _base_columns(base)
-    names_of = (columns.get(b, ask.data.label(b)) for b in names)
     # Columns of the subjects have all of them, whatever where= says
     every = all(ask.of_subject(name) for name in names)
     cut = [] if every else _cut_whole(ask, names)
-    text = listed([*names_of, *cut])
+    text = listed([*map(named, names), *cut])
     return f"{who} with the same {text}"
 
 

@@ -97,7 +97,9 @@ The [examples](../examples/index.md) are arranged in similar groups. `tr` is the
 | | [Shift table by toxicity grade](../examples/lab-shift-grade.md) | `adlb` with grades | `.crosstab` |
 | | [Grade at each visit](../examples/lab-grade-visit.md) | `adlb` with grades | `.crosstab` |
 | | [Worst grade](../examples/lab-grade.md) | `adlb` with grades | `.counts` |
+| | [Worst grade, grades in columns](../examples/lab-grade-columns.md) | `adlbgr` | `.counts` |
 | | [Marked abnormalities](../examples/lab-marked.md) | `adlb` with limits | `.counts` |
+| | [Low or high, by group of tests](../examples/lab-low-high.md) | `adlb` | `.counts` |
 | | [Urinalysis: increase from baseline](../examples/urinalysis.md) | `adur` | `.counts` |
 | | [Liver events](../examples/liver-events.md) | `adliver` | `.summary` |
 | | [Liver biopsy and imaging](../examples/liver-biopsy.md) | `adliver` | `.counts` |

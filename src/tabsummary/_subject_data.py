@@ -55,7 +55,7 @@ def _values(table: Data, name: str, level: Level) -> list[Any]:
 
 _SUMMARY = _defaults(_summary.summary)
 _CORRELATIONS = _defaults(_correlations.correlations)
-_COUNTS = _defaults(_counts.counts)
+_COUNTS: dict[str, Any] = _defaults(_counts.counts) | {"totals": {}}
 _OVER_TIME = _defaults(_over_time.over_time)
 _CROSSTAB = _defaults(_crosstab.crosstab) | {"totals": False}
 """Its ``total=`` adds sums, and no column of everybody: see ``crosstab`` below."""
@@ -342,6 +342,8 @@ class SubjectData(Steps):
 
         Takes all parameters of `ts.counts`.
         """
+        if isinstance(options.get("total"), Mapping):  # a column, and no more groups
+            options["totals"] = options.pop("total")
         return self._ask("counts", _counts.make, what, _COUNTS, options)
 
     def over_time(self, *what: Any, **options: Any) -> Result:

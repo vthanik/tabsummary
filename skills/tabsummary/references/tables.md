@@ -87,7 +87,8 @@ table = safety.counts(
 ```
 
 `across="levels"` puts the severities in columns. For grades with numbers, the order is known, and `levels` can
-combine them: `{"Grade 3 or higher": [3, 4, 5]}`.
+combine them: `{"Grade 3 or higher": [3, 4, 5]}`. With the levels in columns, `total={"first column": "N"}` adds a column
+with the number of subjects that are 100% in the row, for example those with a value of a laboratory test.
 
 ## Disposition
 

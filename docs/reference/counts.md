@@ -329,6 +329,10 @@
     With two columns in `by`, there is one such column for each value of the second. Without `by`, `total`
     has no effect.
 
+    With `across="levels"`, a dictionary adds a column with the number of subjects that are 100% in the
+    row: `total={"first column": "N"}`, or `"last column"` for the right side. For all groups together,
+    write `total=True` in `ts.subject_data`.
+
 `missing`
 :   Label of the row for events with an empty cell in `columns`. Like the other rows, it counts subjects:
     those with at least one such event. With `highest` or `lowest`, a subject is in it only if all of the
@@ -1305,6 +1309,24 @@ With your own label:
 safety.counts(admh, {"MHDECOD": "Disease"}, total="All patients", at_least="15%")
 ```
 
+If the values of the last column stand in columns, a dictionary adds a column with the number of
+subjects that are 100% in each row. Here these are the subjects of the low dose with a value of the test:
+
+```python
+low_dose = ts.subject_data(
+    adsl, id="USUBJID", where={"SAFFL": "Y", "TRT01A": "Low Dose"}
+)
+low_dose.counts(
+    pd.read_csv("data/adlbgr.csv"),
+    {"PARAM": "Laboratory test", "ATOXGR": "Worst grade"},
+    highest="ATOXGR",
+    across="levels",
+    levels={"ATOXGR": {"Grade 0": 0, "Grade 1": 1, "Grade 2 or 3": [2, 3]}},
+    percent_of="PARAM",
+    total={"first column": "N"},
+)
+```
+
 ### `labels=`: label the columns
 
 The columns can then be a simple list:
@@ -1354,4 +1376,10 @@ The order of values such as `MILD` and `SEVERE` is unknown too. The message show
 
 ```{.python .error}
 safety.counts(adae, {"AEDECOD": "Adverse event", "AESEV": "Severity"}, highest="AESEV")
+```
+
+A column with the number of subjects stands beside other columns, so it needs `across="levels"`:
+
+```{.python .error}
+safety.counts(adae, term, total={"first column": "N"})
 ```

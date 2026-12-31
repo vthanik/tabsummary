@@ -26,7 +26,16 @@ from . import _dates, _shades
 from ._foreign import not_asked, unknown
 from ._layout import Layout, Page, TooSmall, another_unit, arrange
 from ._measure import installed
-from ._parts import ADDED, NOT_AROUND, PARTS, Looks, Say, checked, not_known
+from ._parts import (
+    ADDED,
+    GROUPS,
+    NOT_AROUND,
+    PARTS,
+    Looks,
+    Say,
+    checked,
+    not_known,
+)
 from ._spec import Ref, Spec
 
 F = TypeVar("F", bound=Callable[..., Any])
@@ -99,6 +108,7 @@ class _Looks:
 
     def _checked_axis(self, where: str, axis: str) -> None: ...
     def _checked_times(self) -> None: ...
+    def _checked_words(self, words: Mapping[str, Any]) -> None: ...
 
     def _checked_loc(self, loc: Any) -> None: ...
 
@@ -117,6 +127,8 @@ class _Looks:
         axis = words.get("axis")
         if group is not None:
             self._checked_group(where, group)
+        if part == "group":
+            self._checked_words(given)
         if panel is not None:
             self._checked_panel(where, panel)
         if axis not in (None, "x", "y"):
@@ -1059,6 +1071,7 @@ class Figure(_Looks, Saved):
                 "axis_lines",
                 "axis_labels",
                 "minor_grid",
+                "border",
             )
         return on_axes and self._spec.sheet is not None
 
@@ -1088,6 +1101,15 @@ class Figure(_Looks, Saved):
             return
         if name in self._spec.needs:
             raise InputError(f"{name}(): {self._spec.needs[name]}")
+        spec = self._spec
+        if name == "panel_headings" and not (
+            spec.sheet or spec.heading or any(p.name for p in spec.panels)
+        ):
+            word = "by" if spec.name == "states" else "panels"
+            raise InputError(
+                "panel_headings(): this figure has one plot, so no headings. Write "
+                f"{word}= where the figure is made."
+            )
         lines = name in ("reflines", "shading")
         if name in self._spec.parts and not lines:
             return
@@ -1135,6 +1157,11 @@ class Figure(_Looks, Saved):
             raise self._no_y_axis(where)
 
     def _checked_group(self, where: str, group: str) -> None:
+        if not any(self._spec.groups):
+            raise InputError(
+                f"{where}: this figure has no groups. Without group= a method changes "
+                "all of a part."
+            )
         if group not in self._spec.groups:
             raise InputError(
                 f"{where}: there is no group {group!r}. "
@@ -1149,6 +1176,32 @@ class Figure(_Looks, Saved):
                 + (nearest(panel, names, "The panels are") if names != [""] else
                    "This figure has no panels.")
             )  # fmt: skip
+
+    def _checked_words(self, words: Mapping[str, Any]) -> None:
+        """Does each word of ``.group()`` change a part of this figure?"""
+        spec = self._spec
+        marks = [m for p in spec.panels for m in p.marks]
+        there = {*spec.parts} - {*spec.needs}
+        if spec.name == "figure":  # it has what was put in
+            there = {m.part for m in marks}
+        # Lines that belong to no group: the mean difference, or those between rings.
+        there -= {m.part for m in marks} - {
+            m.part for m in marks if m.group in spec.groups
+        }
+        there -= {r.part for r in spec.refs}
+        there -= {"lines"} if spec.sheet else set()
+        for word in words:
+            if not there or word not in GROUPS or there.intersection(GROUPS[word]):
+                continue
+            what = {"hatch": "areas to fill", "marker": "symbols",
+                    "markersize": "symbols"}.get(word, "lines")  # fmt: skip
+            if word[:4] == "line" and "intervals" in there:
+                says = f"Their intervals: .intervals(group=..., {word}=...)."
+            else:
+                says = f"{word}= would change nothing."
+            raise InputError(
+                f"group(): the groups of this figure have no {what}. {says}"
+            )
 
     def _checked_times(self) -> None:
         if self._spec.intervals_at is None:
@@ -1583,6 +1636,11 @@ class Figure(_Looks, Saved):
             linestyle: ``"solid"``, ``"dashed"``, ``"dotted"`` or ``"dashdot"``.
             panel: Only in this panel.
         """
+        if isinstance(x, list | tuple | set) or isinstance(y, list | tuple | set):
+            raise InputError(
+                "add_refline(): one line for each call: .add_refline(x=6)"
+                ".add_refline(x=12). A range is .add_shading(x=(6, 12))."
+            )
         look = {"color": color, "linewidth": linewidth, "linestyle": linestyle}
         return self._add_ref("reflines", x, y, label or "", panel, look)
 

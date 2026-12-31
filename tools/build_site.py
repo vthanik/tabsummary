@@ -96,8 +96,8 @@ EXAMPLES = {
         "Laboratory": "lab-by-visit lab-shift lab-shift-visits lab-shift-missing "
         "lab-shift-grade lab-grade-visit lab-change-range lab-grade-increase "
         "urinalysis "
-        "lab-grade lab-worsening "
-        "lab-marked lab-liver liver-events liver-biopsy liver-restart "
+        "lab-grade lab-grade-columns lab-worsening "
+        "lab-marked lab-low-high lab-liver liver-events liver-biopsy liver-restart "
         "liver-restart-times figure-shift figure-liver figure-with-table",
         "Vital signs and ECG": "vital-below vital-beside vital-columns "
         "vital-statistics vital-change-rows vital-listing "
@@ -221,8 +221,10 @@ MENU = {
     "lab-grade-increase": "Increase of the grade",
     "urinalysis": "Urinalysis",
     "lab-grade": "Worst grade",
+    "lab-grade-columns": "Worst grade in columns",
     "lab-worsening": "Worse than at baseline",
     "lab-marked": "Marked abnormalities",
+    "lab-low-high": "Low or high values",
     "liver-restart": "Restart after a liver event",
     "liver-restart-times": "Times around a restart",
     "figure-shift": "Baseline and highest value",
@@ -373,7 +375,9 @@ AS_PAGES = (
     "figure-with-table",
 )
 """Examples about the paper: a page header and a new page are only in the files."""
-KINDS = {"pdf": "PDF", "docx": "Word", "rtf": "RTF", "py": "Python"}
+KINDS = {
+    "pdf": "PDF", "docx": "Word", "rtf": "RTF", "xlsx": "Excel", "py": "Python"
+}  # fmt: skip
 
 
 # ---- what the package makes -------------------------------------------------
@@ -581,6 +585,8 @@ def example(name: str) -> tuple[str, list[list[str]], str, Made] | str:
             if DRAFT:
                 return f"{name}: {type(error).__name__}: {error}"
             raise
+        # Excel needs one more package, so the programs do without it.
+        save_all([*{id(r): r for r in saved}.values()], str(into / f"{name}.xlsx"))
     told = [str(w.message) for w in seen]
     plot = saved[0]._figure is not None
     shutil.copy(source, into)

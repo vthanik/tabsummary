@@ -474,3 +474,80 @@ def test_a_row_above_all_blocks_and_levels_in_columns_keep_the_group() -> None:
     whole = FULL.groupby("body")["id"].nunique()
     for body in ("Skin", "Head", "Eyes"):
         assert beside.cell(body, "A | severe").endswith(f"/{whole[body]}")
+
+
+# ---- total={"first column": "N"}: who is 100% in the row, as a column
+
+GRADED = FULL.assign(grade=FULL["grade"].fillna("mild")).drop(columns="arm")
+BESIDE: Any = {
+    "highest": "grade", "across": "levels", "percent_of": "body",
+    "levels": {"grade": ["mild", "severe"]},
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("place", ["first column", "last column"])
+def test_a_column_counts_who_is_100_percent_in_the_row(place: str) -> None:
+    table = TRIAL.counts(GRADED, ["body", "grade"], total={place: "N"}, **BESIDE)
+    heads = [str(c).split(" | ")[-1] for c in table.frame.columns if " | " in str(c)]
+    levels = ["mild", "severe"]
+    one = ["N", *levels] if place == "first column" else [*levels, "N"]
+    assert heads == one * 2
+    seen = 0
+    for body in ("Skin", "Head", "Eyes"):
+        for arm in ("A", "B"):
+            own = FULL[(FULL["body"] == body) & (FULL["arm"] == arm)]
+            n = own["id"].nunique()
+            assert table.cell(body, f"{arm} | N") == str(n)
+            # Each subject is in one of the two columns
+            both = [table.cell(body, f"{arm} | {x}").split(" ")[0] for x in levels]
+            assert sum(map(int, both)) == n
+            seen += 1
+    assert seen == 6
+
+
+def test_the_column_of_subjects_stands_with_rows_for_the_groups_too() -> None:
+    table = TRIAL.counts(
+        GRADED, ["body", "grade"], total={"first column": "N"}, place="below", **BESIDE
+    )
+    own = FULL[(FULL["body"] == "Skin") & (FULL["arm"] == "A")]
+    rows = table.frame.astype(str).to_numpy().tolist()
+    skin = next(i for i, r in enumerate(rows) if r[0].strip() == "Skin")
+    group_a = next(r for r in rows[skin:] if r[0].strip().startswith("A"))
+    assert str(own["id"].nunique()) in group_a[1:3]
+
+
+def test_a_total_of_subjects_and_a_total_group_go_together() -> None:
+    both = ts.subject_data(PEOPLE, id="id", by="arm", total=True)
+    table = both.counts(
+        GRADED, ["body", "grade"], total={"first column": "N"}, **BESIDE
+    )
+    n = FULL[FULL["body"] == "Skin"]["id"].nunique()
+    assert table.cell("Skin", "Total | N") == str(n)
+
+
+@pytest.mark.parametrize(
+    ("columns", "said", "options", "part"),
+    [
+        (["body", "grade"], {"left": "N"}, BESIDE, '"last column"'),
+        (["body", "grade"], {"first column": "mild"}, BESIDE, "another name"),
+        (["body"], {"first column": "N"}, {}, 'across="levels"'),
+    ],
+)
+def test_a_column_that_cannot_stand_says_what_to_write(
+    columns: list[str], said: dict[str, str], options: Any, part: str
+) -> None:
+    with pytest.raises(ts.InputError, match=part):
+        TRIAL.counts(GRADED, columns, total=said, **options).frame  # noqa: B018
+
+
+def test_the_note_on_100_percent_has_the_heading_of_the_block() -> None:
+    table = TRIAL.counts(
+        GRADED, {"grade": "Grade"}, within={"body": "Body system"}, percent_of="body"
+    )
+    said = "Percentages are based on subjects with the same Body system."
+    assert said in table.notes
+    every = TRIAL.counts(
+        GRADED, {"grade": "Grade"}, within={"body": "Body system"},
+        percent_of="any event",
+    )  # fmt: skip
+    assert any(n.endswith("in the data for the same Body system.") for n in every.notes)

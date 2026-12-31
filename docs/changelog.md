@@ -31,7 +31,11 @@ The newest changes are at the top:
     - `plot.numbers` has the numbers that are drawn, and `plot.results` the statistics, not rounded.
 - **A table with many groups stays readable in a terminal.** If it is wider than the window, its columns come in blocks
   below each other, each with the names of the rows.
-- **A table in Excel**: `tr.Report(table).save("table-1.xlsx")`, one sheet for each table. [Files](guide/files.md).
+- **A table in Excel**: `tr.Report(table).save("table-1.xlsx")`, one sheet for each table. [Files](guide/files.md). Every
+  [example page](examples/index.md) has the Excel file to download, tables and figures.
+- **A column with the number of subjects in each row**: `total={"first column": "N"}` in `ts.counts`, if the levels stand in
+  columns. New examples: [worst laboratory grade in columns](examples/lab-grade-columns.md), [low and high values by group
+  of tests](examples/lab-low-high.md) and more limits in [liver tests](examples/lab-liver.md).
 - **Three new pages**: [Table 1 in Python](guide/table-1.md), [adverse event tables from ADaM](guide/adverse-events-adam.md)
   and [for users of gtsummary](guide/gtsummary.md), with the functions of both packages side by side.
 - **All pages in one list for AI assistants**: [llms.txt](https://vthanik.github.io/tabsummary/llms.txt).

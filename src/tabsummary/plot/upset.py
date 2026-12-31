@@ -217,7 +217,7 @@ class _Chart:
 
         # From top to bottom.
         above = layout.lines(ABOVE, heads, wide - left) if shown else []
-        total = np.sum([self.counts[g] for g in self.seen] or [[0]], axis=0)
+        total = np.sum([self.counts[g] for g in self.seen or self.counts], axis=0)
         texts = [self.sheet.number(int(n), self.font) for n in total]
         broad = max(width(t, self.font) for t in texts)
         turned = broad > slot - 1
@@ -272,7 +272,7 @@ class _Chart:
             wide = self.sheet.out.width
             at = np.array([(0, low), (wide, low), (wide, low + high), (0, low + high)])
             self.sheet.shape("stripes", at, "", {})
-        whole = [sum(self.sizes[g][k] for g in self.seen)
+        whole = [sum(self.sizes[g][k] for g in self.seen or self.sizes)
                  for k in range(len(self.sets.names))]  # fmt: skip
         texts = [self.sheet.number(n, self.font) for n in whole]
         room = side - 3 - max(width(t, self.font) for t in texts)

@@ -31,6 +31,7 @@ dev = [
   "pytest", "pytest-xdist", "pytest-cov", "ruff", "mypy", "hypothesis",
   "pandas", "polars", "pyarrow", "pyreadstat", "statsmodels", "lifelines",
   "pdfplumber", "python-docx", "css-inline", "resvg-py", "pillow", "pypdfium2",
+  "xlsxwriter",
 ]
 docs = ["zensical>=0.1.8"]
 
