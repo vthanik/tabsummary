@@ -356,3 +356,22 @@ def test_the_names_of_highlighted_subjects_are_never_left_out():
             assert one in shown(plot) and "left out" not in notes(plot)
             seen += 1
     assert seen > 15
+
+
+def test_a_total_does_not_draw_a_subject_twice() -> None:
+    rows = pd.DataFrame({
+        "id": ["a", "a", "b", "b", "c", "c"], "arm": ["A", "A", "A", "A", "B", "B"],
+        "day": [1, 2] * 3, "v": [1, 2, 3, 5, 2, 4.0],
+    })  # fmt: skip
+    study = ts.subject_data(
+        rows.drop_duplicates("id")[["id", "arm"]], id="id", by="arm", total=True
+    )
+    plot = study.plot.lines(rows, "v", x="day")
+    assert plot.numbers["group"].unique().tolist() == ["A", "B"]
+    assert len(plot.numbers) == len(rows)
+    assert "Total" not in plot._spec.groups
+    # Its mean is something new, so that stays.
+    numbers = study.plot.lines(rows, "v", x="day", stats="mean").numbers
+    lines = numbers[numbers["statistic"] == "value"]
+    assert len(lines) == len(rows) and "Total" not in set(lines["group"])
+    assert "Total" in set(numbers["group"])

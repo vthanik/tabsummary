@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from functools import partial
-from io import BytesIO
 from typing import Any
 
 import numpy as np
@@ -12,45 +11,6 @@ import pytest
 from reading import check_readable, texts
 
 import tabsummary as ts
-
-RNG = np.random.default_rng(3)
-PEOPLE = pd.DataFrame(
-    {
-        "id": range(60),
-        "arm": ["Xanomeline Low Dose", "Placebo"] * 30,
-        "sex": ["Women", "Men", "Men"] * 20,
-        "weeks": RNG.integers(5, 90, 60),
-        "change": RNG.normal(-10, 30, 60).round(1),
-        "result": RNG.normal(0, 1, 60),
-    }
-)
-CLASSES = {
-    "General disorders and administration site conditions": 5,
-    "Skin and subcutaneous tissue disorders": 5,
-    "Nervous system disorders": 4,
-    "Cardiac disorders": 4,
-}
-EVENTS = pd.DataFrame(
-    [
-        {"id": i, "class": name, "term": f"{name.split()[0]} event {k}"}
-        for i in range(60)
-        for name, many in CLASSES.items()
-        for k in range(many)
-        if RNG.random() < 0.25
-    ]
-)
-
-
-def figures() -> dict[str, Any]:
-    trial = ts.subject_data(PEOPLE, id="id", by="arm")
-    ends = {"Stopped": {"day": "weeks", "where": {"sex": "Women"}}}
-    return {
-        "dots": trial.plot.dots(
-            EVENTS, "term", heading="class", compare="Placebo", measure="risk ratio"
-        ),
-        "swimmer": trial.plot.swimmer("weeks", marks=ends, left_columns=["sex"]),
-        "waterfall": trial.plot.waterfall("change", color="sex", panels="arm"),
-    }  # fmt: skip
 
 
 def wide_pages() -> dict[str, Any]:
@@ -67,17 +27,12 @@ def wide_pages() -> dict[str, Any]:
     trial = ts.subject_data(people, id="id", by="arm")
     weeks = [f"Week {i}" for i in range(4)]
     return {
-        "dots": lambda: trial.plot.dots(events, "term"),
         "heatmap": lambda: trial.plot.heatmap(events, "term"),
-        "swimmer": lambda: ts.plot.swimmer(people, "weeks", id="id"),
-        "swimmer in panels": lambda: trial.plot.swimmer("weeks", panels="arm"),
         "sankey": lambda: trial.plot.sankey(people, weeks),
     }
 
 
-@pytest.mark.parametrize(
-    "name", ["dots", "heatmap", "swimmer", "swimmer in panels", "sankey"]
-)
+@pytest.mark.parametrize("name", ["heatmap", "sankey"])
 def test_every_page_can_be_read_in_a_report_with_titles_and_footnotes(
     name: str, tmp_path: Any
 ) -> None:
@@ -101,41 +56,4 @@ def test_every_page_can_be_read_in_a_report_with_titles_and_footnotes(
         least = min(t.get_fontsize() for t in texts(page))
         assert least * zoom >= 6.49
         page.set_size_inches(size, forward=False)
-    check_readable(plot)
-
-
-def printed(page: Any, zoom: float) -> tuple[Any, float]:
-    """Print the page so much smaller. Gives the size in which it was laid out, and
-    how large its texts are on the paper."""
-    seen: list[tuple[Any, float]] = []
-    before = page.hooks
-    page.hooks = [
-        *before, lambda: seen.append((page.get_size_inches().copy(), page.dpi)),
-    ]  # fmt: skip
-    own = page.get_size_inches().copy()
-    page.set_size_inches(own * zoom, forward=False)
-    out = BytesIO()
-    page.savefig(out, format="png", dpi=100)
-    page.set_size_inches(own, forward=False)
-    page.hooks = before
-    size, dpi = seen[-1]
-    least = min(t.get_fontsize() for t in texts(page))
-    assert np.frombuffer(out.getvalue()[16:24], ">u4") == pytest.approx(
-        own * zoom * 100, abs=1.5
-    )
-    return size, least * dpi / 100
-
-
-@pytest.mark.parametrize("name", ["dots", "swimmer", "waterfall"])
-@pytest.mark.parametrize("zoom", [0.9, 0.7])
-def test_a_figure_with_rows_can_be_read_when_it_is_printed_smaller(
-    name: str, zoom: float
-) -> None:
-    plot = figures()[name]
-    page = plot.pages[0]
-    own = page.get_size_inches().copy()
-    size, text = printed(page, zoom)
-    assert text >= 6.49
-    assert list(page.get_size_inches()) == list(own)
-    page.set_size_inches(size, forward=False)
     check_readable(plot)

@@ -80,30 +80,36 @@ ts.plot.lines(
 
 ## Drug concentrations
 
-The same means on a linear and on a logarithmic scale. The linear scale shows the peak concentration, and
-the logarithmic scale the rate of elimination:
+`ts.plot.concentration` draws the mean concentration of each group with the standard deviation:
 
 ```python
 adpc = pd.read_csv("data/adpc.csv")
-safety.plot.concentration(
+drug = safety.plot.concentration(
     adpc,
     "AVAL",
-    time="HOUR",
-    levels={"TRT01A": ["High Dose"]},
+    x="HOUR",
+    levels={"TRT01A": ["Low Dose", "High Dose"]},
     limit=0.01,
     below="half",
     below_where={"AVALC": "<BLQ"},
-    x_axis={"label": "Hours after the dose", "ticks": "every 4"},
-    y_axis={"label": "Concentration (ug/mL)"},
+    labels={"HOUR": "Hours after the dose", "AVAL": "Concentration (ug/mL)"},
 )
+drug
 ```
 
-Over several days, `"every 6"` still counts hours, and `x_lines` marks each dose:
-[drug concentration over two days](../../examples/figure-concentration.md).
+`limit` is the lower limit of quantification. What a lower value counts changes the mean, so `below` is
+required: `"zero"`, `"half"`, `"limit"` or `"leave out"`. `below_where` finds these values in your data by
+their text.
 
-`limit` is the lower limit of quantification. The method for values below it changes the mean, so `below`
-is required: `"zero"`, `"half"`, `"limit"` or `"leave out"`. `below_where` identifies these values in your
-data.
+The peak is easy to read above. A log axis shows how fast the drug leaves the blood, and a line marks the
+limit:
+
+```python
+drug.y_axis(scale="log").x_axis(ticks="every 4")
+```
+
+Over several days, `.add_refline()` marks each dose:
+[drug concentration over two days](../../examples/figure-concentration.md).
 
 ## States over time
 

@@ -63,7 +63,7 @@
 `pool`
 :   Adds a group that combines others: `pool={"Any dose": ["Low Dose", "High Dose"]}`. The original
     groups stay in the figure. To replace them, use `levels`. Not in figures that draw each subject
-    once, such as `spider`, `swimmer` and `lines`.
+    once, such as `pairs`.
 
 `total`
 :   Adds a group with all subjects. `True` labels it `Total`; a string is your own label:
@@ -181,9 +181,7 @@
 `marks`
 :   Symbols for events, in figures with a lane, a bar or a line for each subject. The key is the
     name in the legend, the value a dictionary: `{"Death": {"day": "DTHMONTH", "symbol":
-    "square"}}`, where `DTHMONTH` is the column with the month of death. In `swimmer` and `spider`, the
-    legend also shows the number of subjects with the event. A subject with several events counts once.
-    All keys of the inner dictionary are optional:
+    "square"}}`, where `DTHMONTH` is the column with the month of death. All keys of the inner dictionary are optional:
 
     - `"day"`: column with the time of the event, in the same unit as the times in your data. With
       `show_in`, it is converted like them. An empty cell means no event. A time after the end of the
@@ -208,7 +206,7 @@
     - One name or a list, for example `["n", "mean (sd)"]`. The names and the default differ between
       the figures.
     - A dictionary sets the headings, for example `{"at risk": "Still in the trial"}`. The key is the
-      name of the numbers, the value your text. Not in `spider`.
+      name of the numbers, the value your text.
     - `False` removes the rows.
 
 `legend`
@@ -239,12 +237,6 @@
 
 `decimal_mark`
 :   Decimal separator of all printed numbers: `","` shows 1,5 instead of 1.5.
-
-`per_page`
-:   Maximum number of rows or subjects on a page, a whole number from 1: `per_page=10`. The others
-    continue on the next page with the same axes. Default: as few pages as possible with at most 20
-    rows each, and about the same number on every page. In `waterfall`, all subjects are on one page.
-    Only in `swimmer`, `waterfall`, `dots`, `butterfly` and `heatmap`.
 
 ## See also
 

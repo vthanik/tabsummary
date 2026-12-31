@@ -47,6 +47,7 @@ CODE = {
     "axis_table": 'axis_table("at risk")',
     "stats": 'stats(loc="lower left")',
     "bars": "bars(alpha=0.8)",
+    "inner_bars": 'inner_bars(color="navy")',
     "arrows": "arrows(linewidth=1)",
     "marks": 'marks(marker="triangle")',
     "censored": 'censored(marker="plus")',
@@ -392,6 +393,9 @@ def drawings() -> tuple[list[str], list[str]]:
                 + ln(f"M{b} {y}h20M{b + 14} {y - 5}l6 5l-6 5")
                 + (t(b + 26, y, "Arrow", "start") if i == 0 else ""),
             )
+        if i == 1:
+            g("inner_bars", "dat", r(60, y - 8, 120, 16, 0, "fill edge")
+              + t(120, y, "Inner bar"))  # fmt: skip
         v = (150, 200, 110)[i]
         g(
             "marks",

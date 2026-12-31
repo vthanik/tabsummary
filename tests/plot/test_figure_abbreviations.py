@@ -8,35 +8,16 @@ import pytest
 import tabsummary as ts
 from tabsummary._abbreviations import of_figure
 
-LAB = pd.DataFrame(
-    {
-        "id": [1, 2, 3, 4, 5, 6] * 2,
-        "arm": ["A", "A", "A", "B", "B", "B"] * 2,
-        "week": [1] * 6 + [2] * 6,
-        "value": [1.0, 2, 4, 3, 5, 4, 2, 3, 6, 5, 7, 8],
-    }
-)
 BEST = pd.DataFrame(
     {"id": range(1, 7), "change": [-60, -20, 5, 30, -10, 12.0],
      "best": ["PR", "SD", "SD", "PD", "SD", "NE"]}
 )  # fmt: skip
 
 
-def means(**words):
-    data = {"id": "id", "by": "arm", "time": "week"}
-    return ts.plot.concentration(LAB, "value", **(data | words))
-
-
-def test_a_figure_does_not_explain_what_every_reader_knows():
-    """CI, SD, n and N."""
-    for plot in (means(), means(stats="mean (sd)")):
-        assert plot.notes and not any("Abbreviation" in n for n in plot.notes)
-
-
 @pytest.mark.parametrize("short", ["SD", "NE"])
 def test_a_response_with_the_name_of_a_statistic_is_not_explained(short):
     plot = ts.plot.waterfall(BEST, "change", id="id", color="best")
-    drawn = [t.label for s in plot._draft.sections for t in s.entries]
+    drawn = [e.label for e in plot._spec.entries]
     assert any(short in text for text in drawn)
     assert not any("standard" in n or "estimable" in n for n in plot.notes)
 

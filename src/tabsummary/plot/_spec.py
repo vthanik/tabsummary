@@ -27,8 +27,8 @@ class Mark:
     ]  # fmt: skip
     """``area``: between ``y`` and ``y2`` along ``x``. ``bars``: from ``x`` to ``x2``
     and from ``y`` to ``y2``. ``segments``: from ``x, y`` to ``x2, y2``, and ``arrows``
-    with a head there. An area or a bar without an end, ``inf``, goes on to the edge of
-    the plot."""
+    with a head there, or a short one to the right without ``x2``. An area or a bar
+    without an end, ``inf``, goes on to the edge of the plot."""
     x: Floats = field(default_factory=lambda: EMPTY)
     y: Floats = field(default_factory=lambda: EMPTY)
     x2: Floats | None = None
@@ -46,13 +46,17 @@ class Mark:
     texts: Sequence[str] = ()
     """For ``text`` one for each point, else what the mouse shows."""
     away: tuple[float, float] = (0.0, 0.0)
-    """For ``text``: how far from the point, in points."""
+    """For ``text``: how far from the point, in points. A text with ``inf`` for x and y
+    stands in that corner of the plot."""
     align: str = "center"
     free: bool = False
     """For ``text``: it stands where there is room beside its point. A note counts those
     without room."""
     open: bool = False
     """For ``bars``: an arrow shows where one goes on beyond the x axis."""
+    lane: bool = False
+    """For ``points`` in rows: those that would cover each other stand above each other
+    in their row. For their ``text``: it stands beside its symbol, or nowhere."""
     tip: str = ""
     key: str = ""
     """For what an ``add_...`` put in: its own name."""
@@ -67,7 +71,9 @@ class Mark:
     """For ``points``: how much larger than usual each symbol is. 1 is as usual."""
     at_bar: Literal["", "end", "middle"] = ""
     """For ``text`` at a bar from ``x, y`` to ``x2, y2``: beyond its end, or within it
-    if there is room."""
+    if there is room. The numbers of bars that an axis cuts are printed also while the
+    others are not. For ``points`` at an upright bar from ``y`` to ``y2``: beyond its
+    end, its number and each other."""
 
 
 @dataclass(frozen=True)
@@ -108,10 +114,12 @@ class Axis:
     percent: bool = False
     around: float = 0.0
     """So far a box reaches beyond its place. ``limits=`` leave it whole."""
-    reach: Mapping[str, float] = field(default_factory=dict)
-    """By part: how high it goes. The axis is longer for as long as it is shown."""
+    reach: Mapping[str, float | tuple[float, float]] = field(default_factory=dict)
+    """By part: how high it goes, or how low and how high. The axis is longer for as
+    long as it is shown."""
     least: float = 0.0
-    """Where a log axis starts, if the axis itself starts at 0."""
+    """Where a log axis starts, if the axis itself starts at 0 or below. Symbols that
+    have no place on it are arrows at its edge."""
 
 
 @dataclass(frozen=True)
@@ -121,6 +129,7 @@ class TextColumn:
     head: str
     texts: Sequence[str]
     at: Sequence[float]
+    """The row of each text. A row can hold several: 2.8 and 3.2 are both in row 3."""
     side: Literal["left", "right"] = "left"
     align: Literal["left", "center", "right"] = "center"
     bold: Sequence[bool] = ()
@@ -131,6 +140,10 @@ class TextColumn:
     """The names of the rows: always shown."""
     once: bool = False
     """The same for all panels: only beside the first plot of a line."""
+    hidden: bool = False
+    """Shown only if ``text_columns()`` names it."""
+    groups: Sequence[str] = ()
+    """The group of each text. That of a hidden group is left out."""
 
 
 @dataclass(frozen=True)
@@ -174,6 +187,8 @@ class Ref:
     own: Mapping[str, Any] = field(default_factory=dict)
     quiet: bool = False
     """The axis does not grow for it. It is drawn where the axis holds it anyway."""
+    log: bool = False
+    """Only on a log axis. On a linear one, a limit of 0.01 would lie on the axis."""
 
 
 @dataclass(frozen=True)
@@ -190,7 +205,7 @@ class Bracket:
 def no_values(x: Axis, y: Axis) -> Mark:
     """What stands in the middle of a plot that has nothing to show."""
     a, b = (np.array([(one.low + one.high) / 2]) for one in (x, y))
-    return Mark("data_labels", "text", a, b, texts=("No values",))
+    return Mark("data_labels", "text", a, b, texts=("No values",), key="no-values")
 
 
 @dataclass(frozen=True)
@@ -296,7 +311,8 @@ class Spec:
     heading: str = ""
     """A line above all panels that belongs to the data, such as the subject."""
     shared: bool = True
-    """Have all panels the same axes?"""
+    """Have all panels the same axes? If not, each has its own x axis, and the user
+    says which one is meant."""
     across: int = 0
     """So many panels stand beside each other, if they have room and nothing is said."""
     stacked: bool = False
@@ -310,6 +326,11 @@ class Spec:
     """The same figure of the next subjects. Each is a picture of its own."""
     file: Mapping[str, str] = field(default_factory=dict)
     """What ``save("{id}.png")`` writes into the name of the file."""
+
+    @property
+    def own_x(self) -> bool:
+        """Do the panels measure different things from left to right?"""
+        return not self.shared and not self.stacked and len(self.panels) > 1
 
     def each(self, change: Callable[[Spec], Spec]) -> Spec:
         """The same change in every picture."""

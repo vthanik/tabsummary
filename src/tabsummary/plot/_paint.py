@@ -5,18 +5,19 @@
 
 from __future__ import annotations
 
+import functools
 import io
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from html import escape
 from typing import Any
 
 import numpy as np
 
 from .._old_plot._colors import EDGE, INK, SCALE, brightness, hatch_color
-from ._layout import Key, Page, Plot, Text
+from ._layout import Key, Page, Plot, Text, some
 from ._measure import RAISED, SCRIPT, families, plain, settings, width
-from ._parts import DASHES, PARTS, Looks
+from ._parts import ARROW, DASHES, PARTS, Looks
 from ._spec import Mark
 
 STROKES = ("|", "_", "+", "x", ".", ",", "1", "2", "3", "4")
@@ -114,6 +115,10 @@ class Painter:
         middle = key.x + key.size / 2
         if kind == "line" or entry.sign == entry.part:
             self._line(key, [key.x, key.x + key.size], [key.y, key.y], look, 3.4)
+            if entry.part == "arrows":
+                tip = {**look, "marker": ">", "markersize": 5.0}
+                self._line(key, [key.x + key.size - 2.5], [key.y], {}, 3.5,
+                           **marker_look(tip))  # fmt: skip
         elif kind == "fill":
             high = min(7.0, 1.05 * self.looks.font("legend").size)
             self._box(key, key.x, key.y - high / 2, key.size, high, look, 3.4)
@@ -123,6 +128,8 @@ class Painter:
                 look = self.looks.look(
                     entry.sign, entry.group, key=entry.sign_key, own=entry.own
                 )
+            if "arrow" in look.get("marker", ""):
+                middle = key.x + 1
             self._line(key, [middle], [key.y], {}, 3.5, **marker_look(look))
 
     # ---- in the units of the data
@@ -157,9 +164,7 @@ class Painter:
             return TransformedBbox(box, self.points)
 
         before = self.figure.dpi_scale_trans
-        for z, mark in enumerate(plot.marks):
-            if mark.shape == "text":
-                continue
+        for z, mark, more in _pieces(plot):
             look = self.looks.look(
                 mark.part, mark.group, plot.panel.name, key=mark.key, own=mark.own
             )
@@ -174,7 +179,8 @@ class Painter:
                 artist.set_zorder(LAYER.get(mark.shape, 2.0) + z / 1000)
                 # A bar beyond a limit would show its first two points there.
                 cut = mark.shape == "bars" and _goes_on(plot, mark, i)
-                artist.set_clip_box(room(0.0 if cut else 2.0))
+                free = mark.shape == "points" and mark.at_bar
+                artist.set_clip_box(room(0.0 if cut else 99.0 if free else more))
 
     def _seen(self, mark: Mark, panel: str, color: str) -> str:
         """On a dark box the median is white, unless the user chose a color."""
@@ -311,6 +317,24 @@ class Painter:
         self._is(shape, m)
 
 
+def _pieces(plot: Plot) -> Iterator[tuple[int, Mark, float]]:
+    """What is drawn, and how far beyond the plot it can reach, in points.
+
+    A symbol at an edge is drawn whole, also if it stands beside its place there.
+    """
+    for z, mark in enumerate(plot.marks):
+        if mark.shape in ("points", "segments"):
+            here = plot.holds(mark.x, mark.y)
+            if mark.x2 is not None:
+                here = here | plot.holds(mark.x2, mark.y2)
+            more = 12.0 if mark.shape == "points" else 2.0 + mark.caps / 2
+            yield z, some(mark, here), more + abs(mark.aside)
+            if not here.all():
+                yield z, some(mark, ~here), 2.0
+        elif mark.shape != "text":
+            yield z, mark, 2.0
+
+
 def _goes_on(plot: Plot, m: Mark, i: int) -> bool:
     """Does this bar end beyond the plot?"""
     assert m.x2 is not None and m.y2 is not None
@@ -345,13 +369,24 @@ def marker_look(look: Mapping[str, Any]) -> dict[str, Any]:
     sign = {"P": "+", "X": "x"}.get(sign, sign) if look.get("thin") else sign
     sign = sign.removeprefix("open ")
     size = look.get("markersize", 4.5) * SCALE.get(sign, 1.0)
+    if sign == "arrow":
+        sign, size = _arrow(), 2 * ARROW * size  # drawn half as long
     thin = sign in STROKES
     return {
         "marker": sign or "None", "markersize": size, "alpha": look.get("alpha"),
-        "markeredgecolor": color if open_ else look.get("edge", color),
+        "markeredgecolor": color if open_ or thin else look.get("edge", color),
         "markerfacecolor": "white" if open_ else color,
-        "markeredgewidth": 1.0 if thin or open_ else 0.4,
+        "markeredgewidth": 1.0 if thin or open_ else look.get("edgewidth", 0.4),
     }  # fmt: skip
+
+
+@functools.cache
+def _arrow() -> Any:
+    """It starts at its point and goes to the right: something still goes on."""
+    from matplotlib.path import Path
+
+    half = [(0, 0.05), (0.55, 0.05), (0.55, 0.26), (1, 0)]
+    return Path([*half, *((x, -y) for x, y in half[-2::-1]), (0, 0.05)], closed=True)
 
 
 def fill_look(look: Mapping[str, Any], edged: bool = False) -> dict[str, Any]:

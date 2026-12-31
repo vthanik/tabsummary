@@ -662,3 +662,67 @@ def test_readable_with_long_names(groups, more):
     if legend:
         plot = plot.legend(legend)
     assert not faults(plot._layout_of())
+
+
+def test_an_arrow_stands_at_its_interval_also_if_groups_stand_close():
+    rng = np.random.default_rng(3)
+    table = pd.DataFrame(
+        [{"id": f"{g}{i}", "arm": g, "week": w, "value": rng.normal(10, 3)}
+         for g in "ABCDE" for i in range(6) for w in range(30)]
+    )  # fmt: skip
+    plot = ts.plot.means(table, "value", x="week", id="id", by="arm")
+    page = plot.y_axis(limits=(9.5, 10.5)).layout(width=4)._layout_of()
+    p = page.plots[0]
+    lines = {
+        round(float(x), 6)
+        for m in p.marks if m.part == "intervals"
+        for x in p.left + p.x.scale(m.x) * p.wide + m.aside
+    }  # fmt: skip
+    heads = {round(float(m.x[0]), 6) for m in page.marks if m.caps}
+    assert heads
+    assert heads <= lines
+
+
+def test_what_stands_beside_the_last_place_of_the_axis_is_whole():
+    pieces = []
+
+    def look(figure, ax):
+        ax = ax if isinstance(ax, list) else [ax]
+        pieces.extend(line for one in ax for line in one.lines)
+
+    draw().x_axis(limits=(2, 24)).customize(look)._repr_png_()
+    assert pieces
+    for line in pieces:
+        if line.get_linestyle() in ("None", "none") or len(line.get_xdata()) == 2:
+            clip, box = line.get_clip_box(), line.get_window_extent()
+            if box.x1 < clip.x0 or box.x0 > clip.x1:
+                continue  # beyond the axis
+            assert clip.x0 <= box.x0, line
+            assert box.x1 <= clip.x1, line
+
+
+def test_a_group_alone_in_its_panel_stands_at_its_place():
+    plot = draw(panels="group")
+    assert {m.aside for p in plot._layout_of().plots for m in p.marks} == {0.0}
+
+
+def test_an_empty_selection_has_a_log_axis_too():
+    page = draw(alt().iloc[:0]).y_axis(scale="log")._layout_of()
+    assert "No values" in texts(page)
+    (one,) = [t for t in page.texts if t.part == "data_labels"]
+    plot = page.plots[0]
+    assert abs(one.y - plot.bottom - plot.high / 2) < 10
+
+
+def test_uneven_times_are_written_as_they_are():
+    table = pd.DataFrame({"hour": [0.5, 1, 2, 4, 8, 12.0], "value": range(6)})
+    plot = ts.plot.means(table, "value", x="hour", stats="mean")
+    assert [*ticks(plot)] == ["0.5", "2", "4", "8", "12"]
+
+
+def test_a_group_without_subjects_in_a_panel_has_no_numbers_there():
+    plot = draw(panels="group")
+    here = shown(plot, "axis_table")
+    assert "0" not in here
+    many = sum(len(p.x.places) for p in plot._layout_of().plots)
+    assert sum(t.isdigit() for t in here) == many

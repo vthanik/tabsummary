@@ -433,20 +433,6 @@ def log_ticks(low: float, high: float, base: float = 10) -> list[float]:
     return out
 
 
-def near_ends(low: float, high: float) -> tuple[float, float]:
-    """The next 1, 2 or 5 times a power of ten below and above.
-
-    From power to power, a log axis would be half empty.
-    """
-    steps = [
-        _exact(m * 10.0**i)
-        for i in range(math.floor(math.log10(low)) - 1, math.ceil(math.log10(high)) + 2)
-        for m in (1, 2, 5)
-    ]
-    below = max(v for v in steps if v <= low * (1 + 1e-9))
-    return below, min(v for v in steps if v >= high * (1 - 1e-9) and v > below)
-
-
 PARTS = (5, 4, 3, 2)
 """How many parts a minor tick can make of the distance between two marks."""
 

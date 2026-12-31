@@ -10,8 +10,9 @@ import numpy as np
 from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._errors import InputError
+from .._groups import SINGLE
 from .._old_plot import _read
-from .._old_plot._colors import styles
+from .._old_plot._colors import Style, styles
 from .._old_plot._visits import Show, Visits, check_logarithms, read_show
 from ._cells import Visited, read_cells
 from ._parts import Say, parts_of
@@ -120,12 +121,20 @@ class Thread:
 
 
 class _Lines(Visited):
+    figure_name = "lines"
+
     def __init__(
         self, seen: Visits, notes: list[str], x: str, show: Show | None, strong: Any
     ) -> None:
         super().__init__(seen, notes, x)
         self.show = show
-        self.look = styles(self.names, places=seen.asked.people.places)
+        alone = {g for p in seen.panels for c, g, _ in self.cells(p)
+                 if c.group.kind == SINGLE}  # fmt: skip
+        self.whole = {*self.names} - alone if alone else set()
+        """Such as a total: its subjects have a line in their own group."""
+        if show is None:
+            self.names = [g for g in self.names if g not in self.whole]
+        self.look = self._looks()
         self.subjects = _read.subject_names(seen.asked)
         shown = np.zeros(seen.asked.people.count, bool)
         for cell in seen.cells.values():
@@ -143,11 +152,16 @@ class _Lines(Visited):
             some = any(self.middles.values())
             check_logarithms(seen, show, self, some)  # type: ignore[arg-type]
 
+    def _looks(self) -> dict[str, Style]:
+        return styles(self.names, places=self.seen.asked.people.places)
+
     # ---- the numbers
 
     def _threads(self, panel: str) -> list[Thread]:
         found: dict[tuple[str, int], list[tuple[float, float, str]]] = {}
         for cell, group, at in self.cells(panel):
+            if group in self.whole:
+                continue
             for s, v in zip(cell.subject, cell.values, strict=True):
                 own = found.setdefault((group, int(s)), [])
                 own.append((at, float(v), cell.visit.label))
@@ -174,11 +188,11 @@ class _Lines(Visited):
 
     def figure(self) -> Figure:
         seen = self.seen
-        parts = parts_of("lines")
+        parts = parts_of(self.figure_name)
         parts["points"] = self.few or bool(self.strong)
         for word in ("means", "medians"):
             if word != self._thick:
-                del parts[word]
+                parts.pop(word, None)
         crowd = len(seen.visits) > 60
         if crowd:
             del parts["axis_table"]
@@ -195,7 +209,7 @@ class _Lines(Visited):
             alt += ", by group: " + ", ".join(self.names)
         says = [Say("y_axis", {"shared": False})] if self._own_scales() else []
         spec = Spec(
-            "lines", parts, tuple(out), groups=tuple(self._groups()),
+            self.figure_name, parts, tuple(out), groups=tuple(self._groups()),
             entries=tuple(self._entries()), below=None if crowd else self._below(),
             notes=tuple(self.notes), part_notes=tuple(self._part_notes()), alt=alt,
             numbers=tuple(self._numbers()),

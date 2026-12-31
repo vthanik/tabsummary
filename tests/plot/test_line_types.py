@@ -30,21 +30,12 @@ PEOPLE = pd.DataFrame(
 VISITS = pd.concat(
     [PEOPLE.assign(week=w, v=PEOPLE["x"] + w * 2) for w in (0, 1, 2)], ignore_index=True
 )
-LABS = pd.concat(
-    [
-        PEOPLE.assign(test="ALT", v=PEOPLE["x"]),
-        PEOPLE.assign(test="BILI", v=PEOPLE["y"]),
-    ]
-)
 EVENTS = PEOPLE[["id"]].iloc[:15].assign(term=["Rash", "Ache", "Ache"] * 5)
 BY = {"id": "id", "by": "arm"}
 OF = {**BY, "out_of": PEOPLE[["id", "arm"]]}
 DRAW = {
     "radar": lambda **w: ts.plot.radar(
         EVENTS.assign(term=["Rash", "Ache", "Pain"] * 5), "term", **OF, **w
-    ),
-    "concentration": lambda **w: ts.plot.concentration(
-        VISITS, "v", time="week", **BY, **w
     ),
     "roc": lambda **w: ts.plot.roc(PEOPLE, "x", event={"ill": 1}, **BY, **w),
     "qq": lambda **w: ts.plot.qq(PEOPLE, "x", **BY, **w),
@@ -55,13 +46,7 @@ DRAW = {
         PEOPLE, "y", dose="dose", **BY, **w
     ),
     "bland_altman": lambda **w: ts.plot.bland_altman(PEOPLE, "x", "y", **BY, **w),
-    "shift": lambda **w: ts.plot.shift(PEOPLE, "y", start="x", **BY, **w),
-    "hys_law": lambda **w: ts.plot.hys_law(
-        LABS, "v", test="test", liver="ALT", bilirubin="BILI", upper=20, **BY, **w
-    ),
-    "dots": lambda **w: ts.plot.dots(EVENTS, "term", compare="A", **OF, **w),
     "volcano": lambda **w: ts.plot.volcano(EVENTS, "term", compare="A", **OF, **w),
-    "spider": lambda **w: ts.plot.spider(VISITS, "v", time="week", **BY, **w),
 }
 
 
@@ -125,7 +110,7 @@ def test_open_symbols(name):
     check_readable(plot)
 
 
-@pytest.mark.parametrize("name", ["dots", "bland_altman", "dose_response"])
+@pytest.mark.parametrize("name", ["bland_altman", "dose_response"])
 def test_a_circle_is_full_unless_it_is_open(name):
     both = {"A": "circle", "B": "square"}
     lines = [x for ax in DRAW[name](symbols=both).pages[0].axes for x in ax.lines]
@@ -136,4 +121,4 @@ def test_a_circle_is_full_unless_it_is_open(name):
 
 def test_an_unknown_open_symbol():
     with pytest.raises(InputError, match="'open line' is not a symbol"):
-        DRAW["concentration"](symbols="open line")
+        DRAW["qq"](symbols="open line")

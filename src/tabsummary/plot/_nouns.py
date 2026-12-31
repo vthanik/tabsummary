@@ -83,6 +83,10 @@ NOUNS: Mapping[str, Noun] = {
     "bars": Noun(
         "Bars", "The length shows the value. In a timeline a bar goes from start to "
         "end.", "VBAR, HIGHLOW", "geom_col()", "bar"),
+    "inner_bars": Noun(
+        "Inner bars", "Thinner bars that lie on the bars, such as the time in response "
+        "within the time on treatment.", "HIGHLOW, BARWIDTH=", "geom_segment()",
+        "barh(height=)"),
     "bands": Noun(
         "Confidence band", "The confidence interval along a curve, as an area.", "BAND",
         "geom_ribbon()", "fill_between"),
@@ -161,6 +165,13 @@ NOUNS: Mapping[str, Noun] = {
         "panel.spacing", "subplots_adjust(wspace=)"),
 }  # fmt: skip
 SAYS: Mapping[str, Mapping[str, str]] = {
+    "concentration": {
+        "lines": "Connects the means of one group.",
+        "points": "The mean of a group at one time. On a log axis, a mean of 0 is an "
+        "arrow at the edge.",
+        "intervals": "The standard deviation, or what stats= asks for, as a line.",
+        "reflines": "The limit of quantification, on a log axis.",
+    },
     "cumulative_incidence": {
         "lines": "The percent of subjects with the event over time, for each group.",
         "censored": "A mark where a subject was last seen without an event.",
@@ -175,6 +186,24 @@ SAYS: Mapping[str, Mapping[str, str]] = {
         "bar, each part is one value.",
         "data_labels": "The number at the end of each bar, and in each part that is "
         "large enough.",
+    },
+    "dots": {
+        "points": "In the left plot, the percent of subjects in each group. In the "
+        "right plot, how much a group differs.",
+        "intervals": "The confidence interval of each difference or ratio, as a line.",
+        "text_columns": "The names of the events, the differences or ratios, and if "
+        "you ask for them the counts of each group.",
+        "reflines": "The line of no difference: 0, or 1 for a ratio.",
+        "data_labels": "The percent beside each dot.",
+    },
+    "swimmer": {
+        "bars": "The lane of a subject. The longest stands at the top.",
+        "marks": "An event of a subject, such as a response or a death.",
+        "arrows": "Something that still goes on, from ongoing=, or a bar that goes on "
+        "beyond the axis.",
+        "data_labels": 'The texts of the column in "text", beside their symbols.',
+        "text_columns": "The id of each subject, and what you name in columns=.",
+        "panel_headings": "The group of the subjects, from panels=.",
     },
     "flow": {
         "boxes": "The frame around the subjects of one stage, for each group.",
@@ -194,6 +223,38 @@ SAYS: Mapping[str, Mapping[str, str]] = {
         "bars": "The height shows how many values lie between the two ends of the bar.",
         "lines": "A normal curve or a smooth density, with curve=.",
         "panel_headings": "The name of the group, and how many values it has.",
+    },
+    "waterfall": {
+        "bars": "One for each subject. The length shows the value, sorted from the "
+        "highest to the lowest.",
+        "data_labels": "The value at the end of a bar. A bar that the axis cuts "
+        "always has it.",
+        "marks": "Something that is known about a subject, such as a death, with "
+        "marks=.",
+        "reflines": "The line at 0, and those that you add.",
+    },
+    "spider": {
+        "lines": "The values of one subject. Each line starts at 0 with a change of 0.",
+        "points": "One symbol for each value.",
+        "marks": "An event of a subject, such as a new lesion, with marks=.",
+        "data_labels": "The id of each subject in highlight=, and the texts of marks=.",
+        "reflines": "The line at 0, and those that you add.",
+    },
+    "hys_law": {
+        "points": "A subject, at its highest values. A cross means that both were "
+        "high, but too far apart.",
+        "reflines": "The two thresholds, limits=.",
+        "data_labels": "The number of subjects in each corner, and the name of each "
+        "subject in the upper right one.",
+        "stats": "The subjects of each group, and those in the upper right corner.",
+    },
+    "shift": {
+        "points": "A subject. Above the thin line, the later value is higher. A larger "
+        "symbol means several subjects at the same place.",
+        "reflines": "No change, the same change with changes=, and a limit that is the "
+        "same for all subjects.",
+        "shading": "The range of the limits, if they differ between subjects.",
+        "stats": "The subjects of each group, and those who became high or low.",
     },
     "profile": {
         "lines": "Connects the values of a panel.",

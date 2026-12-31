@@ -25,14 +25,8 @@ figure = safety.plot.shift(
     start={"AVISIT": "Baseline"},
     where={"PARAMCD": "ALT"},
     high="ANRHI",
-    x_axis={"label": "Baseline ALT (U/L)", "scale": "log", "min": 5, "max": 200},
-    y_axis={
-        "label": "Highest ALT after baseline (U/L)",
-        "scale": "log",
-        "min": 5,
-        "max": 200,
-    },
-)
+    labels={"AVAL": "ALT (U/L)"},
+).x_axis(scale="log")
 
 report = tr.figure(figure).title(
     "Figure 14.3.4.1", "ALT: baseline against the highest value", "Safety population"

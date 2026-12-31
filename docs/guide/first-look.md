@@ -1,7 +1,3 @@
----
-hide: [toc]
----
-
 # Get to know your data
 
 You have a new file. What is in it, what is missing, and does anything look wrong? One line answers this:

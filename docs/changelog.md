@@ -13,6 +13,8 @@ The newest changes are at the top:
     - `ts.plot.Figure(data, x="week", by="arm")` draws your own numbers: lines, points, bars and rows of text below.
     - `ts.plot.Theme()` keeps the look of a study or a journal for every figure.
     - Names of groups stand at the lines if there is room, otherwise in a legend.
+    - New in this design: waterfall, spider, swimmer, dots, concentration, shift and the plot for liver safety
+      (`hys_law`). `ongoing={"EOTSTT": "ONGOING"}` puts an arrow at the end of a lane in the swimmer plot.
     - No text is cut or covered. If a figure is too small, the error says which size it needs.
     - `plot.numbers` has the numbers that are drawn, and `plot.results` the statistics, not rounded.
 - **A table in Excel**: `tr.Report(table).save("table-1.xlsx")`, one sheet for each table. [Files](guide/files.md).

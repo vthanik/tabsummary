@@ -1181,9 +1181,9 @@ METHODS = {
     "grid minor_grid border",
     "Legend and texts": "legend group title footnote panel_headings stats axis_table "
     "text_columns data_labels texts",
-    "Lines, symbols and areas": "lines points fit_lines bars bands boxes whiskers "
-    "medians means outliers intervals censored marks arrows reflines shading brackets "
-    "stripes",
+    "Lines, symbols and areas": "lines points fit_lines bars inner_bars bands boxes "
+    "whiskers medians means outliers intervals censored marks arrows reflines shading "
+    "brackets stripes",
     "Put something in": "add_line add_points add_bars add_table add_refline "
     "add_shading add_text add_bracket",
     "The whole figure": "font layout theme customize save show",
@@ -1267,7 +1267,13 @@ _WHEN = {
     "panel_headings": "with `panels`",
 }
 """Parts that depend on what the figure was given."""
-_WHEN_IN = {"scatter": {"fit_lines": "with `fit`", "bands": 'with `fit="linear"`'}}
+_WHEN_IN = {
+    "scatter": {"fit_lines": "with `fit`", "bands": 'with `fit="linear"`'},
+    "swimmer": {
+        "inner_bars": "with `inner_bars`", "marks": "with `marks`",
+        "arrows": "with `ongoing`", "data_labels": 'with `"text"` in `marks`',
+    },
+}  # fmt: skip
 """The same for the parts of one figure."""
 
 
@@ -1346,6 +1352,8 @@ def _about(about: str, path: Path, key: str) -> str:
     used = [head for head, code in parts if re.search(rf"\b{key}=", code)]
     if not (heads := named or used):
         return about
+    if re.search(r"\n\n(?! )", about):  # the link would be shown as code
+        sys.exit(f"{path}: the words about {key} end in a text of the page")
     return f"{about}\n\n    [See the example](#{slug(heads[0])})"
 
 

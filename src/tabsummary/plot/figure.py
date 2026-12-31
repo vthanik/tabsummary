@@ -474,6 +474,26 @@ class _Looks:
         return self._say("bars", locals())
 
     @part
+    def inner_bars(
+        self, *, color: str | None = None, alpha: float | None = None,
+        hatch: str | None = None, linewidth: float | None = None,
+        group: str | None = None, panel: str | None = None,
+        visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Set how the thinner bars look that lie on the bars.
+
+        Args:
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            alpha: How solid the color is, from 0 (invisible) to 1.
+            hatch: A pattern such as ``"//"`` or ``".."``.
+            linewidth: Width of the edge in points.
+            group: Only this group, by its name in the figure.
+            panel: Only this panel, by its heading.
+            visible: ``False`` hides it, ``True`` shows it.
+        """
+        return self._say("inner_bars", locals())
+
+    @part
     def bands(
         self, *, color: str | None = None, alpha: float | None = None,
         group: str | None = None, panel: str | None = None, visible: bool | None = None,
@@ -667,8 +687,8 @@ class _Looks:
         Args:
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
             marker: The symbol: ``"circle"``, ``"square"``, ``"triangle"``, ``"down"``,
-                ``"diamond"``, ``"star"``, ``"plus"``, ``"cross"`` or ``"line"``. With
-                ``open``, only its edge: ``"open circle"``.
+                ``"diamond"``, ``"star"``, ``"plus"``, ``"cross"``, ``"line"`` or
+                ``"arrow"``. With ``open``, only its edge: ``"open circle"``.
             markersize: Size of the symbols in points.
             group: Only this group, by its name in the figure.
             panel: Only this panel, by its heading.
@@ -861,7 +881,7 @@ class Figure(_Looks):
     _own: Any = None
     """For a figure of the user: where its numbers come from."""
     _beside: tuple[Spec, ...] = ()
-    """The pictures of all subjects, if this is one of them."""
+    """All pictures of the figure, if this is one of them."""
 
     def __init__(  # noqa: D107
         self, data: Any = None, *, x: str | None = None, by: str | None = None,
@@ -988,6 +1008,14 @@ class Figure(_Looks):
                 f"panel={names[0]!r}."
             )
 
+    def _one_x_axis(self, where: str) -> None:
+        """The same for panels that measure different things from left to right."""
+        if self._spec.own_x:
+            names = " or ".join(f"panel={p.name!r}" for p in self._spec.panels)
+            raise InputError(
+                f"{where}: each plot has its own x axis. Say which one: {names}."
+            )
+
     def _pages(self) -> list[Self]:
         """One figure for each picture. Most have only one."""
         spec = self._spec
@@ -1042,6 +1070,11 @@ class Figure(_Looks):
                 f"{where}: minor ticks have no labels. Write a list, "
                 "minor_ticks=[1, 2, 4]."
             )
+        measures = ("label", "limits", "ticks", "minor_ticks", "scale", "format")
+        if which == "x" and given.get("panel") is None and any(
+            given.get(word) is not None for word in measures
+        ):  # fmt: skip
+            self._one_x_axis(where)
         out = self._say(f"{which}_axis", given)
         out._layout_of(ticks_only=True)
         return out
@@ -1214,7 +1247,9 @@ class Figure(_Looks):
                     )
                 chosen[word] = head
         before = self._looks().words("text_columns", panel=panel or "")
-        free: dict[str, str | None] = {k: None for k, c in have.items() if not c.first}
+        free: dict[str, str | None] = {
+            k: None for k, c in have.items() if not (c.first or c.hidden)
+        }
         now: dict[str, str | None] = before.get("columns") or free
         if visible is False:
             if first := [k for k in chosen if have[k].first]:
@@ -1330,6 +1365,8 @@ class Figure(_Looks):
             self._checked_panel(name, panel)
         elif y is not None:
             self._one_panel(name)
+        else:
+            self._one_x_axis(name)
         axis, value = ("x", x) if y is None else ("y", y)
         at = tuple(value) if part == "shading" else (value,)
         key = f"{part}-{len(self._spec.refs)}"
@@ -1417,15 +1454,27 @@ class Figure(_Looks):
             self._checked_panel("add_text()", panel)
         else:
             self._one_panel("add_text()")
+            self._one_x_axis("add_text()")
         if align not in ("left", "center", "right"):
             raise InputError("add_text(): align= is 'left', 'center' or 'right'.")
-        layout = Layout(self._spec, self._looks(), WIDE * 72, None)
-        first = next(p for p in self._spec.panels if panel in (None, p.name))
-        at = layout.place("x", first.x, x), layout.place("y", first.y, y)
         key = f"text-{len(self._says)}"
-        out = self._with(
-            _spec=self._spec.with_marks(panel, text_mark(label, at, align, key))
-        )
+        layout = Layout(self._spec, self._looks(), WIDE * 72, None)
+        done, lost = [], None
+        for page in self._pages():
+            one = page._spec
+            first = next(p for p in one.panels if panel in (None, p.name))
+            try:
+                at = layout.place("x", first.x, x), layout.place("y", first.y, y)
+            except InputError as problem:  # the row stands in another picture
+                lost = problem
+                done.append(one)
+                continue
+            mark = text_mark(label, at, align, key)
+            done.append(one.with_marks(panel, mark))
+        if lost and not any(m.key == key for s in done for p in s.panels
+                            for m in p.marks):  # fmt: skip
+            raise lost
+        out = self._with(_spec=replace(done[0], others=tuple(done[1:])))
         return out._say("data_labels", {"color": color, "fontsize": fontsize}, key=key)
 
     @part
@@ -1796,13 +1845,14 @@ class Figure(_Looks):
 
         Args:
             path: Path of the file. The extension sets the format. In an HTML file, the
-                values appear when you point at them. A figure of several subjects
-                writes a file for each. Put the name of the column with the subject in
-                braces, for example ``"profile-{patient}.png"``.
+                values appear when you point at them. A figure of several pictures
+                writes a file for each. Write what they differ in in braces: the column
+                of the subject, ``"profile-{patient}.png"``, or the page,
+                ``"swimmer-{page}.png"``.
             dpi: Resolution of a PNG or TIFF file, in dots per inch.
 
         Returns:
-            The path as a ``pathlib.Path``, or a list of them for several subjects.
+            The path as a ``pathlib.Path``, or a list of them for several pictures.
         """
         pages = self._pages()
         paths = [_filled(os.fspath(path), p._spec.file) for p in pages]
@@ -1854,7 +1904,7 @@ class Figure(_Looks):
 
         return with_names(self._pages()[0])
 
-    def __tabreport__(self) -> tuple[Any, dict[str, Any]]:  # noqa: D105
+    def __tabreport__(self) -> Any:  # noqa: D105
         from ._report import told
 
         return told(self)
@@ -1945,4 +1995,6 @@ def frame(rows: Sequence[Mapping[str, Any]], spec: Spec) -> Any:
             schema[k] = nw.Datetime() if kind == nw.Date() else kind
             if kind == nw.Int64() and None in columns[k]:  # nor missing integers
                 schema[k] = nw.Float64()
+            if kind == nw.String() and None in columns[k]:  # it would be "None"
+                schema[k] = nw.Object()
     return nw.from_dict(columns, schema=schema, backend=own).to_native()

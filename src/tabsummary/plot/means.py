@@ -163,6 +163,8 @@ class Point:
 
 
 class _Means(Visited):
+    name = "means"
+
     def __init__(
         self, seen: Visits, notes: list[str], x: str | None, show: Show,
         ref: Group | None,
@@ -182,7 +184,7 @@ class _Means(Visited):
         self.drawn = [group_name(g) for g in drawn]
         middle = (len(drawn) - 1) / 2
         self.aside = {
-            g: (i - middle) * STEP if self.grouped else 0.0
+            g: (i - middle) * STEP if self.grouped and seen.crowd > 1 else 0.0
             for i, g in enumerate(self.drawn)
         }
         self.points = [
@@ -240,7 +242,7 @@ class _Means(Visited):
 
     def figure(self) -> Figure:
         seen = self.seen
-        parts = parts_of("means")
+        parts = parts_of(self.name)
         if self.x is None:
             del parts["lines"], parts["legend"]
         else:
@@ -265,7 +267,7 @@ class _Means(Visited):
         dates = self.bare and self._kind() == "date"
         named = self.x is not None and self.names != ["All"]
         spec = Spec(
-            "means", parts, tuple(out), groups=tuple(self.names),
+            self.name, parts, tuple(out), groups=tuple(self.names),
             entries=tuple(Entry(g, "lines", g, self._own(g), "points")
                           for g in self.drawn if named),
             below=self._below(), notes=tuple(self.notes),

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import replace
 from typing import Any
 
 import numpy as np
@@ -324,28 +323,6 @@ def group_entries(
 
 
 # ---- axes
-
-
-def same_axes(draft: Draft) -> None:
-    """What the user says about one axis holds for the other too, if both must agree."""
-    x, y = draft.x, draft.y
-    shared = ("ticks", "min", "max", "scale", "base", "show", "reverse")
-    for one, other, name in ((x, y, "x"), (y, x, "y")):
-        copied = {
-            k: getattr(other, k)
-            for k in shared
-            if k in other.said and k not in one.said
-        }
-        if copied:
-            changed = replace(one, **copied, said=one.said | copied.keys())
-            setattr(draft, name, changed)
-
-
-def log_unless_said(draft: Draft, *which: str) -> None:
-    for name in which:
-        says = getattr(draft, name)
-        if "scale" not in says.said:
-            setattr(draft, name, replace(says, scale="log"))
 
 
 def set_axis(

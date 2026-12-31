@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import Any
 
 from .._abbreviations import HEADS
-from .._errors import InputError
 from ._layout import Page, TooSmall, arrange
 
 
@@ -60,13 +59,13 @@ class Drawing:
         return out
 
 
-def told(figure: Any) -> tuple[Drawing, dict[str, Any]]:
-    """What the page gets: the plot, its notes, and a text for who cannot see it."""
-    if more := len(figure._spec.others):
-        raise InputError(
-            f"this figure has {more + 1} pictures. Draw one for each subject, and give "
-            "each to tr.figure()."
-        )
+def told(figure: Any) -> list[Any] | tuple[Drawing, dict[str, Any]]:
+    """What the page gets: the plot, its notes, and a text for who cannot see it.
+
+    Several pictures are a list, and `tr.figure` gives each a page of its own.
+    """
+    if figure._spec.others:
+        return [*figure._pages()]
     looks, drawing = figure._looks(), Drawing(figure)
     title = looks.words("title").get("label")
     own = looks.words("footnote").get("label")

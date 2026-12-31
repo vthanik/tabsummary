@@ -1,0 +1,485 @@
+"""Laboratory values: the start against the highest, lowest or last value after it."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, replace
+from typing import Any, Literal
+
+import numpy as np
+from narwhals.stable.v2.typing import IntoDataFrame
+
+from .._ask import Ask
+from .._data import Floats, Mask
+from .._errors import InputError, one_of
+from .._old_plot import _points, _read
+from .._old_plot._base import Draft
+from .._old_plot._colors import styles
+from ._layout import EVERYBODY
+from ._parts import parts_of
+from ._spec import Axis, Entry, Mark, Panel, PartNote, Ref, Results, Spec, no_values
+from .figure import Figure, of_study
+from .scatter import LOOKS, _heaps
+
+TAKE = {"highest": "Highest", "lowest": "Lowest", "last": "Last"}
+
+
+@of_study
+def shift(
+    data: IntoDataFrame | None = None,
+    y: str | None = None,
+    *,
+    start: str | Mapping[str, Any] | None = None,
+    take: Literal["highest", "lowest", "last"] = "highest",
+    time: str | None = None,
+    by: str | Sequence[str] | None = None,
+    id: str | None = None,
+    where: Mapping[str, Any] | None = None,
+    panels: str | None = None,
+    low: str | float | None = None,
+    high: str | float | None = None,
+    multiples: bool = False,
+    changes: float | Sequence[float] = (),
+    out_of: Any = None,
+    levels: Mapping[str, Any] | None = None,
+    labels: Mapping[str, str] | None = None,
+) -> Figure:
+    """Draw the value at baseline against a later value of each subject.
+
+    Points above the thin line are increases. With ``low`` and ``high``, the figure
+    counts the subjects who became low or high. Both axes are the same: what
+    ``.x_axis(scale="log")`` says holds for both.
+
+    To change a part, call the method with its name: ``.reflines(visible=False)``,
+    ``.stats("high")``, ``.points(markersize=4)``.
+
+    Args:
+        data: Data frame with one row for each subject, test and visit. Select a test
+            with ``where={"PARAMCD": "ALT"}``, or use ``panels`` for one plot each.
+        y: Column with the measured values, for example ``"AVAL"``. Its label is used
+            for both axes, so include the unit in ``labels``.
+        start: Baseline value of each subject: a column such as ``"BASE"``, or the rows
+            that hold it, such as ``start={"AVISIT": "Baseline"}``.
+        take: Later value to show: ``"highest"``, ``"lowest"`` or ``"last"``.
+        time: Column with the day or the number of the visit, for example ``"ADY"``.
+            Required for ``take="last"``. If ``start`` selects rows, only values after
+            them are then used.
+        by: Column with the groups, for example ``"TRT01A"``.
+        id: Column that identifies the subject. Without it, each row counts as one.
+        where: Selects rows, for example ``where={"PARAMCD": "ALT"}``.
+        panels: Column that splits the figure, one plot for each value.
+        low: Lower limit of normal, a number or a column, for example ``low=2.1``. The
+            figure then shows how many of those who were not low became low.
+        high: Upper limit of normal, for example ``high="ANRHI"``. If a limit differs
+            between subjects, a band covers the range of the limits.
+        multiples: If ``True``, divides the values of each subject by their upper limit
+            of normal, so that 2 means twice the limit. Requires ``high``.
+        changes: Dotted lines at the same change for all subjects, for example
+            ``changes=[-20, 20]``.
+        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        levels: Order and names of the groups and panels, for example
+            ``{"ARM": ["Placebo", "Low Dose"]}``.
+        labels: Labels for your columns, for example ``{"AVAL": "ALT (U/L)"}``.
+
+    Returns:
+        A `Figure`.
+
+    Raises:
+        InputError: A column, a group or a value does not exist, or a subject has
+            several values at baseline.
+
+    Examples:
+        >>> import pandas as pd, tabsummary as ts
+        >>> labs = pd.DataFrame(
+        ...     {"id": [1, 1, 2, 2], "alt": [20, 55, 30, 28], "base": [18, 18, 31, 31]}
+        ... )
+        >>> plot = ts.plot.shift(labs, "alt", id="id", start="base", high=40)
+        >>> plot.numbers["later"].to_list()
+        [55.0, 30.0]
+    """
+    one_of(take, tuple(TAKE), "take")
+    if take == "last" and time is None:
+        raise InputError('shift(): take="last" needs time=, the day of each value.')
+    if multiples and high is None:
+        raise InputError("shift(): multiples=True needs high=, the upper limit.")
+    data, y = _read.split_first(data, y)
+    words = {
+        "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
+        "labels": labels,
+    }  # fmt: skip
+    asked = _read.question("shift", data, words)
+    y = _read.column(asked, y, 'y, such as "result".')
+    chart = _Shift(asked, panels, take, {"low": low, "high": high})
+    chart.changes = _changes(changes)
+    chart.read(y, start, time)
+    if multiples:
+        chart.divide()
+    return Figure._of(chart.spec(asked.data.label(y)))
+
+
+def _changes(said: Any) -> tuple[float, ...]:
+    many = [said] if isinstance(said, int | float) else said
+    ok = isinstance(many, list | tuple) and all(
+        isinstance(v, int | float) and not isinstance(v, bool) and v for v in many
+    )
+    if not ok:
+        raise InputError(
+            "changes=: write a number other than 0, or a list of them: [-20, 20], "
+            f"not {said!r}."
+        )
+    return tuple(sorted(float(v) for v in many))
+
+
+@dataclass(frozen=True)
+class _Pair:
+    """One point: a subject, or a subject in one panel."""
+
+    name: str
+    panel: str
+    group: str
+    start: float
+    later: float
+    low: float
+    """The limits of normal of this subject, ``nan`` if there is none."""
+    high: float
+    lowest: float
+    """The lowest and the highest value after the start, whichever is drawn."""
+    highest: float
+
+
+class _Shift:
+    """The subjects with both values, and what is known about them."""
+
+    changes: tuple[float, ...] = ()
+    unit = ""
+
+    def __init__(
+        self, asked: Ask, panels: Any, take: str, limits: Mapping[str, Any]
+    ) -> None:
+        self.asked, self.take, self.limits = asked, take, limits
+        self.draft = Draft("shift", {}, asked.data, notes=asked.people.notes)
+        self.names, self.group = _points.single_groups(asked)
+        if not asked.people.by:
+            self.names = [EVERYBODY]
+        self.panels, self.panel = _points.row_panels(asked, panels, self.draft)
+        self.look = styles(self.names, places=asked.people.places)
+        self.pairs: list[_Pair] = []
+
+    # ---- what is read
+
+    def read(self, column: str, start: Any, time: str | None) -> None:
+        asked, subject = self.asked, self.asked.rows.subject
+        data = asked.data
+        y = data.floats(column, "y")
+        day = np.zeros(len(y))
+        if time is not None:
+            day = data.floats(data.need(time, "time="), "time=")
+        low, high = (self._limit(w) for w in ("low", "high"))
+        first, later = self._start(start, y)
+        use = (subject >= 0) & (self.group >= 0) & (self.panel >= 0)
+        who = _read.subject_names(asked)
+        reasons = {"with no baseline value": 0, "with no later value": 0}
+        seen = np.unique(np.column_stack([self.panel[use], subject[use]]), axis=0)
+        for p, s in seen.tolist():
+            rows = use & (self.panel == p) & (subject == s)
+            begin = _one(first[rows], who[s], "value at the start")
+            after = rows & later & ~np.isnan(y)
+            if time is not None and isinstance(start, Mapping):
+                began = day[rows & ~later]
+                after &= day > (began.max() if len(began) else -np.inf)
+            if np.isnan(begin) or not after.any():
+                reasons[[*reasons][int(not np.isnan(begin))]] += 1
+                continue
+            place = _place(y, day, after, self.take)
+            self.pairs.append(
+                _Pair(
+                    who[s], self.panels[p], self.names[self.group[place]], begin,
+                    float(y[place]), _one(low[rows], who[s], "lower limit"),
+                    _one(high[rows], who[s], "upper limit"),
+                    float(y[after].min()), float(y[after].max()),
+                )
+            )  # fmt: skip
+        self._say_lost(use, reasons, len(seen))
+
+    def _limit(self, which: str) -> Floats:
+        """The limit for each row."""
+        said, data = self.limits[which], self.asked.data
+        if said is None:
+            return np.full(data.count, np.nan)
+        if isinstance(said, str):
+            return data.floats(data.need(said, f"{which}="), f"{which}=")
+        if isinstance(said, bool) or not isinstance(said, int | float):
+            raise InputError(f"{which}=: write a column or a number, not {said!r}.")
+        return np.full(data.count, float(said))
+
+    def _start(self, start: Any, y: Floats) -> tuple[Floats, Mask]:
+        """The value at the start in its rows, and which rows are later values."""
+        data = self.asked.data
+        if isinstance(start, Mapping):
+            rows = data.where(start, "start=")
+            return np.where(rows, y, np.nan), ~rows
+        if start is None:
+            raise InputError(
+                'shift(): start= is the column with the value at the start, "baseline",'
+                ' or says which rows hold it: {"visit": "Start"}.'
+            )
+        column = data.need(start, "start=")
+        return data.floats(column, "start="), np.ones(data.count, bool)
+
+    def _say_lost(self, use: Mask, reasons: dict[str, int], pairs: int) -> None:
+        """Without panels, count subjects. With them, one counts in each panel."""
+        inside = _read.in_groups(self.asked)
+        here = np.zeros(self.asked.people.count, bool)
+        here[self.asked.rows.subject[use]] = True
+        none = {"with no row in the data": int((inside & ~here).sum())}
+        if pairs == int(here.sum()):
+            self.draft.note(_read.not_shown(int(inside.sum()), none | reasons))
+            return
+        self.draft.note(_read.not_shown(int(inside.sum()), none))
+        if gone := {k: n for k, n in reasons.items() if n}:
+            why = ", ".join(f"{n} {reason}" for reason, n in gone.items())
+            self.draft.note(
+                f"In all panels combined, {sum(gone.values())} points are missing: "
+                f"{why}."
+            )
+
+    def divide(self) -> None:
+        """Multiples of the upper limit of each subject."""
+        some = [p for p in self.pairs if p.high > 0]
+        if lost := len(self.pairs) - len(some):
+            self.draft.note(f"Not shown: {lost} with no upper limit.")
+        self.pairs = [
+            replace(p, high=1.0, **{
+                k: getattr(p, k) / p.high
+                for k in ("start", "later", "low", "lowest", "highest")
+            })
+            for p in some
+        ]  # fmt: skip
+        self.unit = " (times the upper limit)"
+
+    # ---- the figure
+
+    def spec(self, label: str) -> Spec:
+        label += self.unit
+        axis = self._axis()
+        x = replace(axis, label=f"{label} at the start")
+        y = replace(axis, label=f"{TAKE[self.take]} {label} after the start")
+        heaps = {
+            (panel, name): self._heaps(panel, name)
+            for panel in self.panels for name in self.names
+        }  # fmt: skip
+        most = max((int(n.max()) for _, _, n in heaps.values() if len(n)), default=0)
+        panels = []
+        for panel in self.panels:
+            marks = [
+                m for name in self.names
+                for m in self._symbols(name, *heaps[panel, name], most)
+            ]  # fmt: skip
+            lines = self._lines(axis) if marks else [no_values(x, y)]
+            panels.append(Panel(panel, (*lines, *marks), x, y, square=True))
+        ends = {w: self._ends(w) for w in ("low", "high")}
+        refs = [Ref(a, at) for at in ends.values() if at for a in "xy"]
+        title = _points.by_label(self.asked)
+        many = _read.people_text(len({p.name for p in self.pairs}))
+        return Spec(
+            "shift", parts_of("shift"), tuple(panels), groups=tuple(self.names),
+            entries=tuple(
+                Entry(name, "points", name, {"color": self.look[name].line,
+                      "marker": self.look[name].marker, "markersize": LOOKS[0][1]})
+                for name in self.names
+            ),
+            results=self._results(), notes=tuple(self.draft.notes),
+            alt=f"{TAKE[self.take]} {label} against the value at the start, {many}",
+            numbers=self._numbers(), statistics=self._statistics(),
+            data=self.asked.data, refs=tuple(refs),
+            part_notes=tuple(self._part_notes(ends, most)),
+            legend_title="" if title == " and ".join(self.asked.people.by) else title,
+            wide=4.8 if len(self.panels) == 1 else 0.0,
+        )  # fmt: skip
+
+    def _axis(self) -> Axis:
+        """Both axes go from the lowest to the highest value and limit."""
+        seen = [v for p in self.pairs for v in (p.start, p.later, p.low, p.high)
+                if v == v] or [0.0, 1.0]  # fmt: skip
+        least = min((v for v in seen if v > 0), default=1.0)
+        return Axis(low=min(seen), high=max(seen), least=least, grid=True)
+
+    def _of(self, panel: str, group: str) -> list[_Pair]:
+        return [p for p in self.pairs if (p.panel, p.group) == (panel, group)]
+
+    def _ends(self, which: str) -> tuple[float, ...]:
+        """The different limits: none, one, or the smallest and the largest."""
+        found = sorted({v for p in self.pairs if (v := getattr(p, which)) == v})
+        return tuple(found if len(found) < 2 else [found[0], found[-1]])
+
+    # ---- what is drawn
+
+    def _lines(self, axis: Axis) -> list[Mark]:
+        """No change, and lines at the same change. On a log axis these are curves."""
+        room = (axis.high - axis.low) * 0.5
+        low, high = axis.low - room, axis.high + room
+        at = np.linspace(low, high, 301)
+        if high > 0:  # close enough for a log axis too
+            at = np.union1d(at, np.geomspace(min(axis.least, high) / 10, high, 301))
+        out = []
+        for change in (0.0, *self.changes):
+            if abs(change) >= axis.high - axis.low:
+                raise InputError(
+                    f"changes=: a change of {change:g} lies beyond the axes."
+                )
+            style = "dotted" if change else "solid"
+            out.append(Mark("reflines", "line", at, at + change,
+                            own={"linestyle": style}))  # fmt: skip
+        return out
+
+    def _heaps(self, panel: str, group: str) -> tuple[list[_Pair], Any, Any]:
+        own = self._of(panel, group)
+        x, y = (np.array([getattr(p, k) for p in own]) for k in ("start", "later"))
+        return own, *_heaps(x, y)
+
+    def _symbols(
+        self, group: str, own: list[_Pair], first: Any, count: Any, most: int
+    ) -> list[Mark]:
+        """One symbol for each place. Its area shows how many subjects are there."""
+        if not own:
+            return []
+        look = self.look[group]
+        size, solid = next((s, a) for n, s, a in LOOKS if len(self.pairs) <= n)
+        order = np.argsort(-count, kind="stable")  # the large ones lie below
+        some = [own[i] for i in first[order]]
+        tips = [
+            f"{p.name}: {p.start:g} to {p.later:g}" + f" ({n} points)" * int(n > 1)
+            for p, n in zip(some, count[order], strict=True)
+        ]
+        area = 1 + (min(most, 18) - 1) * (count[order] - 1) / max(most - 1, 1)
+        return [
+            Mark("points", "points", np.array([p.start for p in some]),
+                 np.array([p.later for p in some]), group=group,
+                 own={"color": look.line, "marker": look.marker, "markersize": size,
+                      "alpha": solid},
+                 texts=tips if len(self.pairs) <= _points.CLOSE else (),
+                 sizes=np.sqrt(area))
+        ]  # fmt: skip
+
+    # ---- texts and numbers
+
+    def _part_notes(self, ends: Mapping[str, Any], most: int) -> list[PartNote]:
+        """What the lines are, with their numbers."""
+        out = [PartNote("reflines", "Thin line = no change.")]
+        if self.changes:
+            many = [_points.short(self.draft, v) for v in self.changes]
+            line = "Dotted lines" if len(many) > 1 else "Dotted line"
+            out.append(PartNote("reflines", f"{line} = change by "
+                                            f"{' and '.join(many)}."))  # fmt: skip
+        for which, name in (("low", "lower"), ("high", "upper")):
+            at = [_points.short(self.draft, v) for v in ends[which]]
+            what = f"{name} limit of normal ({' to '.join(at)})."
+            if len(at) == 1:
+                out.append(PartNote("reflines", f"Dashed line = {what}"))
+            elif at:
+                out.append(
+                    PartNote(
+                        "shading", f"Shaded = {what} Each subject is compared with its "
+                        "own limit.",
+                    )
+                )  # fmt: skip
+        if most > 1:
+            up = "2 points" if most == 2 else f"up to {most} points"
+            text = f"Larger symbols = {up} at the same place."
+            out.append(PartNote("points", text))
+        return out
+
+    def _became(self, pairs: Sequence[_Pair], which: str) -> tuple[int, int]:
+        """How many went over their own limit, and how many could.
+
+        Each side is counted at its own end of the values, also if the other end is
+        drawn. With the last value, only that one counts.
+        """
+        sign, end = (1, "highest") if which == "high" else (-1, "lowest")
+        end = "later" if self.take == "last" else end
+        known = [p for p in pairs if getattr(p, which) == getattr(p, which)]
+        could = [p for p in known if sign * (p.start - getattr(p, which)) <= 0]
+        went = [p for p in could if sign * (getattr(p, end) - getattr(p, which)) > 0]
+        return len(went), len(could)
+
+    def _results(self) -> Results:
+        have = [w for w in ("high", "low") if self.limits[w] is not None]
+        texts = {}
+        for panel in self.panels:
+            for name in self.names:
+                own = self._of(panel, name)
+                texts[panel, name] = {"n": str(len(own))}
+                for w in have:
+                    went, could = self._became(own, w)
+                    texts[panel, name][w] = f"{went} of {could}"
+        about = {}
+        for w, side, other in (("high", "above", "upper"), ("low", "below", "lower")):
+            if w in have:
+                end = self.take if self.take == "last" else f"{w}est"
+                about[
+                    f"Became {w} = {end} value after baseline {side} the {other} "
+                    f"limit, among subjects not {side} it at baseline."
+                ] = (w,)
+        for note in about:
+            self.draft.note(note)
+        return Results(
+            {"n": "n"} | {w: f"Became {w}" for w in have}, texts,
+            ("n", *have) if self.pairs else (),
+            {w: f"{w}=, the limit" for w in ("high", "low") if w not in have}, about,
+        )  # fmt: skip
+
+    def _statistics(self) -> list[dict[str, Any]]:
+        """The rows of ``.results``: who became high or low, and who could."""
+        out = []
+        for panel in self.panels:
+            for name in self.names:
+                own = self._of(panel, name)
+                found = {"n": len(own)}
+                for w in ("high", "low"):
+                    if self.limits[w] is not None:
+                        found[w], found[f"{w} of"] = self._became(own, w)
+                out += [
+                    {"panel": panel, "group": name, "statistic": k, "value": float(n),
+                     "text": str(n), "versus": None, "method": None}
+                    for k, n in found.items()
+                ]  # fmt: skip
+        return out
+
+    def _numbers(self) -> list[dict[str, Any]]:
+        def known(v: float) -> float | None:
+            return v if v == v else None
+
+        return [
+            {
+                "panel": p.panel, "group": p.group, "subject": p.name,
+                "start": p.start, "later": p.later, "low": known(p.low),
+                "high": known(p.high), "lowest": p.lowest, "highest": p.highest,
+            }
+            for p in self.pairs
+        ]  # fmt: skip
+
+
+def _one(values: Floats, who: str, what: str) -> float:
+    """The one value that all these rows have."""
+    different = np.unique(values[~np.isnan(values)])
+    if len(different) > 1:
+        raise InputError(
+            f"Subject {who} has more than one {what}: {different[0]:g} and "
+            f"{different[1]:g}. Choose one test with where=, or one plot for each with "
+            "panels=."
+        )
+    return float(different[0]) if len(different) else np.nan
+
+
+def _place(y: Floats, day: Floats, rows: Mask, take: str) -> int:
+    """The row with the value to show."""
+    key = {"highest": y, "lowest": -y, "last": day}[take]
+    found = np.flatnonzero(rows)
+    key = np.where(np.isnan(key[found]), -np.inf, key[found])
+    best = found[key == key.max()]
+    if take == "last" and len(np.unique(y[best])) > 1:
+        raise InputError(
+            'take="last": a subject has two values at its last time. Choose one of '
+            "them with where=."
+        )
+    return int(best[0])

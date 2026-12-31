@@ -6,22 +6,26 @@
 |---|---|
 | [`plot.waterfall`](waterfall.md) | One bar for each subject, sorted by height |
 | [`plot.spider`](spider.md) | Change from baseline, one line for each subject |
-| [`plot.timeline`](timeline.md) | Events of one subject over time |
+| [`plot.timeline`](timeline.md) | Periods and events of one subject |
+| [Change a figure](../figure.md) | Legend, axes, colors, texts and size: a method for each part |
 | [Tumor response in oncology trials](../../guide/figures/cancer.md) | User guide |
+
+## Parts
+
+{{parts}}
 
 ## Parameters
 
 `data`
-:   Data frame with one row for each subject. After `ts.subject_data`, you can leave it out, for
-    example `patients.plot.swimmer("TRTDURM")`.
+:   Data frame with one row for each subject. After [`ts.subject_data`](../subject_data.md), you can
+    leave it out, for example `patients.plot.swimmer("TRTDURM")`.
 
 `bars`
-:   Length of the lanes. The longest is at the top. For bars with a start and an end, see the
-    [order of the lanes](#bars-with-a-start-and-an-end-several-bars-in-one-lane).
+:   Length of the lanes. The longest is at the top.
 
-    - A column with a duration, for example `bars="TRTDURM"`. Each subject has one bar, which starts
+    - A column with a duration, for example `bars="TRTDURM"`, the months on treatment. Each lane starts
       at 0.
-    - A dictionary, for several bars in a lane, such as the doses. For example `bars={"data": doses,
+    - A dictionary, for several bars in a lane, such as doses. For example `bars={"data": doses,
       "start": "first_day", "end": "last_day", "color": "dose"}`.
 
     The keys of the dictionary:
@@ -33,65 +37,64 @@
     - `"where"`: condition that selects rows, for example `{"AVALC": ["CR", "PR"]}`.
     - `"id"`: the subject column of `"data"`, if it has another name there.
 
-    A bar without a start or an end is not drawn, and a note counts it.
-
     If the start and the end are dates, the axis is a
-    [calendar](../../guide/figures.md#dates-on-an-axis). Both are then required, and the bar includes its
-    last day. `inner_bars` and the days in `marks` must be dates too.
+    [calendar](../../guide/figures.md#dates-on-an-axis), and the bar includes its last day. A bar without
+    a start or an end is not drawn, and a note counts it.
 
 `color`
-:   Color of the lanes, if `bars` is a column. Default: the groups in `by`.
+:   Color of the lanes. Default: the groups in `by`.
 
     - A column of the subjects, for example `color="BOR"`, the best response.
     - A dictionary for a value in another data frame, for example `color={"data": adrs, "value":
-      "AVALC"}`. It can also contain `"where"` to select rows, and `"id"` if the subject column has
-      another name there.
+      "AVALC"}`. It can also contain `"where"` and `"id"`.
 
-    A subject can have only one value. Without a value, the lane is white. If `bars` is a
-    dictionary, use its key `"color"` instead.
+    A subject can have only one value. Without a value, the lane is white. If `bars` is a dictionary, use
+    its key `"color"` instead.
 
 `inner_bars`
-:   Thinner bars inside the lanes, such as the time in response, in the same unit of time as `bars`.
+:   Thinner bars on the lanes, such as the time in response. Default: none.
 
-    - A column with a duration, for example `inner_bars="LASTSCAN"`. The bar starts at 0.
     - A dictionary with the same keys as `bars`, for example `inner_bars={"data": adrs, "start":
       "STARTM", "end": "ENDM", "color": "AVALC"}`.
+    - A column with a duration, for example `inner_bars="LASTSCAN"`. The bar starts at 0.
 
-    Without `"color"`, the bars are dark, and the legend shows the label of the column with the end.
+`marks`
+:   Events as symbols in the lanes. The key is the name in the legend, the value the column with the
+    time, for example `marks={"Death": "DTHMONTH"}`. For an event in another data frame, or for some rows
+    only, the value is a [dictionary](#marks-day-an-event-on-its-day).
 
-`end_text`
-:   Column whose text is printed at the end of each lane, for example `end_text="BOR"`. Default: no text.
+`ongoing`
+:   Which subjects are still on treatment: a condition as in `where`, for example `ongoing={"EOTSTT":
+    "ONGOING"}`. An arrow stands at the end of their lanes. Default: no arrows.
 
-`left_columns`
-:   Columns printed at the left of the lanes. Default: the id of the subject.
+`columns`
+:   Columns of text beside the lanes, after the id of the subject. Default: only the id.
 
-    - `False`: no columns.
-    - One column, or a list of columns, for example `["USUBJID", "BOR"]`. The headings are the labels of
-      the columns.
-    - A dictionary with each column and its heading, for example `{"USUBJID": "Patient", "AGE":
-      "Age"}`.
+    - One column or a list, for example `columns=["AGE", "SEX"]`. The headings come from `labels`.
+    - A dictionary with each column and its heading, for example `columns={"AGE": "Age"}`.
+
+`per_page`
+:   Number of lanes in each plot of a picture, for example `per_page=30`. The other subjects are in
+    further pictures. Default: up to 20 lanes, divided evenly, so 30 subjects give two pictures of 15. With
+    more than 50 lanes in a picture, the lanes are thin and have no text beside them.
 
 `time_unit`
-:   Unit of the time in the data: `"days"`, `"weeks"`, `"months"` or `"years"`. It labels the axis
-    and sets suitable ticks, such as 28 days or 12 weeks. Default: the axis shows the label of the
-    column in `bars`, or `Time`.
+:   Unit of the time in the data: `"days"`, `"weeks"`, `"months"` or `"years"`. It stands in the label
+    of the axis and sets suitable ticks, such as every 28 days. Default: only the label of the column.
 
     With `"days"` and a `"start"`, a bar includes its last day: day 5 to day 7 are three days, drawn from
     4 to 7. [Where a day is drawn](timeline.md#time_unit-where-a-day-is-drawn).
 
 `show_in`
-:   Unit to convert the times to, for example `time_unit="days", show_in="months"`. Requires
-    `time_unit`. A month has 30.4375 days, a year 365.25 days. It also converts `inner_bars` and
-    `marks`. Numbers in `x_axis` and `x_lines` are in the converted unit.
-
-    `time_unit` and `show_in` are not for dates.
+:   Unit to convert all times to, for example `time_unit="days", show_in="months"`. Requires
+    `time_unit`. A month has 30.4375 days, a year 365.25 days. Numbers in methods, such as
+    `.add_refline(x=6)`, are then in the converted unit. For dates, neither is needed.
 
 ## Examples
 
-The data come from a simulated cancer trial. `adsl` has one row for each subject, with the
-months on treatment in `TRTDURM`. `adrs` contains the start and the end of each response, and
-`adtr` one row for each scan. The examples show a subset of 11 subjects: 65 years or older,
-stage III, on the new drug.
+The data come from a simulated cancer trial. `adsl` has one row for each subject, with the months on
+treatment in `TRTDURM`. `adrs` contains the start and the end of each response, and `adtr` one row for
+each scan. The first examples show 11 subjects: 65 years or older, stage III, on the new drug.
 
 ```python
 import pandas as pd
@@ -104,13 +107,17 @@ patients = ts.subject_data(
     adsl,
     id="USUBJID",
     where={"STAGE": "III", "AGE": ">=65", "TRT01P": "New drug"},
-    labels={"USUBJID": "Patient", "TRTDURM": "Months", "BOR": "Best response"},
+    labels={
+        "USUBJID": "Patient",
+        "TRTDURM": "Months on treatment",
+        "BOR": "Best response",
+    },
 )
 ```
 
-### `bars=`: one lane for each subject
+### `bars=`: a lane for each subject
 
-The longest lane is at the top:
+Name the column with the time on treatment:
 
 ```python
 patients.plot.swimmer("TRTDURM")
@@ -119,122 +126,158 @@ patients.plot.swimmer("TRTDURM")
 Without `ts.subject_data`, set `id` to the column that identifies the subject:
 
 ```python
-ts.plot.swimmer(
-    adsl,
-    "TRTDURM",
-    id="USUBJID",
-    where={"STAGE": "III", "AGE": ">=65", "TRT01P": "New drug"},
+people = pd.DataFrame(
+    {
+        "patient": ["Ann", "Bea", "Cleo", "Dina"],
+        "weeks": [31, 12, 24, 40],
+        "relapse": [18, None, 20, None],
+    }
 )
+ts.plot.swimmer(people, "weeks", id="patient", time_unit="weeks")
 ```
 
-### `color=`: a color for each lane
+### `marks=` and `ongoing=`: events, and who is still on treatment
 
-`color` is a column of the subjects. Without it, the colors show the groups of `by`:
+For each event, write its name and the column with its time. If the time is empty, the event did not
+occur. `ongoing` is a condition:
 
 ```python
-patients.plot.swimmer("TRTDURM", color="BOR")
-```
-
-The column can be in another data frame. A subject without a row there has a white lane:
-
-```python
-patients.plot.swimmer(
+lanes = patients.plot.swimmer(
     "TRTDURM",
-    color={"data": adrs, "value": "AVALC"},
+    color="BOR",
+    marks={"Death": "DTHMONTH"},
+    ongoing={"EOTSTT": "ONGOING"},
 )
+lanes
 ```
+
+The legend gives the number of subjects with each event.
 
 ### `marks=`, `"day"`: an event on its day
 
-The key of the dictionary is the name in the legend, with the number of subjects. `"day"` is the
-column with the time. If it is empty, the event did not occur. `"where"` selects the rows.
-Without `"day"`, the mark is placed at the end of the lane:
+For an event in another data frame, the value is a dictionary. `"data"` is the data frame, and `"day"`
+its column with the time, in the unit of `bars`:
 
 ```python
 patients.plot.swimmer(
-    "TRTDURM",
-    color="BOR",
-    marks={
-        "Death": {"day": "DTHMONTH", "symbol": "square", "color": "black"},
-        "Treatment ongoing": {"where": {"EOTSTT": "ONGOING"}, "symbol": "arrow"},
-    },
+    "TRTDURM", marks={"Response starts": {"data": adrs, "day": "STARTM"}}
 )
 ```
 
 | Key in `marks` | Description | Default |
 |---|---|---|
 | `"data"` | Data frame with the event | The data frame of the subjects |
-| `"day"` | Column with the time, in the unit of `bars` in your data. With `show_in`, it is converted too | The end of the lane |
+| `"day"` | Column with the time | The end of the lane |
 | `"where"` | Rows to use | All rows |
 | `"keep"` | `"first"` or `"last"` event of each subject | All events |
 | `"split"` | Column whose values have their own symbols | One symbol |
-| `"symbol"` | One of the ten symbols below | Automatic |
-| `"color"` | Name or code such as `"#c8553d"` | Automatic |
-| `"fill"` | `False` for an open symbol | Filled, or open if another mark looks the same |
 | `"text"` | Column with a text beside the symbol | No text |
 | `"id"` | Subject column, if it has another name in `"data"` | The value of `id` |
 
-### `marks=`, `"data"` and `"split"`: events from another table
+Events of the same day stand above each other. Each symbol keeps its place on the axis.
 
-`"split"` shows each value of a column with its own symbol:
+### `marks=`, `"split"`: a symbol for each value
+
+Complete and partial responses with their own symbols:
 
 ```python
 patients.plot.swimmer(
     "TRTDURM",
-    marks={"Response starts": {"data": adrs, "day": "STARTM", "split": "AVALC"}},
+    marks={"Response": {"data": adrs, "day": "STARTM", "split": "AVALC"}},
 )
 ```
 
-### `marks=`, `"keep"`: the first or last event
+### `marks=`, `"where"` and `"keep"`: some of the events
 
-`adtr` has a scan every two months. These are all scans with a decrease of the tumor size of at
-least 30%:
+`adtr` has a scan every two months. These are the first and the last scan of each subject with a decrease
+of the tumor size of at least 30%:
 
 ```python
 smaller = {"data": adtr, "day": "MONTH", "where": {"PCHG": "<=-30"}}
-patients.plot.swimmer("TRTDURM", marks={"30% smaller": smaller})
+scans = patients.plot.swimmer(
+    "TRTDURM",
+    marks={
+        "First": {**smaller, "keep": "first"},
+        "Last": {**smaller, "keep": "last"},
+    },
+)
+scans
 ```
 
-Only the first and the last one. `"fill": False` draws an open symbol:
+### `marks=`, `"text"`: a text beside the symbol
+
+Side effects with their names. Texts without room are left out, and a note counts them:
+
+```python
+effects = pd.DataFrame(
+    {
+        "patient": ["Ann", "Ann", "Cleo", "Dina"],
+        "week": [4, 16, 9, 22],
+        "term": ["Rash", "Headache", "Nausea", "Fatigue"],
+    }
+)
+ts.plot.swimmer(
+    people,
+    "weeks",
+    id="patient",
+    marks={"Side effect": {"data": effects, "day": "week", "text": "term"}},
+)
+```
+
+### `color=`: a color for each lane
+
+`color` is a column of the subjects, here the sex. Without it, the colors show the groups of `by`:
+
+```python
+patients.plot.swimmer("TRTDURM", color="SEX", labels={"SEX": "Sex"})
+```
+
+The column can be in another data frame. A subject without a row there has a white lane:
+
+```python
+patients.plot.swimmer("TRTDURM", color={"data": adrs, "value": "AVALC"})
+```
+
+### `levels=`: order, names and combined values
 
 ```python
 patients.plot.swimmer(
     "TRTDURM",
-    marks={
-        "First": smaller | {"keep": "first", "symbol": "triangle"},
-        "Last": smaller | {"keep": "last", "symbol": "down", "fill": False},
-    },
+    color="BOR",
+    levels={"BOR": {"Response": ["CR", "PR"], "Stable": "SD", "Worse": "PD"}},
 )
 ```
 
-### `marks=`, `"symbol"`: the symbols
+### `columns=`: text beside the lanes
+
+The id comes first, then the columns that you name. A dictionary sets the headings:
 
 ```python
-shapes = ["circle", "triangle", "down", "diamond", "square", "cross", "star", "plus"]
-shapes += ["line", "arrow"]
-one = pd.DataFrame(
-    {"id": ["A"], "months": [11]} | {shape: [i] for i, shape in enumerate(shapes, 1)}
+table = patients.plot.swimmer(
+    "TRTDURM", columns={"AGE": "Age", "SEX": "Sex", "TRTDURM": "Months"}
 )
-ts.plot.swimmer(
-    one,
-    "months",
-    id="id",
-    marks={shape: {"day": shape, "symbol": shape} for shape in shapes},
-)
+table
 ```
 
-### `bars=` with a start and an end: several bars in one lane
-
-Pass a dictionary with the data frame, the start and the end. `"color"` is a column of this data
-frame. The doses are simulated, and the time is in days:
+[`text_columns`](../figure/legend-and-texts.md#text_columns) moves a column to the right of the lanes:
 
 ```python
-doses = pd.DataFrame({
-    "patient": ["P-1", "P-1", "P-1", "P-2", "P-2", "P-3", "P-4", "P-4"],
-    "first_day": [1, 57, 85, 1, 29, 1, 1, 64],
-    "last_day": [56, 84, 168, 28, 112, 98, 56, 91],
-    "dose": [200, 100, 200, 200, 100, 200, 200, 150],
-})
+table.text_columns("TRTDURM", loc="right")
+```
+
+### `bars=` with a start and an end: several bars in a lane
+
+The doses of four patients, in days. `"color"` is a column of the same data frame:
+
+```python
+doses = pd.DataFrame(
+    {
+        "patient": ["P-1", "P-1", "P-1", "P-2", "P-2", "P-3", "P-4", "P-4"],
+        "first_day": [1, 57, 85, 1, 29, 1, 1, 64],
+        "last_day": [56, 84, 168, 28, 112, 98, 56, 91],
+        "dose": [200, 100, 200, 200, 100, 200, 200, 150],
+    }
+)
 ts.plot.swimmer(
     doses,
     bars={"start": "first_day", "end": "last_day", "color": "dose"},
@@ -244,35 +287,11 @@ ts.plot.swimmer(
 )
 ```
 
-The order of the lanes depends on `bars`:
+The lane that ends last is at the top. A gap does not make a lane shorter.
 
-| `bars` | At the top |
-|---|---|
-| A column with a duration | The longest duration |
-| `"start"` and `"end"`, numbers | The lane that ends last. A gap or a late start does not make the lane shorter |
-| `"start"` and `"end"`, dates | The longest time from the first start to the last end |
-
-With dates, the lanes show when each patient was treated. The days in `marks` are dates too:
-
-```python
-treated = pd.DataFrame({
-    "patient": ["P-1", "P-2", "P-3", "P-4"],
-    "first": pd.to_datetime(["2023-10-02", "2023-11-20", "2024-01-15", "2024-02-05"]),
-    "last": pd.to_datetime(["2024-03-17", "2024-03-10", "2024-04-21", "2024-05-05"]),
-    "response": pd.to_datetime(["2023-12-01", None, "2024-03-11", None]),
-})
-ts.plot.swimmer(
-    treated,
-    bars={"start": "first", "end": "last"},
-    id="patient",
-    marks={"Response": {"day": "response"}},
-    labels={"patient": "Patient"},
-    x_lines={"2024-02-01": "Protocol amendment"},
-)
-```
-
-If the data frame is not the one of the subjects, add `"data"`. `"where"` selects its rows, and
-`"id"` is its subject column:
+If the bars are in another data frame, add `"data"`. `"where"` selects its rows, and `"id"` is its
+subject column. Here, only the time in response is drawn. A note counts the subjects without a
+response:
 
 ```python
 other = adrs.rename(columns={"USUBJID": "patient_no"})
@@ -282,16 +301,43 @@ patients.plot.swimmer(
         "id": "patient_no",
         "start": "STARTM",
         "end": "ENDM",
-        "where": {"AVALC": ["CR", "PR"]},
         "color": "AVALC",
     },
-    x_axis={"label": "Months"},
+    time_unit="months",
 )
 ```
 
-### `inner_bars=`: bars inside the lanes
+### `bars=` with dates: when each patient was treated
 
-The lane is the time on treatment. The thin bar inside is the time in response:
+If the start and the end are dates, the times in `marks` are dates too. The longest time from the first
+start to the last end is at the top:
+
+```python
+treated = pd.DataFrame(
+    {
+        "patient": ["P-1", "P-2", "P-3", "P-4"],
+        "first": pd.to_datetime(
+            ["2023-10-02", "2023-11-20", "2024-01-15", "2024-02-05"]
+        ),
+        "last": pd.to_datetime(
+            ["2024-03-17", "2024-03-10", "2024-04-21", "2024-05-05"]
+        ),
+        "response": pd.to_datetime(["2023-12-01", None, "2024-03-11", None]),
+    }
+)
+calendar = ts.plot.swimmer(
+    treated,
+    bars={"start": "first", "end": "last"},
+    id="patient",
+    marks={"Response": "response"},
+    labels={"patient": "Patient"},
+)
+calendar.add_refline(x="2024-02-01", label="Protocol amendment")
+```
+
+### `inner_bars=`: thinner bars on the lanes
+
+The lane is the time on treatment. The thin bar is the time in response:
 
 ```python
 patients.plot.swimmer(
@@ -300,116 +346,121 @@ patients.plot.swimmer(
 )
 ```
 
-A column is possible too. The thin bar then starts at 0. Here, it ends at the last scan.
-`labels` sets its name in the legend:
+A column is possible too. The thin bar then starts at 0. `labels` sets its name in the legend:
 
 ```python
-scans = adtr.groupby("USUBJID", as_index=False).agg(LASTSCAN=("MONTH", "max"))
-ts.plot.swimmer(
-    adsl.merge(scans),
-    "TRTDURM",
+last = adtr.groupby("USUBJID", as_index=False).agg(LASTSCAN=("MONTH", "max"))
+followed = ts.subject_data(
+    adsl.merge(last),
     id="USUBJID",
-    where={"STAGE": "III", "AGE": ">=65", "TRT01P": "New drug"},
-    color="BOR",
-    inner_bars="LASTSCAN",
-    labels={"LASTSCAN": "Until the last scan"},
+    where={"STAGE": "IV", "AGE": "<45"},
+    labels={"USUBJID": "Patient", "TRTDURM": "Months"},
+)
+followed.plot.swimmer(
+    "TRTDURM", inner_bars="LASTSCAN", labels={"LASTSCAN": "Until the last scan"}
 )
 ```
 
-### `end_text=`: text at the end of a lane
+### `panels=` and `per_page=`: many subjects
+
+`panels` makes a plot for each group. With `per_page=8`, each plot has 8 lanes, and the subjects that
+are left are in the next picture:
 
 ```python
-patients.plot.swimmer("TRTDURM", end_text="BOR")
-```
-
-### `left_columns=`: columns next to the lanes
-
-By default, the subject ID is shown. A dictionary sets the columns and their headings:
-
-```python
-patients.plot.swimmer(
-    "TRTDURM",
-    left_columns={"USUBJID": "Patient", "AGE": "Age", "SEX": "Sex"},
+older = ts.subject_data(
+    adsl,
+    id="USUBJID",
+    where={"AGE": ">=75"},
+    labels={"USUBJID": "Patient", "TRTDURM": "Months"},
 )
+many = older.plot.swimmer(
+    "TRTDURM", panels="TRT01P", per_page=8, ongoing={"EOTSTT": "ONGOING"}
+)
+many
 ```
 
-With a list, the headings come from `labels`:
+`.save()` writes a file for each picture. `{page}` is its number:
 
 ```python
-patients.plot.swimmer("TRTDURM", left_columns=["USUBJID", "BOR"])
+many.save("swimmer-{page}.png")
 ```
 
-`False` shows no columns:
+In a report, each picture has its own page, with the same titles:
 
 ```python
-patients.plot.swimmer("TRTDURM", left_columns=False)
+import tabreport as tr
+
+tr.figure(many).title("Figure 14.2", "Time on treatment").save("swimmer.pdf")
 ```
 
-### `time_unit=` and `show_in=`: convert months to weeks
-
-`time_unit` is the unit of your data, and `show_in` the unit of the axis. Both can be `"days"`,
-`"weeks"`, `"months"` or `"years"`:
+All subjects of the trial in one picture. Above 50 lanes, the ids have no room, and a note says so:
 
 ```python
-patients.plot.swimmer("TRTDURM", time_unit="months", show_in="weeks")
+trial = ts.subject_data(adsl, id="USUBJID", by="TRT01P")
+trial.plot.swimmer("TRTDURM", per_page=160, marks={"Death": "DTHMONTH"})
 ```
 
-The times in `marks` are converted too, so they stay in the unit of your data, here months:
+### `time_unit=` and `show_in=`: weeks instead of months
+
+`time_unit` is the unit of your data, and `show_in` the unit of the axis. All times are converted, also
+those in `marks`:
 
 ```python
 patients.plot.swimmer(
     "TRTDURM",
     time_unit="months",
     show_in="weeks",
-    marks={"Death": {"day": "DTHMONTH", "symbol": "square"}},
+    marks={"Death": "DTHMONTH"},
+    labels={"TRTDURM": "Time on treatment"},
 )
 ```
 
-### `x_axis=` and `x_lines=`: the axis of time
+### Colors and symbols
+
+[`group`](../figure/legend-and-texts.md#group) changes a value of `color` and
+[`marks`](../figure/lines-symbols-and-areas.md#marks) an event:
 
 ```python
-patients.plot.swimmer(
-    "TRTDURM",
-    x_axis={"label": "Months on treatment", "ticks": "every 3", "max": 18},
-    x_lines={12: "One year"},
+(
+    lanes.group("PR", color="skyblue")
+    .group("PD", color="lightgray")
+    .marks(group="Death", marker="square", color="black")
 )
 ```
 
-### `panels=` and `per_page=`: many subjects
-
-The trial has 160 subjects. `panels` creates a panel for each group, and `per_page` sets the
-number of lanes in each panel on a page. Without `per_page`, the lanes are divided evenly: 45 subjects give
-three pages of 15, and not two of 20 and one of 5. A page is as high as its lanes need:
+An open symbol for the last scan:
 
 ```python
-older = ts.subject_data(
-    adsl, id="USUBJID", where={"AGE": ">=75"}, labels={"USUBJID": "Patient"}
-)
-older.plot.swimmer(
-    "TRTDURM",
-    panels="TRT01P",
-    per_page=6,
-    color="BOR",
-    x_axis={"label": "Months"},
-)
+scans.marks(group="Last", marker="open circle")
 ```
 
-### `colors=` and `levels=`: colors, order and names
+### The axis of time
+
+A tick every three months, and a line at one year:
 
 ```python
-patients.plot.swimmer(
-    "TRTDURM",
-    color="BOR",
-    levels={"BOR": {"Response": ["CR", "PR"], "Stable": "SD", "Worse": "PD"}},
-    colors={"Response": "#1b7f5a", "Stable": "#d9d9d9", "Worse": "#c8553d"},
+lanes.x_axis(label="Months since the first dose", ticks="every 3").add_refline(
+    x=12, label="One year"
 )
 ```
 
-[Shared parameters of all figures](index.md#shared-parameters)
+A part of the time. An arrow shows where a lane goes on, and a note counts the symbols outside:
+
+```python
+lanes.x_axis(limits=(0, 9))
+```
+
+### Get the numbers
+
+`.numbers` has a row for each bar, arrow and symbol, and `.results` the number of subjects with each:
+
+```python
+lanes.results
+```
 
 ### Errors
 
-If `bars` is a dictionary, the color belongs inside it:
+With a dictionary in `bars`, the color belongs inside it:
 
 ```{.python .error}
 patients.plot.swimmer(
@@ -417,10 +468,16 @@ patients.plot.swimmer(
 )
 ```
 
-A key that does not exist in `marks`. The message lists the possible ones:
+An unknown key in `marks`:
 
 ```{.python .error}
 patients.plot.swimmer(
-    "TRTDURM", marks={"Death": {"day": "DTHMONTH", "symbol": "triangel"}}
+    "TRTDURM", marks={"Response": {"data": adrs, "month": "STARTM"}}
 )
+```
+
+A bar with dates requires its start:
+
+```{.python .error}
+ts.plot.swimmer(treated, bars="last", id="patient")
 ```

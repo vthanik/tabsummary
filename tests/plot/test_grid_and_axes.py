@@ -5,7 +5,6 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import pytest
-from odd import read
 
 import tabsummary as ts
 from tabsummary import InputError
@@ -67,23 +66,10 @@ def test_the_grid_of_each_axis_goes_on_and_off() -> None:
 
 def test_an_axis_of_names_has_no_second_axis() -> None:
     with pytest.raises(InputError, match=r"x2_axis=.*shows names, not numbers"):
-        ts.plot.waterfall(DATA, "x", id="id", x2_axis=True)
+        ts.plot.missing(DATA, ["x", "months"], id="id", x2_axis=True)
     with pytest.raises(InputError, match="has no meaning in this figure"):
         ts.plot.venn(DATA.assign(a=1, b=0), ["a", "b"], y2_axis=True)
     with pytest.raises(InputError, match="has no meaning in this figure"):
         ts.plot.venn(DATA.assign(a=1, b=0), ["a", "b"], border=True)
 
 
-def test_visits_at_equal_distances_have_no_other_unit() -> None:
-    visits = read("plot_labs").query("test.str.startswith('Alanine')")
-    ask = {"time": "week", "id": "id", "scale": "linear"}
-    ask["x_axis"] = {"scale": "steps"}
-    plot = ts.plot.concentration(visits, "value", **ask, x2_axis=True)
-    assert second(plot.axes, "x")[1]
-    with pytest.raises(InputError, match='"steps"'):
-        ts.plot.concentration(
-            visits, "value", **ask, x2_axis={"multiply": 7, "label": "Day"}
-        )
-    ask["x_axis"]["minor_ticks"] = True
-    with pytest.raises(InputError, match='"steps"'):
-        ts.plot.concentration(visits, "value", **ask)

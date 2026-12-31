@@ -225,6 +225,8 @@ def _example(figure: Any, key: str, group: str, hidden: bool) -> str:
         return ", ".join(f'"{word}"' for word in spec.below.heads)
     if hidden and key not in ("title", "footnote"):
         return ""
+    if key == "x_axis" and spec.own_x:
+        return f"{EXAMPLES[key]}, panel={spec.panels[-1].name!r}"
     return EXAMPLES.get(key) or OF_KIND[PARTS[key].kind]
 
 

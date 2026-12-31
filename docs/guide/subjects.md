@@ -56,8 +56,11 @@ A call uses two data sets: the subjects, and the one that you pass. Each paramet
 them:
 
 ```{.python .skip}
-safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})  # adsl
-safety.counts(adae, {"AEDECOD": "Preferred term"}, where={"TRTEMFL": "Y"})                 # adae
+# id, by and where refer to adsl
+safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
+
+# the columns and where refer to adae
+safety.counts(adae, {"AEDECOD": "Preferred term"}, where={"TRTEMFL": "Y"})
 ```
 
 | Parameter | Refers to |

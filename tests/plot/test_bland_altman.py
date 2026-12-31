@@ -117,3 +117,15 @@ def test_errors_say_what_to_write() -> None:
     below = made(5).assign(x=-3.0, y=-2.0)
     with pytest.raises(InputError, match="percent=True needs values above 0"):
         ts.plot.bland_altman(below, "x", "y", percent=True)
+
+
+def test_labels_of_the_call_win_over_the_subject_data() -> None:
+    people = ts.subject_data(
+        read("plot_people"), id="id", by="group", labels={"group": "Old name"}
+    )
+    marks = {"A": {"where": {"id": ["701-1015"]}}}
+    for labels, want in ((None, "Old name"), ({"group": "Arm"}, "Arm")):
+        plot = people.plot.bland_altman(
+            LABS, "start", "value", labels=labels, marks=marks
+        )
+        assert want in words(plot.figure)

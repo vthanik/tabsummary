@@ -15,16 +15,9 @@
 `data`
 :   Data frame to describe, of pandas or Polars. Every row counts, even if a subject has several.
 
-`*columns`
-:   Columns to show in full, for example `"race"` or `"race", "age"`. A list also works:
-    `["race", "age"]`. Default: all columns, a few lines each.
-
 `by`
 :   Column that defines the groups, for example `by="sex"`. A list of columns also works:
     `by=["sex", "smokes"]`. Rows without a group are the group `(missing)`.
-
-There is no parameter to select rows or columns, because pandas and Polars do that already:
-`ts.describe(data[data["sex"] == "F"])`.
 
 ## What it returns
 
@@ -36,6 +29,8 @@ A `Description`. It prints itself, as text in a console and as a table in a note
 | `.counts` | Data frame with the count of every value: one row for each value |
 
 Both are not rounded, and belong to the library of your data: pandas or Polars.
+
+To describe only some rows, select them first with pandas or Polars: `ts.describe(data[data["sex"] == "F"])`.
 
 ## Examples
 
@@ -128,7 +123,8 @@ These are all its columns. A statistic that does not apply is empty:
 
 | Columns | Content |
 |---|---|
-| `column`, `group`, `type` | Name of the column, group of `by`, type such as `number` or `text` |
+| `column`, `type` | Name of the column, type such as `number` or `text` |
+| `group` | Group of `by`. Only there if you give `by` |
 | `rows`, `n`, `missing`, `missing_percent` | Rows, rows with a value, rows without, and their percent of all rows |
 | `distinct`, `infinite` | Different values, and infinite values |
 | `mean`, `sd`, `min`, `p5`, `q1`, `median`, `q3`, `p95`, `max` | The statistics as they are printed |
@@ -148,7 +144,7 @@ By group, for example for a chart of your own:
 ts.describe(births, "race", by="smokes").counts[["group", "value", "n", "percent"]]
 ```
 
-`value` is text, because one column holds the values of all types. `order` sorts them. Missing values come last and have
+`group` is only there if you give `by`. `value` is text, because one column holds the values of all types. `order` sorts them. Missing values come last and have
 no percent.
 
 ### "Look at": values that may be wrong
@@ -244,9 +240,12 @@ ts.describe(adsl.astype({"SITEID": str}), "SITEID")
 
 - An empty text is a missing value. Spaces at the start and at the end do not count: `Male ` is `Male`.
 - The percent of a value is of the rows that have a value. The percent of missing values is of all rows.
-- Quartiles follow the default of SAS. pandas interpolates between two values, so its quartiles can differ a little.
-- In small samples the difference is larger: for 1, 2, 3 and 4, Q1 is 1.5 here and 1.75 in pandas.
 - Calculated numbers are printed with three digits, and whole numbers are never rounded. `.frame` has all digits.
+
+### Quartiles
+
+Quartiles follow the default of SAS. pandas interpolates between two values, so its quartiles can differ a little. In
+small samples the difference is larger: for 1, 2, 3 and 4, Q1 is 1.5 here and 1.75 in pandas.
 
 ## Errors
 

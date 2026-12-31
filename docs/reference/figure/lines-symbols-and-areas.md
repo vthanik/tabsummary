@@ -227,6 +227,24 @@ bars = bars.x_axis(label="Day").y_axis(label="Weight (g)")
 bars.add_bars(y="mean").bars(alpha=0.6)
 ```
 
+## `inner_bars`
+
+{{method inner_bars}}
+
+**Example**
+
+The time in response within the time on treatment, in three patients:
+
+```python
+treated = pd.DataFrame(
+    {"patient": ["A", "B", "C"], "months": [14, 9, 5], "from": [2, 3, 1], "to": [11, 9, 4]}
+)
+lanes = ts.plot.swimmer(
+    treated, "months", id="patient", inner_bars={"start": "from", "end": "to"}
+)
+lanes.inner_bars(color="firebrick")
+```
+
 ## `marks`
 
 {{method marks}}
@@ -248,6 +266,20 @@ profile = ts.plot.profile(
     },
 )
 profile.marks(marker="diamond", markersize=6)
+```
+
+Each event of a [waterfall plot](../plot/waterfall.md) has a symbol. `group` is its name in the legend:
+
+```python
+cancer = pd.read_csv("data/cancer_adsl.csv")
+few = ts.plot.waterfall(
+    cancer,
+    "BESTCHG",
+    id="USUBJID",
+    where={"STAGE": "III", "TRT01P": "New drug"},
+    marks={"Died": {"where": {"DTHMONTH": ">0"}}},
+)
+few.marks(group="Died", marker="x", color="black")
 ```
 
 ## `arrows`

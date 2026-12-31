@@ -209,7 +209,7 @@ def test_the_other_event_and_the_rest_make_everybody():
     assert one.own["linestyle"] != two.own["linestyle"]
     assert one.own["linewidth"] > two.own["linewidth"]
     page = plot._layout_of()
-    assert {"Relapse", "death", "All"} <= {*texts(page, "legend")}
+    assert [k for k in texts(page, "legend") if k] == ["Relapse", "death"]
     assert "With the event (%)" in texts(page) and faults(page) == []
 
 

@@ -1,4 +1,4 @@
-"""What all figures share. To write a new one, read `waterfall.py`, it is the pattern.
+"""What all figures share.
 
 A figure function is decorated with `figure`, asks `_read.question` for its data, makes
 a `Draft`, draws on ``draft.page()``, and returns ``draft.finish(rows)``. The rows are

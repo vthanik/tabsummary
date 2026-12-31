@@ -61,6 +61,7 @@ PARTS: Mapping[str, Part] = {
     "fit_lines": Part("line", {"linewidth": 1.6}),
     "points": Part("point", {"markersize": 4.5}),
     "bars": Part("fill", {"linewidth": 0.6}),
+    "inner_bars": Part("fill", {"linewidth": 0.8}),
     "bands": Part("fill", {"alpha": 0.16}),
     "boxes": Part("fill",
         {"linewidth": 0.8}),
@@ -107,6 +108,10 @@ FIGURES: Mapping[str, Mapping[str, bool]] = {
         "points": True, "intervals": True, "text_columns": True, "stripes": True,
         "panel_headings": True, "reflines": True,
     },
+    "dots": {
+        "points": True, "intervals": True, "text_columns": True, "data_labels": False,
+        "legend": True, "stripes": True, "reflines": True,
+    },
     "hazard": {
         "lines": True, "intervals": False, "axis_table": True, "legend": True,
         "panel_headings": True,
@@ -120,8 +125,21 @@ FIGURES: Mapping[str, Mapping[str, bool]] = {
         "lines": True, "points": True, "intervals": True, "axis_table": True,
         "legend": True, "panel_headings": True,
     },
+    "concentration": {
+        "lines": True, "points": True, "intervals": True, "axis_table": True,
+        "legend": True, "panel_headings": True, "reflines": True,
+    },
+    "hys_law": {
+        "points": True, "reflines": True, "data_labels": True, "stats": True,
+        "legend": True, "panel_headings": True,
+    },
     "lines": {
         "lines": True, "points": True, "means": True, "medians": True,
+        "data_labels": True, "axis_table": False, "legend": True,
+        "panel_headings": True,
+    },
+    "spider": {
+        "lines": True, "points": True, "marks": True, "reflines": True,
         "data_labels": True, "axis_table": False, "legend": True,
         "panel_headings": True,
     },
@@ -141,12 +159,25 @@ FIGURES: Mapping[str, Mapping[str, bool]] = {
         "shading": True, "data_labels": True, "legend": True, "panel_headings": True,
         "stripes": False,
     },
+    "swimmer": {
+        "bars": True, "inner_bars": True, "marks": True, "arrows": True,
+        "data_labels": True, "text_columns": True, "legend": True,
+        "panel_headings": True, "stripes": False,
+    },
     "flow": {
         "axes": False, "boxes": True, "arrows": True, "data_labels": True,
         "panel_headings": True, "stripes": True,
     },
     "scatter": {
         "points": True, "fit_lines": True, "bands": True, "stats": True,
+        "legend": True, "panel_headings": True,
+    },
+    "waterfall": {
+        "bars": True, "data_labels": False, "marks": True, "reflines": True,
+        "legend": True, "panel_headings": True,
+    },
+    "shift": {
+        "points": True, "reflines": True, "shading": True, "stats": True,
         "legend": True, "panel_headings": True,
     },
     "figure": {
@@ -175,7 +206,9 @@ DASHES: Mapping[str, Any] = {
     "dashdot": (0, (6, 1.5, 1.2, 1.5)),
 }  # fmt: skip
 SIGNS = {"-": "solid", "--": "dashed", ":": "dotted", "-.": "dashdot"}
-MARKERS = {**{k: v for k, v in SYMBOLS.items() if k != "arrow"}, "none": ""}
+MARKERS = {**SYMBOLS, "none": ""}
+ARROW = 2.4
+"""So much longer than wide is the marker ``"arrow"``, which starts at its point."""
 HATCHES = "/\\|-+xoO.*"
 WEIGHTS = ("normal", "bold")
 FOREIGN = {

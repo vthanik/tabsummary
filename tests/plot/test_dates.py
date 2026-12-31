@@ -8,7 +8,6 @@ from __future__ import annotations
 import datetime as dt
 from typing import Any
 
-import numpy as np
 import pandas as pd
 import polars as pl
 import pytest
@@ -35,20 +34,9 @@ DATA = pd.DataFrame(
 )
 DATA["length"] = DATA["end"] - DATA["date"]
 BARS = {"start": "date", "end": "end"}
-VISITS = pd.DataFrame(
-    [
-        {"id": i, "date": date, "value": i + 0.5 * k}
-        for i in range(8)
-        for k, date in enumerate(pd.to_datetime(DAYS))
-    ]
-)
 
 
 FIGURES: dict[str, Any] = {
-    "concentration": lambda **w: ts.plot.concentration(
-        VISITS, "value", time="date", id="id", scale="linear", **w
-    ),
-    "swimmer": lambda **w: ts.plot.swimmer(DATA, BARS, id="id", **w),
     "timeline": lambda **w: ts.plot.timeline(DATA, 3, id="id", bars=BARS, **w),
 }
 
@@ -126,26 +114,6 @@ def test_a_column_of_dates_without_any_value_stays_one() -> None:
 # ---- where the dates stand, and what the numbers say
 
 
-def test_visits_at_dates_stand_at_their_real_distance() -> None:
-    days = {_dates.number_of(dt.date.fromisoformat(d)) for d in DAYS}
-    ax = FIGURES["concentration"]().axes
-    assert days <= {float(x) for line in ax.lines for x in line.get_xdata()}
-
-
-def test_named_visits_keep_their_names_at_their_dates() -> None:
-    names = {"Start": DAYS[0], "Middle": DAYS[3], "End": DAYS[5]}
-    said = {"levels": {"date": names}, "x_lines": {"2024-06-01": "Cut"}}
-    plot = FIGURES["concentration"](**said)
-    assert labels(plot) == ["Start", "Middle", "End"]
-    assert ticks(plot) == [*names.values()]
-
-
-def test_steps_still_put_visits_at_equal_distances() -> None:
-    plot = FIGURES["concentration"](x_axis="steps")
-    assert np.ptp(np.diff(plot.axes.get_xticks())) == 0
-    assert labels(plot)[0].replace("\n", "") == DAYS[0]
-
-
 @pytest.mark.parametrize("name", FIGURES)
 def test_a_line_at_a_date(name: str) -> None:
     for at in ("2024-06-01", dt.date(2024, 6, 1), pd.Timestamp("2024-06-01")):
@@ -158,38 +126,26 @@ def test_a_line_at_a_date(name: str) -> None:
         assert "Amendment" in [t.get_text() for t in ax.texts]
 
 
-
-
 # ---- bars from date to date
 
 
-@pytest.mark.parametrize("name", ["swimmer", "timeline"])
-def test_a_bar_holds_its_last_day(name: str) -> None:
-    plot = FIGURES[name](where={"day": 3} if name == "swimmer" else {"id": 3})
+def test_a_bar_holds_its_last_day() -> None:
+    plot = FIGURES["timeline"](where={"id": 3})
     (bar,) = [p for p in plot.axes.patches if p.get_width() > 0]
     row = plot.numbers.iloc[0]
     assert bar.get_width() == (row["end"] - row["start"]).days + 1
-    want = DATA.iloc[2 if name == "swimmer" else 3]
+    want = DATA.iloc[3]
     assert (row["start"], row["end"]) == (want["date"], want["end"])
     assert plot.axes.get_xlabel() == "Date"
     assert not any("extend" in note for note in plot.notes)
 
-
-def test_the_longest_lane_stands_at_the_top() -> None:
-    plot = FIGURES["swimmer"]()
-    # 44, 32, 32, 32, 30 and 1 days
-    assert plot.numbers["subject"].tolist()[0] == "3"
-    assert plot.numbers["subject"].tolist()[-1] == "2"
 
 
 def test_marks_on_a_calendar_are_dates() -> None:
     died = DATA["end"].where(DATA["day"] == 5)
     data = DATA.assign(died=died, nobody=pd.Series([None] * 6, dtype=object))
     marks = {"Death": {"day": "died"}, "None": {"day": "nobody"}, "End": {}}
-    for plot in (
-        ts.plot.swimmer(data, BARS, id="id", marks=marks),
-        ts.plot.timeline(data, 4, id="id", bars=BARS, marks=marks),
-    ):
+    for plot in (ts.plot.timeline(data, 4, id="id", bars=BARS, marks=marks),):
         rows = plot.numbers.query("part == 'mark' and mark == 'Death'" if "mark" in
                                   plot.numbers else "text == 'Death'")  # fmt: skip
         assert rows["start"].tolist() == [died[4]]
@@ -221,7 +177,6 @@ def test_a_timeline_starts_at_its_first_date() -> None:
     "draw",
     [
         lambda: ts.plot.lines(DATA, "value", x="text", id="id"),
-        lambda: ts.plot.swimmer(DATA, {"start": "text", "end": "end"}, id="id"),
         lambda: ts.plot.timeline(DATA, 3, id="id", bars={"start": "text"}),
     ],
 )
@@ -237,7 +192,7 @@ def test_text_is_no_date(draw: Any) -> None:
         lambda: ts.plot.qq(DATA, "date"),
         lambda: ts.plot.bland_altman(DATA, "date", "end"),
         lambda: ts.plot.roc(DATA, "date", event={"arm": "a"}),
-        lambda: ts.plot.spider(DATA, "value", "date", id="id"),
+        lambda: ts.plot.spider(DATA, "value", x="date", id="id"),
         lambda: ts.plot.dose_response(DATA, "value", dose="date"),
         lambda: ts.plot.lines(DATA, "date", x="day", id="id"),
         lambda: ts.plot.profile(DATA, 3, id="id", panels={"A": BARS}),
@@ -252,22 +207,13 @@ def test_figures_without_a_calendar_say_what_to_do(draw: Any) -> None:
 @pytest.mark.parametrize(
     "draw, say",
     [
-        (lambda: FIGURES["swimmer"](marks={"X": {"day": "day"}}), "Use dates every"),
         (lambda: FIGURES["timeline"](marks={"X": {"day": "day"}}), "Use dates every"),
-        (lambda: FIGURES["swimmer"](inner_bars="day"), "Use dates everywhere"),
-        (
-            lambda: ts.plot.swimmer(DATA, "day", id="id", marks={"X": {"day": "date"}}),
-            "Use dates everywhere",
-        ),
         (
             lambda: ts.plot.spider(
-                DATA, "value", "day", id="id", marks={"X": {"day": "date"}}
+                DATA, "value", x="day", id="id", marks={"X": {"day": "date"}}
             ),
             "Use dates everywhere",
         ),
-        (lambda: ts.plot.swimmer(DATA, "end", id="id"), "needs its start too"),
-        (lambda: ts.plot.swimmer(DATA, {"end": "end"}, id="id"), 'needs a "start"'),
-        (lambda: FIGURES["swimmer"](time_unit="days"), "time_unit=: the data hold"),
         (lambda: FIGURES["timeline"](show_in="months"), "show_in=: the data hold"),
     ],
 )

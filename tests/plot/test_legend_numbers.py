@@ -4,11 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
-import pandas as pd
 import pytest
 from reading import check_readable
 from test_dose_response import trial
-from test_line_types import BY, LABS, PEOPLE
+from test_line_types import BY, PEOPLE
 
 import tabsummary as ts
 from tabsummary import InputError
@@ -19,11 +18,8 @@ def legend(plot: ts.plot.Figure) -> tuple[tuple[str, ...], list[tuple[str, ...]]
     return one.heads, [e.cells for e in one.entries]
 
 
+# ---- roc and dose_response
 
-
-# ---- roc, shift, hys_law and dose_response
-
-LATER = PEOPLE.assign(before=PEOPLE["x"].to_numpy()[::-1])
 DOSES = trial().query("arm == 'New drug'").assign(site=lambda d: d["id"] % 4 // 2)
 
 
@@ -32,31 +28,19 @@ def roc(said: Any = True, **more: Any) -> ts.plot.Figure:
     return ts.plot.roc(PEOPLE, "x", event={"ill": 1}, legend_numbers=said, **more)
 
 
-def shift(said: Any = True, **more: Any) -> ts.plot.Figure:
-    more = {"high": 55, "low": 45, **BY, **more}
-    return ts.plot.shift(LATER, "x", start="before", legend_numbers=said, **more)
-
-
-def hys_law(said: Any = True, **more: Any) -> ts.plot.Figure:
-    more = {"test": "test", "liver": "ALT", "bilirubin": "BILI", **BY, **more}
-    return ts.plot.hys_law(LABS, "v", upper=20, legend_numbers=said, **more)
-
-
 def dose_response(said: Any = True, **more: Any) -> ts.plot.Figure:
     more = {"fit": "emax", "id": "id", "by": "sex", **more}
     return ts.plot.dose_response(DOSES, "y", dose="dose", legend_numbers=said, **more)
 
 
 OTHERS = {
-    "roc": roc, "shift": shift, "hys_law": hys_law, "dose_response": dose_response,
+    "roc": roc, "dose_response": dose_response,
 }  # fmt: skip
 WORDS = {
     "roc": {
         "n": "n", "events": "Events", "area": "Area (95% CI)", "best cut": "Best cut",
         "sensitivity": "Sensitivity", "specificity": "Specificity",
     },
-    "shift": {"n": "n", "high": "Became high", "low": "Became low"},
-    "hys_law": {"n": "n", "possible": "Possible Hy's law"},
     "dose_response": {"ed50": "ED50 (95% CI)"},
 }  # fmt: skip
 
@@ -125,38 +109,6 @@ def test_a_curve_without_events_has_no_numbers() -> None:
     assert legend(plot)[1][1] == ("0", "NE", "NE", "NE")
 
 
-def became(name: str, over: bool) -> tuple[int, int]:
-    own = LATER[LATER["arm"] == name]
-    could = own[own["before"] <= 55] if over else own[own["before"] >= 45]
-    went = could["x"] > 55 if over else could["x"] < 45
-    return int(went.sum()), len(could)
-
-
-def test_who_became_high_and_low() -> None:
-    said = {"Up": "{high}/{high_of}", "Down": "{low}/{low_of}", "Of all": "{high}/{n}"}
-    plot = shift([*said.values(), "{n}: {low}"])
-    heads, cells = legend(plot)
-    assert heads == ("arm", "Became high", "Became low", "Became high", "n")
-    for name, got in zip("AB", cells, strict=True):
-        up, down = became(name, True), became(name, False)
-        assert up[0] and down[0]
-        assert got == (
-            "{}/{}".format(*up), "{}/{}".format(*down), f"{up[0]}/12", f"12: {down[0]}"
-        )  # fmt: skip
-    assert legend(shift(said))[0] == ("arm", *said)
-    check_readable(plot)
-
-
-def test_the_possible_cases() -> None:
-    plot = hys_law({"Cases": "{possible} of {n}"})
-    heads, cells = legend(plot)
-    assert heads == ("arm", "Cases")
-    found = plot.numbers.groupby("group")["possible"].sum()
-    assert found.sum() > 0
-    assert cells == [(f"{found[name]} of 12",) for name in "AB"]
-    check_readable(plot)
-
-
 def test_the_dose_with_half_of_the_effect() -> None:
     plot = dose_response({"Half": "{ed50:.3f} [{low:.3f}, {high:.3f}]", "Dose": "ed50"})
     heads, cells = legend(plot)
@@ -177,9 +129,6 @@ def test_the_dose_with_half_of_the_effect() -> None:
         ("roc", "{event}", "'event' is not known here. Did you mean 'events'"),
         ("roc", "{area:2}", r"\{area:\.2f\}"),
         ("roc", {"n": 3}, "write a text"),
-        ("shift", "hihg", "Did you mean 'high'"),
-        ("shift", "{high} of {hihg_of}", "Did you mean 'high_of'"),
-        ("hys_law", "posible", "Did you mean 'possible'"),
         ("dose_response", "ed05", "Did you mean 'ed50'"),
     ],
 )
@@ -195,11 +144,6 @@ def test_a_wrong_word_of_the_others(name: str, said: Any, message: str) -> None:
         ("roc", "best cut", {"best_cut": False}, "'best cut' needs best_cut=True"),
         ("roc", "{specificity:.2f}", {"best_cut": False}, "needs best_cut=True"),
         ("roc", "area", {"panels": "dose"}, "'area' needs one plot, not panels="),
-        ("shift", "high", {"high": None}, "'high' needs high="),
-        ("shift", "{low}", {"low": None}, "'low' needs low="),
-        ("shift", "{high} and {low}", {"low": None}, "'low' needs low="),
-        ("shift", "{high_of}", {"high": None}, "'high_of' needs high="),
-        ("shift", "low", {"panels": "dose"}, "'low' needs one plot, not panels="),
         ("dose_response", "ed50", {"fit": None}, "'ed50' needs fit="),
         ("dose_response", "ed50", {"panels": "site"}, "needs one plot, not panels="),
     ],
@@ -217,21 +161,16 @@ def test_the_groups_of_small_figures_keep_their_names() -> None:
     for said in (True, False):
         plot = roc(said, panels="dose")
         assert legend(plot) == ((), [(), ()])
-    (one,) = shift(True, panels="dose")._draft.sections
-    assert [e.label for e in one.entries] == ["A (n = 12)", "B (n = 12)"]
-    (one,) = shift(False, panels="dose")._draft.sections
-    assert [e.label for e in one.entries] == ["A", "B"]
-    assert legend(shift("n", panels="dose")) == (("arm", "n"), [("12",), ("12",)])
 
 
-@pytest.mark.parametrize("name", ["roc", "shift"])
+@pytest.mark.parametrize("name", ["roc"])
 def test_one_line_without_numbers_needs_no_legend(name: str) -> None:
     draw = OTHERS[name]
     assert len(draw("n", by=None)._draft.sections) == 1
     assert not draw(False, by=None)._draft.sections
 
 
-@pytest.mark.parametrize("name", ["hys_law", "dose_response"])
+@pytest.mark.parametrize("name", ["dose_response"])
 def test_no_legend_no_numbers(name: str) -> None:
     with pytest.raises(InputError, match="no legend with several groups"):
         OTHERS[name]("n", by=None)
@@ -251,9 +190,6 @@ def test_a_roc_curve_without_numbers_still_names_its_score() -> None:
     ("draw", "text", "shown", "gone"),
     [
         (roc, "DeLong", [True, "area", "{area:.2f} [{low:.2f}]"], ["n", "{area:.2f}"]),
-        (shift, "Became high", [True, "high", {"H": "{high}/{high_of}"}], ["n", "low"]),
-        (shift, "Became low", ["low", "{low_of}"], [True, "n", "high"]),
-        (shift, "low is defined likewise", [True, ["high", "low"]], ["high", "low"]),
         (dose_response, "ED50", [True, "ed50"], []),
     ],
 )
@@ -264,10 +200,3 @@ def test_the_notes_explain_only_what_the_legend_prints(
         assert text in " ".join(draw(said).notes), said
     for said in [*gone, False]:
         assert text not in " ".join(draw(said).notes), said
-
-
-def test_with_panels_the_notes_stay_for_the_numbers_above_each_plot() -> None:
-    data = pd.concat([LATER.assign(test="one"), LATER.assign(test="two")])
-    more: dict[str, Any] = {"panels": "test", "start": "before", "high": 55, **BY}
-    plot = ts.plot.shift(data, "x", legend_numbers=False, **more)
-    assert "Became high" in " ".join(plot.notes)

@@ -8,7 +8,12 @@
 | [`plot.volcano`](volcano.md) | Effect and p-value of every event |
 | [`plot.butterfly`](butterfly.md) | Bars of two groups back to back |
 | [`plot.forest`](forest.md) | Forest plot: estimates with their intervals |
+| [Change a figure](../figure.md) | Columns of text, axes, colors and size: a method for each part |
 | [Size of an effect](../../guide/figures/effects.md) | User guide |
+
+## Parts
+
+{{parts}}
 
 ## Parameters
 
@@ -23,8 +28,8 @@
 
 `compare`
 :   Name of the reference group, for example `compare="Placebo"`. The figure then has a second part at
-    the right with the comparison of each other group and its interval. `measure`, `numbers_beside`,
-    `effect_axis`, `method` and `confidence` apply only to this part.
+    the right with the comparison of each other group and its interval. `measure`, `favors`, `method` and
+    `confidence` apply only to this part.
 
 `measure`
 :   How two groups are compared.
@@ -73,7 +78,6 @@
     - A dictionary with the same columns, if `sort` is a dictionary, for example
       `{"AEBODSYS": False}`.
 
-
 `at_risk`
 :   For events that only some subjects can have. Give the name of the event first, then the condition
     for the subjects who can have it, for example `at_risk={"Prostate cancer": {"SEX": "M"}}`. The
@@ -81,25 +85,9 @@
     not counted, and a warning says so. Write the condition as in `where`, with a column of the
     subjects. All other events do not change.
 
-`percents`
-:   Also prints the percentages. Default: `False`.
-
-    - `"beside"`: each percent beside its dot, in the color of the group.
-    - `"columns"`: columns with n (%) between the names and the dots, one for each group.
-
-`numbers_beside`
-:   If `True`, prints the effects and their intervals at the right. `False` makes the figure
-    narrower.
-
-`effect_axis`
-:   Settings of the axis of the comparisons, with the same keys as
-    [`x_axis`](old.md#shared-parameters): `{"ticks": "every 20", "min": -20, "max": 40,
-    "label": "High dose minus placebo"}`. `x_axis` is the axis of the percentages.
-
-`effect_line`
-:   Look of the line of no effect, at 0 or, for a ratio, at 1: `{"color": "red", "line_type":
-    "dashed"}`. The line types are those of [`line_types`](old.md#shared-parameters). Default: a thin black
-    line.
+`favors`
+:   Two texts below the axis of the comparison, at the left and at the right of the line of no effect. For
+    example `favors=("More with placebo", "More with the drug")`. Default: none.
 
 `method`
 :   Method for the confidence interval of the comparison. The first one of each line is the default.
@@ -116,9 +104,9 @@
 :   Confidence level, between 0 and 1: `confidence=0.90` gives 90% intervals. Requires `compare`.
 
 `per_page`
-:   Maximum number of events on a page: `per_page=15`. The others continue on the next page with the
-    same axes. Default: 20, or fewer with three or more groups. The events are distributed evenly
-    over the pages.
+:   Number of rows in one picture, with the headings, for example `per_page=15`. The other events are in further
+    pictures with the same axes, and a report puts each picture on its own page. Default: up to 20 rows, or fewer
+    with three or more groups, divided evenly.
 
 ## Examples
 
@@ -329,62 +317,14 @@ safety.plot.dots(
 )
 ```
 
-### `percents=`: print the percentages
-
-Beside the dots. `symbols` gives one group an open circle, so the groups differ without color too:
+### `favors=`: say what each side means
 
 ```python
 safety.plot.dots(
     adae,
     "AEDECOD",
     compare="Placebo",
-    percents="beside",
-    symbols={"Placebo": "circle", "High Dose": "open circle"},
-    **two,
-)
-```
-
-Or as columns with the number of subjects and the percent:
-
-```python
-safety.plot.dots(adae, "AEDECOD", compare="Placebo", percents="columns", **two)
-```
-
-### `numbers_beside=`: remove the printed effects
-
-```python
-safety.plot.dots(adae, "AEDECOD", compare="Placebo", numbers_beside=False, **two)
-```
-
-### `effect_axis=`: settings of the effect axis
-
-`x_axis` changes the axis of the left panel. Both parameters take [the same
-values](old.md#shared-parameters):
-
-```python
-safety.plot.dots(
-    adae,
-    "AEDECOD",
-    compare="Placebo",
-    x_axis={"ticks": "every 10", "max": 40},
-    effect_axis={
-        "ticks": "every 20",
-        "min": -20,
-        "max": 40,
-        "label": "High dose minus placebo",
-    },
-    **two,
-)
-```
-
-### `effect_line=`: the line of no effect
-
-```python
-safety.plot.dots(
-    adae,
-    "AEDECOD",
-    compare="Placebo",
-    effect_line={"color": "red", "line_type": "dashed"},
+    favors=("More with placebo", "More with high dose"),
     **two,
 )
 ```
@@ -404,25 +344,56 @@ safety.plot.dots(adae, "AEDECOD", compare="Placebo", method="wald", **two)
 safety.plot.dots(adae, "AEDECOD", compare="Placebo", confidence=0.90, **two)
 ```
 
-### `per_page=`: several pages
+### Print the percentages
 
-By default, a page has at most 20 rows:
+[`data_labels`](../figure/legend-and-texts.md#data_labels) prints each percent beside its dot, in the color of the group:
+
+```python
+plot = safety.plot.dots(adae, "AEDECOD", compare="Placebo", **two)
+plot.data_labels()
+```
+
+Or name the groups in [`text_columns`](../figure/legend-and-texts.md#text_columns). Each one becomes a column with the number of subjects
+and the percent. `"estimate"` is the column with the differences:
+
+```python
+plot.text_columns("Placebo", "High Dose", "estimate")
+```
+
+### Remove the printed differences
+
+The plots get the room:
+
+```python
+plot.text_columns("estimate", visible=False)
+```
+
+### Change an axis or the line of no effect
+
+The figure has two x axes. `panel="percent"` is the left one, `panel="effect"` the right one:
+
+```python
+(
+    plot.x_axis(ticks="every 10", limits=(0, 40), panel="percent")
+    .x_axis(ticks="every 20", limits=(-20, 40), panel="effect")
+    .reflines(color="red", linestyle="dashed")
+)
+```
+
+### Change the look of a group
+
+`group` changes the dots, the intervals and the legend together:
+
+```python
+plot.group("Placebo", color="gray", marker="diamond").group("High Dose", color="#C0392B")
+```
+
+### `per_page=`: several pictures
+
+Each picture has the same axes and the same legend:
 
 ```python
 safety.plot.dots(adae, "AEDECOD", compare="Placebo", per_page=3, **two)
-```
-
-### `symbols=` and `colors=`: the style of the groups
-
-```python
-safety.plot.dots(
-    adae,
-    "AEDECOD",
-    compare="Placebo",
-    symbols={"Placebo": "diamond", "High Dose": "triangle"},
-    colors={"Placebo": "#8A8F98", "High Dose": "#C0392B"},
-    **two,
-)
 ```
 
 ### Without `ts.subject_data`
@@ -460,4 +431,10 @@ The value of `compare` must be one of your groups:
 
 ```{.python .error}
 safety.plot.dots(adae, "AEDECOD", compare="placebo", **two)
+```
+
+An axis without its name, because there are two:
+
+```{.python .error}
+plot.x_axis(ticks="every 10")
 ```

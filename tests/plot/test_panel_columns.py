@@ -6,7 +6,7 @@ import inspect
 
 import pytest
 from reading import check_readable, drawn
-from test_rules import BY_GROUP, OTHERS, PEOPLE, TABLES, draw
+from test_rules import BY_GROUP, OTHERS, draw
 
 import tabsummary as ts
 from tabsummary import _old_plot
@@ -21,11 +21,6 @@ WITH = [
 def _panels(name: str, **words: int) -> ts.plot.Figure:
     if name == "states":
         return OTHERS[name](by="arm", **words)
-    if name == "concentration":
-        words["scale"] = "linear"  # type: ignore[assignment]
-    if name in TABLES:
-        stages = PEOPLE[["id", "stage"]]
-        words["data"] = TABLES[name].merge(stages)  # type: ignore[assignment]
     return draw(name, panels="stage", **words)
 
 

@@ -12,7 +12,7 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from itertools import pairwise, product
 from numbers import Real
@@ -26,10 +26,10 @@ from .._data import Floats, text_of
 from .._errors import InputError
 from .._old_plot import _axes, _dates
 from .._old_plot._base import spread
-from .._old_plot._colors import brightness
+from .._old_plot._colors import SCALE, brightness
 from .._old_plot._read import in_text
 from .._print import with_comma
-from . import _measure
+from . import _measure, _parts
 from ._measure import DOWN, UP, Font, Line, plain, width
 from ._parts import PARTS, Looks
 from ._spec import Axis, Below, Entry, Mark, Panel, Ref, Spec, TextColumn
@@ -225,13 +225,23 @@ class Plot:
     arrows: list[tuple[Mark, float, float, int]] = field(default_factory=list)
     """Intervals that go on beyond the axis: where, and to which side."""
     tops: list[tuple[float, float, float]] = field(default_factory=list)
-    """The numbers on bars: left and right end, and top."""
+    """What stands on bars: left and right end, and top."""
+    lows: list[tuple[float, float, float]] = field(default_factory=list)
+    """The same below bars that go down: left and right end, and bottom."""
 
     @property
     def label_room(self) -> float:
         """For the label under the axis: further than the plot, if it has room there."""
         half = self.left + self.wide / 2
         return max(self.wide, 2 * min(half - self.reach[0], self.reach[1] - half))
+
+    def holds(self, x: Any, y: Any) -> Any:
+        """Which of these places lie within the axes? Also those that are no number."""
+        a, b = self.x.scale(x), self.y.scale(y)
+        real = np.isfinite(np.asarray(x, float) + np.asarray(y, float))
+        with np.errstate(invalid="ignore"):
+            here = (abs(a - 0.5) < 0.5 + 1e-9) & (abs(b - 0.5) < 0.5 + 1e-9)
+        return ~real | here
 
     def at(self, x: Any, y: Any) -> tuple[Any, Any]:
         """A place of the data on the page."""
@@ -344,6 +354,8 @@ class Layout:
         """By row of panels: the least height that a round gave its plots."""
         self.above: dict[str, float] = {}
         """By panel: the room that brackets need above the plot."""
+        self.beneath: dict[str, float] = {}
+        """By panel: the room that numbers and symbols at bars need below the plot."""
         self.narrow = 0
         self.row_ends: dict[int, Floats] = {}
         """By row of panels: where its rows of text begin. One with two lines is
@@ -354,6 +366,8 @@ class Layout:
         """Parts that an axis cuts."""
         self.lying: float | None = 0.0
         """The angle of the numbers on upright bars. ``None``: they have no room."""
+        self.no_log = 0
+        """Symbols at 0 or below on a log axis."""
         self.arrows: dict[str, dict[str, None]] = {}
         """What the arrows at the start and at the end of bars say."""
 
@@ -391,9 +405,9 @@ class Layout:
         if self.spec.sheet is not None:
             return self._sheet()
         for _ in range(ROUNDS):
-            before = [*self.notes], {**self.heights}, {**self.above}
+            before = [*self.notes], {**self.heights}, {**self.above}, {**self.beneath}
             page = self._round()
-            if (self.notes, self.heights, self.above) == before:
+            if (self.notes, self.heights, self.above, self.beneath) == before:
                 break
         page.warnings = tuple(dict.fromkeys(self.warnings))
         return page
@@ -445,6 +459,7 @@ class Layout:
         beside = legend.wide + 12 if legend and side in ("left", "right") else 0.0
         self._across(plots, across, beside, below)
         self.outside, self.cut, self.arrows = Counter(), set(), {}
+        self.no_log = 0
         for plot in plots:
             plot.marks = self._marks(plot)
         self._meanings(plots)
@@ -520,12 +535,14 @@ class Layout:
             self.heights[r] = round(min(h, self.heights.get(r, math.inf)), 1)
         page.plots = plots
         self._turn_numbers(plots)
-        for i, plot in enumerate(plots):
+        for plot in plots:
             plot.marks = tuple(
                 replace(m, y=self._row_place(plot, m.y),
                         y2=None if m.y2 is None else self._row_place(plot, m.y2))
                 for m in plot.marks
             )  # fmt: skip
+        self._in_lanes(plots)
+        for i, plot in enumerate(plots):
             self._y_ticks(plot)
             self._frame(page, plot)
             self._refs(page, plot)
@@ -535,6 +552,7 @@ class Layout:
             self._columns(page, plot)
             self._arrows(page, plot)
             self._numbers_at_bars(page, plot)
+            self._symbols_at_bars(plot)
             self._brackets(page, plot)
         self._tell_small()
         for row in rows:  # the headings of one line of plots stand at one height
@@ -667,10 +685,18 @@ class Layout:
     def _side(self, panel: Panel, which: str) -> Side:
         axis: Axis = getattr(panel, which)
         said = self.looks.words(f"{which}_axis", panel=panel.name)
+        if panel.square:  # both axes measure the same, so what is said holds for both
+            other = self.looks.words(f"{'yx'['xy'.index(which)]}_axis",
+                                     panel=panel.name)  # fmt: skip
+            both = ("scale", "limits", "ticks", "reverse")
+            said = {k: other[k] for k in both if k in other} | said
         refs = [
             self.place(which, axis, v)
             for r in self.spec.refs
-            if r.axis == which and r.panel in (None, panel.name) and not r.quiet
+            if r.axis == which
+            and r.panel in (None, panel.name)
+            and not r.quiet
+            and (_is_log(axis, said) or not r.log)
             for v in r.at
         ]
         shown = self.looks.visible
@@ -678,7 +704,15 @@ class Layout:
             v for part, v in axis.reach.items()
             if any(shown(part, g, panel.name) for g in ("", *self.spec.groups))
         ]  # fmt: skip
-        axis = replace(axis, high=max([axis.high, *reach]))
+        low, high = [axis.low], [axis.high]
+        for v in reach:
+            if isinstance(v, tuple):
+                low.append(v[0])
+            high.append(v[1] if isinstance(v, tuple) else v)
+        axis = replace(axis, low=min(low), high=max(high))
+        nothing = all(m.shape == "text" for m in panel.marks)
+        if nothing and axis.low <= 0 < axis.high and _is_log(axis, said):
+            axis = replace(axis, low=axis.high / 4)  # around the text "No values"
         some = self._subjects_first(panel.marks)
         aside = max((abs(m.aside) for m in some), default=0.0) / 150
         if places := sorted(axis.places.values()):
@@ -751,7 +785,7 @@ class Layout:
         more: float,
     ) -> Scale:  # fmt: skip
         """``more``: free space at an end, as a share of the axis."""
-        log = said.get("scale", "log" if axis.log else "linear") == "log"
+        log = _is_log(axis, said)
         if log and axis.no_log:
             raise InputError(f'{which}_axis(scale="log"): {axis.no_log}')
         if log and axis.kind == "date":
@@ -759,7 +793,7 @@ class Layout:
         reverse = bool(said.get("reverse", axis.reverse))
         if axis.kind == "names":
             return Scale(-0.5, max(len(axis.names), 1) - 0.5, False, reverse)
-        start = axis.least if log and axis.least and axis.low == 0 else axis.low
+        start = axis.least if log and axis.least and axis.low <= 0 else axis.low
         low, high = min([start, *refs]), max([axis.high, *refs])
         if axis.zero and not log:
             low = min(low, 0.0)
@@ -834,6 +868,16 @@ class Layout:
             if self.looks.visible(m.part, m.group, name, key=m.key)
             and not (m.unless and self.looks.visible(m.unless, m.group, name))
         ]  # fmt: skip
+        out += [
+            self._of_cut_bars(plot, m) for m in marks
+            if m.shape == "text" and m.at_bar == "end"
+            and not self.looks.visible(m.part, m.group, name, key=m.key)
+            and self.looks.words(m.part, m.group, name).get("visible") is not False
+        ]  # fmt: skip
+        out = [
+            self._above_zero(plot, part) for m in self._nearer(plot, out)
+            for part in self._right_of_zero(plot, m)
+        ]  # fmt: skip
         said = self.looks.words("lines", panel=name).get("missing")
         out = [
             self._ends(plot, m) if m.part == "intervals" and m.shape == "segments"
@@ -845,14 +889,10 @@ class Layout:
             free = m.shape in ("text", "polygon") or m.part in ("shading", "reflines")
             if free or not len(m.x):
                 continue
-            seen = []
-            for a, b in ((m.x, m.y), (m.x2, m.y2)):
-                a, b = m.x if a is None else a, m.y if b is None else b
-                x, y = plot.x.scale(a), plot.y.scale(b)
-                real = np.isfinite(np.asarray(a, float) + np.asarray(b, float))
-                with np.errstate(invalid="ignore"):
-                    here = (abs(x - 0.5) < 0.5 + 1e-9) & (abs(y - 0.5) < 0.5 + 1e-9)
-                seen.append(~real | here)
+            seen = [
+                plot.holds(m.x if a is None else a, m.y if b is None else b)
+                for a, b in ((m.x, m.y), (m.x2, m.y2))
+            ]
             if m.shape == "points":
                 self.outside["symbol"] += int((~seen[0]).sum())
             elif m.open and m.x2 is not None:  # arrows show those that are cut
@@ -860,7 +900,19 @@ class Layout:
                 self.outside["bar"] += int(((m.x2 < low) | (m.x > high)).sum())
             elif not all(v.all() for v in seen):
                 self.cut.add(m.part)
-        return self._nearer(plot, out)
+        return tuple(out)
+
+    @staticmethod
+    def _of_cut_bars(plot: Plot, m: Mark) -> Mark:
+        """The numbers of the bars that an axis cuts. Nobody can read them from it."""
+        assert m.x2 is not None and m.y2 is not None
+        level = plot.y.axis.kind == "names"
+        scale, end = (plot.x.scale, m.x2) if level else (plot.y.scale, m.y2)
+        cut = (end < scale.low - 1e-9) | (end > scale.high + 1e-9)
+        texts = [t for t, k in zip(m.texts, cut, strict=True) if k]
+        return replace(
+            m, x=m.x[cut], y=m.y[cut], x2=m.x2[cut], y2=m.y2[cut], texts=texts
+        )
 
     def _nearer(self, plot: Plot, marks: Sequence[Mark]) -> tuple[Mark, ...]:
         """Groups stand beside each other for their intervals, and as near as needed."""
@@ -914,7 +966,7 @@ class Layout:
             for m in p.marks:
                 if m.part == "lines" and m.shape == "line":
                     where = f" ({p.panel.name})" if p.panel.name else ""
-                    for v in m.x[np.isnan(m.y)]:
+                    for v in m.x[np.isnan(m.y) & ~np.isnan(m.x)]:
                         at = names.get(float(v)) or self._name_of(p, float(v))
                         broken[f"{m.tip or m.group} at {at}{where}".strip()] = None
         if self._own_axis(plots[0], "y") and self.spec.shared and not self.spec.stacked:
@@ -955,6 +1007,50 @@ class Layout:
                 who = f" for {', '.join(none)}" if any(none) else ""
                 self.note(f"Not estimable: {level} at {t:g}{unit}{who}.")
 
+    def _right_of_zero(self, plot: Plot, m: Mark) -> list[Mark]:
+        """The same at a log x axis: a symbol there points to the left."""
+        if m.shape != "points" or not (plot.x.scale.log and plot.x.axis.least):
+            return [m]
+        low = m.x <= 0
+        if not low.any():
+            return [m]
+        out = some(m, low)
+        out = replace(out, x=np.full(len(out.x), plot.x.scale.low))
+        zero = plot.y.scale.log & (out.y <= 0)  # these get their arrow downwards
+        self.no_log += int((~zero).sum())
+        sign = {"marker": ">" if plot.x.scale.reverse else "<"}
+        left = replace(some(out, ~zero), own={**m.own, **sign})
+        return [v for v in (some(m, ~low), left, some(out, zero)) if len(v.x)]
+
+    def _above_zero(self, plot: Plot, m: Mark) -> Mark:
+        """On a log axis, a symbol at 0 or below is an arrow at the edge.
+
+        The lines have a gap there, and what lies there with both ends is not drawn.
+        A curve in steps goes down to the edge.
+        """
+        log = plot.y.scale.log and plot.y.axis.least
+        if not log or m.shape == "text" or m.steps:
+            return m
+        low = m.y <= 0 if m.y2 is None else np.maximum(m.y, m.y2) <= 0
+        if m.shape != "points":
+            if not low.any():
+                return m
+            if m.shape == "segments":
+                return some(m, ~low)
+            gap = np.where(low, np.nan, 0.0)
+            return replace(m, x=m.x + gap, y=m.y + gap)
+        low &= abs(plot.x.scale(m.x) - 0.5) < 0.5 + 1e-9
+        if not low.any():
+            return m
+        look = self.looks.look(m.part, m.group, plot.panel.name, key=m.key, own=m.own)
+        edge = np.full(len(m.y), plot.y.scale.low)
+        arrow = replace(m, part="arrows", y=edge, y2=edge + 1, texts=(),
+                        own={"color": look["color"], "linewidth": 1.1})  # fmt: skip
+        way = 1 if plot.y.scale.reverse else -1
+        plot.arrows += [(arrow, float(x), float(edge[0]), way) for x in m.x[low]]
+        self.no_log += int(low.sum())
+        return some(m, ~low)
+
     def _ends(self, plot: Plot, m: Mark) -> Mark:
         """An interval that goes on beyond the axis stops there, with an arrow."""
         assert m.x2 is not None and m.y2 is not None
@@ -970,14 +1066,16 @@ class Layout:
                     x, y = (end, m.y[i]) if level else (m.x[i], end)
                     way = -way if scale.reverse else way
                     plot.arrows.append((m, float(x), float(y), way))
-        if plot.arrows:
-            self.note("Arrow = the interval goes on beyond the axis.")
+                    self.note("Arrow = the interval goes on beyond the axis.")
         a, b = np.clip(a, scale.low, scale.high), np.clip(b, scale.low, scale.high)
         return replace(m, x=a, x2=b) if level else replace(m, y=a, y2=b)
 
     def _meanings(self, plots: Sequence[Plot]) -> None:
         """What a box or a symbol means, for those that are drawn."""
         drawn = {m.part for p in plots for m in p.marks if len(m.x) and not m.key}
+        if any(len(r.at) > 1 and not r.key and self._ref_shown(r, p)
+               for r in self.spec.refs for p in plots):  # fmt: skip
+            drawn.add("shading")
         self.note(
             " ".join(
                 n.text.replace("{Symbols}", name := self._symbols(n.part, plots))
@@ -1044,6 +1142,11 @@ class Layout:
             )
             for r in self.spec.refs
         )  # fmt: skip
+        if self.no_log:
+            self.note(
+                "Arrow at the edge = a value of 0 or below, which has no place on a "
+                f"log axis ({self.no_log})."
+            )
         for end, why in self.arrows.items():
             said = ", or ".join(sorted(why, reverse=True))
             self.note(f"Arrow at the {end} of a bar = {said}.")
@@ -1056,11 +1159,18 @@ class Layout:
         """What has no end goes to the edge of the plot. Arrows say so for open bars."""
         if m.shape == "line" and m.steps and np.isinf(m.x).any():
             return [_edge_to_edge(m, plot.x.scale)]
-        if m.shape not in ("area", "bars") or m.y2 is None:
-            return [m]
+        if m.shape == "points" and np.isinf(m.x).any():
+            ends = plot.x.scale.low, plot.x.scale.high
+            return [replace(m, x=np.where(np.isinf(m.x), np.clip(m.x, *ends), m.x))]
         (x0, x1), (y0, y1) = (
             (s.scale.low, s.scale.high) for s in (plot.x, plot.y)
         )  # fmt: skip
+        if m.shape == "arrows" and m.x2 is None:  # a bar that is cut has its own arrow
+            here = (m.x >= x0) & (m.x < x1)
+            x, y = m.x[here], m.y[here]
+            return [replace(m, x=x, y=y, x2=x + ARROW * (x1 - x0), y2=y)]
+        if m.shape not in ("area", "bars") or m.y2 is None:
+            return [m]
 
         def within(v: Any, low: float, high: float) -> Floats:
             v = np.asarray(v, float)
@@ -1084,7 +1194,7 @@ class Layout:
         arrows = []
         for name, k, own, start, end, beyond in (
             ("start", before, m.x, left, x0, "it began before this axis"),
-            ("end", after, x2, right, x1, "it ended after this axis"),
+            ("end", after, x2, right, x1, "it goes on after this axis"),
         ):
             if not (k.any() and self.looks.visible("arrows", m.group, plot.panel.name)):
                 continue
@@ -1097,6 +1207,52 @@ class Layout:
             why |= {} if known.all() else {f"no {name} recorded": None}
             why |= {beyond: None} if known.any() else {}
         return [replace(edged, x=left, x2=np.maximum(left, right)), *arrows]
+
+    def _in_lanes(self, plots: Sequence[Plot]) -> None:
+        """Symbols that would cover each other stand above each other in their row.
+
+        They are smaller if the row needs it, and then all of them, so that the size
+        has no meaning.
+        """
+        share = 1.0
+        for plot in plots:
+            marks = [m for m in plot.marks if m.lane and m.shape == "points"]
+            if not marks:
+                continue
+            row = plot.high / abs(plot.y.scale.high - plot.y.scale.low)
+            rows: dict[float, list[tuple[float, float, int, int]]] = {}
+            for k, m in enumerate(marks):
+                look = self.looks.look(m.part, m.group, plot.panel.name, own=m.own)
+                sign = look.get("marker", "o").removeprefix("open ")
+                size = look["markersize"] * SCALE.get(sign, 1.0) + 0.5
+                for i, (x, y) in enumerate(zip(*plot.at(m.x, m.y), strict=True)):
+                    rows.setdefault(round(float(y), 3), []).append((x, size, k, i))
+            up = [np.zeros(len(m.x)) for m in marks]
+            for own in rows.values():
+                for group in _touching(own):
+                    levels, many = _levels_of(group)
+                    size = max(s for _, s, _, _ in group)
+                    share = min(share, 0.92 * row / (many * size))
+                    for (_, _, k, i), level in zip(group, levels, strict=True):
+                        up[k][i] = ((many - 1) / 2 - level) * 0.92 / many
+            way = 1 if plot.y.scale.reverse else -1
+            moved_ = {id(m): m.y - way * u for m, u in zip(marks, up, strict=True)}
+            at = {
+                (m.group, x, y): new for m in marks
+                for x, y, new in zip(m.x, m.y, moved_[id(m)], strict=True)
+            }  # fmt: skip
+            plot.marks = tuple(
+                replace(m, y=moved_[id(m)]) if id(m) in moved_ else
+                replace(m, y=np.array([at.get((m.group, x, y), y)
+                                       for x, y in zip(m.x, m.y, strict=True)]))
+                if m.lane else m for m in plot.marks
+            )  # fmt: skip
+        if share < 1:
+            for plot in plots:
+                plot.marks = tuple(
+                    replace(m, sizes=np.full(len(m.x), max(share, 0.45)))
+                    if m.lane and m.shape == "points" else m for m in plot.marks
+                )  # fmt: skip
 
     # ---- the marks of an axis
 
@@ -1144,7 +1300,7 @@ class Layout:
         self, which: str, axis: Axis, said: Mapping[str, Any], places: Sequence[float]
     ) -> list[str]:
         form = said.get("format")
-        side_log = said.get("scale", "log" if axis.log else "linear") == "log"
+        side_log = _is_log(axis, said)
         if axis.kind == "date":
             if form and "%" not in form:
                 raise InputError(
@@ -1169,6 +1325,10 @@ class Layout:
         if side_log:
             return [self.number(_axes.signed(f"{v:,.6g}")) for v in places]
         texts = _axes.tick_texts(places)
+        uneven = len(places) > 2 and np.ptp(np.diff(places)) > 1e-9
+        uneven = uneven and all(v == round(v, 2) for v in places)
+        if uneven and {*places} <= {*axis.places.values()}:
+            texts = [_axes.signed(f"{v:.10g}") for v in places]  # 0.5, 1, 2, 4
         if max(map(abs, places), default=0) >= 10_000:
             texts = [_axes.signed(f"{v:,.{_axes.enough_decimals(places)}f}")
                      for v in places]  # fmt: skip
@@ -1648,7 +1808,7 @@ class Layout:
         if not plot.x_shown or plot.x.said.get("visible") is False:
             return 1.0
         if plot.x.axis.kind == "none":
-            return 1.0
+            return 1.0 + self.beneath.get(plot.panel.name, 0.0)
         out = TICK
         if self.looks.visible("tick_labels", axis="x") and any(plot.x.texts):
             font = self.looks.font("tick_labels", axis="x")
@@ -2062,7 +2222,7 @@ class Layout:
         font = self.looks.font("text_columns")
         out = []
         for c in plot.panel.columns:
-            chosen = c.first or not heads or c.key in heads
+            chosen = c.first or (c.key in heads if heads else not c.hidden)
             if not chosen or (c.once and plot.column):
                 continue
             side = sides.get(c.key, c.side)
@@ -2073,6 +2233,8 @@ class Layout:
             head = _LEVEL.sub(lambda m: self.number(m[0]), head)
             cells, most = [], 0.0
             for i, text in enumerate(c.texts):
+                if c.groups and not self.looks.visible("text_columns", c.groups[i]):
+                    text = ""
                 own = replace(font, bold=bool(c.bold and c.bold[i]))
                 more = 9.0 * c.indent[i] if c.indent else 0.0
                 if c.first:
@@ -2134,11 +2296,38 @@ class Layout:
         for r in {p.row for p in plots}:
             here = [p for p in plots if p.row == r]
             many = np.ones(max(p.panel.rows for p in here))
-            for p in here:
-                for c in self._column_sizes(p) if p.panel.rows else ():
-                    for at, (_, _, lines) in zip(c.column.at, c.cells, strict=True):
-                        many[int(at)] = max(many[int(at)], len(lines))
+            for p in (p for p in here if p.panel.rows):
+                for things in self._in_rows(p):
+                    for a, _, lines in things:
+                        many[round(a)] = max(many[round(a)], lines)
+                    for (a, one, _), (b, two, _) in pairwise(things):
+                        if b > a and round(a) == round(b):
+                            # So high is a row whose two texts or symbols do not touch.
+                            high = (one + two) / 2 / (b - a)
+                            more = 1 + (high / self._row_height() - 1) / MORE
+                            many[round(a)] = max(many[round(a)], more)
             self.row_ends[r] = np.append(0.0, np.cumsum(1 + MORE * (many - 1)))
+
+    def _in_rows(self, plot: Plot) -> Iterator[list[tuple[float, float, int]]]:
+        """Texts and symbols in the rows: place, height, and number of lines."""
+        line = self.looks.font("text_columns").line
+        for c in self._column_sizes(plot):
+            cells = zip(c.column.at, c.cells, strict=True)
+            yield sorted((at, len(v) * line, len(v)) for at, (_, _, v) in cells)
+        found: dict[str, list[tuple[float, float, int]]] = {"points": [], "text": []}
+        for m in plot.panel.marks:
+            name = plot.panel.name
+            if m.shape in found and self.looks.visible(
+                m.part, m.group, name, key=m.key
+            ):
+                if m.shape == "text":
+                    high = self.looks.font(m.part, m.group, name, key=m.key).line
+                else:
+                    look = self.looks.look(m.part, m.group, name, key=m.key, own=m.own)
+                    high = look["markersize"] + 1
+                found[m.shape] += [(float(y), high, 1) for y in m.y]
+        for things in found.values():
+            yield sorted(things)
 
     def _ends_of_rows(self, plot: Plot) -> Floats:
         return self.row_ends.get(plot.row, np.arange(plot.panel.rows + 1.0))
@@ -2208,7 +2397,8 @@ class Layout:
                 there, high = (s.y, s.x2) if level else (s.x, cast(Floats, s.y2))
                 same = np.isclose(at[:, None], there[None, :], atol=1e-6)
                 ends = np.maximum(ends, np.where(same, high, 0.0).max(1, initial=0))
-        out: Floats = np.minimum(ends, (plot.x if level else plot.y).scale.high)
+        scale = (plot.x if level else plot.y).scale
+        out: Floats = np.clip(ends, scale.low, scale.high)
         return out
 
     def _number_font(self, plot: Plot, m: Mark) -> Font:
@@ -2231,7 +2421,8 @@ class Layout:
         """All numbers at bars stand alike: flat, turned, or not at all."""
         self.lying = 0.0
         for plot in plots:
-            marks = [m for m in plot.marks if m.at_bar == "end" and len(m.x)]
+            marks = [m for m in plot.marks if m.at_bar == "end" and len(m.texts)
+                     and m.shape == "text"]  # fmt: skip
             if not marks:
                 continue
             level = plot.y.axis.kind == "names"
@@ -2251,8 +2442,25 @@ class Layout:
                     self.lying = None
                 elif self.lying is not None:
                     self.lying = 90.0
-        if self.lying is None:
+        if self.lying is None and not self._tell_cut_bars(plots):
             self.note("The bars are too thin to be labeled.")
+
+    def _tell_cut_bars(self, plots: Sequence[Plot]) -> bool:
+        """The values of cut bars, if there is no room for them at the bars."""
+        found = [
+            (float(end), text) for p in plots for m in p.marks if m.at_bar == "end"
+            and m.shape == "text" and m.y2 is not None
+            and not self.looks.visible(m.part, m.group, p.panel.name, key=m.key)
+            for end, text in zip(m.y2, m.texts, strict=True)
+        ]  # fmt: skip
+        texts = [t for _, t in sorted(found, reverse=True)]
+        if len(texts) > 8:
+            sides = [sorted(v for v in found if (v[0] < 0) == down) for down in (1, 0)]
+            ends = [f"{v[0][1]} to {v[-1][1]}" for v in sides if v]
+            self.note(f"Values of the {len(texts)} cut bars: {' and '.join(ends)}.")
+        elif texts:
+            self.note(f"Values of the cut bars: {listed(texts)}.")
+        return bool(texts)
 
     def _numbers_at_bars(self, page: Page, plot: Plot) -> None:
         """Beyond the end of each bar, or in the middle of its part."""
@@ -2260,27 +2468,69 @@ class Layout:
         for m in plot.marks:
             if m.at_bar == "middle":
                 self._numbers_within(page, plot, m)
-            elif m.at_bar and self.lying is not None:
+            elif m.at_bar and m.shape == "text" and self.lying is not None:
                 assert m.x2 is not None and m.y2 is not None
                 font, name = self._number_font(plot, m), plot.panel.name
                 x, y = plot.at((m.x + m.x2) / 2, (m.y + m.y2) / 2)
                 ends = self._bar_ends(plot, m, plot.marks)
-                far = plot.at(ends, 0)[0] + 3 if level else plot.at(0, ends)[1] + 2
-                for text, u, v, end in zip(m.texts, x, y, far, strict=True):
+                far = plot.at(ends, 0)[0] + 3 if level else plot.at(0, ends)[1]
+                down = [not level] & (plot.at(0, m.y2)[1] < plot.at(0, m.y)[1])
+                for text, u, v, end, hangs in zip(m.texts, x, y, far, down,
+                                                  strict=True):  # fmt: skip
                     line = self.lines(self.number(text), font)[0]
                     w, tall = width(line, font), (UP + DOWN) * font.size
+                    if self.lying and not level:
+                        w, tall = tall, w
+                    end += 0 if level else -2 - tall if hangs else 2
                     if level:
                         a, b = end, middle(v, font)
                     elif self.lying:
-                        a, b, w, tall = u + 0.36 * font.size, end, tall, w
+                        a, b = u + 0.36 * font.size, end
                     else:
                         a, b = u - w / 2, end + DOWN * font.size
                     turn = 0.0 if level else self.lying or 0.0
                     page.texts.append(
                         Text(float(a), float(b), line, font, "data_labels", turn, name)
                     )
-                    if not level:
+                    if hangs:
+                        plot.lows.append((u - w / 2, u + w / 2, end))
+                    elif not level:
                         plot.tops.append((u - w / 2, u + w / 2, end + tall))
+
+    def _symbols_at_bars(self, plot: Plot) -> None:
+        """Beyond the end of their bar and its number, and beyond each other."""
+        scale, name = plot.y.scale, plot.panel.name
+        tops, lows = [*plot.tops], [*plot.lows]
+        reached: dict[tuple[float, int], float] = {}
+        out = []
+        for m in plot.marks:
+            if m.shape != "points" or not m.at_bar or m.y2 is None:
+                out.append(m)
+                continue
+            look = self.looks.look(m.part, m.group, name, key=m.key, own=m.own)
+            size, places = float(look["markersize"]), []
+            x, start = plot.at(m.x, m.y)
+            ends = plot.at(m.x, np.clip(m.y2, scale.low, scale.high))[1]
+            for u, a, b in zip(x, start, ends, strict=True):
+                way = -1 if b < a else 1
+                bar = round(float(u), 1), way
+                numbers = lows if way < 0 else tops
+                near = [way * v for c, d, v in numbers if c - 1 < u < d + 1]
+                far = reached.get(bar, max([way * b, *near]))
+                reached[bar] = far + size + 3
+                places.append(way * (far + 3 + size / 2))
+                (plot.lows if way < 0 else plot.tops).append(
+                    (u - size / 2, u + size / 2, way * (far + 3 + size))
+                )
+            share = (np.array(places) - plot.bottom) / plot.high
+            share = 1 - share if scale.reverse else share
+            y = scale.low + share * (scale.high - scale.low)  # bars have no log axis
+            out.append(replace(m, y=y, y2=None))
+        plot.marks = tuple(out)
+        below = plot.bottom - min((v[2] for v in plot.lows), default=math.inf)
+        self.beneath[name] = max(
+            self.beneath.get(name, 0.0), round(below + 0.5, 1), 0.0
+        )
 
     def _numbers_within(self, page: Page, plot: Plot, m: Mark) -> None:
         """In the middle of the parts of a bar, where a part is large enough."""
@@ -2373,7 +2623,7 @@ class Layout:
         font = self.looks.font("data_labels")
         room = plot.wide / 2 if which == "x" and plot.wide else 0.3 * self.wide
         return [
-            (r, self.lines(r.label, font, room))
+            (r, self.lines(self.number(r.label), font, room))
             for r in self.spec.refs
             if r.axis == which and r.label and r.panel in (None, plot.panel.name)
             and self._ref_shown(r, plot)
@@ -2387,6 +2637,8 @@ class Layout:
         if axis.names and any(isinstance(v, int | float) and v >= len(axis.names)
                               for v in ref.at):  # fmt: skip
             return False  # a number has no place among names
+        if ref.log and not getattr(plot, ref.axis).scale.log:
+            return False
         return self.looks.visible(
             part, panel=plot.panel.name, key=ref.key
         ) and not self._ref_beyond(ref, plot)
@@ -2504,6 +2756,7 @@ class Layout:
     def _data_texts(self, page: Page) -> None:
         """Texts that stand at the data."""
         for plot in page.plots:
+            lost = 0
             for m in plot.marks:
                 if m.shape != "text" or m.at_bar:
                     continue
@@ -2515,10 +2768,16 @@ class Layout:
                 ):
                     font = replace(font, color=m.own["color"])
                 if m.free:
-                    self._free_texts(page, plot, m, font)
+                    lost += self._free_texts(page, plot, m, font)
+                    continue
+                if len(m.x) and np.isinf([*m.x, *m.y]).all():
+                    page.texts.append(self._corner_text(plot, m, font))
                     continue
                 for x, y, text in zip(*plot.at(m.x, m.y), m.texts, strict=True):
-                    if not np.isfinite(x + y):
+                    if not (
+                        plot.left - 1 <= x <= plot.left + plot.wide + 1
+                        and plot.bottom - 1 <= y <= plot.bottom + plot.high + 1
+                    ):  # beyond the axis, as its point
                         continue
                     lines = self.lines(self.number(text), font)
                     y += m.away[1] + font.line * (len(lines) - 1) / 2
@@ -2531,9 +2790,28 @@ class Layout:
                                  "data_labels", panel=plot.panel.name)
                         )  # fmt: skip
                         y -= font.line
+            head = f"{plot.panel.name}: " if plot.panel.name else ""
+            what = " left out for lack of room."
+            self.notes = [
+                n for n in self.notes if not (n.startswith(head) and n.endswith(what))
+            ]
+            if lost:
+                self.note(f"{head}{lost} text{'s' * (lost > 1)}{what}")
 
-    def _free_texts(self, page: Page, plot: Plot, m: Mark, font: Font) -> None:
+    def _corner_text(self, plot: Plot, m: Mark, font: Font) -> Text:
+        """At a corner of the plot, whatever its axes: ``inf`` is their high end."""
+        right = (m.x[0] > 0) != plot.x.scale.reverse
+        top = (m.y[0] > 0) != plot.y.scale.reverse
+        line = self.lines(self.number(m.texts[0]), font)[0]
+        x = plot.left + (plot.wide - 4 - width(line, font) if right else 4)
+        y = plot.bottom + (plot.high - 8 if top else 8)
+        return Text(float(x), middle(float(y), font), line, font, "data_labels",
+                    panel=plot.panel.name)  # fmt: skip
+
+    def _free_texts(self, page: Page, plot: Plot, m: Mark, font: Font) -> int:
         """Each text above, below or beside its point, where nothing else stands.
+
+        Gives how many have no room.
 
         The name of a group may lie on the gray lines of the others, if it must.
         """
@@ -2550,7 +2828,12 @@ class Layout:
                 np.concatenate([none, *points]), 3.5)  # fmt: skip
 
         tries = [ink(plot.marks)]
-        if m.group:
+        grounds = self._grounds(plot) if m.lane else []
+        if m.lane:  # not across the end of a dark bar, where no color can be read
+            ends = [np.linspace((x, b), (x, d), 9) for a, b, c, d, dark in grounds
+                    if dark for x in (a, c)]  # fmt: skip
+            tries[0] = (*tries[0], (np.concatenate([none, *ends]), 1.0))
+        elif m.group:
             tries.append(ink([o for o in plot.marks if o.group]))
         taken = [t.corners for t in page.texts]
         tall, gap, lost = (UP + DOWN) * font.size, 5.5, 0
@@ -2565,7 +2848,7 @@ class Layout:
                 (x + gap, y + 1), (x - gap - w, y + 1),
                 (x + gap, y - tall / 2), (x - gap - w, y - tall / 2),
                 (x + gap, y - tall - 1), (x - gap - w, y - tall - 1),
-            )  # fmt: skip
+            )[slice(4, 6) if m.lane else slice(None)]  # fmt: skip
             for things, (a, b) in product(tries, around):
                 box = np.array([[a, b], [a + w, b + tall]])
                 edge = np.array([[plot.left, plot.bottom], [0, 0]])
@@ -2579,20 +2862,31 @@ class Layout:
                 wider = rectangle(np.array([box[0] - apart, box[1] + apart]))
                 if any(meets(wider, other) for other in taken):
                     continue
-                new = Text(float(a), float(b + DOWN * font.size), line, font,
+                on = [dark for u, v, u2, v2, dark in grounds
+                      if u < a + w / 2 < u2 and v < b + tall / 2 < v2]  # fmt: skip
+                own = replace(font, color="white") if on and on[-1] else font
+                new = Text(float(a), float(b + DOWN * font.size), line, own,
                            "data_labels", panel=plot.panel.name)  # fmt: skip
                 page.texts.append(new)
                 taken.append(new.corners)
                 break
             else:
                 lost += 1
-        head = f"{plot.panel.name}: " if plot.panel.name else ""
-        what = " left out for lack of room."
-        self.notes = [
-            n for n in self.notes if not (n.startswith(head) and n.endswith(what))
-        ]
-        if lost:
-            self.note(f"{head}{lost} text{'s' * (lost > 1)}{what}")
+        return lost
+
+    def _grounds(self, plot: Plot) -> list[tuple[float, float, float, float, bool]]:
+        """The bars on the page, from the lowest layer up, and which are dark."""
+        out = []
+        for m in plot.marks:
+            if m.shape != "bars" or m.x2 is None or m.y2 is None:
+                continue
+            look = self.looks.look(m.part, m.group, plot.panel.name, own=m.own)
+            letters = readable(Font(), look["color"])
+            dark = letters != Font() and look.get("alpha", 1) >= 0.5
+            both = (*plot.at(m.x, m.y), *plot.at(m.x2, m.y2))
+            for a, b, c, d in zip(*both, strict=True):
+                out.append((min(a, c), min(b, d), max(a, c), max(b, d), dark))
+        return out
 
     # ---- the legend
 
@@ -2637,7 +2931,8 @@ class Layout:
                 self.lines_named, loc = False, "bottom"
         names = {e.group for e in self.spec.entries if e.part != "censored"}
         if self.lines_named:  # the names stand there, but not what a mark means
-            entries = [e for e in entries if not e.group]
+            entries = [e for e in entries if not e.group or e.part == "marks"]
+            shown = True
         shown = shown and bool(entries)
         if not shown and not results:
             return None, ""
@@ -2689,7 +2984,7 @@ class Layout:
         """What the legend names. A sample shows only what is seen of its group."""
         out: list[Entry] = []
         named = [e for e in self.spec.entries if e.part != "censored"]
-        alone = {e.group for e in named} == {EVERYBODY}  # "All" says nothing
+        alone = {e.group for e in named} - {""} == {EVERYBODY}  # it says nothing
         for e in self.spec.entries:
             if alone and e.group:
                 continue
@@ -2816,6 +3111,12 @@ class Layout:
 
     def _key(self, entry: Entry) -> float:
         line = entry.sign == entry.part  # a thick mean: its line and its symbol
+        if PARTS[entry.part].kind == "point":
+            look = self.looks.look(
+                entry.part, entry.group, key=entry.key, own=entry.own
+            )
+            if "arrow" in look.get("marker", ""):
+                return max(KEY["point"], _parts.ARROW * float(look["markersize"]) + 1)
         return KEY["line" if line else PARTS[entry.part].kind]
 
     def _flow(
@@ -3208,6 +3509,31 @@ def fewer(places: list[float], most: int) -> list[float]:
     return out if len(out) > 1 else tens[:: len(tens) - 1]
 
 
+def _touching(own: Sequence[tuple[float, float, int, int]]) -> list[list[Any]]:
+    """The symbols of a row in groups that cover each other. Each: place and size."""
+    out: list[list[Any]] = []
+    reach = -math.inf
+    for one in sorted(own):
+        if one[0] - one[1] / 2 < reach:
+            out[-1].append(one)
+        else:
+            out.append([one])
+        reach = max(reach, one[0] + one[1] / 2)
+    return out
+
+
+def _levels_of(group: Sequence[tuple[float, float, int, int]]) -> tuple[list[int], int]:
+    """For each symbol the first level with room, and how many levels there are."""
+    ends: list[float] = []
+    out = []
+    for x, size, _, _ in group:
+        free = [k for k, end in enumerate(ends) if end <= x - size / 2]
+        level = free[0] if free else len(ends)
+        ends[level : level + 1] = [x + size / 2]
+        out.append(level)
+    return out, len(ends)
+
+
 def _edge_to_edge(m: Mark, scale: Scale) -> Mark:
     """A line in steps that begins at the left edge and ends at the right one.
 
@@ -3247,6 +3573,23 @@ def moved(m: Mark, x: float, y: float) -> Mark:
         m, x=m.x + x, y=m.y + y,
         x2=None if m.x2 is None else m.x2 + x, y2=None if m.y2 is None else m.y2 + y,
     )  # fmt: skip
+
+
+def some(m: Mark, keep: Any) -> Mark:
+    """Only these points or segments."""
+    texts = [t for t, k in zip(m.texts, keep, strict=True) if k] if (
+        len(m.texts) == len(m.x)) else m.texts  # fmt: skip
+    return replace(
+        m, x=m.x[keep], y=m.y[keep], texts=texts,
+        x2=None if m.x2 is None else m.x2[keep],
+        y2=None if m.y2 is None else m.y2[keep],
+        about=None if m.about is None else m.about[keep],
+        sizes=None if m.sizes is None else m.sizes[keep],
+    )  # fmt: skip
+
+
+def _is_log(axis: Axis, said: Mapping[str, Any]) -> bool:
+    return bool(said.get("scale", "log" if axis.log else "linear") == "log")
 
 
 def panel_least(height: float) -> float:
@@ -3306,8 +3649,12 @@ def covered(plot: Plot, box: Floats) -> str:
 
 
 def ink_of(plot: Plot, mark: Mark, look: Mapping[str, Any]) -> Floats:
-    """As `path_of`, and a symbol is as large as it is drawn."""
+    """As `path_of`, but a symbol is as large and an interval as wide as it is drawn."""
     at = path_of(plot, mark)
+    if mark.shape == "segments" and mark.caps and mark.x2 is not None:
+        upright = np.array_equal(mark.x, mark.x2, equal_nan=True)
+        half = mark.caps / 2 * np.array([upright, not upright])
+        return np.concatenate([at - half, at, at + half])
     if mark.shape != "points":
         return at
     turn = np.linspace(0, 2 * np.pi, 13)

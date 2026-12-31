@@ -11,7 +11,8 @@ from typing import Any, Literal
 
 import numpy as np
 
-from .._data import Data, text_of
+from .._ask import Ask
+from .._data import Data, Floats, text_of
 from .._errors import InputError
 from .._old_plot import _dates, _read, _visits
 from .._old_plot._base import Draft
@@ -37,12 +38,14 @@ def read_cells(
     name: str, data: Any, y: Any, x: Any, panels: Any, words: Mapping[str, Any],
     *, steps: bool = False, apart: Any = None, confidence: float = 0.95,
     most: int | None = 60, on_x: bool = False,
+    change: Callable[[Ask, Floats], Floats] | None = None,
 ) -> tuple[Visits, list[str]]:  # fmt: skip
     """The values of each group at each place, read as the tables read them.
 
     ``steps``: names stand at equal distances, also ``"Week 8"``. ``most``: so many
     places can be shown. ``on_x``: the values stand on the x axis, so they can be dates,
-    and the panels tell visits apart.
+    and the panels tell visits apart. ``change``: gives the values as the figure needs
+    them, for example those below a limit.
     """
     data, y = _read.split_first(data, y)
     asked = _read.question(name, data, words)
@@ -70,6 +73,7 @@ def read_cells(
     try:
         levels = _visits._time_levels(asked, x)
         values = _dates.read(known, y, word)[0] if on_x else known.floats(y, word)
+        values = values if change is None else change(asked, values)
         seen = _visits._gather(asked, y, x, values, levels, apart, draft)
     except InputError as error:  # the tables say time=
         says = str(error)
@@ -101,7 +105,7 @@ class Cells:
     def __init__(self, seen: Visits, notes: list[str], x: str | None) -> None:
         self.seen, self.notes, self.x = seen, notes, x
         self.names = seen.names
-        self.writer = _visits.Below(False, seen, Draft("", {}))
+        self.writer = _visits.Below(seen, Draft("", {}))
 
     def note(self, text: str) -> None:
         if text and text not in self.notes:
@@ -169,7 +173,7 @@ class Cells:
 
         def count(word: str, panel: str, group: str, at: Sequence[float]) -> list[str]:
             found = [cells.get((panel, group, round(v, 9))) for v in at]
-            return ["" if c is None else self._text(c, word) for c in found]
+            return [self._text(c, word) if c and c.whole else "" for c in found]
 
         groups = tuple(self.names) if self.x is not None else ("",)
         return Below(_Heads(heads, self.writer._head), count, groups, ("n",),

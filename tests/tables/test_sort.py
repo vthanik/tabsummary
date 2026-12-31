@@ -192,7 +192,7 @@ def test_figures(name: str) -> None:
 def test_the_effect_in_a_figure() -> None:
     def order(**said: Any) -> list[str]:
         plot = STUDY.plot.dots(EVENTS, "term", compare="A", **said)
-        return [*dict.fromkeys(plot.numbers["event"])]
+        return [*dict.fromkeys(plot.numbers["name"])]
 
     assert order(sort="effect", ascending=True) == [
         "Rash", "Dizzy", "Spot", "Itch", "Ache",

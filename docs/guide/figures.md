@@ -9,15 +9,13 @@ import tabsummary as ts
 
 adsl = pd.read_csv("data/cancer_adsl.csv")
 patients = ts.subject_data(
-    adsl, id="USUBJID", by="TRT01P", levels={"TRT01P": ["Chemotherapy", "New drug"]}
+    adsl,
+    id="USUBJID",
+    by="TRT01P",
+    levels={"TRT01P": ["Chemotherapy", "New drug"]},
+    labels={"BESTCHG": "Best change in tumor size (%)", "BOR": "Best response"},
 )
-
-patients.plot.waterfall(
-    value="BESTCHG",
-    color="BOR",
-    levels={"BOR": ["CR", "PR", "SD", "PD", "NE"]},
-    y_axis={"label": "Best change in tumor size (%)"},
-)
+patients.plot.waterfall("BESTCHG", color="BOR")
 ```
 
 Each bar is one patient. The data of these 160 patients are simulated.

@@ -7,7 +7,12 @@
 | [`plot.hys_law`](hys_law.md) | ALT or AST against bilirubin, to detect liver injury |
 | [`plot.scatter`](scatter.md) | Two numeric columns against each other |
 | [`crosstab`](../crosstab.md) | Table of two categories, such as a laboratory shift |
+| [Change a figure](../figure.md) | Legend, axes, colors, texts and size: a method for each part |
 | [Laboratory values](../../guide/figures/laboratory.md) | User guide |
+
+## Parts
+
+{{parts}}
 
 ## Parameters
 
@@ -15,8 +20,8 @@
 :   Data frame with one row for each subject, test and visit. Select a test with `where`, for example
     `where={"PARAMCD": "ALT"}`, or use `panels` for one panel each.
 
-`value`
-:   Numeric column with the measured values, for example `value="AVAL"`. Its label is used for both axes,
+`y`
+:   Column with the measured values, for example `y="AVAL"`. Its label is used for both axes,
     so include the unit in `labels`, for example `labels={"AVAL": "ALT (U/L)"}`.
 
 `start`
@@ -49,8 +54,6 @@
 
     - A number, the same for all subjects, for example `low=2.1`.
     - A column, for example `low="ANRLO"`. Each subject is compared with their own limit.
-    - A dictionary with one of these and a text to write at the line, for example `low={"ANRLO":
-      "LLN"}`.
 
 `high`
 :   Upper limit of normal, written as in `low`, for example `high=21` or `high="ANRHI"`. The legend then
@@ -60,31 +63,15 @@
     High is counted on the highest value after baseline and low on the lowest, whichever value
     `take` draws, so no change is overlooked. With `take="last"`, only the last value counts.
 
-`diagonal`
-:   Lines at the same change for all subjects.
-
-    - `True`: one line at no change.
-    - `False`: no line.
-    - A list of changes, for example `[0, 20]`: a line at no change, and a dotted one at an increase by
-      20. A negative number is a decrease. Without the 0, there is no line at no change.
-    - A dictionary with a text to write at each line, for example `{0: "", 20: "+20"}`.
+`changes`
+:   Dotted lines at the same change for all subjects, for example `changes=20` or `changes=[-20, 20]`. A
+    negative number is a decrease. The thin line at no change is always there. To remove all lines, write
+    [`.reflines(visible=False)`](../figure/lines-symbols-and-areas.md#reflines).
 
 `multiples`
 :   If `True`, divides the values of each subject by their upper limit of normal, so that 2 means
     twice the limit. Requires `high`. Use it if the limits differ a lot, or for tests with different
     units in `panels`.
-
-`legend_numbers`
-:   Results in the legend, beside the name of each group.
-
-    - `True`: all available results.
-    - `False`: names only.
-    - `"n"`: the number of subjects.
-    - `"high"` or `"low"`: the number who became high or low. They require the parameters `high` and
-      `low`.
-    - A list of these, for example `["n", "high"]`.
-    - A Python format, for example `"{high} of {high_of}"`.
-    - A dictionary with your own headings. Each value is the name of a result or a format.
 
 ## Examples
 
@@ -109,7 +96,7 @@ baseline. Points above the diagonal line are increases.
 ```python
 ts.plot.shift(
     adlb,
-    value="AVAL",
+    y="AVAL",
     id="USUBJID",
     where=alt,
     start={"AVISIT": "Baseline"},
@@ -164,7 +151,8 @@ safety.plot.shift(
 ```
 
 A column, if the limit differs between subjects. Each value is compared with the limit of the
-subject, and the band shows the range of the limits. The log axis spreads out the low values:
+subject, and the band shows the range of the limits. The log axis spreads out the low values. Both axes are the same, so
+`.x_axis()` changes both:
 
 ```python
 safety.plot.shift(
@@ -173,8 +161,7 @@ safety.plot.shift(
     where=alt,
     start={"AVISIT": "Baseline"},
     high="ANRHI",
-    y_axis="log",
-)
+).x_axis(scale="log")
 ```
 
 ### `low=`: the lower limit of normal
@@ -209,7 +196,7 @@ safety.plot.shift(
 )
 ```
 
-### `diagonal=`: lines for a change
+### `changes=`: lines for a change
 
 The numbers have the unit of the test, or with `multiples=True` count multiples of the upper limit.
 A dotted line shows an increase of ALT by 20 U/L:
@@ -220,24 +207,7 @@ safety.plot.shift(
     "AVAL",
     where=alt,
     start={"AVISIT": "Baseline"},
-    diagonal=[0, 20],
-)
-```
-
-The next dotted line shows a decrease by 0.2 mmol/L. The dictionaries in `low` and `high` name the
-limits at their lines:
-
-```python
-safety.plot.shift(
-    adlb,
-    "AVAL",
-    where={"PARAMCD": "CA"},
-    start={"AVISIT": "Baseline"},
-    take="lowest",
-    low={2.1: "LLN"},
-    high={"ANRHI": "ULN"},
-    diagonal={0: "", -0.2: "-0.2"},
-    labels=calcium,
+    changes=20,
 )
 ```
 
@@ -275,8 +245,7 @@ safety.plot.shift(
 
 ### `panels=`: one panel for each test
 
-The title of each panel gives the number of subjects who became high, and with `low` also those
-who became low. With `multiples=True`, tests with different units share the same axes:
+The legend gives the numbers of each panel. With `multiples=True`, tests with different units share the same axes:
 
 ```python
 safety.plot.shift(
@@ -305,75 +274,34 @@ safety.plot.shift(
 )
 ```
 
-### `marks=`: highlight subjects
+### `.stats()`: which numbers are printed
 
-A symbol marks the subjects that fulfill the condition, here those with a high bilirubin.
-`"data"` is the data frame that contains it:
-
-```python
-safety.plot.shift(
-    adlb,
-    "AVAL",
-    where=alt,
-    start={"AVISIT": "Baseline"},
-    high="ANRHI",
-    marks={
-        "Bilirubin high after baseline": {
-            "data": adlb,
-            "where": {"PARAMCD": "BILI", "ANRIND": "HIGH", "AVISITN": ">1"},
-            "symbol": "square",
-            "color": "black",
-            "fill": False,
-        }
-    },
-)
-```
-
-### `x_axis=`, `y_axis=`, `colors=`, `symbols=`
-
-Both axes have the same range, so a setting of one axis applies to both. A value beyond the
-range is drawn as a triangle at the edge:
-
-```python
-safety.plot.shift(
-    adlb,
-    "AVAL",
-    where=alt,
-    start={"AVISIT": "Baseline"},
-    x_axis={"label": "ALT before the first dose (U/L)", "min": 0, "max": 100},
-    y_axis={"label": "Highest ALT under treatment (U/L)", "ticks": "every 20"},
-    colors={"Placebo": "#7a7a7a", "Low Dose": "#e08a00", "High Dose": "#a3123a"},
-    symbols={"Placebo": "circle", "Low Dose": "triangle", "High Dose": "diamond"},
-)
-```
-
-[Shared parameters of all figures](index.md#shared-parameters)
-
-### Get the numbers
-
-`.numbers` has one row for each point:
+`"n"` is the number of subjects, `"high"` the number who changed from normal to high, and
+`"low"` from normal to low. A dictionary sets your own heading:
 
 ```python
 figure = safety.plot.shift(
     adlb, "AVAL", where=alt, start={"AVISIT": "Baseline"}, high="ANRHI"
 )
-figure.numbers.head(4)
+figure.stats("n", {"high": "Normal to high"})
 ```
 
-### `legend_numbers=`: statistics in the legend
+### `.x_axis()`, `.y_axis()`: axes
 
-`"n"` is the number of subjects, `"high"` the number who changed from normal to high, and
-`"low"` from normal to low:
+The limits hold for both axes. A note counts the subjects beyond them:
 
 ```python
-safety.plot.shift(
-    adlb,
-    "AVAL",
-    where=alt,
-    start={"AVISIT": "Baseline"},
-    high="ANRHI",
-    legend_numbers={"n": "n", "Normal to high": "{high} of {high_of}"},
+figure.x_axis(label="ALT before the first dose (U/L)", limits=(0, 100)).y_axis(
+    label="Highest ALT under treatment (U/L)"
 )
+```
+
+### Get the numbers
+
+`.numbers` has one row for each point, and `.results` the counts of each group:
+
+```python
+figure.numbers.head(4)
 ```
 
 ### Errors

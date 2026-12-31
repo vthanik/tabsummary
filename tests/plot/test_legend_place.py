@@ -21,13 +21,11 @@ PEOPLE = pd.DataFrame(
 
 def draw(legend: Any, **more: Any) -> Any:
     words: dict[str, Any] = {
-        "time": "week",
         "by": "arm",
         "id": "id",
-        "numbers_below": False,
-        "scale": "linear",
+        "size": (6.4, 4),
     }
-    plot = ts.plot.concentration(PEOPLE, "value", legend=legend, **words | more)
+    plot = ts.plot.qq(PEOPLE, "value", legend=legend, **words | more)
     plot.figure.draw_without_rendering()
     return plot
 
@@ -193,20 +191,6 @@ def test_the_legend_gets_a_title_together_with_a_position() -> None:
     assert "Treatment" in printed(titled)
     assert ends(titled)[0][1] > ends(titled)[1][3]  # still above the plot
 
-
-@pytest.mark.parametrize("nothing", ["", None])
-def test_an_empty_title_removes_the_one_of_the_first_block(nothing: Any) -> None:
-    people = PEOPLE.assign(day=range(1, 41), base=range(40), seen=[5, None] * 20)
-    words: dict[str, Any] = {"id": "id", "bars": "day"}
-    words |= {"color": "arm", "marks": {"Seen": {"day": "seen"}}}
-    before = ts.plot.swimmer(people.head(12), **words)
-    assert [b[0] for b in blocks(before)] == ["arm", "Events"]
-    after = ts.plot.swimmer(people.head(12), **words, legend={"title": nothing})
-    assert [b[0] for b in blocks(after)] == ["", "Events"]
-    assert "arm" not in printed(after)
-    new = {"title": "Treatment"}
-    after = ts.plot.swimmer(people.head(12), **words, legend=new)
-    assert [b[0] for b in blocks(after)] == ["Treatment", "Events"]
 
 
 def test_the_title_wins_over_labels_and_texts_changes_it_last() -> None:

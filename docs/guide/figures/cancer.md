@@ -8,49 +8,67 @@ import tabsummary as ts
 
 adsl = pd.read_csv("data/cancer_adsl.csv")
 patients = ts.subject_data(
-    adsl, id="USUBJID", by="TRT01P", levels={"TRT01P": ["Chemotherapy", "New drug"]},
-    labels={"SEX": "Sex", "STAGE": "Stage", "ECOG": "ECOG score"},
+    adsl,
+    id="USUBJID",
+    by="TRT01P",
+    levels={"TRT01P": ["Chemotherapy", "New drug"]},
+    labels={
+        "BESTCHG": "Best change in tumor size (%)",
+        "BOR": "Best response",
+        "SEX": "Sex",
+        "STAGE": "Stage",
+        "ECOG": "ECOG score",
+    },
 )
 ```
 
 ## Waterfall plot: best change of each patient
 
+`BESTCHG` is the best percent change of the tumor size, and `BOR` the best response that the
+investigator recorded:
+
+```python
+patients.plot.waterfall("BESTCHG", color="BOR").add_refline(
+    y=20, label="+20%"
+).add_refline(y=-30, label="-30%")
+```
+
+The color shows the recorded response, not the height of the bar. A patient with a new lesion has
+progressive disease (PD) even if the tumors measured at the start shrink. The note gives the number of
+patients who are not shown.
+
+`marks` puts a symbol at the end of a bar, here for a subset of the patients:
+
 ```python
 patients.plot.waterfall(
-    value="BESTCHG",
+    "BESTCHG",
     color="BOR",
-    levels={"BOR": ["CR", "PR", "SD", "PD", "NE"]},
-    y_lines={20: "+20%", -30: "-30%"},
-    y_axis={"label": "Best change in tumor size (%)"},
+    where={"STAGE": "III", "TRT01P": "New drug"},
+    marks={
+        "Treatment ongoing": {"where": {"EOTSTT": "ONGOING"}},
+        "Died": {"where": {"DTHMONTH": ">0"}},
+    },
 )
 ```
 
-The color shows the recorded best response, not the height of the bar. A patient with a new lesion has
-progressive disease (PD) even if the target lesions shrink. The footnote gives the number of patients
-who are not shown.
-
 ## Swimmer plot: course of each patient
 
-Each patient has one bar, the longest first. `marks` adds events to the bars. The names in the dictionary
-appear in the legend:
+Each patient has one bar, the longest first. `marks` adds events to the bars, and the names in the dictionary
+appear in the legend. `ongoing` puts an arrow at the end of the bars that are not finished:
 
 ```python
 adrs = pd.read_csv("data/cancer_adrs.csv")
 patients.plot.swimmer(
-    bars="TRTDURM",
+    "TRTDURM",
     where={"TRT01P": "New drug", "STAGE": "III"},
     color="BOR",
+    marks={"Response": {"data": adrs, "day": "STARTM"}, "Death": "DTHMONTH"},
+    ongoing={"EOTSTT": "ONGOING"},
+    time_unit="months",
     levels={"BOR": ["CR", "PR", "SD", "PD", "NE"]},
-    labels={"BOR": "Best response"},
-    left_columns={"USUBJID": "Patient"},
+    labels={"USUBJID": "Patient", "BOR": "Best response"},
     per_page=30,
-    marks={
-        "Response": {"data": adrs, "day": "STARTM", "symbol": "triangle"},
-        "Death": {"day": "DTHMONTH", "symbol": "square", "color": "black"},
-        "Treatment ongoing": {"where": {"EOTSTT": "ONGOING"}, "symbol": "arrow"},
-    },
-    x_axis={"label": "Months"},
-)
+).x_axis(label="Months")
 ```
 
 | Key in `marks` | Value | Default |
@@ -73,15 +91,16 @@ adtr = pd.read_csv("data/cancer_adtr.csv")
 patients.plot.spider(
     adtr,
     "PCHG",
-    "MONTH",
+    x="MONTH",
     panels="TRT01P",
-    x_axis={"label": "Months"},
-    y_axis={"label": "Change in tumor size (%)"},
+    color="BOR",
+    labels={"PCHG": "Change in tumor size (%)", "MONTH": "Months"},
 )
 ```
 
 `highlight` emphasizes the lines of selected patients and shows the others in gray. Write their ids as in
-the data, for example `highlight=["C-028", "C-114"]`.
+the data, for example `highlight=["C-028", "C-114"]`. `marks` puts events on the lines, such as a new
+lesion.
 
 ## Parameters
 

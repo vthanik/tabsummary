@@ -53,13 +53,6 @@ EVENTS = pd.DataFrame(
         if (i + k) % (k + 2) == 0
     ]
 )
-LABS = pd.DataFrame(
-    [
-        {"id": i, "test": test, "day": 8, "value": value, "upper": 40}
-        for i in range(N)
-        for test, value in (("ALT", 20.0 + 3 * i), ("BILI", 10.0 + 2 * i))
-    ]
-).merge(PEOPLE[["id", "arm"]])
 OF = {"id": "id", "out_of": PEOPLE}
 
 
@@ -88,33 +81,17 @@ def of_events(name: str, *what: Any, **more: Any) -> Callable[..., Any]:
 
 BY_GROUP: dict[str, Callable[..., Any]] = {
     "radar": of_events("radar", "term"),
-    "dots": of_events("dots", "term"),
     "volcano": of_events("volcano", "term", compare="Arm A"),
-    "waterfall": of_people("waterfall", "x"),
-    "swimmer": of_people("swimmer", "days", color="arm", by=None),
-    "spider": of_people("spider", "value", "week"),
-    "concentration": of_people("concentration", "value", time="week"),
     "pairs": of_people("pairs", ["x", "y", "days"]),
     "bland_altman": of_people("bland_altman", "x", "y"),
     "qq": of_people("qq", "x"),
     "roc": of_people("roc", "x", event={"ill": "yes"}),
     "dose_response": of_people("dose_response", "y", dose="dose"),
-    "shift": of_people("shift", "y", start="x", high="high"),
-    "hys_law": of_people(
-        "hys_law", "value", test="test", liver="ALT", bilirubin="BILI", upper="upper",
-        time="day",
-    ),
     "upset": of_events("upset", "term"),
-}  # fmt: skip
-TABLES = {
-    "concentration": VISITS,
-    "spider": VISITS, "hys_law": LABS,
 }  # fmt: skip
 
 
 def draw(name: str, **words: Any) -> Any:
-    if name in TABLES:
-        words = {"data": TABLES[name], **words}
     return BY_GROUP[name](**words)
 
 
@@ -171,17 +148,11 @@ def _color(look: dict[str, Any]) -> Any:
     return look.get("facecolor") or look.get("color") or look.get("markerfacecolor")
 
 
-@pytest.mark.parametrize(
-    "name", [n for n in BY_GROUP if n not in ("swimmer", "volcano")]
-)
+@pytest.mark.parametrize("name", [n for n in BY_GROUP if n != "volcano"])
 def test_a_group_keeps_its_look_when_another_is_left_out(name: str) -> None:
     every = looks(draw(name))
     two = {"arm": ["Arm A", "Arm C"]}
     some = looks(draw(name, where=two))
-    if name == "dots":  # two groups share a row, so the second symbol is empty
-        for look in (*every.values(), *some.values()):
-            for word in set(look) - {"marker", "color"}:
-                del look[word]
     assert "Arm C" in some and "Arm B" not in some
     assert some["Arm C"] == every["Arm C"]
     place = list("ABC").index("C")
@@ -202,13 +173,9 @@ def test_a_group_keeps_its_look_with_levels_and_an_own_order() -> None:
     assert alone == every
 
 
-ILL = PEOPLE[["id", "ill"]]
-
-
-def test_two_columns_and_joined_groups_keep_their_look_too() -> None:
+def test_groups_of_two_columns_keep_their_look_too() -> None:
     def colors(**words: Any) -> dict[str, str]:
-        ask = {"time": "week", "id": "id", **words}
-        plot = ts.plot.concentration(VISITS.merge(ILL), "value", **ask)
+        plot = ts.plot.qq(PEOPLE, "x", id="id", **words)
         (section,) = plot._draft.sections
         return {e.label: e.look["color"] for e in section.entries}
 
@@ -216,9 +183,6 @@ def test_two_columns_and_joined_groups_keep_their_look_too() -> None:
     assert len({*both.values()}) == 6
     some = colors(by=["arm", "ill"], where={"arm": ["Arm A", "Arm C"]})
     assert some == {k: both[k] for k in some}
-    pool = {"Any": ["Arm A", "Arm C"]}
-    joined = colors(by="arm", pool=pool, total="All")
-    assert [*joined.values()] == [*_colors.LINES[:5]]
 
 
 @pytest.mark.parametrize("name", BY_GROUP)
@@ -242,12 +206,10 @@ def test_a_line_and_a_bar_of_one_group_have_one_hue() -> None:
 
 
 MANY = PEOPLE.assign(arm=[f"Arm {i % 20 + 1:02d}" for i in range(N)])
-MANY_VISITS = VISITS.drop(columns="arm").merge(MANY[["id", "arm"]])
 
 
-@pytest.mark.parametrize("name", ["qq", "concentration"])
-def test_twenty_groups_have_twenty_looks(name: str) -> None:
-    plot = draw(name, data=MANY_VISITS if name in TABLES else MANY)
+def test_twenty_groups_have_twenty_looks() -> None:
+    plot = draw("qq", data=MANY)
     entries = [e for s in plot.pages[0].sections for e in s.entries]
     entries = [e for e in entries if "ensored" not in e.label]
     assert len(entries) == 20
@@ -279,7 +241,6 @@ def test_the_axis_of_a_share_starts_at_0(name: str) -> None:
 
 
 def test_the_axis_across_starts_at_0_too() -> None:
-    assert draw("dots").pages[0].axes[0].get_xlim()[0] == 0
     two = {"arm": ["Arm A", "Arm C"]}
     left, right = of_events("butterfly", "term")(where=two).pages[0].axes[:2]
     assert 0 in left.get_xlim() and 0 in right.get_xlim()
@@ -298,7 +259,7 @@ def _square(plot: Any) -> bool:
 
 
 @pytest.mark.parametrize("log", [False, True])
-@pytest.mark.parametrize("name", ["shift", "roc"])
+@pytest.mark.parametrize("name", ["roc"])
 def test_one_unit_has_one_scale_and_the_line_of_equality(name: str, log: bool) -> None:
     words: dict[str, Any] = {}
     if log and name != "roc":
@@ -309,61 +270,7 @@ def test_one_unit_has_one_scale_and_the_line_of_equality(name: str, log: bool) -
     assert any(len(v) == 2 and (v[:, 0] == v[:, 1]).all() for v in lines)
 
 
-
 # ---- 5. visits stand at their time
-
-
-def _places(plot: Any) -> dict[str, float]:
-    ax = plot.pages[0].axes[0]
-    texts = [t.get_text().replace("\n", " ") for t in ax.get_xticklabels()]
-    return dict(zip(texts, ax.get_xticks(), strict=True))
-
-
-def _visits(**words: Any) -> Any:
-    return draw("concentration", **{"scale": "linear", "time": "visit", **words})
-
-
-def test_visits_stand_at_their_week() -> None:
-    # Without room for all names there are numbers, with the unit in the title.
-    assert [*_places(_visits(by=None)).values()] == [*WEEKS.values()]
-    even = {k: i for i, k in enumerate(WEEKS)}
-    assert _places(_visits(by=None, x_axis="steps")) == even
-    assert _places(_visits(by=None, x_axis={"scale": "steps"})) == even
-    apart = _visits(by=None, time="week", x_axis="steps")
-    assert [*_places(apart).values()] == [0, 1, 2, 3, 4]
-
-
-def test_names_without_a_time_keep_equal_steps() -> None:
-    names = dict(
-        zip(WEEKS, ["Visit 1", "Visit 2", "Visit 3", "Visit 4", "Visit 5"], strict=True)
-    )
-    plot = _visits(data=VISITS.assign(visit=VISITS["visit"].map(names)))
-    assert [*_places(plot).values()] == [0, 1, 2, 3, 4]
-
-
-def test_a_last_visit_without_a_time_is_said() -> None:
-    data = VISITS.assign(visit=VISITS["visit"].replace({"Week 24": "End of study"}))
-    order = {"visit": [*[*WEEKS][:-1], "End of study"]}
-    plot = _visits(data=data, levels=order)
-    assert _places(plot)["End of study"] == pytest.approx(
-        8 + 8 / 3
-    )  # one middle step more
-    note = "Not drawn to scale (no time in the name): End of study."
-    assert note in plot.notes
-
-
-def test_names_without_room_become_numbers_with_the_unit() -> None:
-    more = VISITS[VISITS["week"] == 4].assign(visit="Week 5")
-    more = pd.concat([VISITS, more, more.assign(visit="Week 6")])
-    plot = _visits(data=more, panels="arm", by=None)
-    ax = plot.pages[0].axes[0]
-    assert ax.get_xlabel() == "Time (weeks)"
-    assert {t.get_text() for t in ax.get_xticklabels()} <= {*"024568", "24"}
-
-
-def test_an_own_title_keeps_the_unit_in_the_names() -> None:
-    plot = _visits(by=None, x_axis={"label": "Visit"})
-    assert "Week 24" in _places(plot)
 
 
 @pytest.mark.parametrize(
@@ -396,13 +303,13 @@ def test_the_time_in_the_names(
 
 
 ACROSS = (
-    "dots", "volcano", "bland_altman", "qq", "roc", "shift", "hys_law",
+    "volcano", "bland_altman", "qq", "roc",
     "pairs",
 )  # fmt: skip
 
 
 # The rings of a radar plot are its light lines, and matplotlib knows no grid there.
-@pytest.mark.parametrize("name", [n for n in BY_GROUP if n not in ("swimmer", "radar")])
+@pytest.mark.parametrize("name", [n for n in BY_GROUP if n != "radar"])
 def test_light_lines_behind_the_data_and_no_frame(name: str) -> None:
     from matplotlib.colors import to_hex
 
@@ -426,21 +333,6 @@ def test_light_lines_behind_the_data_and_no_frame(name: str) -> None:
 
 
 @pytest.mark.parametrize(
-    ("name", "words"),
-    [
-        ("swimmer", {"time_unit": "days"}),
-        ("spider", {"time_unit": "weeks", "show_in": "days"}),
-    ],
-)
-def test_time_has_a_name_and_its_unit(name: str, words: dict[str, Any]) -> None:
-    plot = draw(name, **words)
-    assert plot.pages[0].axes[0].get_xlabel() == "Time (days)"
-    column = "week" if name == "spider" else "days"
-    plot = draw(name, labels={column: "Overall survival"}, **words)
-    assert plot.pages[0].axes[0].get_xlabel() == "Overall survival (days)"
-
-
-@pytest.mark.parametrize(
     ("label", "unit", "title"),
     [
         ("Overall survival", "months", "Overall survival (months)"),
@@ -461,8 +353,7 @@ def test_titles_of_time(label: str, unit: str, title: str) -> None:
 
 
 NAMED = {
-    "concentration": "value", "qq": "x",
-    "shift": "y", "spider": "value", "waterfall": "x",
+    "qq": "x",
     "dose_response": "y",
 }  # fmt: skip
 
@@ -481,13 +372,6 @@ def test_an_empty_label_leaves_the_name_out(name: str) -> None:
     assert not any("  " in note or " ." in note for note in plot.notes)
 
 
-def test_an_empty_label_leaves_the_rest_of_a_title() -> None:
-    ax = draw("concentration", labels={"value": ""}, scale="linear").axes
-    assert ax.get_ylabel() == "Mean (SD)"
-    ax = draw("concentration", y_axis={"label": ""}, scale="linear").axes
-    assert ax.get_ylabel() == ""
-
-
 ONE = pd.DataFrame(
     [
         {"id": i, "arm": "Blinded", "visit": f"Week {w}", "x": i + w, "y": i - w,
@@ -497,10 +381,6 @@ ONE = pd.DataFrame(
 )  # fmt: skip
 FIRST = ONE[ONE["visit"] == "Week 1"]
 WITH_LEGEND = {
-    "concentration": lambda **k: ts.plot.concentration(
-        ONE, "x", time="visit", id="id", **k
-    ),
-    "dots": lambda **k: ts.plot.dots(FIRST, "part", id="id", **k),
     "qq": lambda **k: ts.plot.qq(FIRST, "x", id="id", **k),
     "bland_altman": lambda **k: ts.plot.bland_altman(FIRST, "x", "y", id="id", **k),
 }
@@ -522,36 +402,6 @@ def test_a_legend_for_one_group_is_drawn_if_the_user_wants_it(name):
 # ---- 5b. at equal distances, a number of the user is still a day
 
 
-@pytest.mark.parametrize("name", ["concentration"])
-@pytest.mark.parametrize("time", ["week", "visit"])
-def test_marks_at_equal_distances_are_days_and_not_places(name: str, time: str) -> None:
-    def marks(**axis: Any) -> dict[str, float]:
-        x = {"scale": "steps", **axis}
-        return _places(draw(name, by=None, time=time, x_axis=x))
-
-    assert marks(ticks=[0, 4, 24]) == {"0": 0, "4": 2, "24": 4}
-    assert marks(ticks="every 8") == {"0": 0, "8": 3, "16": 3.5, "24": 4}
-    assert marks(ticks={"Start": 0, "End": 24}) == {"Start": 0, "End": 4}
-    assert marks(ticks=["Week 8"] if time == "visit" else [8]) in (
-        {"Week 8": 3}, {"8": 3},
-    )  # fmt: skip
-    shown = draw(name, by=None, time=time, x_axis={"scale": "steps", "max": 8})
-    assert max(_places(shown).values()) == 3
-    assert shown.pages[0].axes[0].get_xlim()[1] < 4
-
-
-def test_lines_at_equal_distances_stand_at_their_day() -> None:
-    plot = _visits(by=None, time="week", x_axis="steps", x_lines={6: "Dose"})
-    at = [float(v.get_xdata()[0]) for v in plot.axes.lines if len(v.get_xdata()) == 2]
-    assert 2.5 in at
-
-
-def test_a_mark_beyond_the_end_names_the_day() -> None:
-    x = {"scale": "steps", "max": 8, "ticks": [0, 24]}
-    with pytest.raises(InputError, match="the mark 24 lies beyond"):
-        _visits(by=None, time="week", x_axis=x)
-
-
 # ---- words that would do nothing, or the wrong thing, are refused
 
 
@@ -563,7 +413,6 @@ def test_percent_adds_only_the_sign_in_the_other_figures_too() -> None:
     two = PEOPLE[PEOPLE["arm"] != "Arm B"]
     figures: dict[str, tuple[str, Callable[..., Any]]] = {
         "states": ("y", OTHERS["states"]),
-        "dots": ("x", lambda **w: draw("dots", **w)),
         "butterfly": ("x", lambda **w: ts.plot.butterfly(
             EVENTS[EVENTS["id"].isin(two["id"])], "term", id="id", out_of=two,
             by="arm", **w)),
@@ -585,20 +434,14 @@ def test_percent_adds_only_the_sign_in_the_other_figures_too() -> None:
         ({"base": 2}, "base"),
     ],
 )
-@pytest.mark.parametrize("name", ["spider", "waterfall"])
+@pytest.mark.parametrize("name", ["bland_altman"])
 def test_words_of_a_log_axis_need_one(name: str, said: Any, word: str) -> None:
     with pytest.raises(InputError, match=f'y_axis=: "{word}".*"scale": "log"'):
         draw(name, y_axis=said)
 
 
-def test_words_of_a_log_axis_count_for_the_log_one_of_two() -> None:
-    ax = draw("concentration", y_axis={"show": "power"}).pages[0].axes
-    assert not any("^{" in t.get_text() for t in ax[0].get_yticklabels())
-    assert all("^{" in t.get_text() for t in ax[1].get_yticklabels())
-
-
 @pytest.mark.parametrize("wrong", [0, -2, 2.5, True, "10"])
-@pytest.mark.parametrize("name", ["swimmer", "waterfall", "dots", "heatmap"])
+@pytest.mark.parametrize("name", ["heatmap"])
 def test_rows_of_a_page_are_a_whole_number(name: str, wrong: Any) -> None:
     figure = OTHERS.get(name) or BY_GROUP[name]
     with pytest.raises(InputError, match="per_page=: write a whole number, 1 or more"):
@@ -610,27 +453,10 @@ NOBODY = {"x": ">1000"}
 
 @pytest.mark.parametrize(
     "name",
-    ["waterfall", "swimmer",
-     "pairs", "bland_altman", "qq", "roc", "dose_response", "shift"],
+    ["pairs", "bland_altman", "qq", "roc", "dose_response"],
 )  # fmt: skip
 @pytest.mark.filterwarnings("ignore:event=. end never holds 1")
 def test_a_choice_without_rows_is_an_error(name: str) -> None:
-    levels = {"levels": {"arm": ["Arm A", "Arm B"]}} if name != "swimmer" else {}
+    levels = {"levels": {"arm": ["Arm A", "Arm B"]}}
     with pytest.raises(InputError, match="where=: no rows are left"):
         draw(name, where=NOBODY, **levels)
-
-
-@pytest.mark.parametrize("name", [n for n in TABLES if n != "hys_law"])
-def test_a_choice_without_visits_is_an_error(name: str) -> None:
-    with pytest.raises(InputError, match="where=: no rows are left"):
-        draw(name, by=None, where={"value": ">1000"})
-    with pytest.raises(InputError, match="where=: no rows are left"):
-        draw(name, out_of=PEOPLE, where={"value": ">1000"})
-
-
-def test_nobody_with_an_event_is_a_result() -> None:
-    from tabsummary import SummaryWarning
-
-    with pytest.warns(SummaryWarning):
-        plot = ts.plot.dots(EVENTS, "term", by="arm", **OF, where={"grade": "Fatal"})
-    assert "No events" in {t.get_text() for t in plot.pages[0].axes[0].texts}

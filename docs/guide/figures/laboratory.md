@@ -29,10 +29,11 @@ safety.plot.shift(
     start={"AVISIT": "Baseline"},
     where={"PARAMCD": "ALT"},
     high="ANRHI",
-    x_axis={"label": "Baseline ALT (U/L)", "scale": "log", "min": 5, "max": 200},
-    y_axis={"label": "Highest ALT after baseline (U/L)", "scale": "log", "min": 5, "max": 200},
-)
+    labels={"AVAL": "ALT (U/L)"},
+).x_axis(scale="log")
 ```
+
+Both axes are the same, so `.x_axis(scale="log")` changes both.
 
 `high` names the column with the upper limit of normal, here `ANRHI`. This limit differs between men and
 women. A single number also works. `take="lowest"` or `take="last"` selects another value after
@@ -42,7 +43,7 @@ baseline. `"last"` also needs `time`.
 
 Each point is one patient: the highest ALT on the horizontal axis and the highest bilirubin on the
 vertical axis, both as multiples of the upper limit of normal. Patients in the upper right area may have
-severe drug-induced liver injury and need a clinical review.
+severe drug-induced liver injury and need a clinical review. Their names stand beside the points.
 
 ```python
 safety.plot.hys_law(

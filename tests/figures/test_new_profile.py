@@ -222,7 +222,7 @@ def test_missing_records_of_all_groups_are_counted() -> None:
 
 def test_an_arrow_says_why_it_is_there() -> None:
     notes = draw().x_axis(limits=(-7, 25)).notes
-    end = "Arrow at the end of a bar = no end recorded, or it ended after this axis."
+    end = "Arrow at the end of a bar = no end recorded, or it goes on after this axis."
     assert end in notes and any(n.startswith("Outside the range") for n in notes)
     rash = EFFECTS[EFFECTS["what"] == "Rash"]
     said = {"P": {"data": rash, **SPAN, "text": "what"}}
@@ -482,12 +482,13 @@ def test_a_text_of_one_subject_can_be_changed_among_several() -> None:
         both.texts({"Subject S1, Drugs": "Patient 1"}).notes  # noqa: B018
 
 
-def test_a_page_of_a_report_holds_one_subject() -> None:
+def test_a_report_gets_a_page_for_each_subject() -> None:
     from tabsummary.plot._report import told
 
     assert told(draw())[1]["footnotes"] == [*draw().notes]
-    with pytest.raises(InputError, match="has 2 pictures"):
-        told(draw(["S1", "S2"]))
+    pages = told(draw(["S1", "S2"]))
+    assert [p._spec.file for p in pages] == [{"id": "S1"}, {"id": "S2"}]
+    assert "S1" in told(pages[0])[1]["alt"] and "S2" in told(pages[1])[1]["alt"]
 
 
 def test_the_names_of_its_parts() -> None:

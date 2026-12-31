@@ -42,14 +42,15 @@ def records(frame: Any) -> list[dict[str, Any]]:
 
 def row(found: Any, column: str, group: str | None = None) -> dict[str, Any]:
     (one,) = (
-        r for r in records(found.frame) if (r["column"], r["group"]) == (column, group)
+        r for r in records(found.frame)
+        if (r["column"], r.get("group")) == (column, group)
     )
     return one
 
 
 def finding(data: Any, column: str) -> str:
     """What "Look at" says about a column."""
-    lines = text(data).split("Look at\n")
+    lines = text(data).split("Look at\n=======\n")
     if len(lines) == 1:
         return ""
     own = lines[1].split("\n\n")[0].splitlines()
@@ -66,7 +67,9 @@ def test_every_column_has_its_own_details(make: Any) -> None:
     out = text(make(ROWS))
     assert out.startswith("12 rows, 8 columns, 0 repeated rows")
     assert '"F " (1)' in out.split("\n\n")[1]  # Look at
-    blocks = {b.split()[0]: b for b in out.split("\n\n")[2:]}
+    assert re.search(r"\nColumn +Type, missing +Summary\n-+\nname ", out)
+    overview = out.split("\nColumn")[1].split("\n", 2)[2]
+    blocks = {b.split()[0]: b for b in overview.split("\n\n")}
     assert [*blocks] == [*ROWS]
     assert re.search(r"mean \(SD\) +71\.3 \(10\.\d\)", blocks["weight"])
     assert re.search(r"min, median, max +58, 70, 90", blocks["weight"])
@@ -156,7 +159,9 @@ def test_one_column_shows_every_value_with_its_cumulative_percent() -> None:
     assert ["White", "96", "50.8", "50.8"] in [c[:4] for c in cells]
     assert ["Other", "67", "35.4", "86.2"] in [c[:4] for c in cells]
     assert ["Black", "26", "13.8", "100.0"] in [c[:4] for c in cells]
-    assert "race   text   189 values, 0 missing, 3 distinct" in out
+    assert out.startswith(
+        "race (text)\n===========\n189 values, 0 missing, 3 distinct\n"
+    )
 
 
 def test_the_bars_go_before_a_name_is_cut() -> None:
@@ -187,7 +192,7 @@ def test_one_column_of_numbers_agrees_with_the_statistics() -> None:
     }  # fmt: skip
     assert {k: found[k] for k in want} == pytest.approx(want)
     out = text(pd.DataFrame({"x": x}), "x")
-    assert "Quartiles: SAS default; pandas interpolates" in out
+    assert "pandas" not in out  # how quartiles are defined is in the guide
     assert "5 lowest" in out and "5 highest" in out
     assert found["kurtosis"] == pytest.approx(pd.Series(x).kurt())
 
@@ -427,14 +432,19 @@ def test_every_console_can_write_it(encoding: str, monkeypatch: Any) -> None:
 # ---- what comes back
 
 
-def test_the_columns_of_the_frame_are_always_the_same() -> None:
+def test_the_columns_are_always_the_same_and_group_only_with_by() -> None:
     data = pd.DataFrame(ROWS)
     frames = [
         ts.describe(data), ts.describe(data, "sex"), ts.describe(data, by="arm"),
         ts.describe(data[:0]), ts.describe(pl.DataFrame(ROWS), "weight", by="arm"),
     ]  # fmt: skip
-    assert len({tuple(x.frame.columns) for x in frames}) == 1
-    assert len({tuple(x.counts.columns) for x in frames}) == 1
+    grouped = [frames[2], frames[4]]
+    assert len({tuple(x.frame.columns) for x in frames if x not in grouped}) == 1
+    assert len({tuple(x.counts.columns) for x in frames if x not in grouped}) == 1
+    for x in grouped:  # and only these have groups
+        assert [*x.frame.columns] == ["column", "group", *frames[0].frame.columns[1:]]
+        assert [*x.counts.columns] == ["column", "group", *frames[0].counts.columns[1:]]
+    assert "group" not in {*frames[0].frame.columns, *frames[0].counts.columns}
 
 
 def test_the_counts_are_those_of_pandas() -> None:
@@ -601,6 +611,14 @@ def test_cumulative_percent_of_a_long_ordered_category() -> None:
     assert "[10 more]" in str(found)
 
 
+def test_the_rest_has_no_bar_that_hides_the_others() -> None:
+    data = pd.DataFrame({"v": ["a"] * 4 + [f"b{i}" for i in range(60)]})
+    for found in (ts.describe(data), ts.describe(data, "v")):
+        lines = str(found).splitlines()
+        assert "█" * 12 in next(x for x in lines if re.search(r"\ba  ", x))
+        assert "█" not in next(x for x in lines if " more]" in x)
+
+
 def test_different_groups_have_different_names() -> None:
     one = pd.DataFrame({"g": ["(missing)", None, "a"], "x": [1, 2, 3]})
     assert ts.describe(one, "x", by="g").frame["group"].nunique() == 3
@@ -635,3 +653,20 @@ def test_by_takes_any_name_of_a_column() -> None:
 def test_a_column_that_is_called_percent_keeps_its_empty_line() -> None:
     data = pd.DataFrame({"a": ["x", "y"], "Percent: b": ["x", "y"]})
     assert "\n\nPercent: b" in str(ts.describe(data, "a", "Percent: b"))
+
+
+def test_the_name_of_a_column_is_a_heading() -> None:
+    found = ts.describe(pd.DataFrame(ROWS), "weight", "smoker", by="arm")
+    lines = repr(found).splitlines()
+    for name in ("weight by arm (number)", "smoker by arm (true/false)"):
+        assert lines[lines.index(name) + 1] == "=" * len(name)
+    page = found._repr_html_()
+    assert page.count('role="heading"') == 2
+    assert "---" not in page
+
+
+def test_the_line_below_a_heading_is_as_wide_as_the_name() -> None:
+    first, second = repr(ts.describe(pd.DataFrame({"体重": [1.5, 2]}), "体重")).split(
+        "\n"
+    )[:2]
+    assert first == "体重 (number)" and len(second) == len(first) + 2

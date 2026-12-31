@@ -26,9 +26,8 @@ from ._base import (
     figure,
     put,
 )
-from ._colors import EDGE, Style, check_colors, styles
+from ._colors import EDGE, UNKNOWN, Style, check_colors, styles
 from ._marks import Drawn, Mark, read_marks, stack, write
-from .waterfall import class_entries, plain_style
 
 LANE = 0.25
 """Height of a lane in inches."""
@@ -511,3 +510,25 @@ def _legend(
                 )
         draft.legend(entries, bars.split.label)
     draft.legend([m.entry for m in marks], "Events")
+
+
+def plain_style(unknown: bool) -> Style:
+    """A bar without a class: white if one is missing, else the first color."""
+    fill = UNKNOWN if unknown else "#8FB1DC"
+    return Style(EDGE, fill, "-", "circle")
+
+
+def class_entries(
+    split: _read.Split | None, look: dict[str, Style], shown: Mask
+) -> list[Entry]:
+    """The levels with their number of subjects."""
+    if split is None:
+        return []
+    counts = dict(zip(split.levels, split.counts(shown), strict=True))
+    out = [
+        Entry(f"{name} ({counts[name]})", "bar", bar_look(look[name]))
+        for name in split.in_legend({k for k, n in counts.items() if n})
+    ]
+    if lost := int(shown.sum()) - sum(counts.values()):
+        out.append(Entry(f"Not recorded ({lost})", "bar", bar_look(plain_style(True))))
+    return out

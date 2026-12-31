@@ -11,7 +11,6 @@ import pytest
 from reading import words
 
 import tabsummary as ts
-from tabsummary import InputError
 
 PEOPLE = pd.DataFrame(
     {"id": range(8), "arm": list("AB") * 4, "weeks": range(10, 18), "best": range(8)}
@@ -40,11 +39,6 @@ def marks(plot: Any, engine: Any, **more: Any) -> dict[str, Any]:
 
 
 FIGURES: dict[str, Callable[[Any, Any], Any]] = {
-    "swimmer": lambda p, e: p.swimmer("weeks", **marks(p, e, day="from")),
-    "waterfall": lambda p, e: p.waterfall("best", **marks(p, e)),
-    "spider": lambda p, e: p.spider(
-        e(VISITS), "size", "day", **marks(p, e, day="from")
-    ),
     "timeline": lambda p, e: p.timeline(
         [0, 2, 3], bars={"start": "best", "end": "weeks"}, **marks(p, e, day="from")
     ),
@@ -56,43 +50,5 @@ FIGURES: dict[str, Callable[[Any, Any], Any]] = {
 def test_marks(name: str, engine: Any) -> None:
     trial = ts.subject_data(engine(PEOPLE), id="id", by="arm")
     seen = words(FIGURES[name](trial.plot, engine).figure)
-    # The legend counts subjects, but not in a figure of single subjects.
-    few, many = ("", "") if name == "timeline" else (" (4)", " (3)")
-    assert f"Event: Not strong{few}" in seen and f"Event: Strong{many}" in seen
+    assert "Event: Not strong" in seen and "Event: Strong" in seen
     assert not any("mild" in t or "bad" in t for t in seen)
-
-
-def test_colors_and_bars_of_another_table() -> None:
-    plot = ts.subject_data(PEOPLE, id="id", by="arm").plot
-    color = {"data": EVENTS, "value": "sev"}
-    bars = {"data": EVENTS, "start": "from", "end": "to", "color": "sev"}
-    for made in (
-        plot.waterfall("best", color=color, levels=SAID),
-        plot.spider(VISITS, "size", "day", color=color, levels=SAID),
-        plot.swimmer("weeks", color=color, levels=SAID),
-        plot.swimmer(bars, levels=SAID),
-        plot.swimmer("weeks", inner_bars=bars, levels=SAID),
-    ):
-        seen = " ".join(words(made.figure))
-        assert "Not strong" in seen and "Strong" in seen and "mild" not in seen
-
-
-def test_a_column_that_is_nowhere_is_still_an_error() -> None:
-    plot = ts.subject_data(PEOPLE, id="id", by="arm").plot
-    said = {"data": EVENTS, "day": "from"}
-    with pytest.raises(InputError, match="there is no column 'sew'"):
-        plot.swimmer("weeks", marks={"Event": said}, levels={"sew": ["mild"]})
-    with pytest.raises(InputError, match="marks="):
-        plot.swimmer("weeks", marks=["Event"], levels={"arm": ["A", "B"]})
-
-
-def test_levels_of_the_subjects_work_as_before() -> None:
-    plot = ts.subject_data(PEOPLE, id="id", by="arm").plot
-    said = {"data": EVENTS, "day": "from", "split": "sev"}
-    made = plot.swimmer(
-        "weeks",
-        marks={"Event": said},
-        levels={"arm": {"Drug": "A", "None": "B"}, **SAID},
-    )
-    seen = " ".join(words(made.figure))
-    assert "Drug" in seen and "Event: Strong (3)" in seen

@@ -7,9 +7,8 @@ the tables. Here is also the axis of the visits, with the numbers below it.
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from functools import cached_property
 from itertools import pairwise
 from typing import Any
 
@@ -23,10 +22,9 @@ from .._groups import Group, Level, levels_of, many, unnamed
 from .._print import Places, places
 from .._steps import Look
 from .._summary import METHODS, describe, no_logarithm
-from .._words import MEASURED, Pattern, kind_of, read_all
-from ..stat._input import confidence_level
+from .._words import Pattern, read_all
 from . import _axes, _dates, _read
-from ._base import HIGH, SIZE, STEP, WIDE, Draft, lines_of, rows_below, wide, wrapped
+from ._base import Draft
 
 # ---- what to show: "mean (ci)"
 
@@ -239,15 +237,6 @@ class Visits:
         return len(np.unique(np.concatenate(found))) if found else 0
 
 
-def check_visits(seen: Visits, instead: str) -> None:
-    """A mean at each day of a study would be one of two or three subjects."""
-    if len(seen.visits) > 60:
-        raise InputError(
-            f"time=: {seen.time} has {len(seen.visits)} different values, too many for "
-            f"{instead}. Name the column with the planned visit or week."
-        )
-
-
 def check_logarithms(seen: Visits, show: Show, draft: Draft, drawn: bool) -> None:
     """A group with a value of 0 or below has no geometric mean, as in the tables."""
     if not show.centre.startswith("geometric"):
@@ -266,53 +255,6 @@ def check_logarithms(seen: Visits, show: Show, draft: Draft, drawn: bool) -> Non
 
 def group_name(group: Group) -> str:
     return ", ".join(group.names)
-
-
-def read_visits(
-    name: str,
-    data: Any,
-    value: Any,
-    time: Any,
-    words: Mapping[str, Any],
-    *,
-    confidence: float = 0.95,
-    apart: Any = None,
-    change: Callable[[Ask, Floats], Floats] | None = None,
-    on_x: bool = False,
-) -> tuple[Visits, Draft]:
-    """Read the table of the user. ``time=None``: one value for each subject.
-
-    ``change``: the values as the figure needs them, for example below a limit.
-    ``on_x``: the values stand on the horizontal axis, so they can be dates.
-    """
-    data, value = _read.split_first(data, value)
-    asked = _read.question(name, data, words)
-    asked.confidence = confidence_level(confidence)
-    value = _read.column(asked, value, 'value, such as "weight".')
-    if time is not None:
-        time = asked.data.need(time, "time=")
-        if asked.people.id is None:
-            raise InputError(
-                f"{name}(): id=: name the column with the subject. The data have "
-                "several rows for each subject, and without it nobody can count them."
-            )
-    if (panels := words.get("panels")) is not None:
-        if not isinstance(panels, str):
-            raise InputError("panels=: write one column.")
-        if panels not in asked.people.table.names:
-            asked.data.need(panels, "panels=")
-        asked.within = [panels]
-    draft = Draft(name, words, asked.data, notes=asked.people.notes)
-    if on_x:
-        y = draft.column("x", asked.data, value, "value")
-    else:
-        y = asked.data.floats(value, "value")
-    y = y if change is None else change(asked, y)
-    levels = _time_levels(asked, time)
-    out = _gather(asked, value, time, y, levels, apart, draft)
-    for text in asked.lost:
-        draft.note(text)
-    return out, draft
 
 
 def _time_levels(asked: Ask, time: str | None) -> list[Level]:
@@ -653,319 +595,24 @@ def _apart(said: Any, labels: Sequence[str]) -> dict[str, str]:
 # ---- the size, and the axis of the visits
 
 
-def lines_below(said: Any, names: Sequence[str]) -> int:
-    """How many lines of text ``numbers_below=`` needs. ``names``: of the groups."""
-    if said is False:
-        return 0
-    blocks = 1 if said is None or said is True or isinstance(said, str) else len(said)
-    return blocks * (max(lines_of(names), 1) + 1)
-
-
-def set_size(draft: Draft, words: Mapping[str, Any], panels: int, below: int) -> None:
-    """Room for small figures and for many lines below, if the user gave no size."""
-    draft.under = below * 1.4 * SIZE
-    down = draft.grid(panels)[1]
-    more = max(0, below - 4) * 1.4 * SIZE / 72
-    high = (HIGH if down == 1 else 2.5 * down + 1.0) + down * more
-    if words.get("size") is None:
-        draft.size = (WIDE, high)
-    elif 72 * draft.size[1] < down * (draft.under + 60):
-        raise InputError(
-            f"size=: a height of {draft.size[1]:g} inches has no room for the rows of "
-            f"numbers_below=. Write size=({draft.size[0]:g}, {high:.1f}) or fewer rows."
-        )
-
-
-def width_of(
-    draft: Draft, panels: int, below: Below, legend: Sequence[str], *lines: str
-) -> float:
-    """About how wide a plot will be, in points. Rather too small.
-
-    ``legend``: the texts in it. ``lines``: names of more lines, right of the plot.
-    """
-    rows = below.names
-    across = draft.grid(panels)[0]
-    left = max([54.0, *(1.06 * wide(r) + 16 for r in rows)])
-    right = 12.0
-    if draft.legend_beside:
-        right += max(map(wide, legend), default=0) + 46
-    beside = max(
-        [0.0, *(wide(t) + 4 for t in (*draft.lines["y"].values(), *lines) if t)]
-    )
-    beside += 44 if draft.second["y"] else 0
-    over = 2 * max(below.widest / 2 - 8, 0) + beside
-    return max((72 * draft.size[0] - left - right) / across - 16 - over, 40)
-
-
-def headings(panels: Sequence[str], width: float) -> list[str]:
-    """Names of small figures, in several lines if they are long."""
-    return ["\n".join(wrapped(p, 0.9 * width, SIZE)) for p in panels]
-
-
 def legend_text(group: Group) -> str:
     return f"{group_name(group)} (N = {group.count})"
-
-
-def legend_texts(seen: Visits, draft: Draft) -> list[str]:
-    return [legend_text(g) for g in seen.groups] if draft.tells(seen.names) else []
-
-
-def shifts(
-    count: int, width: float, span: float, closest: float, true_scale: bool,
-    points: float = 7.0,
-) -> list[float]:  # fmt: skip
-    """How far each group is moved sideways, in the unit of the axis.
-
-    On a true scale, a point far from its time would tell a wrong time. All groups
-    together then take at most 30% of the smallest distance of two times.
-    """
-    if count < 2:
-        return [0.0] * count
-    step = min(points * span / width, _share(true_scale) * closest / (count - 1))
-    return [(i - (count - 1) / 2) * step for i in range(count)]
-
-
-def _share(true_scale: bool) -> float:
-    """The part of the smallest distance of two times that all groups may take."""
-    return 0.3 if true_scale else 0.62
-
-
-@dataclass
-class TimeAxis:
-    """The axis of the visits, the same in every small figure."""
-
-    draft: Draft
-    data: Visits
-    width: float
-    """Of one plot, in points."""
-    step: float = 7.0
-    """Between two groups at one visit, in points, if there is room."""
-    pad: float = 6.0
-    """Free room at both ends, in points."""
-    beside: float | None = None
-    """How far the last group stands from its visit, in points. ``None``: `shifts`."""
-    short: bool = False
-    """Had the names no room, so that ``Week 4`` is only ``4``?"""
-
-    named: Sequence[int] = ()
-    """The visits with a name on the axis."""
-
-    def __post_init__(self) -> None:
-        xs = [v.x for v in self.data.visits]
-        says = self.draft.x
-        self.log = says.log
-        self.span = (max(xs) - min(xs)) or 1.0
-        self.closest = min(np.diff(sorted(set(xs))), default=1.0)
-        beside = self.beside
-        if beside is None:  # never farther than `shifts` moves a group
-            most = _share(self.data.true_scale) * self.closest / 2
-            beside = min(
-                self.step * (self.data.crowd - 1) / 2, most * self.width / self.span
-            )
-        points = self.pad + beside
-        pad = self.span * points / max(self.width - 2 * points, 20)
-        if not self.data.true_scale:
-            pad = max(pad, 0.35 * self.closest)
-        pad = max(pad, 0.5) if len(xs) == 1 else pad
-        self.low, self.high = min(xs) - pad, max(xs) + pad
-        if self.log:
-            self.low, self.high = min(xs), max(xs)
-        self.low = self.low if says.min is None else says.min
-        self.high = self.high if says.max is None else says.max
-        self.seen = [v for v in self.data.visits if self.low <= v.x <= self.high]
-        if self.seen and not self.log:
-            # Groups stand beside the visit, also beside the first and the last one.
-            low = min(v.x for v in self.seen) - pad
-            high = max(v.x for v in self.seen) + pad
-            self.low, self.high = min(self.low, low), max(self.high, high)
-            self.draft.x = replace(
-                says, min=None if says.min is None else self.low,
-                max=None if says.max is None else self.high,
-            )  # fmt: skip
-        self._ticks()
-
-    @property
-    def offsets(self) -> list[float]:
-        """The place of each group beside the visit."""
-        if self.log or self.data.crowd < 2:
-            return [0.0] * len(self.data.groups)
-        whole = self.high - self.low
-        return shifts(
-            len(self.data.groups), self.width, whole, self.closest,
-            self.data.true_scale, self.step,
-        )  # fmt: skip
-
-    def point(self, x: float) -> float:
-        """A place in points from the left end."""
-        a, b = self.low, self.high
-        if self.log:
-            x, a, b = (float(np.log(v)) for v in (x, a, b))
-        share = (x - a) / (b - a or 1.0)
-        return self.width * (1 - share if self.draft.x.reverse else share)
-
-    def with_room(
-        self, sizes: Sequence[float], gap: float, among: Sequence[int] | None = None
-    ) -> list[int]:
-        """Which visits have room for a text of this width. The ends come first."""
-        order = [*range(len(self.seen))] if among is None else [*among]
-        order.sort(key=lambda i: self.point(self.seen[i].x))
-        out: list[int] = []
-
-        def fits(a: int, b: int) -> bool:
-            far = self.point(self.seen[b].x) - self.point(self.seen[a].x)
-            return far >= (sizes[a] + sizes[b]) / 2 + gap
-
-        for i in order:
-            if not out or fits(out[-1], i):
-                out.append(i)
-        if order and out[-1] != order[-1]:
-            while len(out) > 1 and not fits(out[-1], order[-1]):
-                out.pop()
-            if fits(out[-1], order[-1]):
-                out.append(order[-1])
-        return sorted(out)
-
-    def _ticks(self) -> None:
-        """A mark at each visit that has room for its name."""
-        says = self.draft.x
-        if self.data.calendar:
-            return
-        many_ = self.data.numbered and len(self.seen) > 25
-        places = _axes.enough_decimals([v.x for v in self.seen])
-        if self.data.time is None or not self.seen or many_:
-            return
-        if says.ticks is not None and not _names_of_visits(says.ticks):
-            return
-        seen = self.seen
-        if says.ticks is not None:
-            labels = [v.label for v in seen]
-            for one in says.ticks:
-                if one not in labels:
-                    raise InputError(
-                        f"x_axis=: ticks: there is no visit {one!r}. "
-                        + nearest(one, labels, "There are")
-                    )
-            seen = [v for v in seen if v.label in says.ticks]
-        near = self.width * self.closest / ((self.high - self.low) or 1.0)
-        texts = {
-            v.label: _in_lines(v.label, max(near - 4, 22))
-            if v.apart or not self.data.numbered
-            else _axes.signed(_axes.rounded(v.label, places), self.draft.mark)
-            for v in seen
-        }
-        room = self._room(seen, texts)
-        if len(room) < len(seen) and self.data.unit and says.label is None:
-            self.short = True
-            for v in seen:
-                if _time_in(v.label) is not None and not v.apart:
-                    texts[v.label] = _axes.plain_text(v.x, self.draft.mark)
-            room = self._room(seen, texts)
-        self.named = room
-        ticks = {}
-        for i in room:
-            text = texts[self.seen[i].label]
-            ticks[text if text not in ticks else f"{text} "] = self.seen[i].x
-        self.draft.x = replace(says, ticks=ticks)
-
-    def _room(self, seen: Sequence[Visit], texts: Mapping[str, str]) -> list[int]:
-        sizes = [wide(texts.get(v.label, "")) for v in self.seen]
-        return [i for i in self.with_room(sizes, 4) if self.seen[i] in seen]
-
-    def draw(self, ax: Any, label: str) -> list[float]:
-        draft = self.draft
-        if self.short:
-            label = _read.time_label(label, str(self.data.time), self.data.unit)
-        ticks = draft.axis(ax, "x", self.low, self.high, label, ends="data", grid=False)
-        beside = [v.x for v in self.data.visits if v.apart]
-        if beside:
-            main = [v.x for v in self.data.visits if not v.apart]
-            at = (max(main) + min(beside)) / 2
-            ax.axvline(at, color="#5A5F66", lw=0.8, ls=(0, (1, 2)), zorder=1.4)
-        return ticks
-
-
-def _in_lines(text: str, room: float) -> str:
-    """At most three lines, even if the text gets wider than its room."""
-    while len(lines := wrapped(text, room, SIZE)) > 3:
-        room *= 1.25
-    return "\n".join(lines)
-
-
-def _names_of_visits(ticks: Any) -> bool:
-    return isinstance(ticks, list | tuple) and all(isinstance(t, str) for t in ticks)
 
 
 # ---- numbers under the axis
 
 
 class Below:
-    """``numbers_below=["n", "mean (sd)"]``: the texts, made as in a table."""
+    """The texts of the numbers below an axis, made as in a table."""
 
-    axis: TimeAxis
-
-    def __init__(
-        self, said: Any, data: Visits, draft: Draft, beside: bool = False
-    ) -> None:
-        self.data, self.draft, self.beside = data, draft, beside
+    def __init__(self, data: Visits, draft: Draft) -> None:
+        self.data, self.draft = data, draft
         self.board = Board(Look(), data.asked.confidence)
-        self.patterns: list[Pattern] = []
-        if said is False:
-            return
-        if said is None or said is True:
-            said = "n"
-        if isinstance(said, Mapping):
-            said = [f"{head}: {one}" for one, head in said.items()]
-        self.patterns = list(read_all(said, "mean", "numbers_below="))
-        for p in self.patterns:
-            for s in p.slots:
-                if (
-                    s.name not in ("n", "N", "missing")
-                    and kind_of(s.name) not in MEASURED
-                ):
-                    raise InputError(
-                        f"numbers_below=: {p.text!r} does not fit here. Write for "
-                        'example "n" or "mean (sd)".'
-                    )
-
-    @property
-    def names(self) -> list[str]:
-        """What stands left of the numbers, to know how much room it needs."""
-        if not self.patterns:
-            return []
-        rows = self.data.names if self.data.crowd > 1 and not self.beside else []
-        return [*map(self._head, self.patterns), *rows]
 
     def _head(self, p: Pattern) -> str:
         if p.text.strip() == "n":
             return "Number of subjects"
         return p.label(self.board.confidence)
-
-    @property
-    def widest(self) -> float:
-        """Of the texts under the first and the last visit, which stand out."""
-        ends = [*self.data.visits[:1], *self.data.visits[-1:]]
-        return max(
-            (
-                wide(self._one(p, panel, g, visit))
-                for p in self.patterns
-                for panel in self.data.panels
-                for g in self.data.here(panel)
-                for visit in ends
-            ),
-            default=0.0,
-        )
-
-    def texts(self, panel: str) -> dict[str, dict[str, list[str]]]:
-        """By heading and group, one text for each visit that is on the axis."""
-        out: dict[str, dict[str, list[str]]] = {}
-        for p in self.patterns:
-            rows = out.setdefault(self._head(p), {})
-            alone = self.data.crowd < 2
-            for g in self.data.here(panel) if alone else self.data.groups:
-                rows[group_name(g)] = [
-                    self._one(p, panel, g, v) for v in self.axis.seen
-                ]
-        return out
 
     def _one(self, p: Pattern, panel: str, g: Group, visit: Visit) -> str:
         cell = self.data.cell(panel, g, visit)
@@ -980,128 +627,11 @@ class Below:
         )  # fmt: skip
         return self.draft.local(re.sub(r"-(?=\d)", "\N{MINUS SIGN}", text))
 
-    @cached_property
-    def _all(self) -> dict[str, dict[str, dict[str, list[str]]]]:
-        """The texts by panel, empty where a visit has no room in any of them."""
-        out = {panel: self.texts(panel) for panel in self.data.panels}
-        seen = self.axis.seen
-        for head in map(self._head, self.patterns):
-            rows = [row for texts in out.values() for row in texts[head].values()]
-            sizes = [max(wide(row[i]) for row in rows) for i in range(len(seen))]
-            room = self.axis.with_room(sizes, 5)
-            # As many under the visits with a name? Then the reader need not guess.
-            named = self.axis.with_room(sizes, 5, self.axis.named)
-            room = named if len(named) >= len(room) else room
-            gone = [v.label for i, v in enumerate(seen) if i not in room]
-            if gone:
-                what = ", ".join(gone) if len(gone) < 9 else f"{len(gone)} visits"
-                self.draft.note(
-                    f"Not shown because of limited space: {head} at {what}."
-                )
-            for row in rows:
-                row[:] = [t if i in room else "" for i, t in enumerate(row)]
-        return out
-
-    def draw(self, ax: Any, panel: str) -> None:
-        if not self.patterns or not self.axis.seen:
-            return
-        texts = self._all[panel]
-        blocks: dict[str, dict[str, list[str]]] = texts
-        if self.data.crowd < 2:
-            heads = list(texts)
-            blocks = {"": {h: r for h in heads for r in texts[h].values()}}
-        rows_below(ax, self.draft.only_left(ax, blocks), [v.x for v in self.axis.seen])
-
-
-# ---- the axis of the values
-
-
-@dataclass
-class ValueAxis:
-    """One scale for all small figures, or one for each if they differ much."""
-
-    draft: Draft
-    data: Visits
-    ends: Mapping[str, Sequence[float]]
-    """Everything that is drawn, by panel."""
-
-    def __post_init__(self) -> None:
-        self.own = False
-        ranges = [(min(v), max(v)) for v in self.ends.values() if len(v)]
-        if len(ranges) > 1 and self.draft.y.min is None and self.draft.y.max is None:
-            low, high = min(a for a, _ in ranges), max(b for _, b in ranges)
-            smallest = min(b - a for a, b in ranges)
-            asked = self.data.asked
-            # Small figures of groups are there to be compared. Tests have other units.
-            tests = not asked.of_subject(asked.within[0])
-            if tests and smallest < 0.5 * (high - low):
-                self.own = True
-                self.draft.note(
-                    "The scale of the value axis differs between the panels."
-                )
-
-    def draw(self, ax: Any, panel: str, label: str) -> None:
-        values = (
-            self.ends[panel] if self.own else [v for e in self.ends.values() for v in e]
-        )
-        log = self.draft.y.log
-        nothing = (1.0, 10.0) if log else (0.0, 1.0)
-        low, high = (min(values), max(values)) if len(values) else nothing
-        if log and low > 0:
-            # A symbol at the very end of the axis would stick out.
-            low, high = _around(0.95 * low, 1.05 * high) if len(values) else nothing
-        elif len(values):
-            room = 0.02 * (high - low) if high > low else 0.1 * abs(low) or 0.5
-            # No room below 0, if nothing can be there.
-            low, high = low - room if low < 0 else max(low - room, 0.0), high + room
-        # The label may be as high as the plot: without the texts below and the legend.
-        height = (72 * self.draft.size[1] - 30) / self.draft.grid(len(self.ends))[1]
-        height -= 60 + self.draft.under
-        label = "\n".join(wrapped(label, max(height, 80), SIZE))
-        ends = "data" if log else "ticks"
-        self.draft.axis(ax, "y", low, high, label, most=6, ends=ends)
-        if self.own:
-            self.draft.own_numbers(ax)
-        bottom, top = sorted(ax.get_ylim())
-        if not log and bottom < 0 < top:
-            ax.axhline(0, color="#1A1A1A", lw=0.6, zorder=1.4)
-
-
-def _around(low: float, high: float) -> tuple[float, float]:
-    """The next of 1, 2, 5, 10, 20... below and above, for a log axis."""
-    first, last = int(np.floor(np.log10(low))), int(np.ceil(np.log10(high)))
-    steps = [m * 10.0**k for k in range(first, last + 1) for m in (1, 2, 5)]
-    near = 1 + 1e-9
-    return (
-        max(s for s in steps if s <= low * near),
-        min(s for s in steps if s * near >= high),
-    )
-
 
 def joined_label(label: str, text: str) -> str:
     """``"Weight (kg), mean (95% CI)"``."""
     return f"{label}, {text[:1].lower()}{text[1:]}" if label else text
 
 
-__all__ = [
-    "STEP",
-    "Below",
-    "Cell",
-    "Show",
-    "TimeAxis",
-    "ValueAxis",
-    "Visit",
-    "Visits",
-    "check_visits",
-    "group_name",
-    "headings",
-    "joined_label",
-    "legend_text",
-    "legend_texts",
-    "lines_below",
-    "read_show",
-    "read_visits",
-    "set_size",
-    "shifts",
-    "width_of",
-]  # fmt: skip
+def _names_of_visits(ticks: Any) -> bool:
+    return isinstance(ticks, list | tuple) and all(isinstance(t, str) for t in ticks)

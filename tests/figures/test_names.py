@@ -37,6 +37,7 @@ ROWS = pd.DataFrame(
         "low": [0.4, 0.3, 0.5], "high": [0.9, 0.9, 1.4],
     }
 )  # fmt: skip
+EVENTS = pd.DataFrame({"id": [0, 4, 5, 6, 7], "term": ["Rash", "Cough"] * 2 + ["Rash"]})
 
 
 def curves():
@@ -58,6 +59,14 @@ FIGURES = {
     "ecdf": lambda: ts.plot.ecdf(PEOPLE, "weight", by="arm", at={"Heavy": 80}),
     "forest": lambda: ts.plot.forest(
         ROWS, label="part", estimate="hr", low="low", high="high"
+    ),
+    "dots": lambda: ts.plot.dots(
+        EVENTS,
+        "term",
+        id="id",
+        by="arm",
+        out_of=PEOPLE.assign(id=range(8)),
+        compare="Placebo",
     ),
     "figure": lambda: (
         ts.plot.Figure(MEANS, x="week", by="arm")

@@ -263,10 +263,3 @@ The new file has one row more and one changed value. Compare the subjects first,
 
 They find mistakes in the values. They do not test the rules of CDISC or the FDA: use the validation software of your
 organization for that. Report a mistake to data management. Do not repair it in the program.
-
-The checks follow these papers:
-
-- [20 ways of detecting raw data issues](https://pharmasug.org/proceedings/2017/PO/PharmaSUG-2017-PO06.pdf) (PharmaSUG 2017)
-- [The most common issues in submission data](https://pharmasug.org/proceedings/2015/SS/PharmaSUG-2015-SS06.pdf) (PharmaSUG 2015)
-- [Common programming errors in CDISC data](https://pharmasug.org/proceedings/2017/DS/PharmaSUG-2017-DS15.pdf) (PharmaSUG 2017)
-- [An approach to track data issues](https://pharmasug.org/proceedings/2018/AD/PharmaSUG-2018-AD18.pdf) (PharmaSUG 2018)

@@ -92,49 +92,61 @@ adpc = pd.read_csv("data/adpc.csv")
 treated = ts.subject_data(
     adsl, id="USUBJID", by="TRT01A", where={"TRT01A": ["Low Dose", "High Dose"]}
 )
-figure = treated.plot.concentration(
-    adpc,
-    "AVAL",
-    time="HOUR",
-    stats="mean (sd)",
-    below="zero",
-    below_where={"AVALC": "<BLQ"},
-    scale="log",
-    x_axis={"label": "Hours"},
-    y_axis={"label": "Concentration (ug/mL)"},
+figure = (
+    treated.plot.concentration(
+        adpc,
+        "AVAL",
+        x="HOUR",
+        stats="mean (sd)",
+        below="zero",
+        below_where={"AVALC": "<BLQ"},
+    )
+    .x_axis(label="Hours")
+    .y_axis(label="Concentration (ug/mL)", scale="log")
 )
 ```
 
 ## Swimmer plot
 
-`marks` are the events in the lane of a subject, from the subjects or from another data set:
+`marks` are the events in the lane of a subject: a column of the subjects, or a dictionary for another data set.
+`ongoing` is a condition: an arrow stands at the end of these lanes. `columns` stand beside the lanes:
 
 ```python
 adrs = pd.read_csv("data/cancer_adrs.csv")
 figure = trial.plot.swimmer(
     "TRTDURM",
+    color="BOR",
+    marks={"Start of response": {"data": adrs, "day": "STARTM"}, "Death": "DTHMONTH"},
+    ongoing={"EOTSTT": "ONGOING"},
+    columns={"AGE": "Age"},
     time_unit="months",
-    marks={
-        "Start of response": {"data": adrs, "day": "STARTM", "symbol": "triangle"},
-        "Death": {"day": "DTHMONTH", "symbol": "diamond"},
-    },
     per_page=40,
-)
+).marks(group="Death", marker="diamond")
 ```
 
-With more than about 50 subjects on a page, the ids do not fit: use `left_columns=False`.
+With more than 50 subjects in a picture the names have no room: they are left out, and a note says so.
 
-## Waterfall plot
+## Waterfall and spider plot
 
 ```python
-figure = trial.plot.waterfall(
-    value="BESTCHG",
-    color="BOR",
-    levels={"BOR": ["CR", "PR", "SD", "PD", "NE"]},
-    y_lines={20: "+20%", -30: "-30%"},
-    y_axis={"label": "Best change in tumor size (%)"},
+figure = (
+    trial.plot.waterfall(
+        "BESTCHG",
+        color="BOR",
+        levels={"BOR": ["CR", "PR", "SD", "PD", "NE"]},
+        marks={"Treatment ongoing": {"where": {"EOTSTT": "ONGOING"}}},
+    )
+    .add_refline(y=20, label="+20%")
+    .add_refline(y=-30, label="-30%")
+    .y_axis(label="Best change in tumor size (%)")
 )
+adtr = pd.read_csv("data/cancer_adtr.csv")
+figure = trial.plot.spider(adtr, "PCHG", x="MONTH", color="BOR")
 ```
+
+- `.data_labels()` puts the value at each bar. `pair="AVISIT"` draws two bars side by side.
+- `highlight=["C-028"]` in `spider` names one line and makes the others gray.
+- The bars start at 0, so `.y_axis(limits=...)` must hold 0.
 
 ## Change the look
 

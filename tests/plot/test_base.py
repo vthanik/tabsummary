@@ -14,7 +14,7 @@ import pandas as pd
 import polars as pl
 import pytest
 from matplotlib.patches import Rectangle
-from patients import best, people, response
+from patients import best, people
 from PIL import Image
 from reading import check_readable, words
 
@@ -34,20 +34,19 @@ from tabsummary._old_plot._base import (
 
 SUBJECTS = people()
 BEST = best(SUBJECTS)
-RESPONSE = response(BEST)
+TWICE = BEST.assign(first=BEST["change"], second=(5 + 0.9 * BEST["change"]).round(1))
+PLOTS = ts.subject_data(SUBJECTS, id="id", by="arm").plot
 
 
-def waterfall(**more):
-    return ts.subject_data(SUBJECTS, id="id", by="arm").plot.waterfall(
-        BEST, "change", color={"data": RESPONSE, "value": "resp"}, **more
-    )
+def sample(**more):
+    return PLOTS.bland_altman(TWICE, "first", "second", **more)
 
 
 # ---- files
 
 
 def test_saves_all_kinds_of_files(tmp_path):
-    plot = waterfall()
+    plot = sample()
     starts = {"png": b"\x89PNG", "pdf": b"%PDF", "svg": b"<?xml", "html": b"<!doctype"}
     for kind, start in starts.items():
         path = plot.save(tmp_path / f"figure.{kind}")
@@ -58,30 +57,31 @@ def test_saves_all_kinds_of_files(tmp_path):
 
 def test_same_figure_gives_same_file(tmp_path):
     for kind in ("svg", "pdf", "png"):
-        a = waterfall().save(tmp_path / f"a.{kind}").read_bytes()
-        assert a == waterfall().save(tmp_path / f"b.{kind}").read_bytes()
+        a = sample().save(tmp_path / f"a.{kind}").read_bytes()
+        assert a == sample().save(tmp_path / f"b.{kind}").read_bytes()
 
 
-def test_mouse_text_on_every_bar(tmp_path):
-    html = waterfall().save(tmp_path / "a.html").read_text()
+def test_mouse_text_on_every_point(tmp_path):
+    html = sample().save(tmp_path / "a.html").read_text()
     tips = re.findall(r'<g id="tip-\d+"><title>([^<]+)</title>', html)
     assert len(tips) == BEST["change"].notna().sum() == 26
-    assert "P01: 138, PD" in tips
+    assert "P01: 138.4 and 129.6" in tips
     assert "<script" not in html
 
 
 def test_pages_go_to_several_pictures_or_one_pdf(tmp_path):
-    plot = waterfall(per_page=10)
+    plot = PLOTS.butterfly("why", per_page=2)
     plot.save(tmp_path / "a.png")
     assert sorted(p.name for p in tmp_path.iterdir()) == [
-        "a_1.png", "a_2.png", "a_3.png",
-    ]  # fmt: skip
+        "a_1.png",
+        "a_2.png",
+    ]
     text = plot.save(tmp_path / "a.pdf").read_bytes()
-    assert len(re.findall(rb"/Type /Page\b", text)) == 3
+    assert len(re.findall(rb"/Type /Page\b", text)) == 2
 
 
 def test_notes_are_in_the_file_and_can_be_left_out(tmp_path):
-    plot = waterfall()
+    plot = sample()
     note = "4 of 30 subjects are not shown"
     assert note in " ".join(plot.notes)
     assert note in plot.save(tmp_path / "a.svg").read_text()
@@ -97,19 +97,22 @@ def test_notes_are_in_the_file_and_can_be_left_out(tmp_path):
 
 def test_a_report_takes_the_figure(tmp_path):
     tr = pytest.importorskip("tabreport")
-    report = tr.figure(waterfall(per_page=20)).title("Best change")
+    report = tr.figure(PLOTS.butterfly("why", per_page=2)).title("Why they stopped")
     report.save(tmp_path / "a.pdf")
     pdfplumber = pytest.importorskip("pdfplumber")
     with pdfplumber.open(tmp_path / "a.pdf") as pdf:
         assert len(pdf.pages) == 2
+    report = tr.figure(sample()).title("Two readings")
+    report.save(tmp_path / "b.pdf")
+    with pdfplumber.open(tmp_path / "b.pdf") as pdf:
         assert "4 of 30 subjects are not shown" in pdf.pages[0].extract_text()
 
 
 def test_shows_itself_in_a_notebook():
-    plot = waterfall()
+    plot = sample()
     picture = Image.open(io.BytesIO(plot._repr_png_()))
-    assert picture.size[0] == round(7.2 * 192)
-    assert 'alt="Waterfall plot of change, 26 subjects"' in plot._repr_html_()
+    assert picture.size[0] == pytest.approx(6.4 * 192, abs=1)
+    assert 'against their mean, 26 points"' in plot._repr_html_()
 
 
 # ---- it leaves everything alone
@@ -118,7 +121,7 @@ def test_shows_itself_in_a_notebook():
 def test_matplotlib_keeps_its_settings(tmp_path):
     with mpl.rc_context({"font.size": 23, "axes.spines.top": True, "savefig.dpi": 33}):
         before = dict(mpl.rcParams)
-        plot = waterfall()
+        plot = sample()
         plot.save(tmp_path / "a.png")
         assert dict(mpl.rcParams) == before
         sizes = {round(t.get_fontsize(), 1) for t in plot.axes.texts}
@@ -129,7 +132,7 @@ def test_import_does_not_load_matplotlib_or_open_a_window():
     code = (
         "import sys, tabsummary as ts; "
         "assert 'matplotlib' not in sys.modules; import pandas as pd; "
-        "ts.plot.waterfall(pd.DataFrame({'a': [1, 2]}), 'a'); "
+        "ts.plot.qq(pd.DataFrame({'a': [1, 2, 4]}), 'a'); "
         "assert 'matplotlib' in sys.modules; "
         "assert 'matplotlib.pyplot' not in sys.modules"
     )
@@ -137,7 +140,7 @@ def test_import_does_not_load_matplotlib_or_open_a_window():
 
 
 def test_axes_can_be_changed_afterwards():
-    plot = waterfall()
+    plot = sample()
     plot.axes.set_ylabel("My words")
     assert "My words" in words(plot.pages[0])
 
@@ -154,16 +157,6 @@ def test_stops_if_less_is_drawn_than_counted():
         draft.finish([])
 
 
-def test_symbols_beyond_a_shorter_axis_are_counted():
-    plot = ts.subject_data(SUBJECTS, id="id").plot.swimmer(
-        "days", time_unit="days", x_axis={"max": 300}, marks={"Death": {"day": "died"}}
-    )
-    late = int((SUBJECTS["died"] > 300).sum())
-    assert late > 1
-    assert (
-        f"Death: {late} symbols outside the axis range not shown." in plot.notes
-    )
-
 
 # ---- words
 
@@ -172,12 +165,12 @@ def test_symbols_beyond_a_shorter_axis_are_counted():
     ("said", "text"),
     [
         ({"colours": {}}, "Did you mean 'colors'"),
-        ({"x_lines": [3]}, "has no meaning in this figure"),
+        ({"numbers_below": ["n"]}, "has no meaning in this figure"),
         ({"size": 7}, "write width and height in inches"),
         ({"size": (1.0, 1.0)}, "too small"),
         ({"legend": "middle"}, "legend"),
         ({"colors": {"XX": "red"}}, "XX"),
-        ({"colors": {"PR": "no color"}}, "no color"),
+        ({"colors": {"Drug A": "no color"}}, "no color"),
         ({"y_axis": {"maximum": 3}}, "max"),
         ({"y_axis": {"scale": "log"}}, "above 0"),
         ({"decimal_mark": ";"}, "decimal_mark"),
@@ -186,16 +179,16 @@ def test_symbols_beyond_a_shorter_axis_are_counted():
 )
 def test_errors_say_what_to_write(said, text):
     with pytest.raises(InputError, match=text):
-        waterfall(**said)._repr_png_()
+        sample(**said)._repr_png_()
 
 
 def test_help_shows_all_words():
     import inspect
 
-    shown = inspect.signature(ts.plot.waterfall).parameters
-    assert {"y_axis", "colors", "marks", "legend", "size", "pair"} <= set(shown)
+    shown = inspect.signature(ts.plot.bland_altman).parameters
+    assert {"y_axis", "colors", "marks", "legend", "size", "second"} <= set(shown)
     assert "numbers_below" not in shown
-    assert "Decimal separator" in ts.plot.waterfall.__doc__
+    assert "Decimal separator" in ts.plot.bland_altman.__doc__
 
 
 def test_subject_plots_know_all_figures():
@@ -206,16 +199,16 @@ def test_subject_plots_know_all_figures():
 
 
 def test_decimal_comma():
-    plot = waterfall(decimal_mark=",", y_axis={"ticks": [-50, 0, 2.5, 100]})
+    plot = sample(decimal_mark=",", y_axis={"ticks": [-50, 0, 2.5, 100]})
     assert "2,5" in words(plot.pages[0])
 
 
 @pytest.mark.parametrize("place", ["top", "bottom", "right", False])
 def test_legend_has_its_own_space(place):
-    plot = waterfall(legend=place)
+    plot = sample(legend=place)
     check_readable(plot)
     page = plot.pages[0]
-    text = [t for t in page.texts if t.get_text().startswith("PR (")]
+    text = [t for t in page.texts if t.get_text().startswith("Drug B (")]
     assert len(text) == (0 if place is False else 1)
     if text:
         ax = plot.axes.get_window_extent()
@@ -265,17 +258,6 @@ def test_log_ticks_are_never_too_few():
         assert all(low * 0.999 <= v <= high * 1.001 for v in found)
 
 
-def test_the_only_block_of_a_legend_shows_a_title_that_the_user_wrote():
-    data = pd.DataFrame({"id": [1, 2], "arm": ["A", "B"], "weeks": [3, 5]})
-    words_ = {"bars": "weeks", "id": "id", "color": "arm"}
-    assert "arm" not in words(ts.plot.swimmer(data, **words_).figure)
-    plot = ts.plot.swimmer(data, **words_, labels={"arm": "Treatment group"})
-    assert "Treatment group" in words(plot.figure)
-    check_readable(plot)
-    people_ = ts.subject_data(data, id="id", labels={"arm": "Treatment group"})
-    plot = people_.plot.swimmer("weeks", color="arm")
-    assert "Treatment group" in words(plot.figure)
-
 
 # ---- colors
 
@@ -315,13 +297,10 @@ def hatched() -> dict[str, Any]:
     data["last"] = data["value"] + 5
     return {
         "sunburst": ts.plot.sunburst(data[data.id % 20 < 10], ["a", "b"]),
-        "swimmer": ts.plot.swimmer(
-            data.assign(weeks=data.id + 1).head(20), "weeks", color="a", id="id"
-        ),
     }
 
 
-@pytest.mark.parametrize("name", ["sunburst", "swimmer"])
+@pytest.mark.parametrize("name", ["sunburst"])
 def test_a_pattern_can_be_seen_on_its_color_also_in_dark_mode(name: str) -> None:
     from matplotlib.patches import Patch
 
@@ -372,9 +351,8 @@ def test_numbers_at_risk_stand_under_their_marks():
 
 
 def test_numbers_come_back_in_the_library_of_the_user():
-    frame = pl.from_pandas(BEST)
-    assert isinstance(ts.plot.waterfall(frame, "change", id="id").numbers, pl.DataFrame)
-    assert isinstance(ts.plot.waterfall(BEST, "change", id="id").numbers, pd.DataFrame)
+    for data, kind in ((pl.from_pandas(BEST), pl.DataFrame), (BEST, pd.DataFrame)):
+        assert isinstance(ts.plot.qq(data, "change", id="id").numbers, kind)
 
 
 def test_a_text_is_as_wide_as_it_was_measured():
@@ -449,7 +427,7 @@ def test_a_pdf_file_holds_truetype_letters(tmp_path):
     """Type 3 letters are refused by many who receive a submission."""
     import matplotlib as mpl
 
-    plot = ts.plot.dots(pd.DataFrame({"a": ["x", "y"]}), "a")
+    plot = ts.plot.qq(pd.DataFrame({"a": [1.0, 2, 4]}), "a")
     before = mpl.rcParams["pdf.fonttype"]
     assert before == 3  # the default of matplotlib, or this test shows nothing
     plot.save(tmp_path / "ours.pdf")

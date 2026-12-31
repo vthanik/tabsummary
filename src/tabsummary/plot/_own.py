@@ -385,8 +385,8 @@ def _upright(name: str, spec: Spec) -> None:
 def _one_picture(name: str, spec: Spec) -> None:
     if spec.others:
         raise InputError(
-            f"{name}(): this figure has {1 + len(spec.others)} pictures. Make one for "
-            "each subject, then add to it."
+            f"{name}(): this figure has {1 + len(spec.others)} pictures. Draw one of "
+            "them alone, for example one subject, then add to it."
         )
 
 

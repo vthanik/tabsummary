@@ -31,14 +31,13 @@ FEW = 10
 """Up to so many different values are all shown."""
 TOP, MOST = 5, 50
 """Of more values: the most frequent, in the overview and for a column by name."""
-WIDE, NARROW = 100, 32
+WIDE, NARROW = 100, 22
 """Letters in a line of the console, and in the names at the left."""
 BLOCKS = "▁▂▃▄▅▆▇█"
 NO_VALUE = {"na", "n/a", "#n/a", "null", "nan", "."}
 CODES = (99, 999, 9999, 99999, -9, -99, -999, -9999)
 """Numbers that often stand for "no value"."""
 GONE = "(missing)"
-RULE = "Quartiles: SAS default; pandas interpolates."
 
 
 def describe(
@@ -548,7 +547,7 @@ class Part:
         out = [Counted(self.column.texts[own[i]], int(often[i])) for i in order]
         if rest := len(own) - len(order):
             left = self.n - sum(one.n for one in out)
-            out.append(Counted(f"[{rest:,} more]", left))
+            out.append(Counted(f"[{rest:,} more]", left, True))
         return out
 
 
@@ -556,6 +555,8 @@ class Part:
 class Counted:
     text: str
     n: int
+    rest: bool = False
+    """Several values together. They have no bar: it would be the longest one."""
 
 
 STATISTICS = (
@@ -592,7 +593,15 @@ class Table:
     """Needs an empty line above it. Others stand directly below their title."""
 
 
-Content = list["str | Table"]
+@dataclass
+class Heading:
+    """The name of a column, with its type beside it."""
+
+    name: str
+    kind: str = ""
+
+
+Content = list["str | Heading | Table"]
 
 
 class Description:
@@ -654,7 +663,7 @@ class Description:
     @cached_property
     def frame(self) -> Any:
         """The statistics, not rounded: one row for each column and group."""
-        return native_frame(self._data, self._rows, SCHEMA)
+        return self._made(self._rows, SCHEMA)
 
     @cached_property
     def counts(self) -> Any:
@@ -675,14 +684,20 @@ class Description:
                     })  # fmt: skip
                 if part.missing:
                     rows.append(who | {"order": len(own) + 1, "n": part.missing})
-        return native_frame(self._data, rows, OF_COUNTS)
+        return self._made(rows, OF_COUNTS)
+
+    def _made(self, rows: Sequence[dict[str, Any]], schema: dict[str, Any]) -> Any:
+        """A column for the groups only if there are any."""
+        kept = {k: v for k, v in schema.items() if self._by or k != "group"}
+        return native_frame(self._data, rows, kept)
 
     # ---- print
 
     def _all(self) -> Content:
         """Everything that is printed. One column after the other is read and left."""
         same = Same(self._data.count)
-        table = Table([], [], "llll", apart=True)
+        heads = ["Column", "Type, missing", "Summary", "", ""]
+        table = Table(heads, [], "lllll", apart=True)
         body: Content = [] if self._named or self._by else [table]
         odd: list[list[str]] = []
         shown = {*self._names}
@@ -710,8 +725,8 @@ class Description:
             else:
                 _overview(table, parts[0])
         out: Content = [] if self._named else self._first(same)
-        out += ["Look at", Table([], odd, "ll")] if odd else []
-        return out + [x for x in body if isinstance(x, str) or x.rows]
+        out += [Heading("Look at"), Table([], odd, "ll")] if odd else []
+        return out + [x for x in body if not isinstance(x, Table) or x.rows]
 
     def _first(self, same: Same) -> Content:
         """How many rows, how many of them twice, how many complete."""
@@ -799,16 +814,13 @@ def _overview(table: Table, part: Part) -> None:
     left = [*names]
     if (label := column.data.label(column.name)) != column.name:
         left += textwrap.wrap(_one_line(label), NARROW)
-    left.append(column.type)
-    if part.missing:
-        left.append(_missing(part))
-    left += _also(part)
+    kind = [column.type, *[_missing(part)] * (part.missing > 0), *_also(part)]
     if table.rows:
-        table.rows.append([""] * 4)
+        table.rows.append([""] * 5)
     start = len(table.rows)
     table.bold |= {start + i for i in range(len(names))}
-    for name, line in zip_longest(left, _short_view(part)):
-        table.rows.append([name or "", *(line or [""] * 3)])
+    for name, word, line in zip_longest(left, kind, _short_view(part)):
+        table.rows.append([name or "", word or "", *(line or [""] * 3)])
 
 
 def _short_view(part: Part) -> list[list[str]]:
@@ -862,9 +874,9 @@ def _count_lines(lines: Sequence[Counted], n: int) -> list[list[str]]:
     counts = [f"{one.n:,}" for one in lines]
     shares = [_share(one.n, n) for one in lines]
     a, b = max(map(len, counts)), max(map(len, shares))
-    most = max(one.n for one in lines)
+    most = max(one.n for one in lines if not one.rest)
     return [
-        [_short(one.text), f"{x:>{a}} ({y:>{b}}%)", _bar(one.n, most)]
+        [_short(one.text), f"{x:>{a}} ({y:>{b}}%)", _bar_of(one, most)]
         for one, x, y in zip(lines, counts, shares, strict=True)
     ]
 
@@ -884,21 +896,21 @@ def _mean_and_sd(mean: float | None, sd: float | None) -> tuple[str, str]:
     return _commas(_print.rounded(mean, first)), second
 
 
-def _title(part: Part, *more: str) -> str:
-    """``race   text   189 values, 0 missing, 3 distinct``."""
+def _title(part: Part) -> Content:
+    """``race (text)``, and below it ``189 values, 0 missing, 3 distinct``."""
     column = part.column
     label = column.data.label(column.name)
     names = [_one_line(column.name), *[_one_line(label)] * (label != column.name)]
     said = [_many(part.n, "value"), _missing(part, " of rows"), *_also(part)]
     if column.kind != "list":
         said.append(f"{len(part.here):,} distinct")
-    return "   ".join([*names, column.type, ", ".join(said), *more])
+    return [Heading(": ".join(names), column.type), ", ".join(said)]
 
 
 def _in_full(part: Part) -> Content:
     """One column by its name."""
     column, found = part.column, part.numbers
-    out: Content = [_title(part)]
+    out = _title(part)
     if not part.n or column.kind == "list":
         return out
     if column.measured and len(part.x):
@@ -926,7 +938,7 @@ def _in_full(part: Part) -> Content:
         ]
         if picture := part.histogram(part.x[0], part.x[-1]):
             ends.append(["histogram", picture])
-        out += [Table([], rows, "lrlr"), Table([], ends, "ll"), RULE]
+        out += [Table([], rows, "lrlr"), Table([], ends, "ll")]
     if column.kind == "date":
         return out + _dates_in_full(part)
     if column.few or not column.measured:
@@ -939,14 +951,18 @@ def _in_full(part: Part) -> Content:
 def _count_table(name: str, lines: Sequence[Counted], n: int) -> Table:
     """Every value with its count, percent and cumulative percent."""
     table = Table(["", "n", "%", "Cumulative %", ""], [], "lrrrl")
-    so_far, most = 0, max(one.n for one in lines)
+    so_far, most = 0, max(one.n for one in lines if not one.rest)
     for one in lines:
         so_far += one.n
         table.rows.append([
             _short(one.text, 40), f"{one.n:,}", _share(one.n, n), _share(so_far, n),
-            _bar(one.n, most),
+            _bar_of(one, most),
         ])  # fmt: skip
     return table
+
+
+def _bar_of(one: Counted, most: int) -> str:
+    return "" if one.rest else _bar(one.n, most)
 
 
 def _dates_in_full(part: Part) -> Content:
@@ -971,7 +987,7 @@ def _dates_in_full(part: Part) -> Content:
         lines = [Counted(k, n) for k, n in whole.items()]
         if len(lines) > MOST:
             more = f"[{len(lines) - MOST} more]"
-            lines[MOST:] = [Counted(more, sum(x.n for x in lines[MOST:]))]
+            lines[MOST:] = [Counted(more, sum(x.n for x in lines[MOST:]), True)]
         out.append(_count_table("", lines, sum(days.values())))
     state = part.states
     if found["incomplete"] or found["not_valid"]:
@@ -992,17 +1008,15 @@ def _by_group(
 ) -> Content:
     """One column by group: numbers below each other, text side by side."""
     by = _one_line(by)
-    head = f"{_one_line(column.name)} by {by}   {column.type}"
+    out: Content = [Heading(f"{_one_line(column.name)} by {by}", column.type)]
     if not any(part.n for part in parts):
-        return [f"{head}   all missing"]
-    out: Content = []
+        return [*out, "all missing"]
     counted = column.kind in ("text", "category", "true/false", "mixed") or column.few
     counted = counted and not column.unlike
     if not counted or column.few:
-        out += [head, _group_lines(column, parts, groups, by)]
+        out.append(_group_lines(column, parts, groups, by))
     if counted:
-        ends = "n (%), 100% is each group"
-        out += [f"{head}   {ends}" if not column.few else ends]
+        out.append("n (%), 100% is each group")
         out.append(_side_by_side(column, parts, groups, most))
     return out
 
@@ -1099,9 +1113,20 @@ def _width(text: str) -> int:
 
 def _as_text(content: Content) -> str:
     blocks: list[str] = []
+    headed = False
     for one in content:
-        close = isinstance(one, Table) and not one.apart
-        text = one if isinstance(one, str) else _table_text(one)
+        close = headed or (isinstance(one, Table) and not one.apart)
+        headed = isinstance(one, Heading)
+        if isinstance(one, Heading):
+            text = f"{one.name} ({one.kind})" if one.kind else one.name
+            text += "\n" + "=" * _width(text)
+        elif isinstance(one, Table):
+            text = _table_text(one)
+        else:
+            text = "\n".join(
+                part for line in one.split("\n")
+                for part in textwrap.wrap(line, WIDE, break_long_words=False) or [""]
+            )  # fmt: skip
         blocks.append(text if not blocks else ("\n" if close else "\n\n") + text)
     out = "".join(blocks)
     encoding = getattr(sys.stdout, "encoding", None) or "utf-8"
@@ -1119,11 +1144,12 @@ def _as_text(content: Content) -> str:
 def _table_text(table: Table) -> str:
     lines = [table.heads] * bool(table.heads) + table.rows
     wide = [max(_width(r[k]) for r in lines) for k in range(len(table.align))]
-    if table.heads and not table.heads[-1] and sum(wide) + 2 * len(wide) > WIDE + 2:
+    splits = table.heads and not table.apart
+    if splits and not table.heads[-1] and sum(wide) + 2 * len(wide) > WIDE + 2:
         wide = wide[:-1]  # the bars go first
     parts, now, size = [], [0], wide[0]
     for k in range(1, len(wide)):  # what does not fit stands below, never "..."
-        if table.heads and size + 2 + wide[k] > WIDE and len(now) > 1:
+        if splits and size + 2 + wide[k] > WIDE and len(now) > 1:
             parts.append(now)
             now, size = [0], wide[0]
         now.append(k)
@@ -1138,6 +1164,8 @@ def _table_text(table: Table) -> str:
                 for k in own
             ]  # fmt: skip
             made.append("  ".join(cells).rstrip())
+        if table.heads:
+            made.insert(1, "-" * (sum(wide[k] + 2 for k in own) - 2))
         out.append("\n".join(made))
     return "\n\n".join(out)
 
@@ -1145,20 +1173,36 @@ def _table_text(table: Table) -> str:
 def _as_html(content: Content) -> str:
     out = ['<div style="font-variant-numeric:tabular-nums;font-size:10pt">']
     for one in content:
+        if isinstance(one, Heading):
+            look = "font-size:.8em;font-weight:400"
+            kind = f' <span style="{look}">{escape(one.kind)}</span>'
+            out.append(
+                '<div role="heading" aria-level="4" style="margin:1.4em 0 .2em;'
+                f'font-size:1.3em;font-weight:700">{escape(one.name)}'
+                f"{kind * bool(one.kind)}</div>"
+            )
+            continue
         if isinstance(one, str):
             words = escape(one).replace("\n", "<br>")
-            out.append(f'<p style="margin:.8em 0 .2em">{words}</p>')
+            out.append(f'<p style="margin:.3em 0 .2em">{words}</p>')
             continue
         out.append('<table style="border-collapse:collapse;margin:0 0 .8em">')
+        first = False
         for i, row in enumerate([one.heads] * bool(one.heads) + one.rows):
             head = bool(one.heads) and i == 0
-            out.append('<tr style="background:none">')
+            if one.bold and not any(row):  # a thin line instead of an empty one
+                first = True
+                continue
+            line = ";border-top:1px solid rgba(128,128,128,.4)" * first
+            first = False
+            out.append(f'<tr style="background:none{line}">')
             for k, cell in enumerate(row):
                 look = "padding:1px 12px 1px 0;border:0;white-space:pre;text-align:"
                 look += "left" if one.align[k] == "l" else "right"
                 look += ";border-bottom:1px solid" * head
-                strong = head or (k == 0 and i in one.bold)
+                strong = head or (k == 0 and i - bool(one.heads) in one.bold)
                 look += f";font-weight:{600 if strong else 400}"
+                look += ";opacity:.6" * bool({*cell} & {*BLOCKS.strip()})
                 tag = "th" if head else "td"
                 out.append(f'<{tag} style="{look}">{escape(cell) or "&nbsp;"}</{tag}>')
             out.append("</tr>")

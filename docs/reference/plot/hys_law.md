@@ -7,7 +7,12 @@
 | [`plot.shift`](shift.md) | Laboratory values after baseline against baseline |
 | [`plot.profile`](profile.md) | Values, doses and events of one subject |
 | [`counts`](../counts.md) | Number of subjects with an event |
+| [Change a figure](../figure.md) | Legend, axes, colors, texts and size: a method for each part |
 | [Laboratory values](../../guide/figures/laboratory.md) | User guide |
+
+## Parts
+
+{{parts}}
 
 ## Parameters
 
@@ -16,8 +21,8 @@
     visits before treatment with `where`, for example `where={"AVISITN": ">1"}` if visit number 1 is the
     baseline.
 
-`value`
-:   Numeric column with the measured values: `value="AVAL"`. The highest value of each subject is
+`y`
+:   Column with the measured values: `y="AVAL"`. The highest value of each subject is
     used.
 
 `test`
@@ -56,22 +61,11 @@
     equal) and for bilirubin (greater than). The default, `(3, 2)`, is the usual definition of Hy's
     law.
 
-`numbers`
+`stats`
 :   Text beside the name of each quadrant.
 
     - `"n"`: number of subjects, the default.
     - `"n (%)"`: also the percent of all subjects in the plot, or in the panel.
-
-`legend_numbers`
-:   Results in the legend, beside the name of each group.
-
-    - `True`: all available results.
-    - `False`: names only.
-    - `"n"`: the number of subjects.
-    - `"possible"`: the number in the upper right quadrant.
-    - A list of these names, for example `["n", "possible"]`.
-    - A Python format, for example `"{possible}/{n}"`.
-    - A dictionary with your own headings. Each value is a name or a format.
 
 ## Examples
 
@@ -100,12 +94,12 @@ after = {"AVISITN": ">1"}
 
 `test` is the column with the name of the test. `liver` and `bilirubin` are its values for the
 liver enzyme and total bilirubin, and `upper` is the column with the upper limit of normal.
-`where` excludes the visit before treatment.
+`where` excludes the visit before treatment. The subjects in the upper right quadrant have their names:
 
 ```python
 safety.plot.hys_law(
     adlb,
-    value="AVAL",
+    y="AVAL",
     test="PARAMCD",
     liver="ALT",
     bilirubin="BILI",
@@ -238,7 +232,7 @@ safety.plot.hys_law(
 )
 ```
 
-### `numbers=`: percent in the quadrants
+### `stats=`: percent in the quadrants
 
 The percent is calculated from all subjects with both tests in the plot:
 
@@ -251,7 +245,7 @@ safety.plot.hys_law(
     bilirubin="BILI",
     upper="ANRHI",
     where=after,
-    numbers="n (%)",
+    stats="n (%)",
 )
 ```
 
@@ -273,155 +267,38 @@ safety.plot.hys_law(
 )
 ```
 
-### `marks=`: highlight subjects
+### `.data_labels()`: the texts in the plot
 
-A symbol marks the subjects that fulfill the condition. Here, these are the subjects with a high
-ALT before the first dose:
-
-```python
-safety.plot.hys_law(
-    adlb,
-    "AVAL",
-    test="PARAMCD",
-    liver="ALT",
-    bilirubin="BILI",
-    upper="ANRHI",
-    where=after,
-    marks={
-        "ALT high at baseline": {
-            "data": adlb,
-            "where": {"PARAMCD": "ALT", "ANRIND": "HIGH", "AVISITN": 1},
-            "symbol": "square",
-            "color": "black",
-            "fill": False,
-        }
-    },
-)
-```
-
-`"possible": True` marks the subjects in the upper right quadrant with a circle around the point.
-No subject of this study is above the usual limits, so this example has lower ones:
+`.data_labels()` changes the names of the subjects and the numbers in the corners.
+`.stats(visible=False)` leaves out the numbers in the legend:
 
 ```python
-safety.plot.hys_law(
-    adlb,
-    "AVAL",
-    test="PARAMCD",
-    liver="ALT",
-    bilirubin="BILI",
-    upper="ANRHI",
-    where=after,
-    limits=(1, 1),
-    marks={"Both values high": {"possible": True, "color": "red"}},
-)
-```
-
-### `texts=`: names of the quadrants
-
-The name of a quadrant changes in the figure, the legend and the note. An empty text removes the name
-and its number:
-
-```python
-safety.plot.hys_law(
-    adlb,
-    "AVAL",
-    test="PARAMCD",
-    liver="ALT",
-    bilirubin="BILI",
-    upper="ANRHI",
-    where=after,
-    texts={"Possible Hy's law": "Potential case", "Neither high": ""},
-)
-```
-
-### `x_axis=`, `y_axis=`, `colors=`
-
-Both axes are logarithmic by default. `"linear"` changes this:
-
-```python
-safety.plot.hys_law(
-    adlb,
-    "AVAL",
-    test="PARAMCD",
-    liver="ALT",
-    bilirubin="BILI",
-    upper="ANRHI",
-    where=after,
-    x_axis={"scale": "linear", "ticks": "every 1", "min": 0, "max": 5},
-    y_axis={"scale": "linear", "ticks": "every 1", "min": 0, "max": 3},
-    colors={"Placebo": "#7a7a7a", "Low Dose": "#e08a00", "High Dose": "#a3123a"},
-)
-```
-
-[Shared parameters of all figures](index.md#shared-parameters)
-
-### List the possible cases
-
-`.numbers` has one row for each subject. `possible` is true for the possible cases:
-
-```python
-figure = ts.plot.hys_law(
+ts.plot.hys_law(
     labs,
     "value",
     id="patient",
     test="test",
-    liver=["ALT", "AST"],
-    bilirubin="BILI",
-    upper="limit",
-    time="day",
-)
-figure.numbers[["subject", "liver", "bilirubin", "possible"]]
-```
-
-### `legend_numbers=`: statistics in the legend
-
-`"n"` is the number of subjects, and `"possible"` the number in the upper right quadrant:
-
-```python
-safety.plot.hys_law(
-    adlb,
-    "AVAL",
-    test="PARAMCD",
     liver="ALT",
     bilirubin="BILI",
-    upper="ANRHI",
-    where=after,
-    legend_numbers=["n", "possible"],
-)
+    upper="limit",
+).data_labels(color="gray", fontsize=7).stats(visible=False)
 ```
+
+`plot.numbers` has a row for each subject with both values, and the column `possible`. `plot.results`
+has the number of subjects of each group in each quadrant.
 
 ### Errors
 
-The names of the tests are required:
+A name that is not in the column of `test`:
 
 ```{.python .error}
-safety.plot.hys_law(adlb, "AVAL", where=after)
-```
-
-A value that is not in the column:
-
-```{.python .error}
-safety.plot.hys_law(
-    adlb,
-    "AVAL",
-    test="PARAMCD",
-    liver="ALT",
-    bilirubin="TBL",
-    upper="ANRHI",
-    where=after,
-)
-```
-
-The liver test and bilirubin must be different tests:
-
-```{.python .error}
-safety.plot.hys_law(
-    adlb,
-    "AVAL",
-    test="PARAMCD",
-    liver=["ALT", "BILI"],
+ts.plot.hys_law(
+    labs,
+    "value",
+    id="patient",
+    test="test",
+    liver="ALAT",
     bilirubin="BILI",
-    upper="ANRHI",
-    where=after,
+    upper="limit",
 )
 ```

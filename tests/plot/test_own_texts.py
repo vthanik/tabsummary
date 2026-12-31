@@ -40,8 +40,7 @@ def test_a_long_name_gets_its_room() -> None:
     plot = DRAW["roc"](texts={"A": LONG})
     check_readable(plot)
     assert (
-        plot.pages[0].get_size_inches()[0]
-        > DRAW["roc"]().pages[0].get_size_inches()[0]
+        plot.pages[0].get_size_inches()[0] > DRAW["roc"]().pages[0].get_size_inches()[0]
     )
 
 
@@ -60,12 +59,12 @@ def test_a_text_that_is_not_there() -> None:
 
 def test_two_names_cannot_change_places() -> None:
     with pytest.raises(InputError, match="levels="):
-        DRAW["shift"](texts={"A": "B", "B": "A"})
+        DRAW["bland_altman"](texts={"A": "B", "B": "A"})
 
 
 def test_a_real_minus_is_found_by_the_one_of_the_keyboard() -> None:
-    plot = ts.plot.waterfall(
-        pd.DataFrame({"id": [1, 2, 3], "best": [-40, 10, 30]}), "best", id="id",
-        y_lines={-30: "-30%"}, texts={"-30%": "Response"},
-    )  # fmt: skip
+    data = pd.DataFrame({"first": [10, 50, 30], "second": [50, 40, 0]})
+    plot = ts.plot.bland_altman(
+        data, "first", "second", y_lines={-30: "-30%"}, texts={"-30%": "Response"}
+    )
     assert "Response" in everything(plot)
