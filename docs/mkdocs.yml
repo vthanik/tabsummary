@@ -55,47 +55,46 @@ markdown_extensions:
 
 nav:
   - User guide:
-      - User guide:
-          - index.md
-          - Getting started: start.md
-          - install.md
-          - guide/first-look.md
-          - guide/check-data.md
-          - guide/which-table.md
-          - Basics:
-              - guide/subjects.md
-              - guide/cdisc.md
-              - guide/stats.md
-              - guide/precision.md
-              - guide/order.md
-          - Analyses:
-              - guide/table-1.md
-              - guide/describe.md
-              - guide/adverse-events-adam.md
-              - guide/events.md
-              - guide/over-time.md
-              - guide/survival.md
-              - guide/shift.md
-              - guide/subgroups.md
-              - guide/compare.md
-              - guide/models.md
-              - guide/combine.md
-          - Figures:
-              - Introduction: guide/figures.md
-              - guide/figures/layout.md
-              - guide/figures/time-to-event.md
-              - guide/figures/effects.md
-              - guide/figures/cancer.md
-              - guide/figures/over-time.md
-              - guide/figures/counts.md
-              - guide/figures/two-numbers.md
-              - guide/figures/laboratory.md
-              - guide/figures/one-subject.md
-              - guide/figures/flow.md
-          - Output:
-              - guide/files.md
-              - guide/style.md
-              - guide/numbers.md
+      - index.md
+      - Getting started: start.md
+      - install.md
+      - guide/first-look.md
+      - guide/check-data.md
+      - guide/which-table.md
+      - Basics:
+          - guide/subjects.md
+          - guide/cdisc.md
+          - guide/stats.md
+          - guide/precision.md
+          - guide/order.md
+      - Analyses:
+          - guide/table-1.md
+          - guide/describe.md
+          - guide/adverse-events-adam.md
+          - guide/events.md
+          - guide/over-time.md
+          - guide/survival.md
+          - guide/shift.md
+          - guide/subgroups.md
+          - guide/compare.md
+          - guide/models.md
+          - guide/combine.md
+      - Figures:
+          - Introduction: guide/figures.md
+          - guide/figures/layout.md
+          - guide/figures/time-to-event.md
+          - guide/figures/effects.md
+          - guide/figures/cancer.md
+          - guide/figures/over-time.md
+          - guide/figures/counts.md
+          - guide/figures/two-numbers.md
+          - guide/figures/laboratory.md
+          - guide/figures/one-subject.md
+          - guide/figures/flow.md
+      - Output:
+          - guide/files.md
+          - guide/style.md
+          - guide/numbers.md
       - Help:
           - skill.md
           - guide/gtsummary.md
