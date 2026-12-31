@@ -78,7 +78,7 @@ def pairs(
         )
     names = [_read.column(asked, n, f"columns=: {n!r}") for n in names]
     if len({*names}) < len(names):
-        raise InputError("columns=: a column is there twice.")
+        raise InputError("columns=: a column is listed twice.")
     said = columns if isinstance(columns, Mapping) else {}
     labels = [str(said.get(n, asked.data.label(n))) for n in names]
     method = "pearson" if correlation is True else correlation

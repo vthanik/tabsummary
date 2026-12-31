@@ -753,7 +753,7 @@ def _way(ask: Any, said: dict[str, Any], word: str) -> tuple[Way, Any]:
     if both := set(way.strata) & {c for a in way.adjust for c in columns_of(a)}:
         raise InputError(f"{word}: {min(both)} is in strata= and in adjust=.")
     if not 0 < way.confidence < 1:
-        raise InputError("confidence= is a share between 0 and 1, such as 0.95.")
+        raise InputError("confidence= is a proportion between 0 and 1, such as 0.95.")
     if (way.strata or way.adjust or model) and not ask.people.by:
         raise InputError(f"{word} needs groups. Name them with by=.")
     return way, method
@@ -1088,7 +1088,7 @@ def put_column(board: Board, column: Column) -> None:
     """Put a column behind the last one, or behind its own block.
 
     The block is used if two groups of the same block are compared. A heading would
-    stand twice otherwise.
+    are listed twice otherwise.
     """
     g, ref, place = column.group, column.ref, len(board.columns)
     if g and ref and len(g.names) > 1 and g.names[0] == ref.names[0]:
@@ -1387,7 +1387,7 @@ def _check_model(
         return
     if source.kind == "share" and measure.name != "odds ratio":
         raise InputError(
-            f".compare(): adjust= gives an odds ratio for shares, not a "
+            f".compare(): adjust= gives an odds ratio for percentages, not a "
             f"{measure.name}. Write 'odds ratio (ci)', or use strata=."
         )
 
@@ -1856,8 +1856,8 @@ def _ordered(t: Trial) -> Answer:
         found = ", ".join(repr(text_of(v)) for v in t.ask.data.codes(column)[1][:4])
         raise InputError(
             f".p_values(): the Wilcoxon test ranks the categories of {column}, so it "
-            "needs their order. Write it in the question, from the lowest to the "
-            f'highest: levels={{"{column}": [{found}]}}.'
+            "needs their order. Name them from the lowest to the highest: "
+            f'levels={{"{column}": [{found}]}}.'
         )
     ranks = [np.repeat(np.arange(len(x)), x) for x in np.asarray(t.values, int)]
     return _wilcoxon(replace(t, values=[x.astype(float) for x in ranks]))
@@ -2581,8 +2581,8 @@ def _left_out(name: str, gone: Sequence[Group]) -> str:
 
 
 def _own_name(function: Any) -> str:
-    name = str(getattr(function, "__name__", "own test")).replace("_", " ")
-    return "own test" if name == "<lambda>" else name
+    name = str(getattr(function, "__name__", "user-defined test")).replace("_", " ")
+    return "user-defined test" if name == "<lambda>" else name
 
 
 # ---- more than one test

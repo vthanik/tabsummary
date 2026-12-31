@@ -303,7 +303,7 @@ def shift(within: Any, **options: Any) -> ts.Result:
 
 
 def cells(result: ts.Result, where: str) -> list[list[str]]:
-    """Normal and High at the start, for each group; as the report has it."""
+    """Normal and High at baseline, for each group; as the report has it."""
     out = []
     for level in ("Total", "Normal", "High"):
         columns = [(arm, start) for arm in ARMS for start in ("Normal", "High")]

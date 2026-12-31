@@ -98,7 +98,7 @@ OWN = {
     "binomial_test.events": "How many subjects have the event.",
     "binomial_test.method": "How the p-value is calculated: one of the methods above.",
     "binomial_test.out_of": "How many subjects there are.",
-    "binomial_test.share": "The proportion to compare with, above 0 and below 1: "
+    "binomial_test.p": "The proportion to compare with, above 0 and below 1: "
     "`0.25`, not `25`.",
     "bland_altman.coverage": "The share of the differences between the limits of "
     "agreement.",
@@ -351,7 +351,7 @@ OWN = {
     '`"exact"` or `"wilson"`, as explained above.',
     "survey_quantile.method": 'How the quantile is found: `"interpolated"` or '
     '`"step"`, as explained above.',
-    "survey_quantile.share": "The share of the population below the result: `0.5` is "
+    "survey_quantile.p": "The proportion of the population below the result: `0.5` is "
     "the "
     "median.",
     "survey_risk_difference.event": "`True` or `1` for a row with the event.",
@@ -374,7 +374,8 @@ OWN = {
     "time_at_risk.group": "The group of each subject. Without it there is one result "
     "for "
     "all.",
-    "trimmed_mean.share": "The share of the values that is left out at each end, from "
+    "trimmed_mean.proportion": "The proportion of the values that is excluded at each "
+    "end, from "
     "0 to below 0.5. `0.1` leaves out the lowest 10% and the highest 10%.",
     "van_elteren.x_strata": "The stratum of each value in `x`.",
     "van_elteren.y_strata": "The stratum of each value in `y`.",

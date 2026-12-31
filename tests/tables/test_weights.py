@@ -365,7 +365,7 @@ def test_words_that_do_not_work_say_what_does() -> None:
         table(["api00"], by="stype").compare("all pairs").p_values(
             correct_for="tukey"
         ).cell("Mean (SD)", "E")
-    with pytest.raises(InputError, match="own function does not know"):
+    with pytest.raises(InputError, match="user-defined function does not know"):
         out.p_values(lambda values: 0.5).cell("Yes", "No")
 
 

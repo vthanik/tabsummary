@@ -25,7 +25,7 @@ ts.stat.cumulative(adsl["AGE"])
 | Part of the result | Meaning |
 |---|---|
 | `value`, `count` | Each different value, and how many values are up to it |
-| `share` | The same as a proportion |
+| `proportion` | The same as a proportion of all values |
 | `n` | All values |
 | `up_to(75)`, `from_(75)` | How many values are 75 or less, and 75 or more |
 

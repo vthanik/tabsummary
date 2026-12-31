@@ -58,8 +58,8 @@ def histogram(
     Args:
         data: Data frame with one row for each subject. If a subject has several rows,
             choose one with ``where``.
-        x: Column of numbers or dates, for example ``"AGE"``. Missing values are left
-            out, and a note counts them.
+        x: Column of numbers or dates, for example ``"AGE"``. Missing values are
+            excluded, and a note counts them.
         by: Column with the groups, for example ``"TRT01A"``. Each gets a plot.
         id: Column that identifies the subject, for example ``"USUBJID"``. It is then
             checked that a subject has one value. Without it, each row counts as one.

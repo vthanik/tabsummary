@@ -375,7 +375,7 @@ def make(ask: Ask, look: Look) -> Board:
     if options["highest"] == rows.name or options["lowest"] == rows.name:
         raise InputError(
             f"highest=: {rows.name} stands in the rows. Name the column of the values "
-            f"after the start, here {columns.name!r}."
+            f"after baseline, here {columns.name!r}."
         )
     sums = _sums(options["totals"])
     grids = ask.once("grids", lambda: [*_grids(ask, rows, columns)])
@@ -431,7 +431,7 @@ def _check_base(ask: Ask, rows: Side, columns: Side) -> None:
     if base not in known:
         raise InputError(
             f"percent_of=: {base!r} does not fit. Write 'group' (everybody in the "
-            "group), 'known' (everybody in the table), 'row' (the same line) or "
+            "group), 'known' (everybody in the table), 'row' (the same row) or "
             f"{columns.name!r} (the same column)."
         )
 
@@ -658,7 +658,7 @@ def _size_of(grid: Grid, g: Group, line: Place) -> int:
 
 
 def _source(grid: Grid, across: list[Place]) -> Source:
-    """For ``.p_values()``: are the values after the start spread alike in all groups?
+    """For ``.p_values()``: are the values after baseline spread alike in all groups?
 
     With ``strata=`` and the column of the rows, the test compares only subjects with
     the same start.

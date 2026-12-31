@@ -167,7 +167,7 @@ def test_cumulative_percents_of_a_column_in_a_crosstab():
     assert found["H"] == ["2 (50.0)", "2 (50.0)", "0 (0)"]
     assert found["L"] == ["2 (100)", "2 (100)", "0 (0)"]
     assert found["N"] == ["0 (100)", "0 (100)", "2 (100)"]
-    with pytest.raises(ts.InputError, match="the same 100% in every line"):
+    with pytest.raises(ts.InputError, match="the same 100% in every row"):
         table = ts.crosstab(SHOP, rows="start", columns="end", percent_of="row")
         _ = table.stats("cumulative %").frame
 
@@ -189,7 +189,7 @@ def test_events_add_up_where_each_subject_is_in_one_line():
 
 def test_events_with_a_subject_in_several_lines_do_not_add_up():
     table = ts.counts(KINDS, ["term"], id="id", out_of=SHOP)
-    with pytest.raises(ts.InputError, match="can stand in several lines"):
+    with pytest.raises(ts.InputError, match="can be in several rows"):
         _ = table.stats("n (cumulative %)").frame
 
 
@@ -314,7 +314,7 @@ def test_other_words_lead_to_the_right_one(cell: str, say: str):
         ({"sort": "nothing"}, "is not known"),
         ({"sort": {"end": "subjects"}}, "not one of the columns of the table"),
         ({"sort": "subjects", "levels": {"kind": ["a", "b"]}}, "says the order"),
-        ({"sum_of": "arm"}, "must hold numbers"),
+        ({"sum_of": "arm"}, "must be numeric"),
         ({"sum_of": "cost", "weights": "id"}, "does not work with weights="),
     ],
 )
@@ -325,7 +325,7 @@ def test_what_cannot_be_done_stops(more: dict[str, Any], say: str):
 
 def test_a_line_alone_has_nothing_above_it():
     flags = {"B": {"kind": "b"}}
-    with pytest.raises(ts.InputError, match="is one line alone"):
+    with pytest.raises(ts.InputError, match="is a single row"):
         _ = ts.summary(SHOP, flags=flags).stats(categories="cumulative %").frame
     both = ts.summary(SHOP, ["kind"], flags=flags).stats(categories=["n", *FOUR[2:]])
     assert lines(both)["B, n"] == ["3"]
@@ -333,7 +333,7 @@ def test_a_line_alone_has_nothing_above_it():
 
 def test_a_line_of_100_percent_of_its_own_has_no_cumulative_percent():
     table = ts.summary(SHOP, ["kind"], by="arm", percent_of="row")
-    with pytest.raises(ts.InputError, match="the same 100% in every line"):
+    with pytest.raises(ts.InputError, match="the same 100% in every row"):
         _ = table.stats(categories="cumulative %").frame
 
 

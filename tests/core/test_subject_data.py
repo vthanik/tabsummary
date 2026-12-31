@@ -89,7 +89,7 @@ def test_the_table_can_come_first_or_not():
     ("call", "say"),
     [
         (lambda p: p.summary(PEOPLE, "age", "sex"), "a table and the columns, nothing"),
-        (lambda p: p.summary("age", columns="sex"), "columns= is there twice"),
+        (lambda p: p.summary("age", columns="sex"), "columns= is given twice"),
         (
             lambda p: p.summary("age", totl=True),
             "totl= is not known. Did you mean 'total'",

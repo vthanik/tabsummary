@@ -412,7 +412,7 @@ class _Swimmer:
         alone_ = "Beside so many lanes there is no room for text. Write per_page=50."
         if alone:
             self.clock.note(
-                f"The names of the subjects are left out beside {slots} lanes."
+                f"The names of the subjects are not shown beside {slots} lanes."
             )
         who = _read.people_text(int(self.shown.sum()))
         alt = f"Swimmer plot, {who}"

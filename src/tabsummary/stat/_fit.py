@@ -540,7 +540,7 @@ class Fit(Shown):
         if design.groups is not None:
             raise InputError(
                 "This model has no level of its own to predict, only ratios. "
-                "Use ts.stat.kaplan_meier for the share without the event."
+                "Use ts.stat.kaplan_meier for the proportion without the event."
             )
         full, ok = design.rows(data)
         inside = design.all_to_basis(full)

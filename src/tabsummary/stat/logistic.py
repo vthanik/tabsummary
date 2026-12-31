@@ -48,7 +48,7 @@ INTERVALS = ("wald", "profile")
 _ODDS = Scale(
     "log odds ratio",
     "log odds ratio",
-    "adjusted share",
+    "adjusted proportion",
     "odds ratio",
     lambda x: float(special.expit(x)),
     lambda x: float(special.expit(x) * special.expit(-x)),
@@ -98,7 +98,7 @@ def logistic(
         The test of each predictor in ``.tests``: ``"wald"`` or ``"likelihood ratio"``.
         The p-value of each ratio stays the Wald one.
     means
-        The category that gets adjusted shares and their odds ratios.
+        The category that gets adjusted proportions and their odds ratios.
 
     The other words are those of ``linear``.
     """
@@ -675,7 +675,7 @@ def _shares(
     order: Sequence[Any],
     confidence: float,
 ) -> list[Row]:
-    """The expected share of each category, for each new row."""
+    """The expected proportion of each category, for each new row."""
     full, ok = design.rows(data)
     inside = design.all_to_basis(full - design.full.mean(0))
     cuts = design.lead
@@ -700,7 +700,7 @@ def _shares(
                     ("answer",),
                     (name,),
                     (None,),
-                    "expected share",
+                    "expected proportion",
                     share,
                     error,
                     conf_low=low,

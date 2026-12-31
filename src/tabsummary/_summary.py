@@ -295,8 +295,8 @@ def make(ask: Ask, look: Look) -> Board:
     if not items:
         why = "; ".join(f"{w}: {', '.join(n)}" for w, n in left_out.items() if n)
         raise InputError(
-            "Name at least one column, or a line with flags=."
-            + (f" Left out, because {why}." if why else "")
+            "Name at least one column, or a row with flags=."
+            + (f" Excluded, because {why}." if why else "")
         )
     _check_order(ask, items)
     if across == "levels":
@@ -455,7 +455,7 @@ def cells_of(ask: Ask, found: tuple[Pattern, ...], item: Item) -> tuple[Pattern,
     if found and not fit:
         raise InputError(
             f".stats(): a cumulative number adds up the categories of a column, and "
-            f"{name} is one line alone. Write a cell for it, .stats({{{name!r}: "
+            f"{name} is a single row. Write a cell for it, .stats({{{name!r}: "
             '"n (%)"}), or name its values in levels=.'
         )
     return fit
@@ -463,8 +463,8 @@ def cells_of(ask: Ask, found: tuple[Pattern, ...], item: Item) -> tuple[Pattern,
 
 def no_same_whole(base: Any) -> str:
     return (
-        ".stats(): a cumulative percent needs the same 100% in every line, and with "
-        f"percent_of={base!r} each line has its own. Leave percent_of= out, or show "
+        ".stats(): a cumulative percent needs the same 100% in every row, and with "
+        f"percent_of={base!r} each row has its own. Leave percent_of= out, or show "
         "only 'cumulative n'."
     )
 
@@ -657,7 +657,7 @@ def _check_order(ask: Ask, items: Sequence[Item]) -> None:
         )
     if options["across"] == "levels":
         raise InputError(
-            f'{asked[0]}= is about lines, and with across="levels" the categories '
+            f'{asked[0]}= is about rows, and with across="levels" the categories '
             "stand beside each other. Say in levels= which ones, and in which order."
         )
     check_sort(ask, names)

@@ -131,7 +131,7 @@ The package `tabreport` was installed together with this one. It writes the file
 ```{.python .skip}
 import tabreport as tr
 
-report = tr.Report(table.p_values()).title("Table 1", "People at the start")
+report = tr.Report(table.p_values()).title("Table 1", "People at baseline")
 report.save("table-1.docx", "table-1.pdf")
 ```
 

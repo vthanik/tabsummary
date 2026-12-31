@@ -26,7 +26,7 @@ gives the number of patients who were not high at baseline and became high.
 safety.plot.shift(
     adlb,
     "AVAL",
-    start={"AVISIT": "Baseline"},
+    baseline={"AVISIT": "Baseline"},
     where={"PARAMCD": "ALT"},
     high="ANRHI",
     labels={"AVAL": "ALT (U/L)"},

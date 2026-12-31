@@ -68,7 +68,7 @@ STEPS = (
     ("dat", "Data", "What stands for the values"),
     ("text", "Text", "Words and numbers around the plot"),
 )
-OTHER_GROUP = ' style="--dat:#6b5aa6;--datfill:#e2dcf1;--datink:#463a78"'
+OTHER_GROUP = ' style="--dat:#6a54ad;--datfill:#cfc5ec;--datink:#40307a"'
 AXES = '<path class="axis0" d="M34 14V186H296"/>'
 
 
@@ -208,7 +208,7 @@ def drawings() -> tuple[list[str], list[str]]:
           + wash(3, sy(100) - 11, 21, sy(0) - sy(100) + 22) + t(X + W / 2, Y + H + 40, "Months")
           + t(14, Y + H / 2, "Survival (%)", rot=1),
           Y + H + 50, (right + 7, Y + H + 40))  # fmt: skip
-    g("x_axis", "axis", ln(f"M{X} {Y + H + 54}v6H{right}v-6") + r(X + 45, 311, 70, 26)
+    g("x_axis", "axis", ln(f"M{X} {Y + H + 54}v6H{right}v-6") + r(X + 42, 311, 70, 26)
       + t(X + W / 2, 324, "X axis"))  # fmt: skip
     g(
         "y_axis",
@@ -418,15 +418,12 @@ def graph_layout(link: Callable[[str], str]) -> str:
     info = {}
     for key in used:
         noun = NOUNS[key]
-        tools = [("SAS", noun.sas), ("ggplot2", noun.ggplot2)]
-        tools += [("matplotlib", noun.matplotlib)]
         code = CODE.get(key, "")
         info[key] = {
             "name": noun.name,
             "says": SAYS.get(key, noun.says).replace("``", ""),
             "code": code,
             "link": link(code.partition("(")[0]) if code else "",
-            "tools": [one for one in tools if one[1]],
         }
     names = ("Box plot", "Forest plot", "Patients over time",
              "Scatter plot")  # fmt: skip

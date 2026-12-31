@@ -157,7 +157,7 @@ safety.counts(same_name, {"AEDECOD": "Preferred term"}, at_least="20%")
 
 ### The group is only in the analysis data
 
-Do patients with a high creatinine at the start, a sign of weak kidneys, have more adverse events? The answer
+Do patients with a high creatinine at baseline, a sign of weak kidneys, have more adverse events? The answer
 needs a group that `adsl` does not have. It is in the laboratory data: `BNRIND` compares the baseline value with
 the normal range. `by="BNRIND"` alone raises an error, because the subjects have no such column.
 

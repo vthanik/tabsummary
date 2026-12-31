@@ -24,12 +24,12 @@
 :   Column with the measured values, for example `y="AVAL"`. Its label is used for both axes,
     so include the unit in `labels`, for example `labels={"AVAL": "ALT (U/L)"}`.
 
-`start`
+`baseline`
 :   Baseline value of each subject. Required.
 
-    - A column with the baseline value, for example `start="BASE"`. Every row then counts as a later
+    - A column with the baseline value, for example `baseline="BASE"`. Every row then counts as a later
       value, so exclude the baseline visit with `where`.
-    - A condition that selects the baseline rows, for example `start={"AVISIT": "Baseline"}` or
+    - A condition that selects the baseline rows, for example `baseline={"AVISIT": "Baseline"}` or
       `{"ABLFL": "Y"}`. All other rows are later values.
 
     The two can give different values, so check which one your analysis plan defines. Two different
@@ -45,7 +45,7 @@
 
 `time`
 :   Numeric column with the day or the number of the visit, for example `time="ADY"`. Required for
-    `take="last"`. For the other choices it is optional: if `start` is a condition, only values
+    `take="last"`. For the other choices it is optional: if `baseline` is a condition, only values
     after baseline are then used.
 
 `low`
@@ -99,7 +99,7 @@ ts.plot.shift(
     y="AVAL",
     id="USUBJID",
     where=alt,
-    start={"AVISIT": "Baseline"},
+    baseline={"AVISIT": "Baseline"},
     labels={"AVAL": "ALT (U/L)"},
 )
 ```
@@ -117,10 +117,10 @@ safety = ts.subject_data(
     levels={"TRT01A": ["Placebo", "Low Dose", "High Dose"]},
     labels={"TRT01A": "Treatment", "AVAL": "ALT (U/L)"},
 )
-safety.plot.shift(adlb, "AVAL", where=alt, start={"AVISIT": "Baseline"})
+safety.plot.shift(adlb, "AVAL", where=alt, baseline={"AVISIT": "Baseline"})
 ```
 
-### `start=`: the baseline value
+### `baseline=`: the baseline value
 
 In the first example, `{"AVISIT": "Baseline"}` selects the rows with the baseline value. If the
 baseline value is in a column of each row, pass the name of the column. In this case, exclude
@@ -131,7 +131,7 @@ safety.plot.shift(
     adlb,
     "AVAL",
     where={"PARAMCD": "ALT", "AVISITN": ">1"},
-    start="BASE",
+    baseline="BASE",
 )
 ```
 
@@ -144,7 +144,7 @@ safety.plot.shift(
     adlb,
     "AVAL",
     where={"PARAMCD": "BILI"},
-    start={"AVISIT": "Baseline"},
+    baseline={"AVISIT": "Baseline"},
     high=21,
     labels={"AVAL": "Bilirubin (umol/L)"},
 )
@@ -159,7 +159,7 @@ safety.plot.shift(
     adlb,
     "AVAL",
     where=alt,
-    start={"AVISIT": "Baseline"},
+    baseline={"AVISIT": "Baseline"},
     high="ANRHI",
 ).x_axis(scale="log")
 ```
@@ -174,7 +174,7 @@ safety.plot.shift(
     adlb,
     "AVAL",
     where={"PARAMCD": "CA"},
-    start={"AVISIT": "Baseline"},
+    baseline={"AVISIT": "Baseline"},
     take="lowest",
     low=2.1,
     labels=calcium,
@@ -188,7 +188,7 @@ safety.plot.shift(
     adlb,
     "AVAL",
     where={"PARAMCD": "CA"},
-    start={"AVISIT": "Baseline"},
+    baseline={"AVISIT": "Baseline"},
     take="lowest",
     low=2.1,
     high="ANRHI",
@@ -206,7 +206,7 @@ safety.plot.shift(
     adlb,
     "AVAL",
     where=alt,
-    start={"AVISIT": "Baseline"},
+    baseline={"AVISIT": "Baseline"},
     changes=20,
 )
 ```
@@ -221,7 +221,7 @@ safety.plot.shift(
     adlb,
     "AVAL",
     where=alt,
-    start={"AVISIT": "Baseline"},
+    baseline={"AVISIT": "Baseline"},
     take="last",
     time="ADY",
     high="ANRHI",
@@ -237,7 +237,7 @@ safety.plot.shift(
     adlb,
     "AVAL",
     where=alt,
-    start={"AVISIT": "Baseline"},
+    baseline={"AVISIT": "Baseline"},
     high="ANRHI",
     multiples=True,
 )
@@ -252,7 +252,7 @@ safety.plot.shift(
     adlb,
     "AVAL",
     where={"PARAMCD": ["ALT", "BILI"]},
-    start={"AVISIT": "Baseline"},
+    baseline={"AVISIT": "Baseline"},
     high="ANRHI",
     multiples=True,
     panels="PARAMCD",
@@ -268,7 +268,7 @@ safety.plot.shift(
     adlb,
     "AVAL",
     where={"PARAMCD": "ALT", "AVISITN": ">1"},
-    start="BASE",
+    baseline="BASE",
     high="ANRHI",
     panels="AVISIT",
 )
@@ -281,7 +281,7 @@ safety.plot.shift(
 
 ```python
 figure = safety.plot.shift(
-    adlb, "AVAL", where=alt, start={"AVISIT": "Baseline"}, high="ANRHI"
+    adlb, "AVAL", where=alt, baseline={"AVISIT": "Baseline"}, high="ANRHI"
 )
 figure.stats("n", {"high": "Normal to high"})
 ```
@@ -309,7 +309,7 @@ figure.numbers.head(4)
 `take="last"` requires `time`:
 
 ```{.python .error}
-safety.plot.shift(adlb, "AVAL", where=alt, start={"AVISIT": "Baseline"}, take="last")
+safety.plot.shift(adlb, "AVAL", where=alt, baseline={"AVISIT": "Baseline"}, take="last")
 ```
 
 With two tests, a subject has two baseline values:
@@ -319,6 +319,6 @@ safety.plot.shift(
     adlb,
     "AVAL",
     where={"PARAMCD": ["ALT", "BILI"]},
-    start={"AVISIT": "Baseline"},
+    baseline={"AVISIT": "Baseline"},
 )
 ```

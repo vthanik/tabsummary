@@ -87,7 +87,8 @@ class Result(Steps):
             if blocks and last.what is not False and flat:
                 warn(
                     ".blank_lines(): this table has no blocks, so this step changes "
-                    'nothing. For a line between all rows write .blank_lines(every=1).'
+                    'nothing. For a blank line between all rows write '
+                    '.blank_lines(every=1).'
                 )
         return new
 

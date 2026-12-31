@@ -34,7 +34,7 @@ patients.plot.waterfall("BESTCHG", color="BOR").add_refline(
 ```
 
 The color shows the recorded response, not the height of the bar. A patient with a new lesion has
-progressive disease (PD) even if the tumors measured at the start shrink. The note gives the number of
+progressive disease (PD) even if the tumors measured at baseline shrink. The note gives the number of
 patients who are not shown.
 
 `marks` puts a symbol at the end of a bar, here for a subset of the patients:

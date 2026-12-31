@@ -76,7 +76,7 @@ def correlations(
         ``n``. ``.tables["correlations"]`` has one row for each pair.
 
     Raises:
-        InputError: A column does not exist or does not hold numbers, or there are fewer
+        InputError: A column does not exist or is not numeric, or there are fewer
             than two.
 
     Examples:

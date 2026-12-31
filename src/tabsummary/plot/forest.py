@@ -685,7 +685,7 @@ def _spec(sheet: Sheet, data: Data, line: float | None, favors: Any) -> Spec:
 
 
 def _places(items: Sequence[Item]) -> tuple[str, ...]:
-    """What ``add_text(y=)`` takes: "Women", or "Smoker, Yes" if "Yes" stands twice."""
+    """What ``add_text(y=)`` takes: "Women", or "Smoker, Yes" if "Yes" occurs twice."""
     many = Counter(i.label for i in items)
     return tuple(
         f"{i.group}, {i.label}" if many[i.label] > 1 and i.indent else i.label

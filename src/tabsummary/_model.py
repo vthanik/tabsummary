@@ -335,7 +335,7 @@ def model(
         data: Either the data for the model, or a model that is already fitted.
             - A data frame with one row for each subject. For ``kind="mmrm"`` it has one
               row for each visit of a subject. Rows with a missing outcome or predictor
-              are left out, and a note counts them.
+              are excluded, and a note counts them.
             - A fitted model from ``statsmodels``, ``lifelines`` or ``ts.stat``. The
               table shows its results. For the first two you can also pass ``labels``,
               ``per``, ``reference``, ``confidence``, ``kind`` and ``show``; for

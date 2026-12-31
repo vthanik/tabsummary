@@ -209,7 +209,7 @@ def test_a_test_of_your_own() -> None:
     assert "p-value: levene." in table.notes
     unnamed = numbers().p_values(lambda groups: 0.25)
     assert p_of(unnamed) == 0.25
-    assert "p-value: own test." in unnamed.notes
+    assert "p-value: user-defined test." in unnamed.notes
     answer = numbers().p_values(lambda groups: ts.stat.t_test(*groups))
     same(p_of(answer), expected("tables", "t test")["p_value"], "answer")
 
@@ -513,7 +513,7 @@ MISTAKES: list[tuple[Callable[[], ts.Result], str]] = [
     ),
     (
         lambda: pain([1, 2, 3, 4, 0, 0, 0, 0]).compare("A", method=ts.mmrm()),
-        "at least two visits after the start",
+        "at least two visits after baseline",
     ),
     (
         lambda: pain([0] * 8).compare("A", method=ts.mmrm()),
@@ -590,7 +590,7 @@ def test_strata_need_one_value_and_one_line_for_each_subject() -> None:
         visits_of().compare("A", strata=["room"])
     people = ts.subject_data(PEOPLE, id="id", by="g")
     rows = people.counts(RECORDS, "what", percent_of="row")
-    with pytest.raises(ts.InputError, match='Write percent_of="group" in the question'):
+    with pytest.raises(ts.InputError, match='Write percent_of="group" for the table'):
         rows.compare("A", strata=["site"])
 
 

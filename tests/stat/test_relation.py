@@ -40,7 +40,7 @@ def same(have: object, test: str, element: str) -> None:
 def test_cumulative_as_r() -> None:
     steps = S.cumulative(AGE)
     same(steps.value, "cumulative", "value")
-    same(steps.share, "cumulative", "share")
+    same(steps.proportion, "cumulative", "share")
 
 
 def test_cumulative_counts_as_a_loop() -> None:
@@ -83,7 +83,7 @@ def test_smooth_of_a_line_is_the_line() -> None:
 
 
 def test_odd_input() -> None:
-    assert S.cumulative([]).n == 0 and len(S.cumulative([]).share) == 0
+    assert S.cumulative([]).n == 0 and len(S.cumulative([]).proportion) == 0
     one = S.normal_plot([4.0])
     assert one.mean == 4 and math.isnan(one.sd) and np.isnan(one.low).all()
     assert len(S.normal_plot([]).value) == 0
@@ -93,7 +93,7 @@ def test_odd_input() -> None:
     assert many == pytest.approx([4])
     with pytest.raises(InputError, match="pairs"):
         S.smooth([1, 2, 3], [1, 2])
-    with pytest.raises(InputError, match="share of the points"):
+    with pytest.raises(InputError, match="proportion of the points"):
         S.smooth([1, 2, 3], [1, 2, 3], span=2)
     with pytest.raises(InputError, match="1 or 2"):
         S.smooth([1, 2, 3], [1, 2, 3], degree=3)

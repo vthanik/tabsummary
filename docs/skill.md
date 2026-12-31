@@ -85,7 +85,7 @@ Count the subjects with <pruritus> in <the high dose group> again with plain pan
 Is it the same number as in the table?
 ```
 
-Look at the notes below the table as well. They name the methods and the subjects that were left out.
+Look at the notes below the table as well. They name the methods and the subjects that were excluded.
 
 ## Make it the rule in a project
 

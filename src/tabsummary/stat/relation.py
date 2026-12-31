@@ -42,7 +42,7 @@ class Cumulative(Shown):
     n: int
 
     @property
-    def share(self) -> Floats:
+    def proportion(self) -> Floats:
         """Proportion of the values up to each value."""
         return self.count / np.float64(self.n) if self.n else np.empty(0)
 
@@ -136,7 +136,9 @@ def smooth(
     """
     a, b = _pairs(x, y)
     if isinstance(span, bool) or not 0 < span <= 1:
-        raise InputError(f"span= is a share of the points such as 0.75, not {span!r}.")
+        raise InputError(
+            f"span= is a proportion of the points such as 0.75, not {span!r}."
+        )
     if degree not in (1, 2):
         raise InputError(f"degree= is 1 or 2, not {degree!r}.")
     if at is None:

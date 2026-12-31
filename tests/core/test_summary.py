@@ -223,7 +223,7 @@ def test_the_line_of_the_missing_values():
     assert "grade: missing in 1 subject (A: 1)." in hidden.notes
     assert labels(ts.summary(PEOPLE, "grade", missing=True))[-1] == "  Missing"
     for wrong in (3, "", " "):
-        with pytest.raises(InputError, match=r"missing=: write the name"):
+        with pytest.raises(InputError, match=r"missing=: write the label"):
             ts.summary(PEOPLE, "grade", missing=wrong)
 
 
@@ -328,7 +328,7 @@ def test_two_columns_make_blocks_in_blocks():
         "A", "  F", "    Mean", "  M", "    Mean",
         "B", "  F", "    Mean", "  M", "    Mean", "    Missing",
     ]  # fmt: skip
-    with pytest.raises(InputError, match=r"stands twice"):
+    with pytest.raises(InputError, match=r"is listed twice"):
         ts.summary(PEOPLE, "age", within=["arm", "arm"])
     with pytest.raises(InputError, match=r"Did you mean 'arm'"):
         ts.summary(PEOPLE, "age", within="Arm")

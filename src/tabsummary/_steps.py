@@ -898,7 +898,8 @@ def _stop_at_digits(cell: Pattern, slot: Slot) -> None:
 def _only_counts(pattern: Pattern) -> None:
     if pattern.call is not None:
         raise InputError(
-            ".stats(categories=): your own function gets numbers, and categories "
+            ".stats(categories=): your user-defined function gets numbers, and "
+            "categories "
             "have none."
         )
     for slot in pattern.slots:

@@ -100,7 +100,7 @@ def test_one_limit_keeps_one_number():
 
 def test_an_own_function_without_numbers_stops():
     board = Board(Look())
-    with pytest.raises(InputError, match="needs a column of numbers, and sex is none"):
+    with pytest.raises(InputError, match="needs a numeric column, and sex is none"):
         board.write(read(len), Have({}), BEHIND, table="test", column="sex")
 
 

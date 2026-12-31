@@ -51,7 +51,7 @@
     - `"zero"`: 0. A geometric mean is then not possible.
     - `"half"`: half of the limit. Requires `limit`.
     - `"limit"`: the limit. Requires `limit`.
-    - `"leave out"`: nothing. The mean is then too high if many values are below the limit.
+    - `"exclude"`: nothing. The mean is then too high if many values are below the limit.
 
 `below_where`
 :   Rows with a value below the limit, if a text in the data says so, for example
@@ -142,11 +142,11 @@ patients.plot.concentration(adpc, **low, below="zero").y_axis(scale="log")
 patients.plot.concentration(adpc, **low, below="limit").y_axis(scale="log")
 ```
 
-`"leave out"` uses only the values that were measured. The low dose has none at hour 16, so its line ends
+`"exclude"` uses only the values that were measured. The low dose has none at hour 16, so its line ends
 before:
 
 ```python
-patients.plot.concentration(adpc, **low, below="leave out").y_axis(scale="log")
+patients.plot.concentration(adpc, **low, below="exclude").y_axis(scale="log")
 ```
 
 `.texts()` changes the word at the line:

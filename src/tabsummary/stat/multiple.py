@@ -84,7 +84,7 @@ def adjust_p(p_values: Iterable[Any], method: str = "holm") -> list[float]:
       dependent tests.
     - ``"sidak"``: 1 - (1 - p)^m for m tests. Exact for independent tests.
 
-    Two methods limit the expected share of false findings among all findings:
+    Two methods limit the expected proportion of false findings among all findings:
 
     - ``"fdr"``: the false discovery rate of Benjamini and Hochberg.
     - ``"by"``: the same without a condition, Benjamini and Yekutieli. Larger p-values.

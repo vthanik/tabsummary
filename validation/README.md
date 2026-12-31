@@ -83,7 +83,7 @@ A check that cannot fail is worth nothing, so try it. Open
 `validation/sas/examples/ttest_two_groups/expected.csv`, change one digit, and run step 5 again. You
 get `FAIL`, with the name of the number. Then change the digit back. The tests in
 `tests/test_validation.py` do the same with a wrong digit, a missing number, a wrong name and a number
-that stands twice.
+that is listed twice.
 
 ## What was compared
 

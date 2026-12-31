@@ -290,7 +290,7 @@ def bland_altman(
     """
     level = confidence_level(confidence)
     if isinstance(coverage, bool) or not 0 < coverage < 1:
-        raise InputError(f"coverage= is a share such as 0.95, not {coverage!r}.")
+        raise InputError(f"coverage= is a proportion such as 0.95, not {coverage!r}.")
     (a, b), missing = _pairs((x, "x"), (y, "y"))
     d, n = a - b, len(a)
     note = _left_out(missing, "pair")

@@ -679,7 +679,7 @@ def _places(ask: Ask, rows: Index, items: Sequence[Item]) -> dict[str, _print.Pl
 def _is_change(value: Any, change: Any, subject: Any) -> bool:
     """Is the second column the change of the first one, also in percent?
 
-    Then the value without its change is the value at the start. It is the same at
+    Then the value without its change is the baseline value. It is the same at
     every visit of a subject, or one of the values that the subject has.
     """
     ok = np.isfinite(value) & np.isfinite(change) & (change != 0)
@@ -920,7 +920,7 @@ def _levels_here(spot: Spot) -> list[Level]:
 
 
 def _shown(spots: list[Spot]) -> list[Spot]:
-    """There is no change at the start, so there is no empty row for it."""
+    """There is no change at baseline, so there is no empty row for it."""
     return [s for s in spots if s.has_values] or spots
 
 

@@ -422,14 +422,14 @@ def frequencies(events: ArrayLike, out_of: ArrayLike | None = None) -> Answer:
 def binomial_test(
     events: float,
     out_of: float,
-    share: float = 0.5,
+    p: float = 0.5,
     method: str = "exact",
     alternative: str = "two-sided",
     confidence: float = 0.95,
 ) -> Answer:
     """Compare a proportion with a fixed value.
 
-    For example ``binomial_test(28, 75, share=0.25)``.
+    For example ``binomial_test(28, 75, p=0.25)``.
 
     ``method`` is the way to the p-value:
 
@@ -446,22 +446,24 @@ def binomial_test(
     """
     one_of(method, _BINOMIAL, "method")
     one_of(alternative, _ONE_SIDED, "alternative")
-    if isinstance(share, bool) or not 0 < share < 1:
-        raise InputError(f"share= is between 0 and 1, such as 0.25, not {share!r}.")
+    if isinstance(p, bool) or not 0 < p < 1:
+        raise InputError(
+            f"p= is a proportion between 0 and 1, such as 0.25, not {p!r}."
+        )
     way = "wilson" if method.startswith("normal") else "exact"
     out = proportion(events, out_of, way, confidence)
-    out = out.with_(method=_BINOMIAL[method], more={**out.more, "share": share})
+    out = out.with_(method=_BINOMIAL[method], more={**out.more, "null proportion": p})
     if not out.n:
         return out.with_(p_value=nan)
     n, x = out.n, out.more["events"]
     if method.startswith("normal"):
-        gap = x / n - share
+        gap = x / n - p
         if method == "normal corrected":
             gap -= 0.5 / n if gap > 0 else -0.5 / n
-        z = gap / sqrt(share * (1 - share) / n)
+        z = gap / sqrt(p * (1 - p) / n)
         above, below = float(ndtr(-z)), float(ndtr(z))
         return out.with_(statistic=z, p_value=_pick(above, below, alternative))
-    law = stats.binom(n, share)
+    law = stats.binom(n, p)
     half = float(law.pmf(x)) / 2 if method == "mid-p" else 0.0
     above, below = float(law.sf(x - 1)) - half, float(law.cdf(x)) - half
     if method == "exact by likelihood" and alternative == "two-sided":
@@ -485,7 +487,7 @@ def goodness_of_fit(
     For example ``goodness_of_fit([20, 30, 50], [.25, .25, .5])``.
 
     Without ``shares`` every category is expected to be equal. Percentages work as well:
-    ``[25, 25, 50]``. The shares must add up to 1 or to 100. SAS:
+    ``[25, 25, 50]``. The proportions must add up to 1 or to 100. SAS:
     ``TABLES / CHISQ TESTP=(...)``.
 
     ``method``: ``"pearson"``, the default, compares the counts with those that are
@@ -497,11 +499,13 @@ def goodness_of_fit(
         raise InputError("events must be counts: whole numbers, 0 or more.")
     p = np.ones(len(x)) if shares is None else numbers(shares, "shares")
     if len(p) != len(x):
-        raise InputError(f"There are {len(x)} counts and {len(p)} shares.")
+        raise InputError(f"There are {len(x)} counts and {len(p)} proportions.")
     if (p <= 0).any():
-        raise InputError("Every share must be above 0.")
+        raise InputError("Every proportion must be above 0.")
     if shares is not None and min(abs(p.sum() - 1), abs(p.sum() - 100)) > 1e-6:
-        raise InputError(f"The shares must add up to 1 or to 100, not {p.sum():g}.")
+        raise InputError(
+            f"The proportions must add up to 1 or to 100, not {p.sum():g}."
+        )
     n, df = float(x.sum()), len(x) - 1
     if n == 0 or df < 1:
         return Answer("goodness of fit", statistic=nan, df=df, p_value=nan, n=int(n))
@@ -1071,7 +1075,7 @@ def _margins(
     except (TypeError, ValueError):
         raise InputError("equal_within= is a pair such as (-0.1, 0.1).") from None
     if not -most < low < high < most:
-        what = "a pair of shares such as (-0.1, 0.1)" if shares else "a pair"
+        what = "a pair of proportions such as (-0.1, 0.1)" if shares else "a pair"
         raise InputError(
             f"equal_within= is {what}, the lower one first. Got {equal_within!r}."
         )
@@ -1087,7 +1091,7 @@ def _margin(value: Any, name: str, most: float) -> float:
             f"{name}= is a number above 0, in the unit of the values, not {value!r}."
         )
     raise InputError(
-        f"{name}= is a share above 0 and below 1: 0.1 for 10 percentage "
+        f"{name}= is a proportion above 0 and below 1: 0.1 for 10 percentage "
         f"points, not {value!r}."
     )
 
@@ -1835,7 +1839,7 @@ def cochran_q(*conditions: ArrayLike) -> Answer:
     Is the proportion of yes the same under all conditions?
 
     ``cochran_q(week_4, week_8, week_12)``: a column of 0 and 1 for each, one row
-    for each subject. A subject with a missing value is left out. With two
+    for each subject. A subject with a missing value is excluded. With two
     conditions it is McNemar's test. SAS: ``TABLES a*b*c / AGREE``.
     """
     if len(conditions) < 2:
@@ -1851,7 +1855,7 @@ def cochran_q(*conditions: ArrayLike) -> Answer:
     columns, rows, total = x.sum(0), x.sum(1), float(x.sum())
     under = k * total - float((rows**2).sum())
     out = Answer(
-        "equal shares",
+        "equal proportions",
         statistic=nan,
         df=k - 1,
         p_value=nan,
@@ -1898,7 +1902,7 @@ CATALOGUE: tuple[Entry, ...] = (
     Entry(
         "binomial_test",
         "Does a percentage differ from a fixed value?",
-        "ts.stat.binomial_test(28, 75, share=0.25)",
+        "ts.stat.binomial_test(28, 75, p=0.25)",
         "",
         "PROC FREQ; TABLES / BINOMIAL(P=0.25); EXACT BINOMIAL;",
         "binom.test",

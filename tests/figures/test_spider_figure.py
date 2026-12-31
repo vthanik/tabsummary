@@ -233,7 +233,7 @@ def test_few_rows_and_missing_values():
     [
         ({"x": None}, "name the column with the time"),
         ({"id": None}, "name the column with the subject"),
-        ({"x": "r"}, "must hold numbers"),
+        ({"x": "r"}, "must be numeric"),
         ({"x": "date"}, "Calculate the days first"),
         ({"marks": {"M": {"day": "date"}}}, "Use dates everywhere"),
         ({"marks": {"M": {"symbol": "star"}}}, "'symbol' is a method"),

@@ -60,7 +60,7 @@ pd.DataFrame(answers, index=methods)[["conf_low", "conf_high"]]
 Is the percentage different from 50%?
 
 ```python
-ts.stat.binomial_test(45, 72, share=0.5)
+ts.stat.binomial_test(45, 72, p=0.5)
 ```
 
 Are 28 of 75 subjects more than the known 25%? The p-value depends on the method and on `alternative`:

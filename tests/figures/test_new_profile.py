@@ -222,14 +222,17 @@ def test_missing_records_of_all_groups_are_counted() -> None:
 
 def test_an_arrow_says_why_it_is_there() -> None:
     notes = draw().x_axis(limits=(-7, 25)).notes
-    end = "Arrow at the end of a bar = no end recorded, or it goes on after this axis."
+    end = (
+        "Arrow at the end of a bar = no end recorded, or it continues beyond the "
+        "axis range."
+    )
     assert end in notes and any(n.startswith("Outside the range") for n in notes)
     rash = EFFECTS[EFFECTS["what"] == "Rash"]
     said = {"P": {"data": rash, **SPAN, "text": "what"}}
     plot = draw(panels=said)
     assert not [n for n in plot.notes if "Arrow" in n]
     plot = plot.x_axis(limits=(3, 10))
-    assert "Arrow at the start of a bar = it began before this axis." in plot.notes
+    assert "Arrow at the start of a bar = it began before the axis range." in plot.notes
     assert not [n for n in plot.arrows(visible=False).notes if "Arrow" in n]
 
 
@@ -351,7 +354,7 @@ def test_text_at_the_points() -> None:
             assert not ((a < x) & (x < c) & (b < y) & (y < d)).any()
     many = pd.DataFrame({"id": "S1", "day": np.arange(200) / 4 + 1, "v": 5.0})
     crowd = draw(panels={"P": {"data": many, "value": "v", "day": "day", "text": "v"}})
-    assert any("left out for lack of room" in n for n in crowd.notes)
+    assert any("not shown for lack of space" in n for n in crowd.notes)
     assert faults(crowd._layout_of()) == []
 
 

@@ -1,4 +1,4 @@
-"""Laboratory values: the start against the highest, lowest or last value after it."""
+"""Laboratory values: baseline and the highest, lowest or last value after it."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ def shift(
     data: IntoDataFrame | None = None,
     y: str | None = None,
     *,
-    start: str | Mapping[str, Any] | None = None,
+    baseline: str | Mapping[str, Any] | None = None,
     take: Literal["highest", "lowest", "last"] = "highest",
     time: str | None = None,
     by: str | Sequence[str] | None = None,
@@ -58,12 +58,12 @@ def shift(
             with ``where={"PARAMCD": "ALT"}``, or use ``panels`` for one plot each.
         y: Column with the measured values, for example ``"AVAL"``. Its label is used
             for both axes, so include the unit in ``labels``.
-        start: Baseline value of each subject: a column such as ``"BASE"``, or the rows
-            that hold it, such as ``start={"AVISIT": "Baseline"}``.
+        baseline: Baseline value of each subject: a column such as ``"BASE"``, or the
+            rows that hold it, such as ``baseline={"AVISIT": "Baseline"}``.
         take: Later value to show: ``"highest"``, ``"lowest"`` or ``"last"``.
         time: Column with the day or the number of the visit, for example ``"ADY"``.
-            Required for ``take="last"``. If ``start`` selects rows, only values after
-            them are then used.
+            Required for ``take="last"``. If ``baseline`` selects rows, only later
+            values are then used.
         by: Column with the groups, for example ``"TRT01A"``.
         id: Column that identifies the subject. Without it, each row counts as one.
         where: Selects rows, for example ``where={"PARAMCD": "ALT"}``.
@@ -93,7 +93,7 @@ def shift(
         >>> labs = pd.DataFrame(
         ...     {"id": [1, 1, 2, 2], "alt": [20, 55, 30, 28], "base": [18, 18, 31, 31]}
         ... )
-        >>> plot = ts.plot.shift(labs, "alt", id="id", start="base", high=40)
+        >>> plot = ts.plot.shift(labs, "alt", id="id", baseline="base", high=40)
         >>> plot.numbers["later"].to_list()
         [55.0, 30.0]
     """
@@ -111,7 +111,7 @@ def shift(
     y = _read.column(asked, y, 'y, such as "result".')
     chart = _Shift(asked, panels, take, {"low": low, "high": high})
     chart.changes = _changes(changes)
-    chart.read(y, start, time)
+    chart.read(y, baseline, time)
     if multiples:
         chart.divide()
     return Figure._of(chart.spec(asked.data.label(y)))
@@ -137,13 +137,13 @@ class _Pair:
     name: str
     panel: str
     group: str
-    start: float
+    baseline: float
     later: float
     low: float
     """The limits of normal of this subject, ``nan`` if there is none."""
     high: float
     lowest: float
-    """The lowest and the highest value after the start, whichever is drawn."""
+    """The lowest and the highest value after baseline, whichever is drawn."""
     highest: float
 
 
@@ -167,7 +167,7 @@ class _Shift:
 
     # ---- what is read
 
-    def read(self, column: str, start: Any, time: str | None) -> None:
+    def read(self, column: str, baseline: Any, time: str | None) -> None:
         asked, subject = self.asked, self.asked.rows.subject
         data = asked.data
         y = data.floats(column, "y")
@@ -175,16 +175,16 @@ class _Shift:
         if time is not None:
             day = data.floats(data.need(time, "time="), "time=")
         low, high = (self._limit(w) for w in ("low", "high"))
-        first, later = self._start(start, y)
+        first, later = self._baseline(baseline, y)
         use = (subject >= 0) & (self.group >= 0) & (self.panel >= 0)
         who = _read.subject_names(asked)
         reasons = {"with no baseline value": 0, "with no later value": 0}
         seen = np.unique(np.column_stack([self.panel[use], subject[use]]), axis=0)
         for p, s in seen.tolist():
             rows = use & (self.panel == p) & (subject == s)
-            begin = _one(first[rows], who[s], "value at the start")
+            begin = _one(first[rows], who[s], "baseline value")
             after = rows & later & ~np.isnan(y)
-            if time is not None and isinstance(start, Mapping):
+            if time is not None and isinstance(baseline, Mapping):
                 began = day[rows & ~later]
                 after &= day > (began.max() if len(began) else -np.inf)
             if np.isnan(begin) or not after.any():
@@ -212,19 +212,19 @@ class _Shift:
             raise InputError(f"{which}=: write a column or a number, not {said!r}.")
         return np.full(data.count, float(said))
 
-    def _start(self, start: Any, y: Floats) -> tuple[Floats, Mask]:
-        """The value at the start in its rows, and which rows are later values."""
+    def _baseline(self, baseline: Any, y: Floats) -> tuple[Floats, Mask]:
+        """The baseline value in its rows, and which rows are later values."""
         data = self.asked.data
-        if isinstance(start, Mapping):
-            rows = data.where(start, "start=")
+        if isinstance(baseline, Mapping):
+            rows = data.where(baseline, "baseline=")
             return np.where(rows, y, np.nan), ~rows
-        if start is None:
+        if baseline is None:
             raise InputError(
-                'shift(): start= is the column with the value at the start, "baseline",'
-                ' or says which rows hold it: {"visit": "Start"}.'
+                'shift(): baseline= is the column with the baseline value, "base", or '
+                'says which rows have it: {"visit": "Baseline"}.'
             )
-        column = data.need(start, "start=")
-        return data.floats(column, "start="), np.ones(data.count, bool)
+        column = data.need(baseline, "baseline=")
+        return data.floats(column, "baseline="), np.ones(data.count, bool)
 
     def _say_lost(self, use: Mask, reasons: dict[str, int], pairs: int) -> None:
         """Without panels, count subjects. With them, one counts in each panel."""
@@ -251,7 +251,7 @@ class _Shift:
         self.pairs = [
             replace(p, high=1.0, **{
                 k: getattr(p, k) / p.high
-                for k in ("start", "later", "low", "lowest", "highest")
+                for k in ("baseline", "later", "low", "lowest", "highest")
             })
             for p in some
         ]  # fmt: skip
@@ -262,8 +262,8 @@ class _Shift:
     def spec(self, label: str) -> Spec:
         label += self.unit
         axis = self._axis()
-        x = replace(axis, label=f"{label} at the start")
-        y = replace(axis, label=f"{TAKE[self.take]} {label} after the start")
+        x = replace(axis, label=f"{label} at baseline")
+        y = replace(axis, label=f"{TAKE[self.take]} {label} after baseline")
         heaps = {
             (panel, name): self._heaps(panel, name)
             for panel in self.panels for name in self.names
@@ -289,7 +289,7 @@ class _Shift:
                 for name in self.names
             ),
             results=self._results(), notes=tuple(self.draft.notes),
-            alt=f"{TAKE[self.take]} {label} against the value at the start, {many}",
+            alt=f"{TAKE[self.take]} {label} after baseline versus baseline, {many}",
             numbers=self._numbers(), statistics=self._statistics(),
             data=self.asked.data, refs=tuple(refs),
             part_notes=tuple(self._part_notes(ends, most)),
@@ -299,7 +299,7 @@ class _Shift:
 
     def _axis(self) -> Axis:
         """Both axes go from the lowest to the highest value and limit."""
-        seen = [v for p in self.pairs for v in (p.start, p.later, p.low, p.high)
+        seen = [v for p in self.pairs for v in (p.baseline, p.later, p.low, p.high)
                 if v == v] or [0.0, 1.0]  # fmt: skip
         least = min((v for v in seen if v > 0), default=1.0)
         return Axis(low=min(seen), high=max(seen), least=least, grid=True)
@@ -334,7 +334,7 @@ class _Shift:
 
     def _heaps(self, panel: str, group: str) -> tuple[list[_Pair], Any, Any]:
         own = self._of(panel, group)
-        x, y = (np.array([getattr(p, k) for p in own]) for k in ("start", "later"))
+        x, y = (np.array([getattr(p, k) for p in own]) for k in ("baseline", "later"))
         return own, *_heaps(x, y)
 
     def _symbols(
@@ -348,12 +348,12 @@ class _Shift:
         order = np.argsort(-count, kind="stable")  # the large ones lie below
         some = [own[i] for i in first[order]]
         tips = [
-            f"{p.name}: {p.start:g} to {p.later:g}" + f" ({n} points)" * int(n > 1)
+            f"{p.name}: {p.baseline:g} to {p.later:g}" + f" ({n} points)" * int(n > 1)
             for p, n in zip(some, count[order], strict=True)
         ]
         area = 1 + (min(most, 18) - 1) * (count[order] - 1) / max(most - 1, 1)
         return [
-            Mark("points", "points", np.array([p.start for p in some]),
+            Mark("points", "points", np.array([p.baseline for p in some]),
                  np.array([p.later for p in some]), group=group,
                  own={"color": look.line, "marker": look.marker, "markersize": size,
                       "alpha": solid},
@@ -385,7 +385,7 @@ class _Shift:
                 )  # fmt: skip
         if most > 1:
             up = "2 points" if most == 2 else f"up to {most} points"
-            text = f"Larger symbols = {up} at the same place."
+            text = f"Larger symbols = {up} at the same position."
             out.append(PartNote("points", text))
         return out
 
@@ -398,7 +398,7 @@ class _Shift:
         sign, end = (1, "highest") if which == "high" else (-1, "lowest")
         end = "later" if self.take == "last" else end
         known = [p for p in pairs if getattr(p, which) == getattr(p, which)]
-        could = [p for p in known if sign * (p.start - getattr(p, which)) <= 0]
+        could = [p for p in known if sign * (p.baseline - getattr(p, which)) <= 0]
         went = [p for p in could if sign * (getattr(p, end) - getattr(p, which)) > 0]
         return len(went), len(could)
 
@@ -452,7 +452,7 @@ class _Shift:
         return [
             {
                 "panel": p.panel, "group": p.group, "subject": p.name,
-                "start": p.start, "later": p.later, "low": known(p.low),
+                "baseline": p.baseline, "later": p.later, "low": known(p.low),
                 "high": known(p.high), "lowest": p.lowest, "highest": p.highest,
             }
             for p in self.pairs

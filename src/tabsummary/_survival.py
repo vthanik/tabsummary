@@ -370,7 +370,7 @@ def _patterns(ask: Ask, look: Look, block: Block, times: Times) -> list[Pattern]
     ):
         raise InputError(
             ".stats(): event-free, at risk and cumulative events need times. Write "
-            "at=[6, 12] in the question."
+            "at=[6, 12] in ts.survival()."
         )
     return [p for p in patterns if _kind(p) != "at"]
 
@@ -797,7 +797,8 @@ def _tables(ask: Ask, board: Board, times: Times) -> None:
             free.append(head | risk | _columns(k.at(t)[0]))
     board.tables |= {
         "curve": {
-            "what": "The Kaplan-Meier curve: the share without the event over time",
+            "what": "The Kaplan-Meier curve: the proportion without the event over "
+            "time",
             "rows": curve, "sas": "ProductLimitEstimates", "r": "tidy()",
         },
         "medians": {
@@ -811,7 +812,8 @@ def _tables(ask: Ask, board: Board, times: Times) -> None:
     }  # fmt: skip
     if times.at:
         board.tables["event-free"] = {
-            "what": "The share without the event at the times of at=", "rows": free,
+            "what": "The proportion without the event at the times of at=",
+            "rows": free,
         }  # fmt: skip
     else:
         board.not_made["event-free"] = ("", "at=[...]")

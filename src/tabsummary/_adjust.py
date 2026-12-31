@@ -254,8 +254,8 @@ def _units(ask: Ask, source: Any, g: Group) -> tuple[Any, Any, Any]:
     yes = np.isin(who, hit)
     if len(who) != whole or yes.sum() != n:
         raise InputError(
-            "strata= and adjust= need one line for each subject, and here 100% is "
-            'something else. Write percent_of="group" in the question.'
+            "strata= and adjust= need one row for each subject, and here 100% is "
+            'something else. Write percent_of="group" for the table.'
         )
     return who, yes, rows
 
@@ -412,7 +412,7 @@ def _over_visits(
     used = [v.label for v in visits.levels if v.label in set(visit)]
     if len(used) < 2:
         raise InputError(
-            "ts.mmrm() needs at least two visits after the start. For one visit write "
+            "ts.mmrm() needs at least two visits after baseline. For one visit write "
             'adjust=["baseline"] without it.'
         )
     terms = [f"{by}*{visits.time}", *way.strata]

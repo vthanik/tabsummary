@@ -180,7 +180,8 @@ def test_every_part_has_its_usual_noun_and_a_sentence():
     known = {*PARTS, *AREAS, *axes, "group"}
     assert set(NOUNS) == known
     for noun in NOUNS.values():
-        assert noun.name[0].isupper() and noun.says.endswith(".") and noun.sas
+        assert noun.name[0].isupper() and noun.says.endswith(".")
+        assert not re.search("SAS|ggplot2|matplotlib|R users", noun.says), noun.name
 
 
 def test_a_part_is_explained_as_this_figure_uses_it():

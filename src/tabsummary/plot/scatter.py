@@ -60,13 +60,13 @@ def scatter(
 
     Several points at one place become one larger symbol. If both labels end with the
     same unit, such as "Scale A (kg)" and "Scale B (kg)", the plot is a square and a
-    thin line marks equal values.
+    thin line is the line of identity.
 
     Args:
         data: Data frame. Each row is a point, usually a subject.
         x: Column of numbers or dates for the horizontal axis, for example ``"AGE"``.
         y: Column of numbers or dates for the vertical axis, usually the outcome. Rows
-            without ``x`` or ``y`` are left out, and a note counts them.
+            without ``x`` or ``y`` are excluded, and a note counts them.
         by: Column with the groups, for example ``"TRT01A"``. Each has its color, its
             symbol, its line and its statistics.
         id: Column that identifies the subject. If a subject has several rows, a note
@@ -394,14 +394,14 @@ class _Scatter:
         out = []
         if most > 1:
             many = "2 points" if most == 2 else f"up to {most} points"
-            text = f"Larger symbols = {many} at the same place."
+            text = f"Larger symbols = {many} at the same position."
             out.append(PartNote("points", text))
         if self.fit:
             out.append(PartNote("fit_lines", f"Line = {FITS[self.fit]}."))
         if self.fit == "linear":
             out.append(PartNote("bands", f"Band = {self.ci} for the mean."))
         if equal:
-            out.append(PartNote("reflines", "Thin line = equal values."))
+            out.append(PartNote("reflines", "Thin line = line of identity."))
         return out
 
     @property

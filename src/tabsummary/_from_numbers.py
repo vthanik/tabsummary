@@ -95,7 +95,9 @@ def from_numbers(
     used = [name for names in said.values() for name in names]
     for name in used:
         if used.count(name) > 1:
-            raise InputError(f"{name} can stand only once in rows=, columns=, within=.")
+            raise InputError(
+                f"{name} can be listed only once in rows=, columns=, within=."
+            )
     if group_n is not None and not said["columns"]:
         raise InputError("from_numbers(): group_n= needs columns=, the groups.")
     question = ask(

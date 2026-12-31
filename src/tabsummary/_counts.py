@@ -396,7 +396,7 @@ def make(ask: Ask, look: Look) -> Board:
     flags = _flat(check_flags(options["flags"]))
     if not columns and not flags and not options["top_rows"]:
         raise InputError(
-            "Name at least one column, or a line with flags= or top_rows=."
+            "Name at least one column, or a row with flags= or top_rows=."
         )
     sides = _sides(ask)
     extreme = _extreme(ask, columns)
@@ -692,7 +692,7 @@ def _check_words(
             raise InputError(
                 f"top_rows=: {what!r} is one number for a group, and with "
                 'across="levels" each group has a column for each level. Only "any" '
-                'works there. Leave out the line, or across="levels".'
+                'works there. Leave out the row, or across="levels".'
             )
     options["percent_of"] = _read_base(options["percent_of"])
     if options["percent_of"] not in BASES:
@@ -740,7 +740,7 @@ def _check_distinct(ask: Ask, what: Mapping[str, Any]) -> str:
     """``{"SITEID": "distinct"}``: a column of the data or of the subjects."""
     if len(what) != 1:
         raise InputError(
-            "top_rows=: a line counts the distinct values of one column: "
+            "top_rows=: a row counts the distinct values of one column: "
             '{"Countries": {"country": "distinct"}}.'
         )
     ((name, word),) = what.items()
@@ -817,7 +817,7 @@ def _check_base(ask: Ask, path: list[str], base: Any) -> None:
     pairs = np.unique(np.stack([lines[ok], mine[ok]]), axis=1)[0]
     twice = pairs[1:][pairs[1:] == pairs[:-1]]
     if len(twice):
-        what = f"{text_of(names[twice[0]])!r} has" if path else "The lines have"
+        what = f"{text_of(names[twice[0]])!r} has" if path else "The rows have"
         raise InputError(
             f"percent_of=: {what} more than one {base}, so 100% is not clear. Write "
             f"within={base!r}, or make {base} the first of the columns."
@@ -1165,7 +1165,7 @@ def _tree(
     missing = levels[-1].label if levels and levels[-1].hits[-1] else None
     if not named and missing is not None and len(np.unique(codes[codes >= 0])) == 1:
         if codes.max() == len(levels) - 1:
-            return []  # nothing is known below this line, so there is no line
+            return []  # nothing is known below this line, so there is no row
     for i in order:
         one = levels[i]
         own_n = {k: int(v[i]) for k, v in n.items()}
@@ -1272,17 +1272,18 @@ def _risks(
         line, alone = (name, True) if name in lines else values.get(name, (None, True))
         if line is None:
             raise InputError(
-                f"at_risk=: there is no line {name!r}. "
-                + nearest(name, sorted(lines), "The lines are")
+                f"at_risk=: there is no row {name!r}. "
+                + nearest(name, sorted(lines), "The rows are")
             )
         if not alone:
             raise InputError(
-                f"at_risk=: {name!r} stands in the line {line!r} together with other "
-                f"values. Write the name of the line: at_risk={{{line!r}: ...}}."
+                f"at_risk=: {name!r} is in the row {line!r} together with other "
+                f"values. "
+                f"Write the label of the row: at_risk={{{line!r}: ...}}."
             )
         if line in out:
             raise InputError(
-                f"at_risk=: {names[line]!r} and {name!r} are the same line. Write one."
+                f"at_risk=: {names[line]!r} and {name!r} are the same row. Write one."
             )
         if not isinstance(rules, Mapping):
             raise InputError(
@@ -1717,7 +1718,7 @@ def _joined(
         if line.keys in keep and line.label == others:
             if line.keys in inner:
                 raise InputError(
-                    f"others=: the data have a line {others!r} already, with lines "
+                    f"others=: the data have a row {others!r} already, with rows "
                     'below it. Write another name, for example others="All others".'
                 )
             keep.discard(line.keys)
@@ -2084,9 +2085,10 @@ def _check_cumulative(
     in_levels = extreme is not None and extreme.shown
     if not in_levels and (not _one_line_each(ask) or not ask.options["columns"]):
         raise InputError(
-            ".stats(): a cumulative number adds up the lines, and here a subject can "
-            "stand in several lines, so it would count twice. It works where each "
-            "subject is in one line: with highest= or lowest=, or in ts.summary()."
+            ".stats(): a cumulative number adds up the rows, and here a subject can "
+            "be in several rows, so it would count twice. It works where each subject "
+            "is in one "
+            "row: with highest= or lowest=, or in ts.summary()."
         )
     base = ask.options["percent_of"]
     whole = ("group", "any event", *counter.block.names)

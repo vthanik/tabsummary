@@ -87,7 +87,7 @@ class SurveyDesign(Shown):
         Without a value a row is left out, or it stays as a row outside of the subgroup.
         """
         whole = self._all
-        if self.missing == "stay" or known[whole.at].all():
+        if self.missing == "keep" or known[whole.at].all():
             return whole
         return _Rows(self, (self.weights > 0) & known)
 
@@ -163,7 +163,7 @@ def survey_design(
     strata: ArrayLike | None = None,
     clusters: ArrayLike | None = None,
     total: ArrayLike | None = None,
-    missing: str = "left out",
+    missing: str = "exclude",
     one_cluster: str = "stop",
     df: float | None = None,
 ) -> SurveyDesign:
@@ -181,8 +181,8 @@ def survey_design(
             has in each stratum (without clusters: how many people). One number, or a
             column that says it for the stratum of the row. The standard error gets
             smaller. SAS: ``TOTAL=``.
-        missing: ``"left out"``: rows without a value do not count at all, the default
-            of SAS. ``"stay"``: they stay for the standard error, as in R and with
+        missing: ``"exclude"``: rows without a value do not count at all, the default
+            of SAS. ``"keep"``: they stay for the standard error, as in R and with
             ``NOMCAR``.
         one_cluster: What to do if a stratum has a single cluster: ``"stop"`` gives an
             error as soon as you calculate a statistic. ``"zero"``: the stratum adds
@@ -195,7 +195,7 @@ def survey_design(
         raise InputError("weights must be 0 or more.")
     w = np.nan_to_num(w, nan=0.0)
     use = w > 0
-    one_of(missing, ("left out", "stay"), "missing")
+    one_of(missing, ("exclude", "keep"), "missing")
     one_of(one_cluster, ("stop", "zero"), "one_cluster")
     if df is not None and (isinstance(df, bool) or not df > 0):
         raise InputError(f"df= is a number above 0, not {df!r}.")
@@ -363,34 +363,34 @@ _QUANTILE = {
 def survey_quantile(
     x: ArrayLike,
     design: SurveyDesign,
-    share: float = 0.5,
+    p: float = 0.5,
     where: ArrayLike | None = None,
     method: str = "interpolated",
     confidence: float = 0.95,
 ) -> Answer:
     """Estimate a weighted median or another weighted quantile.
 
-    ``share=0.25`` is the first quartile.
+    ``p=0.25`` is the first quartile.
 
     SAS and R differ here:
 
     - ``"interpolated"`` is SAS (``PROC SURVEYMEANS``, ``QUANTILE=``): a straight line
       between two values, and a symmetric interval. The default.
-    - ``"step"`` is R (``svyquantile``): the smallest value that reaches the share, and
+    - ``"step"`` is R (``svyquantile``): the smallest value that reaches ``p``, and
       an interval between two values. The result is always a value of the data.
 
     Both find the error with Woodruff (1952), J Am Stat Assoc 47:635.
     """
     one_of(method, _QUANTILE, "method")
     level = confidence_level(confidence)
-    if isinstance(share, bool) or not 0 < share < 1:
+    if isinstance(p, bool) or not 0 < p < 1:
         raise InputError(
-            f"share= is between 0 and 1, 0.5 is the median, not {share!r}."
+            f"p= is a proportion between 0 and 1, 0.5 is the median, not {p!r}."
         )
     rows, values, inside = _read(x, design, where)
     n, df = int(inside.sum()), rows.df(inside)
     out = Answer(
-        "median" if share == 0.5 else f"quantile {share:g}", nan, nan, nan, nan, level,
+        "median" if p == 0.5 else f"quantile {p:g}", nan, nan, nan, nan, level,
         _QUANTILE[method], df=df, n=n,
     )  # fmt: skip
     if not n:
@@ -399,7 +399,7 @@ def survey_quantile(
     reached = np.cumsum(np.bincount(at, rows.w[inside]))
     reached = reached / reached[-1]
     find = _between if method == "interpolated" else _step
-    value = find(points, reached, share)
+    value = find(points, reached, p)
     below, z = _ratio(rows.w, (values <= value).astype(float), inside)
     t = _t(level, df)
     width = t * rows.error(z)

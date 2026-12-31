@@ -25,7 +25,7 @@
 
 `y`
 :   Column of numbers or dates for the vertical axis, usually the outcome. Rows without `x` or `y` are
-    left out, and a note counts them.
+    excluded, and a note counts them.
 
 `by`
 :   Column with the groups, for example `by="TRT01A"`. Each group has its own color, symbol, line and
@@ -60,7 +60,7 @@
 `log`
 :   Axis with logarithms: `"x"`, `"y"` or `"xy"`. The line, the slope and the Pearson correlation are
     then calculated from the logarithms, and a note says so. Values of 0 or less have no logarithm.
-    They are left out, and a note counts them.
+    They are excluded, and a note counts them.
 
     [`.x_axis(scale="log")`](../figure/axes-and-grid.md#x_axis) changes only the axis. The line and the
     correlation still use the values themselves.
@@ -205,7 +205,7 @@ ts.plot.scatter(
 
 Without the units, each axis has its own limits, and there is no such line.
 
-### Many points at the same place
+### Many points at the same position
 
 Counts and rounded values often coincide. One larger symbol then stands for several points, so that none is
 hidden and none is moved. A note names the largest number:

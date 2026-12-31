@@ -159,7 +159,7 @@ def _read_steps(asked: Ask, value: Any, time: str | None, draft: Draft) -> _Step
     for name in value:
         asked.data.need(name, "value")
     if len(set(value)) < len(value):
-        raise InputError("sankey(): a column stands twice in the list.")
+        raise InputError("sankey(): a column is listed twice.")
     return _wide(asked, [*value])
 
 

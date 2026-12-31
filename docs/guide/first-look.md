@@ -22,9 +22,9 @@ You do not have to name a column. Each column has its own few lines, in the orde
 
 ## Read the first line
 
-The first line counts the rows, the repeated rows and the rows with a value in every column. It also names the columns
-that are different in every row, such as a patient number. Compare it with what you expect: 189 mothers should be
-189 rows.
+The first line counts the rows, the duplicate rows and the complete rows. A duplicate row is the same as an earlier row
+in every column. A complete row has no missing value. After `unique` stand the columns that are different in every row,
+such as a patient number. Compare it with what you expect: 189 mothers should be 189 rows.
 
 If a value looks wrong, a list with the title "Look at" follows.
 [What it finds](../reference/describe.md#look-at-values-that-may-be-wrong).

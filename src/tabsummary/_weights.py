@@ -219,7 +219,7 @@ class Weights:
     def check_question(self, name: str, one_table: bool, twice: bool) -> None:
         if name != "summary":
             raise InputError(
-                f"weights= does not work with this question ({name}). What works is "
+                f"weights= does not work with .{name}(). What works is "
                 ".summary(), with .compare() and .p_values(). For others see "
                 "ts.stat.survey_design()."
             )
@@ -305,7 +305,7 @@ class Weighted:
         """The values and the number of the group, for every row of the data."""
         if self.line:
             raise InputError(
-                'percent_of="row" shows shares of a line, and these cannot be '
+                'percent_of="row" shows row percentages, and these cannot be '
                 'compared. Write percent_of="known".'
             )
         w = self.weights
@@ -343,7 +343,8 @@ class Weighted:
 
         if callable(asked):
             raise InputError(
-                ".p_values(): your own function does not know the weights. Leave it "
+                ".p_values(): your user-defined function does not know the weights. "
+                "Leave it "
                 "out."
             )
         design = self.weights.design

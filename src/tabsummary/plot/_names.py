@@ -433,13 +433,6 @@ def _section(item: Item) -> str:
         f"<dt><code>{word}</code></dt><dd>{_value(now)}{_marked(text)}</dd>"
         for word, now, text in item.words
     )
-    other = "".join(
-        f"<dt>{tool}</dt><dd><code>{html.escape(name)}</code></dd>"
-        for tool, name in (
-            ("SAS", noun.sas), ("ggplot2", noun.ggplot2),
-            ("matplotlib", noun.matplotlib),
-        ) if name
-    )  # fmt: skip
     code = html.escape(f"plot.{item.code}", quote=False)
     method = "" if item.boxes else f"<code>.{item.key}()</code>"
     return (
@@ -448,7 +441,7 @@ def _section(item: Item) -> str:
         + (f"<div><pre><code>{code}</code></pre>"
            '<button type="button">Copy</button></div>' if item.code else "")
         + (f"<dl>{rows}</dl>" if rows else "")
-        + f"<h4>In other tools</h4><dl>{other}</dl></section>"
+        + "</section>"
     )  # fmt: skip
 
 

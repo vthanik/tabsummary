@@ -177,7 +177,7 @@ class Curve(Shown):
     events: Floats
     censored: Floats
     survival: Floats
-    """The share without the event, from this time on."""
+    """The proportion without the event, from this time on."""
     std_error: Floats
     """Greenwood. ``nan`` once nobody is left."""
     conf_low: Floats
@@ -203,7 +203,7 @@ class Curve(Shown):
         follow the same rule on the limits of the curve. ``nan`` if not reached.
         """
         if not 0 < p < 1:
-            raise InputError(f"A quantile is a share such as 0.5, not {p!r}.")
+            raise InputError(f"A quantile is a proportion such as 0.5, not {p!r}.")
         inside = ((self.survival > 0) & (self.survival < 1)).any()
         gone = self.survival <= 0
         low, high = (
@@ -231,7 +231,7 @@ class Curve(Shown):
         return self.quantile(0.5)
 
     def at(self, times: float | Sequence[float]) -> list[Answer]:
-        """The share without the event at each of these times.
+        """The proportion without the event at each of these times.
 
         After the last subject: 0 if that one had the event, else ``nan``. At time 0
         the whole group is known to be without the event, so the limits are 1 and 1.
@@ -1078,7 +1078,7 @@ class LifeTable(Shown):
     """The chance of an event in the interval, for those who reached it."""
     failure_se: Floats
     survival: Floats
-    """The share without the event at the start of the interval."""
+    """The proportion without the event at the start of the interval."""
     std_error: Floats
     median_left: Floats
     """Median time still to go, for those who reached the interval."""

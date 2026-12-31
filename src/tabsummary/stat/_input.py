@@ -47,7 +47,7 @@ def confidence_level(value: Any) -> float:
         or not isinstance(value, int | float)
         or not 0 < value < 1
     ):
-        raise InputError(f"confidence= is a share such as 0.95, not {value!r}.")
+        raise InputError(f"confidence= is a proportion such as 0.95, not {value!r}.")
     return float(value)
 
 

@@ -98,7 +98,7 @@ drug
 ```
 
 `limit` is the lower limit of quantification. What a lower value counts changes the mean, so `below` is
-required: `"zero"`, `"half"`, `"limit"` or `"leave out"`. `below_where` finds these values in your data by
+required: `"zero"`, `"half"`, `"limit"` or `"exclude"`. `below_where` finds these values in your data by
 their text.
 
 The peak is easy to read above. A log axis shows how fast the drug leaves the blood, and a line marks the

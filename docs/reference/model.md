@@ -17,7 +17,7 @@
 :   Either the data for the model, or a model that is already fitted.
 
     - A data frame with one row for each subject. For `kind="mmrm"` it has one row for each visit of
-      a subject. Rows with a missing outcome or predictor are left out, and a note counts them.
+      a subject. Rows with a missing outcome or predictor are excluded, and a note counts them.
     - A fitted model from `statsmodels`, `lifelines` or `ts.stat`. The table shows its results. For
       the first two you can also pass `labels`, `per`, `reference`, `confidence` and `kind`; for
       `ts.stat`, `labels` and `means`.
@@ -179,7 +179,7 @@
 
     - `"no"`: the event did not occur, for example in `DTHFL`, which is `Y` for subjects who died
       and empty for the others.
-    - Left out: unknown. The row is left out of the model. If the column holds only the event and
+    - Left out: unknown. The row is excluded from the model. If the column holds only the event and
       empty cells, an error asks you to decide.
 
 `labels`

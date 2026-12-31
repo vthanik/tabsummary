@@ -67,24 +67,26 @@ def found(plot, word: str) -> float:
 @pytest.mark.parametrize("engine", ["pandas", "polars"])
 def test_points_are_start_and_later_value(take: str, engine: str) -> None:
     data = LATER if engine == "pandas" else pl.from_pandas(LATER)
-    plot = SUBJECTS.plot.shift(data, "value", start="first", take=take, time="day")
+    plot = SUBJECTS.plot.shift(data, "value", baseline="first", take=take, time="day")
     np.testing.assert_allclose(drawn(plot), np.unique(want(take), axis=0))
     numbers = plot.numbers if engine == "pandas" else plot.numbers.to_pandas()
-    got = numbers.set_index("subject")[["start", "later"]].sort_index()
+    got = numbers.set_index("subject")[["baseline", "later"]].sort_index()
     np.testing.assert_allclose(got, want(take).sort_index())
     assert not faults(plot)
 
 
 def test_start_can_be_rows() -> None:
-    plot = SUBJECTS.plot.shift(LABS, "value", start={"visit": "Baseline"}, time="week")
+    plot = SUBJECTS.plot.shift(
+        LABS, "value", baseline={"visit": "Baseline"}, time="week"
+    )
     np.testing.assert_allclose(drawn(plot), np.unique(want("highest"), axis=0))
     data = pd.DataFrame({"id": [1, 1, 1], "day": [-9, 0, 5], "v": [90.0, 20, 30]})
-    plot = ts.plot.shift(data, "v", id="id", start={"day": 0}, time="day")
+    plot = ts.plot.shift(data, "v", id="id", baseline={"day": 0}, time="day")
     assert drawn(plot).tolist() == [[20, 30]]
 
 
 def test_who_became_high_and_low() -> None:
-    plot = SUBJECTS.plot.shift(LATER, "value", start="first", high=40, low=12)
+    plot = SUBJECTS.plot.shift(LATER, "value", baseline="first", high=40, low=12)
     pairs = want("highest").join(PEOPLE.set_index("id")["group"])
     seen = texts(plot)
     for name in ARMS:
@@ -98,7 +100,7 @@ def test_who_became_high_and_low() -> None:
 
 
 def test_own_limits_and_multiples() -> None:
-    plot = SUBJECTS.plot.shift(OWN, "value", start="first", high="top")
+    plot = SUBJECTS.plot.shift(OWN, "value", baseline="first", high="top")
     pairs = want("highest").join(OWN.groupby("id")["top"].first())
     could = pairs[pairs["first"] <= pairs["top"]]
     assert found(plot, "high") == (could["value"] > could["top"]).sum()
@@ -106,14 +108,16 @@ def test_own_limits_and_multiples() -> None:
     assert "Shaded = upper limit of normal (34 to 43)." in " ".join(plot.notes)
     hidden = plot.shading(visible=False)
     assert "Shaded" not in " ".join(hidden.notes)
-    many = SUBJECTS.plot.shift(OWN, "value", start="first", high="top", multiples=True)
+    many = SUBJECTS.plot.shift(
+        OWN, "value", baseline="first", high="top", multiples=True
+    )
     share = pairs[["first", "value"]].div(pairs["top"], axis=0)
     np.testing.assert_allclose(drawn(many), np.unique(share, axis=0))
     assert found(many, "high") == found(plot, "high")
 
 
 def test_what_is_said_about_one_axis_holds_for_both() -> None:
-    plot = SUBJECTS.plot.shift(LATER, "value", start="first")
+    plot = SUBJECTS.plot.shift(LATER, "value", baseline="first")
     for one in (plot, plot.y_axis(scale="log"), plot.x_axis(limits=(0, 60))):
         page = one._layout_of().plots[0]
         x, y = page.x.scale, page.y.scale
@@ -127,7 +131,9 @@ def test_what_is_said_about_one_axis_holds_for_both() -> None:
 def test_panels_count_their_own() -> None:
     halves = ["Week 2 to 8", "Week 12 to 26"]
     data = LATER.assign(half=np.where(LATER["week"] <= 8, *halves))
-    plot = ts.plot.shift(data, "value", id="id", start="first", high=40, panels="half")
+    plot = ts.plot.shift(
+        data, "value", id="id", baseline="first", high=40, panels="half"
+    )
     results = plot.results
     for i, name in enumerate(halves):
         one = data[data["half"] == name].groupby("id")
@@ -142,7 +148,7 @@ def test_panels_count_their_own() -> None:
 
 def test_note_counts_who_is_missing() -> None:
     none = len(PEOPLE) - LATER["id"].nunique()
-    note = SUBJECTS.plot.shift(LATER, "value", start="first").notes[0]
+    note = SUBJECTS.plot.shift(LATER, "value", baseline="first").notes[0]
     lost = FIRST[LATER["id"].unique()].isna().sum()
     assert note.startswith(f"{none + lost} of {len(PEOPLE)} subjects are not shown")
 
@@ -159,7 +165,7 @@ PHUSE = pd.DataFrame(
 def test_each_side_is_counted_on_its_own_value(take: str, low: int, high: int) -> None:
     """The highest value counts for high, also if the lowest is drawn."""
     plot = ts.plot.shift(
-        PHUSE, "value", id="id", start="base", take=take, time="day", low=2, high=9
+        PHUSE, "value", id="id", baseline="base", take=take, time="day", low=2, high=9
     )
     assert (found(plot, "low"), found(plot, "high")) == (low, high)
     row = plot.numbers.set_index("subject").loc["1"]
@@ -168,7 +174,7 @@ def test_each_side_is_counted_on_its_own_value(take: str, low: int, high: int) -
 
 @pytest.mark.parametrize("scale", ["linear", "log"])
 def test_lines_at_the_same_change(scale: str) -> None:
-    said = {"start": "first", "changes": [20, -10]}
+    said = {"baseline": "first", "changes": [20, -10]}
     plot = SUBJECTS.plot.shift(LATER, "value", **said).x_axis(scale=scale)
     assert slanted(plot) == [-10, 0, 20]
     note = "Thin line = no change. Dotted lines = change by \N{MINUS SIGN}10 and 20."
@@ -176,19 +182,21 @@ def test_lines_at_the_same_change(scale: str) -> None:
     bare = plot.reflines(visible=False)
     assert slanted(bare) == [] and "no change" not in " ".join(bare.notes)
     with pytest.raises(InputError, match="changes=: a change of 900"):
-        SUBJECTS.plot.shift(LATER, "value", start="first", changes=900)
+        SUBJECTS.plot.shift(LATER, "value", baseline="first", changes=900)
 
 
 def test_several_subjects_at_one_place() -> None:
     data = pd.DataFrame({"id": range(5), "a": [1, 1, 1, 2, 3], "b": [4, 4, 4, 5, 6]})
-    plot = ts.plot.shift(data, "b", id="id", start="a")
+    plot = ts.plot.shift(data, "b", id="id", baseline="a")
     assert len(drawn(plot)) == 3 and len(plot.numbers) == 5
-    assert "Larger symbols = up to 3 points at the same place." in " ".join(plot.notes)
+    assert "Larger symbols = up to 3 points at the same position." in " ".join(
+        plot.notes
+    )
 
 
 def test_a_value_of_0_is_an_arrow_on_a_log_axis() -> None:
     data = pd.DataFrame({"id": range(4), "a": [0.0, 2, 0, 5], "b": [3.0, 0, 0, 9]})
-    plot = ts.plot.shift(data, "b", id="id", start="a")
+    plot = ts.plot.shift(data, "b", id="id", baseline="a")
     assert "Arrow" not in " ".join(plot.notes)
     plot = plot.x_axis(scale="log")
     assert "has no place on a log axis (3)." in " ".join(plot.notes)
@@ -203,7 +211,7 @@ def test_odd_numbers_and_long_names(n: int, groups: int) -> None:
     x = np.round(rng.lognormal(3.2, 0.4, n), 1)
     data = pd.DataFrame({"id": range(n), "arm": arm, "x": x, "y": x[::-1]})
     more = {"by": "arm"} if n else {}
-    plot = ts.plot.shift(data, "y", id="id", start="x", high=40, low=5, **more)
+    plot = ts.plot.shift(data, "y", id="id", baseline="x", high=40, low=5, **more)
     assert len(plot.numbers) == n and (n or "No values" in texts(plot))
     assert not faults(plot)
 
@@ -211,16 +219,16 @@ def test_odd_numbers_and_long_names(n: int, groups: int) -> None:
 @pytest.mark.parametrize(
     ("more", "message"),
     [
-        ({"start": None}, "start= is the column"),
+        ({"baseline": None}, "baseline= is the column"),
         ({"take": "last"}, 'take="last" needs time='),
         ({"take": "first"}, "take"),
         ({"multiples": True}, "needs high="),
         ({"high": True}, "high=: write a column or a number"),
         ({"changes": 0}, "changes=: write a number other than 0"),
-        ({}, "more than one value at the start: 1 and 2"),
+        ({}, "more than one baseline value: 1 and 2"),
     ],
 )
 def test_errors_say_what_to_write(more: dict, message: str) -> None:
     two = pd.DataFrame({"id": [1, 1], "x": [1, 2], "y": [3, 4]})
     with pytest.raises(InputError, match=message):
-        ts.plot.shift(two, "y", id="id", **{"start": "x", **more})
+        ts.plot.shift(two, "y", id="id", **{"baseline": "x", **more})

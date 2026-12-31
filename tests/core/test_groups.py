@@ -158,7 +158,7 @@ def test_a_level_can_stand_for_no_value():
         (["F"], r"levels=: write \{"),
         ({"sex": "F"}, "write a list for sex"),
         ({"sex": []}, "is empty"),
-        ({"sex": ["F", "F"]}, "stands twice"),
+        ({"sex": ["F", "F"]}, "is listed twice"),
         ({"SEX": ["F"]}, "Did you mean 'sex'"),
         ({"grade": ["lowe", "high"]}, None),
     ],
@@ -232,7 +232,7 @@ def test_who_is_in_no_group_is_named_in_a_note():
     ("words", "say"),
     [
         ({"by": ["arm", "sex", "grade"]}, "at most two"),
-        ({"by": ["arm", "arm"]}, "arm stands twice"),
+        ({"by": ["arm", "arm"]}, "arm is listed twice"),
         ({"by": "Arm"}, "Did you mean 'arm'"),
         ({"by": "arm", "pool": {"A": ["B"]}}, "already a group 'A'"),
         ({"by": "arm", "pool": {"x": ["a"]}}, "no group 'a'"),
@@ -437,5 +437,5 @@ def test_a_level_that_looks_like_a_rule_is_text_in_a_text_column():
     )
     assert "In" in str(table)
     assert re.search(r"After +0 +0", str(table))
-    with pytest.raises(ts.InputError, match="needs a column of numbers"):
+    with pytest.raises(ts.InputError, match="needs a numeric column"):
         ts.summary(days, ["days"], by="arm", where={"days": "> 30"}).frame  # noqa: B018

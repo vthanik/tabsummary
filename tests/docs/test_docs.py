@@ -154,7 +154,7 @@ def test_every_page_is_in_the_menu(site: Any) -> None:
     titles = {name: (name,) for name in EXAMPLES}
     menu = (DOCS / "mkdocs.yml").read_text("utf-8") + site.menu(titles)
     listed = re.findall(r"([\w/-]+\.md)\b", menu)
-    assert len(listed) == len(set(listed)), "a page stands twice in the menu"
+    assert len(listed) == len(set(listed)), "a page is listed twice in the menu"
     made = {f"examples/{name}.md" for name in EXAMPLES}
     made |= {f"reference/{name}.md" for name in site.reference()}
     assert set(listed) == {str(path) for path in PAGES} | made

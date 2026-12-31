@@ -154,7 +154,7 @@ def read_terms(
         if order := _levels.known_order(asked.data, column):
             asked.levels = {**asked.levels, column: order}
     if len(set(columns)) < len(columns):
-        raise InputError(f"{name}(): {column} stands twice.")
+        raise InputError(f"{name}(): {column} is listed twice.")
     if (panels := words.get("panels")) is not None:
         if not isinstance(panels, str):
             raise InputError("panels=: write one column.")

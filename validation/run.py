@@ -189,7 +189,7 @@ def join(
     """Put the numbers of all sources beside each other, by name.
 
     Also gives a list of problems: names that only one side knows, names that
-    stand twice. Such a list must be empty, or the validation fails.
+    are listed twice. Such a list must be empty, or the validation fails.
     """
     problems = []
     names = [row["element"] for row in expected]

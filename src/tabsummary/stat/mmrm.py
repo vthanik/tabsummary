@@ -487,9 +487,9 @@ class _Problem:
                 a, c = visits[max(missing[0])], visits[min(missing[0])]
                 where = f" in {name!r}" if name is not None else ""
                 who = (
-                    f"Nobody{where} was seen at {a!r}"
+                    f"No subject{where} has a value at {a!r}"
                     if a == c
-                    else f"Nobody{where} was seen at both {c!r} and {a!r}"
+                    else f"No subject{where} has values at both {c!r} and {a!r}"
                 )
                 raise SummaryError(
                     f"{who}, so covariance='unstructured' cannot be estimated. "

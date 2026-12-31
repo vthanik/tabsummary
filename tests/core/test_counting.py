@@ -333,7 +333,7 @@ def test_100_percent_must_be_clear():
         count("term", percent_of="sex")
     with pytest.raises(InputError, match=r"'Ache' has more than one grade"):
         count("term", percent_of="grade")
-    with pytest.raises(InputError, match="The lines have more than one term"):
+    with pytest.raises(InputError, match="The rows have more than one term"):
         SUBJECTS.counts(EVENTS, flags={"Any": {}}, percent_of="term")
     with pytest.raises(InputError, match=r"percent_of=: 'arms' is not known"):
         count("term", percent_of="arms")
@@ -443,7 +443,7 @@ def test_the_line_of_the_missing_values_comes_last():
     hidden = SUBJECTS.counts(events, "term", missing=False)
     assert "Missing" not in labels(hidden)
     assert "term: missing in 1 subject." in hidden.notes
-    with pytest.raises(InputError, match="missing=: write the name"):
+    with pytest.raises(InputError, match="missing=: write the label"):
         SUBJECTS.counts(events, "term", missing=None)
 
 

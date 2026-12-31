@@ -62,7 +62,7 @@ def linear(
     Parameters
     ----------
     value
-        The outcome. Rows with a missing value anywhere are left out and counted.
+        The outcome. Rows with a missing value anywhere are excluded and counted.
     data
         A data frame, or a dictionary with the columns by name.
     predictors

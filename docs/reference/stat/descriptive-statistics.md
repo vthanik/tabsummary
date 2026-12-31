@@ -246,7 +246,7 @@ ts.stat.mad(age, scaled=True)
 The mean without the lowest 5% and the highest 5% of the values:
 
 ```python
-ts.stat.trimmed_mean(age, share=0.05)
+ts.stat.trimmed_mean(age, proportion=0.05)
 ```
 
 ## `skewness`

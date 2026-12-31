@@ -153,9 +153,9 @@ def test_who_can_have_a_line_with_a_new_name(name: str) -> None:
 @pytest.mark.parametrize(
     ("names", "text"),
     [
-        (["Rash"], "'Rash' stands in the line 'Others' together with other values"),
-        (["Fever"], "there is no line 'Fever'"),
-        (["Itch", "Itching"], "'Itch' and 'Itching' are the same line"),
+        (["Rash"], "'Rash' is in the row 'Others' together with other values"),
+        (["Fever"], "there is no row 'Fever'"),
+        (["Itch", "Itching"], "'Itch' and 'Itching' are the same row"),
     ],
 )
 def test_a_new_name_that_fits_no_line_stops(names: list[str], text: str) -> None:

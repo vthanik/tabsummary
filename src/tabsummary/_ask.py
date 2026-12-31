@@ -385,7 +385,7 @@ def ask(
         if one not in data.names and one not in people.table.names:
             data.need(one, "within=")
     if len(set(names)) < len(names):
-        raise InputError(f"within=: {names[0]} stands twice.")
+        raise InputError(f"within=: {names[0]} is listed twice.")
     both = {**people.levels, **(levels or {})}
     for one in levels or {}:
         if one not in people.table.names:
@@ -756,7 +756,7 @@ def missing_line(ask: Ask, name: str | None = None) -> str | None:
         return "Missing"
     if text is not True and (not isinstance(text, str) or not text.strip()):
         raise InputError(
-            "missing=: write the name of the line as text, or False for no line, "
+            "missing=: write the label of the row as text, or False for no row, "
             f"not {text!r}."
         )
     return "Missing" if text is True else str(text)

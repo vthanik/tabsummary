@@ -335,7 +335,7 @@ class _Said:
                 lines.append(Line(title, int((group & who).sum()), bold=True))
                 missing = Why(~who, why.reasons if why else {})
                 lines += self._with_reasons(
-                    "Left out of the analysis", name, missing, group,
+                    "Excluded from analysis", name, missing, group,
                     title if len(sets) > 1 else "",
                 )  # fmt: skip
             boxes.append(lines)

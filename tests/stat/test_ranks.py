@@ -404,7 +404,7 @@ def test_two_groups_agree() -> None:
     [
         (lambda: R.wilcoxon([1], [2], "asymptotic"), "method= must be one of"),
         (lambda: R.hodges_lehmann([1], [2], "normal"), "method= must be one of"),
-        (lambda: R.hodges_lehmann([1], [2], confidence=95), "confidence= is a share"),
+        (lambda: R.hodges_lehmann([1], [2], confidence=95), "= is a proportion"),
         (lambda: R.signed_rank([1], method="a"), "method= must be one of"),
         (lambda: R.ks_test([1], [2], "a"), "method= must be one of"),
         (lambda: R.signed_rank([1, 2], [1]), "x has 2 values and y has 1"),

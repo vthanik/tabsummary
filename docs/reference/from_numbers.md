@@ -46,7 +46,7 @@
     - A dictionary also renames, for example `{"arm": {"Low Dose": 1, "High Dose": 2}}`. The new name
       comes first, then the value in the data.
 
-    Rows with a value that you do not list are left out, and a note counts them. Values cannot be
+    Rows with a value that you do not list are excluded, and a note counts them. Values cannot be
     combined, because nothing is calculated.
 
 `labels`

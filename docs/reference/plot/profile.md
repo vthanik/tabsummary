@@ -227,7 +227,7 @@ trial.plot.profile(
 
 ### `"text"`: the values beside the symbols
 
-It names a column, here the one that is drawn. Texts without room are left out, and a note counts
+It names a column, here the one that is drawn. Texts without room are not shown, and a note counts
 them:
 
 ```python

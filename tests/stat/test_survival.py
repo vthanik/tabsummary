@@ -854,7 +854,7 @@ def test_a_quantile_difference_that_cannot_be_estimated() -> None:
     for bad in (0, -1, math.nan, True, "wide"):
         with pytest.raises(InputError, match="window="):
             sv.survival_quantile_difference(time, event, group, window=bad)
-    with pytest.raises(InputError, match="share"):
+    with pytest.raises(InputError, match="proportion"):
         sv.survival_quantile_difference(time, event, group, 50)
 
 

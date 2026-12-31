@@ -203,7 +203,7 @@ def test_bars_start_at_0():
 def test_errors_name_the_right_word():
     with pytest.raises(InputError, match=r"stack=:"):
         draw(stack=True)
-    with pytest.raises(InputError, match="term stands twice"):
+    with pytest.raises(InputError, match="term is listed twice"):
         draw(stack="term")
     with pytest.raises(InputError, match="stack=: the order of severity"):
         ends = data("effects").assign(severity=lambda d: d["severity"].str[:2])

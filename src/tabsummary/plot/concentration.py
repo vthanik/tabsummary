@@ -21,7 +21,7 @@ from .means import _Means
 
 RULES = {
     "zero": "set to 0", "half": "set to half of the limit",
-    "limit": "set to the limit", "leave out": "excluded",
+    "limit": "set to the limit", "exclude": "excluded",
 }  # fmt: skip
 
 
@@ -37,7 +37,7 @@ def concentration(
     panels: str | None = None,
     stats: str = "mean (sd)",
     limit: float | None = None,
-    below: Literal["zero", "half", "limit", "leave out"] | None = None,
+    below: Literal["zero", "half", "limit", "exclude"] | None = None,
     below_where: Mapping[str, Any] | None = None,
     intervals: Literal["both", "upper"] = "both",
     confidence: float = 0.95,
@@ -73,7 +73,7 @@ def concentration(
         limit: Lower limit of quantification, in the unit of the data, for example
             ``limit=0.5``. A value equal to the limit is not below it.
         below: What a value below the limit counts: ``"zero"``, ``"half"`` of the limit,
-            the ``"limit"``, or ``"leave out"``. Required if there are such values,
+            the ``"limit"``, or ``"exclude"``. Required if there are such values,
             because it changes the means. A note says how many there are.
         below_where: Rows that are below the limit, if a text says so, for example
             ``below_where={"AVALC": "<BLQ"}``. It can be combined with ``limit``.
@@ -156,7 +156,7 @@ class _Rule:
             values = "1 value lies" if self.count == 1 else f"{self.count} values lie"
             raise InputError(
                 f"below=: {values} below the limit. Say what they count: "
-                'below="zero", "half", "limit" or "leave out".'
+                'below="zero", "half", "limit" or "exclude".'
             )
         half = (self.limit or 0.0) / 2
         value = {"zero": 0.0, "half": half, "limit": 2 * half}

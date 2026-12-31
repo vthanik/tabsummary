@@ -198,11 +198,11 @@ def others_of(ask: Ask) -> str | None:
         return None
     if not isinstance(others, str) or not others.strip():
         raise InputError(
-            f'others=: write the name of the line, others="Other", not {others!r}.'
+            f'others=: write the label of the row, others="Other", not {others!r}.'
         )
     if ask.options.get("at_least") is None and ask.options.get("keep") is None:
         raise InputError(
-            'others=: say which lines go into it, for example at_least="5%".'
+            'others=: say which rows go into it, for example at_least="5%".'
         )
     return others
 

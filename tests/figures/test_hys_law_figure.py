@@ -118,7 +118,7 @@ def test_who_needs_a_review_has_a_name() -> None:
     many = draw(labs(900))
     asked = int(counted(labs(900), None)["possible"].sum())
     there = sum(t.startswith("P") and t[1:].isdigit() for t in texts(many))
-    note = next(n for n in many.notes if "left out for lack of room" in n)
+    note = next(n for n in many.notes if "not shown for lack of space" in n)
     assert there + int(note.split()[0]) == asked
 
 

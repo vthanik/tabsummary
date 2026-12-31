@@ -65,7 +65,7 @@ def finding(data: Any, column: str) -> str:
 @LIBRARIES
 def test_every_column_has_its_own_details(make: Any) -> None:
     out = text(make(ROWS))
-    assert out.startswith("12 rows, 8 columns, 0 repeated rows")
+    assert out.startswith("12 rows, 8 columns, 0 duplicate rows")
     assert '"F " (1)' in out.split("\n\n")[1]  # Look at
     assert re.search(r"\nColumn +Type, missing +Summary\n-+\nname ", out)
     overview = out.split("\nColumn")[1].split("\n", 2)[2]
@@ -77,7 +77,7 @@ def test_every_column_has_its_own_details(make: Any) -> None:
     assert re.search(r"F +6 \( ?60\.0%\)", blocks["sex"])  # "F " is F
     assert "2 missing (16.7%)" in blocks["sex"]
     assert "1 of them empty text" in blocks["sex"]
-    assert re.search(r"first, last +p1, p12 +all different", blocks["name"])
+    assert re.search(r"first, last +p1, p12 +all unique", blocks["name"])
     assert re.search(r"first, last +2024-03-01, 2024-03-11", blocks["seen"])
     assert "10 days" in blocks["seen"]
     assert "all missing" in blocks["empty"]
@@ -128,15 +128,15 @@ def test_repeated_rows_and_complete_rows() -> None:
     data = pd.DataFrame({"a": [1, 1, 1, 2, None], "b": ["x", "x", "x", "y", "z"]})
     first = text(data).splitlines()[0]
     assert first == (
-        "5 rows, 2 columns, 2 repeated rows, 4 rows with a value in every column"
+        "5 rows, 2 columns, 2 duplicate rows, 4 complete rows"
     )
 
 
 def test_a_column_that_only_numbers_the_rows_has_no_mean() -> None:
     data = pd.DataFrame({"patient_id": range(101, 131), "x": [1.5, 2.5, 3] * 10})
     out = text(data)
-    assert "different in every row: patient_id" in out.splitlines()[0]
-    assert re.search(r"first, last +101, 130 +all different", out)
+    assert "unique: patient_id" in out.splitlines()[0]
+    assert re.search(r"first, last +101, 130 +all unique", out)
     assert row(ts.describe(data), "patient_id")["mean"] is None
 
 
@@ -568,7 +568,7 @@ def test_long_arrays_in_cells_are_compared_in_full() -> None:
     b = a.copy()
     b[1000] = 1e-12
     cells = pd.Series([a, b, a.copy()], dtype=object)
-    assert "1 repeated row," in str(ts.describe(pd.DataFrame({"v": cells})))
+    assert "1 duplicate row," in str(ts.describe(pd.DataFrame({"v": cells})))
 
 
 def test_an_extreme_is_a_value_of_the_data() -> None:

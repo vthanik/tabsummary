@@ -109,7 +109,7 @@ class SubjectData(Steps):
             no subgroup.
 
         Raises:
-            InputError: The column does not exist, or stands twice.
+            InputError: The column does not exist, or is listed twice.
 
         Examples:
             >>> import pandas as pd, tabsummary as ts
@@ -221,7 +221,7 @@ class SubjectData(Steps):
             raise InputError(f".{name}(): give a table and the columns, nothing more.")
         if rest:
             if columns in options:
-                raise InputError(f".{name}(): {columns}= is there twice.")
+                raise InputError(f".{name}(): {columns}= is given twice.")
             options[columns] = rest[0]
         unknown = set(options) - set(defaults) - {*_GROUPS, "where", "id", "within"}
         unknown -= {"levels", "confidence", "labels", "out_of", columns}

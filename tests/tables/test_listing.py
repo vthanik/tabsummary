@@ -270,7 +270,7 @@ def test_steps_that_do_not_fit(step: str) -> None:
     ("more", "words"),
     [
         ({"rows": ["arm", "id"]}, "rows= takes one column"),
-        ({"rows": "id", "columns": "id"}, "id can stand only once"),
+        ({"rows": "id", "columns": "id"}, "id can be listed only once"),
         ({"rows": "id", "columns": "hour", "exclude": "late"}, "exclude= is a dict"),
         ({"rows": "id", "columns": "hour", "marks": {"Late": "Y"}}, "marks=.*dict"),
         ({"rows": "id", "columns": []}, "columns=: name"),

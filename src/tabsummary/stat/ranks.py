@@ -331,7 +331,7 @@ def signed_rank(
     It can also compare one group with the value ``center``.
 
     ``signed_rank(after, before)`` for the same subjects twice, ``signed_rank(x,
-    center=66)`` for one group. Changes of 0 are left out. As PROC UNIVARIATE:
+    center=66)`` for one group. Changes of 0 are excluded. As PROC UNIVARIATE:
 
     - ``"sas"``: exact up to 20 changes, above that ``"t"``. The default. If all changes
       are the same, t has no value, and the p-value is the exact one.
@@ -407,7 +407,7 @@ def sign_test(
     Did more subjects go up than down? The p-value is always exact.
 
     ``sign_test(after, before)``, or ``sign_test(x, center=66)``. Changes of 0 are
-    left out. ``statistic`` is M of PROC UNIVARIATE: half of (ups minus downs).
+    excluded. ``statistic`` is M of PROC UNIVARIATE: half of (ups minus downs).
     """
     d = _changes(x, y, center)
     up, down = int((d > 0).sum()), int((d < 0).sum())
@@ -548,7 +548,7 @@ def friedman(blocks: ArrayLike) -> Answer:
 
     One row for each subject, one column for each treatment:
     ``friedman([[23.1, 22.7, 22.5], [57.6, 53.2, 53.7], ...])``. A subject with a
-    missing value is left out. PROC FREQ ``CMH2 SCORES=RANK``.
+    missing value is excluded. PROC FREQ ``CMH2 SCORES=RANK``.
     """
     if hasattr(blocks, "to_numpy"):
         blocks = blocks.to_numpy()

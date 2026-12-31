@@ -116,7 +116,7 @@ def levels_of(
     if len(set(names)) < len(names):
         twice = next(n for n in names if names.count(n) > 1)
         raise InputError(
-            f"levels=: {twice!r} stands twice for {name}. To join two values write "
+            f"levels=: {twice!r} is listed twice for {name}. To join two values write "
             f"{{{twice!r}: [first, second]}}."
         )
     return out
@@ -242,7 +242,7 @@ class People:
         if len(self.by) > 2:
             raise InputError("by=: at most two columns, the outer heading first.")
         if len(set(self.by)) < len(self.by):
-            raise InputError(f"by=: {self.by[0]} stands twice.")
+            raise InputError(f"by=: {self.by[0]} is listed twice.")
         _check_words(levels, pool, total)
         for one in self.by:
             table.need(one, "by=")

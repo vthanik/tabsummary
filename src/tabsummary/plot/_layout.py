@@ -1193,8 +1193,8 @@ class Layout:
         middle_ = (edged.y + edged.y2) / 2
         arrows = []
         for name, k, own, start, end, beyond in (
-            ("start", before, m.x, left, x0, "it began before this axis"),
-            ("end", after, x2, right, x1, "it goes on after this axis"),
+            ("start", before, m.x, left, x0, "it began before the axis range"),
+            ("end", after, x2, right, x1, "it continues beyond the axis range"),
         ):
             if not (k.any() and self.looks.visible("arrows", m.group, plot.panel.name)):
                 continue
@@ -2791,7 +2791,7 @@ class Layout:
                         )  # fmt: skip
                         y -= font.line
             head = f"{plot.panel.name}: " if plot.panel.name else ""
-            what = " left out for lack of room."
+            what = " not shown for lack of space."
             self.notes = [
                 n for n in self.notes if not (n.startswith(head) and n.endswith(what))
             ]

@@ -177,7 +177,7 @@ def test_only_the_values_have_light_lines(name):
         ({"where": {"days": ">1000"}}, "where=: no rows are left"),
         ({"time": "day"}, "Did you mean 'days'"),
         ({"time": "seen"}, "date"),
-        ({"time": "arm"}, "must hold numbers"),
+        ({"time": "arm"}, "must be numeric"),
         ({"data": None}, "give your data first"),
         ({"event": None}, "event="),
         ({"time_unit": "day"}, "time_unit"),

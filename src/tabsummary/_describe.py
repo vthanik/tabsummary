@@ -729,21 +729,21 @@ class Description:
         return out + [x for x in body if not isinstance(x, Table) or x.rows]
 
     def _first(self, same: Same) -> Content:
-        """How many rows, how many of them twice, how many complete."""
+        """How many rows, duplicate rows and complete rows."""
         count, columns = self._data.count, len(self._data.names)
         said = [_many(count, "row"), _many(columns, "column")]
         if not count or not columns:
             return [", ".join([*said, *["no rows"] * (not count)])]
-        said.append(_many(same.repeated, "repeated row"))
+        said.append(_many(same.repeated, "duplicate row"))
         if same.full.all():
             said.append("no missing values")
         else:
             full = int(same.full.sum())
-            said.append(f"{_many(full, 'row')} with a value in every column")
+            said.append(_many(full, "complete row"))
         if unlike := same.unlike:
             more = [f"and {len(unlike) - TOP} more"] * (len(unlike) > TOP)
-            said.append(f"different in every row: {', '.join([*unlike[:TOP], *more])}")
-        note = "Percent: of the values that are there. Missing: of all rows."
+            said.append(f"unique: {', '.join([*unlike[:TOP], *more])}")
+        note = "Percent: of non-missing values. Missing: of all rows."
         return [f"{', '.join(said)}\n{note}"]
 
     def __repr__(self) -> str:
@@ -846,7 +846,7 @@ def _short_view(part: Part) -> list[list[str]]:
         )  # fmt: skip
         own = min(part.here, key=key), max(part.here, key=key)
         ends = ", ".join(_short(column.texts[i]) for i in own)
-        return [["first, last", ends, "all different"]]
+        return [["first, last", ends, "all unique"]]
     if column.kind == "number":
         if not len(part.x):
             return [["all infinite", "", ""]]

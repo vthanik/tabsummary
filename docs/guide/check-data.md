@@ -48,7 +48,7 @@ Four things to see here:
 
 1. "Look at" names `Mild`, which is written in two ways, and 30 February.
 2. Three columns have a missing value. For `AEDECOD`, this is a term that is not coded yet.
-3. The first line counts one repeated row.
+3. The first line counts one duplicate row.
 4. The last start date is in 2032.
 
 ## List the rows behind a finding

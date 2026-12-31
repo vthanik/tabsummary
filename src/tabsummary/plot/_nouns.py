@@ -1,4 +1,4 @@
-"""What people call the parts of a figure, what each is for, and its name elsewhere."""
+"""What people call the parts of a figure, and what each is for."""
 
 from __future__ import annotations
 
@@ -12,158 +12,158 @@ class Noun:
 
     name: str
     says: str
-    sas: str = ""
-    ggplot2: str = ""
-    matplotlib: str = ""
 
 
 NOUNS: Mapping[str, Noun] = {
     # around the data
     "title": Noun(
-        "Title", "What the figure shows, in one line above it. In a report, the report "
-        "has the title.", "TITLE, ENTRYTITLE", "labs(title = )", "suptitle"),
-    "panel_headings": Noun(
-        "Panel heading", "Which part of the data a panel shows. SAS says cell header, "
-        "ggplot2 says strip.", "CELLHEADER", "strip.text", "set_title"),
-    "legend": Noun(
-        "Legend", "Which color, line or symbol belongs to which group.",
-        "KEYLEGEND, DISCRETELEGEND", "legend.position", "legend"),
+        "Title",
+        "What the figure shows, in one line above it. In a report, the report has "
+        "the title.",
+    ),
+    "panel_headings": Noun("Panel heading", "Which part of the data a panel shows."),
+    "legend": Noun("Legend", "Which color, line or symbol belongs to which group."),
     "x_axis": Noun(
-        "X axis", "The scale from left to right: its label, its ticks and its range.",
-        "XAXIS, XAXISOPTS=", "scale_x_continuous()", "set_xlim, set_xticks"),
+        "X axis",
+        "The scale from left to right: its label, its ticks and its range.",
+    ),
     "y_axis": Noun(
-        "Y axis", "The scale from bottom to top: its label, its ticks and its range.",
-        "YAXIS, YAXISOPTS=", "scale_y_continuous()", "set_ylim, set_yticks"),
+        "Y axis",
+        "The scale from bottom to top: its label, its ticks and its range.",
+    ),
     "x2_axis": Noun(
-        "Second x axis", "The x axis once more at the top, as it is or in another "
-        "unit.",
-        "X2AXIS, X2AXISOPTS=", "sec_axis()", "secondary_xaxis"),
+        "Second x axis",
+        "The x axis once more at the top, as it is or in another unit.",
+    ),
     "y2_axis": Noun(
-        "Second y axis", "The y axis once more at the right, as it is or in another "
-        "unit.", "Y2AXIS, Y2AXISOPTS=", "sec_axis()", "secondary_yaxis"),
-    "axis_labels": Noun(
-        "Axis label", "What an axis measures, with the unit.", "LABELATTRS=",
-        "axis.title", "set_xlabel, set_ylabel"),
-    "tick_labels": Noun(
-        "Tick labels", "The numbers, dates or names at the ticks. SAS: tick values.",
-        "VALUEATTRS=, TICKVALUEATTRS=", "axis.text", "tick_params"),
+        "Second y axis",
+        "The y axis once more at the right, as it is or in another unit.",
+    ),
+    "axis_labels": Noun("Axis label", "What an axis measures, with the unit."),
+    "tick_labels": Noun("Tick labels", "The numbers, dates or names at the ticks."),
     "axis_lines": Noun(
-        "Axis line and ticks", "The line of an axis, and the short strokes that mark "
-        "its numbers.", "GraphAxisLines", "axis.line, axis.ticks", "spines"),
+        "Axis line and ticks",
+        "The line of an axis, and the short strokes that mark its numbers.",
+    ),
     "grid": Noun(
-        "Grid lines", "Light lines behind the data at each tick. The eye follows them "
-        "from a value to the axis.", "GRID, GRIDDISPLAY=", "panel.grid.major", "grid"),
+        "Grid lines",
+        "Light lines behind the data at each tick. The eye follows them from a "
+        "value to the axis.",
+    ),
     "minor_grid": Noun(
-        "Minor grid lines", "Finer lines between the grid lines. They help most on a "
-        "log axis.", "MINORGRID", "panel.grid.minor", 'grid(which="minor")'),
-    "border": Noun(
-        "Border", "A line around the plot area. SAS draws it by default.",
-        "WALLDISPLAY=, NOBORDER", "panel.border", "spines"),
+        "Minor grid lines",
+        "Finer lines between the grid lines. They help most on a log axis.",
+    ),
+    "border": Noun("Border", "A line around the plot area."),
     "stripes": Noun(
-        "Stripes", "A light ground behind every second row, so that the eye stays in "
-        "its row.", "COLORBANDS=", "geom_rect()", "axhspan"),
+        "Stripes",
+        "A light ground behind every second row, so that the eye stays in its row.",
+    ),
     "footnote": Noun(
-        "Footnote", "Methods, abbreviations and remarks, in small letters below "
-        "everything.", "FOOTNOTE, ENTRYFOOTNOTE", "labs(caption = )", "Figure.text"),
+        "Footnote",
+        "Methods, abbreviations and remarks, in small letters below everything.",
+    ),
     # the data
     "group": Noun(
-        "Group", "One value of the column in by=, for example one treatment. It has "
-        "the same color in every part.", "GROUP=, STYLEATTRS", "scale_color_manual()",
-        "color="),
+        "Group",
+        "One value of the column in by=, for example one treatment. It has the same"
+        " color in every part.",
+    ),
     "lines": Noun(
-        "Line or curve", "Connects the values of one group. A survival curve goes down "
-        "in steps.", "SERIES, STEP", "geom_line(), geom_step()", "plot, step"),
+        "Line or curve",
+        "Connects the values of one group. A survival curve goes down in steps.",
+    ),
     "fit_lines": Noun(
-        "Fit line", "The line or curve that was calculated from the points of one "
-        "group, such as a regression line.", "REG, LOESS", "geom_smooth()",
-        "polyfit, plot"),
-    "points": Noun(
-        "Markers", "One symbol for each value or estimate.", "SCATTER", "geom_point()",
-        "scatter"),
+        "Fit line",
+        "The line or curve that was calculated from the points of one group, such "
+        "as a regression line.",
+    ),
+    "points": Noun("Markers", "One symbol for each value or estimate."),
     "bars": Noun(
-        "Bars", "The length shows the value. In a timeline a bar goes from start to "
-        "end.", "VBAR, HIGHLOW", "geom_col()", "bar"),
+        "Bars",
+        "The length shows the value. In a timeline a bar goes from start to end.",
+    ),
     "inner_bars": Noun(
-        "Inner bars", "Thinner bars that lie on the bars, such as the time in response "
-        "within the time on treatment.", "HIGHLOW, BARWIDTH=", "geom_segment()",
-        "barh(height=)"),
+        "Inner bars",
+        "Thinner bars that lie on the bars, such as the time in response within the"
+        " time on treatment.",
+    ),
     "bands": Noun(
-        "Confidence band", "The confidence interval along a curve, as an area.", "BAND",
-        "geom_ribbon()", "fill_between"),
+        "Confidence band",
+        "The confidence interval along a curve, as an area.",
+    ),
     "boxes": Noun(
-        "Box", "The middle half of the values, from the first to the third quartile.",
-        "VBOX, BOXPLOT", "geom_boxplot()", "boxplot"),
+        "Box",
+        "The middle half of the values, from the first to the third quartile.",
+    ),
     "whiskers": Noun(
-        "Whiskers", "From the box to the last value that is not an outlier.",
-        "WHISKERATTRS=", "geom_boxplot()", "boxplot(whiskerprops=)"),
+        "Whiskers",
+        "From the box to the last value that is not an outlier.",
+    ),
     "medians": Noun(
-        "Median", "Half of the values lie below it. In a survival figure, dotted lines "
-        "go from the curve to the median time.", "MEDIANATTRS=, DROPLINE",
-        "geom_boxplot()", "boxplot(medianprops=)"),
-    "means": Noun(
-        "Mean", "The average, as a symbol in the box.", "MEANATTRS=", "stat_summary()",
-        "boxplot(showmeans=)"),
-    "outliers": Noun(
-        "Outliers", "Single values beyond the whiskers.", "OUTLIERATTRS=",
-        "geom_boxplot()", "boxplot(flierprops=)"),
+        "Median",
+        "Half of the values lie below it. In a survival figure, dotted lines go "
+        "from the curve to the median time.",
+    ),
+    "means": Noun("Mean", "The average, as a symbol in the box."),
+    "outliers": Noun("Outliers", "Single values beyond the whiskers."),
     "intervals": Noun(
-        "Error bars", "The confidence interval of each estimate, as a line.",
-        "YERRORLOWER=, YERRORUPPER=", "geom_errorbar()", "errorbar"),
+        "Error bars",
+        "The confidence interval of each estimate, as a line.",
+    ),
     "censored": Noun(
-        "Censoring marks", "Subjects without the event up to their last visit.",
-        "SCATTER", "geom_point()", "scatter"),
-    "marks": Noun(
-        "Event marks", "Single events, such as a dose or a death.", "SCATTER",
-        "geom_point()", "scatter"),
+        "Censoring marks",
+        "Subjects without the event up to their last visit.",
+    ),
+    "marks": Noun("Event marks", "Single events, such as a dose or a death."),
     "arrows": Noun(
-        "Arrows", "The way from one box to the next, or something that still goes on.",
-        "VECTOR", "geom_segment()", "annotate"),
+        "Arrows",
+        "The way from one box to the next, or something that still goes on.",
+    ),
     "reflines": Noun(
-        "Reference line", "A line at a value that matters, such as no difference or "
-        "the day of the analysis.", "REFLINE, REFERENCELINE",
-        "geom_vline(), geom_hline()", "axvline, axhline"),
-    "shading": Noun(
-        "Shaded range", "A period or a normal range, behind the data.", "BLOCKPLOT",
-        "geom_rect()", "axvspan, axhspan"),
-    "brackets": Noun(
-        "Bracket", "Connects two groups that were compared.", "DRAWLINE",
-        "geom_segment()", "plot"),
+        "Reference line",
+        "A line at a value that matters, such as no difference or the day of the "
+        "analysis.",
+    ),
+    "shading": Noun("Shaded range", "A period or a normal range, behind the data."),
+    "brackets": Noun("Bracket", "Connects two groups that were compared."),
     "axis_table": Noun(
-        "Axis table", "Numbers below the axis, each under its place on it: the "
-        "number at risk, the events, the number of patients. R users say risk table.",
-        "XAXISTABLE, AXISTABLE",
-        "geom_text()", "text"),
+        "Axis table",
+        "Numbers below the axis, each under its place on it: the number at risk, "
+        "the events, the number of patients.",
+    ),
     "text_columns": Noun(
-        "Text columns", "Names, counts and estimates in the rows of the plot. SAS says "
-        "axis table.", "YAXISTABLE, AXISTABLE", "geom_text()", "text"),
-    "data_labels": Noun(
-        "Data labels", "A text at a value.", "DATALABEL=", "geom_text()", "annotate"),
+        "Text columns",
+        "Names, counts and estimates in the rows of the plot.",
+    ),
+    "data_labels": Noun("Data labels", "A text at a value."),
     "stats": Noun(
-        "Statistics", "What the figure calculates and prints: median, hazard ratio, "
-        "p-value. In a corner of the plot, SAS says inset.", "INSET", "annotate()",
-        "text"),
+        "Statistics",
+        "What the figure calculates and prints: median, hazard ratio, p-value.",
+    ),
     # areas
     "graph_area": Noun(
-        "Graph area", "Everything: the whole picture with its title and notes. Its "
-        "size is the size of the file.", "GRAPHPERCENT", "plot.background", "Figure"),
+        "Graph area",
+        "Everything: the whole picture with its title and notes. Its size is the "
+        "size of the file.",
+    ),
     "layout_area": Noun(
-        "Layout area", "The graph area without title and footnotes: the plots with "
-        "their axes, legend and numbers.", "LAYOUTPERCENT"),
+        "Layout area",
+        "The graph area without title and footnotes: the plots with their axes, "
+        "legend and numbers.",
+    ),
     "cell": Noun(
-        "Panel", "One plot with its heading and axes, in a figure that has several. "
-        "SAS says cell, ggplot2 says facet.", "PANELBY", "facet_wrap()", "subplots"),
-    "plot_area": Noun(
-        "Plot area", "The rectangle between the axes. SAS says wall, ggplot2 says "
-        "panel, matplotlib says axes.", "WALLPERCENT, GraphWalls", "panel.background",
-        "Axes"),
+        "Panel",
+        "One plot with its heading and axes, in a figure that has several.",
+    ),
+    "plot_area": Noun("Plot area", "The rectangle between the axes."),
     "data_area": Noun(
-        "Data area", "The part of the plot area that the data reach, from the lowest "
-        "to the highest value. ``limits=`` of an axis shows less or more of it.",
-        "DATAVALUE", "", "transData"),
-    "gutter": Noun(
-        "Gutter", "The space between two panels.", "COLUMNGUTTER=, ROWGUTTER=",
-        "panel.spacing", "subplots_adjust(wspace=)"),
-}  # fmt: skip
+        "Data area",
+        "The part of the plot area that the data reach, from the lowest to the "
+        "highest value. ``limits=`` of an axis shows less or more of it.",
+    ),
+    "gutter": Noun("Gutter", "The space between two panels."),
+}
 SAYS: Mapping[str, Mapping[str, str]] = {
     "concentration": {
         "lines": "Connects the means of one group.",
@@ -250,7 +250,7 @@ SAYS: Mapping[str, Mapping[str, str]] = {
     },
     "shift": {
         "points": "A subject. Above the thin line, the later value is higher. A larger "
-        "symbol means several subjects at the same place.",
+        "symbol means several subjects at the same position.",
         "reflines": "No change, the same change with changes=, and a limit that is the "
         "same for all subjects.",
         "shading": "The range of the limits, if they differ between subjects.",

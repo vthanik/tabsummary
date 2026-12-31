@@ -22,7 +22,7 @@ safety = ts.subject_data(
 figure = safety.plot.shift(
     adlb,
     "AVAL",
-    start={"AVISIT": "Baseline"},
+    baseline={"AVISIT": "Baseline"},
     where={"PARAMCD": "ALT"},
     high="ANRHI",
     labels={"AVAL": "ALT (U/L)"},

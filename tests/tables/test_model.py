@@ -402,7 +402,7 @@ def test_empty_or_no() -> None:
         ({"per": {"lwt": 5}}, "'lwt' is not one of the predictors"),
         ({"means": "smok"}, "smok"),
         ({"alone": True, "predictors": ["race*smoke"]}, "does not fit an interaction"),
-        ({"kind": "linear", "event": None, "value": "race"}, "race must hold numbers"),
+        ({"kind": "linear", "event": None, "value": "race"}, "race must be numeric"),
     ],
 )
 def test_messages(said: dict[str, Any], message: str) -> None:

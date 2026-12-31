@@ -68,7 +68,7 @@ def combine(
     if not tables:
         raise InputError(
             "ts.combine(): write your heading first, then the table: "
-            'ts.combine({"At the start": baseline, "Response": response}). Or a list '
+            'ts.combine({"Baseline": baseline, "Response": response}). Or a list '
             "of tables without headings: ts.combine([baseline, response])."
         )
     named = isinstance(tables, Mapping)

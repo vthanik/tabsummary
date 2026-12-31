@@ -368,8 +368,10 @@ def test_an_axis_that_cuts_lanes_says_so() -> None:
     """Before, the bars were cut without a word."""
     plot = draw(marks={"Death": "died"}, per_page=30).x_axis(limits=(100, 200))
     page = plot._layout_of()
-    assert "Arrow at the end of a bar = it goes on after this axis." in plot.notes
-    assert "Arrow at the start of a bar = it began before this axis." in plot.notes
+    assert (
+        "Arrow at the end of a bar = it continues beyond the axis range." in plot.notes
+    )
+    assert "Arrow at the start of a bar = it began before the axis range." in plot.notes
     assert any(n.startswith("Outside the range of the axes: ") for n in plot.notes)
     right = [x2 for m in marks(page, "arrows") for x2 in m.x2 if x2 == 200]  # type: ignore[union-attr]
     assert len(right) == (DAYS["days"] > 200).sum()
@@ -499,7 +501,7 @@ def test_the_names_of_many_lanes_are_left_out_with_a_note() -> None:
     many = pd.DataFrame({"id": range(160), "days": np.arange(160) + 20.0, "seen": 9.0})
     plot = swimmer(many, "days", id="id", marks={"Seen": "seen"}, per_page=160)
     page = plot._layout_of()
-    assert "The names of the subjects are left out beside 160 lanes." in plot.notes
+    assert "The names of the subjects are not shown beside 160 lanes." in plot.notes
     assert texts(page, "text_columns") == [] and page.height < 560
     assert len(lanes(plot)) == 160 and faults(page) == []
     assert len({float(s) for m in marks(page, "marks") for s in m.sizes}) == 1  # type: ignore[union-attr]

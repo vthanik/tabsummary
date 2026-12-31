@@ -116,7 +116,8 @@ def listing(
     for name in used:
         if used.count(name) > 1:
             raise InputError(
-                f"listing(): {name} can stand only once in rows=, columns=, within=."
+                f"listing(): {name} can be listed only once in rows=, columns=, "
+                f"within=."
             )
     if text is not None:
         table.need(text, "text=")

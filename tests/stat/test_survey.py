@@ -139,7 +139,7 @@ def test_share_of_a_subgroup() -> None:
 
 
 def test_share_of_nhanes() -> None:
-    d, stay = nhanes(missing="stay")
+    d, stay = nhanes(missing="keep")
     every("share nhanes", _share(d["high_chol"], stay))
     every("share nhanes race 2", _share(d["high_chol"], stay, d["race"] == 2))
     d, out = nhanes()
@@ -267,7 +267,7 @@ def _with_total(x: Any, design: sv.SurveyDesign, where: Any = None) -> dict[str,
 
 def test_sas_missing_values_that_stay() -> None:
     d = data("icecream_missing")
-    design = sv.survey_design(d["weight"], d["grade"], total=d["total"], missing="stay")
+    design = sv.survey_design(d["weight"], d["grade"], total=d["total"], missing="keep")
     every("ice cream missing", _with_total(d["spending"], design))
     out = sv.survey_design(d["weight"], d["grade"], total=d["total"])
     a = sv.survey_mean(d["spending"], out)

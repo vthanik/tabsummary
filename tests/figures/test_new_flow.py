@@ -125,7 +125,7 @@ def expected(data: pd.DataFrame) -> list[dict[str, int]]:
         )  # fmt: skip
     for g in arms:
         used = int((g["used"] == "Y").sum())
-        out.append({"Analyzed": used, "Left out of the analysis": len(g) - used})
+        out.append({"Analyzed": used, "Excluded from analysis": len(g) - used})
     return out
 
 
@@ -148,13 +148,13 @@ def test_the_counts_add_up_from_stage_to_stage() -> None:
     for a in arms:
         n = rows["Allocated", a, ""]
         assert rows["Received it", a, ""] + rows["Did not receive it", a, ""] == n
-        assert rows["Analyzed", a, ""] + rows["Left out of the analysis", a, ""] == n
+        assert rows["Analyzed", a, ""] + rows["Excluded from analysis", a, ""] == n
         ended = rows["Stopped treatment", a]
         assert ended[""] == ended.drop("").sum()
     assert table["step"].drop_duplicates().tolist() == [
         "Assessed for eligibility", "Excluded", "Randomized", "Allocated",
         "Received it", "Did not receive it", "Lost to follow-up", "Stopped treatment",
-        "Analyzed", "Left out of the analysis",
+        "Analyzed", "Excluded from analysis",
     ]  # fmt: skip
 
 

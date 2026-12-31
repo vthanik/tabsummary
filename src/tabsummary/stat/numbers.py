@@ -543,7 +543,7 @@ def _share(value: Any, name: str, example: str, top: float = 1.0) -> float:
         or not 0 <= value <= top
     ):
         raise InputError(
-            f"{name} is a share from 0 to {top:g}, not {value!r}. "
+            f"{name} is a proportion from 0 to {top:g}, not {value!r}. "
             f"Write {name}={example}."
         )
     return float(value)
@@ -611,15 +611,15 @@ def mode(x: ArrayLike) -> float:
     return _Column(x).mode
 
 
-def trimmed_mean(x: ArrayLike, share: float = 0.1) -> float:
+def trimmed_mean(x: ArrayLike, proportion: float = 0.1) -> float:
     """Calculate the mean without the smallest and the largest values.
 
-    ``share`` is the part that is left out at each end.
+    ``proportion`` is the part that is excluded at each end.
 
     ``TRIMMED=`` of UNIVARIATE: a part of a value is rounded up, so 10% of 22 values
     cuts 3 at each end. R rounds down.
     """
-    return _Column(x).trimmed(_share(share, "share", "0.1", 0.5))
+    return _Column(x).trimmed(_share(proportion, "proportion", "0.1", 0.5))
 
 
 def skewness(x: ArrayLike) -> float:
@@ -766,7 +766,7 @@ def finite(value: Any, name: str) -> float:
 
 
 def read_pairs(x: Any, y: Any) -> tuple[Floats, Floats]:
-    """Two columns of the same subjects. A pair with a missing value is left out."""
+    """Two columns of the same subjects. A pair with a missing value is excluded."""
     a, b = numbers(x, "x", keep_missing=True), numbers(y, "y", keep_missing=True)
     if len(a) != len(b):
         raise InputError(

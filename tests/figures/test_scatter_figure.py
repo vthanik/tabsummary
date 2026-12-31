@@ -120,7 +120,7 @@ def test_several_points_at_one_place_are_one_larger_symbol():
     }  # fmt: skip
     # The area shows how many.
     assert found == pytest.approx({1.0: 3.0, 2.0: 2**0.5, 3.0: 1.0})
-    note = "Larger symbols = up to 9 points at the same place."
+    note = "Larger symbols = up to 9 points at the same position."
     assert note in " ".join(plot.notes)
     assert len(plot.numbers) == 12, "each point has its row"
     alone = ts.plot.scatter(BODY, "height", "weight")
@@ -332,7 +332,7 @@ def test_the_same_unit_gives_a_square_with_a_line_at_equal_values():
     assert (p.x.scale.low, p.x.scale.high) == (p.y.scale.low, p.y.scale.high)
     (line,) = marks(plot, "reflines")
     np.testing.assert_allclose(line.x, line.y)
-    assert "Thin line = equal values." in " ".join(plot.notes)
+    assert "Thin line = line of identity." in " ".join(plot.notes)
     assert not marks(plot.reflines(visible=False), "reflines")
     close = plot.x_axis(limits=(20, 40)).y_axis(limits=(20, 40))
     assert "reference line" not in " ".join(close.notes)

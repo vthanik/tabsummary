@@ -54,7 +54,7 @@
     - The name of an event, or a list of names, for example `named=["Dizziness", "Nausea"]`: these
       events, also below the line.
 
-    Labels that do not fit are left out, and a note counts them.
+    Labels that do not fit are not shown, and a note counts them.
 
 `at_least`
 :   Shows only events that reach this frequency in at least one group: a percent, for example

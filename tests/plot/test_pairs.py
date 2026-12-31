@@ -109,7 +109,7 @@ def test_from_subject_data() -> None:
     [
         (["alt", "ast"], {}, "use ts.plot.scatter"),
         ("alt", {}, "name 3 to 8 columns"),
-        (["alt", "ast", "alt"], {}, "a column is there twice"),
+        (["alt", "ast", "alt"], {}, "a column is listed twice"),
         (["alt", "ast", "agee"], {}, "agee"),
         (["alt", "ast", "arm"], {}, "arm"),
         (["alt", "id", "ast"], {"scale": "log"}, "a log axis has no place"),

@@ -96,7 +96,9 @@ def sunburst(
         smallest = 0.01 if len(rings) == 2 else 0.02
     known = isinstance(smallest, int | float) and not isinstance(smallest, bool)
     if not known or not 0 <= smallest <= 0.5:
-        raise InputError(f"smallest=: write a share from 0 to 0.5, not {smallest!r}.")
+        raise InputError(
+            f"smallest=: write a proportion from 0 to 0.5, not {smallest!r}."
+        )
     draft = Draft("sunburst", words, asked.data)
     draft.grows = words.get("size") is None
     rows = not asked.same_table or asked.people.twice
@@ -141,7 +143,7 @@ class _Tree:
         self.subject = asked.rows.subject
         self.use = self.subject >= 0
         if len(set(rings)) < len(rings):
-            raise InputError("sunburst(): a column stands twice in the list.")
+            raise InputError("sunburst(): a column is listed twice.")
         self.levels: list[list[tuple[str, Mask]]] = []
         self.fixed = [name in asked.levels for name in rings]
         for name in rings:

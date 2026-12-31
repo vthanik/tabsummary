@@ -198,7 +198,7 @@ class Data:
         """The numbers, ``nan`` where there is none."""
         if self.is_date(name):
             raise InputError(
-                f"{word}: {name} must hold numbers, but it holds dates. Calculate the "
+                f"{word}: {name} must be numeric, but it holds dates. Calculate the "
                 'days first: df["days"] = df["end"] - df["start"].'
             )
         out = []
@@ -207,7 +207,7 @@ class Data:
                 out.append(math.nan if value is None else float(value))
             except (TypeError, ValueError):
                 raise InputError(
-                    f"{word}: {name} must hold numbers, but it holds {value!r}."
+                    f"{word}: {name} must be numeric, but it holds {value!r}."
                 ) from None
         return np.asarray(out, np.float64)
 
@@ -386,7 +386,7 @@ class Data:
             return out
         out[:-1] = [same_value(v, text) for v in values]
         if not out.any():
-            self._never(name, text, values, word, False, "nothing is left out")
+            self._never(name, text, values, word, False, "nothing is excluded")
         return out
 
     def _after(
@@ -421,7 +421,7 @@ class Data:
                 f"{word}: {len(wrong)} value{'' if one else 's'} of {name} "
                 f"{'is' if one else 'are'} no valid {kind} "
                 f"({', '.join(map(repr, wrong[:3]))}{more}) and "
-                f"{'is' if one else 'are'} left out."
+                f"{'is' if one else 'are'} excluded."
             )
         if parts:
             one = len(parts) == 1
@@ -457,7 +457,7 @@ class Data:
         if rules and (numbers is not None or not quiet):
             if numbers is None:
                 raise InputError(
-                    f"{word}: {want!r} needs a column of numbers, "
+                    f"{word}: {want!r} needs a numeric column, "
                     f"but {name} holds {values[0]!r}."
                 )
             ok = np.ones(len(values), bool)

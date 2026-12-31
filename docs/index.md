@@ -214,7 +214,7 @@ Start with one call and refine the table step by step. The highlighted lines are
     import tabreport as tr
 
     table = ts.summary(lung, {...}, by="sex", flags={...}).stats({...}).p_values()
-    report = tr.Report(table).title("Table 1", "Patients at the start")
+    report = tr.Report(table).title("Table 1", "Patients at baseline")
     report.save("table-1.pdf", "table-1.docx", "table-1.rtf")
     ```
 

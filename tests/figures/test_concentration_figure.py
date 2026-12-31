@@ -81,14 +81,14 @@ def notes(plot):
 # ---- the numbers
 
 
-@pytest.mark.parametrize("rule", ["zero", "half", "limit", "leave out"])
+@pytest.mark.parametrize("rule", ["zero", "half", "limit", "exclude"])
 def test_means_are_the_ones_of_r_for_each_rule(rule):
     rows = draw(below=rule).numbers
     here = {(r.group, f"{r.x:g}"): r for r in rows.itertuples()}
-    figure = f"drug {rule}"
+    figure = f"drug {'leave out' if rule == 'exclude' else rule}"
     want = {(g, h) for f, g, h, s in r_numbers() if (f, s) == (figure, "mean")}
     assert {*here} == want
-    assert len(want) == 2 * (len(HOURS) - 3 * (rule == "leave out"))
+    assert len(want) == 2 * (len(HOURS) - 3 * (rule == "exclude"))
     for (group, hour), row in here.items():
         mean, sd = (r_numbers()[figure, group, hour, s] for s in ("mean", "sd"))
         assert row.value == pytest.approx(mean, rel=1e-9)
@@ -122,7 +122,7 @@ def test_a_value_equal_to_the_limit_is_not_below_it():
         ("zero", "set to 0"),
         ("half", "set to half of the limit"),
         ("limit", "set to the limit"),
-        ("leave out", "excluded"),
+        ("exclude", "excluded"),
     ],
 )
 def test_a_note_counts_the_values_below(rule, says):
@@ -242,7 +242,7 @@ def test_the_limit_is_a_line_on_the_log_axis_only():
 
 def test_a_high_limit_does_not_stretch_the_linear_axis():
     table = pd.DataFrame({"hour": [1, 2, 3], "value": [5.0, 6, 4]})
-    said = {"x": "hour", "limit": 100, "below": "leave out"}
+    said = {"x": "hour", "limit": 100, "below": "exclude"}
     plot = ts.plot.concentration(
         pd.concat([table, table.assign(value=[101.0, 104, 102])]), "value", **said
     )

@@ -143,7 +143,7 @@ def test_a_value_that_looks_like_a_rule_is_a_value_first():
         ({"SEX": "F"}, "no column 'SEX'. Did you mean 'sex'"),
         ("sex", "is a dictionary"),
         ({"sex": {"F": 1}}, "not a dictionary"),
-        ({"sex": ">=65"}, "needs a column of numbers"),
+        ({"sex": ">=65"}, "needs a numeric column"),
         ({"age": ">=sixty"}, "is no rule for age"),
         ({"age": "≥65"}, "is no rule for age"),
         ({"age": "=65"}, "is no rule for age"),
@@ -176,7 +176,7 @@ def test_not_equal_to_a_value_that_is_not_there():
     data = Data(frame(status=["SEVERE", "MODERATE"]))
     with pytest.raises(InputError, match="Did you mean 'SEVERE'"):
         data.where({"status": "!=SEVER"})
-    with pytest.warns(SummaryWarning, match="never holds 'MILD', so nothing is left"):
+    with pytest.warns(SummaryWarning, match="holds .MILD., so nothing is excluded"):
         assert data.where({"status": "!=MILD"}).all()
 
 
@@ -230,7 +230,7 @@ def test_a_column_with_lists_stops():
 
 
 def test_text_where_numbers_are_needed_stops():
-    with pytest.raises(InputError, match="must hold numbers, but it holds 'a'"):
+    with pytest.raises(InputError, match="must be numeric, but it holds 'a'"):
         Data(frame(x=["1", "a"])).floats("x")
     assert Data(frame(x=["1", None])).floats("x")[0] == 1
 

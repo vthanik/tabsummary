@@ -46,7 +46,7 @@ holes = people["bp"].where(people["town"] != 1)
 drawn = {"strata": people["region"], "clusters": people["town"]}
 options = {
     "default": {},
-    "missing stay": {"missing": "stay"},
+    "missing keep": {"missing": "keep"},
     "total": {"total": 20},
     "df": {"df": 2},
 }

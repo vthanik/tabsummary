@@ -1,13 +1,12 @@
 ---
-description: The names of all areas and parts of a figure, with the method that changes each one and its name in SAS, ggplot2 and matplotlib.
+description: The names of all areas and parts of a figure, with the method that changes each one.
 hide:
   - toc
 ---
 
 # The layout of a figure
 
-Every area and every part of a figure has a name. Point at one to see what it is, how to change it, and what
-other tools call it.
+Every area and every part of a figure has a name. Point at one to see what it is and how to change it.
 
 {{graph_layout}}
 

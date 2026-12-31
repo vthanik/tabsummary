@@ -674,7 +674,7 @@ class Board:
         x = rows() if rows else None
         if x is None:
             raise InputError(
-                f".stats(): your function {pattern.text!r} needs a column of numbers, "
+                f".stats(): your function {pattern.text!r} needs a numeric column, "
                 f"and {base['column']} is none."
             )
         value = pattern.call(x) if len(x) else None
@@ -688,7 +688,7 @@ class Board:
         else:
             slot = Slot("mean", ".0f" if isinstance(value, int | np.integer) else None)
             text = self._one(slot, float(value), have, base["column"], context)
-        self._add(pattern.label(), value, text, "own function", base, have)
+        self._add(pattern.label(), value, text, "user-defined function", base, have)
         return text
 
 

@@ -129,7 +129,7 @@ def test_a_cell_where_everybody_has_the_event() -> None:
 
 @pytest.mark.filterwarnings("ignore")
 def test_a_predictor_that_tells_every_event() -> None:
-    """No coefficient is left, and every row got the expected share 0.5."""
+    """No coefficient is left, and every row got the expected proportion 0.5."""
     table = pd.DataFrame({"arm": ["a"] * 6 + ["b"] * 6, "hit": [0] * 6 + [1] * 6})
     found = ts.model(
         table, kind="logistic", event={"hit": 1}, predictors=["arm"], fitted=True

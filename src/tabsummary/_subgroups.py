@@ -137,7 +137,7 @@ def _the_line(ask: Any, board: Board, plan: Plan) -> Source:
             str(s.level or s.within or _name(ask, s)) for s in [*found.values()][:3]
         ) + (", ..." if len(found) > 3 else "")
         raise InputError(
-            f".subgroups() needs a table that compares one line, and this one has "
+            f".subgroups() needs a table that compares one row, and this one has "
             f"{len(found)}{f' ({have})' if have else ''}. Make a table of one "
             'number, or of one yes or no: flags={"Died": {"died": 1}}.'
         )

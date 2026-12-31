@@ -206,7 +206,7 @@ scans
 
 ### `marks=`, `"text"`: a text beside the symbol
 
-Side effects with their names. Texts without room are left out, and a note counts them:
+Side effects with their names. Texts without room are not shown, and a note counts them:
 
 ```python
 effects = pd.DataFrame(

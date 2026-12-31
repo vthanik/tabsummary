@@ -297,7 +297,7 @@ def test_nobody(cell: str, wanted: str) -> None:
     [
         (lambda: quartiles(rows=[]), "rows=: name the column"),
         (lambda: quartiles(rows=["quartil"]), "Did you mean 'quartile'"),
-        (lambda: quartiles(columns="quartile"), "quartile can stand only once"),
+        (lambda: quartiles(columns="quartile"), "quartile can be listed only once"),
         (lambda: quartiles().stats("estimat"), "names no column.*{estimate}.*Did you"),
         (lambda: quartiles().stats("{estimat}"), "no column 'estimat'.*Did you mean"),
         (lambda: quartiles().stats("{estimate"), "a brace has no partner"),
