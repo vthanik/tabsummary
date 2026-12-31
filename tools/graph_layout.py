@@ -1,4 +1,4 @@
-# ruff: noqa: E501, E731, N806, B023, B905
+# ruff: noqa: E501, E731, B905
 # A drawing: long paths, and names such as X, Y, W and H for places.
 """The page "The layout of a figure": the names of all areas and parts, to point at.
 
@@ -52,7 +52,8 @@ CODE = {
     "marks": 'marks(marker="triangle")',
     "censored": 'censored(marker="plus")',
     "text_columns": "text_columns(fontsize=8)",
-    "group": 'group("Placebo", color="gray")', "stripes": 'stripes(color="lavender")',
+    "group": 'group("Placebo", color="gray")',
+    "stripes": 'stripes(color="lavender")',
 }
 """What a reader could write for each part."""
 SAYS = {
@@ -61,6 +62,13 @@ SAYS = {
     "stats": "The numbers that belong to the figure: median, hazard ratio, p-value.",
 }
 """Shorter than in the package, where it is about one figure."""
+STEPS = (
+    ("soft", "Areas", "From the whole picture down to the data"),
+    ("axis", "Axes", "Lines, ticks and what is written at them"),
+    ("dat", "Data", "What stands for the values"),
+    ("text", "Text", "Words and numbers around the plot"),
+)
+OTHER_GROUP = ' style="--dat:#6b5aa6;--datfill:#e2dcf1;--datink:#463a78"'
 AXES = '<path class="axis0" d="M34 14V186H296"/>'
 
 
@@ -91,233 +99,197 @@ def svg(out: list[str], w: int, h: int, label: str) -> str:
     return f'<svg viewBox="0 0 {w} {h}" role="group" aria-label="{label}">{inner}</svg>'
 
 
+X, Y, W, H = 66, 44, 154, 200
+"""The plot in the steps 2 and 3."""
+PILL = 236
+"""Where the column of names starts."""
+DRUG = ((0, 100), (4, 90), (9, 78), (15, 66), (20, 58), (24, 58))
+OTHER = ((0, 100), (3, 84), (7, 64), (12, 46), (17, 33), (22, 24), (24, 24))
+TIMES = (0, 6, 12, 18, 24)
+
+
 def drawings() -> tuple[list[str], list[str]]:
-    """The layout and five small plots, and the parts that they show."""
+    """The four steps, four small plots, and the parts that they show."""
     out: list[str] = []
     used: dict[str, None] = {}
 
     def g(key, family, body, more="") -> None:
         used[key] = None
-        out.append(f'<g class="p {family} {more}" data-k="{key}">{body}</g>')
+        out.append(f'<g class="p {family}" data-k="{key}"{more}>{body}</g>')
 
-    def block(key, family, x, y, w, h, name, rot=0) -> None:
-        g(key, family, r(x, y, w, h) + t(x + w / 2, y + h / 2, name, rot=rot))
+    def wash(x, y, w, h) -> str:
+        """Light shading that shows how far a part reaches."""
+        return r(x, y, w, h, 4, "wash")
 
-    g("graph_area", "area", r(1, 1, 958, 668, 12) + t(18, 24, "Graph area", "start"))
-    block("title", "text", 300, 12, 360, 30, "Title")
-    g(
-        "layout_area",
-        "area",
-        r(16, 52, 928, 564, 10) + t(32, 75, "Layout area", "start"),
-    )
-    block("legend", "text", 300, 62, 360, 28, "Legend")
-    g(
-        "gutter",
-        "gap",
-        r(462, 102, 36, 414, 0)
-        + t(480, 309, "Gutter", rot=1)
-        + ln("M466 480H494M470 476l-4 4l4 4M490 476l4 4l-4 4"),
-    )
-    for x in (32, 498):
-        L = x == 32
-        g("cell", "area", r(x, 102, 430, 414, 8) + t(x + 14, 123, "Panel", "start"))
-        block("panel_headings", "text", x + 78, 110, 340, 26, "Panel heading")
-        if L:
-            block("axis_labels", "axis", x + 10, 146, 24, 280, "Axis label", 1)
-            block("tick_labels", "axis", x + 38, 146, 24, 280, "Tick labels", 1)
-            block("tick_labels", "axis", x + 78, 440, 340, 26, "Tick labels")
-            block("axis_labels", "axis", x + 78, 470, 340, 26, "Axis label")
-        else:
-            block("y_axis", "axis", x + 10, 146, 52, 280, "Y axis", 1)
-            block("x_axis", "axis", x + 78, 440, 340, 56, "X axis")
-        X, Y, W, H = x + 78, 146, 340, 280
-        g(
-            "plot_area",
-            "area plot",
-            r(X, Y, W, H, 0) + (t(X + 10, Y + 15, "Plot area", "start") if L else ""),
-        )
-        if L:
-            g(
-                "data_area",
-                "area data",
-                r(X + 34, Y + 34, W - 68, H - 68, 0)
-                + t(X + W / 2, Y + H / 2 + 18, "Data area"),
-            )
-        tick = [X + 34 + 68 * i for i in range(5)]
-        ty = [Y + 34 + 53 * i for i in range(5)]
-        if L:
-            g(
-                "grid",
-                "axis",
-                "".join(
-                    hit(f"M{X} {v}H{X + W}") + ln(f"M{X} {v}H{X + W}", "l thin")
-                    for v in ty
-                )
-                + r(X + W - 104, ty[1] - 10, 70, 20, 4, "lab")
-                + t(X + W - 69, ty[1], "Grid lines"),
-            )
-            g(
-                "minor_grid",
-                "axis",
-                "".join(
-                    hit(f"M{X} {v + 26.5}H{X + W}")
-                    + ln(f"M{X} {v + 26.5}H{X + W}", "l hair")
-                    for v in ty[:4]
-                )
-                + r(X + W - 140, ty[3] + 16.5, 106, 20, 4, "lab")
-                + t(X + W - 87, ty[3] + 26.5, "Minor grid lines"),
-            )
-        else:
-            # plots
-            cx = lambda v: tick[0] + 68 * v
-            cy = lambda v: ty[0] + 53 * v
-            g(
-                "shading",
-                "dat",
-                r(cx(0), Y, 68, H, 0, "fill")
-                + t(cx(0.5), Y + H - 34, "Shaded")
-                + t(cx(0.5), Y + H - 19, "range"),
-            )
-            up = [(0, 0.9), (1, 0.55), (2, 0.5), (3, 0.2), (4, 0.15)]
-            band = (
-                "M"
-                + "L".join(f"{cx(a)} {cy(b) - 19}" for a, b in up)
-                + "L"
-                + "L".join(f"{cx(a)} {cy(b) + 19}" for a, b in up[::-1])
-                + "Z"
-            )
-            g(
-                "bands",
-                "dat",
-                ln(band, "fill") + t(cx(3.2), cy(0.85), "Confidence band"),
-                "above",
-            )
-            g(
-                "lines",
-                "dat",
-                hit("M" + "L".join(f"{cx(a)} {cy(b)}" for a, b in up))
-                + ln("M" + "L".join(f"{cx(a)} {cy(b)}" for a, b in up), "l fat")
-                + t(cx(1.45), cy(0.12), "Line"),
-            )
-            lo = [(0, 2.6), (1, 2.2), (2, 2.5), (3, 2.0), (4, 2.15)]
-            g(
-                "intervals",
-                "dat",
-                "".join(
-                    hit(f"M{cx(a)} {cy(b) - 22}V{cy(b) + 22}")
-                    + ln(
-                        f"M{cx(a)} {cy(b) - 22}V{cy(b) + 22}M{cx(a) - 5} {cy(b) - 22}h10M{cx(a) - 5} {cy(b) + 22}h10"
-                    )
-                    for a, b in lo
-                )
-                + t(cx(3.32), cy(2.72), "Error bar"),
-            )
-            g(
-                "points",
-                "dat",
-                "".join(
-                    f'<circle class="dot" cx="{cx(a)}" cy="{cy(b)}" r="5"/>'
-                    for a, b in lo
-                )
-                + t(cx(1) + 34, cy(2.75), "Marker"),
-            )
-            g("data_labels", "dat", t(cx(4) + 26, cy(1.5), "Data label", "end"))
-            g(
-                "reflines",
-                "dat",
-                hit(f"M{cx(2)} {Y}V{Y + H}")
-                + ln(f"M{cx(2)} {Y}V{Y + H}", "l dash")
-                + t(cx(2) + 7, Y + H - 14, "Reference line", "start"),
-            )
-        g(
-            "axis_lines",
-            "axis",
-            hit(f"M{X} {Y}V{Y + H}H{X + W}")
-            + ln(
-                f"M{X} {Y}V{Y + H}H{X + W}"
-                + "".join(f"M{v} {Y + H}v7" for v in tick)
-                + "".join(f"M{X} {v}h-7" for v in ty),
-                "l mid",
-            )
-            + (
-                r(X + W - 128, Y + H - 27, 122, 20, 4, "lab")
-                + t(X + W - 67, Y + H - 17, "Axis line and ticks")
-                if L
-                else ""
-            ),
-        )
-        if L:
-            g(
-                "border",
-                "axis",
-                hit(f"M{X} {Y}H{X + W}V{Y + H}")
-                + ln(f"M{X} {Y}H{X + W}V{Y + H}", "l")
-                + t(X + W - 10, Y + 15, "Border", "end"),
-            )
-        if L:
-            block("axis_table", "text", X, 530, 340, 30, "Axis table")
-        else:
-            g(
-                "axis_table",
-                "text",
-                r(X, 530, 340, 30)
-                + "".join(
-                    t(v, 545, s) for v, s in zip(tick, ("80", "61", "40", "22", "9"))
-                ),
-            )
-    block("stats", "text", 300, 570, 360, 30, "Statistics")
-    block("footnote", "text", 16, 628, 928, 30, "Footnote")
-    main = svg(out, 960, 670, "Layout of a figure")
+    def mx(month) -> float:
+        return X + 10 + (W - 20) * month / 24
 
-    # Five small plots with parts of their own.
-    out.append(AXES)
-    S = "M34 30H80V56H120V84H178V116H236V140H290"
-    g("lines", "dat", hit(S) + ln(S, "l fat") + t(100, 40, "Curve", "start"))
+    def named(key, family, body, y, to, name="") -> None:
+        """A part, and its name in the column at the right with a line to it."""
+        a, b = to
+        name = name or NOUNS[key].name
+        g(key, family, body + ln(f"M{PILL} {y}L{a} {b}", "way")
+          + f'<circle class="end" cx="{a}" cy="{b}" r="3.5"/>'
+          + r(PILL, y - 13, 138, 26) + t(PILL + 69, y, name))  # fmt: skip
+
+    def step(curve, sy, wide=0) -> str:
+        """A curve that goes down in steps; ``wide``: the edge of its band."""
+        at = [sy(min(100, max(0, v + wide * (m > 0)))) for m, v in curve]
+        way = "".join(f"H{mx(m)}V{y}" for (m, _), y in zip(curve[1:], at[1:]))
+        return f"M{mx(0)} {at[0]}{way}"
+
+    def band(curve, sy) -> str:
+        back = [(mx(0), sy(100))]
+        for m, v in curve[1:]:
+            back += [(mx(m), back[-1][1]), (mx(m), sy(v - 8))]
+        return step(curve, sy, 8) + "".join(f"L{a} {b}" for a, b in back[::-1]) + "Z"
+
+    def ghost(y, h, axes) -> None:
+        """What another step explains, in light gray."""
+        sy = lambda v: y + 12 + (h - 24) * (100 - v) / 100
+        if axes:
+            grid = "".join(f"M{X} {sy(v)}H{X + W}" for v in (0, 50, 100))
+            text = "".join(t(X - 9, sy(v), str(v), "end") for v in (0, 50, 100))
+            text += "".join(t(mx(m), y + h + 15, str(m)) for m in TIMES)
+            text += t(X + W / 2, y + h + 35, "Months")
+            text += t(14, y + h / 2, "Survival (%)", rot=1)
+            frame = ln(f"M{X} {y}V{y + h}H{X + W}", "l")
+            out.append(f'<g class="ghost">{ln(grid)}{frame}{text}</g>')
+        if y != Y or not axes:
+            lines = ln(step(OTHER, sy)) + ln(step(DRUG, sy), "l fat")
+            out.append(f'<g class="ghost">{lines}</g>')
+
+    # 1: areas, each with its true edges, and a faint figure in them.
+    bar = lambda x, y, w, h=5: r(x, y, w, h, 2.5, "bar")
+    g("graph_area", "area", r(1, 1, 374, 338, 8) + t(188, 18, "Graph area"))
+    g("layout_area", "area", r(8, 34, 360, 276, 6) + t(188, 52, "Layout area"))
+    for x in (16, 204):
+        g("cell", "area", r(x, 68, 156, 186, 6) + t(x + 86, 85, "Panel"))
+        g("plot_area", "area", r(x + 26, 100, 120, 128, 0)
+          + t(x + 86, 115, "Plot area"))  # fmt: skip
+        at = [x + 36 + 25 * i for i in range(5)]
+        g("data_area", "area", r(x + 36, 130, 100, 88, 0)
+          + ln(f"M{x + 36} 131h17v12h20v16h25v14h20v10h18", "l faint")
+          + ln(f"M{x + 36} 131h12v28h17v24h20v18h21v16h30", "l faint")
+          + t(x + 86, 188, "Data area"))  # fmt: skip
+        faint = "".join(bar(v - 6, 236, 12) + bar(v - 6, 285, 12) + bar(v - 6, 296, 12)
+                        for v in at)  # fmt: skip
+        faint += "".join(bar(x + 9, v, 12) for v in (128, 171, 215))
+        out.append(f'<g class="ghost">{faint}{bar(x + 66, 245, 40)}</g>')
+    out.append(f'<g class="ghost">{bar(16, 322, 150, 6)}</g>')
+    g("gutter", "gap", r(172, 68, 32, 186, 0)
+      + ln("M174 268H202M178 264l-4 4l4 4M198 264l4 4l-4 4M172 256V278M204 256V278")
+      + t(212, 268, "Gutter", "start"))  # fmt: skip
+    steps = [svg(out, 376, 340, "Areas")]
+
+    # 2: axes.
+    sy = lambda v: Y + 12 + (H - 24) * (100 - v) / 100
+    ghost(Y, H, axes=False)
+    right = X + W
+    named("minor_grid", "axis", "".join(
+        hit(f"M{X} {sy(v)}H{right}") + ln(f"M{X} {sy(v)}H{right}", "l hair")
+        for v in (12.5, 37.5, 62.5, 87.5)), sy(37.5), (right - 8, sy(37.5)))  # fmt: skip
+    named("grid", "axis", "".join(
+        hit(f"M{X} {sy(v)}H{right}") + ln(f"M{X} {sy(v)}H{right}", "l thin")
+        for v in (0, 25, 50, 75, 100)), sy(75), (right - 8, sy(75)))  # fmt: skip
+    top = f"M{X} {Y}H{right}V{Y + H}"
+    named("border", "axis", hit(top) + ln(top), Y + 4, (right, Y + 4))
+    line = f"M{X} {Y}V{Y + H}H{right}"
+    ticks = "".join(f"M{mx(m)} {Y + H}v6" for m in TIMES)
+    ticks += "".join(f"M{X} {sy(v)}h-6" for v in (0, 25, 50, 75, 100))
+    named("axis_lines", "axis", hit(line) + ln(line + ticks, "l mid"),
+          Y + H - 14, (right - 3, Y + H))  # fmt: skip
+    numbers = "".join(t(X - 10, sy(v), str(v), "end") for v in (0, 25, 50, 75, 100))
+    numbers += "".join(t(mx(m), Y + H + 17, str(m)) for m in TIMES)
+    shade = wash(X - 38, sy(100) - 11, 30, sy(0) - sy(100) + 22)
+    shade += wash(X, Y + H + 8, W + 7, 19)
+    named("tick_labels", "axis", shade + numbers, Y + H + 18, (right + 7, Y + H + 17))
+    named("axis_labels", "axis", wash(X, Y + H + 30, W + 7, 20)
+          + wash(3, sy(100) - 11, 21, sy(0) - sy(100) + 22) + t(X + W / 2, Y + H + 40, "Months")
+          + t(14, Y + H / 2, "Survival (%)", rot=1),
+          Y + H + 50, (right + 7, Y + H + 40))  # fmt: skip
+    g("x_axis", "axis", ln(f"M{X} {Y + H + 54}v6H{right}v-6") + r(X + 45, 311, 70, 26)
+      + t(X + W / 2, 324, "X axis"))  # fmt: skip
     g(
-        "censored",
-        "dat",
-        "".join(
-            ln(f"M{a} {b - 7}v14M{a - 7} {b}h14", "l mid")
-            for a, b in ((150, 84), (206, 116), (262, 140))
-        )
-        + t(300, 96, "Censoring mark", "end")
-        + "",
+        "y_axis",
+        "axis",
+        ln(f"M6 {Y - 5}v-6H{X}v6") + r(6, 1, 60, 25) + t(36, 13.5, "Y axis"),
     )
-    g(
-        "medians",
-        "dat",
-        hit("M34 100H178V186")
-        + ln("M34 100H178V186", "l dash")
-        + t(170, 150, "Median", "end"),
-    )
-    g("axis_table", "text", r(34, 204, 262, 26) + t(165, 217, "Axis table"))
-    km = svg(out, 310, 240, "Survival curve")
+    steps.append(svg(out, 376, 340, "Axes"))
+
+    # 3: data.
+    ghost(Y, H, axes=True)
+    named("shading", "dat", r(mx(0), Y + 1, mx(6) - mx(0), H - 2, 0, "fill"),
+          Y + H - 14, (mx(3), sy(8)))  # fmt: skip
+    named("bands", "dat", ln(band(DRUG, sy), "fill"), Y + 50, (mx(23), sy(63)))
+    named("reflines", "dat", hit(f"M{mx(12)} {Y}V{Y + H}")
+          + ln(f"M{mx(12)} {Y}V{Y + H}", "l dash"), Y + 14, (mx(12), Y + 14))  # fmt: skip
+    drug, other = step(DRUG, sy), step(OTHER, sy)
+    named("lines", "dat", hit(drug) + ln(drug, "l fat") + hit(other)
+          + ln(other, "l fat two"), Y + 118, (mx(24), sy(24)))  # fmt: skip
+    marks = "".join(f"M{mx(m)} {sy(v) - 7}v14M{mx(m) - 6} {sy(v)}h12"
+                    for m, v in ((12.9, 78), (21.6, 58)))  # fmt: skip
+    named("censored", "dat", ln(marks, "l mid"), Y + 86, (mx(21.6), sy(58) + 7))
+    named("data_labels", "dat", t(mx(20.8), sy(13), "24%"),
+          Y + 150, (mx(20.8) + 19, sy(13)))  # fmt: skip
+    steps.append(svg(out, 376, 275, "Data").replace("0 0 376", "0 33 376"))
+
+    # 4: text.
+    ghost(84, 118, axes=True)
+    mid = X + W / 2
+    named("title", "text", wash(X, 5, W, 22) + t(mid, 16, "Overall survival"),
+          16, (right, 16))  # fmt: skip
+    named("legend", "text", wash(X - 28, 33, W + 28, 22)
+          + ln(f"M{X - 20} 44h20", "l fat drug") + t(X + 6, 44, "Drug", "start")
+          + ln(f"M{X + 56} 44h20", "l fat two") + t(X + 82, 44, "Placebo", "start"),
+          46, (right, 44))  # fmt: skip
+    named("panel_headings", "text", wash(X, 61, W, 22) + t(mid, 72, "Women"),
+          76, (right, 72))  # fmt: skip
+    rows = "".join(t(mx(m), y, s) for y, row in (
+        (260, (80, 71, 59, 48, 40)), (278, (78, 55, 36, 24, 15)))
+        for m, s in zip(TIMES, map(str, row)))  # fmt: skip
+    rows += t(5, 260, "Drug", "start") + t(5, 278, "Placebo", "start")
+    named("axis_table", "text", wash(0, 248, 224, 42) + rows, 269, (224, 269))
+    named("stats", "text", wash(0, 295, 224, 21)
+          + t(5, 305.5, "Hazard ratio 0.62 (0.45, 0.85)", "start"),
+          300, (224, 305))  # fmt: skip
+    named("footnote", "text", wash(0, 321, 224, 21)
+          + t(5, 331.5, "Hazard ratio: Cox model.", "start"),
+          331, (224, 331))  # fmt: skip
+    steps.append(svg(out, 376, 346, "Text"))
+
+    # Four small plots with parts of their own.
     out.append(AXES)
     for c in (96, 206):
+        look = OTHER_GROUP if c == 206 else ""
         g(
             "whiskers",
             "dat",
             hit(f"M{c} 52V174")
             + ln(f"M{c} 52V84M{c} 142V166M{c - 12} 52h24M{c - 12} 166h24")
             + (t(c + 18, 58, "Whisker", "start") if c == 96 else ""),
+            look,
         )
         g(
             "boxes",
             "dat",
             r(c - 34, 84, 68, 58, 2, "fill edge")
             + (t(c, 97, "Box") if c == 96 else ""),
+            look,
         )
         g(
             "medians",
             "dat",
             ln(f"M{c - 34} 114H{c + 34}", "l fat")
             + (t(c + 40, 114, "Median", "start") if c == 206 else ""),
+            look,
         )
         g(
             "means",
             "dat",
             f'<path class="dot" d="M{c} 122l6 6l-6 6l-6-6z"/>'
             + (t(c + 40, 131, "Mean", "start") if c == 206 else ""),
+            look,
         )
     g(
         "outliers",
@@ -330,14 +302,8 @@ def drawings() -> tuple[list[str], list[str]]:
         "dat",
         hit("M96 32V24H206V32") + ln("M96 32V24H206V32") + t(151, 13, "Bracket"),
     )
-    g(
-        "group",
-        "text",
-        r(54, 196, 84, 26)
-        + t(96, 209, "Group")
-        + r(164, 196, 84, 26)
-        + t(206, 209, "Group"),
-    )
+    g("group", "dat", t(96, 209, "Group"))
+    g("group", "dat", t(206, 209, "Group"), OTHER_GROUP)
     box = svg(out, 310, 240, "Box plot")
     for i in (0, 2):
         g(
@@ -346,15 +312,18 @@ def drawings() -> tuple[list[str], list[str]]:
             r(0, 24 + 42 * i, 310, 42, 0)
             + (t(300, 24 + 42 * i + 21, "Stripe", "end") if i == 2 else ""),
         )
+    g(
+        "text_columns",
+        "text",
+        r(6, 28, 104, 162)
+        + "".join(
+            t(58, 48 + 42 * k, one)
+            for k, one in enumerate(("Text column", "Women", "Men", "Age 65+"))
+        ),
+    )
     for i in range(4):
         y = 48 + 42 * i
         e = (178, 200, 164, 186)[i]
-        g(
-            "text_columns",
-            "text",
-            r(6, y - 13, 104, 26)
-            + t(58, y, "Text column" if i == 0 else ("Women", "Men", "Age 65+")[i - 1]),
-        )
         g(
             "intervals",
             "dat",
@@ -403,7 +372,7 @@ def drawings() -> tuple[list[str], list[str]]:
             f'<path class="dot" d="M{v} {y - 6}l6 11h-12z"/>'
             + (t(b + 8, y, "Event mark", "start") if i == 2 else ""),
         )
-    sw = svg(out, 310, 240, "Patients over time")
+    sw = svg(out, 310, 200, "Patients over time")
     out.append(AXES)
     up = lambda x: 160 - 0.42 * (x - 50)
     band = "M50 134L165 99L280 40V86L165 124L50 186Z"
@@ -419,8 +388,19 @@ def drawings() -> tuple[list[str], list[str]]:
         + ln(f"M50 {up(50)}L280 {up(280)}", "l fat")
         + t(196, 74, "Fit line", "end"),
     )
-    spots = ((58, 172), (76, 128), (98, 158), (120, 108), (140, 142), (168, 128),
-             (186, 88), (212, 116), (232, 60), (258, 88), (276, 46))
+    spots = (
+        (58, 172),
+        (76, 128),
+        (98, 158),
+        (120, 108),
+        (140, 142),
+        (168, 128),
+        (186, 88),
+        (212, 116),
+        (232, 60),
+        (258, 88),
+        (276, 46),
+    )
     g(
         "points",
         "dat",
@@ -428,13 +408,13 @@ def drawings() -> tuple[list[str], list[str]]:
         + t(108, 172, "Marker", "start"),
     )
     g("stats", "text", r(40, 18, 96, 26) + t(88, 31, "Statistics"))
-    sc = svg(out, 310, 240, "Scatter plot")
-    return [main, km, box, fo, sw, sc], [*used]
+    sc = svg(out, 310, 200, "Scatter plot")
+    return [*steps, box, fo, sw, sc], [*used]
 
 
 def graph_layout(link: Callable[[str], str]) -> str:
     """All of it as one piece of HTML. ``link``: the page of a method."""
-    (main, *small), used = drawings()
+    (*steps, box, fo, sw, sc), used = drawings()
     info = {}
     for key in used:
         noun = NOUNS[key]
@@ -448,17 +428,24 @@ def graph_layout(link: Callable[[str], str]) -> str:
             "link": link(code.partition("(")[0]) if code else "",
             "tools": [one for one in tools if one[1]],
         }
-    names = ("Survival curve", "Box plot", "Forest plot", "Patients over time",
+    names = ("Box plot", "Forest plot", "Patients over time",
              "Scatter plot")  # fmt: skip
     more = "".join(
         f"<figure>{one}<figcaption>{name}</figcaption></figure>"
-        for one, name in zip(small, names, strict=True)
+        for one, name in zip((box, fo, sw, sc), names, strict=True)
+    )
+    four = "".join(
+        f'<section style="--c:var(--{family})"><h3><i>{i}</i>{name}</h3><p>{says}</p>{one}</section>'
+        for i, ((family, name, says), one) in enumerate(
+            zip(STEPS, steps, strict=True), 1
+        )
     )
     css, js = ((HERE / f"graph_layout.{k}").read_text("utf-8") for k in ("css", "js"))
     data = json.dumps(info).replace("<", "\\u003c")
     return (
         f'<div class="graph-layout"><style>{css}</style><div class="room">'
-        f'<div class="draw">{main}</div><aside aria-live="polite"></aside>'
+        f'<div class="draw"><div class="card">{four}</div></div>'
+        f'<aside aria-live="polite"></aside>'
         f'<div class="more">{more}</div></div>'
         f"<script>(() => {{const INFO={data};{js}}})()</script></div>"
     )
