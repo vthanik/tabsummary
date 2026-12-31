@@ -13316,7 +13316,7 @@ More
 
 <p>Test paired values for a change with the Wilcoxon signed rank test.</p>
 <p>It can also compare one group with the value <code>center</code>.</p>
-<p><code>signed_rank(after, before)</code> for the same subjects twice, <code>signed_rank(x, center=66)</code> for one group. Changes of 0 are left out. As PROC UNIVARIATE:</p>
+<p><code>signed_rank(after, before)</code> for the same subjects twice, <code>signed_rank(x, center=66)</code> for one group. Changes of 0 are excluded. As PROC UNIVARIATE:</p>
 <ul>
 <li><code>"sas"</code>: exact up to 20 changes, above that <code>"t"</code>. The default. If all changes
   are the same, t has no value, and the p-value is the exact one.</li>
@@ -13402,7 +13402,7 @@ More
 <p>Test paired values for a change with the sign test.</p>
 <p>Did more subjects go up than down? The p-value is always exact.</p>
 <p><code>sign_test(after, before)</code>, or <code>sign_test(x, center=66)</code>. Changes of 0 are
-left out. <code>statistic</code> is M of PROC UNIVARIATE: half of (ups minus downs).</p>
+excluded. <code>statistic</code> is M of PROC UNIVARIATE: half of (ups minus downs).</p>
 <div class="parameters">
 <dl>
 <dt><code>x</code> <span class="kind"><code>ArrayLike</code></span></dt>
@@ -13540,7 +13540,7 @@ More
 <p>Compare several treatments in the same subjects with the Friedman test.</p>
 <p>One row for each subject, one column for each treatment:
 <code>friedman([[23.1, 22.7, 22.5], [57.6, 53.2, 53.7], ...])</code>. A subject with a
-missing value is left out. PROC FREQ <code>CMH2 SCORES=RANK</code>.</p>
+missing value is excluded. PROC FREQ <code>CMH2 SCORES=RANK</code>.</p>
 <div class="parameters">
 <dl>
 <dt><code>blocks</code> <span class="kind"><code>ArrayLike</code></span></dt>

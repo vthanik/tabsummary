@@ -13433,13 +13433,12 @@
 <h3 id="data-every-column"><code>data</code>: every column<a class="headerlink" href="#data-every-column" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">describe</span><span class="p">(</span><span class="n">lung</span><span class="p">)</span>
 </code></pre></div>
-<pre class="says wide">228 rows, 8 columns, 0 repeated rows, 170 rows with a value in every column, different in every row:
-patient
-Percent: of the values that are there. Missing: of all rows.
+<pre class="says">228 rows, 8 columns, 0 duplicate rows, 170 complete rows, unique: patient
+Percent: of non-missing values. Missing: of all rows.
 
 Column         Type, missing       Summary
-----------------------------------------------------------------------------------
-patient        number              first, last       1, 228          all different
+---------------------------------------------------------------------------------
+patient        number              first, last       1, 228          all unique
 
 sex            text                Men               138 (60.5%)     ████████████
                                    Women              90 (39.5%)     ████████
@@ -13623,8 +13622,8 @@ yes, White    52        0  2827  626  1790    2410  2775.5    3232  4238     ▆
 <p>Every column by group:</p>
 <div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">describe</span><span class="p">(</span><span class="n">births</span><span class="p">[[</span><span class="s2">"age"</span><span class="p">,</span> <span class="s2">"race"</span><span class="p">,</span> <span class="s2">"smokes"</span><span class="p">]],</span> <span class="n">by</span><span class="o">=</span><span class="s2">"smokes"</span><span class="p">)</span>
 </code></pre></div>
-<pre class="says">189 rows, 3 columns, 107 repeated rows, no missing values
-Percent: of the values that are there. Missing: of all rows.
+<pre class="says">189 rows, 3 columns, 107 duplicate rows, no missing values
+Percent: of non-missing values. Missing: of all rows.
 
 age by smokes (number)
 ======================
@@ -13708,8 +13707,8 @@ no percent.</p>
 <span class="p">)</span>
 <span class="n">ts</span><span class="o">.</span><span class="n">describe</span><span class="p">(</span><span class="n">survey</span><span class="p">)</span>
 </code></pre></div>
-<pre class="says">8 rows, 2 columns, 1 repeated row, no missing values
-Percent: of the values that are there. Missing: of all rows.
+<pre class="says">8 rows, 2 columns, 1 duplicate row, no missing values
+Percent: of non-missing values. Missing: of all rows.
 
 Look at
 =======

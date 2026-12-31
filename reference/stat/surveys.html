@@ -13142,7 +13142,7 @@ result to the other functions.</p>
 <span class="p">)</span>
 </code></pre></div>
 <h2 id="survey_design"><code>survey_design</code><a class="headerlink" href="#survey_design" title="Permanent link">&para;</a></h2>
-<div class="call"><code>tabsummary.stat.<strong>survey_design</strong>(<span><b>weights</b>: <i>ArrayLike</i>,</span><span><b>strata</b>: <i>ArrayLike | None</i> = None,</span><span><b>clusters</b>: <i>ArrayLike | None</i> = None,</span><span><b>total</b>: <i>ArrayLike | None</i> = None,</span><span><b>missing</b>: <i>str</i> = "left out",</span><span><b>one_cluster</b>: <i>str</i> = "stop",</span><span><b>df</b>: <i>float | None</i> = None,</span>) → <i>SurveyDesign</i></code></div>
+<div class="call"><code>tabsummary.stat.<strong>survey_design</strong>(<span><b>weights</b>: <i>ArrayLike</i>,</span><span><b>strata</b>: <i>ArrayLike | None</i> = None,</span><span><b>clusters</b>: <i>ArrayLike | None</i> = None,</span><span><b>total</b>: <i>ArrayLike | None</i> = None,</span><span><b>missing</b>: <i>str</i> = "exclude",</span><span><b>one_cluster</b>: <i>str</i> = "stop",</span><span><b>df</b>: <i>float | None</i> = None,</span>) → <i>SurveyDesign</i></code></div>
 
 <p>Define how the sample of a survey was drawn.</p>
 <p>The result is needed by all functions that start with <code>survey_</code>.</p>
@@ -13156,8 +13156,8 @@ result to the other functions.</p>
 <dd>What was drawn first, such as schools or counties (PSU). A number that is used again in another stratum is another cluster.</dd>
 <dt><code>total</code> <span class="kind"><code>ArrayLike</code></span></dt>
 <dd>Only if a large part of the population was drawn: how many clusters it has in each stratum (without clusters: how many people). One number, or a column that says it for the stratum of the row. The standard error gets smaller. SAS: <code>TOTAL=</code>.</dd>
-<dt><code>missing</code> <span class="kind"><code>str</code></span> <span class="default">Default: <code>"left out"</code></span></dt>
-<dd><code>"left out"</code>: rows without a value do not count at all, the default of SAS. <code>"stay"</code>: they stay for the standard error, as in R and with <code>NOMCAR</code>.</dd>
+<dt><code>missing</code> <span class="kind"><code>str</code></span> <span class="default">Default: <code>"exclude"</code></span></dt>
+<dd><code>"exclude"</code>: rows without a value do not count at all, the default of SAS. <code>"keep"</code>: they stay for the standard error, as in R and with <code>NOMCAR</code>.</dd>
 <dt><code>one_cluster</code> <span class="kind"><code>str</code></span> <span class="default">Default: <code>"stop"</code></span></dt>
 <dd>What to do if a stratum has a single cluster: <code>"stop"</code> gives an error as soon as you calculate a statistic. <code>"zero"</code>: the stratum adds nothing to the standard error (SAS; R: <code>"certainty"</code>).</dd>
 <dt><code>df</code> <span class="kind"><code>float</code></span></dt>
@@ -13175,7 +13175,7 @@ result to the other functions.</p>
 <span class="n">drawn</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"strata"</span><span class="p">:</span> <span class="n">people</span><span class="p">[</span><span class="s2">"region"</span><span class="p">],</span> <span class="s2">"clusters"</span><span class="p">:</span> <span class="n">people</span><span class="p">[</span><span class="s2">"town"</span><span class="p">]}</span>
 <span class="n">options</span> <span class="o">=</span> <span class="p">{</span>
     <span class="s2">"default"</span><span class="p">:</span> <span class="p">{},</span>
-    <span class="s2">"missing stay"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"missing"</span><span class="p">:</span> <span class="s2">"stay"</span><span class="p">},</span>
+    <span class="s2">"missing keep"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"missing"</span><span class="p">:</span> <span class="s2">"keep"</span><span class="p">},</span>
     <span class="s2">"total"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"total"</span><span class="p">:</span> <span class="mi">20</span><span class="p">},</span>
     <span class="s2">"df"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"df"</span><span class="p">:</span> <span class="mi">2</span><span class="p">},</span>
 <span class="p">}</span>
@@ -13321,15 +13321,15 @@ unweighted n. R: <code>sqrt(svyvar(x, design))</code>. SAS has no such word in <
 </code></pre></div>
 <pre class="says">8.494661618248019</pre>
 <h2 id="survey_quantile"><code>survey_quantile</code><a class="headerlink" href="#survey_quantile" title="Permanent link">&para;</a></h2>
-<div class="call"><code>tabsummary.stat.<strong>survey_quantile</strong>(<span><b>x</b>: <i>ArrayLike</i>,</span><span><b>design</b>: <i>SurveyDesign</i>,</span><span><b>share</b>: <i>float</i> = 0.5,</span><span><b>where</b>: <i>ArrayLike | None</i> = None,</span><span><b>method</b>: <i>str</i> = "interpolated",</span><span><b>confidence</b>: <i>float</i> = 0.95,</span>) → <i>Answer</i></code></div>
+<div class="call"><code>tabsummary.stat.<strong>survey_quantile</strong>(<span><b>x</b>: <i>ArrayLike</i>,</span><span><b>design</b>: <i>SurveyDesign</i>,</span><span><b>p</b>: <i>float</i> = 0.5,</span><span><b>where</b>: <i>ArrayLike | None</i> = None,</span><span><b>method</b>: <i>str</i> = "interpolated",</span><span><b>confidence</b>: <i>float</i> = 0.95,</span>) → <i>Answer</i></code></div>
 
 <p>Estimate a weighted median or another weighted quantile.</p>
-<p><code>share=0.25</code> is the first quartile.</p>
+<p><code>p=0.25</code> is the first quartile.</p>
 <p>SAS and R differ here:</p>
 <ul>
 <li><code>"interpolated"</code> is SAS (<code>PROC SURVEYMEANS</code>, <code>QUANTILE=</code>): a straight line
   between two values, and a symmetric interval. The default.</li>
-<li><code>"step"</code> is R (<code>svyquantile</code>): the smallest value that reaches the share, and
+<li><code>"step"</code> is R (<code>svyquantile</code>): the smallest value that reaches <code>p</code>, and
   an interval between two values. The result is always a value of the data.</li>
 </ul>
 <p>Both find the error with Woodruff (1952), J Am Stat Assoc 47:635.</p>
@@ -13339,8 +13339,8 @@ unweighted n. R: <code>sqrt(svyvar(x, design))</code>. SAS has no such word in <
 <dd>The values: a list, a NumPy array, or a column of a data frame. Missing values are left out.</dd>
 <dt><code>design</code> <span class="kind"><code>SurveyDesign</code></span></dt>
 <dd>The result of <code>survey_design</code>.</dd>
-<dt><code>share</code> <span class="kind"><code>float</code></span> <span class="default">Default: <code>0.5</code></span></dt>
-<dd>The share of the population below the result: <code>0.5</code> is the median.</dd>
+<dt><code>p</code> <span class="kind"><code>float</code></span> <span class="default">Default: <code>0.5</code></span></dt>
+<dd>The proportion of the population below the result: <code>0.5</code> is the median.</dd>
 <dt><code>where</code> <span class="kind"><code>ArrayLike</code></span></dt>
 <dd>Which rows to include, as a column of <code>True</code> and <code>False</code>. The other rows still count for the standard error. Use it for a subgroup.</dd>
 <dt><code>method</code> <span class="kind"><code>str</code></span> <span class="default">Default: <code>"interpolated"</code></span></dt>

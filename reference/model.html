@@ -13910,7 +13910,7 @@
 <p>Either the data for the model, or a model that is already fitted.</p>
 <ul>
 <li>A data frame with one row for each subject. For <code>kind="mmrm"</code> it has one row for each visit of
-  a subject. Rows with a missing outcome or predictor are left out, and a note counts them.</li>
+  a subject. Rows with a missing outcome or predictor are excluded, and a note counts them.</li>
 <li>A fitted model from <code>statsmodels</code>, <code>lifelines</code> or <code>ts.stat</code>. The table shows its results. For
   the first two you can also pass <code>labels</code>, <code>per</code>, <code>reference</code>, <code>confidence</code> and <code>kind</code>; for
   <code>ts.stat</code>, <code>labels</code> and <code>means</code>.</li>
@@ -14145,7 +14145,7 @@ the order of the outcome, from low to high.</p>
 <ul>
 <li><code>"no"</code>: the event did not occur, for example in <code>DTHFL</code>, which is <code>Y</code> for subjects who died
   and empty for the others.</li>
-<li>Left out: unknown. The row is left out of the model. If the column holds only the event and
+<li>Left out: unknown. The row is excluded from the model. If the column holds only the event and
   empty cells, an error asks you to decide.</li>
 </ul>
 <p><a href="#emptyno-count-empty-cells-as-no-event">See the example</a></p>

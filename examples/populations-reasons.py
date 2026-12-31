@@ -22,8 +22,8 @@ table = safety.counts(
     missing=False,
     levels={
         "KIND": {
-            "Left out because of withdrawal": "Withdrawal",
-            "Left out for another reason": "Other",
+            "Excluded because of withdrawal": "Withdrawal",
+            "Excluded for another reason": "Other",
             "In the efficacy population": "In",
         }
     },

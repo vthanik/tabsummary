@@ -13829,23 +13829,23 @@ in SAS.</p>
 </code></pre></div>
 <pre class="says">7.412999999999999</pre>
 <h2 id="trimmed_mean"><code>trimmed_mean</code><a class="headerlink" href="#trimmed_mean" title="Permanent link">&para;</a></h2>
-<div class="call"><code>tabsummary.stat.<strong>trimmed_mean</strong>(<span><b>x</b>: <i>ArrayLike</i>,</span><span><b>share</b>: <i>float</i> = 0.1,</span>) → <i>float</i></code></div>
+<div class="call"><code>tabsummary.stat.<strong>trimmed_mean</strong>(<span><b>x</b>: <i>ArrayLike</i>,</span><span><b>proportion</b>: <i>float</i> = 0.1,</span>) → <i>float</i></code></div>
 
 <p>Calculate the mean without the smallest and the largest values.</p>
-<p><code>share</code> is the part that is left out at each end.</p>
+<p><code>proportion</code> is the part that is excluded at each end.</p>
 <p><code>TRIMMED=</code> of UNIVARIATE: a part of a value is rounded up, so 10% of 22 values
 cuts 3 at each end. R rounds down.</p>
 <div class="parameters">
 <dl>
 <dt><code>x</code> <span class="kind"><code>ArrayLike</code></span></dt>
 <dd>The values: a list, a NumPy array, or a column of a data frame. Missing values are left out.</dd>
-<dt><code>share</code> <span class="kind"><code>float</code></span> <span class="default">Default: <code>0.1</code></span></dt>
-<dd>The share of the values that is left out at each end, from 0 to below 0.5. <code>0.1</code> leaves out the lowest 10% and the highest 10%.</dd>
+<dt><code>proportion</code> <span class="kind"><code>float</code></span> <span class="default">Default: <code>0.1</code></span></dt>
+<dd>The proportion of the values that is excluded at each end, from 0 to below 0.5. <code>0.1</code> leaves out the lowest 10% and the highest 10%.</dd>
 </dl>
 </div>
 <p><strong>Example</strong></p>
 <p>The mean without the lowest 5% and the highest 5% of the values:</p>
-<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">trimmed_mean</span><span class="p">(</span><span class="n">age</span><span class="p">,</span> <span class="n">share</span><span class="o">=</span><span class="mf">0.05</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">trimmed_mean</span><span class="p">(</span><span class="n">age</span><span class="p">,</span> <span class="n">proportion</span><span class="o">=</span><span class="mf">0.05</span><span class="p">)</span>
 </code></pre></div>
 <pre class="says">75.5</pre>
 <h2 id="skewness"><code>skewness</code><a class="headerlink" href="#skewness" title="Permanent link">&para;</a></h2>

@@ -13054,8 +13054,8 @@ The checks on this page are the ones that papers on clinical data name most ofte
 <h2 id="start-with-every-column">Start with every column<a class="headerlink" href="#start-with-every-column" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">describe</span><span class="p">(</span><span class="n">ae</span><span class="p">)</span>
 </code></pre></div>
-<pre class="says wide">8 rows, 6 columns, 1 repeated row, 6 rows with a value in every column
-Percent: of the values that are there. Missing: of all rows.
+<pre class="says wide">8 rows, 6 columns, 1 duplicate row, 6 complete rows
+Percent: of non-missing values. Missing: of all rows.
 
 Look at
 =======
@@ -13094,7 +13094,7 @@ AEENDTC  date, as text      first, last   2023-05-01, 2023-07-05
 <ol>
 <li>"Look at" names <code>Mild</code>, which is written in two ways, and 30 February.</li>
 <li>Three columns have a missing value. For <code>AEDECOD</code>, this is a term that is not coded yet.</li>
-<li>The first line counts one repeated row.</li>
+<li>The first line counts one duplicate row.</li>
 <li>The last start date is in 2032.</li>
 </ol>
 <h2 id="list-the-rows-behind-a-finding">List the rows behind a finding<a class="headerlink" href="#list-the-rows-behind-a-finding" title="Permanent link">&para;</a></h2>

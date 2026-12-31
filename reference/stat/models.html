@@ -13232,7 +13232,7 @@
 <div class="parameters">
 <dl>
 <dt><code>value</code> <span class="kind"><code>ArrayLike</code></span></dt>
-<dd>The outcome. Rows with a missing value anywhere are left out and counted.</dd>
+<dd>The outcome. Rows with a missing value anywhere are excluded and counted.</dd>
 <dt><code>data</code> <span class="kind"><code>dict</code></span></dt>
 <dd>A data frame, or a dictionary with the columns by name.</dd>
 <dt><code>predictors</code> <span class="kind"><code>Iterable[str]</code></span></dt>
@@ -13376,7 +13376,7 @@ conf_method  t
 <dt><code>test</code> <span class="kind"><code>str</code></span> <span class="default">Default: <code>"wald"</code></span></dt>
 <dd>The test of each predictor in <code>.tests</code>: <code>"wald"</code> or <code>"likelihood ratio"</code>. The p-value of each ratio stays the Wald one.</dd>
 <dt><code>means</code> <span class="kind"><code>str</code></span></dt>
-<dd>The category that gets adjusted shares and their odds ratios.</dd>
+<dd>The category that gets adjusted proportions and their odds ratios.</dd>
 <dt><code>weights</code> <span class="kind"><code>str</code></span> <span class="default">Default: <code>"equal"</code></span></dt>
 <dd>How the other categories count in an adjusted mean: <code>"equal"</code>, each level the same, or <code>"observed"</code>, each as often as in the data.</dd>
 <dt><code>id</code> <span class="kind"><code>ArrayLike</code></span></dt>
@@ -13763,7 +13763,7 @@ fails, the error names the next structure. It never changes by itself.</p>
 <div class="parameters">
 <dl>
 <dt><code>value</code> <span class="kind"><code>ArrayLike</code></span></dt>
-<dd>The outcome. Rows with a missing value anywhere are left out and counted.</dd>
+<dd>The outcome. Rows with a missing value anywhere are excluded and counted.</dd>
 <dt><code>data</code> <span class="kind"><code>dict</code></span></dt>
 <dd>A data frame, or a dictionary with the columns by name.</dd>
 <dt><code>predictors</code> <span class="kind"><code>Iterable[str]</code></span></dt>

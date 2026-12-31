@@ -25,7 +25,7 @@
 - [Size of an effect](https://vthanik.github.io/tabsummary/guide/figures/effects.html): Each point is an estimate, and the line through it is the 95% confidence interval. If the line crosses the value for no effect, the data are also compatible with no effect.
 - [Patient flow, overlap and missing data](https://vthanik.github.io/tabsummary/guide/figures/flow.html): These figures show how patients move through a study, which characteristics they share, and which values are missing.
 - [Laboratory values](https://vthanik.github.io/tabsummary/guide/figures/laboratory.html): Two figures that identify patients with abnormal laboratory values.
-- [The layout of a figure](https://vthanik.github.io/tabsummary/guide/figures/layout.html): The names of all areas and parts of a figure, with the method that changes each one and its name in SAS, ggplot2 and matplotlib.
+- [The layout of a figure](https://vthanik.github.io/tabsummary/guide/figures/layout.html): The names of all areas and parts of a figure, with the method that changes each one.
 - [Individual patients](https://vthanik.github.io/tabsummary/guide/figures/one-subject.html): These figures show the course of a single patient, for example for a safety narrative. subject selects the patient. A list of ids creates one page per patient.
 - [Values over time](https://vthanik.github.io/tabsummary/guide/figures/over-time.html): Figures for repeated measurements, such as laboratory values, blood pressure, weight or drug concentrations.
 - [Time to an event](https://vthanik.github.io/tabsummary/guide/figures/time-to-event.html): These figures show the percentage of patients with or without an event over time. The data of the first example are simulated. The second example uses the public CDISC pilot study.

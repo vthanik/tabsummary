@@ -13025,12 +13025,12 @@ no categories.</p>
 <div class="highlight"><pre><span></span><code><span class="n">survival</span> <span class="o">=</span> <span class="n">ts</span><span class="o">.</span><span class="n">survival</span><span class="p">(</span><span class="n">lung</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="s2">"days"</span><span class="p">,</span> <span class="n">event</span><span class="o">=</span><span class="p">{</span><span class="s2">"died"</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span> <span class="n">by</span><span class="o">=</span><span class="s2">"sex"</span><span class="p">)</span>
 <span class="n">survival</span><span class="o">.</span><span class="n">tables</span>
 </code></pre></div>
-<pre class="says">Name        What it is                                                     Rows
-numbers     Every number of the table, not rounded                           18
-curve       The Kaplan-Meier curve: the share without the event over time   208
-medians     Median and quartiles of the time                                  6
-events      How many had the event                                            2
-event-free  not made: add at=[...]                                            -
+<pre class="says wide">Name        What it is                                                          Rows
+numbers     Every number of the table, not rounded                                18
+curve       The Kaplan-Meier curve: the proportion without the event over time   208
+medians     Median and quartiles of the time                                       6
+events      How many had the event                                                 2
+event-free  not made: add at=[...]                                                 -
 
 Take one with .tables[&quot;curve&quot;].</pre>
 <div class="highlight"><pre><span></span><code><span class="n">survival</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="s2">"curve"</span><span class="p">]</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>

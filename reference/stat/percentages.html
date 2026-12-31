@@ -13358,10 +13358,10 @@ More
 </code></pre></div>
 <div class="made"><div><div class="tabreport" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><colgroup><col style="width:0.856in"><col style="width:1.008in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">conf_low</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">conf_high</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.0506512</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.0631111</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.0499441</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.0407537</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.0495159</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.0341694</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.0606849</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">0</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">0.00694444</td></tr></tbody></table></div></div></div>
 <h2 id="binomial_test"><code>binomial_test</code><a class="headerlink" href="#binomial_test" title="Permanent link">&para;</a></h2>
-<div class="call"><code>tabsummary.stat.<strong>binomial_test</strong>(<span><b>events</b>: <i>float</i>,</span><span><b>out_of</b>: <i>float</i>,</span><span><b>share</b>: <i>float</i> = 0.5,</span><span><b>method</b>: <i>str</i> = "exact",</span><span><b>alternative</b>: <i>str</i> = "two-sided",</span><span><b>confidence</b>: <i>float</i> = 0.95,</span>) → <i>Answer</i></code></div>
+<div class="call"><code>tabsummary.stat.<strong>binomial_test</strong>(<span><b>events</b>: <i>float</i>,</span><span><b>out_of</b>: <i>float</i>,</span><span><b>p</b>: <i>float</i> = 0.5,</span><span><b>method</b>: <i>str</i> = "exact",</span><span><b>alternative</b>: <i>str</i> = "two-sided",</span><span><b>confidence</b>: <i>float</i> = 0.95,</span>) → <i>Answer</i></code></div>
 
 <p>Compare a proportion with a fixed value.</p>
-<p>For example <code>binomial_test(28, 75, share=0.25)</code>.</p>
+<p>For example <code>binomial_test(28, 75, p=0.25)</code>.</p>
 <p><code>method</code> is the way to the p-value:</p>
 <ul>
 <li><code>"exact"</code> (SAS: <code>EXACT BINOMIAL</code>): twice the smaller tail. The default.</li>
@@ -13380,7 +13380,7 @@ two. It has two sides for every <code>alternative</code>.</p>
 <dd>How many subjects have the event.</dd>
 <dt><code>out_of</code> <span class="kind"><code>float</code></span></dt>
 <dd>How many subjects there are.</dd>
-<dt><code>share</code> <span class="kind"><code>float</code></span> <span class="default">Default: <code>0.5</code></span></dt>
+<dt><code>p</code> <span class="kind"><code>float</code></span> <span class="default">Default: <code>0.5</code></span></dt>
 <dd>The proportion to compare with, above 0 and below 1: <code>0.25</code>, not <code>25</code>.</dd>
 <dt><code>method</code> <span class="kind"><code>str</code></span> <span class="default">Default: <code>"exact"</code></span></dt>
 <dd>How the p-value is calculated: one of the methods above.</dd>
@@ -13392,25 +13392,25 @@ two. It has two sides for every <code>alternative</code>.</p>
 </div>
 <p><strong>Examples</strong></p>
 <p>Is the percentage different from 50%?</p>
-<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">binomial_test</span><span class="p">(</span><span class="mi">45</span><span class="p">,</span> <span class="mi">72</span><span class="p">,</span> <span class="n">share</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">binomial_test</span><span class="p">(</span><span class="mi">45</span><span class="p">,</span> <span class="mi">72</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
 </code></pre></div>
 <pre class="says">Exact binomial test
-──────────────────────────────
+──────────────────────────────────
 Estimate
-  measure      proportion
-  estimate     0.625
-  std_error    0.0570544
-  conf_low     0.502986
-  conf_high    0.736389
-  confidence   0.95
-  conf_method  Clopper-Pearson
+  measure          proportion
+  estimate         0.625
+  std_error        0.0570544
+  conf_low         0.502986
+  conf_high        0.736389
+  confidence       0.95
+  conf_method      Clopper-Pearson
 Test
-  p_value      0.0443709
-  n            72
+  p_value          0.0443709
+  n                72
 More
-  events       45
-  share        0.5
-──────────────────────────────</pre>
+  events           45
+  null proportion  0.5
+──────────────────────────────────</pre>
 <p>Are 28 of 75 subjects more than the known 25%? The p-value depends on the method and on <code>alternative</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="n">methods</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"exact"</span><span class="p">,</span> <span class="s2">"exact by likelihood"</span><span class="p">,</span> <span class="s2">"mid-p"</span><span class="p">,</span> <span class="s2">"normal"</span><span class="p">,</span> <span class="s2">"normal corrected"</span><span class="p">]</span>
 <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
@@ -14066,7 +14066,7 @@ More
 <p>Compare counts with fixed proportions.</p>
 <p>For example <code>goodness_of_fit([20, 30, 50], [.25, .25, .5])</code>.</p>
 <p>Without <code>shares</code> every category is expected to be equal. Percentages work as well:
-<code>[25, 25, 50]</code>. The shares must add up to 1 or to 100. SAS:
+<code>[25, 25, 50]</code>. The proportions must add up to 1 or to 100. SAS:
 <code>TABLES / CHISQ TESTP=(...)</code>.</p>
 <p><code>method</code>: <code>"pearson"</code>, the default, compares the counts with those that are
 expected. <code>"likelihood ratio"</code> compares the likelihoods.</p>
@@ -14234,7 +14234,7 @@ More
 <p>Compare several yes-or-no answers of the same subjects (Cochran's Q).</p>
 <p>Is the proportion of yes the same under all conditions?</p>
 <p><code>cochran_q(week_4, week_8, week_12)</code>: a column of 0 and 1 for each, one row
-for each subject. A subject with a missing value is left out. With two
+for each subject. A subject with a missing value is excluded. With two
 conditions it is McNemar's test. SAS: <code>TABLES a*b*c / AGREE</code>.</p>
 <div class="parameters">
 <dl>
@@ -14247,16 +14247,16 @@ conditions it is McNemar's test. SAS: <code>TABLES a*b*c / AGREE</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">cochran_q</span><span class="p">(</span><span class="n">abnormal</span><span class="p">[</span><span class="s2">"Week 8"</span><span class="p">],</span> <span class="n">abnormal</span><span class="p">[</span><span class="s2">"Week 16"</span><span class="p">],</span> <span class="n">abnormal</span><span class="p">[</span><span class="s2">"Week 24"</span><span class="p">])</span>
 </code></pre></div>
 <pre class="says">Cochran Q test
-─────────────────────────
+──────────────────────────────
 Test
-  measure    equal shares
+  measure    equal proportions
   statistic  4.97872
   df         2
   p_value    0.0829629
   n          115
 More
   shares     ndarray of 3
-─────────────────────────</pre>
+──────────────────────────────</pre>
 <h2 id="standardized_difference_shares"><code>standardized_difference_shares</code><a class="headerlink" href="#standardized_difference_shares" title="Permanent link">&para;</a></h2>
 <div class="call"><code>tabsummary.stat.<strong>standardized_difference_shares</strong>(<span><b>x</b>: <i>ArrayLike</i>,</span><span><b>y</b>: <i>ArrayLike</i>,</span><span><b>confidence</b>: <i>float</i> = 0.95,</span>) → <i>Answer</i></code></div>
 

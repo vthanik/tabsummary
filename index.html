@@ -12909,7 +12909,7 @@ a chi-square test for a percentage. The footnotes name the tests.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">tabreport</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">tr</span>
 
 <span class="hll"><span class="n">table</span> <span class="o">=</span> <span class="n">ts</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="n">lung</span><span class="p">,</span> <span class="p">{</span><span class="o">...</span><span class="p">},</span> <span class="n">by</span><span class="o">=</span><span class="s2">"sex"</span><span class="p">,</span> <span class="n">flags</span><span class="o">=</span><span class="p">{</span><span class="o">...</span><span class="p">})</span><span class="o">.</span><span class="n">stats</span><span class="p">({</span><span class="o">...</span><span class="p">})</span><span class="o">.</span><span class="n">p_values</span><span class="p">()</span>
-</span><span class="hll"><span class="n">report</span> <span class="o">=</span> <span class="n">tr</span><span class="o">.</span><span class="n">Report</span><span class="p">(</span><span class="n">table</span><span class="p">)</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">"Table 1"</span><span class="p">,</span> <span class="s2">"Patients at the start"</span><span class="p">)</span>
+</span><span class="hll"><span class="n">report</span> <span class="o">=</span> <span class="n">tr</span><span class="o">.</span><span class="n">Report</span><span class="p">(</span><span class="n">table</span><span class="p">)</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">"Table 1"</span><span class="p">,</span> <span class="s2">"Patients at baseline"</span><span class="p">)</span>
 </span><span class="hll"><span class="n">report</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"table-1.pdf"</span><span class="p">,</span> <span class="s2">"table-1.docx"</span><span class="p">,</span> <span class="s2">"table-1.rtf"</span><span class="p">)</span>
 </span></code></pre></div>
 <p>The companion package <code>tabreport</code> lays out the table on pages for PDF, Word and RTF.</p>
@@ -12944,8 +12944,8 @@ names</a>.</p>
 <p><code>ts.describe</code> shows what each column contains, what is missing and what looks wrong:</p>
 <div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">describe</span><span class="p">(</span><span class="n">adsl</span><span class="p">[[</span><span class="s2">"AGE"</span><span class="p">,</span> <span class="s2">"TRTDURD"</span><span class="p">,</span> <span class="s2">"SEX"</span><span class="p">]])</span>
 </code></pre></div>
-<pre class="says">254 rows, 3 columns, 13 repeated rows, 252 rows with a value in every column
-Percent: of the values that are there. Missing: of all rows.
+<pre class="says">254 rows, 3 columns, 13 duplicate rows, 252 complete rows
+Percent: of non-missing values. Missing: of all rows.
 
 Column   Type, missing     Summary
 ----------------------------------------------------------------------
