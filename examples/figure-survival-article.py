@@ -19,8 +19,11 @@ table = ts.survival(
     time_unit="days",
     show_in="months",
 )
-figure = table.compare("Men").plot(
-    x_axis={"ticks": "every 6", "label": "Months"}, y_axis={"label": "Alive (%)"}
+figure = (
+    table.compare("Men")
+    .plot()
+    .x_axis(label="Months", ticks="every 6")
+    .y_axis(label="Alive (%)")
 )
 
 report = tr.figure(figure).title("Figure 4", "Survival with advanced lung cancer")

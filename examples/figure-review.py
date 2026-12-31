@@ -30,7 +30,7 @@ figure = ts.plot.forest(
     high="high",
     weight="people",
     measure="Risk ratio",
-    favors=("Vaccine", "No vaccine"),
+    favors=("Vaccine better", "No vaccine better"),
     labels={"people": "participants"},
 )
 

@@ -6,7 +6,7 @@ total.
 
 The first row counts the patients with any event. Below it, each class is a heading, and its first row,
 `Any event`, counts the patients with at least one event of the class. `split_by` makes one set of patients
-for each treatment, and the treatment stands above the table with its number of patients.
+for each treatment. `patients.n` is their number, for the title.
 """
 
 import pandas as pd
@@ -40,7 +40,6 @@ treated = adae[adae["TRTEMFL"] == "Y"]  # events that started under treatment
 any_event = {"Any event": "any"}
 
 reports = []
-size = adsl.loc[adsl["SAFFL"] == "Y", "TRT01A"].value_counts()
 for treatment, patients in safety.split_by("TRT01A").items():
     first_row = patients.counts(treated, ["AESEV"], top_rows=any_event, **columns)
     classes = patients.counts(
@@ -56,7 +55,7 @@ for treatment, patients in safety.split_by("TRT01A").items():
         "Table 14.3.1.5",
         "Adverse events by class, term and maximum severity",
         "Safety population",
-        f"Treatment: {treatment} (N = {size[treatment]})",
+        f"Treatment: {treatment} (N = {patients.n})",
     )
     reports.append(report)
 

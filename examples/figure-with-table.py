@@ -17,15 +17,9 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 alt = adlb[adlb["PARAMCD"] == "ALT"]
 visits = {"AVISIT": ["Baseline", "Week 8", "Week 16", "Week 24"]}
 
-figure = safety.plot.boxplot(
-    alt,
-    "AVAL",
-    time="AVISIT",
-    levels=visits,
-    x_axis={"label": "Visit"},
-    y_axis={"label": "ALT (U/L)"},
-    numbers_below=False,
-)
+names = {"AVAL": "ALT (U/L)", "AVISIT": "Visit"}
+figure = safety.plot.boxplot(alt, "AVAL", x="AVISIT", levels=visits, labels=names)
+figure = figure.axis_table(visible=False)  # the table below has the numbers
 table = safety.over_time(
     alt, {"AVAL": "ALT (U/L)"}, time="AVISIT", levels=visits
 ).stats(["n", "mean (sd)", "median (min, max)"])

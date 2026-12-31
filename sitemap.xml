@@ -535,7 +535,13 @@
         <loc>https://vthanik.github.io/tabsummary/examples/wide-table.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabsummary/guide/adverse-events-adam.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabsummary/guide/cdisc.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/guide/check-data.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/guide/combine.html</loc>
@@ -568,6 +574,9 @@
         <loc>https://vthanik.github.io/tabsummary/guide/figures/laboratory.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabsummary/guide/figures/layout.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabsummary/guide/figures/one-subject.html</loc>
       </url>
       <url>
@@ -584,6 +593,9 @@
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/guide/first-look.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/guide/gtsummary.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/guide/models.html</loc>
@@ -628,6 +640,9 @@
         <loc>https://vthanik.github.io/tabsummary/guide/survival.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabsummary/guide/table-1.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabsummary/guide/which-table.html</loc>
       </url>
       <url>
@@ -668,6 +683,27 @@
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/reference/errors.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/reference/figure.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/reference/figure/axes-and-grid.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/reference/figure/legend-and-texts.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/reference/figure/lines-symbols-and-areas.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/reference/figure/put-something-in.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/reference/figure/read-a-figure.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/reference/figure/the-whole-figure.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/reference/from_numbers.html</loc>
@@ -767,6 +803,9 @@
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/reference/plot/missing.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/reference/plot/old.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/reference/plot/one-patient/index.html</loc>

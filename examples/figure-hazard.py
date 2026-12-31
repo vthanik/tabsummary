@@ -22,8 +22,7 @@ figure = efficacy.plot.hazard(
     where={"PARAMCD": "OS"},
     time_unit="months",
     width=6,
-    stats="hazard (ci)",
-)
+).intervals()
 
 report = tr.figure(figure).title(
     "Figure 14.2.1.4",

@@ -16,11 +16,10 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 figure = safety.plot.means(
     advs,
     "CHG",
-    time="AVISIT",
+    x="AVISIT",
     panels="PARAM",
     levels={"AVISIT": ["Week 8", "Week 16", "Week 24"]},
-    x_axis={"label": "Visit"},
-    y_axis={"label": "Change from baseline"},
+    labels={"AVISIT": "Visit", "CHG": "Change from baseline"},
 )
 
 report = tr.figure(figure).title(

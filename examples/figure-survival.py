@@ -25,9 +25,11 @@ table = efficacy.survival(
     event={"CNSR": 0},
     where={"PARAMCD": "OS"},
 )
-figure = table.compare("Chemotherapy").plot(  # New drug against Chemotherapy
-    x_axis={"ticks": "every 6", "label": "Months"},
-    y_axis={"label": "Alive (%)"},
+figure = (
+    table.compare("Chemotherapy")  # New drug against Chemotherapy
+    .plot()
+    .x_axis(label="Months", ticks="every 6")
+    .y_axis(label="Alive (%)")
 )
 
 report = tr.figure(figure).title(

@@ -16,11 +16,11 @@ figure = ts.plot.histogram(
     randomized,
     "RANDDT",
     id="USUBJID",
-    width="month",
+    binwidth="month",
     stats="n",
-    x_axis={"label": "Date of randomization", "ticks": "every 3 months"},
-    y_axis={"label": "Number of patients"},
+    labels={"RANDDT": "Date of randomization"},
 )
+figure = figure.x_axis(ticks="every 3 months").y_axis(label="Number of patients")
 
 report = tr.figure(figure).title(
     "Figure 14.1.1.1", "Enrollment by month", "All randomized patients"
