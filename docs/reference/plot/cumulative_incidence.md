@@ -4,9 +4,15 @@
 
 | | |
 |---|---|
-| [`plot.survival`](survival.md) | Kaplan-Meier curves |
-| [Shared parameters](index.md#shared-parameters) | Colors, axes, legend and size, for all figures |
+| [`plot.survival`](survival.md) | Kaplan-Meier curves, if no other event can come first |
+| [`plot.hazard`](hazard.md) | When the events occur |
+| [`stat.cumulative_incidence`](../stat/survival.md#cumulative_incidence) | The estimates without a figure, with Gray's test and the Fine-Gray model on the same page |
+| [Change a figure](../figure.md) | Legend, axes, colors, texts and size: a method for each part |
 | [Time to an event](../../guide/figures/time-to-event.md) | User guide |
+
+## Parts
+
+{{parts}}
 
 ## Parameters
 
@@ -16,9 +22,10 @@
 
 `time`
 :   Column with the time to the first event of any type, or to the last contact for subjects without
-    an event. A negative time raises an error.
+    an event. A subject without a time is excluded, and a note counts them. A negative time raises an
+    error.
 
-    - The name of the column, for example `time="days"`. The axis shows the label of the column.
+    - One column, for example `time="days"`. The axis shows the label of the column.
     - A dictionary with your own label, for example `time={"days": "Days since the start"}`.
 
 `event`
@@ -35,48 +42,33 @@
     Subjects with neither event are censored.
 
     - One value, for example `competing={"outcome": "transplant"}`.
-    - The same with your own name for the note, for example `competing={"Transplant": {"outcome":
-      "transplant"}}`.
     - Several values, combined into one competing event, for example `competing={"DCSREAS": ["Death",
       "Lost to follow-up"]}`.
+    - The same with your own name, for example `competing={"Transplant": {"outcome": "transplant"}}`. A
+      note then names the competing event. Give each event its own name if they are in different columns.
+
+`compare`
+:   Reference group for the comparison, for example `compare="Placebo"`. `True` uses the first group.
+    The figure then prints, for each other group, the subdistribution hazard ratio of the
+    [Fine-Gray model](../stat/survival.md#fine_gray) with its interval, and the p-value of Gray's test
+    for these two groups. Requires `by`. With `panels`, each panel is analyzed separately.
+
+    Left out: one [Gray's test](../stat/survival.md#gray_test) of all groups together. Groups of `total`
+    and `pool` are not in this test, because they share subjects with the others.
+
+`at`
+:   Time at which the figure prints the cumulative incidence with its interval, for example `at=12`. It is
+    in the unit of the axis, so in months with `show_in="months"`. Where no subject was followed for that
+    long, it prints `NE`.
+
+`competing_curves`
+:   If `True`, also draws the cumulative incidence of the competing events, as thin dashed lines in
+    the color of the group.
 
 `empty`
 :   Meaning of an empty cell in the columns of `event` and `competing`. Such a subject is censored,
     and a note counts them. `"no"` confirms that no event occurred, for example for an empty reason
     for discontinuation, and removes the note.
-
-`at`
-:   Time at which the legend shows the cumulative incidence with its interval: `at=12`. It is in the
-    unit of the axis, so in months with `show_in="months"`.
-
-`test`
-:   If `True`, shows the p-value of Gray's test for a difference between the groups. Requires `by`. Groups
-    of `total` and `pool` have a curve, but are not in the test, because they share subjects with the
-    other groups.
-
-`bands`
-:   If `True`, draws the confidence interval of each curve as a band, except for the curves of
-    `competing_curves`.
-
-`bars_at`
-:   Times at which a vertical bar shows the confidence interval of each curve: `bars_at=[6, 12, 24]`, in
-    the unit of the axis. The bars of the groups stand beside each other. A note names the times and the
-    groups without an interval, for example because nobody had the event yet.
-
-`competing_curves`
-:   If `True`, also draws the cumulative incidence of the competing events, as thin lines in the
-    color of the group.
-
-`legend_numbers`
-:   Results in the legend, beside the name of each group.
-
-    - `True`: all available results.
-    - `False`: names only.
-    - One result: `"events"` (subjects with the event), `"competing"` (subjects with a competing event)
-      or `"at"` (the cumulative incidence at the time of `at`).
-    - A list of these, in the order to show, for example `["at", "events"]`.
-    - A dictionary with your own headings, for example `{"events": "Relapses / N"}`. The name of the
-      result comes first, then your text.
 
 `time_unit`
 :   Unit of the time in the data: `"days"`, `"weeks"`, `"months"` or `"years"`. It labels the axis
@@ -88,8 +80,8 @@
     `time_unit`. A month has 30.4375 days, a year 365.25 days.
 
 `confidence`
-:   Confidence level, between 0 and 1: `confidence=0.90` gives 90% intervals. They are shown with
-    `bands=True` and with `at`.
+:   Confidence level, between 0 and 1: `confidence=0.90` gives 90% intervals. It applies to `at`, to
+    `compare`, and to the methods `.bands()` and `.intervals()`. Default: 0.95.
 
 ## Examples
 
@@ -128,33 +120,7 @@ transplant = {"Transplant": {"outcome": "transplant"}}
 ts.plot.cumulative_incidence(liver, time="days", event=death, competing=transplant)
 ```
 
-A dictionary for `time` sets the label of the axis:
-
-```python
-ts.plot.cumulative_incidence(
-    liver,
-    time={"days": "Days since the patient joined the study"},
-    event=death,
-    competing=transplant,
-)
-```
-
-### `time_unit=` and `show_in=`: convert days to months
-
-```python
-ts.plot.cumulative_incidence(
-    liver,
-    time="days",
-    event=death,
-    competing=transplant,
-    time_unit="days",
-    show_in="months",
-)
-```
-
-### `by=`: one curve for each group
-
-Gray's test compares the groups. It corresponds to the log-rank test for survival curves:
+### `time_unit=` and `show_in=`: convert days to years
 
 ```python
 waiting = {
@@ -162,15 +128,45 @@ waiting = {
     "event": death,
     "competing": transplant,
     "time_unit": "days",
-    "show_in": "months",
+    "show_in": "years",
 }
+ts.plot.cumulative_incidence(liver, **waiting)
+```
+
+### `by=`: one curve for each group
+
+Gray's test compares the groups. It corresponds to the log-rank test for survival curves:
+
+```python
 ts.plot.cumulative_incidence(liver, by="treatment", **waiting)
 ```
 
+### `at=`: the incidence at a fixed time
+
+The percent of subjects with the event until 5 years:
+
+```python
+ts.plot.cumulative_incidence(liver, by="treatment", at=5, **waiting)
+```
+
+### `compare=`: hazard ratio and p-value
+
+Set the reference group. A ratio above 1 means that the curve of the other group rises higher:
+
+```python
+stages = ts.plot.cumulative_incidence(
+    liver, by="stage", where={"stage": [2, 3, 4]}, compare="2", **waiting
+)
+stages
+```
+
+Each group is compared with the reference on its own, with a model and a test of these two groups. The
+p-values are not adjusted for the number of comparisons.
+
 ### With `ts.subject_data`
 
-`ts.subject_data` contains the subjects and their treatment. Several values can form one
-competing event:
+`ts.subject_data` contains the subjects and their treatment. The times are in the same data frame here, so
+the figure needs no other. Several reasons form one competing event:
 
 ```python
 safety = ts.subject_data(
@@ -184,101 +180,106 @@ reasons = [*adsl["DCSREAS"].dropna().unique()]
 other = [reason for reason in reasons if reason != "Adverse event"]
 stop = {
     "time": "TRTDURD",
-    "event": {"Discontinued due to an adverse event": {"DCSREAS": "Adverse event"}},
-    "competing": {"Discontinued for another reason": {"DCSREAS": other}},
+    "event": {"Stopped due to an adverse event": {"DCSREAS": "Adverse event"}},
+    "competing": {"stopped for another reason": {"DCSREAS": other}},
     "time_unit": "days",
-    "x_axis": {"ticks": "every 28", "max": 196},
 }
 safety.plot.cumulative_incidence(**stop)
 ```
 
-### `at=`: the incidence at a fixed time
+### `empty=`: count empty cells as no event
+
+`DCSREAS` is empty for the subjects who completed the study, and a note of the last figure counts them.
+`empty="no"` states that these subjects did not have the event. The numbers stay the same, and the note is
+omitted:
 
 ```python
-safety.plot.cumulative_incidence(at=84, **stop)
+stopped = safety.plot.cumulative_incidence(empty="no", **stop)
+stopped.x_axis(ticks="every 28", limits=(0, 196))
 ```
 
-### `legend_numbers=`: statistics in the legend
+`limits` only shortens the picture. All results still use all data.
 
-Possible values are `"events"`, `"competing"` and `"at"`, in any order:
+### `.bands()` and `.intervals()`: the confidence intervals
+
+A band for each curve. The axis becomes longer if a band needs it:
 
 ```python
-safety.plot.cumulative_incidence(at=84, legend_numbers=["at", "events"], **stop)
+arms = ts.plot.cumulative_incidence(liver, by="treatment", **waiting)
+arms.bands()
 ```
 
-A string shows a single number:
+With more than two groups, vertical lines at a few times are easier to read. The lines of the groups stand
+beside each other:
 
 ```python
-safety.plot.cumulative_incidence(legend_numbers="competing", **stop)
-```
-
-`False` shows only the names:
-
-```python
-safety.plot.cumulative_incidence(legend_numbers=False, **stop)
-```
-
-### `x_axis=`, `y_axis=` and `numbers_below=`: the axes and the numbers
-
-The vertical axis is in percent, so write 20 for 20%, not 0.2. `"max"` in `x_axis` only shortens the
-picture. All results still use all data.
-
-`"at risk"` is the number of subjects just before this time. `"events"` and `"censored"` are the numbers up to
-and including this time. Subjects with a competing event are in neither row. Their total is in the legend:
-
-```python
-ts.plot.cumulative_incidence(
-    liver,
-    by="treatment",
-    numbers_below=["at risk", "events", "censored"],
-    y_lines={20: "One in five"},
-    x_axis={"max": 96},
-    **waiting,
-)
-```
-
-### `test=`: remove the p-value
-
-```python
-safety.plot.cumulative_incidence(test=False, **stop)
-```
-
-### `bands=`: confidence bands
-
-```python
-ts.plot.cumulative_incidence(liver, by="treatment", bands=True, **waiting)
-```
-
-### `bars_at=`: intervals at chosen times
-
-```python
-ts.plot.cumulative_incidence(liver, by="treatment", bars_at=[24, 48, 72], **waiting)
+stages.intervals(at=[2, 5, 8])
 ```
 
 ### `confidence=`: the confidence level
 
-The level applies to the bands and to the interval in the legend:
-
 ```python
-ts.plot.cumulative_incidence(liver, bands=True, at=60, confidence=0.90, **waiting)
+ts.plot.cumulative_incidence(liver, at=5, confidence=0.90, **waiting).bands()
 ```
 
 ### `competing_curves=`: draw the competing event
 
-The thin lines show the competing event:
+The dashed lines show the competing event:
 
 ```python
 ts.plot.cumulative_incidence(liver, by="treatment", competing_curves=True, **waiting)
 ```
 
-### `empty=`: count empty cells as no event
+### `.axis_table()`: the numbers below
 
-`DCSREAS` is empty for the subjects who completed the study. By default, a note reports the
-empty cells. `empty="no"` states that these subjects did not have the event, and the note is
-omitted:
+`"at risk"` is the number of subjects just before this time. `"events"`, `"competing"` and `"censored"` are
+the numbers up to and including this time:
 
 ```python
-safety.plot.cumulative_incidence(empty="no", **stop)
+arms.axis_table("at risk", "events", "competing", "censored")
+```
+
+In one row for each group:
+
+```python
+arms.axis_table("at risk (events)")
+```
+
+### `.stats()`: which results are printed
+
+Possible names are `"events"`, `"competing"`, `"p"`, and with `at` or `compare` also `"incidence"` and
+`"hazard ratio"`, in the order that you want. A dictionary sets your own headings:
+
+```python
+stopped.stats({"events": "Adverse event / N", "competing": "Other reason"})
+```
+
+In the plot, with the names at the curves:
+
+```python
+arms.stats("p", loc="upper left")
+```
+
+`.stats(visible=False)` prints none of them. `plot.results` always has all, not rounded:
+
+```python
+stages.results
+```
+
+### `.censored()`: mark the censored subjects
+
+The curve shows no marks for the censored subjects by default:
+
+```python
+arms.censored()
+```
+
+### `panels=`: one plot for each value
+
+Gray's test is calculated in each panel:
+
+```python
+ts.plot.cumulative_incidence(liver, by="treatment", panels="sex", **waiting)
 ```
 
 ### Errors
@@ -292,5 +293,5 @@ ts.plot.cumulative_incidence(liver, time="days", event={"outcome": "died"})
 A percent at a certain time requires the time:
 
 ```{.python .error}
-safety.plot.cumulative_incidence(legend_numbers=["events", "at"], **stop)
+arms.stats("events", "incidence")
 ```

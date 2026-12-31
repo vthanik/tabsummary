@@ -4,266 +4,260 @@
 
 | | |
 |---|---|
-| [`summary`](summary.md) | Descriptive statistics of the subjects |
-| [`crosstab`](crosstab.md) | Table of two categories, such as a laboratory shift |
-| [`Result.stats`](stats.md) | Choose the statistics |
-| [`Result.tables`](results.md) | All parts of a table as data frames |
-| [Look at new data](../guide/first-look.md) | User guide |
+| [Get to know your data](../guide/first-look.md) | User guide |
+| [Check study data](../guide/check-data.md) | User guide |
+| [`summary`](summary.md) | The table of the subjects for a report or an article |
+| [`crosstab`](crosstab.md) | Two categories against each other, for a report or an article |
+| [`stat`](stat/descriptive-statistics.md) | A single statistic, such as the mean of a list |
 
 ## Parameters
 
 `data`
-:   Data frame to describe. Every row counts, even if a subject has several.
+:   Data frame to describe, of pandas or Polars. Every row counts, even if a subject has several.
 
-`columns`
-:   Columns to describe. Default: all columns, with one row each.
-
-    - A single column in detail, for example `"RACE"`. For a category, the table shows each value with
-      its count, its percent and the cumulative numbers. For a numeric column, it shows the
-      percentiles, and a note lists the 5 lowest and highest values.
-    - A list of columns, for example `["AGE", "SEX"]`, with one row for each. The row label is the
-      label of the column, or its name.
-    - A dictionary with your own labels, for example `{"AGE": "Age (years)"}`.
+`*columns`
+:   Columns to show in full, for example `"race"` or `"race", "age"`. A list also works:
+    `["race", "age"]`. Default: all columns, a few lines each.
 
 `by`
-:   Column that defines the groups, for example the treatment. The table then has one row for each
-    group below each column of the data. For a single column in detail, the groups are side by side.
-    Two columns also work, for example `by=["TRT01A", "SEX"]`.
+:   Column that defines the groups, for example `by="sex"`. A list of columns also works:
+    `by=["sex", "smokes"]`. Rows without a group are the group `(missing)`.
 
-`where`
-:   Selects rows of the data, for example `where={"SEX": "F"}` for one value, `{"AGE": ">=65"}` for a
-    numeric comparison, or `{"WEIGHTBL": None}` for empty cells. Default: all rows. [All
-    conditions](../guide/order.md#select-rows-with-where).
+There is no parameter to select rows or columns, because pandas and Polars do that already:
+`ts.describe(data[data["sex"] == "F"])`.
 
-`sort`
-:   Order of the columns. For a single column in detail, set the order of its values with `levels`, or use
-    `sort` of [`ts.summary`](summary.md). `sort`, `ascending` and `at_least` raise an error there.
+## What it returns
 
-    - `"missing"`: most missing values first.
-    - `"alphabet"`: alphabetical.
-    - Left out: the order of the data, grouped into numbers, categories, dates, and columns of true
-      and false.
+A `Description`. It prints itself, as text in a console and as a table in a notebook.
 
-`ascending`
-:   Direction of `sort`, as in pandas. `True`: fewest missing values first, or A to Z. `False`: most
-    missing values first, or Z to A. By default, `"missing"` starts with the most and `"alphabet"`
-    with A. Requires `sort`.
-
-`at_least`
-:   Shows only columns with this many missing values in at least one group: `at_least=1` for one
-    value, `at_least="5%"` for 5% of the rows. A fraction such as `0.05` is not possible. A note states the
-    limit.
-
-`levels`
-:   Order, names and combined values, written as in [`ts.summary`](summary.md), for example `{"SEX":
-    {"Women": "F", "Men": "M"}}`. A numeric column that you name here is treated as a category. `levels` also
-    sets the order of the groups.
-
-    - For several columns, `levels` renames and combines values, but values that you do not list are still
-      counted.
-    - For a single column in detail, they are left out, and a note counts them.
-
-`pool`
-:   Adds a row that combines groups: `pool={"Any dose": ["Low Dose", "High Dose"]}`. For a single column in
-    detail, it adds a column. Requires `by`.
-
-`total`
-:   Adds a row with all subjects below the groups. For a single column in detail, it adds a column at the
-    right. `True` labels it `Total`; a string is your own label.
-
-`labels`
-:   Labels for your columns: `labels={"AGE": "Age (years)"}`. Not needed if the data frame has
-    labels already. [Use the labels of a SAS file](../guide/subjects.md#use-the-labels-of-a-sas-file).
-
-`confidence`
-:   Confidence level of the intervals, between 0 and 1: `confidence=0.90` gives 90% intervals. It
-    has an effect only if you ask for an interval, for example with `.stats("mean (ci)")`.
-
-## Columns of the table
-
-| Column | Content |
+| Attribute | Content |
 |---|---|
-| n | Number of rows with a value |
-| Missing (missing %) | Number of empty cells, and their percent of all rows |
-| Mean (SD), Min, Median (Q1, Q3), Max | Only for numbers. For dates, min is the first and max the last date |
-| Distinct | Number of distinct values |
-| Most frequent | The three most frequent values, each with its count |
+| `.frame` | Data frame with the statistics: one row for each column and group |
+| `.counts` | Data frame with the count of every value: one row for each value |
 
-`all different` means that no value occurs twice, as in a subject ID.
+Both are not rounded, and belong to the library of your data: pandas or Polars.
 
 ## Examples
 
-`adsl` contains the subjects of a public CDISC study. `lung` contains the patients of a
-published study in lung cancer. Both have one row for each subject.
+`births` has one row for each mother, `lung` one row for each patient of a published study in lung cancer.
 
 ```python
 import pandas as pd
 import tabsummary as ts
 
-adsl = pd.read_csv("data/adsl.csv")
+births = pd.read_csv("data/births.csv")
 lung = pd.read_csv("data/lung.csv")
 ```
 
-### The whole table
+### `data`: every column
 
 ```python
 ts.describe(lung)
 ```
 
-### `columns`: one column in detail
+What you see depends on the type of the column:
 
-A string instead of a list shows how often each value occurs:
-
-```python
-ts.describe(adsl, "RACE")
-```
-
-For a numeric column, the lowest and highest values help to find data entry errors:
-
-```python
-ts.describe(adsl, "AGE")
-```
-
-With groups:
-
-```python
-ts.describe(adsl, "SEX", by="TRT01A").stats(["n", "%"])
-```
-
-`levels` sets the order of the values, and the cumulative numbers follow it. `total` adds a column here:
-
-```python
-ts.describe(
-    lung,
-    "ecog",
-    by="sex",
-    levels={"ecog": {"2 or 3": [2, 3], "1": 1, "0": 0}},
-    total=True,
-).stats(["n", "cumulative %"])
-```
-
-A text column with more than 50 distinct values and a column of dates are always shown in one row.
-All their values are in `.tables["value counts"]`.
-
-### `columns`: select columns
-
-```python
-ts.describe(adsl, {"AGE": "Age (years)", "SEX": "Sex", "RACE": "Race"})
-```
-
-### `by=`: one row for each group
-
-```python
-ts.describe(adsl, ["AGE", "SEX"], by="TRT01A")
-```
-
-### `total=` and `pool=`: add rows
-
-```python
-ts.describe(
-    adsl,
-    ["AGE", "SEX"],
-    by="TRT01A",
-    pool={"Any dose": ["Low Dose", "High Dose"]},
-    total=True,
-)
-```
-
-### `sort=`: sort by missing values
-
-```python
-ts.describe(lung, sort="missing").stats(["n", "missing", "missing %"])
-```
-
-### `ascending=`: the other direction
-
-The columns from Z to A:
-
-```python
-ts.describe(lung, sort="alphabet", ascending=False).stats(["n", "missing"])
-```
-
-### `at_least=`: only columns with missing values
-
-```python
-ts.describe(lung, at_least="5%").stats(["n", "missing", "missing %"])
-```
-
-### `where=`: select rows
-
-```python
-ts.describe(adsl, ["AGE", "DCSREAS"], where={"SEX": "F", "AGE": ">=65"})
-```
-
-### `levels=`: numeric codes as categories
-
-The mean of an ordinal score such as ECOG is not useful. If you name its values in `levels`,
-they are counted:
-
-```python
-ts.describe(lung, ["ecog", "sex"], levels={"ecog": [0, 1, 2, 3]})
-```
-
-### `labels=`: label the columns
-
-```python
-names = {"AGE": "Age (years)", "WEIGHTBL": "Weight (kg)", "SEX": "Sex"}
-ts.describe(adsl, ["AGE", "WEIGHTBL"], labels=names)
-```
-
-### `.stats()`: other statistics
-
-If a statistic does not apply to a column, the cell is empty:
-
-```python
-ts.describe(lung, ["age", "weight_loss", "sex"]).stats(
-    ["n", "missing %", "mean", "range", "p5, p95", "distinct"]
-)
-```
-
-### `confidence=`: the confidence level
-
-```python
-ts.describe(lung, ["age", "weight_loss"], confidence=0.90).stats(["n", "mean (ci)"])
-```
-
-### `.tables`: the numbers as data frames
-
-`.tables` contains the numbers, not rounded:
-
-| Name | Content |
+| Your column | What you see |
 |---|---|
-| `"value counts"` | Each value with its count, its percent and the cumulative numbers. Missing values come last |
-| `"numbers"` | n, missing, mean, SD, quartiles, sum, SE, variance, CV, skewness and kurtosis |
-| `"percentiles"` | The 1st, 5th, 10th, 25th, 50th, 75th, 90th, 95th and 99th percentile |
-| `"extremes"` | The 5 lowest and the 5 highest values |
-| `"categories"`, `"dates"` | The numbers of the table for these columns |
-| `"missing"` | Number of missing values of every column |
+| Numbers | Mean, SD, min, median, max, quartiles and a small histogram |
+| Whole numbers with 10 or fewer different values, such as a rating | The statistics, and the count of each value |
+| Text, true and false | Up to 10 values with their counts. If there are more, the 5 most frequent |
+| Dates, also as text | First and last date, and the days between them |
+| Values that never repeat, such as an id | First and last value |
+
+### `*columns`: one column in full
+
+For text, every value with its count, percent and cumulative percent:
 
 ```python
-ts.describe(adsl, "DCSREAS").tables["value counts"]
+ts.describe(births, "race")
 ```
+
+For numbers, all statistics, and the lowest and highest values, where typing errors are easy to see:
 
 ```python
-ts.describe(adsl, ["AGE", "WEIGHTBL"]).tables["extremes"]
+ts.describe(births, "birth_weight")
 ```
 
-The value counts of a numeric column are included only if you describe this column alone.
-
-### Describe the subjects of a study
-
-After `ts.subject_data`, the groups and labels are already defined:
+For dates, the counts by month or by year:
 
 ```python
-safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
-safety.describe(["AGE", "RACE"])
+screening = pd.read_csv("data/adscreen.csv", parse_dates=["RANDDT"])
+ts.describe(screening, "RANDDT")
 ```
 
-### Errors
+Several columns, one below the other:
 
-With a list, the table has one row for each column. For one row for each category, pass a single name
-or use `ts.summary`:
+```python
+ts.describe(births, "race", "smokes")
+```
+
+### `by=`: compare groups
+
+For numbers, one line for each group. All histograms have the same scale:
+
+```python
+ts.describe(births, "birth_weight", by="smokes")
+```
+
+For text, the groups are side by side, and each group is 100%:
+
+```python
+ts.describe(births, "race", by="smokes")
+```
+
+Two columns that define the groups:
+
+```python
+ts.describe(births, "birth_weight", by=["smokes", "race"])
+```
+
+Every column by group:
+
+```python
+ts.describe(births[["age", "race", "smokes"]], by="smokes")
+```
+
+### `.frame`: the statistics as a data frame
+
+```python
+ts.describe(lung).frame[["column", "n", "missing", "mean", "sd", "median"]]
+```
+
+These are all its columns. A statistic that does not apply is empty:
+
+| Columns | Content |
+|---|---|
+| `column`, `group`, `type` | Name of the column, group of `by`, type such as `number` or `text` |
+| `rows`, `n`, `missing`, `missing_percent` | Rows, rows with a value, rows without, and their percent of all rows |
+| `distinct`, `infinite` | Different values, and infinite values |
+| `mean`, `sd`, `min`, `p5`, `q1`, `median`, `q3`, `p95`, `max` | The statistics as they are printed |
+| `iqr`, `sum`, `cv`, `skewness`, `kurtosis` | `cv` in percent. `kurtosis` is the excess kurtosis: 0 for a normal distribution |
+| `first`, `last`, `days` | Only for dates |
+| `incomplete`, `not_valid` | Only for dates that are text |
+
+### `.counts`: the counts as a data frame
+
+```python
+ts.describe(births, "race").counts
+```
+
+By group, for example for a chart of your own:
+
+```python
+ts.describe(births, "race", by="smokes").counts[["group", "value", "n", "percent"]]
+```
+
+`value` is text, because one column holds the values of all types. `order` sorts them. Missing values come last and have
+no percent.
+
+### "Look at": values that may be wrong
+
+If something looks wrong, the table starts with it:
+
+```python
+survey = pd.DataFrame(
+    {
+        "country": ["Spain", "spain", "Italy", "Italy", "N/A", "Spain", "Italy", "Spain"],
+        "visit": ["2024-03-01", "2024-03-04", "2024-02-30", "2024-03-07"] * 2,
+    }
+)
+ts.describe(survey)
+```
+
+It names facts, and never changes your data:
+
+| What it names | Example |
+|---|---|
+| One word written in several ways | `Spain`, `spain`, `Spain ` with a space |
+| Text among numbers | `12.5`, `<5`, `13.1` |
+| A date that does not exist | `2024-02-30` |
+| A repeated 99, 999 or -9 far away from all other values | `1`, `3`, `4`, `99`, `99` |
+| Words for a missing value | `NA`, `N/A`, `null`, `.` |
+
+An empty list does not mean that the data are correct. A wrong age of 45 looks like any other age.
+
+### Dates as text: incomplete and wrong dates
+
+In many files a date is text, and an unknown part is left out: `2023-06` if nobody knows the day. SDTM, the CDISC
+standard for collected data, writes all dates like that:
+
+```python
+events = pd.DataFrame(
+    {
+        "AESTDTC": [
+            "2023-05-04", "2023-06-11T08:30", "2023-07-02", "2023-06", "2023",
+            "2023---15", "2023-02-30", "12DEC2023", "2032-01-15", None,
+        ]
+    }
+)
+ts.describe(events, "AESTDTC")
+```
+
+These forms are recognized. All but the last three rows follow ISO 8601, as in section 4.1.4 of the SDTM Implementation
+Guide:
+
+| Text | Shown as |
+|---|---|
+| `2003-12-15`, `2003-12-15T13:14:17`, `2003-12-15T13:14`, `2003-12-15T13` | A complete date |
+| `2003-12` | Day missing |
+| `2003` | Month and day missing |
+| `2003---15` | Month missing |
+| `--12-15` | Year missing |
+| `2003-12-15T-:15`, `2003-12-15T13:-:17` | Part of the time missing |
+| `-----T07:15` | Time without a date |
+| `2003-12-01/2003-12-10`, `2003-12-01/P3D` | Interval |
+| `2003-02-30`, `2003-13-01`, `2003-12-15T24:00` | Not a valid date: no such day or time |
+| `15DEC2003`, `12/15/2003`, `20031215`, `2003-1-5` | Not a valid date: written in another way |
+| `UNK`, `2003-UN-15`, `2003-12-15T` | Not a valid date |
+
+- No date is ever filled in or repaired. First, last and the counts use complete dates only.
+- A text column counts as dates if at least half of its rows look like a date and one of them is a complete day. Otherwise
+  it is text.
+- `01/02/2024` alone is text. Nobody can say if it is January or February.
+
+### Time between two dates
+
+Subtract two dates. The result is a number of days:
+
+```python
+visits = pd.DataFrame(
+    {
+        "admitted": pd.to_datetime(["2024-03-01 08:30", "2024-03-02 09:15", None]),
+        "discharged": pd.to_datetime(["2024-03-04 12:00", "2024-03-09 10:45", None]),
+    }
+)
+visits["stay"] = visits["discharged"] - visits["admitted"]
+ts.describe(visits, "stay")
+```
+
+### Numbers that are codes
+
+A zip code or a site number has no mean. Turn it into text first:
+
+```python
+adsl = pd.read_csv("data/adsl.csv")
+ts.describe(adsl.astype({"SITEID": str}), "SITEID")
+```
+
+## How values are counted
+
+- An empty text is a missing value. Spaces at the start and at the end do not count: `Male ` is `Male`.
+- The percent of a value is of the rows that have a value. The percent of missing values is of all rows.
+- Quartiles follow the default of SAS. pandas interpolates between two values, so its quartiles can differ a little.
+- In small samples the difference is larger: for 1, 2, 3 and 4, Q1 is 1.5 here and 1.75 in pandas.
+- Calculated numbers are printed with three digits, and whole numbers are never rounded. `.frame` has all digits.
+
+## Errors
+
+A name that the data do not have:
 
 ```{.python .error}
-ts.describe(adsl, ["RACE"]).stats(categories="n (%)")
+ts.describe(births, "weight")
+```
+
+A column of `by` that is misspelled:
+
+```{.python .error}
+ts.describe(births, "race", by="smoke")
 ```

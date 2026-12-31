@@ -609,7 +609,16 @@ overall.compare("Chemotherapy", strata=["STAGE"]).p_values()
 The hazard ratio in subgroups:
 
 ```python
-overall.compare("Chemotherapy", "hazard ratio (ci)").subgroups(["SEX", "STAGE"])
+subgroups = overall.compare("Chemotherapy", "hazard ratio (ci)").subgroups(
+    ["SEX", "STAGE"]
+)
+subgroups
+```
+
+The same results as a [forest plot](plot/forest.md):
+
+```python
+subgroups.plot()
 ```
 
 ### The curve

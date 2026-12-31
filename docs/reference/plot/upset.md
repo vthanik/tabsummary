@@ -64,7 +64,11 @@ subjects with exactly this combination.
 ```python
 events = ["Pruritus", "Erythema", "Rash", "Dizziness"]
 everybody.plot.upset(
-    adae, sets="AEDECOD", where={"TRTEMFL": "Y"}, levels={"AEDECOD": events}
+    adae,
+    sets="AEDECOD",
+    where={"TRTEMFL": "Y"},
+    levels={"AEDECOD": events},
+    labels={"AEDECOD": "Adverse event"},
 )
 ```
 

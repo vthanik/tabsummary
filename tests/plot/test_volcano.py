@@ -12,7 +12,7 @@ from scipy import stats
 
 import tabsummary as ts
 from tabsummary import InputError
-from tabsummary.plot import _labels
+from tabsummary._old_plot import _labels
 
 TWO = ["Placebo", "High dose"]
 MINUS = "\N{MINUS SIGN}"

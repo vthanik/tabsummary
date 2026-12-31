@@ -253,7 +253,7 @@ def test_subjects_without_a_value_are_in_no_part() -> None:
     done = survival(data).subgroups(["old"])
     found = done.tables["subgroups"]
     assert found["n_group"].sum() + found["n_reference"].sum() == 2 * len(LUNG) - 2
-    assert "old: missing in 2 rows." in done._board.notes
+    assert "old: missing in 2 subjects." in done._board.notes
     people = data.assign(who=range(len(data)))
     base = ts.subject_data(people, id="who", by="sex", levels=SEX | AGE)
     table = base.counts(people, flags={"Any event": {}}).compare("Men")

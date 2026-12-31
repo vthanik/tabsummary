@@ -29,7 +29,8 @@ from ._board import Board, Have, Row, RowsBehind, columns_for
 from ._compare import Source, Visits
 from ._data import Data, Mask, text_of
 from ._errors import InputError, nearest, one_of
-from ._groups import Group, Level, levels_of, many, not_shown
+from ._groups import Group, Level, levels_of, not_shown
+from ._names import in_text
 from ._result import Result
 from ._steps import Look
 from ._summary import (
@@ -517,9 +518,8 @@ def _parts(
                 visits.append((moment, spots))
         if visits:
             out.append(Part(block, visits))
-    rows = np.flatnonzero(inside)
-    if empty := int((data.codes(names[0])[0][rows] < 0).sum()):
-        count, label = many(empty, "row"), data.label(names[0])
+    if (empty := inside & (data.codes(names[0])[0] < 0)).any():
+        count, label = ask.who(empty, records=True), in_text(data.label(names[0]))
         notes.append(f"Excluded: {count} with missing {label}.")
     return out, notes
 
@@ -1105,6 +1105,6 @@ def _notes(
             board.note_percent_ci(ask.confidence)
         if item.kind == "categories":
             seen = rows[item.name]
-            if said := not_shown(ask.data, item.name, item.levels, seen, item.label):
+            if said := not_shown(ask, item.name, item.levels, seen, item.label):
                 board.note(said)
     board.note_no_value(text for row in board.rows for text in row.cells.values())

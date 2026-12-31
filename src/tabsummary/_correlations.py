@@ -257,8 +257,8 @@ def _notes(
 ) -> None:  # fmt: skip
     counts = [one.n or 0 for (i, j), one in found.items() if i != j]
     few, most = min(counts), max(counts)
-    alone = ask.people.id is not None and ask.same_table and not ask.people.twice
-    who = "subject" if alone else "row"
+    alone = ask.people.id is None or (ask.same_table and not ask.people.twice)
+    who = "subject" if alone else "record"
     complete = int((~np.isnan(np.stack(x)).any(axis=0)).sum())
     size = many(most, who) if few == most else f"{few} to {most} {who}s"
     each = "" if few == complete == most else f": each pair uses the {who}s with both "
@@ -275,7 +275,7 @@ def _notes(
         if ways:
             board.note(f"{ci(ask.confidence)} for correlations: {ways[0]}.")
     if ask.options["stars"]:
-        board.note(_stars.note())
+        board.note(board.ours(_stars.note()))
 
 
 def _rows(

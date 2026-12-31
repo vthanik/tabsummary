@@ -14,8 +14,12 @@
 `texts`
 :   Dictionary with the text to replace and the new text, for example `{"Mean (SD)": "Average (SD)"}`.
 
+    - The text changes everywhere in the table. To change it in one place only, write the label above it
+      and `>`: `{"Smoker > Yes": "Current"}`. [Example](#change-a-text-in-one-place-only).
     - A complete text, such as the row label `"n"`, is replaced only where it is the whole text. The
       `n` in `Sex, n (%)` does not change.
+    - The name of a group also changes where a heading or a note repeats it: `{"Placebo": "Control"}` makes
+      `minus Placebo` into `minus Control`.
     - A part of longer texts, such as `"Odds ratio"`, is replaced everywhere, also in headings and
       notes.
     - Numbers in the cells never change: `{"1": "Mild"}` changes the label `1`, not a count of 1. A word in a
@@ -29,6 +33,19 @@
 
     A text that is not in the table raises an error that suggests the closest one. With
     `ts.subject_data(...).texts()` it does not, because the dictionary applies to many tables.
+
+`decimal_mark`
+:   `","` prints `12,5` in place of `12.5`. An interval becomes `1,2; 3,4`, so that nobody reads four
+    numbers. [Example](#numbers-with-a-decimal-comma).
+
+    - It changes every number that the package prints: in the cells, in the notes, and in labels such as
+      `P2,5; P97,5` or `97,5% CI`.
+    - Texts from your data, such as a dose of `0.5 mg`, stay as they are, and so do the texts that you write
+      in `texts`. If your own function in `.stats()` returns a text, its numbers get the comma.
+    - A figure made from the table gets the comma too. `decimal_mark="."` in the figure changes all its numbers
+      back.
+    - `.frame` has the printed texts, with the comma. The numbers in `.numbers` do not change.
+    - `ts.subject_data(...).texts(decimal_mark=",")` does it for all tables and figures of a study.
 
 ## Examples
 
@@ -59,6 +76,53 @@ safety.summary(["AGE", "SEX"]).texts(
         "M": "Male",
     }
 )
+```
+
+### Change a text in one place only
+
+Two questions with the answers Yes and No have the same row labels. The first table changes `Yes` in both
+places:
+
+```python
+visits = pd.DataFrame(
+    {
+        "group": ["Early", "Late"] * 4,
+        "smoker": ["Yes", "No", "No", "Yes", "No", "No", "Yes", "No"],
+        "asthma": ["No", "Yes", "No", "No", "Yes", "No", "Yes", "Yes"],
+    }
+)
+answers = ts.summary(visits, {"smoker": "Smoker", "asthma": "Asthma"}, by="group")
+answers.texts({"Yes": "Reported"})
+```
+
+With the label above it, only that place changes:
+
+```python
+answers.texts({"Smoker > Yes": "Current smoker", "Smoker > No": "Never or former"})
+```
+
+Write the labels as they are printed. `, n (%)` can be left out. If a path fits several places, all of them
+change, and a longer path picks one, for example `"Women > Smoker > Yes"`. A path is for rows: a note or a
+column heading has none.
+
+If you know the names before you make the table, `levels` does the same for one column and also sets the
+order. There the new name stands first, then the value of the data:
+
+```python
+ts.summary(
+    visits,
+    {"smoker": "Smoker", "asthma": "Asthma"},
+    by="group",
+    levels={"smoker": {"Current smoker": "Yes", "Never or former": "No"}},
+)
+```
+
+### Numbers with a decimal comma
+
+Many languages, such as French, German and Spanish, write 12,5:
+
+```python
+safety.summary(["AGE", "SEX"]).p_values().texts({"Mean (SD)": "Mittelwert (SD)"}, decimal_mark=",")
 ```
 
 ### Name the codes of a column
@@ -121,6 +185,12 @@ table.texts({"95% CI for means: t interval.": "CI = confidence interval."})
 table.texts({"95% CI for means: t interval.": ""})
 ```
 
+To remove all notes, give each of them no new text:
+
+```python
+table.texts(dict.fromkeys(table.notes))
+```
+
 ### Apply it to all tables of a study
 
 ```python
@@ -135,4 +205,8 @@ study.summary("AGE")
 
 ```{.python .error}
 model.texts({"refrence": "Ref."})
+```
+
+```{.python .error}
+answers.texts({"Smokers > Yes": "Current smoker"})
 ```

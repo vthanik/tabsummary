@@ -28,7 +28,7 @@ There are two ways to create a figure:
 - `ts.plot.waterfall(data, ...)` uses any data frame. [This is shorter for an
   article](#use-it-for-an-article).
 
-Survival tables, comparisons and models also have a `.plot()` method.
+Tables of survival, comparisons and models also have a `.plot()` method.
 
 ## Choose a figure
 
@@ -46,93 +46,103 @@ Survival tables, comparisons and models also have a `.plot()` method.
 
 ## Change the appearance
 
-Most figures share these parameters. The names of groups, categories and columns in the code are
-examples:
+Each part of a figure has a name, and the name is also the method that changes it. Write the methods one
+after the other. The later one wins:
 
-| Setting | Code |
+```python
+adtte = pd.read_csv("data/cancer_adtte.csv")
+plot = (
+    patients.plot.survival(
+        adtte, time="AVAL", event={"CNSR": 0}, where={"PARAMCD": "OS"}
+    )
+    .x_axis(label="Months", ticks="every 6")
+    .y_axis(label="Alive (%)")
+    .group("Chemotherapy", color="gray")
+    .add_refline(x=12, label="1 year")
+)
+plot
+```
+
+Write `plot = ` in front, because a method gives a new figure and leaves the old one as it was. A method
+that begins with `add_` puts something new into the figure.
+
+| You want to change | You write |
 |---|---|
-| Colors | `colors={"CR": "#1b7f5a"}` |
-| Line types | `line_types={"Placebo": "dotted", "Drug": "solid"}`. Also `"dashed"`, `"dash-dot"` and `"long dash"` |
-| Symbols | `symbols={"Placebo": "circle", "Drug": "triangle"}` |
-| Order and labels of the categories | `levels={"BOR": ["CR", "PR", "SD", "PD"]}` |
-| [Tick marks](#tick-marks-on-an-axis), label and range of an axis | `x_axis={"ticks": "every 3", "label": "Months", "min": 0, "max": 24}` |
-| [Dates](#dates-on-an-axis) | `x_axis={"ticks": "every 3 months", "min": "2024-01-01"}` |
-| Logarithmic axis | `y_axis={"scale": "log"}` |
-| Visits at equal distances | `x_axis={"scale": "steps"}` |
-| Reference lines with a label | `x_lines={12: "End of dosing"}`, `y_lines={0: ""}` |
-| One panel per category | `panels="SEX"` |
-| Numbers below the axis | `numbers_below=["at risk", "events"]` |
-| [Legend](#position-of-the-legend) | `legend="top right"`, `legend={"position": "right", "title": "Treatment"}`, or `False` for no legend |
-| Size in inches | `size=(7.2, 3.9)` |
-| Decimal comma | `decimal_mark=","` |
+| Color, line and symbol of one group | `.group("Placebo", color="gray", linestyle="dotted", marker="circle")` |
+| [Tick marks](#tick-marks-on-an-axis), label and range of an axis | `.x_axis(label="Months", ticks="every 3", limits=(0, 24))` |
+| Turned labels | `.x_axis(rotation=45)` |
+| Logarithmic axis | `.y_axis(scale="log")` |
+| Visits at equal distances | `.x_axis(scale="equal")` |
+| Grid | `.grid()`, `.grid(axis="y")`, `.minor_grid()`, `.grid(visible=False)` |
+| A line at a value | `.add_refline(x=12, label="End of dosing")` |
+| [Legend](#position-of-the-legend) | `.legend("upper right", title="Treatment")`, `.legend(visible=False)` |
+| Numbers below the axis | `.axis_table("at risk", "events")` |
+| Letters | `.font("Arial", fontsize=8)` |
+| Size | `.layout(width="89mm")` |
+| Other words, decimal comma | `.texts({"Number at risk": "Patients at risk"}, decimal_mark=",")` |
 
-For any other change, `figure.axes` gives access to the Matplotlib axes.
+[The layout of a figure](figures/layout.md) is a picture in which you can point at each part and read its
+name. The [API reference](../reference/plot/index.md) shows every method with examples.
+
+Order and labels of the groups, and one panel for each category, belong to the call of the figure:
+`levels={"BOR": ["CR", "PR", "SD", "PD"]}` and `panels="SEX"`.
+
+To give all figures of a study the same look, write it once as a
+[theme](../reference/figure/the-whole-figure.md#theme). For the few things without a method,
+[`customize`](../reference/figure/the-whole-figure.md#customize) gives your function the Matplotlib axes.
 
 ## Position of the legend
 
-By default, the legend is below the figure. One or two words place it on another side. The first word is
-the side, the second aligns the legend on that side:
+Without a setting, each name stands at its line if there is room for all of them. Otherwise the legend is
+below the plot. `.legend()` puts it somewhere else:
 
-| `legend=` | Position |
+| You write | Place |
 |---|---|
-| `"bottom"`, `"top"` | Below or above the plot, centered |
-| `"bottom left"`, `"bottom right"`, `"top left"`, `"top right"` | Below or above the plot, at its left or right end |
-| `"left"`, `"right"` | Beside the plot, from the top |
-| `"left center"`, `"left bottom"`, `"right center"`, `"right bottom"` | Beside the plot, at the middle or the lower end |
+| `.legend("bottom")`, `.legend("top")` | Below or above the plot, centered |
+| `.legend("left")`, `.legend("right")` | Beside the plot |
+| `.legend("upper left")`, `"upper center"`, `"upper right"` | In the plot, at the top |
+| `.legend("center left")`, `"center"`, `"center right"` | In the plot, at half its height |
+| `.legend("lower left")`, `"lower center"`, `"lower right"` | In the plot, at the bottom |
+| `.legend((0.98, 0.6))` | In the plot, at a place between |
+| `.legend("lines")` | Each name at its line |
+| `.legend("upper right", border=True)` | With a line around it |
+| `.legend(visible=False)` | No legend |
 
-A dictionary sets the arrangement too. `"columns": 2` prints two entries side by side in each row, and
-`"rows": 1` all of them in one row. The rows are filled from left to right.
-[More examples](../reference/plot/index.md#legend-rows-and-columns). `"title": "Diet"`
-gives the legend a title, and `"title": ""` removes the one it has.
-[More on titles](../reference/plot/index.md#the-title-of-the-legend). This legend has a title and two columns:
+This legend has a title and two columns:
 
 ```python
 chicks = pd.read_csv("data/chicks.csv")
-ts.plot.means(
+growth = ts.plot.means(
     chicks,
     "weight",
-    time="day",
+    x="day",
     by="diet",
     id="chick",
-    x_axis={"label": "Day"},
-    y_axis={"label": "Weight (g)"},
-    legend={
-        "title": "Diet",
-        "position": "top left",
-        "inside": True,
-        "columns": 2,
-        "border": True,
-    },
+    labels={"weight": "Weight (g)", "day": "Day"},
 )
+growth.legend("upper left", title="Diet", ncols=2)
 ```
 
-`"inside": True` places the legend in the plot. It can then cover data, so choose a corner without lines.
-For any other place, write two numbers instead of a word:
+A legend in the plot can cover data. A warning then names the group, and you can choose
+another corner.
 
-| `"position"` | Place in the plot |
-|---|---|
-| `(0, 1)`, `(0.5, 1)`, `(1, 1)` | Top left, top center, top right |
-| `(0, 0.5)`, `(0.5, 0.5)`, `(1, 0.5)` | Middle left, center, middle right |
-| `(0, 0)`, `(0.5, 0)`, `(1, 0)` | Bottom left, bottom center, bottom right |
-
-The first number goes from left to right, the second from bottom to top, as in Matplotlib. The numbers
-position the whole legend, so it never leaves the plot: `0.5` centers it, `1` puts its right edge at the
-right edge of the plot. Any value between works, for example `(0.98, 0.6)`.
+The two numbers go from left to right and from bottom to top. `(0, 0)` is the lower left corner of the plot
+and `(1, 1)` the upper right one. The whole legend always stays in the plot: `1` puts its right edge at
+the right edge of the plot, and `0.5` centers it.
 
 ## Tick marks on an axis
 
 Tick marks are the short lines on an axis with a number beside them. Without a setting, the figure chooses
-them. To choose them yourself, write `"ticks"` in `x_axis` or `y_axis`.
+them. To choose them yourself, write `ticks=` in `.x_axis()` or `.y_axis()`.
 
 `"every 6"` puts a mark at 0, 6, 12, 18 and so on, up to the end of the axis. The 6 counts in the unit of
 the axis: 6 months if the times are months, 6 days if they are days. In this example, the times are months:
 
 ```python
-adtte = pd.read_csv("data/cancer_adtte.csv")
-overall = patients.survival(
-    adtte, time={"AVAL": "Survival"}, event={"CNSR": 0}, where={"PARAMCD": "OS"}
+overall = patients.plot.survival(
+    adtte, time="AVAL", event={"CNSR": 0}, where={"PARAMCD": "OS"}
 )
-overall.plot(x_axis={"ticks": "every 6", "label": "Months"})
+overall.x_axis(label="Months", ticks="every 6")
 ```
 
 There are five ways to write the marks:
@@ -152,33 +162,39 @@ In a survival figure, the numbers below the curves stand at the same marks. Here
 start, where most patients are still at risk:
 
 ```python
-overall.plot(x_axis={"ticks": "0, 3, 6 to 24 by 6", "label": "Months"})
+overall.x_axis(label="Months", ticks="0, 3, 6 to 24 by 6")
 ```
 
 With your own words:
 
 ```python
-overall.plot(x_axis={"ticks": {"Start": 0, "1 year": 12, "2 years": 24}, "label": ""})
+overall.x_axis(label="", ticks={"Start": 0, "1 year": 12, "2 years": 24})
 ```
 
-`"min"` and `"max"` set where the axis starts and ends. This axis ends at 24 months, with a mark every 3:
+`minor_ticks=` puts short marks without a number between the others. `2` puts two between each pair, so here
+one stands at each month:
 
 ```python
-overall.plot(x_axis={"ticks": "every 3", "max": 24, "label": "Months"})
+overall.x_axis(label="Months", ticks="every 3", minor_ticks=2)
 ```
 
-- If the times are days and you want months, convert them with `time_unit="days", show_in="months"`. Then
-  `"every 6"` means 6 months. [Example](../reference/plot/survival.md#time_unit-and-show_in-convert-days-to-months).
-- `"every 6 months"` is only for an axis of [dates](#dates-on-an-axis). On an axis of numbers, write
-  `"every 6"`.
-- The marks also work for `y_axis`: `y_axis={"ticks": "every 25"}`.
+`limits=` sets where the axis starts and ends. This axis ends at 24 months, with a mark every 3. It
+changes the view only. The curves and all statistics still use every patient:
+
+```python
+overall.x_axis(label="Months", ticks="every 3", limits=(0, 24))
+```
+
+If the times are days and you want months, convert them with `time_unit="days", show_in="months"`. Then
+`"every 6"` means 6 months. [Example](../reference/plot/survival.md#time_unit-and-show_in-convert-days-to-months).
+`"every 6 months"` is only for an axis of [dates](#dates-on-an-axis).
 
 ## Dates on an axis
 
 If a column contains dates, the axis is a calendar. This works in
 [`scatter`](../reference/plot/scatter.md), [`ecdf`](../reference/plot/ecdf.md),
 [`histogram`](../reference/plot/histogram.md), [`swimmer`](../reference/plot/swimmer.md) and
-[`timeline`](../reference/plot/timeline.md), and for the visits (`time`) in
+[`timeline`](../reference/plot/timeline.md), and for the visits in
 [`means`](../reference/plot/means.md), [`lines`](../reference/plot/lines.md),
 [`boxplot`](../reference/plot/boxplot.md) and [`concentration`](../reference/plot/concentration.md).
 
@@ -187,49 +203,31 @@ Dates in a CSV file are text at first. `parse_dates` converts them:
 ```python
 screening = pd.read_csv("data/adscreen.csv", parse_dates=["RANDDT"])
 randomized = screening[screening["RANDDT"].notna()]
-ts.plot.ecdf(
-    randomized,
-    "RANDDT",
-    id="USUBJID",
-    x_axis={"label": "Date of randomization"},
-    y_axis={"label": "Cumulative percent of subjects"},
-)
+enrolled = ts.plot.ecdf(
+    randomized, "RANDDT", id="USUBJID", labels={"RANDDT": "Date of randomization"}
+).y_axis(label="Randomized subjects (%)")
+enrolled
 ```
 
 In a data frame that you already have, convert the column: `df["RANDDT"] =
 pd.to_datetime(df["RANDDT"])`, or in Polars `pl.col("RANDDT").str.to_date()`.
 
 The ticks are at the start of a year, month, week or day, whichever fits the period and the width of the
-figure. The year is printed below the first label, and again where it changes. If there is no room for
-all labels, some ticks have none.
+figure. The year is printed below the first label, and again where it changes.
 
-To choose the ticks, the limits and the form of the labels yourself, use `x_axis`. `x_lines` draws a line
-at a date:
+You can choose the ticks, the limits and the form of the labels yourself, and put a line at a date:
 
 ```python
-ts.plot.ecdf(
-    randomized,
-    "RANDDT",
-    id="USUBJID",
-    x_axis={
-        "label": "Date of randomization",
-        "ticks": "every 6 months",
-        "min": "2012-07-01",
-        "max": "2014-12-31",
-        "format": "%b %Y",
-    },
-    x_lines={"2013-07-01": "After one year"},
-)
+enrolled.x_axis(
+    ticks="every 6 months", limits=("2012-07-01", "2014-12-31"), format="%b %Y"
+).add_refline(x="2013-07-01", label="After one year")
 ```
 
 - Write a date as `"2013-07-01"`, or use a date object of Python.
-- `"ticks"` accepts `"every month"`, `"every 3 months"`, `"every 2 weeks"`, `"every 10 days"`, `"every
+- `ticks=` accepts `"every month"`, `"every 3 months"`, `"every 2 weeks"`, `"every 10 days"`, `"every
   year"`, or a list of dates. Weeks start on Monday.
-- `"format"` uses the [codes of Python](https://docs.python.org/3/library/datetime.html#format-codes):
+- `format=` uses the [codes of Python](https://docs.python.org/3/library/datetime.html#format-codes):
   `"%d %b %Y"` prints 01 Jul 2013.
-
-If the dates have a time, the axis shows hours too, for example for samples of blood over one or two days:
-[hours and clock times](../reference/plot/index.md#ticks-and-format-hours-and-clock-times).
 
 All other figures need numbers. If they receive a date, the message says how to calculate the days:
 `df["days"] = df["end"] - df["start"]`. Such a difference between two dates is used as a number of days,
@@ -238,29 +236,25 @@ in tables too.
 ## Save a figure
 
 ```{.python .skip}
-figure = patients.plot.waterfall(value="BESTCHG")
-figure.save("figure.png")
-figure.save("figure.pdf")
-figure.save("figure.svg")
+plot.save("figure.pdf")
+plot.save("figure.png")
+plot.save("figure.svg")
 ```
 
-`figure.numbers` contains the values that are drawn, and `figure.notes` the footnotes. To add a title and page layout, see
-[Figures on a page](files.md#figures).
+`plot.numbers` contains the values that are drawn, `plot.results` the statistics, and `plot.notes` the
+footnotes. To add a title and page layout, see [Figures on a page](files.md#figures).
 
 ## Use it for an article
 
-Any data frame works without `subject_data`. Name the columns in the call:
+Any data frame works without `subject_data`. Name the columns in the call. A journal column is often 89 mm wide.
+The letters keep their size, so here the numbers below the axis have no room and are hidden:
 
 ```python
-chicks = pd.read_csv("data/chicks.csv")
-ts.plot.means(
-    chicks,
-    "weight",
-    time="day",
-    by="diet",
-    id="chick",
-    x_axis={"label": "Day"},
-    y_axis={"label": "Weight (g)"},
+(
+    growth.layout(width="89mm")
+    .font(fontsize=7)
+    .x_axis(ticks="every 7")
+    .axis_table(visible=False)
 )
 ```
 

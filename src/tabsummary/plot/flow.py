@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from typing import Any
 
@@ -14,28 +14,137 @@ from .._ask import Ask
 from .._data import Data, Mask, text_of
 from .._errors import InputError, nearest
 from .._groups import SINGLE, unnamed
-from . import _read
-from ._base import SIZE, WIDE, Draft, Figure, figure, wide
-from ._canvas import (
-    Line,
-    arrow,
-    box,
-    box_height,
-    fit_height,
-    room,
-    sheet,
-    write,
-)  # fmt: skip
-from ._colors import STRIPE
+from .._old_plot import _read
+from .._old_plot._colors import INK
+from ._layout import Box, Layout, Page, Text, TooSmall, middle, readable
+from ._measure import Font, Run, width
+from ._parts import parts_of
+from ._spec import Mark, Spec
+from .figure import Figure, of_study
 
-SIDE = 15.0
-"""Width of the strip with the names of the stages, in points."""
-BETWEEN = 11.0
-"""From one group to the next."""
-DOWN = 17.0
-"""Length of an arrow."""
-NARROW, BROAD = 118.0, 250.0
-"""Least and largest width of the box of a group."""
+REST = "Reason not recorded"
+
+
+@of_study
+def flow(
+    data: IntoDataFrame | None = None,
+    *,
+    by: str | Sequence[str] | None = None,
+    excluded: str | Mapping[str, Any] | None = None,
+    assessed: int | None = None,
+    received: Mapping[str, Any] | None = None,
+    not_received: str | Mapping[str, Any] | None = None,
+    lost: str | Mapping[str, Any] | None = None,
+    stopped: str | Mapping[str, Any] | None = None,
+    analyzed: Mapping[str, Any] | None = None,
+    left_out: str | Mapping[str, Any] | None = None,
+    id: str | None = None,
+    where: Mapping[str, Any] | None = None,
+    out_of: Any = None,
+    levels: Mapping[str, Any] | None = None,
+    labels: Mapping[str, str] | None = None,
+) -> Figure:
+    """Draw a CONSORT flow diagram: how many subjects reached each stage of a trial.
+
+    All numbers are counted from the data. If they do not add up, an error names a
+    subject that does not fit. To change a part, call the method with its name:
+    ``.boxes(linewidth=0.5)``, ``.group("Placebo", color="#CFE0F3")``,
+    ``.texts({"Randomized": "Randomised"})``.
+
+    Args:
+        data: Data frame with one row for each subject. After ``ts.subject_data``, leave
+            out ``data``, ``id`` and ``by``.
+        by: Column with the groups, for example ``by="arm"``. A subject without a group
+            was not randomized and counts as excluded.
+        excluded: The reason why subjects were not randomized: a column, for example
+            ``excluded="why_not_included"``, a condition for each reason, or counts that
+            you know, for example ``excluded={"Declined": 16, "Too ill": 5}``.
+        assessed: Number of subjects assessed for eligibility, for example
+            ``assessed=306``. Needed only if the data do not hold all of them.
+        received: Condition for the subjects who received the treatment, for example
+            ``received={"treated": "yes"}``.
+        not_received: The reason why subjects did not receive the treatment, in the
+            forms of ``stopped``, for example ``not_received="why_not"``. Without
+            ``received``, all others count as treated.
+        lost: Subjects lost to follow-up, for example
+            ``lost={"why_ended": "Lost to follow-up"}``. A subject in both ``lost`` and
+            ``stopped`` counts in ``lost``.
+        stopped: Subjects who stopped the treatment, and the reason: a column that is
+            empty for all others, for example ``stopped="why_stopped"``, a condition, or
+            a condition for each reason, for example
+            ``stopped={"Adverse event": {"why": "AE"}, "Death": {"why": "died"}}``. If
+            the column has a value for those who completed, select the rows:
+            ``stopped={"value": "why", "where": {"completed": "no"}}``.
+        analyzed: Condition for the subjects in the analysis, for example
+            ``analyzed={"in_analysis": "yes"}``. For several analyses, a name and a
+            condition for each.
+        left_out: The reason why subjects are not in the analysis, in the forms of
+            ``stopped``, for example ``left_out="why_not_analyzed"``. Only for one
+            analysis.
+        id: Column that identifies the subject, for example ``id="patient"``.
+        where: Selects rows, for example ``where={"country": "France"}``.
+        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        levels: Order and names of the groups, for example
+            ``levels={"arm": ["Placebo", "Drug"]}``.
+        labels: Labels for your columns, for example ``labels={"arm": "Treatment"}``.
+
+    Returns:
+        A `Figure`. ``.numbers`` has a row for each count.
+
+    Raises:
+        InputError: The numbers do not add up, or a subject has two reasons.
+
+    Examples:
+        >>> import pandas as pd, tabsummary as ts
+        >>> people = pd.DataFrame(
+        ...     {"arm": ["A", "A", "B", None], "why": [None, None, None, "Declined"]}
+        ... )
+        >>> plot = ts.plot.flow(people, by="arm", excluded="why")
+        >>> plot.alt
+        'Flow of 4 subjects: 1 excluded, 3 randomized (A 2, B 1)'
+    """
+    words = {
+        "id": id, "by": by, "where": where, "out_of": out_of, "levels": levels,
+        "labels": labels,
+    }  # fmt: skip
+    asked = _read.question("flow", data, words)
+    if not asked.people.by:
+        raise InputError('flow(): name the column with the groups, by="group".')
+    said = _Said(asked)
+    top = said.top(excluded, assessed)
+    stages = [
+        said.allocation(received, not_received),
+        said.follow_up(lost, stopped),
+        said.analysis(analyzed, left_out),
+    ]
+    groups = tuple(name for name, _ in said.groups)
+    picture = _Picture(groups, top, [s for s in stages if s])
+    return Figure._of(
+        Spec(
+            "flow", parts_of("flow"), (), groups=groups, notes=tuple(said.notes),
+            alt=said.alt(top), numbers=tuple(said.rows), data=asked.data,
+            statistics=tuple(
+                {k: r[k] for k in ("step", "group", "reason")}
+                | {"statistic": "n", "value": float(r["subjects"])} for r in said.rows
+            ),
+            sheet=picture.page,
+        )
+    )  # fmt: skip
+
+
+# ---- who is where
+
+
+@dataclass(frozen=True)
+class Line:
+    """One line of a box, and how many."""
+
+    text: str
+    count: int
+    indent: int = 0
+    bold: bool = False
+    group: str = ""
+    """Stands after the text. ``.texts()`` changes each of them, or both together."""
 
 
 @dataclass(frozen=True)
@@ -53,93 +162,6 @@ class Why:
         if self.reasons and (more := int((self.who & group).sum()) - have):
             out.append((rest, more))
         return [(name, n) for name, n in out if n]
-
-
-@figure(
-    "pool", "total", "x_axis", "y_axis", "x_lines", "y_lines", "panels", "marks",
-    "numbers_below", "legend", "per_page", "decimal_mark", "colors",
-)  # fmt: skip
-def flow(
-    data: IntoDataFrame | None = None,
-    *,
-    excluded: str | Mapping[str, Any] | None = None,
-    assessed: int | None = None,
-    received: Mapping[str, Any] | None = None,
-    not_received: str | Mapping[str, Any] | None = None,
-    lost: str | Mapping[str, Any] | None = None,
-    stopped: str | Mapping[str, Any] | None = None,
-    analyzed: Mapping[str, Any] | None = None,
-    left_out: str | Mapping[str, Any] | None = None,
-    **words: Any,
-) -> Figure:
-    """Draw a CONSORT 2010 flow diagram of the subjects in each stage of a trial.
-
-    All numbers are counted from the data. If they do not add up, an error names a
-    subject that does not fit.
-
-    Args:
-        data: Data frame with one row for each subject. ``by`` names the column with the
-            groups. A subject without a group was not randomized and counts as excluded.
-            After ``ts.subject_data``, leave out ``data``, ``id`` and ``by``.
-        excluded: Why subjects were not randomized. For example
-            ``excluded={"Declined": 16, "Too ill": 5}``.
-        assessed: Number of subjects assessed for eligibility, for example
-            ``assessed=306``. Needed only if the data do not contain all of them.
-            Together with ``excluded``, the numbers must add up.
-        received: Condition for the subjects who received the treatment, for example
-            ``received={"SAFFL": "Y"}``. The box of each group then shows how many
-            received it and how many did not.
-        not_received: Why subjects did not receive the treatment, written in the forms
-            of ``stopped``, for example ``not_received="why_not"``. Without
-            ``received``, all other subjects count as treated. With both, the two must
-            agree.
-        lost: Subjects lost to follow-up, usually a condition, for example
-            ``lost={"DCSREAS": "Lost to follow-up"}``. All forms of ``stopped`` work. A
-            subject in both ``lost`` and ``stopped`` is counted in ``lost``.
-        stopped: Subjects who discontinued, and why. ``excluded``, ``not_received``,
-            ``lost`` and ``left_out`` accept the same forms.
-            If the column has a value such as "Completed", select the rows with a
-            condition; otherwise these subjects count too.
-        analyzed: Condition for the subjects in the analysis. The box also counts those
-            who were excluded. For example ``analyzed={"EFFFL": "Y"}``.
-        left_out: Why subjects are not in the analysis, written in the forms of
-            ``stopped``. Only for a single analysis. Without ``analyzed``, all other
-            subjects count as analyzed.
-        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
-            and ``colors``. ``help()`` lists those that this figure accepts.
-
-    Returns:
-        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
-        drawn.
-
-    Raises:
-        InputError: The numbers do not add up, or a subject has two reasons.
-
-    Examples:
-        >>> import pandas as pd, tabsummary as ts
-        >>> people = pd.DataFrame(
-        ...     {"arm": ["A", "A", "B", None], "why": [None, None, None, "Declined"]}
-        ... )
-        >>> plot = ts.plot.flow(people, by="arm", excluded="why")
-        >>> plot.alt
-        'Flow of 4 subjects: 1 excluded, 3 randomized (A 2, B 1)'
-    """
-    asked = _read.question("flow", data, words)
-    if not asked.people.by:
-        raise InputError('flow(): name the column with the groups, by="group".')
-    draft = Draft("flow", words, asked.data)
-    said = _Said(asked, draft)
-    top = said.top(excluded, assessed)
-    stages = [
-        said.allocation(received, not_received),
-        said.follow_up(lost, stopped),
-        said.analysis(analyzed, left_out),
-    ]
-    _Picture(draft, said, top, [s for s in stages if s]).draw(words.get("size"))
-    return draft.finish(said.rows, said.alt(top))
-
-
-# ---- who is where
 
 
 @dataclass(frozen=True)
@@ -166,8 +188,9 @@ class Stage:
 class _Said:
     """Reads the words of the user, checks that they fit, and counts."""
 
-    def __init__(self, asked: Ask, draft: Draft) -> None:
-        self.asked, self.draft = asked, draft
+    def __init__(self, asked: Ask) -> None:
+        self.asked = asked
+        self.notes: list[str] = []
         self.names = _read.subject_names(asked)
         groups = [g for g in asked.groups if g.kind == SINGLE]
         self.groups = [(", ".join(g.names), g.members) for g in groups]
@@ -206,7 +229,7 @@ class _Said:
         reasons = [*counts.items()]
         if why is not None:
             who = Why(outside, why.reasons)
-            reasons = _largest(who.among(outside, "Reason not recorded"))
+            reasons = _largest(who.among(outside, REST))
         total = randomized + out
         if assessed is not None:
             if isinstance(assessed, bool) or not isinstance(assessed, int):
@@ -246,7 +269,7 @@ class _Said:
         for name, group in self.groups:
             n = int(group.sum())
             self._row("Allocated to", name, "", n)
-            lines = [_line(f"Allocated to {name}", n, bold=True)]
+            lines = [Line("Allocated to", n, bold=True, group=name)]
             if got is not None:
                 lines.append(self._counted("Received it", name, group & got))
                 missing = Why(~got, why.reasons if why else {})
@@ -259,7 +282,7 @@ class _Said:
         if gone is not None and ended is not None:
             both = int((gone.who & ended.who & self.inside).sum())
             if both and gone.column != ended.column:
-                self.draft.note(
+                self.notes.append(
                     f"{_read.people_text(both)} lost to follow-up "
                     f"{'is' if both == 1 else 'are'} not counted again under "
                     f"\N{LEFT DOUBLE QUOTATION MARK}Stopped treatment"
@@ -309,7 +332,7 @@ class _Said:
                     title if len(sets) > 1 else "",
                     (group & who).sum(),
                 )
-                lines.append(_line(title, int((group & who).sum()), bold=True))
+                lines.append(Line(title, int((group & who).sum()), bold=True))
                 missing = Why(~who, why.reasons if why else {})
                 lines += self._with_reasons(
                     "Left out of the analysis", name, missing, group,
@@ -328,7 +351,7 @@ class _Said:
 
     def _counted(self, step: str, group: str, who: Mask) -> Line:
         self._row(step, group, "", who.sum())
-        return _line(step, int(who.sum()), 8)
+        return Line(step, int(who.sum()), 1)
 
     def _with_reasons(
         self, step: str, name: str, why: Why, group: Mask, title: str = "",
@@ -337,17 +360,17 @@ class _Said:
         """How many, and below it how many for each reason."""
         n = int((why.who & group).sum())
         self._row(step, name, title, n)
-        lines = [_line(step, n, 0 if bold else 8, bold)]
+        lines = [Line(step, n, 0 if bold else 1, bold)]
         # The same order in every group: the most frequent reason of all first.
-        everybody = why.among(self.inside, "Reason not recorded")
+        everybody = why.among(self.inside, REST)
         order = [k for k, _ in _largest(everybody)]
-        have = dict(why.among(group, "Reason not recorded"))
+        have = dict(why.among(group, REST))
         if sum(have.values()) not in (0, n):
             raise InputError(f"{step}: the reasons do not add up to {n}.")
         for reason in order:
             if reason in have:
                 self._row(step, name, reason, have[reason])
-                lines.append(_line(reason, have[reason], 8 if bold else 16))
+                lines.append(Line(reason, have[reason], 1 if bold else 2))
         return lines
 
     # ---- reading
@@ -507,15 +530,216 @@ def _largest(reasons: Sequence[tuple[str, int]]) -> list[tuple[str, int]]:
     return sorted(reasons, key=lambda r: (last(r[0]), -r[1]))
 
 
-def _line(text: str, n: int, indent: float = 0, bold: bool = False) -> Line:
-    return Line(f"{text} (n\N{NO-BREAK SPACE}=\N{NO-BREAK SPACE}{n})", indent, bold)
+# ---- the picture
 
 
-# ---- drawing
+@dataclass(frozen=True)
+class _Row:
+    """One printed line of a box."""
+
+    x: float
+    line: tuple[Run, ...]
+    font: Font
+
+
+class _Picture:
+    """Finds a place for every box. In points, from the lower left corner."""
+
+    def __init__(self, groups: Sequence[str], top: Top, stages: Sequence[Stage]):
+        self.groups, self.top, self.stages = groups, top, stages
+
+    def page(self, layout: Layout, wide: float, room: float | None) -> Page:
+        self.layout, looks = layout, layout.looks
+        size = looks.font("data_labels", own=PLAIN).size
+        self.inset, down = 0.75 * size, 2.1 * size
+        self.out = Page(wide, 0.0)
+        # A group that is hidden has no column.
+        arms = [
+            (i, g) for i, g in enumerate(self.groups)
+            if looks.visible("boxes", g) or looks.visible("data_labels", g)
+        ]  # fmt: skip
+        many, stages = max(len(arms), 1), self.stages if arms else ()
+        names = ["Enrollment", *(s.name for s in stages)]
+        head = looks.font("panel_headings")
+        lines = [layout.lines(n, head)[0] for n in names]
+        strip = head.line + 4 if looks.visible("panel_headings") else 0.0
+        left, between = strip + (9 if strip else 1), 1.4 * size
+        column = (wide - 1 - left - (many - 1) * between) / many
+        longest = max((self.word(s.boxes[i], g) for s in stages for i, g in arms),
+                      default=0.0)  # fmt: skip
+        self.fits(longest, column, many)
+        column = min(column, max(31 * size, longest))
+        middle_ = (left + wide - 1) / 2
+        step = column + between
+        centers = [middle_ + (k - (many - 1) / 2) * step for k in range(len(arms))]
+
+        # How high everything is.
+        first = [Line("Assessed for eligibility", self.top.assessed, bold=True)]
+        second = [Line("Randomized", self.top.randomized, bold=True)]
+        out = [Line("Excluded", self.top.out, bold=True)]
+        out += [Line(name, n, 1) for name, n in self.top.excluded]
+        whole = max(self.widest(v, "") for v in (first, second)) + 2 * self.inset + 1
+        trunk = min(max(whole, column), wide - 1 - left)
+        aside = 2.75 * size
+        beside = (wide - 1 - left) / 2 - aside
+        for lines_, space, share in ((first + second, trunk, 1), (out, beside, 2)):
+            self.fits(self.word(lines_, ""), space, share)
+        edge = (step * (many - 1) + column) / 2 - aside  # it ends with the last arm
+        beside = min(beside, max(edge, 24 * size, self.word(out, "")))
+        cells = [[self.rows(s.boxes[i], g, column) for i, g in arms] for s in stages]
+        highs = [max(map(self.height, row)) for row in cells]
+        top_rows = [self.rows(v, "", trunk) for v in (first, second)]
+        out_rows = self.rows(out, "", beside)
+        h_first, h_second = map(self.height, top_rows)
+        h_out = self.height(out_rows)
+        before = h_first + h_out + 2 * size if self.top.shown else 0.0
+        highs = [before + h_second, *highs]
+        over = _overhang([width(v, head) + 6 if strip else 0.0 for v in lines], highs)
+        gaps = [
+            max(down + (size if many > 1 and not i else 0), a[1] + b[0] + 3)
+            for i, (a, b) in enumerate(pairwise(over))
+        ]
+        need = sum(highs) + sum(gaps) + 2
+        if room is not None and room < need - 0.5:
+            raise TooSmall(
+                "the boxes have no room below each other", more_height=need - room
+            )
+        # A page that is higher than needed gets longer arrows.
+        extra = max((room or need) - need, 0.0)
+        extra /= max(len(gaps) + 2 * self.top.shown, 1)
+        gaps = [g + extra for g in gaps]
+        before += 2 * extra if self.top.shown else 0.0
+        highs[0] = before + h_second
+        self.out.height = room or need
+
+        # From top to bottom.
+        y = self.out.height - 1
+        if self.top.shown:
+            self.box(top_rows[0], "", middle_ - trunk / 2, y - h_first, trunk, h_first)
+            side = y - h_first - (before - h_first) / 2
+            self.box(out_rows, "", middle_ + aside, side - h_out / 2, beside, h_out)
+            self.arrow((middle_, y - h_first), (middle_, y - before))
+            self.arrow((middle_, side), (middle_ + aside, side))
+        low = y - before - h_second
+        self.box(top_rows[1], "", middle_ - trunk / 2, low, trunk, h_second)
+        ends = [(y, low)]
+        if many > 1 and gaps:
+            bus = low - gaps[0] / 2
+            self.arrow((middle_, low), (middle_, bus), head=False)
+            self.arrow((centers[0], bus), (centers[-1], bus), head=False)
+        for i, (row, high) in enumerate(zip(cells, highs[1:], strict=True)):
+            start = bus if many > 1 and not i else low
+            y = low - gaps[i]
+            low = y - high
+            ends.append((y, low))
+            for (_, g), x, rows in zip(arms, centers, row, strict=True):
+                self.arrow((x, start), (x, y))
+                self.box(rows, g, x - column / 2, low, column, high)
+        for line, (a, b), (up, more) in zip(lines, ends, over, strict=True):
+            if strip:
+                self.strip(line, head, a + up, b - more, strip)
+        return self.out
+
+    # ---- texts
+
+    def font(self, one: Line, group: str) -> Font:
+        own = {**PLAIN, "fontweight": "bold" if one.bold else "normal"}
+        font = self.layout.looks.font("data_labels", group, own=own)
+        if not (look := self.look(group)):
+            return font
+        if font.color == look["color"]:  # the color of a group is for its boxes
+            font = replace(font, color=self.layout.looks.base().color)
+        return readable(font, look["color"])
+
+    def text(self, one: Line) -> str:
+        text = self.layout.own(one.text)
+        if one.group:
+            whole = f"{one.text} {one.group}"
+            own = self.layout.own(whole)
+            text = f"{text} {self.layout.own(one.group)}" if own == whole else own
+        return f"{text} (n = {one.count})"
+
+    def widest(self, lines: Sequence[Line], group: str) -> float:
+        return max(width(self.text(v), self.font(v, group)) for v in lines)
+
+    def word(self, lines: Sequence[Line], group: str) -> float:
+        """How wide a box has to be for its longest word."""
+        rows = self.rows(lines, group, 1.0)
+        return max(r.x + width(r.line, r.font) for r in rows) + 2 * self.inset
+
+    def fits(self, need: float, space: float, share: int) -> None:
+        """``share``: how many boxes stand side by side in the width of the page."""
+        if need > space + 0.01:
+            raise TooSmall(
+                "the boxes have no room for their words", share * (need - space)
+            )
+
+    def rows(self, lines: Sequence[Line], group: str, wide: float) -> list[_Row]:
+        """The printed lines of a box. The second line of a reason stands further in."""
+        out = []
+        for one in lines:
+            font = self.font(one, group)
+            x, room = one.indent * font.size, wide - 2 * self.inset
+            found = self.layout.lines(self.text(one), font, room - x)
+            more = 0.8 * font.size if one.indent else 0.0
+            if len(found) > 1:
+                found = self.layout.lines(self.text(one), font, room - x - more)
+            out += [_Row(x + more * (i > 0), v, font) for i, v in enumerate(found)]
+        return out
+
+    def height(self, rows: Sequence[_Row]) -> float:
+        return sum(r.font.line for r in rows) + 2 * self.inset
+
+    # ---- what is drawn
+
+    def look(self, group: str) -> dict[str, Any]:
+        """Empty if the boxes are hidden."""
+        looks = self.layout.looks
+        own = {"color": "white", "edge": INK, "linewidth": 0.8}
+        shown = looks.visible("boxes", group)
+        return looks.look("boxes", group, own=own) if shown else {}
+
+    def box(
+        self, rows: Sequence[_Row], group: str, x: float, y: float, w: float, h: float
+    ) -> None:
+        if look := self.look(group):
+            self.out.boxes.append(Box(x, y, w, h, look, part="boxes"))
+        if not self.layout.looks.visible("data_labels", group):
+            return
+        at = y + h - self.inset
+        for row in rows:
+            place = middle(at - row.font.line / 2, row.font)
+            left = x + self.inset + row.x
+            self.out.texts.append(Text(left, place, row.line, row.font, "data_labels"))
+            at -= row.font.line
+
+    def arrow(
+        self, start: tuple[float, float], end: tuple[float, float], head: bool = True
+    ) -> None:
+        if self.layout.looks.visible("arrows"):
+            x, y = np.array([start, end], float).T
+            own = {"color": INK, "linewidth": 0.8}
+            caps = 5.0 if head else 0.0
+            self.out.marks.append(Mark("arrows", "line", x, y, own=own, caps=caps))
+
+    def strip(
+        self, line: tuple[Run, ...], font: Font, top: float, low: float, wide: float
+    ) -> None:
+        """The name of the stage, turned, at the left edge."""
+        looks = self.layout.looks
+        if looks.visible("stripes"):
+            look = looks.look("stripes")
+            self.out.boxes.append(Box(0, low, wide, top - low, look, part="stripes"))
+        x, y = wide / 2 + 0.36 * font.size, (top + low - width(line, font)) / 2
+        self.out.texts.append(Text(x, y, line, font, "panel_headings", 90.0))
+
+
+PLAIN = {"fontsize": 1.0}
+"""The texts of the boxes are the figure, so they have the full size."""
 
 
 def _overhang(
-    names: Sequence[str], heights: Sequence[float]
+    names: Sequence[float], heights: Sequence[float]
 ) -> list[tuple[float, float]]:
     """How far the name of each stage reaches above and below its boxes.
 
@@ -523,103 +747,6 @@ def _overhang(
     """
     out = []
     for i, (name, high) in enumerate(zip(names, heights, strict=True)):
-        more = max(wide(name, size=SIZE) + 4 - high, 0.0)
-        share = 0.0 if i == 0 else 1.0 if i == len(names) - 1 else 0.5
+        more, share = max(name - high, 0.0), i / max(len(names) - 1, 1)
         out.append((share * more, (1 - share) * more))
     return out
-
-
-class _Picture:
-    def __init__(
-        self, draft: Draft, said: _Said, top: Top, stages: Sequence[Stage]
-    ) -> None:
-        self.draft, self.said, self.top, self.stages = draft, said, top, stages
-
-    def draw(self, size: Any) -> None:
-        draft, many = self.draft, len(self.said.groups)
-        left = SIDE + 9
-        if size is None:
-            need = left + many * NARROW + (many - 1) * BETWEEN + 10
-            draft.size = (max(WIDE, need / 72), draft.size[1])
-        width = room(draft) - left
-        column = min((width - (many - 1) * BETWEEN) / many, BROAD)
-        if column < 60:
-            raise InputError(
-                f"size=: {draft.size[0]:g} inches is too narrow for {many} groups."
-            )
-        middle = left + width / 2
-        start = middle - (many * column + (many - 1) * BETWEEN) / 2
-        centers = [start + column / 2 + i * (column + BETWEEN) for i in range(many)]
-        first = [_line("Assessed for eligibility", self.top.assessed, bold=True)]
-        out = [_line("Excluded", self.top.out, bold=True)]
-        out += [_line(name, n, 8) for name, n in self.top.excluded]
-        second = [_line("Randomized", self.top.randomized, bold=True)]
-        trunk = min(170.0, width)
-        beside = min(width / 2 - 22, 260.0)
-        heights = [
-            max(box_height(lines, column) for lines in stage.boxes)
-            for stage in self.stages
-        ]
-        h_first = box_height(first, trunk)
-        h_out, h_second = box_height(out, beside), box_height(second, trunk)
-        before = h_first + h_out + 18 if self.top.shown else 0
-        names = ["Enrollment", *(s.name for s in self.stages)]
-        over = _overhang(names, [before + h_second, *heights])
-        down = [
-            max(DOWN + (9 if many > 1 and not i else 0), a[1] + b[0] + 3)
-            for i, (a, b) in enumerate(pairwise(over))
-        ]
-        fork = down[0]
-        need = before + h_second + sum(heights) + sum(down) + 2
-        height = fit_height(draft, need, size)
-        # A page that is higher than needed gets longer arrows.
-        extra = (height - need) / (len(heights) + (2 if self.top.shown else 0))
-        ax = sheet(draft, height)
-        y = height - 1
-        strips: list[tuple[float, float]] = []
-        if self.top.shown:
-            box(draft, ax, first, middle - trunk / 2, y - h_first, trunk, h_first)
-            low = y - before - 2 * extra
-            side = low + (before - h_first + 2 * extra - h_out) / 2
-            box(draft, ax, out, middle + 22, side, beside, h_out)
-            arrow(ax, (middle, y - h_first), (middle, low))
-            arrow(ax, (middle, side + h_out / 2), (middle + 22, side + h_out / 2))
-            strip_top, y = y, low
-        else:
-            strip_top = y
-        box(draft, ax, second, middle - trunk / 2, y - h_second, trunk, h_second)
-        y -= h_second
-        strips.append((strip_top, y))
-        bus = y - (fork + extra) / 2
-        arrow(ax, (middle, y), (middle, bus), head=False)
-        if many > 1:
-            arrow(ax, (centers[0], bus), (centers[-1], bus), head=False)
-        for x in centers:
-            arrow(ax, (x, bus), (x, y - fork - extra))
-        y -= fork + extra
-        for i, (stage, high) in enumerate(zip(self.stages, heights, strict=True)):
-            for x, lines in zip(centers, stage.boxes, strict=True):
-                if i:
-                    arrow(ax, (x, y + down[i] + extra), (x, y))
-                box(draft, ax, lines, x - column / 2, y - high, column, high)
-            strips.append((y, y - high))
-            y -= high + (down[i + 1] + extra if i + 1 < len(down) else 0)
-        for name, (a, b), (above, below) in zip(names, strips, over, strict=True):
-            self._strip(ax, name, a + above, b - below)
-
-    def _strip(self, ax: Any, name: str, top: float, low: float) -> None:
-        """The name of the stage, turned, at the left edge."""
-        from matplotlib.patches import Rectangle
-
-        ax.add_patch(
-            Rectangle((0, low), SIDE, top - low, facecolor=STRIPE, edgecolor="none")
-        )
-        write(
-            ax,
-            name,
-            SIDE / 2,
-            (top + low) / 2,
-            rotation=90,
-            va="center",
-            rotation_mode="default",
-        )

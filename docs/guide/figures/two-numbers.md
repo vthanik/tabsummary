@@ -18,16 +18,19 @@ ts.plot.scatter(
     "mother_kg",
     "birth_weight",
     by="smokes",
-    line=True,
+    fit="linear",
     levels={"smokes": {"No": "no", "Yes": "yes"}},
-    labels={"smokes": "Smokes"},
-    x_axis={"label": "Mother's weight (kg)"},
-    y_axis={"label": "Birth weight (g)"},
+    labels={
+        "smokes": "Smokes",
+        "mother_kg": "Weight of the mother (kg)",
+        "birth_weight": "Birth weight (g)",
+    },
 )
 ```
 
-`line="smooth"` draws a smooth curve instead of a straight line. `correlation="spearman"` gives the rank
-correlation.
+`fit="loess"` draws a smooth curve instead of a straight line. `correlation="spearman"` gives the rank
+correlation, and `log="xy"` uses logarithms on both axes. To choose the results below the plot, use
+[`.stats()`](../../reference/figure/legend-and-texts.md#stats). More examples: [`ts.plot.scatter`](../../reference/plot/scatter.md#examples).
 
 ## Agreement: Bland-Altman plot
 

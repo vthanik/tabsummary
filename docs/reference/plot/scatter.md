@@ -6,10 +6,14 @@
 |---|---|
 | [`plot.pairs`](pairs.md) | Each pair of several columns, as a triangle of plots |
 | [`plot.bland_altman`](bland_altman.md) | Agreement of two methods |
-| [`plot.heatmap`](heatmap.md) | Percents, means or correlations as colors |
-| [`model`](../model.md) | Regression models, with odds ratios, hazard ratios or adjusted means |
-| [Shared parameters](index.md#shared-parameters) | Colors, axes, legend and size, for all figures |
+| [`correlations`](../correlations.md) | Correlations of several columns as a table |
+| [`model`](../model.md) | Regression models with several predictors |
+| [Change a figure](../figure.md) | Legend, axes, colors, texts and size: a method for each part |
 | [Relationship between two variables](../../guide/figures/two-numbers.md) | User guide |
+
+## Parts
+
+{{parts}}
 
 ## Parameters
 
@@ -17,54 +21,58 @@
 :   Data frame. Each row is a point, usually a subject.
 
 `x`
-:   Column of numbers or dates on the horizontal axis, usually the explanatory variable. Dates give a
-    [calendar axis](../../guide/figures.md#dates-on-an-axis).
+:   Column of numbers or dates for the horizontal axis, for example `x="AGE"`. Text is an error.
 
 `y`
-:   Column of numbers or dates on the vertical axis, usually the outcome. Rows without `x` or `y` are
-    excluded, and a note counts them.
+:   Column of numbers or dates for the vertical axis, usually the outcome. Rows without `x` or `y` are
+    left out, and a note counts them.
 
-`line`
-:   Line through the points of each group. Requires at least 3 points.
+`by`
+:   Column with the groups, for example `by="TRT01A"`. Each group has its own color, symbol, line and
+    statistics.
 
-    - `False`: no line.
-    - `True` or `"straight"`: least squares regression line, with its confidence band. A note gives
-      the slope. If `x` is a date, it is the slope per day.
-    - `"smooth"`: LOESS curve, without a band. Use it to check whether a straight line is
-      appropriate.
+`id`
+:   Column that identifies the subject. The column `subject` of `plot.numbers` then says whose point it
+    is. If a subject has several rows, a note says that the intervals and p-values treat them as
+    independent.
 
-`bands`
-:   A straight line has a confidence band. `False` removes it. A `"smooth"` line has none, so `True`
-    raises an error there.
+`fit`
+:   Line through the points of each group. A line needs at least 3 points with different values of `x`.
+
+    - `"linear"`: least-squares regression line, with its confidence interval as a band. The figure
+      also prints the slope. If `x` is a date, it is the slope per day.
+    - `"loess"`: smooth curve that follows the points, without a band. Use it to check whether a
+      straight line is appropriate.
+
+    Default: no line.
 
 `correlation`
-:   Correlation coefficient, shown in a note, in the legend or above each panel.
+:   Method for the correlation.
 
-    - `"pearson"` or `True`: linear association. Sensitive to extreme values.
-    - `"spearman"`: based on ranks, for monotonic associations and data with extreme values.
+    - `"pearson"`: how close the points are to a straight line. Sensitive to extreme values.
+    - `"spearman"`: based on the ranks. For relations that rise or fall but are not straight, and for
+      data with extreme values.
     - `"kendall"`: based on pairs, for small samples and many ties. Usually closer to 0.
-    - `False`: none.
+
+    To print no correlation, choose the other statistics with [`.stats()`](../figure/legend-and-texts.md#stats),
+    for example `.stats("n")`.
+
+`log`
+:   Axis with logarithms: `"x"`, `"y"` or `"xy"`. The line, the slope and the Pearson correlation are
+    then calculated from the logarithms, and a note says so. Values of 0 or less have no logarithm.
+    They are left out, and a note counts them.
+
+    [`.x_axis(scale="log")`](../figure/axes-and-grid.md#x_axis) changes only the axis. The line and the
+    correlation still use the values themselves.
 
 `confidence`
-:   Confidence level, between 0 and 1: `confidence=0.90` gives 90% intervals. It applies to the
-    band, the slope and the correlation.
-
-`legend_numbers`
-:   Results in the legend, beside the name of each group.
-
-    - `True`: all available results.
-    - `False`: names only.
-    - `"n"`: the number of points, or of subjects if there are panels.
-    - `"r"`: the correlation.
-    - `"slope"`: the slope of the line.
-    - A list of these, for example `["n", "r"]`.
-    - A Python format, for example `"{r:.2f} ({low:.2f}, {high:.2f})"`.
-    - A dictionary with your own headings. Each value is the name of a result or a format.
+:   Confidence level, between 0 and 1: `confidence=0.90` gives 90% intervals. It applies to the band,
+    the slope and the correlation. Default: 0.95.
 
 ## Examples
 
-`births` has one row for each of 189 births. `liver` has one row for each subject of a trial in
-a liver disease.
+`births` has one row for each of 189 births. `liver` has one row for each subject of a trial in a liver
+disease.
 
 ```python
 import pandas as pd
@@ -75,21 +83,113 @@ births["mother_kg"] = births["mother_weight"] * 0.4536
 liver = pd.read_csv("data/liver.csv")
 ```
 
-### Two columns
+### `x=` and `y=`: two columns
 
-`x` is the horizontal and `y` the vertical axis. These are the second and third parameters, so
-their names can be left out, as in the next examples. The note states the correlation: 1 means
-that all points lie on a rising line, and 0 that there is no linear relation.
+`x` and `y` are the second and third parameters, so their names can be left out, as in the next examples:
 
 ```python
 names = {"mother_kg": "Weight of the mother (kg)", "birth_weight": "Birth weight (g)"}
 ts.plot.scatter(births, x="mother_kg", y="birth_weight", labels=names)
 ```
 
+A correlation `r` of 1 means that all points lie on a rising straight line, 0 that there is no linear
+relation, and -1 that they lie on a falling line.
+
+### `fit="linear"`: a regression line
+
+The band is the confidence interval of the mean of `y` at each value of `x`. The slope is the change of
+`y` when `x` is higher by 1, here in grams for each kilogram:
+
+```python
+ts.plot.scatter(births, "mother_kg", "birth_weight", fit="linear", labels=names)
+```
+
+### `by=`: groups
+
+Each group has its own line and its own statistics:
+
+```python
+names["smokes"] = "Smokes"
+smokers = {"smokes": {"No": "no", "Yes": "yes"}}
+groups = ts.plot.scatter(
+    births,
+    "mother_kg",
+    "birth_weight",
+    by="smokes",
+    fit="linear",
+    levels=smokers,
+    labels=names,
+)
+groups
+```
+
+### `.stats()`: which results are printed
+
+Possible names are `"n"`, `"r"` and `"p"`, and with `fit="linear"` also `"slope"`, `"intercept"` and
+`"r squared"`, in the order that you want. The p-value tests whether the correlation is 0:
+
+```python
+groups.stats("n", "r", "r squared")
+```
+
+A dictionary sets your own heading, and `loc` puts the results into a corner of the plot:
+
+```python
+ts.plot.scatter(
+    births, "mother_kg", "birth_weight", fit="linear", labels=names
+).stats({"r": "Correlation"}, {"slope": "Grams per kg"}, loc="upper right")
+```
+
+`.stats(visible=False)` prints none of them. `plot.results` always has all, not rounded:
+
+```python
+groups.results
+```
+
+### `fit="loess"`: a smooth curve
+
+The curve follows the points. It rises steeply at first and then levels off, so a straight line does not
+describe these data well:
+
+```python
+units = {
+    "bilirubin": "Bilirubin (mg/dL)",
+    "copper": "Copper in the urine (ug a day)",
+    "albumin": "Albumin (g/dL)",
+}
+ts.plot.scatter(liver, "bilirubin", "copper", fit="loess", labels=units)
+```
+
+### `log=`: logarithms on both axes
+
+Most of these subjects have low values. On log axes they spread out. The line and the correlation are
+then calculated from the logarithms:
+
+```python
+ts.plot.scatter(
+    liver, "bilirubin", "copper", log="xy", fit="linear", labels=units
+)
+```
+
+### `correlation=`: the correlation method
+
+The default is `"pearson"`. `"spearman"` uses the ranks, so it is less affected by extreme values and
+does not change with a log axis:
+
+```python
+ts.plot.scatter(liver, "bilirubin", "copper", correlation="spearman", labels=units)
+```
+
+`"kendall"` compares all pairs of subjects:
+
+```python
+ts.plot.scatter(liver, "bilirubin", "copper", correlation="kendall", labels=units)
+```
+
 ### Two columns with the same unit
 
-If both labels end with the same unit in parentheses, the axes share their limits. The thin line
-shows where both values are equal. Points below it are subjects whose blood pressure decreased:
+If both labels end with the same unit in parentheses, the axes share their limits, and a thin line shows
+where both values are equal. Points below it are subjects whose blood pressure decreased:
 
 ```python
 advs = pd.read_csv("data/advs.csv")
@@ -105,190 +205,124 @@ ts.plot.scatter(
 
 Without the units, each axis has its own limits, and there is no such line.
 
-### `by=`: groups
+### Many points at the same place
 
-Each group has its own color, symbol and correlation:
+Counts and rounded values often coincide. One larger symbol then stands for several points, so that none is
+hidden and none is moved. A note names the largest number:
 
 ```python
-names["smokes"] = "Smokes"
-smokers = {"smokes": {"No": "no", "Yes": "yes"}}
+habits = pd.read_csv("data/adsu.csv")
 ts.plot.scatter(
-    births, "mother_kg", "birth_weight", by="smokes", levels=smokers, labels=names
+    habits,
+    "CUPS",
+    "ALCUNITS",
+    correlation="kendall",
+    labels={"CUPS": "Cups of coffee a day", "ALCUNITS": "Units of alcohol a week"},
 )
 ```
 
-### `line=`: add a regression line
+### `.points()` and `.group()`: symbols and colors
 
-`True` or `"straight"` draws a regression line with its confidence band.
-
-```python
-ts.plot.scatter(births, "mother_kg", "birth_weight", line=True, labels=names)
-```
-
-With groups, each one has its own line:
+`.points()` changes all symbols. `.group()` changes one group, also in the legend:
 
 ```python
-ts.plot.scatter(
-    births,
-    "mother_kg",
-    "birth_weight",
-    by="smokes",
-    line="straight",
-    levels=smokers,
-    labels=names,
+groups.points(markersize=4, alpha=1).group("No", marker="open circle").group(
+    "Yes", marker="triangle", color="firebrick"
 )
 ```
 
-`"smooth"` draws a curve that follows the points. It shows whether a straight line is
-appropriate.
+### `.fit_lines()` and `.bands()`: the line and its interval
+
+For printing without colors, give each group its own type of line:
 
 ```python
-ts.plot.scatter(births, "mother_kg", "birth_weight", line="smooth", labels=names)
+groups.fit_lines(group="Yes", linestyle="dashed")
 ```
 
-### `bands=False`: remove the confidence band
+Lines without their bands:
 
 ```python
-ts.plot.scatter(
-    births, "mother_kg", "birth_weight", line=True, bands=False, labels=names
+groups.bands(visible=False).fit_lines(linewidth=2.5)
+```
+
+### `.add_points()`: highlight some subjects
+
+Select the rows and draw them once more with another symbol, here the subjects who died:
+
+```python
+died = liver[liver["outcome"] == "died"]
+ts.plot.scatter(liver, "bilirubin", "albumin", log="x", labels=units).add_points(
+    died, x="bilirubin", y="albumin", label="Died", marker="cross", color="firebrick"
 )
 ```
 
-### `correlation=`: the correlation method
-
-The default is `"pearson"`. `"spearman"` uses the ranks, so it is less affected by extreme
-values:
+### `.add_refline()`: limits
 
 ```python
-units = {"bilirubin": "Bilirubin (mg/dL)", "copper": "Copper in the urine (ug a day)"}
-ts.plot.scatter(liver, "bilirubin", "copper", correlation="spearman", labels=units)
+ts.plot.scatter(births, "mother_kg", "birth_weight", labels=names).add_refline(
+    y=2500, label="Low birth weight"
+).add_refline(x=45, label="45 kg")
 ```
 
-`"kendall"` compares all pairs of subjects:
+### `panels=`: one plot for each value
+
+Each plot has its own line and its own row of results:
 
 ```python
-ts.plot.scatter(liver, "bilirubin", "copper", correlation="kendall", labels=units)
+penguins = pd.read_csv("data/penguins.csv")
+ts.plot.scatter(
+    penguins,
+    "bill_length",
+    "bill_depth",
+    panels="species",
+    fit="linear",
+    labels={"bill_length": "Length of the bill", "bill_depth": "Depth of the bill"},
+)
 ```
 
-`False` omits the correlation:
+### Dates
+
+A column of dates gives an axis of dates. Convert text to dates first. With `fit="linear"`, the slope is the
+change per day:
 
 ```python
-ts.plot.scatter(liver, "bilirubin", "copper", correlation=False, labels=units)
+dm = pd.read_csv("data/dm.csv")
+dm["RFXSTDTC"] = pd.to_datetime(dm["RFXSTDTC"])
+ts.plot.scatter(
+    dm,
+    "RFXSTDTC",
+    "AGE",
+    by="ARM",
+    levels={"ARM": ["Placebo", "Xanomeline Low Dose", "Xanomeline High Dose"]},
+    fit="linear",
+    labels={"RFXSTDTC": "Start of treatment", "AGE": "Age (years)", "ARM": "Treatment"},
+).bands(visible=False)
 ```
 
 ### `confidence=`: the confidence level
 
-The level applies to the band and the interval of the correlation.
-
 ```python
 ts.plot.scatter(
-    births, "mother_kg", "birth_weight", line=True, confidence=0.99, labels=names
-)
-```
-
-### `x_axis=` and `y_axis=`: log axes
-
-Most subjects have low values. Log axes spread them out. The line and the correlation are then
-calculated from the logarithms.
-
-```python
-ts.plot.scatter(
-    liver,
-    "bilirubin",
-    "copper",
-    line=True,
-    x_axis={"scale": "log"},
-    y_axis={"scale": "log"},
-    labels=units,
-)
-```
-
-### `marks=`: highlight subjects
-
-A mark draws a symbol on the points of selected subjects, here those who died. It requires `id`,
-the column that identifies the subject.
-
-```python
-ts.plot.scatter(
-    liver,
-    "bilirubin",
-    "albumin",
-    id="patient",
-    marks={
-        "Died": {"where": {"outcome": "died"}, "symbol": "cross", "color": "#a84300"}
-    },
-    x_axis={"scale": "log"},
-    labels={"bilirubin": "Bilirubin (mg/dL)", "albumin": "Albumin (g/dL)"},
-)
-```
-
-### `x_lines=` and `y_lines=`: reference lines
-
-```python
-ts.plot.scatter(
-    births,
-    "mother_kg",
-    "birth_weight",
-    x_lines={45: "45 kg"},
-    y_lines={2500: "Low birth weight"},
-    labels=names,
-)
-```
-
-### `symbols=` and `line_types=`: the style of the groups
-
-```python
-ts.plot.scatter(
-    births,
-    "mother_kg",
-    "birth_weight",
-    by="smokes",
-    line=True,
-    levels=smokers,
-    symbols={"No": "circle", "Yes": "triangle"},
-    line_types={"No": "solid", "Yes": "dashed"},
-    labels=names,
-)
-```
-
-### `panels=`: one panel for each value
-
-```python
-ts.plot.scatter(
-    births, "mother_kg", "birth_weight", panels="race", line=True, labels=names
-)
-```
-
-### `legend_numbers=`: statistics in the legend
-
-`"r"` is the correlation, `"slope"` the slope of the line, and `"n"` the number of points. A
-dictionary sets the heading and the digits of each:
-
-```python
-ts.plot.scatter(
-    births,
-    "mother_kg",
-    "birth_weight",
-    by="smokes",
-    legend_numbers={
-        "n": "n",
-        "r (95% CI)": "{r:.2f} ({low:.2f}, {high:.2f})",
-    },
-    labels=names,
+    births, "mother_kg", "birth_weight", fit="linear", confidence=0.99, labels=names
 )
 ```
 
 ### Errors
 
-A log axis requires values above 0. The change in weight can be 0 or negative:
+A line must be calculated first:
 
 ```{.python .error}
-lung = pd.read_csv("data/lung.csv")
-ts.plot.scatter(lung, "age", "weight_loss", y_axis={"scale": "log"})
+ts.plot.scatter(births, "mother_kg", "birth_weight").fit_lines(color="black")
 ```
 
 Two columns are required:
 
 ```{.python .error}
 ts.plot.scatter(births, "mother_kg")
+```
+
+A column of text:
+
+```{.python .error}
+ts.plot.scatter(births, "mother_kg", "smokes")
 ```

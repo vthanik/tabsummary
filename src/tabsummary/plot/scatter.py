@@ -1,9 +1,9 @@
-"""Two numbers against each other, with a line and the correlation."""
+"""A symbol for each row at its two values, with a line and the correlation."""
 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Literal
 
 import numpy as np
@@ -12,431 +12,546 @@ from narwhals.stable.v2.typing import IntoDataFrame
 from .._ask import Ask
 from .._data import Codes, Floats
 from .._errors import InputError, one_of
-from ..stat._answer import Answer
-from . import _points, _read
-from ._base import Draft, Entry, Figure, figure
-from ._legend_numbers import beside_names, counts, estimates
+from .._old_plot import _dates, _points, _read
+from .._old_plot._base import Draft
+from .._old_plot._colors import styles
+from .._print import p_value
+from ..stat._input import confidence_level
+from ._layout import EVERYBODY
+from ._parts import parts_of
+from ._spec import Axis, Entry, Mark, Panel, PartNote, Results, Spec, no_values
+from .figure import Figure, of_study
 
-LINES = ("straight", "smooth")
-METHODS = {"pearson": "Pearson", "spearman": "Spearman", "kendall": "Kendall"}
 SPAN = 0.75
+FITS = {"linear": "least-squares regression", "loess": f"LOESS, span {SPAN}"}
+METHODS = ("pearson", "spearman", "kendall")
 FEWEST = 3
 """A line needs so many points."""
+CROWD = 18.0
+"""The area of the largest symbol, if one alone is 1."""
+LOOKS = ((150, 5.2, 0.7), (400, 4.5, 0.6), (1500, 3.4, 0.5), (np.inf, 2.4, 0.35))
+"""Up to so many points: the size of a symbol, and how solid it is."""
 
 
-@dataclass(frozen=True)
-class Fit:
-    """A line through the points of one group."""
-
-    x: Floats
-    y: Floats
-    low: Floats | None = None
-    high: Floats | None = None
-    slope: tuple[float, float, float] = (np.nan, np.nan, np.nan)
-
-
-@figure("total", "pool", "numbers_below", "per_page", also=("line_types", "symbols"))
+@of_study
 def scatter(
     data: IntoDataFrame | None = None,
     x: str | None = None,
     y: str | None = None,
     *,
-    line: bool | str = False,
-    bands: bool | None = None,
-    correlation: Literal["pearson", "spearman", "kendall"] | bool = "pearson",
+    by: str | Sequence[str] | None = None,
+    id: str | None = None,
+    where: Mapping[str, Any] | None = None,
+    panels: str | None = None,
+    fit: Literal["linear", "loess"] | None = None,
+    correlation: Literal["pearson", "spearman", "kendall"] = "pearson",
+    log: Literal["x", "y", "xy"] | None = None,
     confidence: float = 0.95,
-    legend_numbers: bool | str | Sequence[str] | Mapping[str, str] = True,
-    **words: Any,
+    out_of: Any = None,
+    levels: Mapping[str, Any] | None = None,
+    labels: Mapping[str, str] | None = None,
 ) -> Figure:
-    """Draw a scatter plot of two columns of numbers or dates, with their correlation.
+    """Draw a symbol for each row at its values in two columns.
 
-    If both labels end with the same unit, such as "Scale A (kg)" and "Scale B (kg)",
-    the axes share their limits, and a thin line marks equal values. On a log axis, the
-    regression line and the correlation use the logarithms.
+    The number of points, the correlation and its p-value stand below the plot, and
+    with ``fit="linear"`` also the slope. To change a part, call the method with its
+    name: ``.fit_lines(color="black")``, ``.bands(visible=False)``,
+    ``.stats("n", "r")``.
+
+    Several points at one place become one larger symbol. If both labels end with the
+    same unit, such as "Scale A (kg)" and "Scale B (kg)", the plot is a square and a
+    thin line marks equal values.
 
     Args:
         data: Data frame. Each row is a point, usually a subject.
-        x: Column of numbers or dates on the horizontal axis, usually the explanatory
-            variable. Dates give a calendar axis.
-        y: Column of numbers or dates on the vertical axis, usually the outcome. Rows
-            without ``x`` or ``y`` are excluded, and a note counts them.
-        line: Line through the points of each group. Requires at least 3 points.
-            ``True`` or ``"straight"``: least squares regression line. ``"smooth"``:
-            LOESS curve. ``False``: no line.
-        bands: A straight line has a confidence band. ``False`` removes it. Other
-            lines have none.
-        correlation: Correlation coefficient, shown in a note, in the legend or above
-            each panel. One of ``"pearson"``, ``True``, ``"spearman"``, ``"kendall"`` or
-            ``False``.
-        confidence: Confidence level, between 0 and 1. For example, ``confidence=0.90``
-            gives 90% intervals. It applies to the band, the slope and the correlation.
-        legend_numbers: Results in the legend, beside the name of each group.
-            - ``True``: all available results.
-            - ``["n", "r"]``: a list, or a single name. ``"n"`` is the number of points,
-              ``"r"`` the correlation, ``"slope"`` the slope of the line.
-            - ``"{r:.2f} ({low:.2f}, {high:.2f})"``: a Python format.
-            - A dictionary with your own headings. Each value is a name or a format.
-            - ``False``: names only.
-        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
-            and ``colors``. ``help()`` lists those that this figure accepts.
+        x: Column of numbers or dates for the horizontal axis, for example ``"AGE"``.
+        y: Column of numbers or dates for the vertical axis, usually the outcome. Rows
+            without ``x`` or ``y`` are left out, and a note counts them.
+        by: Column with the groups, for example ``"TRT01A"``. Each has its color, its
+            symbol, its line and its statistics.
+        id: Column that identifies the subject. If a subject has several rows, a note
+            says that the intervals treat them as independent.
+        where: Selects rows, for example ``where={"AVISIT": "Week 8"}``.
+        panels: Column that splits the figure, one plot for each value.
+        fit: Line through the points of each group. ``"linear"``: least-squares
+            regression, with its confidence interval as a band. ``"loess"``: a smooth
+            curve that follows the points.
+        correlation: ``"pearson"`` measures how close the points are to a straight line.
+            ``"spearman"`` and ``"kendall"`` use only the order of the values.
+        log: Axis with logarithms: ``"x"``, ``"y"`` or ``"xy"``. The line and the
+            Pearson correlation use them too. ``.x_axis(scale="log")`` changes only the
+            axis.
+        confidence: Confidence level, between 0 and 1.
+        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        levels: Order and names of the groups and panels, for example
+            ``{"ARM": ["Placebo", "Low Dose"]}``.
+        labels: Labels for your columns, for example ``{"AGE": "Age (years)"}``.
 
     Returns:
-        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
-        drawn.
+        A `Figure`.
 
     Raises:
-        InputError: A column, a group or a value does not exist, a parameter does not
-            apply to this figure, or the data do not have the required rows.
+        InputError: A column, a group or a value does not exist, or a column holds text.
 
     Examples:
         >>> import pandas as pd, tabsummary as ts
         >>> body = pd.DataFrame(
-        ...     {"HEIGHT": [160, 170, 180, 190], "WEIGHT": [55, 70, 72, 90]}
+        ...     {"height": [160, 170, 180, 190], "weight": [55, 70, 72, 90]}
         ... )
-        >>> plot = ts.plot.scatter(body, "HEIGHT", "WEIGHT", line=True)
-        >>> print(plot.notes[0])
-        Pearson correlation: 0.96 (95% CI −0.13, 1.00), p = 0.037, n = 4.
+        >>> plot = ts.plot.scatter(body, "height", "weight", fit="linear")
+        >>> rows = plot.results.set_index("statistic")
+        >>> [round(float(v), 2) for v in rows.loc[["r", "slope"], "value"]]
+        [0.96, 1.07]
     """
+    if fit is not None:
+        one_of(fit, tuple(FITS), "fit")
+    if log is not None:
+        one_of(log, ("x", "y", "xy"), "log")
+    one_of(correlation, METHODS, "correlation")
+    level = confidence_level(confidence)
     data, x, y = _points.split_two(data, x, y)
+    words = {
+        "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
+        "labels": labels,
+    }  # fmt: skip
     asked = _read.question("scatter", data, words)
     x = _read.column(asked, x, 'x, such as "age".')
     y = _read.column(asked, y, 'y, such as "weight".')
-    line = "straight" if line is True else line
-    if line is not False:
-        one_of(line, LINES, "line")
-    elif words.get("line_types") is not None:
-        raise InputError("line_types=: there is no line. Add line=True.")
-    if bands and line != "straight":
-        raise InputError('bands=True needs line="straight".')
-    correlation = "pearson" if correlation is True else correlation
-    if correlation is not False:
-        one_of(correlation, METHODS, "correlation")
-    draft = Draft("scatter", words, asked.data, notes=asked.people.notes)
-    names, group = _points.single_groups(asked)
-    panels, panel = _points.row_panels(asked, words.get("panels"), draft)
-    at = draft.column("x", asked.data, x, "x")
-    up = draft.column("y", asked.data, y, "y")
-    use = (asked.rows.subject >= 0) & (group >= 0) & (panel >= 0)
-    label_x, label_y = asked.data.label(x), asked.data.label(y)
-    gone = {
-        f"with missing {_read.in_text(name)}": np.isnan(v)
-        for name, v in ((label_x, at), (label_y, up))
-    }
-    _points.say_missing(asked, draft, use, gone)
-    shown = np.flatnonzero(use & ~np.isnan(at) & ~np.isnan(up))
-    _points.check_log(draft, "x", at[shown])
-    _points.check_log(draft, "y", up[shown])
-    chart = _Chart(
-        asked, draft, shown, at, up, names, group, panels, panel, words, confidence
-    )
-    chart.line, chart.method = line or None, correlation or None
-    chart.beside, chart.bands = legend_numbers, bands is not False
-    chart.equal = _points.one_scale(draft, label_x, label_y, at[shown], up[shown])
-    chart.legend()
-    if words.get("size") is None and chart.equal:
-        width, height = _points.square_size(draft, len(panels))
-        draft.size = max(width, min(chart.need, 7.2)), height
-        draft.grows = True
-    elif words.get("size") is None:
-        one, down = len(panels) == 1, draft.grid(len(panels))[1]
-        width = min(max(5.6, chart.need), 7.2) if one else 7.2
-        draft.size = width, 4.0 if one else 0.4 + down * 2.4
-        draft.grows = True
-    chart.draw(label_x, label_y)
-    alt = f"{label_y} against {label_x}, {len(shown)} points"
-    along_y = ("y", *chart.along) if line else ("y",)
-    return draft.finish(chart.rows, alt, x=("x",), y=along_y)
+    chart = _Scatter(asked, {"x": x, "y": y}, panels, log or "")
+    chart.fit, chart.method, chart.level = fit, correlation, level
+    return Figure._of(chart.spec())
 
 
-@dataclass
-class _Chart:
-    asked: Ask
-    draft: Draft
-    shown: Codes
-    """The rows of the points."""
-    x: Floats
-    y: Floats
-    names: list[str]
-    group: Codes
-    panels: list[str]
-    panel: Codes
-    words: Mapping[str, Any]
-    confidence: float
-    line: str | None = None
-    method: str | None = None
-    bands: bool = True
-    beside: Any = True
-    """``legend_numbers=``."""
-    need: float = 0.0
-    equal: bool = False
-    """Have both axes the same unit and the same limits?"""
+@dataclass(frozen=True)
+class Cloud:
+    """The points of one group in one panel, and all that is calculated from them."""
 
-    def __post_init__(self) -> None:
-        self.rows: list[dict[str, Any]] = []
-        many, alone = len(self.shown), len(self.names) == 1
-        self.styles = _points.group_looks(self.asked, self.names, self.words)
-        self.looks = [
-            _points.cloud_look(self.styles[n], many, alone) for n in self.names
-        ]
-        self.level = f"{100 * self.confidence:g}% CI"
-        self.few: list[str] = []
+    panel: str
+    group: str
+    rows: Codes
+    found: Mapping[str, tuple[Any, ...]]
+    """The statistics by name: the value, and its interval if it has one."""
+    line: Floats | None = None
+    """In columns: a place, the line there, and the limits of a straight line."""
+    own: Floats | None = None
+    """The same without the places, for each point."""
 
-    # ---- the numbers
 
-    def _seen(self, rows: Codes) -> tuple[Floats, Floats]:
-        """The values as the axes show them: logarithms on a log axis."""
-        x, y = self.x[rows], self.y[rows]
-        return (
-            np.log10(x) if self.draft.x.log else x,
-            np.log10(y) if self.draft.y.log else y,
-        )
+class _Scatter:
+    """The points that can be drawn, and what is known about them."""
 
-    def _related(self, rows: Codes) -> tuple[str, Answer | None]:
-        """The correlation with its interval as text, and all its numbers."""
+    fit: str | None = None
+    method = "pearson"
+    level = 0.95
+
+    def __init__(
+        self, asked: Ask, columns: Mapping[str, str], panels: Any, log: str
+    ) -> None:
+        self.asked, self.log = asked, log
+        axes = {f"{w}_axis": {"scale": "log"} for w in log}
+        self.draft = Draft("scatter", axes, asked.data, notes=asked.people.notes)
+        self.values = {
+            w: self.draft.column(w, asked.data, c, f"{w}=") for w, c in columns.items()
+        }
+        self.dates = {w for w in "xy" if self.draft.dated[w]}
+        if both := self.dates & {*log}:
+            raise InputError(
+                f"log=: {columns[min(both)]} holds dates, which have no logarithm."
+            )
+        self.label = {w: asked.data.label(c) for w, c in columns.items()}
+        self.names, self.group = _points.single_groups(asked)
+        if not asked.people.by:
+            self.names = [EVERYBODY]
+        self.panels, self.panel = _points.row_panels(asked, panels, self.draft)
+        self.look = styles(self.names, places=asked.people.places)
+        use = (asked.rows.subject >= 0) & (self.group >= 0) & (self.panel >= 0)
+        lost = {
+            f"with missing {_read.in_text(self.label[w])}": np.isnan(v)
+            for w, v in self.values.items()
+        }
+        for w in log:
+            lost[f"with {_read.in_text(self.label[w])} of 0 or less"] = (
+                self.values[w] <= 0
+            )
+        _points.say_missing(asked, self.draft, use, lost)
+        self.shown = np.flatnonzero(use & ~np.logical_or.reduce([*lost.values()]))
+
+    def drawn(self, which: str, rows: Codes | None = None) -> Floats:
+        out: Floats = self.values[which][self.shown if rows is None else rows]
+        return out
+
+    # ---- what is calculated
+
+    def cloud(self, panel: int, g: int) -> Cloud:
+        """On a log axis, from the logarithms."""
         from ..stat.numbers import correlation
 
-        assert self.method is not None
-        x, y = self._seen(rows)
-        if len(rows) < FEWEST or np.ptp(x) == 0 or np.ptp(y) == 0:
-            return "NE", None
-        answer = correlation(x, y, self.method, confidence=self.confidence)
-        text = _points.with_interval(
-            self.draft, answer.estimate, answer.conf_low, answer.conf_high, 2
+        here = (self.panel[self.shown] == panel) & (self.group[self.shown] == g)
+        rows = self.shown[here]
+        x, y = (
+            np.log10(self.drawn(w, rows)) if w in self.log else self.drawn(w, rows)
+            for w in "xy"
         )
-        return text, answer
+        found: dict[str, tuple[Any, ...]] = {"n": (len(rows),)}
+        found |= dict.fromkeys(("r", "p", *(STRAIGHT if self.fit == "linear" else ())),
+                               (None,))  # fmt: skip
+        enough = len(rows) >= FEWEST and np.ptp(x) > 0
+        if enough and np.ptp(y) > 0:
+            r = correlation(x, y, self.method, confidence=self.level)
+            found |= {"r": (r.estimate, r.conf_low, r.conf_high), "p": (r.p_value,)}
+        line = own = None
+        if enough and self.fit:
+            at = np.union1d(self._places(x), x)
+            if self.fit == "linear":
+                up, more = _straight(x, y, at, self.level)
+                found |= more
+            else:
+                from ..stat.relation import smooth
 
-    def _fit(self, rows: Codes, at: Floats | None = None) -> Fit | None:
-        """The line through these points. ``at``: places as the axis shows them."""
-        from ..stat.linear import linear
-        from ..stat.relation import smooth
+                up = smooth(x, y, at, span=SPAN)[1][:, None]
+            if np.isfinite(up).all():
+                mine = np.searchsorted(at, x)
+                at, up = (10**at if "x" in self.log else at,
+                          10**up if "y" in self.log else up)  # fmt: skip
+                line = np.column_stack([at, up])
+                own = up[mine]
+        return Cloud(self.panels[panel], self.names[g], rows, found, line, own)
 
-        x, y = self._seen(rows)
-        if len(x) < FEWEST or np.ptp(x) == 0:
-            return None
-        if at is None:
-            at = np.linspace(x.min(), x.max(), 101)
-        if self.line == "smooth":
-            _, up = smooth(x, y, at, span=SPAN)
-            return None if np.isnan(up).any() else Fit(at, up)
-        fit = linear(y, {"x": x}, confidence=self.confidence)
-        found = fit.predict({"x": at})
-        up, low, high = (
-            np.array([getattr(r, k) for r in found], np.float64)
-            for k in ("estimate", "conf_low", "conf_high")
-        )
-        slope = next(r for r in fit.estimates if r.measure == "slope")
-        three = [slope.estimate, slope.conf_low, slope.conf_high]
-        a, b, c = (np.nan if v is None else float(v) for v in three)
-        return Fit(at, up, low, high, (a, b, c))
+    def _places(self, x: Floats) -> Floats:
+        """From the first to the last point, close enough for either kind of axis."""
+        low, high = float(x.min()), float(x.max())
+        at = np.linspace(low, high, 101)
+        if "x" in self.log:
+            return np.union1d(at, np.log10(np.linspace(10**low, 10**high, 101)))
+        return np.union1d(at, np.geomspace(low, high, 101)) if low > 0 else at
 
-    # ---- the drawing
+    # ---- the figure
 
-    def draw(self, label_x: str, label_y: str) -> None:
-        across, down = self.draft.grid(len(self.panels))
-        room = 0.72 * 72 * self.draft.size[0] / across
-        high = 0.75 * 72 * self.draft.size[1] / down
-        heads = [self._heading(i, 1.1 * room) for i in range(len(self.panels))]
-        axes = self.draft.page(heads)
-        ends = {"x": self.x[self.shown], "y": self.y[self.shown]}
-        if self.equal:
-            ends = dict.fromkeys(ends, np.concatenate([*ends.values()]))
-            self.draft.note("Thin line = line of identity (both values equal).")
-        beyond = covered = 0
-        for i, ax in enumerate(axes):
-            for which, text, along in (("x", label_x, room), ("y", label_y, high)):
-                label = _points.broken(text, along)
-                most = 8 if across == 1 else 5
-                _points.set_axis(self.draft, ax, which, ends[which], label, most)
-            if self.equal:
-                ax.set_box_aspect(1)
-                _points.diagonal(ax)
-            rows = self.shown[self.panel[self.shown] == i]
-            beyond += self._cloud(ax, i, rows)
-            covered += len(rows) - len(
-                np.unique(np.column_stack([self.x[rows], self.y[rows]]), axis=0)
-            )
-        self.draft.note(_points.beyond_text(beyond))
-        self.draft.note(_points.covered_text(covered))
-        self._say()
-        found = self._marks(axes)
-        self.draft.legend([m.entry for m in found], "Marks")
-
-    def _heading(self, i: int, room: float) -> str:
-        name = _points.broken(self.panels[i], room)
-        if self.panels == [""] or self.method is None:
-            return name
-        rows = self.shown[self.panel[self.shown] == i]
-        text = self._related(rows)[0].split(" ")[0]
-        return f"{name}\nr = {text}, n = {len(rows)}"
-
-    def _cloud(self, ax: Any, panel: int, rows: Codes) -> int:
-        who = [*_read.subject_names(self.asked), ""]
-        subject = self.asked.rows.subject
-        at = self.draft.plain_place
-        tips = [
-            f"{who[subject[r]]}: {at('x', self.x[r])}, {at('y', self.y[r])}"
-            for r in rows
-        ]
-        beyond = _points.draw_cloud(
-            self.draft, ax, "points", self.x[rows], self.y[rows], self.group[rows],
-            self.looks, tips, len(self.shown),
-        )  # fmt: skip
-        height = {int(r): dict.fromkeys(self.along) for r in rows}
-        if self.line is not None:
-            for g, name in enumerate(self.names):
-                own = rows[self.group[rows] == g]
-                self._draw_line(ax, panel, name, own, height)
-        self.rows += [
-            {
-                "panel": self.panels[panel], "group": self.names[self.group[r]],
-                "subject": who[subject[r]], "x": self.x[r], "y": self.y[r],
-                **(height[int(r)] if self.line is not None else {}),
-            }
-            for r in rows
+    def spec(self) -> Spec:
+        clouds = [
+            self.cloud(p, g)
+            for p in range(len(self.panels)) for g in range(len(self.names))
         ]  # fmt: skip
-        return beyond
+        equal = _points.one_scale(
+            self.draft, self.label["x"], self.label["y"], self.drawn("x"),
+            self.drawn("y"),
+        )  # fmt: skip
+        x, y = self._axis("x", equal), self._axis("y", equal, clouds)
+        x = replace(x, low=y.low, high=y.high) if equal else x
+        heaps = {id(c): _heaps(self.drawn("x", c.rows), self.drawn("y", c.rows))
+                 for c in clouds}  # fmt: skip
+        most = max((int(n.max()) for _, n in heaps.values() if len(n)), default=0)
+        panels = []
+        for name in self.panels:
+            here = [c for c in clouds if c.panel == name and len(c.rows)]
+            marks = [m for c in here for m in self._line(c)]
+            marks += self._symbols(here, heaps, most)
+            if equal:
+                ends = np.linspace(x.low, x.high, 101)
+                marks.insert(0, Mark("reflines", "line", ends, ends,
+                                     own={"linestyle": "solid"}))  # fmt: skip
+            panels.append(Panel(name, tuple(marks) if here else (no_values(x, y),),
+                                x, y, square=equal))  # fmt: skip
+        self._say(clouds)
+        many = len(self.shown)
+        alt = f"{y.label} against {x.label}, {many} point{'s' * (many != 1)}"
+        if self.asked.people.by:
+            alt += f", by group: {', '.join(self.names)}"
+        dates = self.dates | (
+            {"fit", "conf_low", "conf_high"} if "y" in self.dates else set()
+        )
+        title = _points.by_label(self.asked)
+        results = self._results(clouds)
+        return Spec(
+            "scatter", parts_of("scatter"), tuple(panels), groups=tuple(self.names),
+            entries=tuple(self._entry(g) for g in self.names), results=results,
+            notes=tuple(self.draft.notes), alt=alt,
+            numbers=tuple(self._numbers(clouds)),
+            statistics=tuple(self._statistics(clouds)), data=self.asked.data,
+            dates=frozenset(dates), needs=self._needs(),
+            part_notes=tuple(self._part_notes(most, equal)),
+            # "Treatment", but not "TRT01A".
+            legend_title="" if title == " and ".join(self.asked.people.by) else title,
+            wide=4.8 if equal and len(self.panels) == 1 else 0.0,
+        )  # fmt: skip
+
+    def _axis(self, which: str, equal: bool, clouds: Sequence[Cloud] = ()) -> Axis:
+        """From the first to the last value, with room for the lines and bands.
+
+        The band of a few points can be very wide. It gets no more room than a quarter
+        of the axis, and a note says what is cut.
+        """
+        values = self.drawn(which)
+        if equal:
+            values = np.concatenate([self.drawn("x"), self.drawn("y")])
+        log = which in self.log
+        kind: Literal["date", "number"] = "date" if which in self.dates else "number"
+        axis = Axis(self.label[which], kind, low=float(log), high=1.0 + 9 * log,
+                    log=log, grid=True)  # fmt: skip
+        if not len(values):
+            return axis
+        ends = np.array([values.min(), values.max()])
+        lines = [c.line[:, 1:].ravel() for c in clouds if c.line is not None]
+        if lines:
+            both = np.concatenate([ends, *lines])
+            both, seen = (np.log(both), np.log(ends)) if log else (both, ends)
+            room = np.ptp(seen) / 4 * np.array([-1, 1])
+            out = np.clip([both.min(), both.max()], *(seen + room))
+            ends = np.exp(out) if log else out
+        return replace(axis, low=float(ends[0]), high=float(ends[1]))
+
+    def _needs(self) -> dict[str, str]:
+        if self.fit == "linear":
+            return {}
+        out = {
+            "bands": 'only a straight line has a band. Write fit="linear" in scatter().'
+        }
+        if self.fit is None:
+            out["fit_lines"] = (
+                'no line was calculated. Write fit="linear" or fit="loess" in '
+                "scatter()."
+            )
+        return out
+
+    def _entry(self, group: str) -> Entry:
+        look = self.look[group]
+        own = {"color": look.line, "marker": look.marker, "markersize": LOOKS[0][1]}
+        if self.fit is None:
+            return Entry(group, "points", group, own)
+        return Entry(group, "fit_lines", group, own, sign="points")
+
+    # ---- what is drawn
+
+    def _line(self, c: Cloud) -> list[Mark]:
+        if c.line is None:
+            return []
+        at, line, *limits = c.line.T
+        own = {"color": self.look[c.group].line}
+        out = [Mark("fit_lines", "line", at, line, group=c.group, own=own)]
+        if limits:
+            low, high = limits
+            band = Mark("bands", "area", at, low, y2=high, group=c.group, own=own)
+            out.insert(0, band)
+        return out
+
+    def _symbols(
+        self, clouds: Sequence[Cloud], heaps: Mapping[int, tuple[Codes, Codes]],
+        most: int,
+    ) -> list[Mark]:  # fmt: skip
+        """One symbol for each place. Its area shows how many points are there.
+
+        Large ones lie below small ones. The rest of the groups take turns, a tenth of
+        each and then the next tenth, so that no group covers another.
+        """
+        many = len(self.shown)
+        size, solid = next((s, a) for n, s, a in LOOKS if many <= n)
+        out: list[tuple[float, Mark]] = []
+        for c in clouds:
+            first, count = heaps[id(c)]
+            share = (count - 1) / max(most - 1, 1)
+            area = 1 + (min(most, CROWD) - 1) * share
+            turns = np.where(
+                count > 1, 9 - np.floor(9 * share), 10 + np.arange(len(count)) % 10
+            )
+            look = self.look[c.group]
+            own = {"color": look.line, "marker": look.marker, "markersize": size,
+                   "alpha": solid}  # fmt: skip
+            tips = self._tips(c, first, count) if many <= _points.CLOSE else []
+            for turn in np.unique(turns).tolist():
+                k = np.flatnonzero(turns == turn)
+                rows = c.rows[first[k]]
+                mark = Mark(
+                    "points", "points", self.drawn("x", rows), self.drawn("y", rows),
+                    group=c.group, own=own, texts=[tips[i] for i in k] if tips else (),
+                    sizes=np.sqrt(area[k]),
+                )  # fmt: skip
+                out.append((turn, mark))
+        return [m for _, m in sorted(out, key=lambda one: one[0])]
+
+    def _tips(self, c: Cloud, first: Codes, count: Codes) -> list[str]:
+        """Who it is, if the figure knows, and both values."""
+
+        def text(which: str, row: int) -> str:
+            value = float(self.values[which][row])
+            return _dates.text_of(value) if which in self.dates else f"{value:.10g}"
+
+        who: list[str] = []
+        if self.asked.people.id is not None:
+            who = _read.subject_names(self.asked)
+        out = []
+        for row, n in zip(c.rows[first], count, strict=True):
+            at = f"{text('x', row)}, {text('y', row)}"
+            if n > 1:
+                at += f" ({n} points)"
+            elif who:
+                at = f"{who[self.asked.rows.subject[row]]}: {at}"
+            out.append(at)
+        return out
+
+    # ---- texts and numbers
+
+    def _part_notes(self, most: int, equal: bool) -> list[PartNote]:
+        out = []
+        if most > 1:
+            many = "2 points" if most == 2 else f"up to {most} points"
+            text = f"Larger symbols = {many} at the same place."
+            out.append(PartNote("points", text))
+        if self.fit:
+            out.append(PartNote("fit_lines", f"Line = {FITS[self.fit]}."))
+        if self.fit == "linear":
+            out.append(PartNote("bands", f"Band = {self.ci} for the mean."))
+        if equal:
+            out.append(PartNote("reflines", "Thin line = equal values."))
+        return out
 
     @property
-    def along(self) -> tuple[str, ...]:
-        """The columns of the numbers for a line."""
-        return ("line", "low", "high") if self.bands else ("line",)
+    def ci(self) -> str:
+        return f"{100 * self.level:.10g}% CI"
 
-    def _draw_line(
-        self, ax: Any, panel: int, name: str, rows: Codes, height: dict[int, Any]
-    ) -> None:
-        fit = self._fit(rows)
-        if fit is None:
-            if len(rows):
-                where = self.panels[panel]
-                self.few.append(f"{name} ({where})" if where else name)
-            return
-        style, log = self.styles[name], self.draft.y.log
-        places = 10**fit.x if self.draft.x.log else fit.x
-
-        def back(v: Any) -> Any:
-            return 10**v if log else v
-
-        if self.bands and fit.low is not None and fit.high is not None:
-            ax.fill_between(
-                places, back(fit.low), back(fit.high), color=style.line, alpha=0.14,
-                lw=0, zorder=1.8,
-            )  # fmt: skip
-        ax.plot(places, back(fit.y), color=style.line, ls=style.dash, zorder=3.5)
-        here = self._fit(rows, self._seen(rows)[0])
-        assert here is not None
-        for i, r in enumerate(rows):
-            three = {
-                "line": back(here.y[i]),
-                "low": None if here.low is None else back(here.low[i]),
-                "high": None if here.high is None else back(here.high[i]),
-            }
-            height[int(r)] = {k: three[k] for k in self.along}
-
-    # ---- notes, marks and legend
-
-    def _say(self) -> None:
-        draft, many = self.draft, len(self.shown)
-        alone = len(self.names) == 1 and len(self.panels) == 1
-        if self.method is not None and many:
-            if alone:
-                text, answer = self._related(self.shown)
-                p = None if answer is None else answer.p_value
-                p_said = "" if p is None or p != p else f", {_points.p_text(draft, p)}"
-                text = text.replace("(", f"({self.level} ")
-                draft.note(
-                    f"{METHODS[self.method]} correlation: {text}{p_said}, n = {many}."
-                )
-            else:
-                sign = "tau-b" if self.method == "kendall" else "correlation"
-                draft.note(f"r = {METHODS[self.method]} {sign}.")
-        if self.line == "straight":
-            text = "Line = least-squares regression"
-            text += f" with {self.level} for the mean" if self.bands else ""
-            fit = self._fit(self.shown) if alone else None
-            if fit is not None:
-                slope = self._slope(fit, _points.digits(fit.slope[0]))
-                text += (
-                    f"; slope{self._per_day} {slope.replace('(', f'({self.level} ')}"
-                )
-            draft.note(text + ".")
-        elif self.line == "smooth":
-            draft.note(f"Line = LOESS, span {draft.number(SPAN, 2)}.")
-        self._say_limits()
-
-    def _say_limits(self) -> None:
-        """What the reader of the line and the correlation must know."""
-        draft, subject = self.draft, self.asked.rows.subject[self.shown]
-        used = ["line"] if self.line else []
+    def _say(self, clouds: Sequence[Cloud]) -> None:
+        """What a reader of the line and the correlation must know."""
+        none = [
+            f"{c.group} ({c.panel})" if c.panel else c.group
+            for c in clouds if self.fit and len(c.rows) and c.line is None
+        ]  # fmt: skip
+        if none:
+            who = "" if none == [EVERYBODY] else f" for {', '.join(none)}"
+            self.draft.note(f"No line can be calculated{who}.")
+        used = ["line"] if self.fit else []
+        used += ["slope"] if self.fit == "linear" else []
         used += ["correlation"] if self.method == "pearson" else []
-        logs = " and ".join(w for w in "xy" if getattr(draft, w).log)
-        if logs and used:
-            draft.note(f"Based on the logarithms of {logs}: {' and '.join(used)}.")
-        if self.few:
-            draft.note(f"No line because of too few points: {', '.join(self.few)}.")
-        if (self.method or self.line) and len(np.unique(subject)) < len(subject):
-            draft.note(
+        if self.log and used:
+            what = used[0] if len(used) == 1 else (
+                f"{', '.join(used[:-1])} and {used[-1]}")  # fmt: skip
+            of = " and ".join(self.label[w] for w in self.log)
+            self.draft.note(
+                f"{what.capitalize()}: calculated from the base 10 logarithms of {of}."
+            )
+
+    def _results(self, clouds: Sequence[Cloud]) -> Results:
+        per = ""
+        if len(self.dates) == 1:
+            per = " per day" if "x" in self.dates else " in days"
+        sign = "tau-b" if self.method == "kendall" else "r"
+        heads = {
+            "n": "n", "r": f"{sign} ({self.ci})", "p": "p-value",
+            "slope": f"Slope{per} ({self.ci})", "intercept": f"Intercept ({self.ci})",
+            "r squared": "R\N{SUPERSCRIPT TWO}",
+        }  # fmt: skip
+        fitted = self.fit == "linear"
+        alone = len(self.panels) == 1
+        subject = self.asked.rows.subject[self.shown]
+        about: dict[str, tuple[str, ...]] = {}
+        limits = "" if self.method == "kendall" else " (Fisher z, bias adjusted)"
+        kind = f"{self.method.capitalize()} correlation"
+        about[f"{sign} = {kind} with {self.ci}{limits}."] = ("r",)
+        if len(np.unique(subject)) < len(subject):
+            about[
                 "Some subjects have more than one point. Confidence intervals and "
                 "p-values treat all points as independent."
-            )
+            ] = ("r", "p", "slope", "intercept")
+        for note in about:
+            self.draft.note(note)
+        return Results(
+            {k: v for k, v in heads.items() if fitted or k not in STRAIGHT},
+            {(c.panel, c.group): self._texts(c, clouds) for c in clouds
+             if len(c.rows) or alone},
+            ("n", "r", "p", *(["slope"] if fitted else [])) if len(self.shown) else (),
+            {} if fitted else dict.fromkeys(STRAIGHT, 'fit="linear"'),
+            about,
+        )  # fmt: skip
 
-    @property
-    def _per_day(self) -> str:
-        """What a slope means if an axis holds dates."""
-        x, y = self.draft.dated["x"], self.draft.dated["y"]
-        if x == y:
-            return ""
-        return " per day" if x else " in days"
+    def _texts(self, c: Cloud, clouds: Sequence[Cloud]) -> dict[str, str]:
+        """As they are printed. All slopes have as many decimals as the steepest."""
+        out = {"n": str(len(c.rows))}
+        for name, found in c.found.items():
+            value = found[0]
+            if value is None or not np.isfinite(value):
+                out[name] = "NE"
+            elif name == "p":
+                out[name] = p_value(value, ".3f")
+            elif len(found) == 1 and name != "n":
+                out[name] = self.draft.number(value, 2)
+            elif name != "n":
+                same = [v for o in clouds if (v := o.found[name][0]) is not None]
+                places = 2 if name == "r" else _points.digits(*same)
+                out[name] = _points.with_interval(
+                    self.draft, value, found[1], found[2], places
+                )
+                for end, limit in zip((" ci low", " ci high"), found[1:], strict=True):
+                    some = limit is not None and np.isfinite(limit)
+                    out[name + end] = self.draft.number(limit, places) if some else "NE"
+        return out
 
-    def _slope(self, fit: Fit, places: int) -> str:
-        return _points.with_interval(self.draft, *fit.slope, places)
+    def _statistics(self, clouds: Sequence[Cloud]) -> list[dict[str, Any]]:
+        """The rows of ``.results``, not rounded, with the text that is printed."""
+        ways = {"r": f"{self.method.capitalize()} correlation"}
+        ways |= {"p": ways["r"], **dict.fromkeys(STRAIGHT, "Least-squares regression")}
+        out = []
+        for c in clouds:
+            texts = self._texts(c, clouds)
+            for name, found in c.found.items():
+                for more, v in zip(("", " ci low", " ci high"), found, strict=False):
+                    known = v is not None and np.isfinite(v)
+                    out.append(
+                        {"panel": c.panel, "group": c.group, "statistic": name + more,
+                         "value": v if known else None,
+                         "text": texts.get(name + more), "versus": None,
+                         "method": ways.get(name)}
+                    )  # fmt: skip
+        return out
 
-    def _marks(self, axes: list[Any]) -> list[Any]:
-        said = self.words.get("marks")
-        if said is None:
-            return []
-        subject = self.asked.rows.subject[self.shown]
-        _points.one_point_each(subject, "marks=")
-        points = {
-            int(s): (axes[self.panel[r]], float(self.x[r]), float(self.y[r]))
-            for s, r in zip(subject, self.shown, strict=True)
-        }
-        return _points.draw_marks(self.asked, self.draft, said, points)
+    def _numbers(self, clouds: Sequence[Cloud]) -> list[dict[str, Any]]:
+        """A row for each point, in the order of the data."""
+        who: list[str] = []
+        if self.asked.people.id is not None:
+            who = _read.subject_names(self.asked)
+        columns = ("fit", "conf_low", "conf_high")[
+            : {"linear": 3, "loess": 1, None: 0}[self.fit]
+        ]
+        out = []
+        for panel in self.panels:
+            rows = {}
+            for c in clouds:
+                if c.panel != panel:
+                    continue
+                for i, r in enumerate(c.rows.tolist()):
+                    more = [None] * len(columns) if c.own is None else c.own[i]
+                    rows[r] = {
+                        "panel": panel, "group": c.group,
+                        **({"subject": who[self.asked.rows.subject[r]]} if who else {}),
+                        "x": float(self.values["x"][r]),
+                        "y": float(self.values["y"][r]),
+                        **dict(zip(columns, more, strict=True)),
+                    }  # fmt: skip
+            out += [rows[r] for r in sorted(rows)]
+        return out
 
-    def legend(self) -> None:
-        if not self.draft.tells(self.names) or self.names == self.panels:
-            _points.no_table(self.beside)
-            return
-        one = len(self.panels) == 1
-        own = [self.shown[self.group[self.shown] == i] for i in range(len(self.names))]
-        fits = [self._fit(rows) if self.line == "straight" else None for rows in own]
-        places = _points.digits(*(abs(f.slope[0]) for f in fits if f is not None))
-        many = _points.how_many(
-            self.asked, self.group, self.shown, len(self.names), len(self.panels)
-        )
-        known = {"n": [counts("n", many)]}
-        needs = {} if one else dict.fromkeys(("r", "slope"), "one plot, not panels=")
-        if one and self.method:
-            texts, answers = zip(*map(self._related, own), strict=True)
-            found = [
-                None if a is None else (a.estimate, a.conf_low, a.conf_high)
-                for a in answers
-            ]
-            known["r"] = [estimates("r", f"r ({self.level})", texts, found, 2)]
-        elif one:
-            needs["r"] = "correlation="
-        if one and self.line == "straight":
-            slopes = ["NE" if f is None else self._slope(f, places) for f in fits]
-            found = [None if f is None else f.slope for f in fits]
-            head = f"Slope{self._per_day} ({self.level})"
-            known["slope"] = [estimates("slope", head, slopes, found, places)]
-        elif one:
-            needs["slope"] = "line=True"
-        heads, cells = beside_names(self.draft, self.beside, known, needs)
-        entries = []
-        for name, look, beside in zip(self.names, self.looks, cells, strict=True):
-            kind = "point"
-            if self.line is not None:
-                kind, look = "line", {**look, "linestyle": self.styles[name].dash}
-            entries.append(Entry(name, kind, look, beside))
-        label = _points.by_label(self.asked)
-        self.need = _points.small_table(self.draft, entries, heads, label)
+
+STRAIGHT = ("slope", "intercept", "r squared")
+"""What only a straight line has."""
+
+
+def _straight(
+    x: Floats, y: Floats, at: Floats, level: float
+) -> tuple[Floats, dict[str, tuple[float | None, ...]]]:
+    """The regression line with its limits at these places, and its statistics."""
+    from ..stat.linear import linear
+
+    fit = linear(y, {"x": x}, confidence=level)
+    up = np.array(
+        [(r.estimate, r.conf_low, r.conf_high) for r in fit.predict({"x": at})], float
+    )
+    found: dict[str, tuple[float | None, ...]] = {
+        name: (r.estimate, r.conf_low, r.conf_high)
+        for r in fit.estimates if (name := str(r.measure)) in STRAIGHT
+    }  # fmt: skip
+    return up, {**found, "r squared": (fit.more["r_squared"],)}
+
+
+def _heaps(x: Floats, y: Floats) -> tuple[Codes, Codes]:
+    """The first point at each place, and how many lie there."""
+    both = np.column_stack([x, y])
+    _, first, count = np.unique(both, axis=0, return_index=True, return_counts=True)
+    order = np.argsort(first)
+    return first[order], count[order]

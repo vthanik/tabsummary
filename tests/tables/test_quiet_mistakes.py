@@ -209,7 +209,7 @@ def test_the_same_note_for_values_not_shown():
             ts.over_time(df, "x", time="w", by="arm", id="id", levels=levels),
         )
     }
-    assert said == {"Not shown: 10 rows with another value of x (v1, v2, v3, ...)."}
+    assert said == {"Not shown: 10 subjects with another value of x (v1, v2, v3, ...)."}
 
 
 def test_one_row_without_a_time():
@@ -217,7 +217,7 @@ def test_one_row_without_a_time():
         {"t": [1, 2, None, 4], "e": [1, 1, 1, 0], "arm": ["A", "A", "B", "B"]}
     )
     notes = ts.survival(df, time="t", event={"e": 1}, by="arm").notes
-    assert any("1 row with missing" in n for n in notes) and not any(
+    assert any("1 subject with missing" in n for n in notes) and not any(
         "1 rows" in n for n in notes
     )
 
@@ -422,7 +422,7 @@ def test_a_mean_without_a_logarithm_has_one_note_for_its_sign(sign):
     ):
         assert sign in table.frame["A"].str.strip().tolist()
         assert (f"{sign} = not estimable." in table.notes) == (sign == "-")
-        short = "Abbreviations: NE, not estimable."
+        short = "Abbreviation: NE, not estimable."
         assert (table.notes[-1] == short) == (sign == "NE")
         assert "x: 1 value is 0; the logarithm is not defined." in table.notes
 

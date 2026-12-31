@@ -821,12 +821,50 @@ model.stats(["odds ratio (ci)", "p"]).p_values("likelihood ratio")
 model.stats(["odds ratio (ci)", "p"]).p_values(stars=[0.1, 0.05, 0.01])
 ```
 
-### `.plot()`: the figure
+### `.show_fit()`: how well the model fits
 
-A forest plot of the same estimates:
+`.show_fit()` adds a line below the table:
 
 ```python
-model.plot()
+model.show_fit()
+```
+
+What it prints depends on the model:
+
+| Model | The line |
+|---|---|
+| Linear | N, R², adjusted R² |
+| Logistic | N, events, area under the ROC curve |
+| Cox | N, events |
+| MMRM | Subjects, records |
+| Others | N |
+
+A list chooses the statistics:
+
+```python
+model.show_fit(["n", "aic", "bic"])
+```
+
+| Name | Meaning |
+|---|---|
+| `"n"` | Rows in the model |
+| `"events"` | Rows with the event |
+| `"r_squared"` | R². For a logistic model the line says "Cox-Snell R²", because it is not the R² of a linear model |
+| `"adjusted_r_squared"` | R², adjusted for the number of predictors |
+| `"residual_sd"` | Standard deviation of the residuals |
+| `"roc_area"` | Area under the ROC curve: 0.5 is chance, 1 is perfect |
+| `"aic"`, `"bic"`, `"log_likelihood"` | To compare models of the same data. A smaller AIC or BIC is better |
+| `"subjects"`, `"rows_used"` | Subjects and records of an MMRM |
+
+A name that the model does not have raises an error that lists those it has. `.show_fit(False)` removes the line. The
+numbers, not rounded, are in `model.tables["fit"]`.
+
+### `.plot()`: the figure
+
+A [forest plot](plot/forest.md) of the same estimates. `favors` explains the two sides of the line:
+
+```python
+model.plot(favors=("Lower risk", "Higher risk"))
 ```
 
 ### `.tables`: all parts of the table
@@ -955,6 +993,14 @@ Each type of model requires its own parameters. The message names the missing on
 
 ```{.python .error}
 ts.model(lung, kind="cox", event={"died": 1}, predictors=["age"])
+```
+
+A Cox model has no R squared. The message lists what it has:
+
+```{.python .error}
+ts.model(
+    lung, kind="cox", time="months", event={"died": 1}, predictors=["age"]
+).show_fit("r_squared")
 ```
 
 If most cells of the event column are empty, you must state what they mean:

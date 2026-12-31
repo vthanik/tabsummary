@@ -13,16 +13,15 @@ import numpy as np
 import pandas as pd
 import polars as pl
 import pytest
-from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle
 from patients import best, people, response
 from PIL import Image
-from reading import check_readable, texts, words
+from reading import check_readable, words
 
 import tabsummary as ts
 from tabsummary import InputError, SummaryError
-from tabsummary.plot import _axes, _colors, _read
-from tabsummary.plot._base import (
+from tabsummary._old_plot import _axes, _colors, _read
+from tabsummary._old_plot._base import (
     PAD,
     SMALL,
     Draft,
@@ -224,19 +223,6 @@ def test_legend_has_its_own_space(place):
 
 
 @pytest.mark.parametrize("place", ["top", "bottom"])
-def test_legend_stands_in_the_middle_of_the_plot(place):
-    lung = pd.DataFrame({"t": [1, 2, 3, 4] * 2, "d": 1, "g": ["a"] * 4 + ["b"] * 4})
-    figure = ts.plot.survival(lung, time="t", event={"d": 1}, by="g", legend=place)
-    (page,) = figure.pages
-    found = {t.get_text().replace("\xa0", " "): t for t in texts(page)}
-    key, *_ = (one for one in page.findobj(Line2D) if one.axes is None)
-    left = key.get_window_extent().x0
-    right = found["Median (95% CI)"].get_window_extent().x1
-    box = page.axes[0].get_window_extent()
-    assert (left + right) / 2 == pytest.approx((box.x0 + box.x1) / 2, abs=2)
-
-
-@pytest.mark.parametrize("place", ["top", "bottom"])
 def test_legend_of_a_figure_without_axes_is_not_cut(place):
     with settings():
         draft = Draft("test", {"legend": place})
@@ -329,15 +315,13 @@ def hatched() -> dict[str, Any]:
     data["last"] = data["value"] + 5
     return {
         "sunburst": ts.plot.sunburst(data[data.id % 20 < 10], ["a", "b"]),
-        "bars": ts.plot.bars(data[data.id % 20 < 10], "b", by="a", id="id"),
-        "boxplot": ts.plot.boxplot(data[data.id % 20 < 8], "value", by="a", id="id"),
         "swimmer": ts.plot.swimmer(
             data.assign(weeks=data.id + 1).head(20), "weeks", color="a", id="id"
         ),
     }
 
 
-@pytest.mark.parametrize("name", ["sunburst", "bars", "boxplot", "swimmer"])
+@pytest.mark.parametrize("name", ["sunburst", "swimmer"])
 def test_a_pattern_can_be_seen_on_its_color_also_in_dark_mode(name: str) -> None:
     from matplotlib.patches import Patch
 
@@ -363,11 +347,12 @@ class Curve:
 
 
 def test_numbers_at_risk_stand_under_their_marks():
-    draft = Draft("test", {})
+    draft = Draft("test", {"legend": "bottom"})
     (ax,) = draft.page()
     ticks = draft.axis(ax, "x", 0, 9, "Months", unit="months", ends="data")
     draft.axis(ax, "y", 0, 100, "Share")
-    risk_rows(ax, {"A": Curve()}, ticks, ["at risk", "events", "censored"])
+    kinds = ["at risk", "events", "censored"]
+    risk_rows(draft, ax, {"A": Curve()}, ["A"], ticks, kinds)
     plot = draft.finish([])
     assert ticks == [0, 2, 4, 6, 8]
     rows: dict[float, list[tuple[float, str]]] = {}
@@ -404,7 +389,7 @@ def test_a_text_is_as_wide_as_it_was_measured():
 
 
 def test_a_short_bracket_stays_on_one_line():
-    from tabsummary.plot import _base
+    from tabsummary._old_plot import _base
 
     text = "Change of the blood pressure (mmHg), mean (95% CI)"
     for room in range(60, 260, 5):
@@ -417,27 +402,10 @@ def test_a_short_bracket_stays_on_one_line():
     assert _base.wrapped("(95% CI)", 25, 8) == ["(95%", "CI)"]
 
 
-def test_texts_of_near_lines_do_not_cover_each_other() -> None:
-    data = pd.DataFrame({"new": [9.0, 14, 20, 31, 28], "old": [12.0, 12, 21, 27, 30]})
-    near = {0: "No change", 1: "One point better", -1: "One point worse"}
-    check_readable(ts.plot.ecdf(data.assign(d=data["new"] - 20), "d", x_lines=near))
-    found = ts.plot.bland_altman(data, "new", "old").numbers.set_index("what")
-    limit = float(found.loc["upper limit", "difference"])
-    allowed = {limit + 0.2: "Largest allowed difference"}
-    check_readable(ts.plot.bland_altman(data, "new", "old", y_lines=allowed))
-
-
 def test_spread_moves_texts_only_as_far_as_needed() -> None:
     assert spread([10, 50], [10, 10]) == [10, 50]
     assert spread([12, 8], [10, 10]) == [15, 5]
     assert spread([0, 0, 0, 40], [10, 10, 10, 10]) == [-10, 0, 10, 40]
-
-
-def test_a_line_of_the_user_lies_in_front_of_the_bars() -> None:
-    data = pd.DataFrame({"x": np.arange(40.0)})
-    plot = ts.plot.histogram(data, "x", x_lines=[20])
-    line = next(v for v in plot.axes.lines if list(v.get_xdata()) == [20, 20])
-    assert line.get_zorder() > max(b.get_zorder() for b in plot.axes.patches)
 
 
 @pytest.mark.parametrize(
@@ -464,24 +432,6 @@ def test_one_dictionary_of_responses_serves_every_figure() -> None:
         _colors.check_colors({"NE": "#dddddd"}, ["Low", "High"])
 
 
-@pytest.mark.parametrize("scale", ["linear", "log"])
-@pytest.mark.parametrize("which", ["x", "y"])
-def test_a_line_never_lies_on_the_axis(which, scale):
-    """The lowest line has its own height above the axis, so that it can be seen."""
-    table = pd.DataFrame({"a": [20.0, 30, 70], "b": [20.0, 40, 90], "id": [1, 2, 3]})
-    more = {f"{which}_axis": {"scale": scale}, f"{which}_lines": {10: "Limit"}}
-    ax = ts.plot.scatter(table, "a", "b", id="id", **more).pages[0].axes[0]
-    low, high = getattr(ax, f"get_{which}lim")()
-    share = (10 - low) / (high - low)
-    if scale == "log":
-        share = np.log(10 / low) / np.log(high / low)
-    assert 0.03 < share < 0.1
-    # What the user wrote wins.
-    more[f"{which}_axis"]["min"] = 10
-    ax = ts.plot.scatter(table, "a", "b", id="id", **more).pages[0].axes[0]
-    assert getattr(ax, f"get_{which}lim")()[0] == 10
-
-
 @pytest.mark.parametrize(
     ("values", "texts"),
     [
@@ -499,7 +449,7 @@ def test_a_pdf_file_holds_truetype_letters(tmp_path):
     """Type 3 letters are refused by many who receive a submission."""
     import matplotlib as mpl
 
-    plot = ts.plot.bars(pd.DataFrame({"a": ["x", "y"]}), "a")
+    plot = ts.plot.dots(pd.DataFrame({"a": ["x", "y"]}), "a")
     before = mpl.rcParams["pdf.fonttype"]
     assert before == 3  # the default of matplotlib, or this test shows nothing
     plot.save(tmp_path / "ours.pdf")

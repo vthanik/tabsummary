@@ -381,7 +381,7 @@ def make(ask: Ask, look: Look) -> Board:
     grids = ask.once("grids", lambda: [*_grids(ask, rows, columns)])
     beside = options["place"] == "beside"
     shown = _shown_columns(grids, columns, sums)
-    board.columns = _columns(ask, columns, shown, beside)
+    board.columns = _columns(ask, _says_cells(ask, look, columns), shown, beside)
     board.stub = rows.label if ask.within else ""
     board.heads = [rows.label]
     board.tables["cells"] = {
@@ -456,6 +456,16 @@ def _shown_columns(grids: list[Grid], side: Side, sums: Mapping[str, str]) -> li
     return [*names[: "first column" in sums], *found, *names["first column" in sums :]]
 
 
+def _says_cells(ask: Ask, look: Look, side: Side) -> Side:
+    """The columns with what the cells show: "Last value, n (%)"."""
+    every = next((ask.behind(block) for block in ask.blocks()), None)
+    found = (every and look.patterns("categories", side.name, every, True)) or ()
+    text = found[0].label(ask.confidence) if len(found) == 1 else ""
+    if not text or text in side.label:
+        return side
+    return replace(side, label=f"{side.label}, {text}")
+
+
 def _columns(ask: Ask, side: Side, shown: list[str], beside: bool) -> list[Column]:
     if not beside:
         return [Column(x, x, (side.label,)) for x in shown]
@@ -497,7 +507,7 @@ def _write_grid(
         for i, p in enumerate(lines)
     ]  # fmt: skip
     deep = len(block.labels)
-    source = _source(grid, across)
+    source = replace(_source(grid, across), cross=partial(_counts, grid, lines, across))
     if block.labels:
         board.block_heading(block)
         board.rows[-1].source = source
@@ -668,6 +678,79 @@ def _source(grid: Grid, across: list[Place]) -> Source:
     )
 
 
+def _counts(grid: Grid, lines: list[Place], across: list[Place]) -> list[list[int]]:
+    """What a test of the rows against the columns needs."""
+    down = [p for p in lines if p.level is not None and p.level is not grid.rows.empty]
+    side = [
+        p for p in across if p.level is not None and p.level is not grid.columns.empty
+    ]
+    return [[grid.count(grid.ask.groups[0], a, b) for b in side] for a in down]
+
+
+def p_of_table(ask: Ask, board: Board, options: Mapping[str, Any]) -> None:
+    """``.p_values()`` without ``by=``: do the rows and the columns belong together?"""
+    from . import _compare
+    from .stat import shares
+
+    said, word = dict(options), ".p_values()"
+    tests = said.pop("tests")
+    look = [*_compare.OWN_WORDS, "correct_for", "family"]
+    for name in look:
+        if said.pop(name, None):
+            raise InputError(
+                f"{word}: {name}= does not work here. Without by= the p-value is a "
+                "line below the table. The statistic is in .tables[\"tests\"]."
+            )
+    for name in ("strata", "adjust", "model"):
+        if said.get(name) is not None:
+            raise InputError(
+                f"{word}: {name}= does not work in a cross table without by=."
+            )
+    (a, b), rows = (_side(ask, w) for w in ("rows", "columns")), board.rows
+    known: dict[str, Any] = {"chi-square": shares.chi_square, "fisher": shares.fisher}
+    if tests is not None and tests not in known:
+        raise InputError(
+            f"{word}: a cross table can have the test 'chi-square' or 'fisher', not "
+            f"{tests!r}. For other tests: ts.summary(data, {a.name!r}, by={b.name!r})"
+            ".p_values(...)."
+        )
+    sources = [r.source for r in rows if r.source is not None]
+    if len(sources) != 1:
+        raise InputError(
+            f"{word}: this table has several blocks. Choose one with where=, for "
+            f'example where={{"{ask.within[0]}": ...}}, and leave within= out.'
+            if ask.within
+            else f"{word}: this table has nothing that can be tested."
+        )
+    kinds = [{x.label for x in side.levels if x is not side.empty} for side in (a, b)]
+    few, more = sorted(kinds, key=len)
+    answers = {text.lower() for text in more} <= {"yes", "no", "y", "n", "0", "1"}
+    if few <= more and not answers and tests is None:
+        two = len(more) == 2
+        raise InputError(
+            f"{word}: {a.label} and {b.label} have the same categories. For the change "
+            f"within subjects use ts.stat.{'mcnemar' if two else 'bowker'}(counts), "
+            "for the agreement ts.stat.kappa(counts). If you want to know whether the "
+            f'two are independent, name the test: {word[:-1]}"chi-square").'
+        )
+    name = tests or "chi-square"
+    way, method = _compare._way(ask, said, word)
+    plan = _compare.Plan([], way, "beside", [], None, method, said)
+    answer = _compare._call(known[name], plan, name, sources[0].cross())
+    _compare.check_used(plan, word)
+    done = _compare.Tested(rows[0], sources[0], None, None, answer)
+    _compare._record_test(board, done, None)
+    p = board.write(
+        read("p"), Have({"p": answer.p_value}, methods={"p": answer.method or ""}),
+        sources[0].behind, table="p_values", column=b.name,
+    )  # fmt: skip
+    p = f"p {p[0]} {p[1:].strip()}" if p[:1] in "<>" else f"p = {p}"
+    what = board.ours(_compare.name_in_note(answer.method or ""))
+    board.note(f"{a.label} and {b.label}: {what}, {p}.")
+    if answer.note:
+        board.note(answer.note)
+
+
 # ---- notes
 
 
@@ -734,15 +817,15 @@ def _notes(
     for side in (rows, columns):
         if not grids:
             break
-        if said := not_shown(data, side.name, side.levels, counted, side.label):
+        if said := not_shown(ask, side.name, side.levels, counted, side.label):
             board.note(said)
     if grids and missing_line(ask) is None:
         empty = [
             (data.codes(s.name)[0] < 0) & ~np.any([o.mask for o in s.levels], axis=0)
             for s in (rows, columns)
         ]
-        if gone := int((counted & (empty[0] | empty[1])).sum()):
-            text = f"{many(gone, 'row')} with missing values"
+        if (gone := counted & (empty[0] | empty[1])).any():
+            text = f"{ask.who(gone, records=True)} with missing values"
             if known:
                 board.note(f"Excluded: {text}.")
             else:

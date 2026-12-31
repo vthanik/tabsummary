@@ -20,6 +20,23 @@ _DATA = re.compile(r"data(?:\s*\+\s*(\d))?")
 _FIGURES = re.compile(r"\.([1-9])g")
 _ROOM = Context(prec=400)
 """Enough digits for every number that a computer has."""
+_NUMBER = re.compile(r"\d+(?:,\d{3}(?!\d))*(?:\.\d+)*")
+"""A number with all its points and commas, also the version ``26.1.2``."""
+_BETWEEN = re.compile(r"(?<=[\dE]), (?=[\dN\N{MINUS SIGN}-])")
+"""What stands between the two numbers of an interval."""
+
+
+def with_comma(text: str) -> str:
+    """``"1.2, 3.4"`` is "1,2; 3,4", and ``"1,234.5"`` is "1.234,5"."""
+    return _NUMBER.sub(_swapped, _BETWEEN.sub("; ", text))
+
+
+def _swapped(found: re.Match[str]) -> str:
+    text = found[0]
+    return text if text.count(".") > 1 else text.translate(_SWAP)
+
+
+_SWAP = str.maketrans(".,", ",.")
 
 
 def is_precision(text: Any) -> bool:

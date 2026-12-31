@@ -6,16 +6,80 @@ The first version. Names can still change until version 1.0.
 
 The newest changes are at the top:
 
+- **Figures are new from the ground up.** What changes a number stays in the function. How the figure looks stands behind
+  it, as a method with the name of the part: `.x_axis(ticks="every 6", rotation=45)`, `.legend("upper right")`,
+  `.group("Placebo", color="gray", linewidth=2)`, `.add_refline(x=12)`. [Figures](guide/figures.md).
+    - A picture shows [the name of each part](guide/figures/layout.md) and the method that changes it.
+    - `ts.plot.Figure(data, x="week", by="arm")` draws your own numbers: lines, points, bars and rows of text below.
+    - `ts.plot.Theme()` keeps the look of a study or a journal for every figure.
+    - Names of groups stand at the lines if there is room, otherwise in a legend.
+    - No text is cut or covered. If a figure is too small, the error says which size it needs.
+    - `plot.numbers` has the numbers that are drawn, and `plot.results` the statistics, not rounded.
+- **A table in Excel**: `tr.Report(table).save("table-1.xlsx")`, one sheet for each table. [Files](guide/files.md).
+- **Three new pages**: [Table 1 in Python](guide/table-1.md), [adverse event tables from ADaM](guide/adverse-events-adam.md)
+  and [for users of gtsummary](guide/gtsummary.md), with the functions of both packages side by side.
+- **All pages in one list for AI assistants**: [llms.txt](https://vthanik.github.io/tabsummary/llms.txt).
+- **The decimal comma changes only numbers of the package.** Names from your data stay: a category `10.5% cream`, a
+  group `0.5`, a reason in a listing. The label of percentiles changes with its numbers: `P2,5; P97,5`. Numbers with
+  three decimals line up with whole numbers, also in Word and PDF.
+- **A figure of a table with a decimal comma** prints 0,185 as the table does, not 0.185. `decimal_mark="."` in the
+  figure changes all its numbers back.
+- **`subject_data(...).texts()` and `.abbreviations()` also apply to `.model()`** and its figure.
+- **`.p_values({"age": False})` is no error** if the table has no other column to test. In `ts.combine`, the other tables
+  keep their p-values.
+- **An own test may return 1.0000000000000002**: a p-value that misses 0 or 1 only by rounding is accepted.
+- **`missing=True` in `ts.summary` always gives the row.** For numbers it was silently left out when the table showed
+  `n`. [Example](reference/summary.md#missing-show-missing-values).
+- **No p-value for one column**: `.p_values({"AGE": False})`. [Example](reference/p_values.md#no-p-value-for-one-column).
+- **Numbers with a decimal comma**: `.texts(decimal_mark=",")`, for one table or for all tables and figures of a study.
+  [Example](reference/texts.md#numbers-with-a-decimal-comma).
+- **An own test that returns no p-value** raises an error that names the function and the column.
+- **Questions in everyday words**: [the page of questions](guide/questions.md) starts with "How do I show a value
+  that nobody has?" and others that people ask in forums.
+- **`ts.describe` is new from the ground up.** Each column now has the details that fit its type: statistics and a small
+  histogram for numbers, counts for text, first and last date for dates. It starts with "Look at": a word written in two
+  ways, a date that does not exist, text among numbers, a repeated 99. `ts.describe(data, "race")` shows one column in
+  full, `by="sex"` compares groups, and rows without a group are the group `(missing)`. `.frame` and `.counts` have the
+  numbers. The other parameters, `.stats()` and `subject_data(...).describe()` are gone: for a report, use
+  `ts.summary`. [Get to know your data](guide/first-look.md).
+- **New page [Check study data](guide/check-data.md)**: spellings, wrong and late dates, records entered twice, absent
+  visits, two versions of a file. Each check in pandas and in Polars.
+- **`.rows_behind("Max")`**, `"Min"` and `"Missing"` return only the rows with these values.
+  Before, they returned every row of the group.
+- **One wrong date does not stop `where` any more**: `{"AESTDTC": ">2024-06-30"}` leaves it out, and a warning names it.
+- **`.p_values(mark_tests=True)`** puts a small letter behind each p-value, and a footnote for each letter names the
+  test. [Example](reference/p_values.md#mark_tests-which-test-belongs-to-which-p-value).
+- **`.p_values()` works in a cross table without groups**: it tests the rows against the columns, and the p-value stands
+  below the table. [Example](reference/crosstab.md#p_values-test-the-rows-against-the-columns).
+- **`.show_fit()`** adds a line below the table of a model, such as N, R² and adjusted R². [Example](reference/model.md#show_fit-how-well-the-model-fits).
+- **Notes count subjects, not rows**: `Related to study drug: includes 4 subjects with a missing value.` If
+  only some records of a subject are left out, the note says so: `12 records of 4 subjects`. A name such as `AEREL` is
+  not printed in such a note any more; with `labels` the note uses your label.
+- **`subjects.n`** is the number of subjects, for a title: `f"Placebo (N = {placebo.n})"`.
+  [Example](reference/subject_data.md#n-the-number-of-subjects).
+- **Two programs for one table stand in tabs**, "Simple" and "Short", with the report below them. For example
+  [events by class and severity](examples/adverse-events-severity-class.md).
+- **`.texts()` can change a text in one place only**: `{"Smoker > Yes": "Current"}` leaves the other "Yes" alone.
+  [Example](reference/texts.md#change-a-text-in-one-place-only).
+- **A new name of a group is used everywhere.** `.texts({"Placebo": "Control"})` left "minus Placebo" in the
+  heading beside it, and "Placebo: 3" in a note.
+- **The heading says `n (%)`** in tables of events and in cross tables, if no label says it.
+- **A table of events says how subjects are counted**: "Each subject is counted once in each row and can be in more
+  than one row." The note is there only if a subject can be in more than one row.
+- **The notes name the estimate**: a median difference is a Hodges-Lehmann estimate, and a standardized difference is
+  divided by the pooled SD.
+- **"Abbreviation:" for a single one**, and OR, HR and RR are explained only in a table with that ratio.
+- **Better hints for a word written in another way**: `"event free"` said "Did you mean 'event rate'?", another
+  statistic. Now it says `'event-free'`.
+- **The note of a difference in means says how the variances are used**: "t interval, unequal variances". With
+  `.p_values("t test", equal_variances=True)` the p-value had equal variances and the interval beside it had not, and
+  no note said so. `.compare(..., equal_variances=True)` uses equal variances for both.
 - **Run every example without a download.** The [first page](index.md#try-it-now) and [Your first
   table](start.md) start with a program that reads its data from this website. Anybody can copy and run it.
 - **A skill for AI assistants.** Claude Code, Codex, Cursor and others can learn how to use the package. [How to install
   it, with prompts to copy](skill.md).
 - The note of `at_least` names the terms if the table has classes: "Preferred term: rows with at least 5% in any
   group are shown." A class can have 5% and be missing, because none of its terms has.
-- **Swimmer plot with many subjects**: a mark that is alone in its lane was drawn larger than the same mark beside
-  another one. Now all have the same size.
-- **The legend can have a title of your own**: `legend={"title": "Treatment"}`. An empty text, `{"title": ""}`, removes
-  the title. [Examples](reference/plot/index.md#the-title-of-the-legend).
 - **A page on [installation](install.md)**: Windows, uv, Jupyter, how to update, and what to do if it fails.
 - **`where` selects a time of the day**: `where={"TIME": ">=08:30"}` for a column with times. The guide shows how to
   [select dates and times](guide/order.md#select-dates-and-times).
@@ -37,17 +101,11 @@ The newest changes are at the top:
 - **Every order works in both directions.** `ascending=True` puts the smallest number first, and `ascending=False`
   sorts from Z to A, as in pandas: `sort="High Dose", ascending=True`. It works in `ts.counts`, `ts.summary`,
   `ts.describe` and in the figures with `sort`. With a list in `sort` it is a list, and with a dictionary a dictionary.
-- `ts.plot.survival`: the key "Censored" stands inside the plot, beside 0, and no longer in the legend.
-  `censored="top right"`, `censored=(1, 0.85)` or `censored="legend"` puts it elsewhere.
 - `ts.summary`: `.stats("mean (sd)")` no longer adds a row such as "Weight (kg), missing", which nobody asked for.
   A note counts the missing values for each group. `missing=True` prints the row.
 - `.blank_lines(after="AVISIT")` adds an empty row after each block of a column of your data, and
   `.blank_lines(every=5)` after every 5 rows. `False` removes them. These replace the numbers of heading levels and
   the word `"rows"`: instead of `.blank_lines(2)` name the inner column, instead of `"rows"` write `every=1`.
-- [`legend`](reference/plot/index.md#legend-the-position-of-the-legend) shows how to align the legend, and how to
-  set its rows and columns.
-- With `"scale": "steps"`, the numbers in `"ticks"`, `"min"`, `"max"` and `x_lines` are the times of the visits.
-  They were places, so that `"every 7"` printed 7 at the eighth visit.
 - [Adverse events by class, term and maximum severity](examples/adverse-events-severity-class.md) has a column for
   each severity, for moderate or severe, and for the total. Each class is a heading with a row `Any event`, and
   each treatment has its own page.
@@ -65,10 +123,7 @@ The newest changes are at the top:
     - `.precision()` warns if the table does not show the statistic that you name.
 - [Example data](data.md) shows how to read the files from the website, without a download.
 - New examples: [drug concentration over two days](examples/figure-concentration.md), and
-  [of each subject, with the mean](examples/figure-concentration-subjects.md). The reference explains
-  [hours and clock times](reference/plot/index.md#ticks-and-format-hours-and-clock-times) on an axis.
-- [Tick marks on an axis](guide/figures.md#tick-marks-on-an-axis) shows all five ways to write `"ticks"` side by
-  side, and what the number in `"every 6"` means.
+  [of each subject, with the mean](examples/figure-concentration-subjects.md).
 - New example: [best overall response by dose, one page for each line of therapy](examples/response-dose.md).
 - `split_by`: a subgroup without a value that other subjects have, such as no complete response, no longer gives a
   warning.
@@ -140,10 +195,6 @@ The newest changes are at the top:
 - `.texts({"Placebo": "Placebo (N = {n})"})` writes the number of subjects into the heading of a group, for
   example above [subgroups beside each other](reference/texts.md#show-n-above-subgroups).
 - `.texts({"Abbreviations: ...": ""})` removes the line of abbreviations of a table.
-- `ts.plot.lines(scale="both")` draws the lines [on a linear and on a log axis](reference/plot/lines.md#scale-linear-and-log-scale),
-  side by side, as `ts.plot.concentration` does.
-- `ts.plot.hys_law(numbers="n (%)")` also prints
-  [the percent of subjects in each quadrant](reference/plot/hys_law.md#numbers-percent-in-the-quadrants).
 - `.precision(".3f")` on a table of correlations says that `.precision(r=".3f")` is the right call.
 - The footnote of a box plot, and `.tables`, name the definition of the quartiles as "empirical distribution
   function with averaging" instead of "SAS percentile definition 5". The numbers are the same.
@@ -175,21 +226,10 @@ Fixed since the package became public on 29 December 2026:
 - `ts.combine`: the heading above the row labels came from the first part, even if it did not fit the others.
 - A response such as `No response (SD, PD)` no longer adds "SD, standard deviation" to the abbreviations.
 - A table of survival times without a percentage no longer says what its percentages are based on.
-- The footnote of `ts.plot.hazard` explained quartiles that the figure does not show.
-- `ts.plot.concentration`, `ts.plot.means` and `ts.plot.boxplot`: with many groups the time axis went far
-  beyond `min` and `max` of `x_axis`. It now has only the room that the groups need.
-- `ts.plot.lines` and `ts.plot.spider` with `highlight`: a name that moves away from other names now has a thin
-  line to the end of its own line, and the same color. The legend has no "Others" if there are none.
-- `.plot()` of a comparison over time printed `HOUR = 1` in each row. It now prints `1` below the label of the
-  column.
-- `ts.plot.survival` with more than four panels: the note no longer names a confidence interval that is not
-  shown.
-- `texts={"N = {n}": ""}` left empty brackets behind the names in the legend of a figure.
 - `cumulative_incidence`: the standard error was wrong by up to 0.0017 if two types of event occurred at
   the same time. It now agrees with SAS 9.4 and R.
 - MMRM: some standard errors were wrong by about 0.000005, because the estimation stopped one iteration
   too early.
-- The footnotes of a figure no longer explain a number that `legend_numbers` excludes from the legend.
 - `.p_values(correct_for="dunnett")` and `"tukey"` beside a ratio of geometric means adjusted the p-value
   of the original values. They now use the logarithms, as the test does.
 - `correct_for="dunnett"` and `"tukey"` returned the p-value of a test of means when the table used a
@@ -203,34 +243,6 @@ Fixed since the package became public on 29 December 2026:
 - `time=["AVISIT", "ATPT"]`: a visit without a time point, such as the baseline, was left out. It now has its
   own rows.
 - `"{geometric cv}%"` printed two percent signs in the row label.
-- `ts.plot.bars` with `percent_of` as a column: the N above a panel was the largest denominator in it. Each
-  bar now has its own N if they differ. `out_of` is no longer needed if every subject has a row.
-- `ts.plot.bars`: long names below the bars covered each other. They are now turned.
-- From the ninth group on, a line in a figure had the color, line type and symbol of another group.
-- `ts.plot.concentration` and `ts.plot.means` moved the groups too far beside their time, for example hour 1
-  to a place before the dose. The distance is now at most 15% of the smallest distance of two times, and 0
-  without error bars. `offset=False` switches it off.
-- An axis with calculated times, such as logarithms, printed all their decimals.
-- A line of `x_lines` or `y_lines` at the lowest value was drawn on the axis. The axis is now longer.
-- `labels={"AGE": ""}` leaves the name of a column out of a figure.
-- `levels={"VISIT": {"Start": "Week 1"}}` in a figure over time: new names of visits no longer remove the
-  scale of the time axis. If name and value are exchanged, an error says so.
-- `legend=True` shows the legend also for a single group.
-- `ts.plot.scatter`, `qq` and `bland_altman` with `panels`: n in the legend is the number of subjects. It was
-  the sum of the points of all panels.
-- `numbers_below={"at risk": "Still in the trial"}` below a survival curve was accepted and ignored. A
-  dictionary now sets the headings of the rows in every figure.
-- Names of groups with two lines no longer cover each other in the rows below a figure and in its legend.
-- A figure saved as PDF contains TrueType fonts. Before, they were Type 3 fonts, which some systems refuse.
-- `ts.plot.hys_law`: `texts` changes the name of the upper right quadrant like the others, and an empty text
-  removes the name with its number. With `liver="ALP"` the figure no longer speaks of Hy's law.
-- `ts.plot.dots` and `ts.plot.butterfly` no longer print the name of a column, such as `AEDECOD`, above the
-  names of the events. A label is still printed.
-- `ts.plot.survival`: the note names the method of the confidence interval only if an interval is shown.
-- `ts.plot.shift` counted the subjects who became high on the value that `take` draws, so `take="lowest"`
-  printed 0. High is now counted on the highest value and low on the lowest, and the panels show both.
-- Many rows of `numbers_below` in a small `size` fell off the page. An error now names the size that they need.
-- `ts.plot.bars` with `stack`: no note about the highest level if each subject has only one.
 - Two columns in `by`, such as period and dose in a crossover study: if the second column changed within a
   subject, a value was counted in groups that it does not belong to. It now counts only in the group of its
   own row.
@@ -282,37 +294,6 @@ Fixed since the package became public on 29 December 2026:
 
 Added since the package became public:
 
-- `panel_columns=2`: the number of panels in a row, in every figure with `panels`.
-- `ts.plot.bars`: `beside=True` with `stack="AESEV"` draws divided bars side by side, one for each group.
-  `numbers_below="n/N"` prints rows of numbers below upright bars, and `percent_ci="exact"` chooses the
-  method of the interval, as in the tables.
-- `ts.plot.pairs(data, ["ALT", "AST", "BILI"])`: a scatter plot of each pair of several columns, as a triangle,
-  with the correlation above each plot.
-- `subjects=True` in `ts.plot.means`: the value of each subject as an open symbol, with the mean and its
-  error bar beside them. `bars="up"`, also in `ts.plot.concentration`, draws only the upper half of the
-  error bars.
-- `"text": "AVAL"` in a panel of `ts.plot.profile`: the values beside the points.
-- `marks={"Death": {"day": "DTHMONTH", "text": "USUBJID"}}`: a column printed beside each symbol, in all
-  figures with `marks` except `waterfall`.
-- `symbols={"Drug": "open circle"}`: open symbols in every figure with symbols.
-- `ts.plot.hys_law(..., marks={"Both high": {"possible": True}})`: a circle around each possible case.
-- `bars_at=[6, 12, 24]` in `ts.plot.survival` and `ts.plot.cumulative_incidence`: the confidence interval of
-  each curve as a vertical bar at these times.
-- `ts.plot.dots`: `percents="beside"` prints each percent beside its dot, `percents="columns"` prints columns
-  with n (%), and `effect_line` sets the color and the type of the line at 0. A warning names the height that
-  the rows need if `size` is too small.
-- `diagonal={0: "", 20: "+20"}` in `ts.plot.shift`: more lines, for a change by 20, or none with `False`.
-  `low={2.1: "LLN"}` and `high={"ANRHI": "ULN"}` write a text at the limits.
-- `ts.plot.boxplot`: `beside=True` prints the statistics of `numbers_below` directly below each box, `marks`
-  highlights values, `symbols` sets the symbol of the individual values, and the values beyond the `"max"` of
-  the axis are counted above each box.
-- `bands=False` in `ts.plot.scatter`: a regression line without its confidence band.
-- `ts.plot.hazard`: the hazard of an event in intervals of time, with error bars and the numbers at risk.
-- `ts.plot.states`: the percent of subjects in each state over time, as stacked areas.
-- `ts.plot.radar`: the percent of subjects with each event, on the spokes of a radar plot.
-- `legend=` places the legend of a figure on any side (`"top right"`, `"left center"`) or inside the plot, by
-  a word or by two numbers from 0 to 1, in as many `"columns"` or `"rows"` as you write, with a `"border"` if
-  you want one. [Position of the legend](guide/figures.md#position-of-the-legend) shows it.
 - [`.abbreviations({"AE": "adverse event"})`](reference/abbreviations.md) explains abbreviations in the last
   footnote.
 - `ts.linear(log=True)` fits the logarithms of the values. `ts.model` then shows adjusted geometric means and
@@ -379,8 +360,6 @@ Added since the package became public:
   and the Hosmer-Lemeshow test in `"goodness of fit"` and `"goodness of fit groups"`.
 - `.p_values(correct_for="dunnett")` and `"tukey"` after `.compare(..., adjust=[...])` and `strata=[...]`,
   for the adjusted means of a linear model.
-- `ts.plot.heatmap(df, columns).numbers`: the p-value and the 95% confidence interval of each correlation.
-
 - `.p_values(stars=True)`: stars behind small p-values, with a footnote that explains them. `stars=[0.1, 0.05,
   0.01]` sets your own limits.
 - `{stars}` in a cell of `ts.model(...).stats()` and `.compare()`, for stars behind the effect:
@@ -393,10 +372,6 @@ Added since the package became public:
 - `total` in `ts.crosstab` accepts a dictionary with a position and a label for each total.
 - `VISIT` is sorted by `VISITNUM`, and long names by their shortened column, such as `AVALCAT1` by
   `AVALCA1N`.
-- Figures with dates: a column of dates gives a calendar axis in `scatter`, `ecdf`, `histogram`,
-  `swimmer`, `timeline`, and as `time` in `means`, `lines`, `boxplot` and `concentration`. New for it:
-  `"ticks": "every 3 months"`, dates in `"min"`, `"max"` and `x_lines`, the key `"format"`, and
-  `width="month"` in `histogram`. See [Dates on an axis](guide/figures.md#dates-on-an-axis).
 - The difference between two dates, `df["end"] - df["start"]`, is used as a number of days.
 - `ts.over_time(..., at="Week 24")` accepts a single visit.
 - If a subject has several rows for one visit, the message names the column that distinguishes them.

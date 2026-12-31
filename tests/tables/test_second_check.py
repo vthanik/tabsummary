@@ -79,7 +79,7 @@ def test_n_of_a_text_that_is_no_group_stops() -> None:
 
 def test_an_empty_text_removes_the_line_of_abbreviations() -> None:
     table = base().summary("age").abbreviations()
-    assert table.notes[-1].startswith("Abbreviations: ")
+    assert table.notes[-1].startswith("Abbreviation: ")
     assert table.texts({note: "" for note in table.notes}).notes == ()
     both = ts.combine([table, base().counts(PEOPLE, "response")])
     assert both.texts({note: "" for note in both.notes}).notes == ()
@@ -106,8 +106,8 @@ def test_stable_disease_is_no_standard_deviation() -> None:
 
 def test_a_missing_term_is_counted_as_often_as_it_is_missing() -> None:
     table = base().counts(EVENTS, ["soc", "term"], missing=False)
-    assert "soc: missing in 1 row." in table.notes
-    assert "term: missing in 3 rows." in table.notes
+    assert "soc: missing in 1 subject." in table.notes
+    assert "term: missing in 3 subjects." in table.notes
     # A reason without subreasons ends there, so nothing is missing
     rows = EVENTS[EVENTS.soc != "Eye"].dropna(subset="soc")
     ends = base().counts(rows, ["soc", "term"], missing=False)
@@ -116,7 +116,7 @@ def test_a_missing_term_is_counted_as_often_as_it_is_missing() -> None:
 
 def test_a_note_names_the_column_if_its_label_is_empty() -> None:
     table = base().summary({"time": ""}, missing=False).stats("median")
-    assert "time: missing in 2 rows (A: 1, B: 1)." in table.notes
+    assert "time: missing in 2 subjects (A: 1, B: 1)." in table.notes
 
 
 def test_no_note_about_percentages_without_percentages() -> None:
@@ -166,7 +166,7 @@ def test_classes_by_total_and_terms_in_the_alphabet() -> None:
 
     def order(**more: Any) -> str:
         table = base().counts(events, ["soc", "term"], **more)
-        return "".join(line.split()[0] for line in lines(table)[4:-1])
+        return "".join(line.split()[0] for line in lines(table)[5:11])
 
     assert order() == order(sort="subjects") == "ZbacYd"
     assert order(sort={"soc": "subjects", "term": "alphabet"}) == "ZabcYd"

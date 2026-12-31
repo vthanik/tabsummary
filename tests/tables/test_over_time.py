@@ -235,8 +235,8 @@ def test_the_notes_say_who_is_counted() -> None:
     result = over(lab, ["x", "c"], levels={"week": [0, 4], "c": ["CR"]})
     assert result.notes[:-1] == (
         "Percentages are based on subjects with a non-missing value at that visit.",
-        "Excluded: 1 row with missing week.",
-        "Not shown: 2 rows with another value of c (PR).",
+        "Excluded: 1 subject with missing week.",
+        "Not shown: 2 subjects with another value of c (PR).",
     )
     assert over(percent_of="group", columns="c").notes == (
         "Percentages are based on all subjects in the group.",

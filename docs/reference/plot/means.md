@@ -4,117 +4,118 @@
 
 | | |
 |---|---|
-| [`over_time`](../over_time.md) | Statistics at each visit |
+| [`plot.boxplot`](boxplot.md) | Median, quartiles and outliers |
 | [`plot.lines`](lines.md) | One line for each subject |
 | [`plot.concentration`](concentration.md) | Mean drug concentration, on a linear and a log scale |
-| [`plot.boxplot`](boxplot.md) | Median, quartiles and outliers |
+| [`over_time`](../over_time.md) | Table of statistics at each visit |
+| [Change a figure](../figure.md) | Legend, axes, colors, texts and size: a method for each part |
 | [Values over time](../../guide/figures/over-time.md) | User guide |
+
+## Parts
+
+{{parts}}
 
 ## Parameters
 
 `data`
-:   Data frame with one row for each subject and visit. If it contains several measurements, such as
-    systolic and diastolic blood pressure, select one with `where`, or use `panels` for one panel
-    each.
+:   Data frame with one row for each value. With visits, that is one row for each subject and visit. If it
+    holds several tests, select one with `where`, or use `panels` for one plot each.
 
-`value`
-:   Numeric column with the measured value, for example `"AVAL"`, or with the change from baseline, for
-    example `"CHG"`. The change is not calculated for you. The label of the column is shown at the
-    axis.
+`y`
+:   Numeric column with the values, for example `"AVAL"`, or with the change from baseline, for example
+    `"CHG"`. The change is not calculated for you.
 
-`time`
-:   Column with the planned visit. Do not use the actual day, because each point would then be the
-    mean of very few subjects. More than 60 different values raise an error.
+`x`
+:   Column with the places on the x axis, for example `x="AVISIT"`. Any column works, also an age group.
+    Default: one mean for each group.
 
-    - Names with a time, such as `"Baseline"` and `"Week 8"`: drawn to scale, in the order of
-      `levels`. If a visit in the middle has no time, all visits are equally spaced.
-    - Other names, such as `"Visit 2"`: equally spaced.
-    - Numbers, such as the week: drawn to scale.
-    - Dates: drawn to scale on a [calendar axis](../../guide/figures.md#dates-on-an-axis).
+    - Numbers, dates and names with a time, such as `"Week 8"`: drawn to scale.
+    - Other names, such as `"Visit 2"` or `"North"`: at equal distances.
 
-    `x_axis={"scale": "steps"}` spaces all visits equally.
-    [Order and distance of the visits](#time-the-order-and-the-distance-of-the-visits).
+    Use the planned visit, not the actual day: each point would then be the mean of very few subjects.
+    [Order and distance of the visits](#order-and-distance-of-the-visits).
 
 `stats`
-:   Estimate and error bar, written as the estimate followed by the bar in parentheses. A note names
-    the bar.
+:   Estimate, and in parentheses what the error bar shows. A note below the figure says it too.
 
-    - `"mean (ci)"`: mean and confidence interval.
-    - `"mean (se)"`: mean and standard error.
-    - `"mean (sd)"`: mean and standard deviation, the spread of the values. Also `"mean (min, max)"` and
-      `"mean (q1, q3)"`.
-    - `"median (q1, q3)"`: median and quartiles. Also `"median (min, max)"`, or percentiles,
-      `"median (p10, p90)"`.
-    - `"median (ci)"`: median and confidence interval.
-    - `"geometric mean (ci)"`: for positive, skewed values such as liver enzymes. A group with a
-      value of 0 or below has no point at that visit, and a note says so. With `"geometric mean
-      (geometric sd)"`, the bar is the mean divided and multiplied by the geometric SD.
+    - `"mean (ci)"`: mean and confidence interval. This is the default.
+    - `"mean (se)"`, `"mean (sd)"`: one standard error or one standard deviation in each direction. Also
+      `"mean (min, max)"` and `"mean (q1, q3)"`.
+    - `"median (q1, q3)"`: median and quartiles. Also `"median (ci)"`, `"median (min, max)"`, or
+      percentiles, `"median (p10, p90)"`.
+    - `"geometric mean (ci)"`: for positive, skewed values such as liver enzymes. A group with a value of
+      0 or below has no point at that visit, and a note says so. With `"geometric mean (geometric sd)"`,
+      the bar is the mean divided and multiplied by the geometric SD.
     - `"mean"`, `"median"` or `"geometric mean"`: no error bar.
 
-    The bar is one standard error or one standard deviation long in each direction. A multiple, such as
-    2 SE, is not possible. In large groups, `"mean (ci)"` is close to it.
-
-`compare`
-:   Reference group, for example `compare="Placebo"`. The figure then shows the comparison of each other
-    group with it at each visit, always with a confidence interval. The measure depends on `stats`:
+`relative_to`
+:   Reference group, for example `relative_to="Placebo"`. The figure then shows how much each other group
+    differs from it at each visit, always with a confidence interval. The measure depends on `stats`:
 
     - Mean: difference of the means, with an interval from Welch's t test.
     - Median: Hodges-Lehmann estimate of the difference.
     - Geometric mean: ratio of the geometric means.
 
-    A group of `total` or `pool` that shares subjects with the reference group is not drawn, and a note
-    says so.
+    `True` uses the first group. A group of `total` or `pool` that shares subjects with the reference is
+    not drawn, and a note says so. Each visit is analyzed separately and without covariates. For adjusted
+    differences, use [`ts.model`](../model.md).
 
-    Each visit is analyzed separately and without covariates. For adjusted differences, use
-    [`ts.model`](../model.md).
-
-`line`
-:   If `True`, connects the points of a group. `False` draws only points and error bars, for example
-    if the categories are not times.
-
-`offset`
-:   If `True`, the groups stand slightly beside each other, so that their error bars can be seen. A
-    note says so. `False` draws all groups exactly at the visit. Without error bars, they always stand
-    there. With `subjects=True`, they always stand beside each other.
-
-`bars`
-:   Direction of the error bars. `"both"` is the default, `"up"` draws only the upper half.
-
-`subjects`
-:   If `True`, also draws the value of each subject as an open symbol, with the mean and its error bar
-    beside them. Not available with `compare`.
+`intervals`
+:   `"both"` is the default. `"upper"` draws only the upper half of the error bars.
 
 `apart`
-:   Visits that are not a point in time, such as the last value of each subject. They are placed at
-    the right, separated by a line, and not connected to the other visits. At least one visit must
-    remain on the axis.
+:   Visits that are not a point in time, such as the last value of each subject. They stand at the right,
+    behind a dotted line, and no line leads to them.
 
     - One visit, for example `apart="End of treatment"`, or a list of visits.
-    - A dictionary to rename a visit, for example `apart={"Last value": "End of treatment"}`. The new
+    - A dictionary also gives a new name, for example `apart={"Last value": "End of treatment"}`. The new
       name comes first.
 
-    Use the names as set in `levels`.
-
 `confidence`
-:   Confidence level, between 0 and 1: `confidence=0.90` gives 90% intervals. It applies to `(ci)`
-    in `stats` and to `compare`.
+:   Confidence level, between 0 and 1: `confidence=0.90` gives 90% intervals.
 
 ## Examples
 
 The data come from a public CDISC study, except the ECG data, which are simulated. Each has one row for each
-subject, test and visit: `advs` the vital signs, `adlb` five laboratory tests, `adeg` the QTcF interval of
-the ECG, and `adqs` a cognitive score. `AVAL` is the value, `CHG` the change from baseline, and `PARAM` the
-name of the test.
+subject, test and visit: `advs` the vital signs, `adlb` five laboratory tests, and `adeg` the QTcF interval
+of the ECG. `AVAL` is the value, `CHG` the change from baseline, and `PARAM` the name of the test. `chicks`
+holds the weights of 50 chicks on different diets.
 
 ```python
 import pandas as pd
 import tabsummary as ts
 
+chicks = pd.read_csv("data/chicks.csv")
 adsl = pd.read_csv("data/adsl.csv")
 advs = pd.read_csv("data/advs.csv")
 adlb = pd.read_csv("data/adlb.csv")
 adeg = pd.read_csv("data/adeg.csv")
-adqs = pd.read_csv("data/adqs.csv")
+```
+
+### `y=`, `x=` and `by=`: the mean over time
+
+`y` is the column with the values, `x` the column with the times, and `by` the column with the groups. With
+`id`, it is checked that a subject has one value at each time:
+
+```python
+ts.plot.means(
+    chicks,
+    y="weight",
+    x="day",
+    by="diet",
+    id="chick",
+    where={"diet": ["Diet 1", "Diet 3"]},
+    labels={"weight": "Weight (g)", "day": "Day"},
+)
+```
+
+The vertical bars are 95% confidence intervals of the means. The numbers below are the numbers of chicks.
+
+### Visits, with `ts.subject_data`
+
+`ts.subject_data` contains the subjects and their treatment. `where` selects one test:
+
+```python
 safety = ts.subject_data(
     adsl,
     id="USUBJID",
@@ -123,116 +124,56 @@ safety = ts.subject_data(
     levels={"TRT01A": ["Placebo", "Low Dose", "High Dose"]},
     labels={"AVISIT": "Visit"},
 )
-visits = {"AVISIT": ["Baseline", "Week 8", "Week 16", "Week 24"]}
+pressure = {
+    "where": {"PARAMCD": "SYSBP"},
+    "labels": {"AVAL": "Systolic blood pressure (mmHg)"},
+}
+safety.plot.means(advs, "AVAL", x="AVISIT", **pressure)
 ```
 
-### `value` and `time`: the mean at each visit
-
-`panels` names the column with the tests, so each test gets a panel. The vertical bars are 95% confidence
-intervals of the means. The numbers below are the numbers of subjects. `levels` sets the order of the visits.
-Names such as `Week 8` contain a time, so the visits are drawn to scale:
+For the change from baseline, name the column with the change. A line marks the zero:
 
 ```python
-safety.plot.means(
-    advs, "AVAL", time="AVISIT", panels="PARAM", levels=visits, labels={"AVAL": "Value"}
+change = {
+    "y": "CHG",
+    "x": "AVISIT",
+    "levels": {"AVISIT": ["Week 8", "Week 16", "Week 24"]},
+    "labels": {"CHG": "Change in QTcF (ms)"},
+}
+safety.plot.means(adeg, **change)
+```
+
+### Categories instead of times
+
+`x` can be any column. Here: the albumin of 312 patients by the stage of their disease. The column `stage`
+holds numbers, so the means are joined. `.lines(visible=False)` leaves out the lines:
+
+```python
+liver = pd.read_csv("data/liver.csv")
+albumin = {"albumin": "Albumin (g/dL)", "stage": "Stage"}
+ts.plot.means(liver, "albumin", x="stage", by="treatment", labels=albumin).lines(
+    visible=False
 )
 ```
 
-A single test, selected with `where`:
+Names without an order are never joined:
 
 ```python
-safety.plot.means(
-    adlb,
-    "AVAL",
-    time="AVISIT",
-    where={"PARAMCD": "K"},
-    levels=visits,
-    labels={"AVAL": "Potassium (mmol/L)"},
-)
+ts.plot.means(liver, "albumin", x="sex", by="treatment", labels=albumin)
 ```
 
-If the data hold only one test, neither `panels` nor `where` is needed:
+Without `x`, each group has one mean:
 
 ```python
-safety.plot.means(
-    adqs, "AVAL", time="AVISIT", levels=visits, labels={"AVAL": "ADAS-Cog (11)"}
-)
-```
-
-### `time=`: the order and the distance of the visits
-
-The order comes from `levels`. Without `levels`, it is the order stored in the column, then the order of a
-numeric column with the same name and an N, such as `AVISITN` for `AVISIT`, then the alphabet, with
-Week 2 before Week 10 ([details](../../guide/order.md)).
-
-A name has a time if it contains a number and a unit. The figure reads the positions from the names:
-
-| Visits, in this order | Positions |
-|---|---|
-| `Baseline`, `Week 8`, `Week 24` | 0, 8, 24 |
-| `Predose`, `0.5 h`, `1 h`, `4 h` | 0, 0.5, 1, 4 |
-| `Day 1`, `Day 8`, `Day 15` | 1, 8, 15 |
-| `Baseline`, `Day 15`, `Week 4`, `Month 3` | 0, 15, 28, 91.3. Several units: the smallest one counts, here days |
-| `Screening`, `Baseline`, `Week 4`, `Week 12` | -4, 0, 4, 12. A first or last visit without a time stands one step before or after the others, and a note says so |
-| `Baseline`, `Week 4`, `Unscheduled`, `Week 8` | 0, 1, 2, 3. A visit in the middle has no time, so all distances are equal |
-| `Week 8`, `Week 4`, `Baseline` | 0, 1, 2. The times do not go up |
-| `Visit 1`, `Visit 2`, `Visit 9` | 0, 1, 2. No unit |
-
-The numbers in `x_lines`, `"min"` and `"max"` are these positions. Here, 12 is week 12, between two visits:
-
-```python
-safety.plot.means(
-    advs,
-    "AVAL",
-    time="AVISIT",
-    where={"PARAMCD": "SYSBP"},
-    x_lines={12: "Interim analysis"},
-    labels={"AVAL": "Systolic blood pressure (mmHg)"},
-)
-```
-
-To keep the scale although one visit has no time, move this visit to the right with `apart`:
-
-```python
-unplanned = advs.assign(AVISIT=advs["AVISIT"].replace({"Week 16": "Unscheduled"}))
-safety.plot.means(
-    unplanned,
-    "AVAL",
-    time="AVISIT",
-    where={"PARAMCD": "SYSBP"},
-    apart="Unscheduled",
-    labels={"AVAL": "Systolic blood pressure (mmHg)"},
-)
-```
-
-### Without `ts.subject_data`, and with a number as time
-
-The weights of 50 chicks. `day` is a number, so the axis is a true time scale:
-
-```python
-chicks = pd.read_csv("data/chicks.csv")
-ts.plot.means(
-    chicks,
-    "weight",
-    time="day",
-    id="chick",
-    by="diet",
-    where={"diet": ["Diet 1", "Diet 3"]},
-    labels={"weight": "Weight (g)", "day": "Day"},
-)
+ts.plot.means(liver, "albumin", by="treatment", labels=albumin)
 ```
 
 ### `stats=`: choose estimate and error bar
 
-The next figures show the change of the QTcF interval, so they start at week 8.
+`"mean (sd)"`: the standard deviation measures the variation between subjects.
 
 ```python
-change = {
-    "value": "CHG",
-    "time": "AVISIT",
-    "levels": {"AVISIT": ["Week 8", "Week 16", "Week 24"]},
-    "labels": {"CHG": "Change in QTcF (ms)"},
-}
+safety.plot.means(adeg, **change, stats="mean (sd)")
 ```
 
 `"mean (se)"`: the standard error measures the precision of the mean.
@@ -241,28 +182,10 @@ change = {
 safety.plot.means(adeg, **change, stats="mean (se)")
 ```
 
-`"mean (sd)"`: the standard deviation measures the variation between subjects.
-
-```python
-safety.plot.means(adeg, **change, stats="mean (sd)")
-```
-
-`"median (q1, q3)"`: the bar contains the middle half of the subjects.
+`"median (q1, q3)"`: the bar holds the middle half of the subjects.
 
 ```python
 safety.plot.means(adeg, **change, stats="median (q1, q3)")
-```
-
-`"median (ci)"`: the median with its confidence interval.
-
-```python
-safety.plot.means(adeg, **change, stats="median (ci)")
-```
-
-`"mean (min, max)"`: the bar ends at the smallest and the largest value.
-
-```python
-safety.plot.means(adeg, **change, stats="mean (min, max)")
 ```
 
 `"mean"`: no bars.
@@ -274,14 +197,196 @@ safety.plot.means(adeg, **change, stats="mean")
 `"geometric mean (ci)"` suits skewed positive values such as liver enzymes:
 
 ```python
+enzyme = {"where": {"PARAMCD": "ALT"}, "labels": {"AVAL": "ALT (U/L)"}}
+safety.plot.means(adlb, "AVAL", x="AVISIT", stats="geometric mean (ci)", **enzyme)
+```
+
+### `relative_to=`: the difference from a reference group
+
+The figure shows the difference between each dose and placebo. If the bar includes 0, the difference at
+this visit is not significant:
+
+```python
+versus = safety.plot.means(adeg, **change, relative_to="Placebo")
+versus
+```
+
+`plot.results` has the p-values, not rounded:
+
+```python
+results = versus.results
+results.loc[results["statistic"] == "p", ["x", "group", "value", "text"]]
+```
+
+`stats` determines the measure. For a geometric mean, it is a ratio, and 1 means no difference:
+
+```python
 safety.plot.means(
     adlb,
     "AVAL",
-    time="AVISIT",
-    where={"PARAMCD": "ALT"},
-    levels=visits,
+    x="AVISIT",
     stats="geometric mean (ci)",
-    labels={"AVAL": "ALT (U/L)"},
+    relative_to="Placebo",
+    **enzyme,
+)
+```
+
+### `panels=`: a plot for each test
+
+Every test has its own scale:
+
+```python
+safety.plot.means(adlb, "AVAL", x="AVISIT", panels="PARAM", labels={"AVAL": "Value"})
+```
+
+`levels` selects some of the tests, sets their order and gives them shorter names. With
+`.y_axis(shared=True)`, they have one scale:
+
+```python
+safety.plot.means(
+    advs,
+    "CHG",
+    x="AVISIT",
+    levels={
+        "AVISIT": ["Week 8", "Week 16", "Week 24"],
+        "PARAMCD": {"Systolic (mmHg)": "SYSBP", "Pulse (beats/min)": "PULSE"},
+    },
+    panels="PARAMCD",
+    labels={"CHG": "Change from baseline"},
+).y_axis(shared=True)
+```
+
+### Order and distance of the visits
+
+The order comes from `levels`. Without `levels`, it is the order stored in the column, then the order of a
+numeric column with the same name and an N, such as `AVISITN` for `AVISIT`, then the alphabet, with
+Week 2 before Week 10 ([details](../../guide/order.md)).
+
+A name has a time if it contains a number and a unit. The figure reads the places from the names:
+
+| Visits, in this order | Places |
+|---|---|
+| `Baseline`, `Week 8`, `Week 24` | 0, 8, 24 |
+| `Predose`, `0.5 h`, `1 h`, `4 h` | 0, 0.5, 1, 4 |
+| `Day 1`, `Day 8`, `Day 15` | 1, 8, 15 |
+| `Baseline`, `Day 15`, `Week 4`, `Month 3` | 0, 15, 28, 91.3. Several units: the smallest one counts, here days |
+| `Screening`, `Baseline`, `Week 4`, `Week 12` | -4, 0, 4, 12. A first or last visit without a time stands one step before or after the others, and a note says so |
+| `Baseline`, `Week 4`, `Unscheduled`, `Week 8` | At equal distances, because a visit in the middle has no time |
+| `Week 8`, `Week 4`, `Baseline` | At equal distances, because the times do not go up |
+| `Visit 1`, `Visit 2`, `Visit 9` | At equal distances, because there is no unit |
+
+If some visits are too close to each other, for example day 1 and day 2 before week 52, all visits stand at
+equal distances, and a note says so. `scale="equal"` asks for it:
+
+```python
+three = {"levels": {"AVISIT": ["Baseline", "Week 8", "Week 24"]}}
+safety.plot.means(advs, "AVAL", x="AVISIT", **pressure, **three).x_axis(scale="equal")
+```
+
+`scale="linear"` keeps the true distances, also for close visits. A place between two visits is a number.
+Here, 12 is week 12:
+
+```python
+safety.plot.means(advs, "AVAL", x="AVISIT", **pressure).add_refline(
+    x=12, label="Interim analysis"
+)
+```
+
+### `apart=`: a visit that is no point in time
+
+This example adds rows with the name `End of treatment`: the last value of each subject at any visit.
+
+```python
+last = adeg[adeg["AVISIT"] != "Baseline"].sort_values("AVISITN")
+last = last.groupby("USUBJID", as_index=False).last()
+with_end = pd.concat([adeg, last.assign(AVISIT="End of treatment")])
+visits = ["Week 8", "Week 16", "Week 24", "End of treatment"]
+at_end = change | {"levels": {"AVISIT": visits}}
+safety.plot.means(with_end, **at_end, apart="End of treatment")
+```
+
+A dictionary gives it another name:
+
+```python
+safety.plot.means(with_end, **at_end, apart={"Last value": "End of treatment"})
+```
+
+### `.lines(missing=)`: a visit without values
+
+If a group has no values at a visit, its line has a gap, and a note names the visit. Here, the values of the
+low dose at week 16 are removed:
+
+```python
+weeks = {"AVISIT": ["Baseline", "Week 8", "Week 16", "Week 24"]}
+low = adsl.loc[adsl["TRT01A"] == "Low Dose", "USUBJID"]
+lost = advs[~(advs["USUBJID"].isin(low) & (advs["AVISIT"] == "Week 16"))]
+gap = safety.plot.means(lost, "AVAL", x="AVISIT", levels=weeks, **pressure)
+gap
+```
+
+`missing="join"` draws the line across it:
+
+```python
+gap.lines(missing="join")
+```
+
+### `intervals="upper"`: only the upper half of the error bars
+
+```python
+safety.plot.means(adeg, **change, stats="mean (sd)", intervals="upper")
+```
+
+### `.axis_table()`: the numbers below
+
+By default, the number of subjects is shown. Every statistic of the tables can stand there:
+
+```python
+safety.plot.means(adeg, **change).axis_table("n", "mean (sd)")
+```
+
+`.axis_table(visible=False)` leaves the numbers out.
+
+### `.group()`: color, line and symbol of a group
+
+```python
+(
+    safety.plot.means(adeg, **change)
+    .group("Placebo", color="gray", linestyle="dotted")
+    .group("Low Dose", color="#86AEDD", linestyle="dashed")
+    .group("High Dose", color="#1D4E9E", marker="square")
+)
+```
+
+### `.add_points()`: the value of each subject
+
+Use this for few subjects. In `teeth`, 60 guinea pigs received one of three doses of vitamin C. The open
+circles are the animals:
+
+```python
+teeth = pd.read_csv("data/teeth.csv")
+ts.plot.means(
+    teeth,
+    "length",
+    x="dose",
+    by="given_as",
+    id="animal",
+    labels={"dose": "Dose (mg a day)", "length": "Length of the tooth cells"},
+).add_points(teeth, y="length", by="given_as", marker="open circle", alpha=0.5)
+```
+
+### `total=` and `pool=`: add groups
+
+`total` adds a line for all subjects, and `pool` a line for combined groups:
+
+```python
+adqs = pd.read_csv("data/adqs.csv")
+safety.plot.means(
+    adqs,
+    "AVAL",
+    x="AVISIT",
+    pool={"Any dose": ["Low Dose", "High Dose"]},
+    total="All patients",
+    labels={"AVAL": "ADAS-Cog (11)"},
 )
 ```
 
@@ -291,219 +396,14 @@ safety.plot.means(
 safety.plot.means(adeg, **change, confidence=0.9)
 ```
 
-### `compare=`: the difference from a reference group
-
-The figure shows the difference between each dose and placebo. If the bar includes 0, the
-difference at this visit is not significant:
+### `.x_axis()` and `.y_axis()`: ticks and limits
 
 ```python
-safety.plot.means(
-    advs,
-    "CHG",
-    time="AVISIT",
-    panels="PARAM",
-    levels={"AVISIT": ["Week 8", "Week 16", "Week 24"]},
-    compare="Placebo",
-    labels={"CHG": "Change from baseline"},
-)
+growth = ts.plot.means(chicks, "weight", x="day", id="chick")
+growth.x_axis(label="Day of life", ticks="every 7").y_axis(
+    label="Weight (g)", limits=(0, 250)
+).add_refline(y=200, label="Goal")
 ```
-
-`stats` determines the measure. For a geometric mean, it is a ratio, and 1 means no difference:
-
-```python
-safety.plot.means(
-    adlb,
-    "AVAL",
-    time="AVISIT",
-    where={"PARAMCD": "ALT"},
-    levels=visits,
-    stats="geometric mean (ci)",
-    compare="Placebo",
-    labels={"AVAL": "ALT"},
-)
-```
-
-### `line=`: points without lines
-
-`False` omits the line:
-
-```python
-safety.plot.means(adeg, **change, line=False)
-```
-
-### `offset=`: groups exactly at the visit
-
-`False` draws all groups at the same place, so that the error bars can cover each other:
-
-```python
-safety.plot.means(adeg, **change, offset=False)
-```
-
-### `bars="up"`: only the upper half of the error bars
-
-```python
-safety.plot.means(adeg, **change, stats="mean (sd)", bars="up")
-```
-
-### `subjects=True`: the values of the subjects beside the mean
-
-Use this for few subjects, for example to show the area under the curve in a study of single doses.
-`time` can be any column, also the dose. In `teeth`, 60 guinea pigs received one of three doses of
-vitamin C:
-
-```python
-teeth = pd.read_csv("data/teeth.csv")
-ts.plot.means(
-    teeth,
-    "length",
-    time="dose",
-    id="animal",
-    by="given_as",
-    stats="geometric mean (ci)",
-    subjects=True,
-    line=False,
-    x_axis={"scale": "steps"},
-    labels={"dose": "Dose (mg a day)", "length": "Length of the tooth cells"},
-)
-```
-
-### `apart=`: separate a visit
-
-This example adds a visit with the name `End of treatment`: the last value of each subject at any
-visit. It does not follow week 24 in time, so it is separated by a line:
-
-```python
-last = adeg[adeg["AVISIT"] != "Baseline"].sort_values("AVISITN")
-last = last.groupby("USUBJID", as_index=False).last()
-with_end = pd.concat([adeg, last.assign(AVISIT="End of treatment")])
-order = {"AVISIT": ["Week 8", "Week 16", "Week 24", "End of treatment"]}
-safety.plot.means(
-    with_end,
-    "CHG",
-    time="AVISIT",
-    levels=order,
-    apart="End of treatment",
-    labels={"CHG": "Change in QTcF (ms)"},
-)
-```
-
-A list separates several visits. A dictionary also sets a new name:
-
-```python
-safety.plot.means(
-    with_end,
-    "CHG",
-    time="AVISIT",
-    levels=order,
-    apart={"Last value": "End of treatment"},
-    labels={"CHG": "Change in QTcF (ms)"},
-)
-```
-
-### `numbers_below=`: numbers below the axis
-
-By default, the number of subjects is shown. A list shows several rows:
-
-```python
-safety.plot.means(adeg, **change, numbers_below=["n", "mean (sd)"])
-```
-
-`False` omits the numbers:
-
-```python
-safety.plot.means(adeg, **change, numbers_below=False)
-```
-
-### `panels=`: one panel for each measurement
-
-Every test of the data has a panel. The scale of the value axis differs between them:
-
-```python
-safety.plot.means(
-    adlb, "AVAL", time="AVISIT", panels="PARAM", levels=visits, labels={"AVAL": "Value"}
-)
-```
-
-`levels` selects some of the tests, sets their order and gives them shorter names:
-
-```python
-safety.plot.means(
-    advs,
-    "CHG",
-    time="AVISIT",
-    levels={
-        "AVISIT": ["Week 8", "Week 16", "Week 24"],
-        "PARAMCD": {"Systolic (mmHg)": "SYSBP", "Pulse (beats/min)": "PULSE"},
-    },
-    panels="PARAMCD",
-    labels={"CHG": "Change from baseline"},
-)
-```
-
-### `total=` and `pool=`: add groups
-
-`total` adds a line for all subjects, and `pool` a line for combined groups:
-
-```python
-safety.plot.means(
-    adqs,
-    "AVAL",
-    time="AVISIT",
-    levels=visits,
-    pool={"Any dose": ["Low Dose", "High Dose"]},
-    total="All patients",
-    labels={"AVAL": "ADAS-Cog (11)"},
-)
-```
-
-### `line_types=`, `symbols=` and `colors=`: the style of the groups
-
-A dictionary applies to some groups, a string to all. The values of `line_types` are `"solid"`,
-`"dashed"`, `"dotted"`, `"dash-dot"` and `"long dash"`:
-
-```python
-safety.plot.means(
-    adeg,
-    **change,
-    line_types={"Placebo": "dotted", "Low Dose": "dashed", "High Dose": "solid"},
-    symbols="circle",
-    colors={"Placebo": "#8A8F98", "Low Dose": "#86AEDD", "High Dose": "#1D4E9E"},
-)
-```
-
-### `x_axis={"scale": "steps"}`: visits at equal distances
-
-By default, the distance between two visits corresponds to the time between them. `"steps"` puts all
-visits at the same distance from each other. Here, the times between them are 8 and 16 weeks:
-
-```python
-safety.plot.means(
-    advs,
-    "AVAL",
-    time="AVISIT",
-    where={"PARAMCD": "PULSE"},
-    levels={"AVISIT": ["Baseline", "Week 8", "Week 24"]},
-    labels={"AVAL": "Pulse rate (beats/min)"},
-    x_axis={"scale": "steps"},
-)
-```
-
-### `x_axis=`, `y_axis=`, `x_lines=`, `y_lines=`
-
-```python
-ts.plot.means(
-    chicks,
-    "weight",
-    time="day",
-    id="chick",
-    x_axis={"label": "Day of life", "ticks": "every 7"},
-    y_axis={"label": "Weight (g)", "min": 0, "max": 250},
-    x_lines={14: "Two weeks"},
-    y_lines={200: "Goal"},
-)
-```
-
-[Shared parameters of all figures](index.md#shared-parameters)
 
 ### Errors
 
@@ -511,11 +411,17 @@ Without `panels` or `where`, each subject has three values at a visit: systolic,
 message shows the ways out:
 
 ```{.python .error}
-safety.plot.means(advs, "CHG", time="AVISIT")
+safety.plot.means(advs, "CHG", x="AVISIT")
 ```
 
 A statistic that this figure does not support:
 
 ```{.python .error}
 safety.plot.means(adeg, **change, stats="median (sd)")
+```
+
+A group that does not exist:
+
+```{.python .error}
+safety.plot.means(adeg, **change, relative_to="Placebos")
 ```

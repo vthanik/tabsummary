@@ -73,6 +73,7 @@ ts.plot.venn(
     id="USUBJID",
     where={"TRTEMFL": "Y"},
     levels={"AEDECOD": ["Pruritus", "Erythema"]},
+    labels={"AEDECOD": "Adverse event"},
 )
 ```
 
@@ -86,6 +87,7 @@ everybody.plot.venn(
     "AEDECOD",
     where={"TRTEMFL": "Y"},
     levels={"AEDECOD": ["Pruritus", "Erythema", "Rash"]},
+    labels={"AEDECOD": "Adverse event"},
 )
 ```
 

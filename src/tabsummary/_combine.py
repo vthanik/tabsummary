@@ -121,6 +121,8 @@ class Combined(Result):
     def _build(self) -> Board:
         boards = [part._board for _, part in self._parts]
         board = Board(self._look, boards[0].confidence)
+        if any(own.mark != boards[0].mark for own in boards):
+            board.mark = None  # each part keeps its own
         # The name of one kind of row must not stand above the rows of another kind
         stubs = {part._board.stub for _, part in self._parts if not _only_flags(part)}
         board.stub = stubs.pop() if len(stubs) == 1 else ""
@@ -132,7 +134,7 @@ class Combined(Result):
         (_beside if self._beside else _below)(self, board)
         if len(shown) > 1:  # one heading for cells of several kinds
             for (heading, _), own in zip(self._parts, boards, strict=True):
-                if own.cell_text:
+                if own.cell_text not in ("", "n (%)"):
                     board.note(_under(heading, f"cells show {own.cell_text}."))
         for text in dict.fromkeys(text for own in boards for text in own.notes):
             first = text in boards[0].notes or "are ordered by the" not in text
@@ -181,6 +183,8 @@ class Combined(Result):
         """
         for key, text in row.cells.items():
             new.cells[keys[key]] = text
+        for key, text in row.marks.items():
+            new.marks[keys[key]] = text
         for key, rows in row.behind.items():
             place = keys.get(key, f"{left}{key}")
             new.behind[place] = rows
@@ -210,7 +214,8 @@ class Combined(Result):
             own = what
             if needed:
                 own = {k: v for k, v in what.items() if str(k) in names(part)}
-                if not own and not options:
+                off = all(one is False for one in what.values())  # test all others
+                if not own and not options and not off:
                     parts.append((heading, part))
                     continue
             with warnings.catch_warnings(record=True) as found:
@@ -257,6 +262,10 @@ class Combined(Result):
         ]
         return Combined(parts, self._beside, self._said)
 
+    def _marked(self, mark: str) -> Combined:
+        parts: Parts = [(k, v._marked(mark)) for k, v in self._parts]
+        return Combined(parts, self._beside, self._said)
+
     def _add(self, *steps: Step) -> Combined:
         """The step in every table, also in those that it does not change."""
         with warnings.catch_warnings():  # a part may be a list without blocks
@@ -286,8 +295,16 @@ class Combined(Result):
         said = tuple({k: v for k, v in s.items() if k != COUNT} for s in self._said)
         return Combined(parts, self._beside, tuple(filter(None, said)))
 
-    def texts(self, texts: Mapping[str, str | None]) -> Combined:
+    def texts(
+        self,
+        texts: Mapping[str, str | None] | None = None,
+        *,
+        decimal_mark: Literal[".", ","] | None = None,
+    ) -> Combined:
         """Replace texts of the combined table. See `Result.texts`."""
+        if decimal_mark is not None:
+            made = super().texts(decimal_mark=decimal_mark)
+            return made.texts(texts) if texts else made
         if texts == {}:
             return self
         new = _texts.check(texts, ".texts()")
@@ -423,7 +440,7 @@ def _below(whole: Combined, board: Board) -> None:
             deep, rows = 0, rows[1:]
         for row in rows:
             new_row = replace(
-                row, cells={}, behind={}, indent=row.indent + deep,
+                row, cells={}, behind={}, marks={}, indent=row.indent + deep,
                 block=f"{heading} | {row.block}",
                 line=f"{heading} | {row.line}" if row.line else "", part=(i, *row.part),
             )  # fmt: skip
@@ -526,7 +543,7 @@ def _beside(whole: Combined, board: Board) -> None:
             else:
                 while at < len(order) and len(order[at]) > len(path):
                     at += 1  # not between a heading and its own rows
-                rows[path] = replace(row, cells={}, behind={}, lines={})
+                rows[path] = replace(row, cells={}, behind={}, marks={}, lines={})
                 order.insert(at, path)
                 at += 1
             rows[path].lines |= {

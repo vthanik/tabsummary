@@ -1,10 +1,9 @@
-"""One subject in several panels above each other, all with the same time axis."""
+"""One subject in several panels above each other, all on one time axis."""
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from itertools import pairwise
 from typing import Any, Literal
 
 import numpy as np
@@ -14,96 +13,92 @@ from .._ask import Ask
 from .._data import text_of
 from .._errors import InputError, nearest
 from .._groups import many
-from . import _axes, _read
-from . import _one_subject as one
-from ._base import (
-    SIZE,
-    STEP,
-    WIDE,
-    Draft,
-    Entry,
-    Figure,
-    bar_look,
-    figure,
-    point_look,
-    wide,
-)
-from ._base import put as put_text
-from ._canvas import shorter
-from ._colors import EDGE, HAIR, INK, LINES, Style
-from ._labels import Label, place_labels
-from ._marks import Drawn, stack, write
+from .._old_plot import _one_subject as one
+from .._old_plot import _read
+from .._old_plot._colors import EDGE, INK, LINES, Style
+from ._parts import parts_of
+from ._spec import Axis, Entry, Mark, Panel, Spec
+from .figure import Figure, of_study
 
-COMMON = ("data", "where", "id", "color")
-AXIS = ("y_axis", "y_lines")
+COMMON = ("data", "where", "id", "color", "text")
 WORDS = {
-    "value": (*COMMON, "value", "day", "low", "high", "text", *AXIS),
-    "amount": (*COMMON, "value", "start", "end", *AXIS),
-    "bar": (*COMMON, "start", "end", "text"),
-    "symbol": (*COMMON, "day", "text"),
+    "value": (*COMMON, "value", "day", "low", "high"),
+    "amount": ("data", "where", "id", "color", "value", "start", "end"),
+    "bar": (*COMMON, "start", "end"),
+    "event": (*COMMON, "day"),
 }
 """The kinds of panels, and the words that each of them knows."""
-RANGE = "#E6EFE9"
-LANE = 0.26
-"""Height of a line with its name, in inches."""
-UP, DOWN = 0.21, 0.27
-"""Where the name and the bar stand in it."""
-INCHES = {"value": 0.72, "amount": 0.45}
-WITH_TEXT = 1.5
-"""A curve with its values beside the points."""
+HEIGHT = {"value": 56.0, "amount": 36.0}
+"""Of a panel with numbers, in points. The others are as high as their rows."""
 MOST = 6
-"""More levels than this get a line for each, not a symbol for each."""
-SIGNS = {"above": "^", "below": "v", "": "o"}
+"""More levels of an event than this have one color."""
+UNKNOWN = "Not recorded"
+SIDES = {"": "o", "above": "^", "below": "v"}
+"""Symbols of values in, above and below the normal range."""
 
 
-@figure(
-    "panels", "numbers_below", "y_axis", "y_lines", "total", "pool", "per_page",
-    "marks",
-)  # fmt: skip
+@of_study
 def profile(
     data: IntoDataFrame | None = None,
     subject: str | int | Sequence[str | int] | None = None,
     *,
-    panels: Mapping[str, Mapping[str, Any]] | None = None,
+    panels: Mapping[str, Mapping[str, Any]],
+    id: str | None = None,
+    by: str | Sequence[str] | None = None,
+    where: Mapping[str, Any] | None = None,
     time_unit: Literal["days", "weeks", "months", "years"] | None = "days",
     show_in: Literal["days", "weeks", "months", "years"] | None = None,
-    **words: Any,
+    start: float | None = None,
+    out_of: Any = None,
+    levels: Mapping[str, Any] | None = None,
+    labels: Mapping[str, str] | None = None,
 ) -> Figure:
-    """Draw a patient profile: all data of one subject over time.
+    """Draw a patient profile: everything of one subject on one time axis.
 
-    It can combine doses, laboratory values, events and responses. Each panel shows one
-    type of data below a common time axis. The keys in ``panels`` determine what is
-    drawn.
+    Each panel shows one type of data: bars for periods such as adverse events, lines
+    for values such as laboratory results, symbols for events of one day. To change a
+    part, call the method with its name: ``.bars(color="gray")``,
+    ``.y_axis(panel="ALT (U/L)", scale="log")``, ``.add_refline(x=57, label="Scan")``.
 
     Args:
         data: Data frame with the subjects, or the one that the panels use. After
-            ``ts.subject_data``, you can leave it out and name the data frames in
-            ``panels``.
-        subject: Id of the subject, as in the data, for example
-            ``subject="01-701-1239"``. A list, ``["01-701-1239", "01-709-1102"]``, draws
-            a page for each. The group of the subject is shown in the heading. You can
-            leave it out only if the data contain a single subject.
-        panels: Panels of the figure, from top to bottom. The key is the heading, the
-            value a dictionary with the columns, for example ``panels={"ALT (U/L)":
-            {"data": adlb, "value": "AVAL", "day": "ADY"}}``. In other figures,
-            ``panels`` is a single column.
-        time_unit: Unit of the time in the data: ``"days"``, ``"weeks"``, ``"months"``
-            or ``"years"``. With days, a bar includes its last day, and there is no day
-            0. ``None`` leaves the times as they are and labels the axis "Time".
-        show_in: Unit to convert the times to, for example
-            ``time_unit="days", show_in="months"``. Requires ``time_unit``. A month has
-            30.4375 days, a year 365.25 days. All panels share this axis. Numbers in
-            ``x_axis`` and ``x_lines`` are in the converted unit.
-        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
-            and ``colors``. ``help()`` lists those that this figure accepts.
+            ``ts.subject_data`` you can leave it out and name a data frame in each
+            panel.
+        subject: The id of the subject, for example ``subject="01-701-1239"``. A list,
+            for example ``["01-701-1239", "01-709-1102"]``, makes a picture for each,
+            and ``.save("profile-{id}.png")`` writes a file for each. Leave it out if
+            the data hold one subject.
+        panels: The panels from top to bottom: for each its heading and its columns, for
+            example ``panels={"ALT (U/L)": {"value": "alt", "day": "day"}}``.
+            ``"value"`` and ``"day"`` draw a line, ``"start"`` and ``"end"`` draw bars,
+            all three draw bars as high as the value, for example a dose. ``"day"``
+            alone draws a symbol. ``"low"`` and ``"high"``, each a column or a number,
+            are the normal range. ``"text"`` names the rows of the bars, or stands
+            beside the points. ``"color"`` is a column that sets the color. ``"data"``,
+            ``"where"`` and ``"id"`` choose the rows of this panel.
+        id: Column that identifies the subject, for example ``id="patient"``.
+        by: Column with the group of the subject, for example ``by="arm"``. The group
+            stands beside the id.
+        where: Selects rows, for example ``where={"visit": ["Week 2", "Week 4"]}``.
+        time_unit: Unit of the time in the data, for example ``time_unit="weeks"``. With
+            days, a bar includes its last day, and there is no day 0. ``None``: the unit
+            is not known.
+        show_in: Unit to convert the times to, for example ``show_in="months"``. A month
+            has 30.4375 days.
+        start: Where the time axis begins, in the unit that is shown, for example
+            ``start=-30``. Default: 0, or the first value if it is earlier. A period
+            that ended before is counted in a note.
+        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        levels: Order and names of the values of a column, for example
+            ``levels={"severity": ["Mild", "Severe"]}``.
+        labels: Labels for your columns, for example ``labels={"sev": "Severity"}``.
 
     Returns:
-        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
-        drawn.
+        A `Figure`. ``.numbers`` has a row for each bar and symbol.
 
     Raises:
-        InputError: A column, a group or a value does not exist, a parameter does not
-            apply to this figure, or the data do not have the required rows.
+        InputError: A column or a subject does not exist, or the words of a panel do not
+            fit together.
 
     Examples:
         >>> import pandas as pd, tabsummary as ts
@@ -111,7 +106,7 @@ def profile(
         >>> plot = ts.plot.profile(labs, 7, id="id", panels={
         ...     "ALT (U/L)": {"value": "alt", "day": "day", "low": 0, "high": 45},
         ... })
-        >>> list(plot.frame["range"])
+        >>> list(plot.numbers["range"])
         ['', 'above', '']
     """
     data, subject = _read.split_first(data, subject)
@@ -120,34 +115,39 @@ def profile(
             'profile(): say what to draw: panels={"Weight (kg)": {"data": visits, '
             '"value": "weight", "day": "day"}}.'
         )
+    words = {
+        "id": id, "by": by, "where": where, "out_of": out_of, "levels": levels,
+        "labels": labels,
+    }  # fmt: skip
     asked = _read.question("profile", data, words, *panels.values())
     who = one.subjects_of(asked, subject)
     time = _read.time_of(time_unit, show_in)
-    draft = Draft("profile", words, asked.data)
-    draft.grows = words.get("size") is None
-    found = [
-        _read_panel(asked, str(name), said, who, time, draft)
-        for name, said in panels.items()
-    ]
-    look = one.looks([p.section for p in found], words.get("colors"))
-    for p in found:
-        if p.section.split is None and p.kind in ("value", "symbol"):
-            line = LINES[0] if p.kind == "value" else INK
-            if p.name in (words.get("colors") or {}):
-                line = look[p.name].fill
-            look[p.name] = replace(look[p.name], line=line)
-    chart = _Chart(draft, found, time, look, one.Bars(draft, look, time))
-    draft.closer = 0.9  # names stand between the bars
-    for s in who:
-        chart.page(s, one.title_of(asked, s), words.get("size"))
-    chart.bars.explain(chart.low)
-    chart.legend()
-    titles = "; ".join(one.title_of(asked, s) for s in who)
-    names = ", ".join(p.name for p in found)
-    return draft.finish(chart.bars.rows, f"Profile of {titles}. Panels: {names}")
+
+    def read(subjects: Sequence[int]) -> tuple[list[_Part], _Notes]:
+        notes = _Notes()
+        return [
+            _read_part(asked, str(name), said, subjects, time, notes)
+            for name, said in panels.items()
+        ], notes
+
+    every, _ = read(who)  # a level has the same color for every subject
+    look = one.looks([p.section for p in every], None)
+    pages = [_Page(asked, s, *read([s]), look, time, start).spec() for s in who]
+    groups = tuple(dict.fromkeys(g for p in pages for g in p.groups))
+    parts = {k: v for p in pages for k, v in p.parts.items()}
+    pages = [replace(p, groups=groups, parts=parts) for p in pages]
+    return Figure._of(replace(pages[0], others=tuple(pages[1:])))
 
 
 # ---- reading
+
+
+class _Notes(list[str]):
+    """What was left out, each once."""
+
+    def note(self, text: str) -> None:
+        if text not in self:
+            self.append(text)
 
 
 @dataclass(frozen=True)
@@ -168,30 +168,28 @@ class _Point:
 
 
 @dataclass(frozen=True)
-class _Panel:
+class _Part:
+    """What one panel holds, before anything is drawn."""
+
     name: str
     kind: str
     section: one.Section
     """The name, the levels, and the bars if there are any."""
     points: Mapping[int, list[_Point]] = field(default_factory=dict)
-    said: Mapping[str, Any] = field(default_factory=dict)
-
-    @property
-    def lanes(self) -> bool:
-        """Does each level of the symbols have its own line?"""
-        split = self.section.split
-        return self.kind == "symbol" and split is not None and len(split.levels) > MOST
-
-    def times(self, subject: int) -> list[float]:
-        return [p.day for p in self.points.get(subject, ())]
 
 
-def _read_panel(
-    asked: Ask, name: str, said: Any, who: Sequence[int], time: _read.Time, draft: Draft
-) -> _Panel:
+def _read_part(
+    asked: Ask, name: str, said: Any, who: Sequence[int], time: _read.Time,
+    notes: _Notes,
+) -> _Part:  # fmt: skip
     word = f"panels=, {name!r}"
-    every = list(dict.fromkeys(k for v in WORDS.values() for k in v))
-    one.check_keys(said, every, word)
+    if isinstance(said, Mapping):
+        for key, method in (("y_axis", "y_axis("), ("y_lines", "add_refline(y=..., ")):
+            if key in said:
+                raise InputError(
+                    f"{word}: {key!r} is a method now: .{method}panel={name!r})."
+                )
+    one.check_keys(said, [*dict.fromkeys(k for v in WORDS.values() for k in v)], word)
     kind = _kind(said, word)
     for key in said:
         if key not in WORDS[kind]:
@@ -199,15 +197,14 @@ def _read_panel(
                 f"{word}: {key!r} has no meaning in this panel. "
                 + nearest(key, WORDS[kind], "Its words are")
             )
+    draft: Any = notes
     if kind in ("amount", "bar"):
         section = one.read_section(
             asked, name, said, who, time, draft, word, WORDS[kind]
         )
-        return _Panel(name, kind, section, said=said)
-    split, points = _read_points(asked, name, kind, said, who, time, draft, word)
-    return _Panel(
-        name, kind, one.Section(name, {s: [] for s in who}, split), points, said
-    )
+        return _Part(name, kind, section)
+    split, points = _read_points(asked, name, kind, said, who, time, notes, word)
+    return _Part(name, kind, one.Section(name, {s: [] for s in who}, split), points)
 
 
 def _kind(said: Mapping[str, Any], word: str) -> str:
@@ -216,7 +213,7 @@ def _kind(said: Mapping[str, Any], word: str) -> str:
     if "day" in has and has & {"start", "end"}:
         raise InputError(f'{word}: write "day", or "start" and "end", not both.')
     if "day" in has:
-        return "value" if "value" in has else "symbol"
+        return "value" if "value" in has else "event"
     if has & {"start", "end"}:
         return "amount" if "value" in has else "bar"
     raise InputError(
@@ -227,7 +224,7 @@ def _kind(said: Mapping[str, Any], word: str) -> str:
 
 def _read_points(
     asked: Ask, name: str, kind: str, said: Mapping[str, Any], who: Sequence[int],
-    time: _read.Time, draft: Draft, word: str,
+    time: _read.Time, notes: _Notes, word: str,
 ) -> tuple[_read.Split | None, dict[int, list[_Point]]]:  # fmt: skip
     table, subject = one.rows_of(asked, said, word)
     keep = np.isin(subject, who)
@@ -239,7 +236,7 @@ def _read_points(
     lost = np.isnan(day) | np.isnan(value)
     if lost.any():
         what = "a missing day or value" if kind == "value" else "a missing day"
-        draft.note(f"{name}: {many(int(lost.sum()), 'row')} with {what} not shown.")
+        notes.note(f"{name}: {many(int(lost.sum()), 'record')} with {what} not shown.")
     level: list[str | None] = [None] * table.count
     split = None
     if said.get("color") is not None:
@@ -259,8 +256,7 @@ def _read_points(
         ends.append(np.where(np.isnan(limit), none, limit))
     points: dict[int, list[_Point]] = {int(s): [] for s in who}
     for i in np.flatnonzero(~lost):
-        numbers = (float(v[i]) for v in (day, value, *ends))
-        when, height, low, high = numbers
+        when, height, low, high = (float(v[i]) for v in (day, value, *ends))
         points[int(subject[i])].append(
             _Point(when, height, level[i], low, high, text[i])
         )
@@ -269,298 +265,296 @@ def _read_points(
     }
 
 
-# ---- drawing
+# ---- what is drawn
+
+DATA = ("lines", "points", "bars", "arrows", "marks", "shading", "data_labels")
 
 
-def _along(ax: Any, corners: Any) -> list[tuple[float, float]]:
-    """Places on a line, so close that no text can lie on it."""
-    at = ax.transData.transform(corners) * 72 / ax.figure.dpi
-    out = []
-    for a, b in pairwise(at):
-        steps = int(np.hypot(*(b - a)) // 4) + 1
-        out.append(a + np.linspace(0, 1, steps, endpoint=False)[:, None] * (b - a))
-    back = np.concatenate(out) * ax.figure.dpi / 72
-    return [(float(x), float(y)) for x, y in ax.transData.inverted().transform(back)]
+class _Page:
+    """The panels of one subject."""
 
-
-@dataclass
-class _Chart:
-    draft: Draft
-    panels: Sequence[_Panel]
-    time: _read.Time
-    look: Mapping[str, Style]
-    bars: one.Bars
-    low: float = 0.0
-    sides: set[str] = field(default_factory=set)
-    """Which symbols and bands the legend must explain."""
-
-    def page(self, subject: int, title: str, size: Any) -> None:
-        draft = self.draft
-        days = [d for p in self.panels for d in p.times(subject)]
-        self.low = min([0.0, *days]) if draft.x.min is None else draft.x.min
-        sections = [p.section for p in self.panels]
-        high = max([one.last_known(sections, subject), *days, self.low + 1])
-        high += one.room_for_open(sections, subject, high - self.low)
-        lanes = {p.name: self._lanes(p, subject) for p in self.panels}
-        inches = [
-            WITH_TEXT
-            if p.kind == "value" and p.said.get("text") is not None
-            else INCHES.get(p.kind, self._lane(p) * len(lanes[p.name]))
-            for p in self.panels
-        ]
-        if size is None:
-            draft.size = (WIDE, max(1.6, sum(inches) + 0.27 * len(inches) + 0.75))
-        axes = draft.page([""] * len(self.panels), columns=1)
-        axes[0].get_gridspec().set_height_ratios(inches)
-        above = 5 + (STEP if any(draft.lines["x"].values()) else 0)
-        axes[0].set_title(title, pad=above + 1.5 * SIZE + 2, parse_math=False)
-        for i, (ax, panel) in enumerate(zip(axes, self.panels, strict=True)):
-            draft.axis(
-                ax, "x", self.low, high, one.time_label(self.time),
-                unit=self.time.unit, ends="data",
-            )  # fmt: skip
-            up = 5 if i else above
-            put_text(
-                ax, panel.name, 0, 1, 0, up, across="axes", up="axes", ha="left",
-                va="bottom", weight="bold",
-            )  # fmt: skip
-            self._not_shown(panel, subject)
-            if panel.kind in ("value", "amount"):
-                self._numbers(ax, title, panel, subject)
-            else:
-                self._in_lanes(ax, title, panel, subject, lanes[panel.name])
-
-    def _lanes(self, panel: _Panel, subject: int) -> list[one.Lane]:
-        """The lines of a panel without numbers."""
-        if panel.kind == "bar":
-            found = one.lanes_of(panel.section, subject, self.low)
-            return found or [one.Lane("None")]
-        points = panel.points.get(subject)
-        if panel.kind == "symbol" and not points:
-            return [one.Lane("None")]
-        if panel.lanes and points:
-            names = dict.fromkeys(p.level or "Not recorded" for p in points)
-            return [one.Lane(n) for n in names]
-        return [one.Lane("")]
-
-    def _lane(self, panel: _Panel) -> float:
-        """The height of one line. One without names is lower."""
-        return LANE if panel.kind == "bar" or panel.lanes else one.LANE
-
-    def _not_shown(self, panel: _Panel, subject: int) -> None:
-        gone = sum(one.gone(s, self.low) for s in panel.section.spans[subject])
-        if gone:
-            first = one.before(self.low, self.time, self.draft)
-            self.draft.note(f"{panel.name}: {gone} ended before {first}, not shown.")
-
-    # ---- panels with numbers
-
-    def _numbers(self, ax: Any, title: str, panel: _Panel, subject: int) -> None:
-        word = f"panels=, {panel.name!r}: "
-        self.draft.y = _axes.read_axis(panel.said.get("y_axis"), word + "y_axis")
-        self.draft.lines["y"] = _axes.read_lines(
-            panel.said.get("y_lines"), word + "y_lines"
-        )
-        if panel.kind == "amount":
-            shown = [
-                s.value or 0.0
-                for s in panel.section.spans[subject]
-                if not one.gone(s, self.low)
-            ]
-            if shown:
-                self.draft.axis(ax, "y", 0, max(shown), most=3)
-                self.bars.amounts(ax, title, panel.section, subject)
-        else:
-            points = panel.points[subject]
-            shown = [
-                v for p in points for v in (p.value, p.low, p.high) if np.isfinite(v)
-            ]
-            if shown:
-                self.draft.axis(ax, "y", min(shown), max(shown), most=5)
-                self._curves(ax, title, panel, points)
-        if not shown:
-            ax.set(ylim=(0, 1), yticks=[])
-            put_text(ax, "No data", 0, 0.5, 4, 0, across="axes", ha="left")
-
-    def _curves(
-        self, ax: Any, title: str, panel: _Panel, points: Sequence[_Point]
-    ) -> None:
-        self._band(ax, panel, points)
-        levels: dict[str | None, list[_Point]] = {}
-        for p in points:
-            levels.setdefault(p.level, []).append(p)
-        for level, own in levels.items():
-            style = self.look[level or panel.name]
-            x, y = [p.day for p in own], [p.value for p in own]
-            ax.plot(x, y, color=style.line, ls=style.dash, lw=1.3, zorder=2)
-            for side, sign in SIGNS.items():
-                here = [p for p in own if p.side == side]
-                if not here:
-                    continue
-                look = point_look(sign, style.line)
-                look["markersize"] = 6.6 if side else 5.0
-                name = f"{panel.name}: {level}" if level else panel.name
-                self.draft.points(
-                    ax, "values", [p.day for p in here], [p.value for p in here], look,
-                    name,
-                )  # fmt: skip
-                self.sides |= {side} - {""}
-        self.draft.count("values", len(points))
-        self._texts(ax, panel, points)
-        self._rows(title, panel, points)
-
-    def _texts(self, ax: Any, panel: _Panel, points: Sequence[_Point]) -> None:
-        """The texts of ``"text"``, beside their points."""
-        (x0, x1), (y0, y1) = ax.get_xlim(), ax.get_ylim()
-        inside = [p for p in points if x0 <= p.day <= x1 and y0 <= p.value <= y1]
-        labels = [Label(p.text, p.day, p.value) for p in inside if p.text]
-        if not labels:
-            return
-
-        def place() -> None:
-            taken = [(p.day, p.value) for p in inside]
-            for line in ax.lines:
-                if line.get_gid() is None and len(line.get_xdata()) > 1:
-                    taken += _along(ax, line.get_xydata())
-            lost = place_labels(self.draft, ax, labels, taken)
-            if lost:
-                self.draft.note(
-                    f"{panel.name}: {lost} points not labeled because of limited space."
-                )
-
-        self.draft.later.append(place)
-
-    def _band(self, ax: Any, panel: _Panel, points: Sequence[_Point]) -> None:
-        """The normal range. It can change from day to day, but not between tests."""
-        limits = {(p.low, p.high) for p in points} - {(-np.inf, np.inf)}
-        if not limits:
-            return
-        tests = {p.level for p in points}
-        if len(limits) > 1 and len(tests) > 1:
-            self.draft.note(
-                f"{panel.name}: normal ranges not shown because they differ."
-            )
-            return
-        self.sides.add("range")
-        bottom, top = ax.get_ylim()
-        days = np.array([p.day for p in points])
-        middle = (days[1:] + days[:-1]) / 2
-        left = np.r_[ax.get_xlim()[0], middle]
-        right = np.r_[middle, ax.get_xlim()[1]]
-        for p, a, b in zip(points, left, right, strict=True):
-            low, high = max(p.low, bottom), min(p.high, top)
-            if high > low and b > a:
-                ax.fill_between([a, b], low, high, color=RANGE, lw=0, zorder=0.4)
-
-    # ---- panels with lines of text
-
-    def _in_lanes(
-        self, ax: Any, title: str, panel: _Panel, subject: int, lanes: list[one.Lane]
-    ) -> None:
-        height = [float(len(lanes) - 1 - i) for i in range(len(lanes))]
-        ax.set(ylim=(-0.5, len(lanes) - 0.5), yticks=[])
-        ax.spines["left"].set_visible(False)
-        ax.axvline(self.low, color=HAIR, lw=0.7, zorder=0.5)
-        self._names(ax, panel, subject, lanes, height)
-        if panel.kind == "bar":
-            low = [y - DOWN for y in height]
-            self.bars.draw(ax, title, panel.name, lanes, low, 0.36)
-            return
-        points = panel.points[subject]
-        place = {lane.text: y for lane, y in zip(lanes, height, strict=True)}
-        drawn = []
-        for p in points:
-            y = place[p.level or "Not recorded"] - DOWN if panel.lanes else 0.0
-            look = self._symbol(panel, p.level)
-            tip = f"{p.level or panel.name}, {self.draft.number(p.day, 1)}"
-            line = self.draft.points(ax, "symbols", [p.day], [y], look, tip)
-            text = write(ax, p.text, p.day, y)
-            drawn.append(Drawn(line, y, p.day, look["marker"], text))
-        self.draft.count("symbols", len(points))
-        stack(self.draft, ax, drawn)
-        self._rows(title, panel, points)
-
-    def _names(
-        self, ax: Any, panel: _Panel, subject: int, lanes: Sequence[one.Lane],
-        height: Sequence[float],
+    def __init__(
+        self, asked: Ask, subject: int, parts: Sequence[_Part], notes: _Notes,
+        look: Mapping[str, Style], time: _read.Time, start: float | None,
     ) -> None:  # fmt: skip
-        """Each name stands above its bar, so the time axis has the whole width."""
-        low, high = ax.get_xlim()
-        room = 72 * self.draft.size[0] - 60  # the axis is at least so wide
-        points = panel.points.get(subject, ())
-        for lane, y in zip(lanes, height, strict=True):
-            if not lane.spans and lane.text == "None":
-                put_text(ax, "None", low, y, 4, 0, ha="left")
-            if lane.spans:
-                first = lane.spans[0].start
-                first = low if first != first else max(first, low)
-                last = min(one.last_of(lane.spans), high)
-            else:
-                days = [
-                    p.day for p in points if (p.level or "Not recorded") == lane.text
-                ]
-                if not days:
-                    continue
-                first, last = min(days), max(days)
-            text = lane.spans[0].text if lane.spans else lane.text
-            text = shorter(text, room / 2 - 10)
-            left = (first - low) / (high - low) * room + wide(text) < room
-            place, side = (first, "left") if left else (last, "right")
-            put_text(ax, text, place, y + UP, 0, 0, ha=side)
+        self.asked, self.subject, self.parts = asked, subject, parts
+        self.notes, self.look, self.time = notes, look, time
+        self.id = _read.subject_names(asked)[subject]
+        self.levels: list[Entry] = []
+        self.signs: list[Entry] = []
+        """What a symbol or the shaded range means, for all panels."""
+        self.rows: list[dict[str, Any]] = []
+        self.counts: list[dict[str, Any]] = []
+        days = [p.day for part in parts for p in part.points.get(subject, ())]
+        self.low = min([0.0, *days]) if start is None else float(start)
+        last = one.last_known([p.section for p in parts], subject)
+        self.high = max([last, *days, self.low + (7 if time.unit == "days" else 1)])
 
-    def _symbol(self, panel: _Panel, level: str | None) -> dict[str, Any]:
-        if panel.lanes:
-            return point_look("o", INK)
-        style = self.look[level or panel.name]
-        look = point_look(style.marker, style.line)
-        return look | {"markeredgecolor": EDGE, "markersize": 7.0}
+    def spec(self) -> Spec:
+        time, title = self.time, one.title_of(self.asked, self.subject)
+        x = Axis(one.time_label(time), low=self.low, high=self.high, unit=time.unit,
+                 most=8, grid=True)  # fmt: skip
+        panels = tuple(replace(self._panel(p), x=x) for p in self.parts)
+        marks = [m for p in panels for m in p.marks]
+        entries = (*self.levels, *self.signs)
+        seen = {m.part for m in marks} | {"arrows" for m in marks if m.open}
+        groups = [m.group for m in marks] + [e.group for e in entries]
+        names = ", ".join(p.name for p in self.parts)
+        return Spec(
+            "profile",
+            {
+                k: v for k, v in parts_of("profile").items()
+                if k in seen or k not in DATA
+            },
+            panels, groups=tuple(dict.fromkeys(g for g in groups if g)),
+            entries=entries, notes=tuple(self.notes),
+            alt=f"Profile of {title[0].lower()}{title[1:]}. Panels: {names}",
+            numbers=tuple(self.rows), statistics=tuple(self.counts),
+            data=self.asked.data, heading=title, stacked=True,
+            file={str(self.asked.people.id): self.id},
+        )  # fmt: skip
 
-    def _rows(self, title: str, panel: _Panel, points: Sequence[_Point]) -> None:
-        for p in points:
-            number = panel.kind == "value"
-            self.bars.rows.append(
-                {
-                    "part": "value" if number else "symbol", "subject": title,
-                    "section": panel.name, "text": p.text or panel.name,
-                    "color": p.level,
-                    "start": p.day, "end": p.day, "value": p.value if number else None,
-                    "low": p.low if np.isfinite(p.low) else None,
-                    "high": p.high if np.isfinite(p.high) else None,
-                    "range": p.side if number else None,
-                }
-            )  # fmt: skip
+    def _panel(self, part: _Part) -> Panel:
+        points = part.points.get(self.subject, [])
+        spans = self._shown(part)
+        if points:
+            self._tell_points(part, points)
+        if spans:
+            self._tell_spans(part, spans)
+        if part.kind == "value" and points:
+            return self._values(part, points)
+        if part.kind == "event" and points:
+            return self._events(part, points)
+        if part.kind == "amount" and spans:
+            return self._amounts(part, spans)
+        if part.kind == "bar" and spans:
+            return self._bars(part)
+        return _in_rows(part, ["None" if part.kind in ("bar", "event") else "No data"])
 
-    # ---- the legend
+    def _group(self, part: _Part, level: str | None) -> str:
+        return level or (UNKNOWN if part.section.split else "")
 
-    def legend(self) -> None:
-        for panel in self.panels:
-            split = panel.section.split
-            if split is None or panel.lanes:
-                continue
-            if panel.kind in ("amount", "bar"):
-                one.legend(self.draft, [panel.section], self.bars)
-                continue
-            seen = self.bars.seen(panel.name)
-            names = split.in_legend(seen)
-            if None in seen:
-                names.append(panel.name)
-            entries = []
-            for name in names:
-                style = self.look[name]
-                text = "Not recorded" if name == panel.name else name
-                look = {"color": style.line, "ls": style.dash, "lw": 1.3}
-                kind = "line" if panel.kind == "value" else "point"
-                if kind == "point":
-                    look = self._symbol(panel, None if name == panel.name else name)
-                entries.append(Entry(text, kind, look))
-            self.draft.legend(entries, split.label)
-        beyond = {"above": "Above the range", "below": "Below the range"}
-        entries = [
-            Entry(text, "point", point_look(SIGNS[side], INK))
-            for side, text in beyond.items()
-            if side in self.sides
+    def _legend(
+        self, part: _Part, seen: Iterable[str | None], sample: Callable[[str], Entry]
+    ) -> None:
+        """The levels of this panel, unless another one has them already."""
+        split = part.section.split
+        if split is None:
+            return
+        seen = {*seen}
+        for name in [*split.in_legend(seen), *([UNKNOWN] if None in seen else [])]:
+            if (new := replace(sample(name), title=split.label)) not in self.levels:
+                self.levels.append(new)
+
+    def _sign(self, text: str, part: str, own: Mapping[str, Any]) -> None:
+        if not any(e.label == text for e in self.signs):
+            self.signs.append(Entry(text, part, own=own))
+
+    # ---- periods
+
+    def _shown(self, part: _Part) -> list[one.Span]:
+        """Those that did not end before the axis begins. A note counts the others."""
+        spans = part.section.spans[self.subject]
+        out = [s for s in spans if not one.gone(s, self.low)]
+        if len(out) < len(spans):
+            first = f"{self.low:g}".replace("-", "\N{MINUS SIGN}")
+            first = "day 1" if self.time.days and not self.low else first
+            self.notes.note(
+                f"{part.name}: {len(spans) - len(out)} ended before {first}, not shown."
+            )
+        return out
+
+    def _tell_spans(self, part: _Part, spans: Sequence[one.Span]) -> None:
+        for s in spans:
+            self._row(part, "bar", s.text, s.level, s.start, s.end, s.value)
+        lost = sum(s.start != s.start for s in spans)
+        going = sum(s.end != s.end for s in spans)
+        self._count(part, {"periods": len(spans), "without a start": lost,
+                           "without an end": going})  # fmt: skip
+        if lost:
+            self.notes.note(
+                f"{part.name}: {many(lost, 'bar')} without a recorded start."
+            )
+
+    def _bars(self, part: _Part) -> Panel:
+        """A row for each name. Bars that would cover each other get two rows."""
+        lanes = one.lanes_of(part.section, self.subject, self.low)
+        found = [(s, i - 0.31, i + 0.31) for i, v in enumerate(lanes) for s in v.spans]
+        marks = [
+            self._mark(part, level, [v for v in found if v[0].level == level])
+            for level in dict.fromkeys(s.level for s, _, _ in found)
         ]
-        if "range" in self.sides:
-            plain = Style(EDGE, RANGE, "-", "circle")
-            entries.insert(0, Entry("Normal range", "bar", bar_look(plain)))
-        self.draft.legend(entries, "Values")
+        return _in_rows(part, [v.text for v in lanes], marks)
+
+    def _amounts(self, part: _Part, spans: Sequence[one.Span]) -> Panel:
+        """Bars that are as high as their value. The lower one stands in front."""
+        order = sorted(spans, key=lambda s: -(s.value or 0.0))
+        marks = [self._mark(part, s.level, [(s, 0.0, s.value or 0.0)]) for s in order]
+        y = Axis(high=order[0].value or 1.0, flat=True, most=3, grid=True)
+        return Panel(part.name, tuple(marks), y=y, height=HEIGHT["amount"])
+
+    def _mark(
+        self, part: _Part, level: str | None,
+        found: Sequence[tuple[one.Span, float, float]],
+    ) -> Mark:  # fmt: skip
+        """Bars of one level. An end that is not known goes on to the edge."""
+
+        def fill(name: str) -> dict[str, Any]:
+            style = self.look[part.name if name in ("", UNKNOWN) else name]
+            return {"color": style.fill, "hatch": style.hatch, "edge": EDGE,
+                    "linewidth": 0.5}  # fmt: skip
+
+        self._legend(part, {s.level for s in self._shown(part)},
+                     lambda name: Entry(name, "bars", name, fill(name)))  # fmt: skip
+        start, end, y, y2 = np.array([(s.start, s.end, a, b) for s, a, b in found]).T
+        texts = [
+            ", ".join(filter(None, (s.text, level, _amount(s.value))))
+            for s, _, _ in found
+        ]
+        group = self._group(part, level)
+        return Mark(
+            "bars", "bars", np.where(np.isnan(start), -np.inf, start), y,
+            np.where(np.isnan(end), np.inf, end), y2, group, fill(group), texts=texts,
+            open=True,
+        )  # fmt: skip
+
+    # ---- values and events
+
+    def _tell_points(self, part: _Part, points: Sequence[_Point]) -> None:
+        value = part.kind == "value"
+        for p in points:
+            self._row(
+                part, part.kind, p.text, p.level, p.day, p.day,
+                p.value if value else None, p.low, p.high, p.side if value else None,
+            )  # fmt: skip
+        count: dict[str, float] = {f"{part.kind}s": len(points)}
+        if value:
+            count |= {
+                "lowest": min(p.value for p in points),
+                "highest": max(p.value for p in points),
+                "above the range": sum(p.side == "above" for p in points),
+                "below the range": sum(p.side == "below" for p in points),
+            }
+        self._count(part, count)
+
+    def _values(self, part: _Part, points: Sequence[_Point]) -> Panel:
+        """A line for each level, over the normal range."""
+        marks = self._range(part, points)
+        colors: dict[str, str] = {}
+        for level in dict.fromkeys(p.level for p in points):
+            group, own = (
+                self._group(part, level),
+                [p for p in points if p.level == level],
+            )
+            colors[group] = self.look[level].line if level else LINES[0]
+            color = {"color": colors[group]}
+            x, y = np.array([(p.day, p.value) for p in own]).T
+            line = {**color, "linestyle": "solid", "linewidth": 1.4}
+            marks.append(
+                Mark(
+                    "lines", "line", x, y, group=group, own=line, tip=group or part.name
+                )
+            )
+            for side, sign in SIDES.items():
+                here = np.array([p.side == side for p in own])
+                if here.any():
+                    look = {**color, "marker": sign, "markersize": 6.0 if side else 4.5}
+                    marks.append(Mark("points", "points", x[here], y[here], group=group,
+                                      own=look))  # fmt: skip
+        self._legend(
+            part, {p.level for p in points},
+            lambda name: Entry(name, "lines", name, {"color": colors.get(name, INK),
+                               "linewidth": 1.4, "marker": "o"}, sign="points"),
+        )  # fmt: skip
+        for side in ("above", "below"):
+            if any(p.side == side for p in points):
+                look = {"color": INK, "marker": SIDES[side], "markersize": 6.0}
+                self._sign(f"{side.capitalize()} the normal range", "points", look)
+        marks += _texts(points, [p.value for p in points])
+        shown = [v for p in points for v in (p.value, p.low, p.high) if np.isfinite(v)]
+        low, high = min(shown), max(shown)
+        if any(p.text for p in points):  # room for the text of the highest value
+            high += 0.25 * (high - low)
+        y_ = Axis(low=low, high=high, most=5, grid=True)
+        return Panel(part.name, tuple(marks), y=y_, height=HEIGHT["value"])
+
+    def _range(self, part: _Part, points: Sequence[_Point]) -> list[Mark]:
+        """The normal range. It can change from day to day, but not between levels."""
+        limits = {(p.low, p.high) for p in points}
+        if limits == {(-np.inf, np.inf)}:
+            return []
+        if len(limits) > 1 and len({p.level for p in points}) > 1:
+            self.notes.note(
+                f"{part.name}: normal ranges not shown because they differ."
+            )
+            return []
+        self._sign("Normal range", "shading", {})
+        days = np.array([p.day for p in points])
+        ends = [-np.inf, *(days[1:] + days[:-1]) / 2, np.inf]
+        found: list[list[float]] = []
+        for p, start, end in zip(points, ends, ends[1:], strict=False):
+            if found and found[-1][1::2] == [p.low, p.high]:
+                found[-1][2] = end
+            else:
+                found.append([start, p.low, end, p.high])
+        return [Mark("shading", "bars", *np.array(found).T)]
+
+    def _events(self, part: _Part, points: Sequence[_Point]) -> Panel:
+        """A row for each level, so that no symbol covers another."""
+        seen = {p.level for p in points}
+        split = part.section.split
+        rows = [""] if split is None else split.in_legend(seen)
+        rows += [UNKNOWN] if split and None in seen else []
+        at = [rows.index(self._group(part, p.level)) for p in points]
+        marks = []
+        for i, name in enumerate(rows):
+            x = np.array([p.day for p, k in zip(points, at, strict=True) if k == i])
+            style = self.look[part.name if name in ("", UNKNOWN) else name]
+            plain = split is None or len(split.levels) > MOST or name == UNKNOWN
+            # Triangles already mean above or below the normal range.
+            own = {"color": INK if plain else style.line, "marker": "D"}
+            if len(x):
+                marks.append(Mark("marks", "points", x, np.full(len(x), float(i)),
+                                  group=name, own=own))  # fmt: skip
+        return _in_rows(part, rows, [*marks, *_texts(points, at)])
+
+    # ---- the numbers
+
+    def _row(
+        self, part: _Part, kind: str, text: str, level: str | None, start: float,
+        end: float, value: float | None, low: float = -np.inf, high: float = np.inf,
+        side: str | None = None,
+    ) -> None:  # fmt: skip
+        known = [v if np.isfinite(v) else None for v in (start, end, low, high)]
+        self.rows.append(
+            {
+                "subject": self.id, "panel": part.name, "part": kind, "text": text,
+                "group": self._group(part, level), "start": known[0], "end": known[1],
+                "value": value, "low": known[2], "high": known[3], "range": side,
+            }
+        )  # fmt: skip
+
+    def _count(self, part: _Part, found: Mapping[str, float]) -> None:
+        self.counts += [
+            {"subject": self.id, "panel": part.name, "statistic": k, "value": float(v)}
+            for k, v in found.items()
+        ]
+
+
+def _in_rows(part: _Part, names: Sequence[str], marks: Sequence[Mark] = ()) -> Panel:
+    """A panel without numbers: a row for each name, from top to bottom."""
+    y = Axis(kind="names", names=tuple(names), reverse=True)
+    return Panel(part.name, tuple(marks), y=y, rows=len(names))
+
+
+def _texts(points: Sequence[_Point], at: Sequence[float]) -> list[Mark]:
+    """The texts of ``"text"``, beside their points."""
+    if not any(p.text for p in points):
+        return []
+    x, y = np.array([p.day for p in points]), np.array(at, float)
+    texts = [p.text for p in points]
+    return [Mark("data_labels", "text", x, y, texts=texts, free=True)]
+
+
+def _amount(value: float | None) -> str:
+    return "" if value is None else f"{value:g}"

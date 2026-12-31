@@ -207,7 +207,7 @@ def test_flags_count_a_condition():
 def test_none_in_a_flag_counts_the_missing_ones_and_says_so():
     found = ts.summary(PEOPLE, by="arm", flags={"Low?": {"grade": ["low", None]}})
     assert row(found, "Low?, n (%)") == ["3 (75.0)", "2 (50.0)"]
-    assert found.notes == ("Low?: includes 1 row with missing grade.",)
+    assert found.notes == ("Low?: includes 1 subject with missing grade.",)
     only = ts.summary(PEOPLE, by="arm", flags={"No grade": {"grade": None}})
     assert row(only, "No grade, n (%)") == ["1 (25.0)", "0"]
 
@@ -220,7 +220,7 @@ def test_the_line_of_the_missing_values():
     assert row(found, "Not known") == ["1", "0"]
     hidden = ts.summary(PEOPLE, "grade", by="arm", missing=False)
     assert "Missing" not in "".join(labels(hidden))
-    assert "grade: missing in 1 row (A: 1)." in hidden.notes
+    assert "grade: missing in 1 subject (A: 1)." in hidden.notes
     assert labels(ts.summary(PEOPLE, "grade", missing=True))[-1] == "  Missing"
     for wrong in (3, "", " "):
         with pytest.raises(InputError, match=r"missing=: write the name"):
@@ -232,7 +232,7 @@ def test_n_already_counts_the_missing_numbers():
     assert "  Missing" not in labels(found)
     mean = found.stats("mean")
     assert labels(mean) == ["age, mean"]  # a row that nobody asked for does not print
-    assert mean.notes == ("age: missing in 1 row (B: 1).",)
+    assert mean.notes == ("age: missing in 1 subject (B: 1).",)
     assert number(mean, "missing", "B")["value"] == 1
     asked = ts.summary(PEOPLE, "age", by="arm", missing=["age"]).stats("mean")
     assert labels(asked) == ["age, mean", "age, missing"]
@@ -301,9 +301,9 @@ def test_parts_of_the_subjects_have_their_own_100_percent():
 
 def test_rows_in_no_block_are_named():
     found = ts.summary(PEOPLE, "age", within="grade")
-    assert "Excluded: 1 row with missing grade." in found.notes
+    assert "Excluded: 1 subject with missing grade." in found.notes
     found = ts.summary(PEOPLE, "age", within="grade", levels={"grade": ["low"]})
-    assert "Excluded: 3 rows with another value of grade." in found.notes
+    assert "Excluded: 3 subjects with another value of grade." in found.notes
 
 
 def test_the_line_of_missing_values_says_whose_they_are():
@@ -356,7 +356,7 @@ def test_statistics_as_columns():
     assert found.cell("F", "B | n (%)") == "2 (50.0)"
     assert found.notes == ()  # "n" already says it
     without = found.stats("mean")
-    assert "age: missing in 1 row (B: 1)." in without.notes
+    assert "age: missing in 1 subject (B: 1)." in without.notes
     assert "Missing" not in "".join(labels(without))
 
 
@@ -440,7 +440,7 @@ def test_a_category_with_too_many_values_stops():
     with pytest.raises(InputError, match=r"60 different values.*ts.counts"):
         ts.summary(names, "x")
     found = ts.summary(names, "x", levels={"x": ["name 1", "name 2"]})
-    assert found.notes[0].startswith("Not shown: 58 rows with another value of x (")
+    assert found.notes[0].startswith("Not shown: 58 subjects with another value of x (")
 
 
 # ---- pandas and Polars, and other names

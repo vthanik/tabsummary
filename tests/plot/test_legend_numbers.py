@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 from reading import check_readable
 from test_dose_response import trial
-from test_line_types import BY, DRAW, LABS, PEOPLE
+from test_line_types import BY, LABS, PEOPLE
 
 import tabsummary as ts
 from tabsummary import InputError
@@ -19,87 +19,6 @@ def legend(plot: ts.plot.Figure) -> tuple[tuple[str, ...], list[tuple[str, ...]]
     return one.heads, [e.cells for e in one.entries]
 
 
-def scatter(said: Any, **more: Any) -> ts.plot.Figure:
-    return DRAW["scatter"](legend_numbers=said, **more)
-
-
-def numbers(name: str, kind: str) -> ts.stat.Answer:
-    own = PEOPLE[PEOPLE["arm"] == name]
-    if kind == "r":
-        return ts.stat.correlation(own["x"], own["y"])
-    return ts.stat.linear(own["y"], own[["x"]])
-
-
-def test_nothing_said_is_all() -> None:
-    heads, cells = legend(scatter(True))
-    assert heads == ("arm", "n", "r (95% CI)", "Slope (95% CI)")
-    assert [len(c) for c in cells] == [3, 3]
-
-
-def test_words_choose_and_order() -> None:
-    heads, cells = legend(scatter(["slope", "n"]))
-    assert heads == ("arm", "Slope (95% CI)", "n")
-    assert [c[1] for c in cells] == ["12", "12"]
-
-
-def test_only_the_names() -> None:
-    heads, cells = legend(scatter(False))
-    assert heads == () and cells == [(), ()]
-
-
-def test_a_text_with_braces() -> None:
-    heads, cells = legend(scatter("{r:.3f}"))
-    assert heads == ("arm", "r")
-    for name, (cell,) in zip("AB", cells, strict=True):
-        assert float(cell.replace("\N{MINUS SIGN}", "-")) == pytest.approx(
-            numbers(name, "r").estimate, abs=0.0005
-        )
-
-
-def test_the_limits_belong_to_the_number_in_front() -> None:
-    plot = scatter({"Correlation": "{r:.2f} [{low:.2f} to {high:.2f}]"})
-    heads, cells = legend(plot)
-    assert heads == ("arm", "Correlation")
-    answer = numbers("A", "r")
-    low, high = (f"{v:.2f}".replace("-", "\N{MINUS SIGN}") for v in
-                 (answer.conf_low, answer.conf_high))  # fmt: skip
-    assert f"[{low} to {high}]" in cells[0][0]
-    check_readable(plot)
-
-
-def test_a_decimal_comma() -> None:
-    _, cells = legend(scatter("{slope:.1f} ({low:.1f}, {high:.1f})", decimal_mark=","))
-    assert "." not in cells[0][0] and "; " in cells[0][0]
-
-
-def test_the_lines_of_a_distribution() -> None:
-    said: dict[str, Any] = {"x_lines": {45: "", 55: ""}, **BY}
-    plot = ts.plot.ecdf(PEOPLE, "x", legend_numbers=["{count}/{n}"], **said)
-    heads, cells = legend(plot)
-    assert len(heads) == 3
-    own = PEOPLE[PEOPLE["arm"] == "A"]["x"]
-    assert cells[0] == (f"{(own <= 45).sum()}/12", f"{(own <= 55).sum()}/12")
-
-
-@pytest.mark.parametrize(
-    ("said", "message"),
-    [
-        ("slop", "Did you mean 'slope'"),
-        ("{rr}", "'rr' is not known"),
-        ("{r:2}", r"\{r:\.2f\}"),
-        ({"n": 3}, "write a text"),
-    ],
-)
-def test_it_stops_with_help(said: Any, message: str) -> None:
-    with pytest.raises(InputError, match=message):
-        scatter(said)
-
-
-def test_a_number_that_this_figure_does_not_have() -> None:
-    with pytest.raises(InputError, match="'slope' needs line=True"):
-        ts.plot.scatter(PEOPLE, "x", "y", legend_numbers=["slope"], **BY)
-    with pytest.raises(InputError, match="no legend with several groups"):
-        ts.plot.scatter(PEOPLE, "x", "y", legend_numbers=["r"])
 
 
 # ---- roc, shift, hys_law and dose_response
@@ -256,13 +175,15 @@ def test_the_dose_with_half_of_the_effect() -> None:
         ("roc", "aera", "Did you mean 'area'"),
         ("roc", "best_cut", "Did you mean 'best cut'"),
         ("roc", "{event}", "'event' is not known here. Did you mean 'events'"),
+        ("roc", "{area:2}", r"\{area:\.2f\}"),
+        ("roc", {"n": 3}, "write a text"),
         ("shift", "hihg", "Did you mean 'high'"),
         ("shift", "{high} of {hihg_of}", "Did you mean 'high_of'"),
         ("hys_law", "posible", "Did you mean 'possible'"),
         ("dose_response", "ed05", "Did you mean 'ed50'"),
     ],
 )
-def test_a_wrong_word_of_the_others(name: str, said: str, message: str) -> None:
+def test_a_wrong_word_of_the_others(name: str, said: Any, message: str) -> None:
     with pytest.raises(InputError, match=message):
         OTHERS[name](said)
 

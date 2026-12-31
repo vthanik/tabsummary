@@ -468,10 +468,14 @@ def weighted_page(lines: Lines) -> tr.Report:
         data, time="lenfol", event={"fstat": 1}, by="afb", id="id",
         levels={"afb": {"No atrial fibrillation": 0, "Atrial fibrillation": 1}},
         time_unit="days", show_in="months",
-        x_axis={"ticks": "every 12", "label": "Months after the heart attack"},
-        y_axis={"label": "Alive (%)"}, legend_numbers=["events"], medians=False,
-        size=(9.5, 4.2),
     )  # fmt: skip
+    plot = (
+        plot.x_axis(label="Months after the heart attack", ticks="every 12")
+        .y_axis(label="Alive (%)")
+        .stats("events")
+        .medians(visible=False)
+        .layout(width=9.5, height=4.2)
+    )
     r = paper(tr.figure(plot), 9)
     texts = [
         "Figure 1. What the weighted log-rank tests of Table 2 compare",

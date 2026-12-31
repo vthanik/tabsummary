@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import math
 import re
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
+from itertools import product
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -19,6 +21,7 @@ from ._steps import PERCENT, Look, check_percent, default_places
 from ._words import (
     BOTH_WAYS,
     CUMULATIVE,
+    PERCENTILE,
     SHARE,
     WHOLE,
     Pattern,
@@ -26,6 +29,7 @@ from ._words import (
     ci,
     kind_of,
     read,
+    shown,
 )
 
 if TYPE_CHECKING:
@@ -41,9 +45,11 @@ COUNT = "N = {n}"
 """The number of subjects in a heading. In ``.texts()`` the user writes it like this."""
 
 
-_MISSING = re.compile(r"(?P<label>.+): missing in (?P<rows>\d+ rows?)(?P<where>.*)\.")
+_MISSING = re.compile(
+    r"(?P<label>.+): missing in (?P<rows>\d+ [^()]+?)(?P<where>| \(.*)\."
+)
 _NOT_SHOWN = re.compile(
-    r"Not shown(?P<where>.*?): (?P<count>\d+) rows? with another value of "
+    r"Not shown(?P<where>.*?): (?P<count>\d+ [^:()]+?) with another value of "
     r"(?P<label>[^()]+)\."
 )
 
@@ -51,6 +57,9 @@ _ALL_OR_NONE = re.compile(
     r"(?P<label>.+): (?P<rest>in both groups, none or all of the subjects .+)"
 )
 
+MARKS = "ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖ"
+HIGH = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
+"""The marks of notes in plain text."""
 RAISED = "\u202f"
 """Stands between a mean and its letters. On a page the letters are raised."""
 
@@ -161,6 +170,8 @@ class Row:
     apart: bool = False
     """Always an empty line above it: the statistics below single values, and the next
     block."""
+    marks: dict[str, str] = field(default_factory=dict)
+    """A note for one cell, such as the test of its p-value. See ``Board.marks``."""
     skip: int = 0
     """How many columns of ``.headings("column")`` stay empty behind this name."""
 
@@ -178,11 +189,42 @@ def section(row: Row, key: str) -> str:
     return row.line or ("(" if alone else "")
 
 
+def paths(rows: Iterable[Row]) -> Iterator[tuple[list[Row], str]]:
+    """Each row with those above it, and their labels: ``"Sex, n (%) > F"``."""
+    above: list[Row] = []
+    for row in rows:
+        above = [*(r for r in above if r.indent < row.indent), row]
+        yield above, " > ".join(r.label for r in above)
+
+
+def rows_named(
+    rows: Sequence[Row], label: str, among: Sequence[Row]
+) -> list[tuple[str, Row]]:
+    """The rows with this label, or with this one and what stands above: ``Sex > F``."""
+    found: list[tuple[str, Row]] = []
+    short: list[tuple[str, Row]] = []
+    for above, path in paths(rows):
+        if not any(above[-1] is r for r in among):
+            continue
+        both = ({r.label, r.said or r.label} for r in above)
+        if f" > {path}".endswith(f" > {label}"):
+            found.append((path, above[-1]))
+        elif any(f" > {' > '.join(p)}".endswith(f" > {label}") for p in product(*both)):
+            short.append((path, above[-1]))
+    return found or short
+
+
 class Board:
     """All questions fill one of these. All outputs read it."""
 
     def __init__(self, look: Look, confidence: float = 0.95) -> None:
         self.look, self.confidence = look, confidence
+        self.mark = look.decimal_mark
+        """Between a number and its decimals, if the user says it. Every number gets it
+        where it is written, so that texts of the data stay as they are."""
+        self.words: set[str] = set()
+        """Our own words with a decimal in labels: ``"P2.5"``, ``"97.5% CI"``. A label
+        is also a name in the program, so it gets its mark at the very end."""
         self.columns: list[Column] = []
         self.rows: list[Row] = []
         self.numbers: list[dict[str, Any]] = []
@@ -191,6 +233,8 @@ class Board:
         """The abbreviations of this table, and what they mean."""
         self.explains = True
         """Does the last note explain them?"""
+        self.quotes = False
+        """Are the cells texts of the data, and not our numbers?"""
         self.unknown: set[str] = set()
         """Cells that hold a number which cannot be calculated."""
         self.stub = ""
@@ -228,6 +272,34 @@ class Board:
         cells = self.cell_text if column.role == "group" else ""
         size = said.replace("{n}", str(column.count))
         return "\n".join(filter(None, (size, cells)))
+
+    def ours(self, text: str) -> str:
+        """A text with numbers of ours, and nothing from the data, as it prints."""
+        return _print.with_comma(text) if self.mark == "," else text
+
+    def say(self, word: str) -> None:
+        """Our own word in a label, such as "At 2.5". See ``words``."""
+        if "." in word:
+            self.words.add(word)
+
+    def words_with_comma(self) -> None:
+        """Give our own words in labels and notes their decimal comma."""
+        if self.mark != "," or not self.words:
+            return
+        one = "|".join(map(re.escape, sorted(self.words, key=len, reverse=True)))
+        ours = re.compile(rf"(?<!\w)(?:{one})(?:, (?:{one}))*(?![\w.])")
+
+        def change(text: str) -> str:
+            return ours.sub(lambda x: self.ours(x[0].replace(", ", "; ")), text)
+
+        self.stub, self.cell_text = change(self.stub), change(self.cell_text)
+        self.heads = [*map(change, self.heads)]
+        self.notes = [*map(change, self.notes)]
+        for column in self.columns:
+            column.label = change(column.label)
+            column.spanners = tuple(map(change, column.spanners))
+        for row in self.rows:
+            row.label, row.said = change(row.label), change(row.said)
 
     def note(self, text: str) -> None:
         if text not in self.notes:
@@ -267,17 +339,36 @@ class Board:
                 out[key] = f"{listed(x for x, _ in own)}: missing in {key[1]}."
             else:
                 names = listed(f"{label} ({count})" for label, count in own)
-                out[key] = f"Not shown{key[1]}: rows with another value of {names}."
+                out[key] = f"Not shown{key[1]}: another value of {names}."
         self.notes = [*out.values()]
 
     @property
+    def marks(self) -> dict[str, str]:
+        """The notes of single cells, each with its mark, in the order of the cells."""
+        texts = [r.marks.get(c.key) for r in self.rows for c in self.columns]
+        own = [*dict.fromkeys(text for text in texts if text)]
+        return {text: self._mark(i) for i, text in enumerate(own)}
+
+    @property
+    def numbered(self) -> bool:
+        """Letters and stars in the cells mean something else, so marks are numbers."""
+        cells = (text for row in self.rows for text in row.cells.values())
+        return any(RAISED in text or text.endswith("*") for text in cells)
+
+    def _mark(self, i: int) -> str:
+        if self.numbered or i >= len(MARKS):
+            return str(i + 1).translate(HIGH)
+        return MARKS[i]
+
+    @property
     def all_notes(self) -> list[str]:
-        """The notes, and last the abbreviations."""
-        return [*self.notes, *filter(None, [_abbreviations.line(self.short)])]
+        """The notes, those with a mark, and last the abbreviations."""
+        marked = [f"{mark} {text}" for text, mark in self.marks.items()]
+        return [*self.notes, *marked, *filter(None, [_abbreviations.line(self.short)])]
 
     def note_stars(self) -> None:
         if self.starred:
-            self.note(note(self.limits))
+            self.note(self.ours(note(self.limits)))
 
     def unfold(self) -> None:
         """Give each visit a heading of its own, and its row the name of the statistic.
@@ -383,6 +474,8 @@ class Board:
         }  # fmt: skip
         if pattern.call is not None:
             return self._own(pattern, have, context, base, rows)
+        for slot in pattern.slots:
+            self.say(_word(slot.name, have.confidence or self.confidence))
         if any(slot.base == "percent" != slot.name for slot in pattern.slots):
             self._choose_interval(have)
         texts: dict[Slot, str] = {}
@@ -443,9 +536,14 @@ class Board:
             both = [self._one(slot, v, have, column, context) for v in value]
             if all(b == self.look.no_value for b in both):
                 return self.look.no_value
-            return ", ".join(both) + have.marks.get(slot.name, "")
+            return self.between.join(both) + have.marks.get(slot.name, "")
         text = self._one(slot, value, have, column, context)
         return text + have.marks.get(slot.name, "")
+
+    @property
+    def between(self) -> str:
+        """What stands between two numbers."""
+        return "; " if self.mark == "," else ", "
 
     def _one(
         self, slot: Slot, value: Any, have: Have, column: str | None, context: Any
@@ -454,10 +552,17 @@ class Board:
             return self.look.no_value
         if isinstance(value, str):
             return value
-        kind = kind_of(slot.name)
         if not isinstance(value, int | float | np.number):
             style = self.look.date_style  # a date
-            return value.strftime(style) if style else text_of(value)
+            day = isinstance(value, dt.date)  # and not a time of day
+            return value.strftime(style) if style and day else text_of(value)
+        return self.ours(self._number(slot, value, have, column, context))
+
+    def _number(
+        self, slot: Slot, value: Any, have: Have, column: str | None, context: Any
+    ) -> str:
+        """A number with a decimal point."""
+        kind = kind_of(slot.name)
         if kind == WHOLE:
             return _print.rounded(float(value), 0)
         if math.isinf(value):
@@ -507,10 +612,11 @@ class Board:
             and not pattern.has(CUMULATIVE)
         ):
             if self.look.zero is not None and have.out_of != 0:
-                return self.look.zero
+                return self.ours(self.look.zero)
             if "N" not in pattern.names:
                 return "0"
-            if before := _before_percent(pattern, texts):
+            before = self.joined(_before_percent(pattern, texts))
+            if before := before.rstrip(" ([{,;-"):
                 return before
         own = [text for slot, text in texts.items() if slot.name != "stars"]
         if own and all(text == nothing for text in own):
@@ -520,10 +626,14 @@ class Board:
             cell = f"({next(iter(texts.values()))})"
         else:
             parts = pattern.parts
-            cell = "".join(p if isinstance(p, str) else texts[p] for p in parts)
-        if any(nothing in t.split(", ") for t in texts.values()):
+            cell = self.joined(texts[p] if isinstance(p, Slot) else p for p in parts)
+        if any(nothing in t.split(self.between) for t in texts.values()):
             self.unknown.add(cell)
         return cell
+
+    def joined(self, parts: Iterable[str]) -> str:
+        """The numbers of a cell, and what the user wrote around them."""
+        return "".join(self.between if p == ", " else p for p in parts)
 
     # ---- numbers
 
@@ -569,7 +679,7 @@ class Board:
             )
         value = pattern.call(x) if len(x) else None
         if value is None or isinstance(value, str):
-            text = value or self.look.no_value
+            text = self.ours(value) if value else self.look.no_value
         elif not isinstance(value, int | float | np.number):
             raise InputError(
                 f".stats(): your function {pattern.text!r} must give one number or a "
@@ -582,17 +692,21 @@ class Board:
         return text
 
 
-def _before_percent(pattern: Pattern, texts: dict[Slot, str]) -> str:
-    """``n/N (%)`` with nobody is ``0/34``."""
-    out = ""
+def _word(name: str, confidence: float) -> str:
+    """What our labels call this statistic, if a number belongs to its name."""
+    if PERCENTILE.fullmatch(name):
+        return shown(name)
+    return ci(confidence) if " ci" in name else ""
+
+
+def _before_percent(pattern: Pattern, texts: dict[Slot, str]) -> list[str]:
+    """``n/N (%)`` with nobody is ``0/34``, with the end of the bracket cut off."""
+    out = []
     for part in pattern.parts:
-        if isinstance(part, Slot):
-            if part.name == "percent":
-                break
-            out += texts[part]
-        else:
-            out += part
-    return out.rstrip(" ([{,;-")
+        if isinstance(part, Slot) and part.name == "percent":
+            break
+        out.append(texts[part] if isinstance(part, Slot) else part)
+    return out
 
 
 def _decimals_column(name: str, context: Any) -> int | None:

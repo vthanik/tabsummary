@@ -3,7 +3,8 @@
 This page lists the common tables and figures, for a clinical trial and for a journal article. Find
 the one you need, open the example, and replace the columns with your own.
 
-To check new data before you create a table, start with [Look at new data](first-look.md).
+To check new data before you create a table, start with [Get to know your data](first-look.md) and
+[Check study data](check-data.md).
 
 ## Terms
 

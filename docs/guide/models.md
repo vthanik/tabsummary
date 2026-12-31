@@ -95,7 +95,14 @@ odds = model.tables["odds ratios"]
 odds[["column", "level", "reference", "estimate", "conf_low", "conf_high"]]
 ```
 
-To assess the fit of the model, use these data frames:
+To print how well the model fits below the table:
+
+```python
+model.show_fit()
+```
+
+[All statistics of `.show_fit()`](../reference/model.md#show_fit-how-well-the-model-fits). For more, use these data
+frames:
 
 | Statistic | Data frame and column |
 |---|---|

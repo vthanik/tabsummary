@@ -343,3 +343,22 @@ def test_a_limit_can_hold_a_date_and_a_time() -> None:
         assert [*data.where({"AT": ">=2024-03-04 08:30"})] == [False, True, True]
         day = data.where({"AT": ">=2024-03-04, <=2024-03-04"})
         assert [*day] == [True, True, False]
+
+
+@pytest.mark.parametrize("make", [pd.DataFrame, pl.DataFrame])
+def test_the_fast_way_for_numbers_gives_the_same_codes(make):
+    """Numbers are read at once, everything else value by value."""
+    rng = np.random.default_rng(1)
+    floats = rng.integers(0, 9, 50) / 4
+    floats[[3, 7]] = np.nan
+    floats[[4, 9, 11, 12]] = 5.397605e-79, np.inf, -0.0, -np.inf
+    columns = {"x": floats, "k": rng.integers(-5, 5, 50), "big": np.arange(50) + 2**60}
+    data = Data(make(columns))
+    for name in columns:
+        fast = data._codes_of_numbers(name, "columns")
+        assert fast is not None
+        seen = {}
+        values = data.values(name)
+        slow = [-1 if v is None else seen.setdefault(v, len(seen)) for v in values]
+        assert fast[0].tolist() == slow
+        assert fast[1] == [*seen] and [*map(type, fast[1])] == [*map(type, seen)]

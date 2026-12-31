@@ -125,9 +125,8 @@ For a page for each subgroup, see [Subgroups](subgroups.md#make-a-table-for-each
 ## Plot the curves
 
 ```python
-overall.compare("Chemotherapy").plot(
-    x_axis={"ticks": "every 6", "label": "Months"}, y_axis={"label": "Alive"}
-)
+curves = overall.compare("Chemotherapy").plot()
+curves.x_axis(label="Months", ticks="every 6").y_axis(label="Alive (%)")
 ```
 
 The figure uses the same results as the table. [More about figures](figures.md).

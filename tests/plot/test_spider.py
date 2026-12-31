@@ -11,8 +11,8 @@ from reading import check_readable, words
 
 import tabsummary as ts
 from tabsummary import InputError
-from tabsummary.plot._colors import RESPONSES
-from tabsummary.plot.spider import QUIET
+from tabsummary._old_plot._colors import RESPONSES
+from tabsummary._old_plot.spider import QUIET
 
 SUBJECTS = people()
 BEST = best(SUBJECTS)

@@ -10,7 +10,7 @@ from reading import check_readable, words
 
 import tabsummary as ts
 from tabsummary import InputError
-from tabsummary.plot._colors import styles
+from tabsummary._old_plot._colors import styles
 
 DOSES = ["Low dose", "High dose"]
 HOURS = sorted(data("drug")["hour"].unique())

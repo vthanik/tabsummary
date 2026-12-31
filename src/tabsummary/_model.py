@@ -25,8 +25,9 @@ from ._board import Board, Column, Have, Row, RowsBehind
 from ._data import Data, Mask, is_frame, same_value
 from ._errors import InputError, nearest, one_of, warn
 from ._groups import Level, People, levels_of, many, unnamed
+from ._names import in_text
 from ._result import Result
-from ._steps import Look, star_limits
+from ._steps import Look, Step, star_limits
 from ._words import Pattern
 from .stat._answer import AS_NUMBER
 
@@ -454,6 +455,12 @@ def model(
     return ModelResult(make, question, Look())
 
 
+KEPT = (
+    "precision", "zero", "no value", "decimal mark", "texts", "abbreviations", "theme",
+)  # fmt: skip
+"""The steps of ``subject_data`` that a model knows too."""
+
+
 def of_subjects(question: Ask, id: str | None, look: Look) -> ModelResult:
     """The model of ``subject_data(...).model(...)``.
 
@@ -474,7 +481,7 @@ def of_subjects(question: Ask, id: str | None, look: Look) -> ModelResult:
         levels=levels,
         options={**question.options, "id_column": id or people.id},
     )  # fmt: skip
-    keep = tuple(s for s in look.steps if s.kind in ("precision", "zero", "no value"))
+    keep = tuple(s for s in look.steps if s.kind in KEPT)
     return ModelResult(make, new, Look(keep))
 
 
@@ -549,6 +556,8 @@ class Read:
     """``strata``, ``exposure``, ``order``."""
     visit: str | None = None
     id: str | None = None
+    row: str = "subject"
+    """What a row of the data is, for the notes."""
     empty_cells: dict[str, int] = field(default_factory=dict)
     """How many rows have no value, by the name that prints."""
     notes: list[str] = field(default_factory=list)
@@ -645,6 +654,8 @@ def _read(ask: Ask) -> Read:
                 "predictors here. Give the column another name first; labels= can "
                 "still print the old one."
             )
+    if id is not None and data.frame[data.need(id, "id=")].n_unique() < data.count:
+        out.row = "record"
     names = [p for one in out.predictors for p in _parts(one)]
     for name in names:
         data.need(name, "predictors=")
@@ -718,7 +729,7 @@ def _tell_unnamed(
     """The rows with a value that ``levels=`` does not name."""
     if lost := int(unnamed(data, name, levels).sum()):
         out.notes.append(
-            f"Excluded: {many(lost, 'row')} with another value of {label}."
+            f"Excluded: {many(lost, out.row)} with another value of {in_text(label)}."
         )
 
 
@@ -943,12 +954,13 @@ def _known(ask: Ask) -> Known:
     if not used.all():
         lost = [f"{name} ({n})" for name, n in said.empty_cells.items() if n]
         notes.append(
-            f"{int(used.sum())} of {data.count} rows are included in the model."
+            f"{int(used.sum())} of {many(data.count, said.row)} are included in the "
+            "model."
             + (f" Missing values: {', '.join(lost)}." if lost else "")
         )
     if whole.fit.subjects < whole.fit.rows_used:
         notes.append(
-            f"{whole.fit.rows_used} rows from {many(whole.fit.subjects, 'subject')}."
+            f"{whole.fit.rows_used} records from {many(whole.fit.subjects, 'subject')}."
         )
     parts = [("", whole.ratios or whole.estimates)]
     alone: list[Any] = []
@@ -1418,6 +1430,8 @@ def make(ask: Ask, look: Look, after: Sequence[Any] = ()) -> Board:
     board.confidence = one.confidence
     labels = ask.options.get("labels said") or read(ask).labels
     per = ask.options["per"] or {}
+    for step in per.values():
+        board.say(f"per {step:g}")
     lines = _visit_lines(one, labels) if one.visits else _lines(one, labels, per)
     texts = look.patterns("numbers", None, RowsBehind(ask.data, _nobody(ask)))
     patterns = [_checked(p, one) for p in texts or ()]
@@ -1440,6 +1454,7 @@ def make(ask: Ask, look: Look, after: Sequence[Any] = ()) -> Board:
         others = ", ".join(_name(labels, term) for term in hidden)
         board.note(f"Other terms in the model: {others}.")
     _more_notes(board, one, labels)
+    _note_fit(ask, board, look, one)
     board.note_stars()
     board.tables |= one.tables
     board.not_made |= one.not_made
@@ -1835,7 +1850,7 @@ def _own_lines(board: Board, one: Known, keys: Sequence[str]) -> None:
     """
 
     def decimals(row: Row) -> tuple[int, ...]:
-        found = (re.search(r"\.(\d+)", row.cells.get(key, "")) for key in keys)
+        found = (re.search(r"[.,](\d+)", row.cells.get(key, "")) for key in keys)
         return tuple(len(one[1]) if one else 0 for one in found)
 
     rows = [r for r in board.rows if r.source.effects]
@@ -1935,13 +1950,59 @@ def _more_notes(board: Board, one: Known, labels: Mapping[str, str]) -> None:
         value = p.get("*".join(term), math.nan)
         if math.isnan(value):
             continue
-        text = _print.p_value(value, ".3f")
+        text = board.ours(_print.p_value(value, ".3f"))
         text = f"p {text}" if text[0] in "<>" else f"p = {text}"
         what = "difference" if one.measure == "difference" else one.measure
         board.note(
             f"{_name(labels, term)}: interaction, the change in the {what} (overall "
             f"{text})."
         )
+
+
+FIT_WORDS: dict[str, tuple[str, str, str]] = {
+    # the word: (the column of .tables["fit"], how it prints, the digits)
+    "n": ("rows_used", "N", ".0f"),
+    "events": ("events", "events", ".0f"),
+    "r_squared": ("r_squared", "R\u00b2", ".3f"),
+    "adjusted_r_squared": ("adjusted_r_squared", "adjusted R\u00b2", ".3f"),
+    "residual_sd": ("residual_sd", "residual SD", ".4g"),
+    "roc_area": ("roc_area", "area under the ROC curve", ".3f"),
+    "aic": ("aic", "AIC", ".1f"),
+    "bic": ("bic", "BIC", ".1f"),
+    "log_likelihood": ("log_likelihood", "log-likelihood", ".1f"),
+    "subjects": ("subjects", "subjects", ".0f"),
+    "rows_used": ("rows_used", "records", ".0f"),
+}
+FIT_SHOWN = {
+    "linear": ("n", "r_squared", "adjusted_r_squared"),
+    "logistic": ("n", "events", "roc_area"),
+    "cox": ("n", "events"),
+    "mmrm": ("subjects", "rows_used"),
+}
+"""What ``.show_fit()`` prints if nothing is named. Every other model: n."""
+
+
+def _note_fit(ask: Ask, board: Board, look: Look, one: Known) -> None:
+    said = next((s.what for s in reversed(look.steps) if s.kind == "show fit"), None)
+    if said is None:
+        return
+    rows = one.tables["fit"]["rows"]
+    (own,) = rows() if callable(rows) else rows
+    has = {w: v for w, (k, *_) in FIT_WORDS.items() if (v := own.get(k)) is not None}
+    words = said or [w for w in FIT_SHOWN.get(one.kind, ("n",)) if w in has]
+    for word in words:
+        if word not in has:
+            raise InputError(
+                f".show_fit(): a {one.kind} model has no {word!r}. It has "
+                f"{', '.join(has)}."
+            )
+    text = "; ".join(
+        f"{'Cox-Snell ' * (one.kind == 'logistic' and word == 'r_squared')}"
+        f"{FIT_WORDS[word][1]} = {has[word]:{FIT_WORDS[word][2]}}"
+        for word in words
+    )
+    whole = "Model with all predictors: " if ask.options.get("alone") else ""
+    board.note(board.ours(f"{whole or text[:1].upper()}{text[not whole:]}."))
 
 
 # ---- the result
@@ -1998,6 +2059,45 @@ class ModelResult(Result):
                 "ci='.1f' or p='.4f'."
             )
         return super().precision(what, **more)
+
+    def show_fit(self, show: bool | str | Sequence[str] = True) -> Self:
+        """Add a line below the table that says how well the model fits.
+
+        For example "N = 189; R\u00b2 = 0.043; adjusted R\u00b2 = 0.033."
+
+        Args:
+            show: Statistics to print.
+                - ``True``: the usual ones of the model. Linear: n, R squared and
+                  adjusted R squared. Logistic: n, events and the area under the ROC
+                  curve. Cox: n and events. MMRM: subjects and records. Others: n.
+                - One name or a list, for example ``["n", "aic"]``. The names are
+                  ``"n"`` and the columns of ``.tables["fit"]``: ``"events"``,
+                  ``"r_squared"``, ``"adjusted_r_squared"``, ``"residual_sd"``,
+                  ``"roc_area"``, ``"aic"``, ``"bic"``, ``"log_likelihood"`` and
+                  ``"subjects"``.
+                - ``False``: no line.
+
+        Raises:
+            InputError: The model does not have the statistic.
+        """
+        if isinstance(show, bool):
+            return self._add(Step("show fit", () if show else None))
+        if not isinstance(show, str | list | tuple):
+            raise InputError(
+                ".show_fit(): write True, False or a list of names, for example "
+                f'["n", "aic"], not {show!r}.'
+            )
+        words = [show] if isinstance(show, str) else [*show]
+        if not words:
+            raise InputError(".show_fit(): the list is empty.")
+        words = [str(w).strip().lower().replace(" ", "_") for w in words]
+        for word in words:
+            if word not in FIT_WORDS:
+                raise InputError(
+                    f".show_fit(): {word!r} is not known. "
+                    + nearest(word, FIT_WORDS, "Known are")
+                )
+        return self._add(Step("show fit", tuple(dict.fromkeys(words))))
 
     def compare(self, to: str | None = None, *args: Any, **options: Any) -> NoReturn:
         """Not available: set the reference level in `ts.model`."""

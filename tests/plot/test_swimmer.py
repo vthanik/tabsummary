@@ -15,7 +15,7 @@ from reading import check_readable, words
 
 import tabsummary as ts
 from tabsummary import InputError
-from tabsummary.plot._colors import CHOICE, MARKS, brightness
+from tabsummary._old_plot._colors import CHOICE, MARKS, brightness
 
 SUBJECTS = people()
 DOSES = doses(SUBJECTS)

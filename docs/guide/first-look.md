@@ -2,16 +2,9 @@
 hide: [toc]
 ---
 
-# Look at new data
+# Get to know your data
 
-Before you create a table, check the data: which columns are there, what is missing, and which values
-occur? `ts.describe` answers this in one line. You do not need to name any column.
-
-| Term | Meaning |
-|---|---|
-| Missing value | An empty cell |
-| Distinct values | The number of different values in a column |
-| Frequency | How often a value occurs |
+You have a new file. What is in it, what is missing, and does anything look wrong? One line answers this:
 
 ```python
 import pandas as pd
@@ -21,90 +14,141 @@ births = pd.read_csv("data/births.csv")
 ts.describe(births)
 ```
 
-Each column of your data is one row of the table. Numeric columns show the mean and the median, text columns
-the most frequent values.
+You do not have to name a column. Each column has its own few lines, in the order of your data.
+
+| Word | Meaning |
+|---|---|
+| missing | The cell is empty |
+| distinct | How many different values the column has |
+| mean (SD) | The average, and how far the values spread around it |
+| median | Half of the values are below it, half above |
+| Q1, Q3 | A quarter of the values is below Q1, a quarter above Q3 |
+
+## Read the first line
+
+The first line counts the rows, the repeated rows and the rows with a value in every column. It also names the columns
+that are different in every row, such as a patient number. Compare it with what you expect: 189 mothers should be
+189 rows.
+
+If a value looks wrong, a list with the title "Look at" follows.
+[What it finds](../reference/describe.md#look-at-values-that-may-be-wrong).
 
 ## Find missing values
 
-`sort="missing"` starts with the columns that have the most missing values. `at_least=1` shows only
-columns with at least one:
+`.frame` has the same numbers as a data frame. Here the columns with the most missing values come first:
 
 ```python
 lung = pd.read_csv("data/lung.csv")
-ts.describe(lung, sort="missing", at_least=1)
+found = ts.describe(lung).frame.sort_values("missing", ascending=False)
+found[["column", "missing", "missing_percent"]].head(3)
 ```
 
-## Choose the columns
+Do men or women lack more values? Add `by`:
 
 ```python
-ts.describe(births, ["birth_weight", "race", "smokes"])
+ts.describe(lung, "meal_calories", by="sex")
 ```
 
-## Compare groups
+To see the rows, you do not need a package for tables:
 
-`by` adds a column for each group:
+=== "pandas"
 
-```python
-ts.describe(births, ["birth_weight", "race"], by="smokes")
-```
+    ```python
+    lung[lung["ecog"].isna()]
+    ```
+
+=== "Polars"
+
+    ```python
+    import polars as pl
+
+    lung_pl = pl.read_csv("data/lung.csv")
+    lung_pl.filter(pl.col("ecog").is_null())
+    ```
 
 ## Look at one column
 
-Name a single column to see it in detail. A text column shows each value with its frequency and the
-cumulative percentage:
+Name the column. For text, you see every value with its count:
 
 ```python
 ts.describe(births, "race")
 ```
 
-A numeric column shows its percentiles and its lowest and highest values, where typing errors are easy
-to find:
+The cumulative percent adds up the lines: 86.2% of the mothers are White or Other.
+
+For numbers, you see all statistics. The lowest and the highest values show typing errors, such as a weight in grams among
+weights in kilograms:
 
 ```python
 ts.describe(births, "birth_weight")
 ```
 
-## Count two columns together
+If you only need the counts, pandas and Polars have them too:
+
+=== "pandas"
+
+    ```python
+    births["race"].value_counts(dropna=False)
+    ```
+
+=== "Polars"
+
+    ```python
+    births_pl = pl.read_csv("data/births.csv")
+    births_pl["race"].value_counts(sort=True)
+    ```
+
+## Compare groups
 
 ```python
-ts.crosstab(births, "race", "smokes", percent_of="known", total=True)
+ts.describe(births, "birth_weight", by="smokes")
 ```
 
-`percent_of="known"` uses all subjects in the table as the denominator. Other denominators are described in
-[Shift tables and cross tables](shift.md#set-the-denominator).
-
-## Use the results in your code
-
-`.tables` contains the results as data frames, not rounded:
+The histograms have the same scale, so you can compare them line by line. For text, the groups are side by side, and
+each group is 100%:
 
 ```python
-ts.describe(births, "race").tables["value counts"]
+ts.describe(births, "race", by="smokes")
 ```
 
-The data frame of a cross table has the count of each cell, and the percentage of the total, of the row
-and of the column. The last rows are the totals:
+Rows without a group are not dropped. They are the group `(missing)`.
+
+For one or two statistics of your own choice, use your library:
+
+=== "pandas"
+
+    ```python
+    births.groupby("smokes", dropna=False)["birth_weight"].agg(["count", "median"])
+    ```
+
+=== "Polars"
+
+    ```python
+    births_pl.group_by("smokes").agg(
+        pl.col("birth_weight").count().alias("count"),
+        pl.col("birth_weight").median().alias("median"),
+    ).sort("smokes")
+    ```
+
+## Use the counts in your code
+
+`.counts` has one row for each value, not rounded:
 
 ```python
-ts.crosstab(
-    births, "race", "smokes", percent_of="known", total=True
-).tables["cells"]
+ts.describe(births, "race").counts
 ```
-
-`expected` is the count that is expected if the two columns are independent. A large difference between
-`n` and `expected` suggests an association.
 
 ## Which function counts what
 
-| Number of | Use |
+| You want to count | Use |
 |---|---|
-| Rows with a value | `ts.describe`, statistic `n` |
-| Missing values | `ts.describe`, statistic `missing` |
-| Distinct values | `ts.describe`, statistic `distinct` |
+| Rows, missing values, different values | `ts.describe` |
 | Subjects, each counted once | [`ts.counts`](../reference/counts.md), statistic `n` |
 | Events, every row | [`ts.counts`](../reference/counts.md), statistic `events` |
 
 ## Next step
 
-For a table in a report or an article, continue with [Describe groups of subjects](describe.md).
+- [Check study data](check-data.md): records entered twice, an end before the start, a visit that is absent.
+- [Describe groups of subjects](describe.md): the table for a report or an article, with p-values if you want them.
 
-All parameters: [`ts.describe`](../reference/describe.md).
+All details: [`ts.describe`](../reference/describe.md).

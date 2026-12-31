@@ -31,9 +31,9 @@ def last(table: ts.Result) -> str:
 
 def test_a_table_explains_only_what_stands_in_place_of_a_value() -> None:
     table = people().summary(["age", "sex"]).compare("A")
-    assert not any("Abbreviations" in note for note in table.notes)
+    assert not any("Abbreviation" in note for note in table.notes)
     one = ts.summary(PEOPLE.head(3), "age", by="arm").stats("mean (sd)")
-    assert one.notes == ("Abbreviations: NE, not estimable.",)
+    assert one.notes == ("Abbreviation: NE, not estimable.",)
     assert one.stats(no_value="-").notes == ("- = not estimable.",)
 
 
@@ -66,7 +66,7 @@ def test_own_abbreviations_are_added_replaced_and_left_out() -> None:
     table = people().summary({"age": "Age at ICF"})
     own = {"ICF": "informed consent form"}
     assert last(table.abbreviations(own)) == (
-        "Abbreviations: ICF, informed consent form."
+        "Abbreviation: ICF, informed consent form."
     )
     both = table.abbreviations().abbreviations({"SD": "spread", **own})
     assert last(both) == "Abbreviations: ICF, informed consent form; SD, spread."
@@ -92,9 +92,9 @@ def test_a_combined_table_has_one_line() -> None:
     both = ts.combine([s.summary({"age": "Age at ICF"}), s.summary("age")])
     assert both.notes == ()
     more = both.abbreviations({"ICF": "informed consent form"})
-    assert more.notes == ("Abbreviations: ICF, informed consent form.",)
+    assert more.notes == ("Abbreviation: ICF, informed consent form.",)
     known = both.abbreviations()
-    assert known.notes == ("Abbreviations: SD, standard deviation.",)
+    assert known.notes == ("Abbreviation: SD, standard deviation.",)
     assert not known.abbreviations(False).notes
     with pytest.raises(ts.InputError, match="not in these tables"):
         both.abbreviations({"XYZ": "nothing"})

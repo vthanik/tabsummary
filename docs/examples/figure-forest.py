@@ -29,7 +29,7 @@ table = efficacy.survival(
 effects = table.compare("Chemotherapy", "hazard ratio (ci)").subgroups(
     ["SEX", "STAGE", "ECOG"]
 )
-figure = effects.plot(favors=("New drug", "Chemotherapy"))
+figure = effects.plot(favors=("New drug better", "Chemotherapy better"))
 
 report = tr.figure(figure).title(
     "Figure 14.2.2", "Overall survival by subgroup", "Full analysis set"

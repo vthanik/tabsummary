@@ -32,7 +32,7 @@ figure = safety.plot.profile(
             "high": "ANRHI",
         },
         "Adverse events": {
-            "data": adae.drop_duplicates(["USUBJID", "AEDECOD", "ASTDY"]),
+            "data": adae,
             "start": "ASTDY",
             "end": "AENDY",
             "text": "AEDECOD",

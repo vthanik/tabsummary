@@ -1,4 +1,4 @@
-"""Quick checks of the data: one column in full, and the cells of a cross table.
+"""The cells of a cross table, as numbers and in the print.
 
 The expected numbers are counted by hand from the small table below, or by pandas.
 """
@@ -8,7 +8,6 @@ from __future__ import annotations
 from typing import Any
 
 import pandas as pd
-import polars as pl
 import pytest
 from reference import HOME, expected, same
 
@@ -37,161 +36,7 @@ def lines(frame: Any, *columns: str) -> list[tuple[Any, ...]]:
     ]
 
 
-# ---- one column in full
-
-
-@pytest.mark.parametrize("make", [pd.DataFrame, pl.from_pandas])
-def test_one_name_shows_every_value_of_the_column(make: Any):
-    found = ts.describe(make(SMALL), "sex")
-    assert [r.label for r in found._board.rows] == ["sex", "F", "M"]
-    shown = [[*r.cells.values()] for r in found._board.rows if r.cells]
-    assert shown == [["5", "55.6", "5", "55.6"], ["4", "44.4", "9", "100"]]
-    assert [c.label for c in found._board.columns] == [
-        "n", "%", "Cumulative n", "Cumulative %",
-    ]  # fmt: skip
-    assert "sex: missing in 1 row." in found.notes
-
-
-def test_a_list_of_one_name_stays_one_line():
-    found = ts.describe(SMALL, ["sex"])
-    assert "Most frequent" in [c.label for c in found._board.columns]
-
-
-def test_the_note_says_that_nothing_is_missing():
-    assert "arm: no missing values." in ts.describe(SMALL.dropna(), "arm").notes
-
-
-def test_one_name_of_a_number_shows_its_percentiles_and_ends():
-    found = ts.describe(ADSL, "AGE")
-    age = ADSL["AGE"]
-    assert found.cell("AGE > n") == str(age.count())
-    assert found.cell("AGE > Missing") == "0"
-    assert found.cell("AGE > Median") == f"{age.median():.1f}"
-    assert found.cell("AGE > Max") == str(age.max())
-    assert {"P1", "P5", "P10", "Q1", "Q3", "P90", "P95", "P99"} <= {
-        r.label for r in found._board.rows
-    }
-    low, high = age.nsmallest(5).tolist(), age.nlargest(5).tolist()
-    assert [*found.notes] == [
-        f"{age.nunique()} distinct values.",
-        f"Lowest: {', '.join(map(str, low))}.",
-        f"Highest: {', '.join(map(str, high))}.",
-    ]
-    assert "N\u00a0=\u00a0254" in found._repr_html_()  # not "N = " above "254"
-
-
-def test_groups_stand_beside_each_other():
-    found = ts.describe(SMALL, "sex", by="arm")
-    assert found.cell("sex > F", "A | n") == "3"
-    assert found.cell("sex > M", "B | Cumulative n") == "3"
-    assert ts.describe(SMALL, "age", by="arm").cell("age > Max", "A") == "61"
-
-
-def test_the_steps_change_the_full_view_too():
-    found = ts.describe(SMALL, "sex").stats(["n", "%"]).precision(percent=".2f")
-    assert [[*r.cells.values()] for r in found._board.rows if r.cells] == [
-        ["5", "55.56"], ["4", "44.44"],
-    ]  # fmt: skip
-    assert ts.describe(ADSL, "AGE").stats("mean (sd)").cell("AGE, mean (SD)") == (
-        f"{ADSL['AGE'].mean():.1f} ({ADSL['AGE'].std():.2f})"
-    )
-
-
-def test_a_number_is_counted_if_levels_names_its_values():
-    found = ts.describe(
-        SMALL, "age", levels={"age": {"50s": 50, "Older": [61, 70, 80]}}
-    )
-    assert found.cell("age > Older", "All | n") == "7"
-
-
-@pytest.mark.parametrize("name", ["USUBJID", "day"])
-def test_a_column_that_is_too_long_or_has_dates_keeps_one_line(name: str):
-    days = pd.to_datetime("2024-01-01") + pd.to_timedelta(ADSL["TRTDURD"], "D")
-    data = ADSL.assign(day=days)
-    found = ts.describe(data, name)
-    assert found.cell(name, "Distinct") == str(data[name].nunique())
-    counts = found.tables["value counts"]
-    assert counts["level"].notna().sum() == data[name].nunique()
-
-
-def test_yes_and_no_and_the_number_of_a_patient():
-    data = pd.DataFrame({"smoker": [True, False, False, None], "patient": [3, 1, 2, 4]})
-    found = ts.describe(data, "smoker")
-    assert found.cell("smoker > Yes", "All | n") == "1"
-    assert found.cell("smoker > No", "All | n") == "2"
-    assert ts.describe(data, "patient").cell("patient > 1", "All | n") == "1"
-
-
-def test_every_row_counts_in_the_other_tables_of_a_study():
-    events = pd.DataFrame(
-        {
-            "id": ["p1", "p1", "p2"],
-            "grade": ["Mild", "Mild", "Severe"],
-            "day": [1, 9, 4],
-        }
-    )
-    people = pd.DataFrame({"id": ["p1", "p2", "p3"], "arm": ["A", "A", "B"]})
-    study = ts.subject_data(people, id="id", by="arm")
-    assert study.describe(events, "grade").cell("grade > Mild", "A | n") == "2"
-    assert study.describe(events, "day").cell("day > n", "A") == "3"
-
-
-def test_no_rows_at_all():
-    assert ts.describe(SMALL[:0], "age").cell("age > n") == "0"
-    assert "Distinct" in ts.describe(SMALL[:0], "sex").frame.columns
-
-
 # ---- the data frames
-
-
-def test_value_counts_are_those_of_pandas_with_the_empty_cells():
-    want = SMALL["sex"].value_counts(dropna=False)
-    found = ts.describe(SMALL, "sex").tables["value counts"]
-    assert lines(found, "level", "n") == [("F", 5), ("M", 4), (None, 1)]
-    assert found["n"].sum() == want.sum()
-    assert found["percent"].tolist()[:2] == [
-        pytest.approx(500 / 9),
-        pytest.approx(400 / 9),
-    ]
-    assert found["cumulative_n"].tolist()[:2] == [5, 9]
-    assert lines(found, "percent", "cumulative_percent")[2] == (None, None)
-
-
-def test_value_counts_of_a_number_only_if_it_stands_alone():
-    counts = ts.describe(ADSL, "AGE").tables["value counts"]
-    want = ADSL["AGE"].value_counts().sort_index()
-    assert lines(counts, "level", "n") == [(str(k), int(v)) for k, v in want.items()]
-    several = ts.describe(ADSL, ["AGE", "SEX"]).tables["value counts"]
-    assert {*several["column"]} == {"SEX"}
-
-
-def test_percentiles_and_ends_are_not_rounded():
-    tables = ts.describe(ADSL, ["AGE", "WEIGHTBL"]).tables
-    found = tables["percentiles"]
-    own = found[found["column"] == "WEIGHTBL"]
-    assert own["percent"].tolist() == [1, 5, 10, 25, 50, 75, 90, 95, 99]
-    want = [
-        ts.stat.quantile(ADSL["WEIGHTBL"].dropna(), p / 100) for p in own["percent"]
-    ]
-    assert own["value"].tolist() == want
-    ends = tables["extremes"]
-    own = ends[ends["column"] == "WEIGHTBL"]
-    weight = ADSL["WEIGHTBL"]
-    assert own[own["end"] == "lowest"]["value"].tolist() == weight.nsmallest(5).tolist()
-    assert own[own["end"] == "highest"]["value"].tolist() == weight.nlargest(5).tolist()
-
-
-def test_the_numbers_hold_the_other_moments():
-    found = ts.describe(ADSL, ["AGE"]).tables["numbers"]
-    age = ADSL["AGE"]
-    assert found["sum"].tolist() == [age.sum()]
-    assert found["variance"].tolist() == [pytest.approx(age.var())]
-    assert found["se"].tolist() == [pytest.approx(age.sem())]
-    assert found["skewness"].tolist() == [pytest.approx(age.skew())]
-    assert found["kurtosis"].tolist() == [pytest.approx(age.kurt())]
-
-
-# ---- the cells of a cross table
 
 
 def test_cells_hold_the_count_and_the_percents():

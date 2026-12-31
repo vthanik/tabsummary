@@ -250,15 +250,15 @@ names](guide/subjects.md#change-the-columns-the-groups-or-the-names).
 
 [Adverse events: all standard tables](guide/events.md)
 
-## Look at new data first
+## Get to know your data first
 
-`ts.describe` shows what each column contains and what is missing:
+`ts.describe` shows what each column contains, what is missing and what looks wrong:
 
 ```python
-ts.describe(adsl, ["AGE", "TRTDURD", "SEX"])
+ts.describe(adsl[["AGE", "TRTDURD", "SEX"]])
 ```
 
-[Look at new data](guide/first-look.md)
+[Get to know your data](guide/first-look.md)
 
 ## Plot the same results
 
@@ -273,7 +273,7 @@ overall = patients.survival(
     adtte, time={"AVAL": "Months"}, event={"CNSR": 0}, where={"PARAMCD": "OS"}
 )
 # New drug against Chemotherapy
-overall.compare("Chemotherapy").plot(y_axis={"label": "Alive (%)"})
+overall.compare("Chemotherapy").plot().y_axis(label="Alive (%)")
 ```
 
 [All figures](guide/figures.md)

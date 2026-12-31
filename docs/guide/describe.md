@@ -166,7 +166,12 @@ the days on treatment:
 
 ```python
 ts.summary(
-    adsl, {"TRT01A": "Treatment"}, sum_of="TRTDURD", sort="sum", across="stats"
+    adsl,
+    {"TRT01A": "Treatment"},
+    sum_of="TRTDURD",
+    sort="sum",
+    across="stats",
+    labels={"TRTDURD": "Days on treatment"},
 ).stats(categories=["n", "sum", "percent of sum"])
 ```
 

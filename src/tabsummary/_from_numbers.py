@@ -466,19 +466,19 @@ def _text(
     context = RowsBehind(ask.data, mask)
     for name, digits in cell.columns:
         value = ask.data.values(name)[at]
-        text = _number(ask, board.look, name, value, digits, context)
+        text = _number(ask, board, name, value, digits, context)
         board._add(name, value, text, None, base, Have({}))
         texts.append(text)
-    if nobody := _nobody(ask, board.look, cell, at, texts):
+    if nobody := _nobody(ask, board, cell, at, texts):
         return nobody
     if all(text == board.look.no_value for text in texts):
         return board.look.no_value
     rest = iter(texts)
-    return "".join(p if isinstance(p, str) else next(rest) for p in cell.parts)
+    return board.joined(p if isinstance(p, str) else next(rest) for p in cell.parts)
 
 
 def _nobody(
-    ask: Ask, look: Look, cell: Cell, at: int, texts: Sequence[str]
+    ask: Ask, board: Board, cell: Cell, at: int, texts: Sequence[str]
 ) -> str | None:
     """``0``, and not ``0 (0.0)``: a count of nobody, and its percent behind it."""
     before = cell.before_percent
@@ -489,13 +489,14 @@ def _nobody(
         return None
     if not all(isinstance(v, int | float) and v % 1 == 0 for v in first if v):
         return None  # a mean
-    return before.format(*texts) if look.zero is None else look.zero
+    zero = board.look.zero
+    return before.format(*texts) if zero is None else board.ours(zero)
 
 
 def _number(
-    ask: Ask, look: Look, name: str, value: Any, digits: str | None, context: Any
+    ask: Ask, board: Board, name: str, value: Any, digits: str | None, context: Any
 ) -> str:
-    said = digits
+    look, said = board.look, digits
     for i, step in enumerate(look.steps):
         if step.kind == "precision of all" and not _P.fullmatch(name):
             look.used.add((i, ()))
@@ -510,11 +511,11 @@ def _number(
     if np.isinf(value):
         return "∞" if value > 0 else "-∞"
     if _P.fullmatch(name):
-        return _print.p_value(float(value), said or ".3f")
+        return board.ours(_print.p_value(float(value), said or ".3f"))
     own = ask.once(("places", name), lambda: _places(ask.data, name))
     if said is None:
-        return _print.rounded(float(value), own.same)
-    return _print.number(float(value), said, own)
+        return board.ours(_print.rounded(float(value), own.same))
+    return board.ours(_print.number(float(value), said, own))
 
 
 MEASURED = 6

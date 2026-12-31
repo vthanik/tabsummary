@@ -11,14 +11,18 @@ import re
 from collections.abc import Mapping, Sequence
 from copy import copy
 from dataclasses import dataclass, replace
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
 from ._data import Codes, Data, Mask, plain, same_value, text_of
 from ._errors import InputError, nearest
+from ._names import in_text, is_code
 from ._weights import Words
 from ._weights import survey as read_survey
+
+if TYPE_CHECKING:
+    from ._ask import Ask
 
 SINGLE, JOINED, TOTAL = "single", "joined", "total"
 
@@ -161,7 +165,7 @@ def many(count: int, what: str) -> str:
 
 
 def not_shown(
-    data: Data, name: str, levels: Sequence[Level], rows: Mask, label: str,
+    ask: Ask, name: str, levels: Sequence[Level], rows: Mask, label: str,
     section: str = "", also: Mask | None = None,
 ) -> str | None:  # fmt: skip
     """The note for values that ``levels=`` does not name.
@@ -169,6 +173,7 @@ def not_shown(
     ``section``: the block of the table that the rows are in. ``also``: rows with a
     value that it names only below another row.
     """
+    data = ask.data
     other = rows & unnamed(data, name, levels)
     if also is not None:
         other = other | (rows & also)
@@ -180,9 +185,9 @@ def not_shown(
         found = [f"{float(x):.4g}" for x in found] if len(found) <= 5 else []
     what = ", ".join(found[:3]) + ", ..." * (len(found) > 3)
     what = f" ({what})" if what else ""
-    count = many(int(other.sum()), "row")
+    count = ask.who(other, records=True)
     where = f" ({section})" if section else ""
-    return f"Not shown{where}: {count} with another value of {label}{what}."
+    return f"Not shown{where}: {count} with another value of {in_text(label)}{what}."
 
 
 def _check_words(levels: Any, pool: Any, total: Any) -> None:
@@ -308,10 +313,11 @@ class People:
                 shown |= self._members(one.mask)
             if self.count and not shown.any() and not other.any():
                 raise InputError(f"by=: {name} is empty for all subjects.")
-            for lost, what in (
-                (other, f"with another value of {self.table.label(name)}"),
-                (none & ~other, f"with missing {self.table.label(name)}"),
-            ):
+            label = in_text(self.table.label(name))
+            words = (f"with another value of {label}", f"with missing {label}")
+            if is_code(self.table, name):
+                words = ("in other groups", "without a group")
+            for lost, what in zip((other, none & ~other), words, strict=True):
                 if gone := int((lost & ~shown).sum()):
                     self.notes.append(f"Excluded: {many(gone, 'subject')} {what}.")
         outer: list[tuple[str, str, Mask, tuple[str, ...]]] = [

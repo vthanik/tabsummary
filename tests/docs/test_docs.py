@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import contextlib
 import importlib
+import inspect
 import io
 import re
 import runpy
@@ -17,6 +18,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+
+import tabsummary as ts
 
 ROOT = Path(__file__).parents[2]
 DOCS = ROOT / "docs"
@@ -222,14 +225,44 @@ def test_every_setting_of_a_function_has_an_example(site: Any, path: Path) -> No
         "show",
         "value",
     }
+    if path.parent.name == "plot" and path.stem in ts.plot.__all__:
+        assert "\n## Parts\n\n{{parts}}\n" in head
+        first |= site.data_words()  # They have their place on index.md.
     missing = [
         word for word in settings
         if word not in first and not re.search(rf"\b{word}=|\"{word}\":", code)
     ]  # fmt: skip
     assert not missing
-    short = [word for word in settings if word not in site.own_words(path)]
+    told = site.own_words(path).keys() | (first & site.data_words())
+    short = [word for word in settings if word not in told]
     assert not short, "explain them in the part ## Parameters"
     assert ".error" in examples, "show one mistake and its message"
+
+
+def test_every_method_of_a_figure_has_its_place_and_an_example(site: Any) -> None:
+    """Colors, sizes and the like mean the same everywhere. All other words of a method
+    stand in one of its programs."""
+    looks = "color|linewidth|linestyle|alpha|marker|markersize|hatch|fontsize|"
+    looks += "fontweight|group|panel|axis|visible|words|data"
+    block = r"```(?:python|\{\.python.*?)\n(.*?)```"
+    site.methods(Path())  # It ends with an error if a method has no page.
+    for group, names in site.METHODS.items():
+        page = DOCS / f"reference/figure/{site.slug(group)}.md"
+        text = page.read_text("utf-8")
+        for name in names.split():
+            part = text.partition(f"## `{name}`\n")[2].split("\n## ")[0]
+            assert f"{{{{method {name}}}}}" in part, f"{name} is not on {page.name}"
+            code = "".join(re.findall(block, part, re.S))
+            assert f".{name}" in code, f"{name} has no example"
+            if name.endswith(("_axis", "_points", "_bars")):
+                # What one can, its neighbor can too.
+                code = text
+            method = getattr(ts.plot.Figure, name)
+            if isinstance(method, property):
+                continue
+            for word, one in list(inspect.signature(method).parameters.items())[1:]:
+                if one.kind is one.KEYWORD_ONLY and word not in looks.split("|"):
+                    assert re.search(rf"\b{word}=", code), f"{name}({word}=)"
 
 
 def test_every_statistic_has_its_place_and_an_example(site: Any) -> None:
@@ -274,7 +307,7 @@ def test_the_table_of_calls_in_the_reference_runs(page: str, least: int) -> None
     said["terms"] = {"AEBODSYS": "Class", "AEDECOD": "Term"}
     said["severity"] = {"AESEV": ["MILD", "MODERATE", "SEVERE"]}
     text = (DOCS / f"reference/{page}.md").read_text("utf-8")
-    calls = re.findall(r"^\| .* \| `(safety\..*)` \|$", text, re.M)
+    calls = re.findall(r"^\| .* \| `(safety\.[^`]*)` \|$", text, re.M)
     assert len(calls) >= least
     for call in calls:
         # These data have no time to an event, and no tumors.
@@ -282,4 +315,4 @@ def test_the_table_of_calls_in_the_reference_runs(page: str, least: int) -> None
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore", ts.SummaryWarning)
                 made = eval(call, dict(said))
-            assert made if isinstance(made, dict) else len(made.frame)
+            assert made if isinstance(made, dict | int) else len(made.frame)

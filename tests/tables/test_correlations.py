@@ -79,8 +79,8 @@ def test_the_table_that_was_approved() -> None:
         ROWS[3]: ["0.60***", "-0.47***", "0.87***", "1.00"],
     }
     assert table.notes == (
-        "Pearson correlation of 342 rows.",
-        "Excluded: 2 rows with missing values.",
+        "Pearson correlation of 342 subjects.",
+        "Excluded: 2 subjects with missing values.",
         "* p < 0.05, ** p < 0.01, *** p < 0.001.",
     )
     assert table.cell("Body mass", "3") == "0.87***"
@@ -161,8 +161,8 @@ def test_each_pair_uses_the_rows_that_have_both_values() -> None:
         one = pairs(table).loc[(row, column)]
         assert (one["n"], one["r"]) == (n, pytest.approx(r, abs=1e-9))
     assert table.notes == (
-        "Pearson correlation of 143 to 342 rows: each pair uses the rows with both "
-        "values.",
+        "Pearson correlation of 143 to 342 subjects: each pair uses the subjects with "
+        "both values.",
     )
     assert len(table.rows_behind("Bill depth", "1")) == 143
     # One value is missing in each column, every time in another row
@@ -170,7 +170,8 @@ def test_each_pair_uses_the_rows_that_have_both_values() -> None:
     other = other.mask(np.eye(9, 3, dtype=bool))
     found = ts.correlations(other, [*"abc"])
     assert found.notes == (
-        "Pearson correlation of 7 rows: each pair uses the rows with both values.",
+        "Pearson correlation of 7 subjects: each pair uses the subjects with both "
+        "values.",
     )
     assert [*found.rows_behind("b", "1").index] == [2, 3, 4, 5, 6, 7, 8]
 
@@ -195,7 +196,7 @@ def test_what_cannot_be_calculated_is_ne() -> None:
     ]  # fmt: skip
     none = ts.correlations(data[:0], ["x", "y"])
     assert none.cell("y", "1") == "NE"
-    assert none.notes[0] == "Pearson correlation of 0 rows."
+    assert none.notes[0] == "Pearson correlation of 0 subjects."
 
 
 def test_labels_where_and_the_subjects_of_a_study() -> None:
@@ -204,7 +205,7 @@ def test_labels_where_and_the_subjects_of_a_study() -> None:
         PENGUINS, ["bill_length", "bill_depth"], where=men, labels=NAMES
     )
     assert [*printed(table)] == ROWS[:2]
-    assert table.notes[0] == "Pearson correlation of 168 rows."
+    assert table.notes[0] == "Pearson correlation of 168 subjects."
     people = PENGUINS.assign(id=range(len(PENGUINS)))
     arms = {"species": ["Adelie", "Gentoo"]}
     study = ts.subject_data(
@@ -227,7 +228,7 @@ def test_two_tables_below_each_other() -> None:
         for sex in ("Male", "Female")
     })  # fmt: skip
     assert [c.label for c in both._board.columns] == ["1", "2", "3", "4"]
-    assert "Male: Pearson correlation of 168 rows." in both.notes
+    assert "Male: Pearson correlation of 168 subjects." in both.notes
     assert "* p < 0.05, ** p < 0.01, *** p < 0.001." in both.notes
 
 

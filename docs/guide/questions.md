@@ -1,7 +1,7 @@
-# Common errors and questions
+# Common questions and errors
 
-The package raises an error when an input is ambiguous or the table could be wrong. The message states the
-problem and how to correct it. These are the most common cases:
+First the questions that people ask most often about such tables, then the most common errors. The examples
+use these data:
 
 ```python
 import pandas as pd
@@ -13,7 +13,109 @@ adae = pd.read_csv("data/adae.csv")
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 ```
 
-## A column name is not in the data
+## How do I show a value that nobody has?
+
+Write all values in `levels`, in the order of the table. A value without subjects gets a row with 0. Here
+nobody has the ECOG score 4:
+
+```python
+ecog = {"ecog": [0, 1, 2, 3, 4]}
+ts.summary(lung, {"ecog": "ECOG score"}, by="sex", levels=ecog)
+```
+
+## How do I put one row with n above the categories?
+
+```python
+ts.summary(lung, {"ecog": "ECOG score"}, by="sex", levels=ecog, known=True)
+```
+
+## How do I count the missing values of a number?
+
+Categories have a row `Missing` without asking. For numbers, add `missing=True`:
+
+```python
+ts.summary(lung, {"weight_loss": "Weight loss (pounds)"}, by="sex", missing=True)
+```
+
+## Why do my percentages not add up to what I expect?
+
+Percentages are of the subjects who have a value. To count those without a value too, so that all rows
+together are 100% of the group:
+
+```python
+ts.summary(lung, {"ecog": "ECOG score"}, by="sex", levels=ecog, percent_of="group")
+```
+
+## How do I write mean ± SD, or only the median?
+
+```python
+ts.summary(lung, {"age": "Age", "weight_loss": "Weight loss"}, by="sex").stats(
+    {"age": "mean ± sd", "weight_loss": "median (q1, q3)"}
+)
+```
+
+## How do I change the number of decimals?
+
+```python
+ts.summary(lung, {"age": "Age"}, by="sex").precision(mean=".2f", sd=".3f")
+```
+
+[More on decimals](precision.md)
+
+## How do I leave out one p-value?
+
+```python
+safety.summary(["AGE", "SEX"]).p_values({"SEX": False})
+```
+
+## How do I write numbers with a decimal comma?
+
+```python
+safety.summary(["AGE", "SEX"]).texts(decimal_mark=",")
+```
+
+## How do I put the most frequent category first?
+
+```python
+safety.summary({"RACE": "Race"}, sort="subjects")
+```
+
+## How do I count each subject once for each adverse event?
+
+`counts` does it by itself. It needs one row for each event, and the subjects as the 100%:
+
+```python
+safety.counts(adae, {"AEBODSYS": "System organ class", "AEDECOD": "Preferred term"}, at_least="15%")
+```
+
+[Adverse events](events.md)
+
+## How do I add a column for all subjects?
+
+```python
+ts.summary(lung, {"age": "Age"}, by="sex", total="All patients")
+```
+
+## How do I get the table into Word, Excel or on a slide?
+
+The end of the file name decides. Excel and a picture need one more package each: `pip install xlsxwriter pypdfium2`.
+
+```{.python .skip}
+import tabreport as tr
+
+table = ts.summary(lung, {"age": "Age"}, by="sex")
+report = tr.Report(table).title("Table 1", "Baseline characteristics")
+report.save("table-1.docx", "table-1.xlsx", "table-1.png")
+```
+
+[Files](files.md)
+
+## Common errors
+
+The package raises an error when an input is ambiguous or the table could be wrong. The message states the
+problem and how to correct it. These are the most common cases.
+
+### A column name is not in the data
 
 ```{.python .error}
 ts.summary(lung, ["Age"], by="sex")
@@ -21,7 +123,7 @@ ts.summary(lung, ["Age"], by="sex")
 
 Column names are case-sensitive: `Age` is not `age`.
 
-## An unknown statistic
+### An unknown statistic
 
 ```{.python .error}
 ts.summary(lung, ["age"], by="sex").stats("mean (stdev)")
@@ -29,7 +131,7 @@ ts.summary(lung, ["age"], by="sex").stats("mean (stdev)")
 
 [All statistics](precision.md#all-statistics-with-formula-and-default-format)
 
-## An unknown reference group
+### An unknown reference group
 
 ```{.python .error}
 safety.summary(["AGE"]).compare("placebo")
@@ -37,7 +139,7 @@ safety.summary(["AGE"]).compare("placebo")
 
 Write the group exactly as it appears in the column heading.
 
-## The denominator is missing
+### The denominator is missing
 
 ```{.python .error}
 ts.counts(adae, {"AEDECOD": "Preferred term"}, id="USUBJID")
@@ -46,7 +148,7 @@ ts.counts(adae, {"AEDECOD": "Preferred term"}, id="USUBJID")
 Subjects without an adverse event have no row in the adverse event data, so the denominator is unknown.
 Name the data set with all subjects in `out_of`, here `out_of=adsl`, or start with `ts.subject_data`.
 
-## Several rows for one subject
+### Several rows for one subject
 
 ```{.python .error}
 ts.subject_data(pd.concat([adsl, adsl.head(2)]), id="USUBJID", by="TRT01A")
@@ -55,7 +157,7 @@ ts.subject_data(pd.concat([adsl, adsl.head(2)]), id="USUBJID", by="TRT01A")
 The subject-level data must have one row per subject. Look at the rows first. `.drop_duplicates()` is
 correct only if they are identical.
 
-## A missing value in the outcome
+### A missing value in the outcome
 
 ```{.python .error}
 adsl["DIED"] = adsl["DTHFL"].where(adsl["DTHFL"] == "Y")
@@ -64,11 +166,7 @@ ts.model(adsl, kind="logistic", event={"DIED": "Y"}, predictors=["AGE"])
 
 A missing value can mean "no event" or "unknown". Only you can decide which one applies.
 
-## Questions
-
-**Why are the percentages not based on the whole group?** In `summary`, the default denominator is the
-number of subjects with a non-missing value. Use `percent_of="group"` for the whole group. The footnote
-below the table states the denominator.
+## More questions
 
 **Why does my p-value differ from R?** Some defaults of R and SAS differ, and this package follows SAS.
 [See the list of differences](proof.md#where-we-differ-from-sas-or-r).

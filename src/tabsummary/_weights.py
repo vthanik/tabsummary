@@ -40,7 +40,9 @@ _NUMBERS = (
     "median", "median ci", "q1", "q3", "iqr", *_ENDS, "sum",
 )  # fmt: skip
 _COMPARE = {"to", "measure", "groups", "place", "of", "confidence"}
-_TEST = {"stars", "tests", "method", "correct_for", "family", "statistic"}
+_TEST = {
+    "stars", "tests", "method", "correct_for", "family", "statistic", "mark_tests",
+}  # fmt: skip
 
 
 def survey(

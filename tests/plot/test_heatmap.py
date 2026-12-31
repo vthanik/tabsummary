@@ -181,7 +181,7 @@ def test_empty_cells_and_notes() -> None:
     ]
     assert plot.notes == (
         "Cells = mean of v.",
-        "Excluded: 1 row with missing v.",
+        "Excluded: 1 subject with missing v.",
         "Some subjects have more than one value in a cell. All values are included.",
         "Empty cell = no value.",
     )

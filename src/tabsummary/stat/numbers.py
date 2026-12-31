@@ -903,7 +903,7 @@ def _two_means(
         p = _t_p(t, df)
     return Answer(
         "mean difference", difference, math.sqrt(error), low, high, level,
-        "t, equal variances" if equal else "t", t, df=df, p_value=p,
+        "t, equal variances" if equal else "t, unequal variances", t, df=df, p_value=p,
         method="t test, equal variances" if equal else "Welch t test",
         n=a.n + b.n,
         more={

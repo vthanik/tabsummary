@@ -24,8 +24,10 @@
 tabsummary turns a pandas or Polars data frame into a finished table. It calculates the numbers, runs the
 tests and writes footnotes that name the methods. The default methods follow SAS. Key features are:
 
-- **Descriptive tables**: `ts.summary()` describes and compares groups, `ts.describe()` gives a first look at new data
-- **Adverse events**: `ts.counts()` counts each subject once, with the denominator from the study population
+- **Descriptive tables**: `ts.summary()` describes and compares groups, for example for a
+  [Table 1](https://vthanik.github.io/tabsummary/guide/table-1.html), and `ts.describe()` gives a first look at new data
+- **Adverse events**: `ts.counts()` counts each subject once, with the denominator from the study population,
+  for example [from ADaM data](https://vthanik.github.io/tabsummary/guide/adverse-events-adam.html)
 - **Survival and models**: `ts.survival()` for the time to an event, `ts.model()` for regression models and MMRM
 - **Visits and shifts**: `ts.over_time()` for values at each visit, `ts.crosstab()` for shift tables
 - **Figures**: `ts.plot` draws forest, waterfall, Kaplan-Meier and
@@ -35,7 +37,8 @@ tests and writes footnotes that name the methods. The default methods follow SAS
 - **Checked against SAS**: we ran 4,050 numbers in SAS 9.4 and
   [explain each one that differs](https://vthanik.github.io/tabsummary/guide/proof.html)
 
-Say the name as "tabular summary". You type it as `tabsummary`.
+Say the name as "tabular summary". You type it as `tabsummary`. If you know gtsummary from R, start with
+[the functions side by side](https://vthanik.github.io/tabsummary/guide/gtsummary.html).
 
 ## tabsummary in action
 
@@ -76,7 +79,7 @@ Age (years), mean (SD)                 63.3 (9.14)       61.1 (8.85)       0.06
 Weight loss (pounds), median (Q1, Q3)   8.0 (0.5, 19.0)   4.0 (0.0, 11.0)  0.03
 ECOG 2 or more, n (%)                  30 (22%)          21 (23%)          0.80
 ───────────────────────────────────────────────────────────────────────────────
-Weight loss (pounds): missing in 14 rows (Men: 10, Women: 4).
+Weight loss (pounds): missing in 14 subjects (Men: 10, Women: 4).
 Percentages are based on subjects with a non-missing value.
 p-value: Welch t test for Age (years).
 p-value: Wilcoxon rank sum test for Weight loss (pounds).
@@ -105,8 +108,9 @@ print(effects)
 
 ```text
 ─────────────────────────────────────────────────────────────────────────────────────
-System organ class                                     Placebo    Low Dose  High Dose
-  Preferred term                                        N = 86     N = 96     N = 72
+                                                       Placebo    Low Dose  High Dose
+System organ class                                      N = 86     N = 96     N = 72
+  Preferred term                                        n (%)      n (%)      n (%)
 ─────────────────────────────────────────────────────────────────────────────────────
 Any adverse event                                     65 (75.6)  84 (87.5)  68 (94.4)
 General disorders and administration site conditions  21 (24.4)  51 (53.1)  36 (50.0)
@@ -120,6 +124,7 @@ Skin and subcutaneous tissue disorders                20 (23.3)  39 (40.6)  39 (
 Nervous system disorders                               8 ( 9.3)  22 (22.9)  23 (31.9)
   Dizziness                                            2 ( 2.3)   9 ( 9.4)  10 (13.9)
 ─────────────────────────────────────────────────────────────────────────────────────
+Each subject is counted once in each row and can be in more than one row.
 Preferred term: rows with at least 12% in any group are shown.
 ```
 

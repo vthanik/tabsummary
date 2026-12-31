@@ -87,7 +87,7 @@ def test_a_flag_that_holds_only_yes_counts_everybody():
     table = ts.summary(data, by="g", flags={"Died": {"died": "Y"}})
     assert table.cell("Died", "a") == "1 (50.0)"
     assert table.cell("Died", "b") == "0"
-    assert "Died: 3 rows without died count as no." in str(table)
+    assert "Died: 3 subjects with missing died count as no." in str(table)
     # With an N in the data, an empty cell is not known
     data.loc[1, "died"] = "N"
     table = ts.summary(data, by="g", flags={"Died": {"died": "Y"}})
@@ -196,7 +196,7 @@ def test_rows_without_a_visit_are_named() -> None:
         {"id": [1, 1], "visit": ["Start", None], "point": ["5 min"] * 2, "x": [1.0, 2]}
     )
     table = ts.over_time(data, "x", time=["visit", "point"], id="id")
-    assert "Excluded: 1 row with missing visit." in str(table)
+    assert "Excluded: 1 subject with missing visit." in str(table)
 
 
 def test_an_empty_group_in_the_other_table_is_named() -> None:
@@ -205,11 +205,11 @@ def test_an_empty_group_in_the_other_table_is_named() -> None:
         {"id": [1, 1, 2, 3], "arm": ["A", None, None, "B"], "term": ["Rash"] * 4}
     )
     people = ts.subject_data(subjects, id="id", by="arm")
-    said = "Counted in the group of the subject: 2 rows with missing arm."
+    said = "Counted in the group of the subject: 2 subjects with missing arm."
     assert said in str(people.counts(events, "term"))
     periods = pd.DataFrame({"id": [1, 1, 2, 2], "arm": ["A", "B", "A", "B"]})
     lost = ts.counts(events[events.id < 3], "term", id="id", by="arm", out_of=periods)
-    assert "Excluded: 2 rows with missing arm." in str(lost)
+    assert "Excluded: 2 subjects with missing arm." in str(lost)
 
 
 def test_a_value_that_is_only_text_is_named() -> None:
@@ -221,7 +221,7 @@ def test_a_value_that_is_only_text_is_named() -> None:
             "RESC": ["1", "2", "<0.1", None],
         }
     )
-    said = "Excluded: 1 row with a text and no number in RESN (<0.1)."
+    said = "Excluded: 1 subject with a text and no number in RESN (<0.1)."
     assert said in str(ts.over_time(data, "RESN", time="week", id="id"))
     assert said in str(ts.summary(data, "RESN"))
 
@@ -278,7 +278,7 @@ def test_a_rule_for_numbers_names_the_empty_cells_that_it_drops() -> None:
         {"id": [1, 1, 2, 2], "drug": ["A", "B", "A", "B"], "day": [-5, None, 3, None]}
     )
     before = ts.counts(drugs, "drug", id="id", where={"day": "<1", "drug": ["A", "B"]})
-    assert "Excluded: 2 rows with missing day." in str(before)
+    assert "Excluded: 2 subjects with missing day." in str(before)
     one = ts.counts(drugs, "drug", id="id", where={"day": "<1", "drug": "A"})
     assert "missing day" not in str(one)
 

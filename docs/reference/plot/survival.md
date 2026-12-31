@@ -7,8 +7,12 @@
 | [`survival`](../survival.md) | Kaplan-Meier estimates as a table |
 | [`plot.cumulative_incidence`](cumulative_incidence.md) | Cumulative incidence with a competing event |
 | [`plot.forest`](forest.md) | Forest plot: estimates with their intervals |
-| [Shared parameters](index.md#shared-parameters) | Colors, axes, legend and size, for all figures |
+| [Change a figure](../figure.md) | Legend, axes, colors, texts and size: a method for each part |
 | [Time to an event](../../guide/figures/time-to-event.md) | User guide |
+
+## Parts
+
+{{parts}}
 
 ## Parameters
 
@@ -43,65 +47,17 @@
 
 `compare`
 :   Reference group for the comparison, for example `compare="Chemotherapy"`. `True` uses the first
-    group. The legend then also shows the hazard ratio with its interval and the p-value of the
+    group. The figure then also prints the hazard ratio with its interval and the p-value of the
     log-rank test. Requires `by`. With `panels`, each panel is analyzed separately.
+
+    To show fewer curves, hide a group: [`.group("2", visible=False)`](../figure/legend-and-texts.md#group).
+    The estimates do not change.
 
     A group of `total` or `pool` that shares subjects with the reference group is drawn, but not
     compared, and a note says so.
 
     For a table, use [`.compare()`](../compare.md) before `.plot()`. It can also adjust for other
     columns.
-
-`groups`
-:   Names of the groups to draw, for example `groups=["0", "1"]`. Default: all groups. The selection
-    does not change the estimates. With `compare`, the reference group is always drawn, so
-    `compare="0", groups=["2"]` shows two curves.
-
-`bands`
-:   If `True`, draws the confidence interval of each curve as a band. With more than two or three
-    groups the bands overlap. When a curve reaches 0%, the band continues with the limits of the
-    step before, as in R.
-
-`bars_at`
-:   Times at which a vertical bar shows the confidence interval of each curve: `bars_at=[6, 12, 24]`, in
-    the unit of the axis. The bars of the groups stand beside each other. A note names the times and the
-    groups without an interval, for example because nobody had the event yet.
-
-`medians`
-:   If `True`, a dotted line marks the median survival time. A curve that stays above 50% has no
-    median.
-
-`censored`
-:   If `True`, marks each censored subject on the curve. Choose the mark with `symbols`.
-
-    The key "Censored" stands inside the plot, at its lower left corner. With `one_minus`, where the
-    curve starts there, it stands at the upper left corner. If a line runs through the corner, the key
-    moves to the legend.
-
-    To choose the place of the key yourself, write one of these instead of `True`:
-
-    - A position inside the plot: `"top right"`, `"top"`, `"top left"`, `"left"`, `"center"`, `"right"`,
-      `"bottom left"`, `"bottom"` or `"bottom right"`.
-    - Two numbers for any other place: `(0, 0)` is the lower left corner of the plot, `(1, 1)` the upper
-      right one, and `(0.5, 0.9)` is near the top, in the middle.
-    - `"legend"`: always in the legend.
-
-    The key stays where you put it, also over a curve, so choose a place without lines.
-
-`legend_numbers`
-:   Results in the legend, beside the name of each group.
-
-    - `True`: all available results.
-    - `False`: names only.
-    - `"events"`: the number of events and subjects.
-    - `"median"` or `"hazard ratio"`: this result with its interval.
-    - `"p"`: the p-value.
-    - A list of these, in the order to show, for example `["median", "hazard ratio"]`.
-    - A dictionary with your own headings, for example `{"events": "Deaths / N"}`. The name of the
-      result comes first, then your text.
-
-    `"hazard ratio"` and `"p"` require `compare`. For a table, they require `.compare()` and
-    `.p_values()`.
 
 `one_minus`
 :   If `True`, draws the percent with the event, which rises from 0%. This is easier to read for
@@ -120,7 +76,7 @@
 
 `method`
 :   Transformation used for the confidence intervals of the curve and the median. The curve does not
-    change.
+    change. When a curve reaches 0%, its band continues with the limits of the step before, as in R.
 
     - `"log-log"`: the default, as in SAS. The limits stay between 0% and 100%.
     - `"log"`: the default of the R package `survival`. An upper limit above 100% is cut.
@@ -245,39 +201,16 @@ compared
 ```
 
 ```python
-months = {"ticks": "every 6", "label": "Months"}
-compared.plot(x_axis=months)
+compared.plot().x_axis(label="Months", ticks="every 6")
 ```
 
 The other methods of the table apply too. This comparison is stratified by the stage:
 
 ```python
-overall.compare("Chemotherapy", strata="STAGE").plot(x_axis=months)
+overall.compare("Chemotherapy", strata="STAGE").plot().x_axis(label="Months")
 ```
 
-### `x_axis=`: tick marks and range
-
-In `months` above, `"every 6"` puts a mark every 6 months, because the times are months. The numbers at
-risk stand at the same marks. This figure has closer marks at the start and ends at 24 months:
-
-```python
-overall.plot(x_axis={"ticks": "0, 3, 6 to 24 by 6", "max": 24, "label": "Months"})
-```
-
-[Tick marks on an axis](../../guide/figures.md#tick-marks-on-an-axis) shows all ways to write them.
-
-`"max"` only shortens the picture. The median, the hazard ratio and the p-value still use all data, and a
-note counts the events that are not shown.
-
-### `y_axis=` and `y_lines=`: the vertical axis
-
-The axis is in percent, from 0 to 100. Write 25 for 25%, not 0.25:
-
-```python
-overall.plot(x_axis=months, y_lines={25: "One in four"})
-```
-
-### `numbers_below=`: what the numbers count
+### `.axis_table()`: the numbers below
 
 `"at risk"` is the number of subjects just before this time, so a subject with an event at time 10 is still
 counted at 10. `"events"` and `"censored"` are the numbers up to and including this time. The rows
@@ -286,108 +219,80 @@ of them with the event:
 
 ```python
 five = pd.DataFrame({"time": [5, 10, 10, 20, 30], "died": [1, 1, 0, 1, 0]})
-ts.plot.survival(
-    five,
-    time="time",
-    event={"died": 1},
-    numbers_below=["at risk", "events", "censored"],
-    x_axis={"ticks": "every 10"},
+ts.plot.survival(five, time="time", event={"died": 1}).axis_table(
+    "at risk", "events", "censored", at=[0, 10, 20, 30]
 )
 ```
 
-### `legend_numbers=`: statistics in the legend
-
-Without a comparison, the legend shows the number of events and the median, the time at which
-half of the subjects have had the event:
+`"at risk (events)"` puts both numbers in one row for each group, so the table stays small. The events in
+brackets are all events up to and including this time, and the heading says so:
 
 ```python
-overall.plot(x_axis=months)
+curves = overall.plot().x_axis(label="Months", ticks="every 6")
+curves.axis_table("at risk (events)")
 ```
 
-A list selects the numbers and their order. Possible values are `"events"`, `"median"`, `"hazard
-ratio"` and `"p"`:
+`"at risk (censored)"` does the same with the censored subjects. In journals, a bracket can also mean the events
+between two times, so keep the word "cumulative" if you write your own heading:
 
 ```python
-compared.plot(legend_numbers=["median", "hazard ratio"], x_axis=months)
+curves.axis_table({"at risk (events)": "No. at risk (cumulative deaths)"})
 ```
 
-A string shows a single number:
+By default, only the number at risk stands below the curve, as most journals ask for.
+
+### `.stats()`: which results are printed
+
+Without a comparison, the figure prints the number of events and the median, the time at which
+half of the subjects have had the event. A curve that stays above 50% has no median. Possible names are
+`"events"`, `"median"`, `"hazard ratio"` and `"p"`, in the order that you want:
 
 ```python
-compared.plot(legend_numbers="p", x_axis=months)
+compared.plot().stats("median", "hazard ratio")
 ```
 
-`False` shows only the names:
+In a corner of the plot, with the names at the curves:
 
 ```python
-overall.plot(legend_numbers=False, x_axis=months)
+compared.plot().stats("hazard ratio", "p", loc="upper right")
 ```
 
-### `medians=`: remove the median lines
+`.stats(visible=False)` prints none of them. `plot.results` always has all, not rounded.
+
+### `.censored()` and `.medians()`: the marks on the curves
 
 ```python
-overall.plot(medians=False, x_axis=months)
-```
-
-### `censored=`: place the key, or remove the marks
-
-`censored` sets the place of the key, `symbols` its symbol and `texts` its label:
-
-```python
-overall.plot(
-    censored="top right",
-    symbols="plus",
-    texts={"Censored": "Lost to follow-up"},
-    x_axis=months,
+curves.censored(marker="open circle", markersize=4).texts(
+    {"Censored": "Lost to follow-up"}
 )
 ```
 
-Two numbers for a place of your own, here at the right and a little below the top:
+What the mark means stands beside 0, 0. If a curve or a line lies there, it stands in the legend.
+
+Without the marks and without the lines to the medians:
 
 ```python
-overall.plot(censored=(1, 0.85), x_axis=months)
+curves.censored(visible=False).medians(visible=False)
 ```
 
-In the legend:
+A symbol for each group. A note then explains them, because there is no common key:
 
 ```python
-overall.plot(censored="legend", x_axis=months)
+curves.group("Chemotherapy", marker="circle").group("New drug", marker="triangle")
 ```
 
-Without marks and without a key:
+### `.bands()` and `.intervals()`: the confidence intervals
+
+A band for each curve. With more than two or three groups the bands overlap:
 
 ```python
-overall.plot(censored=False, x_axis=months)
+curves.bands()
 ```
 
-### `symbols=`: choose the censoring marks
-
-A symbol for each group:
+Vertical lines at a few times are easier to read then. The lines of the groups stand beside each other:
 
 ```python
-overall.plot(symbols={"Chemotherapy": "circle", "New drug": "triangle"}, x_axis=months)
-```
-
-With different symbols, a note below the figure explains them, and there is no key.
-
-The same symbol for all groups:
-
-```python
-overall.plot(symbols="plus", x_axis=months)
-```
-
-### `bands=`: confidence bands
-
-```python
-overall.plot(bands=True, x_axis=months)
-```
-
-### `bars_at=`: intervals at chosen times
-
-With several groups, vertical bars at a few times are easier to read than bands:
-
-```python
-overall.plot(bars_at=[6, 12, 18, 24], censored=False, x_axis=months)
+curves.intervals(at=[6, 12, 18, 24]).censored(visible=False)
 ```
 
 ### `confidence=`: the confidence level
@@ -401,9 +306,7 @@ efficacy.plot.survival(
     event={"CNSR": 0},
     where={"PARAMCD": "PFS"},
     confidence=0.90,
-    bands=True,
-    x_axis=months,
-)
+).bands()
 ```
 
 ### `method=`: the interval method
@@ -412,20 +315,20 @@ Three methods are available. They differ most in small groups. The default is `"
 SAS:
 
 ```python
-few = {"time": "days", "event": {"died": 1}, "where": {"ecog": 2}, "bands": True}
-ts.plot.survival(lung, method="log-log", **few)
+few = {"time": "days", "event": {"died": 1}, "where": {"ecog": 2}}
+ts.plot.survival(lung, method="log-log", **few).bands()
 ```
 
 `"log"` is the default of the R package survival:
 
 ```python
-ts.plot.survival(lung, method="log", **few)
+ts.plot.survival(lung, method="log", **few).bands()
 ```
 
 `"plain"` is the interval without a transformation:
 
 ```python
-ts.plot.survival(lung, method="plain", **few)
+ts.plot.survival(lung, method="plain", **few).bands()
 ```
 
 ### `one_minus=`: the probability of an event
@@ -433,21 +336,18 @@ ts.plot.survival(lung, method="plain", **few)
 The curve starts at 0% and rises:
 
 ```python
-overall.plot(one_minus=True, x_axis=months)
+overall.plot(one_minus=True).x_axis(label="Months")
 ```
 
-### `groups=`: select curves
+### Show only some curves
+
+Hide a group. The estimates do not change, and the comparison with the reference group stays:
 
 ```python
-ts.plot.survival(lung, time="days", event={"died": 1}, by="ecog", groups=["0", "1"])
-```
-
-With `compare`, list only the groups to show. The reference group is always included:
-
-```python
-ts.plot.survival(
-    lung, time="days", event={"died": 1}, by="ecog", compare="0", groups=["2"]
+status = ts.plot.survival(
+    lung, time="days", event={"died": 1}, by="ecog", compare="0"
 )
+status.group("1", visible=False).group("3", visible=False)
 ```
 
 ### `empty=`: count empty cells as no event
@@ -466,8 +366,7 @@ ts.plot.survival(
     by="TRT01A",
     levels={"TRT01A": ["Placebo", "Low Dose", "High Dose"]},
     time_unit="days",
-    y_axis={"label": "Still in treatment (%)"},
-)
+).y_axis(label="Still in treatment (%)")
 ```
 
 ### Errors
@@ -475,11 +374,17 @@ ts.plot.survival(
 A number that requires a comparison:
 
 ```{.python .error}
-overall.plot(legend_numbers=["median", "hazard ratio"])
+overall.plot().stats("median", "hazard ratio")
 ```
 
 A table already contains its data. Set these parameters when you create the table:
 
 ```{.python .error}
 overall.plot(time="AVAL")
+```
+
+A part that this figure does not have:
+
+```{.python .error}
+overall.plot().boxes(color="gray")
 ```

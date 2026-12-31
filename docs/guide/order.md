@@ -175,7 +175,7 @@ The same type of condition is used by `where`, `flags` and `at_risk`, by `event`
 - The comparisons are `>`, `>=`, `<` and `<=`. For an equal number, write the number: `{"AGE": 65}`.
 - `where` reads the values of the data, not the new names from `levels`. Upper and lower case differ.
 - An empty cell does not meet a comparison. A partial date in the data, such as `2013`, does not meet a limit
-  with a month or a day, and a warning says so.
+  with a month or a day, and a warning says so. The same applies to a text that is no date, such as `2013-02-30`.
 - If a value does not occur in the data, a warning says so and the count is 0. If nobody is left, N is 0. A
   table with `by` then needs its groups in `levels`, or it raises an error.
 - In `event`, an empty cell cannot be the event.

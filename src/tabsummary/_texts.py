@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import Any
 
 import numpy as np
 
-from ._abbreviations import HEAD
-from ._board import COUNT, Board
+from ._abbreviations import HEADS
+from ._board import COUNT, Board, Row, paths, rows_named
 from ._errors import InputError, nearest
 from ._steps import Look
 
@@ -60,10 +60,13 @@ class Texts:
     """Changes texts.
 
     A text that is there as a whole changes only as a whole, so ``{"n": "Subjects"}``
-    leaves "Sex, n (%)" alone. Any other is changed inside.
+    leaves "Sex, n (%)" alone. Any other is changed inside. The name of a group also
+    changes where a heading or a note repeats it: "minus Placebo", "Placebo: 3".
     """
 
-    def __init__(self, said: Said, seen: Iterable[str]) -> None:
+    def __init__(
+        self, said: Said, seen: Iterable[str], groups: Iterable[str] = ()
+    ) -> None:
         self.said = {old.translate(_ALIKE): new for old, new in said.items()}
         self.seen = dict.fromkeys(
             one.translate(_ALIKE)
@@ -77,6 +80,11 @@ class Texts:
         }
         inside = sorted({*self.said} - self.whole, key=len, reverse=True)
         self._inside = re.compile("|".join(map(_pattern, inside))) if inside else None
+        named = sorted({*groups} & self.whole, key=len, reverse=True)
+        names = "|".join(map(_pattern, named))
+        self._group = re.compile(
+            rf"((?:^|\s)(?:minus|/|from) )({names})|([(, ])({names})(?=: \d)"
+        ) if named else None  # fmt: skip
 
     def __call__(self, text: str) -> str:
         """The text that prints."""
@@ -87,9 +95,16 @@ class Texts:
             return "\n".join(new for old, new in lines if new or not old)
         if COUNT in self.whole and (found := _COUNT.fullmatch(text)):
             return self.said[COUNT].replace("{n}", found[1])
+        if self._group is not None:
+            text = self._group.sub(self._name, text)
         if self._inside is None:
             return text
         return self._inside.sub(self._new, text)
+
+    def _name(self, found: re.Match[str]) -> str:
+        before, name = (one for one in found.groups() if one is not None)
+        new = (self.said[name.translate(_ALIKE)] or name).split("\n")[0]
+        return before + re.sub(r"[ ,;]*\(?(?:[Nn] ?= ?)?\{n\}\)?$", "", new)
 
     def _new(self, found: re.Match[str]) -> str:
         old = found[0].translate(_ALIKE)
@@ -189,9 +204,29 @@ _NUMBERS = re.compile(r"[^\W\d_]{0}(?:[^\w]|\d)*\d(?:[^\w]|\d)*")
 """A cell with numbers and no letter: ``"1"``, ``"12 (13.9)"``, ``"<0.001"``."""
 
 
+def _one_place(
+    board: Board, said: Said, seen: Sequence[str], word: str | None
+) -> dict[str, list[tuple[Row, str]]]:
+    """The rows of ``"Smoker > Yes"``, and what the table adds to their name."""
+    out = {}
+    for old in (x for x in said if " > " in x and not any(x in one for one in seen)):
+        found = [row for _, row in rows_named(board.rows, old, among=board.rows)]
+        if not found and word:
+            known = [path for above, path in paths(board.rows) if len(above) > 1]
+            raise InputError(
+                f"{word}: there is no row {old!r}. " + nearest(old, known, "Rows are")
+            )
+        own = old.rpartition(" > ")[2]
+        out[old] = [
+            (row, "" if row.label == own else row.label.removeprefix(own))
+            for row in found
+        ]
+    return out
+
+
 def change(board: Board, said: Said, word: str | None) -> None:
     """Change the texts of a table. ``word``: the step, if each text must be there."""
-    for old in [one for one in said if one.startswith(HEAD)]:
+    for old in [one for one in said if one.startswith(HEADS)]:
         if said[old]:
             raise InputError(
                 ".texts(): change the meaning of an abbreviation with "
@@ -208,13 +243,17 @@ def change(board: Board, said: Said, word: str | None) -> None:
             "cells and in a note."
         )
     seen: list[str] = []
+    new = said
 
     def look(text: str) -> str:
         seen.append(text)
         return text
 
     _each(board, look, lambda cell: cell if _NUMBERS.fullmatch(cell) else look(cell))
-    texts = Texts(said, seen)
+    one_place = _one_place(board, said, seen, word)
+    said = {k: v for k, v in said.items() if k not in one_place}
+    groups = {n for c in board.columns if c.group is not None for n in c.group.names}
+    texts = Texts(said, seen, groups)
     hidden = board.heads if board.look.headings[0] == "row" else []
     for old in (one for one in said if word and one in hidden):
         if old not in texts.whole and not texts._with(old):
@@ -232,6 +271,11 @@ def change(board: Board, said: Said, word: str | None) -> None:
         texts,
         lambda cell: cell if _NUMBERS.fullmatch(cell) else said.get(cell, cell),
     )
+    for row in board.rows:
+        row.said = texts(row.said)
+    for old, rows in one_place.items():
+        for row, rest in rows:
+            row.label, row.said = f"{new[old]}{rest}", new[old] if rest else ""
     if sizes is not None:
         _fill(board, sizes, said)
     # "Status: " alone is the name of a block whose note is gone
@@ -243,6 +287,7 @@ def apply(board: Board, look: Look, own: int) -> None:
 
     The steps before ``own`` are from ``subject_data``, and may be about another table.
     """
+    board.words_with_comma()
     said = [(i, s, dict(s.what)) for i, s in enumerate(look.steps) if s.kind in KINDS]
     for k, (i, step, texts) in enumerate(said):
         # The same text again, for one table: the last word counts
@@ -269,4 +314,5 @@ def _each(board: Board, text: Callable[[str], str], cell: Callable[[str], str]) 
         row.label = text(row.label)
         one_of = text if row.kind == "block" else cell  # an N, as in the headings
         row.cells = {key: one_of(one) for key, one in row.cells.items()}
+        row.marks = {key: text(one) for key, one in row.marks.items()}
     board.notes = [*map(text, board.notes)]

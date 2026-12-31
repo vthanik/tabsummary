@@ -126,8 +126,8 @@ def test_a_worse_value_that_is_not_listed_hides_the_subject() -> None:
         itch = ALL[ALL["term"] == "Itch"]
         assert table.cell("Itch > 2", arm) == n_percent(worst(itch, arm, 2))
     assert (
-        "Not shown: 3 rows with another value of grade (3). A subject whose highest "
-        "value is one of them is not shown at a lower one." in table.notes
+        "Not shown: 3 subjects with another value of grade (3). A subject whose "
+        "highest value is one of them is not shown at a lower one." in table.notes
     )
 
 

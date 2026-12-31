@@ -311,7 +311,7 @@ patients.plot.concentration(
 
 `"every 4"` puts a mark every 4 hours, because `HOUR` contains hours. For profiles over several days, your own
 words such as Day 1, and clock times, see
-[hours and clock times](index.md#ticks-and-format-hours-and-clock-times).
+[hours and clock times](old.md#shared-parameters).
 
 ```python
 patients.plot.concentration(

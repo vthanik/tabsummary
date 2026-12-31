@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from functools import partial
+from pathlib import Path
 from typing import Any
 
 import pandas as pd
@@ -113,14 +114,14 @@ def test_everybody_counts_in_the_group_but_only_the_known_in_the_table() -> None
     assert cross(**options).cell("N", "B | L") == "1 (33.3)"
     result = cross(percent_of="known", **options)
     assert result.cell("N", "B | L") == "1 (100)"
-    assert "Excluded: 2 rows with missing values." in result.notes
+    assert "Excluded: 2 subjects with missing values." in result.notes
 
 
 def test_a_group_with_the_name_all_keeps_its_heading() -> None:
     result = cross(highest="end", missing=False, pool={"All": ["A", "B"]})
     above = [c.spanners for c in result._board.columns]
-    assert above[-1] == ("All\nN = 5", "end")
-    assert cross(highest="end", by=None)._board.columns[0].spanners == ("end",)
+    assert above[-1] == ("All\nN = 5", "end, n (%)")
+    assert cross(highest="end", by=None)._board.columns[0].spanners == ("end, n (%)",)
 
 
 def test_groups_below_each_other() -> None:
@@ -146,7 +147,7 @@ def test_own_names_blocks_and_polars() -> None:
     ).stats("n")  # fmt: skip
     board = result._board
     assert board.stub == "At the start"
-    assert board.columns[0].spanners == ("A\nN = 2", "Worst")
+    assert board.columns[0].spanners == ("A\nN = 2", "Worst, n")
     assert result.cell("ALT > N", "A | H") == "1"
     assert result.cell("K > N", "A | H") == "0"
 
@@ -169,7 +170,7 @@ def test_values_that_are_not_shown_are_told() -> None:
         cross(where={"visit": [1, 2]}, levels=levels, lowest="end")
     one = LAB.assign(end=["N", "N", "X", "N", "N", "N"]).iloc[:4]
     assert (
-        "Not shown: 1 row with another value of end "
+        "Not shown: 1 subject with another value of end "
         "(X)." in cross(one, levels=levels).notes
     )
 
@@ -205,7 +206,7 @@ def test_the_notes_say_who_counts_and_what_100_percent_is() -> None:
     assert own == ("Each subject is counted once, at the highest value of visit.",)
     hidden = notes(highest="end", missing=False, words="n (ci)")
     assert hidden[2:] == (
-        "Not shown: 2 rows with missing values, included in the denominator.",
+        "Not shown: 2 subjects with missing values, included in the denominator.",
         "95% CI for percentages: Wilson.",
     )
 
@@ -218,16 +219,16 @@ def test_one_note_counts_the_rows_that_missing_false_leaves_out() -> None:
         table = ts.crosstab(data, "a", "b", missing=False, **options)
         return table.abbreviations(False).notes[-1]
 
-    assert last(percent_of="known") == "Excluded: 3 rows with missing values."
-    assert last(percent_of="row") == "Excluded: 3 rows with missing values."
+    assert last(percent_of="known") == "Excluded: 3 subjects with missing values."
+    assert last(percent_of="row") == "Excluded: 3 subjects with missing values."
     assert last() == (
-        "Not shown: 3 rows with missing values, included in the denominator."
+        "Not shown: 3 subjects with missing values, included in the denominator."
     )
     one = ts.crosstab(data[:2], "a", "b", missing=False, percent_of="known")
-    assert one.notes[-1] == "Excluded: 1 row with missing values."
+    assert one.notes[-1] == "Excluded: 1 subject with missing values."
     # With its own level, the empty value counts
     named = {"a": {"x": "x", "y": "y", "None": None}}
-    assert last(levels=named, percent_of="known").startswith("Excluded: 2 rows")
+    assert last(levels=named, percent_of="known").startswith("Excluded: 2 subjects")
     whole = ts.crosstab(data, "a", "b", percent_of="known")
     assert whole.notes == ("Percentages are based on all subjects in the table.",)
 
@@ -389,3 +390,95 @@ def test_no_note_says_what_100_percent_is_if_a_column_shows_its_number() -> None
         cross(highest="end", percent_of="end", total={"last column": "All"}).notes
     )
     assert based in str(cross(highest="end", percent_of="group", total=True).notes)
+
+
+# ---- do the rows and the columns belong together?
+
+DATA = Path(__file__).resolve().parents[2] / "docs" / "examples" / "data"
+BIRTHS = pd.read_csv(DATA / "births.csv")
+NAMES = {"race": "Race", "low_weight": "Low birth weight"}
+
+
+def births(**options: Any) -> ts.Result:
+    ask = {"rows": "race", "columns": "low_weight", "labels": NAMES}
+    return ts.crosstab(BIRTHS, **ask, **options)
+
+
+def test_without_groups_the_p_value_is_a_line_below_the_table() -> None:
+    counts = pd.crosstab(BIRTHS["race"], BIRTHS["low_weight"]).to_numpy()
+    result = births().p_values("fisher")
+    p = ts.stat.fisher(counts).p_value
+    assert f"Race and Low birth weight: Fisher exact test, p = {p:.3f}." in result.notes
+    assert [c.role for c in result._board.columns if c.role == "p"] == []
+    test = result.tables["tests"]
+    assert test["p_value"].tolist() == [p] and test["method"][0] == "Fisher exact test"
+    chi = ts.stat.chi_square(counts).p_value
+    said = f"Race and Low birth weight: chi-square test, p = {chi:.3f}."
+    assert said in births().p_values().notes
+    like = births().p_values(method="likelihood ratio").notes
+    assert any("ikelihood ratio" in note for note in like)
+
+
+def test_the_test_leaves_out_sums_and_empty_cells() -> None:
+    data = BIRTHS.assign(race=BIRTHS["race"].where(BIRTHS.index > 9))
+    ask = {"rows": "race", "columns": "low_weight"}
+    want = ts.crosstab(data.dropna(subset="race"), **ask).p_values().tables["tests"]
+    found = ts.crosstab(data, **ask, total=True).p_values().tables["tests"]
+    assert found["p_value"].tolist() == want["p_value"].tolist()
+
+
+def test_a_very_small_p_value_of_a_table() -> None:
+    data = pd.DataFrame({"a": ["x"] * 50 + ["y"] * 50, "b": ["u"] * 50 + ["v"] * 50})
+    notes = ts.crosstab(data, "a", "b").p_values().notes
+    assert "a and b: chi-square test, p < 0.001." in notes
+
+
+def test_the_warning_on_small_counts_stays() -> None:
+    data = pd.DataFrame({"a": list("xxxyyy"), "b": list("uuvvvv")})
+    notes = " ".join(ts.crosstab(data, "a", "b").p_values().notes)
+    assert "expected count below 5" in notes
+
+
+@pytest.mark.parametrize(
+    ("tests", "options", "says"),
+    [
+        ("trend", {}, r"ts.summary\(data, 'race', by='low_weight'\)"),
+        ("t test", {}, "'chi-square' or 'fisher'"),
+        (None, {"strata": ["smokes"]}, "strata= does not work"),
+        (None, {"stars": True}, "stars="),
+        (None, {"place": "below"}, "place="),
+    ],
+)
+def test_what_a_table_without_groups_cannot_test(tests, options, says) -> None:
+    with pytest.raises(ts.InputError, match=says):
+        births().p_values(tests, **options)
+
+
+def test_the_same_categories_twice_need_a_named_test() -> None:
+    pairs = pd.DataFrame({"before": list("LLNNHH"), "after": list("LNNHHL")})
+    table = ts.crosstab(pairs, rows="before", columns="after")
+    with pytest.raises(ts.InputError, match="bowker"):
+        table.p_values()
+    two = pairs[pairs["before"].isin(["L", "N"]) & pairs["after"].isin(["L", "N"])]
+    with pytest.raises(ts.InputError, match="mcnemar"):
+        ts.crosstab(two, rows="before", columns="after").p_values()
+    assert "before and after: chi-square test" in " ".join(
+        table.p_values("chi-square").notes
+    )
+
+
+def test_a_test_for_each_block_needs_where() -> None:
+    with pytest.raises(ts.InputError, match="where="):
+        births(within="smokes").p_values()
+
+
+def test_two_columns_of_yes_and_no_are_two_questions() -> None:
+    data = pd.DataFrame({"smokes": [*"yynnyynn"] * 5, "ill": [*"ynynyyyn"] * 5})
+    table = ts.crosstab(data, rows="smokes", columns="ill").p_values()
+    assert any("chi-square" in note for note in table.notes)
+
+
+def test_a_shift_table_without_every_grade_at_baseline() -> None:
+    data = pd.DataFrame({"before": [0, 0, 2, 2] * 5, "after": [0, 1, 2, 2] * 5})
+    with pytest.raises(ts.InputError, match="have the same categories"):
+        str(ts.crosstab(data, rows="before", columns="after").p_values())

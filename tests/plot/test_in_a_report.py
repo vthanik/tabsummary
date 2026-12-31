@@ -39,9 +39,6 @@ EVENTS = pd.DataFrame(
         if RNG.random() < 0.25
     ]
 )
-ROWS = pd.DataFrame({"name": [f"Subgroup number {i}" for i in range(26)]})
-ROWS["hr"] = RNG.uniform(0.4, 1.6, 26)
-ROWS["low"], ROWS["high"] = ROWS["hr"] * 0.6, ROWS["hr"] * 1.7
 
 
 def figures() -> dict[str, Any]:
@@ -52,10 +49,6 @@ def figures() -> dict[str, Any]:
             EVENTS, "term", heading="class", compare="Placebo", measure="risk ratio"
         ),
         "swimmer": trial.plot.swimmer("weeks", marks=ends, left_columns=["sex"]),
-        "forest": ts.plot.forest(
-            ROWS, label="name", estimate="hr", low="low", high="high",
-            measure="Hazard ratio", favors=("Drug", "Placebo"),
-        ),
         "waterfall": trial.plot.waterfall("change", color="sex", panels="arm"),
     }  # fmt: skip
 
@@ -133,7 +126,7 @@ def printed(page: Any, zoom: float) -> tuple[Any, float]:
     return size, least * dpi / 100
 
 
-@pytest.mark.parametrize("name", ["dots", "swimmer", "forest", "waterfall"])
+@pytest.mark.parametrize("name", ["dots", "swimmer", "waterfall"])
 @pytest.mark.parametrize("zoom", [0.9, 0.7])
 def test_a_figure_with_rows_can_be_read_when_it_is_printed_smaller(
     name: str, zoom: float

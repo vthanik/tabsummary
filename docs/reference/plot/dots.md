@@ -93,12 +93,12 @@
 
 `effect_axis`
 :   Settings of the axis of the comparisons, with the same keys as
-    [`x_axis`](index.md#x_axis-and-y_axis-label-and-limits): `{"ticks": "every 20", "min": -20, "max": 40,
+    [`x_axis`](old.md#shared-parameters): `{"ticks": "every 20", "min": -20, "max": 40,
     "label": "High dose minus placebo"}`. `x_axis` is the axis of the percentages.
 
 `effect_line`
 :   Look of the line of no effect, at 0 or, for a ratio, at 1: `{"color": "red", "line_type":
-    "dashed"}`. The line types are those of [`line_types`](index.md#line_types-all-five-line-types). Default: a thin black
+    "dashed"}`. The line types are those of [`line_types`](old.md#shared-parameters). Default: a thin black
     line.
 
 `method`
@@ -359,7 +359,7 @@ safety.plot.dots(adae, "AEDECOD", compare="Placebo", numbers_beside=False, **two
 ### `effect_axis=`: settings of the effect axis
 
 `x_axis` changes the axis of the left panel. Both parameters take [the same
-values](index.md#x_axis-and-y_axis-label-and-limits):
+values](old.md#shared-parameters):
 
 ```python
 safety.plot.dots(

@@ -27,17 +27,16 @@ panel:
 safety.plot.means(
     advs,
     "CHG",
-    time="AVISIT",
+    x="AVISIT",
     panels="PARAM",
     levels={"AVISIT": ["Week 8", "Week 16", "Week 24"]},
-    x_axis={"label": "Visit"},
-    y_axis={"label": "Change from baseline"},
+    labels={"AVISIT": "Visit", "CHG": "Change from baseline"},
 )
 ```
 
 The error bars are 95% confidence intervals. `stats="mean (se)"` and `stats="median (q1, q3)"` show other
-statistics. `compare` shows the difference from one of the groups, for example from placebo with
-`compare="Placebo"`.
+statistics. `relative_to` shows the difference from one of the groups, for example from placebo with
+`relative_to="Placebo"`.
 
 For a figure of one test, select it with `where`:
 
@@ -46,12 +45,18 @@ adlb = pd.read_csv("data/adlb.csv")
 safety.plot.means(
     adlb,
     "AVAL",
-    time="AVISIT",
+    x="AVISIT",
     where={"PARAMCD": "BILI"},
     stats="median (q1, q3)",
-    x_axis={"label": "Visit"},
-    y_axis={"label": "Bilirubin (umol/L)"},
+    labels={"AVISIT": "Visit", "AVAL": "Bilirubin (umol/L)"},
 )
+```
+
+`x` can be any column, not only a time. Here: the mean age of men and women in each treatment group. The
+subjects are the data, so only the columns are named:
+
+```python
+safety.plot.means("AGE", x="SEX", labels={"AGE": "Age (years)", "SEX": "Sex"})
 ```
 
 ## One line per subject
@@ -63,12 +68,11 @@ chicks = pd.read_csv("data/chicks.csv")
 ts.plot.lines(
     chicks,
     "weight",
-    time="day",
+    x="day",
     id="chick",
     highlight=[24, 35],
-    x_axis={"label": "Day", "ticks": "every 7"},
-    y_axis={"label": "Weight (g)"},
-)
+    labels={"weight": "Weight (g)", "day": "Day"},
+).x_axis(ticks="every 7")
 ```
 
 `by` colors the lines by the values of a column, and `panels` draws one panel per value, for example with

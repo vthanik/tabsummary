@@ -229,8 +229,20 @@ itching.compare("Placebo", groups=["High Dose"]).subgroups(["SEX", "AGEGR1"])
 
 ### `.plot()`: the forest plot
 
+The [forest plot](plot/forest.md) has the rows and the texts of the table. A larger square stands for
+more subjects:
+
 ```python
-survival.subgroups(["SEX", "STAGE", "ECOG"], interaction=True).plot()
+figure = survival.subgroups(["SEX", "STAGE", "ECOG"], interaction=True).plot(
+    favors=("New drug better", "Chemotherapy better")
+)
+figure
+```
+
+An arrow marks an interval that goes on beyond the limits of the axis:
+
+```python
+figure.x_axis(limits=(0.2, 2)).text_columns("estimate", "p for interaction")
 ```
 
 ### Get the numbers

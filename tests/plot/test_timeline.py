@@ -14,7 +14,7 @@ from reading import check_readable, texts, words
 
 import tabsummary as ts
 from tabsummary import InputError
-from tabsummary.plot.timeline import timeline
+from tabsummary._old_plot.timeline import timeline
 
 EFFECTS = pd.DataFrame(
     [
@@ -96,7 +96,7 @@ def test_open_ends_are_arrows_and_the_notes_say_why() -> None:
     assert tips(ax, ">") == {where["Cough"], where["Aspirin"]}
     assert tips(ax, "<") == {where["Fever"], where["Aspirin"]}
     notes = " ".join(plot.notes)
-    assert "Side effects: 1 row with missing start and end not shown." in notes
+    assert "Side effects: 1 record with missing start and end not shown." in notes
     assert "Side effects: 1 ended before day 1, not shown." in notes
     assert "Left arrow = started before day 1." in notes
     assert "Left arrow without a recorded start = start unknown." in notes
@@ -107,7 +107,7 @@ def test_open_ends_are_arrows_and_the_notes_say_why() -> None:
 
 def test_notes_of_bars_without_a_name() -> None:
     notes = draw(bars=BARS["Side effects"]).notes
-    assert "1 row with missing start and end not shown." in notes
+    assert "1 record with missing start and end not shown." in notes
     assert "1 ended before day 1, not shown." in notes
 
 

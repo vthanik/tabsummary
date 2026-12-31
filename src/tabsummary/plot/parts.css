@@ -1,0 +1,100 @@
+.ts-parts {
+  --main: light-dark(#1d4e9e, #86aedd); --wash: light-dark(#dfe9f8, #24395a);
+  --ink: light-dark(#1a1a1a, #e4e5e7); --soft: light-dark(#5b616b, #a5abb5);
+  --hair: light-dark(#e3e5e9, #3a3d43); --paper: light-dark(#ffffff, #1f1f1f);
+  position: relative; container-type: inline-size; color: var(--ink); background: var(--paper);
+  font: 14px/1.5 system-ui, sans-serif; text-align: left;
+}
+.ts-parts * { box-sizing: border-box; }
+.ts-parts code, .ts-parts pre {
+  font: 13px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color: inherit; background: none; border: 0; padding: 0; margin: 0;
+}
+.ts-parts-room { display: grid; gap: 1.25rem 2rem; }
+.ts-parts-figure { margin: 0; min-width: 0; }
+.ts-parts-figure svg {
+  display: block; max-width: 100%; height: auto; overflow: visible;
+  fill: light-dark(#000000, #ededed);
+}
+.ts-parts-figure svg * { stroke-linejoin: round; stroke-linecap: butt; }
+.ts-parts[data-on] [data-part] { cursor: pointer; transition: opacity .12s; }
+.ts-parts [data-part].ts-away { opacity: .22; }
+.ts-parts .ts-light { pointer-events: none; fill: var(--wash); stroke: none; }
+.ts-parts .ts-light .ts-way {
+  fill: none; stroke: var(--wash); stroke-width: 9; stroke-linejoin: round;
+}
+.ts-parts .ts-light .ts-area { stroke-width: 4; }
+.ts-parts .ts-light .ts-box { stroke: var(--main); stroke-width: 1; }
+
+/* The names around the figure */
+.ts-parts .ts-page { fill: none; stroke: var(--soft); stroke-width: .6; stroke-dasharray: 3 2.5; opacity: .7; }
+.ts-parts .ts-name { cursor: pointer; transition: opacity .12s; }
+.ts-parts .ts-name path { fill: none; stroke: var(--main); stroke-width: .8; }
+.ts-parts .ts-name circle { fill: var(--main); }
+.ts-parts .ts-name rect { fill: var(--paper); stroke: var(--main); stroke-width: .8; }
+.ts-parts .ts-name text {
+  fill: var(--main); text-anchor: middle;
+  font: 9px ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+.ts-parts .ts-place path, .ts-parts .ts-place rect { stroke: var(--soft); }
+.ts-parts .ts-place circle, .ts-parts .ts-place text { fill: var(--soft); }
+.ts-parts .ts-place text { font: 9.5px system-ui, sans-serif; }
+.ts-parts .ts-name.ts-away { opacity: .3; }
+.ts-parts .ts-name.ts-lit rect { fill: var(--main); stroke: var(--main); }
+.ts-parts .ts-name.ts-lit text { fill: var(--paper); }
+.ts-parts .ts-name.ts-lit path { stroke: var(--main); stroke-width: 1.4; }
+.ts-parts .ts-name.ts-lit circle { fill: var(--main); }
+.ts-parts:has(:focus-visible) .ts-name.ts-lit rect { stroke-width: 2.5; }
+
+/* The names as words: for the keys, and what the figure does not have yet */
+.ts-parts[data-on] .ts-parts-keys { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ts-parts fieldset {
+  border: 0; padding: 0; margin: 0 0 .7rem; min-width: 0;
+  display: flex; flex-wrap: wrap; gap: .1rem .15rem;
+  margin-left: -.45rem;
+}
+.ts-parts legend { color: var(--soft); padding: 0 .45rem; margin: 0 0 .15rem; font-size: 13px; }
+.ts-parts label {
+  position: relative; padding: .15rem .45rem; margin: 0; border-radius: 5px; cursor: pointer;
+}
+.ts-parts label input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.ts-parts label:hover, .ts-parts label.ts-lit { color: var(--main); }
+.ts-parts label:has(:checked) { background: var(--wash); color: var(--main); }
+.ts-parts label:has(:focus-visible) { outline: 2px solid var(--main); outline-offset: 1px; }
+
+/* What the chosen one does. All lie on each other, so nothing below ever moves. */
+.ts-parts-about { display: grid; min-width: 0; align-content: start; }
+.ts-parts[data-on] .ts-parts-about > section { grid-area: 1 / 1; visibility: hidden; }
+.ts-parts[data-on] .ts-parts-about > section.ts-open { visibility: visible; }
+.ts-parts section { min-width: 0; }
+.ts-parts h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .7rem;
+  margin: 0; font-size: 20px; font-weight: 600; line-height: 1.35; color: var(--ink); }
+.ts-parts h3 code { font-size: 14px; font-weight: 500; color: var(--main); }
+.ts-parts h4 { margin: 1.1rem 0 -.5rem; font-size: 13px; font-weight: 400; color: var(--soft); }
+.ts-parts section > p { margin: .25rem 0 .75rem; max-width: 60ch; }
+.ts-parts section > div {
+  display: flex; align-items: start; gap: .5rem; padding: .55rem .6rem .55rem .8rem;
+  border-radius: 6px; background: light-dark(#f4f6f9, #2a2b2e);
+}
+.ts-parts section > div pre { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ts-parts button {
+  font: inherit; font-size: 13px; line-height: 1.5; color: var(--main); background: none;
+  border: 0; border-radius: 4px; padding: 0 .3rem; cursor: pointer;
+}
+.ts-parts button:hover { background: var(--wash); }
+.ts-parts button:focus-visible { outline: 2px solid var(--main); }
+.ts-parts:not([data-on]) button { display: none; }
+.ts-parts dl { margin: .9rem 0 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0; }
+.ts-parts dt, .ts-parts dd { margin: 0; padding: .3rem 0; border-top: 1px solid var(--hair); }
+.ts-parts dt { padding-right: 1rem; }
+.ts-parts dd { color: var(--soft); }
+.ts-parts dd > b { font-weight: 500; color: var(--ink); margin-right: .6rem; }
+.ts-parts dd i { display: inline-block; width: .8em; height: .8em; margin-right: .35em;
+  border-radius: 2px; border: 1px solid var(--hair); vertical-align: -.06em; }
+@container (min-width: 66rem) {
+  .ts-parts-room { grid-template: auto 1fr / minmax(0, 1fr) 19rem; }
+  .ts-parts-about { grid-column: 2; grid-row: 1 / span 2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ts-parts[data-on] [data-part] { transition: none; }
+}

@@ -40,7 +40,7 @@ def test_a_level_that_looks_like_a_value_warns_if_other_levels_exist() -> None:
     levels = {"status": ["Female of childbearing potential", "Male"]}
     with pytest.warns(UserWarning, match="Did you mean 'Female of nonchild"):
         table = ts.summary(PEOPLE, "status", levels=levels)
-    assert "Not shown: 1 row with another value of status" in " ".join(table.notes)
+    assert "Not shown: 1 subject with another value of status" in " ".join(table.notes)
 
 
 def test_a_typing_mistake_alone_still_stops() -> None:

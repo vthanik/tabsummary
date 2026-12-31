@@ -1,0 +1,316 @@
+# Lines, symbols and areas
+
+What the data themselves look like. `group=` changes one group, `panel=` one panel. To change a group everywhere,
+also in the legend, use [`group`](legend-and-texts.md#group). The examples change two figures:
+
+```python
+import pandas as pd
+import tabsummary as ts
+
+lung = pd.read_csv("data/lung.csv")
+liver = pd.read_csv("data/liver.csv")
+plot = ts.plot.survival(
+    lung, time="days", event={"died": 1}, by="sex", time_unit="days", show_in="months"
+)
+box = ts.plot.boxplot(liver, "albumin", x="stage", by="treatment")
+plot
+```
+
+## `lines`
+
+{{method lines}}
+
+**Examples**
+
+All lines thinner:
+
+```python
+plot.lines(linewidth=1)
+```
+
+Only one of them dashed:
+
+```python
+plot.lines(group="Women", linestyle="dashed")
+```
+
+A visit without values interrupts a line. Here, the chicks of diet 1 were not weighed on day 10. `"join"` draws
+the line across it:
+
+```python
+chicks = pd.read_csv("data/chicks.csv")
+chicks = chicks[(chicks["diet"] != "Diet 1") | (chicks["day"] != 10)]
+growth = ts.plot.means(
+    chicks, "weight", x="day", by="diet", where={"diet": ["Diet 1", "Diet 3"]}
+)
+growth.lines(missing="join")
+```
+
+## `bands`
+
+{{method bands}}
+
+**Examples**
+
+The confidence interval of each curve:
+
+```python
+plot.bands()
+```
+
+Only for one group, lighter:
+
+```python
+plot.bands(group="Women", alpha=0.1)
+```
+
+## `intervals`
+
+{{method intervals}}
+
+**Examples**
+
+With several groups, intervals at a few times are easier to read than bands:
+
+```python
+plot.intervals(at=[6, 12, 18, 24])
+```
+
+## `censored`
+
+{{method censored}}
+
+**Examples**
+
+Circles instead of short lines:
+
+```python
+plot.censored(marker="open circle", markersize=4)
+```
+
+A line around the word "Censored", but not around the legend:
+
+```python
+plot.censored(border=True)
+```
+
+No marks:
+
+```python
+plot.censored(visible=False)
+```
+
+## `medians`
+
+{{method medians}}
+
+**Examples**
+
+In curves, the lines that lead to the median time:
+
+```python
+plot.medians(visible=False)
+```
+
+In a box plot, the line in each box:
+
+```python
+box.medians(color="firebrick", linewidth=2)
+```
+
+## `boxes`
+
+{{method boxes}}
+
+**Examples**
+
+Boxes of one group with a pattern, for printing without colors:
+
+```python
+box.boxes(group="Drug", hatch="//")
+```
+
+A part that this figure does not have:
+
+```{.python .error}
+plot.boxes(color="gray")
+```
+
+## `whiskers`
+
+{{method whiskers}}
+
+**Example**
+
+```python
+box.whiskers(color="gray", linestyle="dashed")
+```
+
+## `means`
+
+{{method means}}
+
+**Example**
+
+```python
+box.means(marker="diamond", markersize=5)
+```
+
+## `outliers`
+
+{{method outliers}}
+
+**Example**
+
+```python
+box.outliers(marker="cross", color="gray")
+```
+
+## `points`
+
+{{method points}}
+
+**Examples**
+
+Every value beside its box:
+
+```python
+box.points(markersize=2, alpha=0.5)
+```
+
+## `fit_lines`
+
+{{method fit_lines}}
+
+**Examples**
+
+The regression line of a [scatter plot](../plot/scatter.md), thinner and black:
+
+```python
+labels = {"bilirubin": "Bilirubin (mg/dL)", "copper": "Copper in the urine (ug a day)"}
+cloud = ts.plot.scatter(liver, "bilirubin", "copper", log="xy", fit="linear", labels=labels)
+cloud.fit_lines(color="black", linewidth=1)
+```
+
+Only one group dashed:
+
+```python
+arms = ts.plot.scatter(
+    liver,
+    "bilirubin",
+    "copper",
+    by="treatment",
+    log="xy",
+    fit="linear",
+    labels=labels,
+)
+arms.fit_lines(group="Placebo", linestyle="dashed")
+```
+
+The figure calculates the line, so ask for it there:
+
+```{.python .error}
+ts.plot.scatter(liver, "bilirubin", "copper").fit_lines(color="black")
+```
+
+## `bars`
+
+{{method bars}}
+
+**Example**
+
+```python
+chicks = pd.read_csv("data/chicks.csv")
+weights = chicks.groupby(["diet", "day"], as_index=False)["weight"].agg(["mean", "std"])
+bars = ts.plot.Figure(weights.query("day in [0, 10, 21]"), x="day", by="diet")
+bars = bars.x_axis(label="Day").y_axis(label="Weight (g)")
+bars.add_bars(y="mean").bars(alpha=0.6)
+```
+
+## `marks`
+
+{{method marks}}
+
+**Examples**
+
+The response at each scan of one patient:
+
+```python
+scans = pd.read_csv("data/cancer_adtr.csv")
+profile = ts.plot.profile(
+    scans,
+    "C-005",
+    id="USUBJID",
+    time_unit="months",
+    panels={
+        "Tumor size (%)": {"value": "PCHG", "day": "MONTH"},
+        "Response": {"day": "MONTH", "color": "AVALC"},
+    },
+)
+profile.marks(marker="diamond", markersize=6)
+```
+
+## `arrows`
+
+{{method arrows}}
+
+**Example**
+
+```python
+adsl = pd.read_csv("data/adsl.csv")
+ts.plot.flow(adsl, by="TRT01P").arrows(color="#1D4E9E", linewidth=1.5)
+```
+
+## `reflines`
+
+{{method reflines}}
+
+**Example**
+
+```python
+plot.add_refline(x=12).add_refline(y=50).reflines(color="firebrick")
+```
+
+## `shading`
+
+{{method shading}}
+
+**Example**
+
+```python
+plot.add_shading(x=(0, 6)).shading(color="#FCE8D5")
+```
+
+## `brackets`
+
+{{method brackets}}
+
+**Example**
+
+```python
+compared = ts.plot.boxplot(
+    liver, "albumin", by="treatment", compare="Placebo"
+)
+compared.add_bracket("Placebo", "Drug").brackets(linewidth=1.5, color="gray")
+```
+
+## `stripes`
+
+{{method stripes}}
+
+**Example**
+
+```python
+sexes = pd.DataFrame(
+    {
+        "group": ["All patients", "Women", "Men"],
+        "ratio": [0.59, 0.52, 0.66],
+        "low": [0.42, 0.31, 0.43],
+        "high": [0.82, 0.86, 1.02],
+    }
+)
+forest = ts.plot.forest(
+    sexes, label="group", estimate="ratio", low="low", high="high"
+)
+forest.stripes(visible=False)
+```

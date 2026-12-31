@@ -16,7 +16,7 @@ from reading import check_readable, drawn, texts, words
 
 import tabsummary as ts
 from tabsummary import InputError
-from tabsummary.plot.sunburst import sunburst
+from tabsummary._old_plot.sunburst import sunburst
 
 RNG = np.random.default_rng(5)
 ROWS = pd.DataFrame(
@@ -199,7 +199,11 @@ def test_levels_give_the_order_and_other_values_are_counted_in_a_note() -> None:
     got = sunburst(ROWS, ["system", "term"], levels=asked)
     assert got.frame.query("ring == 1")["name"].tolist() == ["Eye", "Skin"]
     left = (ROWS["system"] == "Heart").sum()
-    assert got.notes == (f"Excluded: {left} rows with another value of system.",)
+    assert got.notes == (f"Excluded: {left} records with another value of system.",)
+    got = sunburst(ROWS, ["system", "term"], levels=asked, id="id")
+    who = ROWS[ROWS["system"] == "Heart"]["id"].nunique()
+    said = f"Excluded: {left} records of {who} subjects with another value of system."
+    assert got.notes[0] == said
 
     # A row that is left out of the second ring is not in the first ring either.
     got = sunburst(ROWS, ["system", "term"], levels={"term": ["Red", "Pain"]})

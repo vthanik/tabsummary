@@ -53,14 +53,15 @@ printed.
 `table.plot()`
 :   Draws the figure that matches the table.
 
-    - A table of [`ts.survival`](survival.md): Kaplan-Meier curves.
-    - A table with `.compare()` and a confidence interval, with `.subgroups()`, or from
+    - A table of [`ts.survival`](survival.md): Kaplan-Meier curves, also after `.compare()`.
+    - Any other table with `.compare()` and a confidence interval, a table with `.subgroups()`, or from
       [`ts.model`](model.md): a forest plot.
     - Other tables have no figure and raise an error. Use a function of [`ts.plot`](plot/index.md)
       with your data instead.
 
-    It accepts the parameters of [`ts.plot.survival`](plot/survival.md) or
-    [`ts.plot.forest`](plot/forest.md).
+    Curves accept `one_minus` and `compare`, for example `table.plot(one_minus=True)`. A forest plot
+    accepts `measure`, `line` and `favors`. The table knows all else already. To change the figure, call
+    the [method of a part](figure.md) after `.plot()`, for example `table.plot().grid(axis="x")`.
 
     [See the example](#tableplot-the-figure-of-the-table)
 
@@ -222,10 +223,10 @@ survival = people.survival(time="days", event={"died": 1})
 survival.plot()
 ```
 
-A table with comparisons, subgroups or a model draws a forest plot:
+A table with comparisons, subgroups or a model draws a [forest plot](plot/forest.md):
 
 ```python
-survival.compare("Men").subgroups("ecog").plot()
+survival.compare("Men").subgroups("ecog").plot(favors=("Women better", "Men better"))
 ```
 
 ```python

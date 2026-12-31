@@ -323,8 +323,8 @@ def test_a_note_about_values_that_are_not_shown_names_the_section() -> None:
     )
     lost = [n for n in table._board.notes if n.startswith("Not shown")]
     assert lost == [
-        "Not shown (ph = Phase A): 63 rows with another value of Part (c).",
-        "Not shown (ph = Phase B): 29 rows with another value of Part (c).",
+        "Not shown (ph = Phase A): 63 subjects with another value of part (c).",
+        "Not shown (ph = Phase B): 29 subjects with another value of part (c).",
     ]
 
 

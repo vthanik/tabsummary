@@ -1,0 +1,329 @@
+"""What a figure shows, before anybody knows how large it is. Nothing is drawn here.
+
+A figure function reads the data, calculates, and gives one `Spec`. The layout finds a
+place for each text, and `_paint` draws.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field, replace
+from typing import Any, Literal
+
+import numpy as np
+
+from .._data import Data, Floats
+
+EMPTY: Floats = np.zeros(0)
+
+
+@dataclass(frozen=True)
+class Mark:
+    """Something drawn from the data, all in the units of its panel."""
+
+    part: str
+    shape: Literal[
+        "line", "points", "area", "bars", "segments", "arrows", "polygon", "text"
+    ]  # fmt: skip
+    """``area``: between ``y`` and ``y2`` along ``x``. ``bars``: from ``x`` to ``x2``
+    and from ``y`` to ``y2``. ``segments``: from ``x, y`` to ``x2, y2``, and ``arrows``
+    with a head there. An area or a bar without an end, ``inf``, goes on to the edge of
+    the plot."""
+    x: Floats = field(default_factory=lambda: EMPTY)
+    y: Floats = field(default_factory=lambda: EMPTY)
+    x2: Floats | None = None
+    y2: Floats | None = None
+    group: str = ""
+    own: Mapping[str, Any] = field(default_factory=dict)
+    """The look that comes from the group or the meaning."""
+    steps: bool = False
+    caps: float = 0.0
+    """Width of the ends of segments, or length of the head of an arrow, in points."""
+    caps_at: Literal["both", "end"] = "both"
+    aside: float = 0.0
+    """Moved to the right by so many points. Where an axis has ``places``, they are
+    fewer if the places are close to each other."""
+    texts: Sequence[str] = ()
+    """For ``text`` one for each point, else what the mouse shows."""
+    away: tuple[float, float] = (0.0, 0.0)
+    """For ``text``: how far from the point, in points."""
+    align: str = "center"
+    free: bool = False
+    """For ``text``: it stands where there is room beside its point. A note counts those
+    without room."""
+    open: bool = False
+    """For ``bars``: an arrow shows where one goes on beyond the x axis."""
+    tip: str = ""
+    key: str = ""
+    """For what an ``add_...`` put in: its own name."""
+    about: Floats | None = None
+    """The places on the x axis that it belongs to, see ``Panel.widest``."""
+    over: tuple[str, Mapping[str, Any]] | None = None
+    """The filled part it lies on, and its look. The ink is dark or white, as can be
+    seen there."""
+    unless: str = ""
+    """Left out while this part is shown, because that shows the same values."""
+    sizes: Floats | None = None
+    """For ``points``: how much larger than usual each symbol is. 1 is as usual."""
+    at_bar: Literal["", "end", "middle"] = ""
+    """For ``text`` at a bar from ``x, y`` to ``x2, y2``: beyond its end, or within it
+    if there is room."""
+
+
+@dataclass(frozen=True)
+class Axis:
+    """What one axis measures."""
+
+    label: str = ""
+    kind: Literal["number", "date", "names", "none"] = "number"
+    low: float = 0.0
+    high: float = 1.0
+    """The ends of the data."""
+    exact: bool = False
+    """``True``: the axis ends there. ``False``: there is a little space beyond."""
+    flat: bool = False
+    """Bars or curves stand on the zero of this axis: no space below it."""
+    unit: str = ""
+    names: tuple[str, ...] = ()
+    """For ``names``: they stand at 0, 1, 2."""
+    places: Mapping[str, float] = field(default_factory=dict)
+    """For numbers and dates: what is known only at some places, such as visits. Groups
+    can stand beside each other there."""
+    equal: bool = False
+    """The ``places`` stand at equal distances if nothing is said."""
+    texts: tuple[str, ...] = ()
+    """What is printed for these names, if it is more: "Placebo (N = 86)"."""
+    log: bool = False
+    no_log: str = ""
+    """Why this axis cannot be a log axis, and what to do instead."""
+    doubling: bool = False
+    """On a log axis: marks at 0.25, 0.5, 1, 2, 4, if they are not too many."""
+    zero: bool = False
+    """The data hold a 0. ``low`` leaves it out, because a log axis cannot show it."""
+    ticks: Any = None
+    most: int = 7
+    grid: bool = False
+    """Is the grid of this axis shown when nothing is said?"""
+    reverse: bool = False
+    percent: bool = False
+    around: float = 0.0
+    """So far a box reaches beyond its place. ``limits=`` leave it whole."""
+    reach: Mapping[str, float] = field(default_factory=dict)
+    """By part: how high it goes. The axis is longer for as long as it is shown."""
+    least: float = 0.0
+    """Where a log axis starts, if the axis itself starts at 0."""
+
+
+@dataclass(frozen=True)
+class TextColumn:
+    """One column of text beside the plot, a text for each row."""
+
+    head: str
+    texts: Sequence[str]
+    at: Sequence[float]
+    side: Literal["left", "right"] = "left"
+    align: Literal["left", "center", "right"] = "center"
+    bold: Sequence[bool] = ()
+    indent: Sequence[int] = ()
+    key: str = ""
+    """How ``text_columns()`` calls it."""
+    first: bool = False
+    """The names of the rows: always shown."""
+    once: bool = False
+    """The same for all panels: only beside the first plot of a line."""
+
+
+@dataclass(frozen=True)
+class Panel:
+    name: str = ""
+    marks: tuple[Mark, ...] = ()
+    x: Axis = field(default_factory=Axis)
+    y: Axis = field(default_factory=Axis)
+    columns: tuple[TextColumn, ...] = ()
+    rows: int = 0
+    """So many rows of text beside it. They decide how high the plot is."""
+    height: float = 0.0
+    """How high the plot wants to be, in points. 0: as its width asks."""
+    corners: tuple[tuple[str, str], ...] = ()
+    """Texts under the axis, ``("left", "Drug better")``."""
+    middle: float | None = None
+    """The value of the x axis between these two texts. ``None``: they stand at the
+    ends of the plot."""
+    widest: tuple[float, float] = (0.0, 0.0)
+    """Boxes of this width, in units of the x axis, get no wider than so many points.
+    Everything with ``about`` moves with them."""
+    square: bool = False
+    """As high as wide, because both axes measure the same."""
+    size: str = ""
+    """Stands behind the name in the heading, ``"(n = 86)"``."""
+    values: Floats | None = None
+    """What the bars or curves count. A note says how many lie beyond the x axis."""
+    more: str = ""
+    """A second line of its heading, in normal letters."""
+
+
+@dataclass(frozen=True)
+class Ref:
+    """A line across the plot at one value, or a shaded range between two."""
+
+    axis: str
+    at: tuple[float | str, ...]
+    label: str = ""
+    panel: str | None = None
+    key: str = ""
+    own: Mapping[str, Any] = field(default_factory=dict)
+    quiet: bool = False
+    """The axis does not grow for it. It is drawn where the axis holds it anyway."""
+
+
+@dataclass(frozen=True)
+class Bracket:
+    """A line with a text above two compared groups, higher than all that is there."""
+
+    panel: str
+    ends: tuple[tuple[float, float], tuple[float, float]]
+    """Twice a place on the x axis, and how far beside it the group stands."""
+    text: str
+    key: str
+
+
+def no_values(x: Axis, y: Axis) -> Mark:
+    """What stands in the middle of a plot that has nothing to show."""
+    a, b = (np.array([(one.low + one.high) / 2]) for one in (x, y))
+    return Mark("data_labels", "text", a, b, texts=("No values",))
+
+
+@dataclass(frozen=True)
+class PartNote:
+    """What a part means. The note is written only while the part is shown."""
+
+    part: str
+    text: str
+    """``{Symbols}`` becomes the name of the symbols that are drawn: "Circles"."""
+    word: str = ""
+    """Not true any more if the user sets this word of the part."""
+
+
+@dataclass(frozen=True)
+class Entry:
+    """One line of the legend."""
+
+    label: str
+    part: str
+    """The part that its sample shows."""
+    group: str = ""
+    own: Mapping[str, Any] = field(default_factory=dict)
+    sign: str = ""
+    """Another part whose symbol lies on the line."""
+    key: str = ""
+    """Of the one thing that an ``add_...`` put in, as in `Mark`."""
+    sign_key: str = ""
+    said: bool = False
+    """The user wrote this name with ``label=``. Then it stands there also alone."""
+    title: str = ""
+    """What this and the next entries with the same title show, before them."""
+
+
+@dataclass(frozen=True)
+class Results:
+    """Statistics that stand beside the names of the groups, or in the plot."""
+
+    heads: Mapping[str, str]
+    """By statistic: its heading. All that this figure has."""
+    texts: Mapping[tuple[str, str], Mapping[str, str]]
+    """By panel and group, then by statistic."""
+    shown: tuple[str, ...] = ()
+    missing: Mapping[str, str] = field(default_factory=dict)
+    """A statistic that needs something else, and what."""
+    about: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    """By note: its statistics. It is written for as long as one of them is printed."""
+    whole: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
+    """A statistic of all groups together, by panel: ``p = 0.003``. It has a line of its
+    own below the groups."""
+
+
+@dataclass(frozen=True)
+class Below:
+    """Rows of numbers under an axis."""
+
+    heads: Mapping[str, str]
+    """By word: its heading. All that this figure can count."""
+    count: Callable[[str, str, str, Sequence[float]], list[str]]
+    """``count("at risk", panel, group, times)``."""
+    groups: tuple[str, ...]
+    shown: tuple[str, ...] = ()
+    what: str = "numbers"
+    """What ``n`` counts, for the note on those without a mark on the axis."""
+
+
+@dataclass(frozen=True)
+class Spec:
+    name: str
+    parts: Mapping[str, bool]
+    """The parts this figure has, and if each is shown at first."""
+    panels: tuple[Panel, ...]
+    groups: tuple[str, ...] = ()
+    entries: tuple[Entry, ...] = ()
+    results: Results | None = None
+    below: Below | None = None
+    notes: tuple[str, ...] = ()
+    alt: str = ""
+    numbers: Sequence[Mapping[str, Any]] = ()
+    """The rows of ``.numbers``: what is drawn, not rounded."""
+    statistics: Sequence[Mapping[str, Any]] = ()
+    """The rows of ``.results``."""
+    data: Data | None = None
+    dates: frozenset[str] = frozenset()
+    """The columns of ``numbers`` that hold dates."""
+    refs: tuple[Ref, ...] = ()
+    needs: Mapping[str, str] = field(default_factory=dict)
+    """By part: what to write first, because without it the part has nothing to show."""
+    part_notes: tuple[PartNote, ...] = ()
+    without_interval: Mapping[str, str] = field(default_factory=dict)
+    """By note: what it says while no interval is drawn or printed."""
+    brackets: tuple[Bracket, ...] = ()
+    beside: Mapping[str, float] = field(default_factory=dict)
+    """How far each group stands beside its place, in units of the x axis."""
+    aside: Mapping[str, float] = field(default_factory=dict)
+    """The same in points, see ``Mark.aside``."""
+    intervals_at: Callable[[str, Sequence[float]], Sequence[Mark]] | None = None
+    """For curves: their intervals in a panel, at the times of ``intervals(at=)``."""
+    level: str = ""
+    """Of these intervals: ``"95% CI"``."""
+    legend_title: str = ""
+    wide: float = 0.0
+    """How wide the figure wants to be, in inches. 0: as all others."""
+    heading: str = ""
+    """A line above all panels that belongs to the data, such as the subject."""
+    shared: bool = True
+    """Have all panels the same axes?"""
+    across: int = 0
+    """So many panels stand beside each other, if they have room and nothing is said."""
+    stacked: bool = False
+    """Do the panels stand below each other, whatever their number? Each has its own y
+    axis then, and all have one x axis."""
+    named: str = "lines"
+    """The part whose lines have the names of the groups beside them."""
+    sheet: Callable[..., Any] | None = None
+    """For figures without axes: places everything by itself."""
+    others: tuple[Spec, ...] = ()
+    """The same figure of the next subjects. Each is a picture of its own."""
+    file: Mapping[str, str] = field(default_factory=dict)
+    """What ``save("{id}.png")`` writes into the name of the file."""
+
+    def each(self, change: Callable[[Spec], Spec]) -> Spec:
+        """The same change in every picture."""
+        return replace(change(self), others=tuple(map(change, self.others)))
+
+    def with_marks(self, panel: str | None, *marks: Mark) -> Spec:
+        """More marks in one panel, or in all. New ones lie on top."""
+        return self.each(
+            lambda s: replace(
+                s,
+                panels=tuple(
+                    replace(p, marks=(*p.marks, *marks))
+                    if panel in (None, p.name) else p
+                    for p in s.panels
+                ),
+            )
+        )  # fmt: skip

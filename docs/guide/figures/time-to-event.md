@@ -21,41 +21,46 @@ adtte = pd.read_csv("data/cancer_adtte.csv")
 overall = patients.survival(
     adtte, time={"AVAL": "Survival"}, event={"CNSR": 0}, where={"PARAMCD": "OS"}
 )
-overall.compare("Chemotherapy").plot(  # New drug against Chemotherapy
-    x_axis={"ticks": "every 6", "label": "Months"}, y_axis={"label": "Alive"}
+plot = (
+    overall.compare("Chemotherapy")  # New drug against Chemotherapy
+    .plot()
+    .x_axis(label="Months", ticks="every 6")
+    .y_axis(label="Alive (%)")
 )
+plot
 ```
 
-The numbers below the curves are the patients at risk. `bands=True` adds the confidence interval of each
-curve as a band, and `bars_at=[6, 12, 24]` as vertical bars at these times.
+The numbers below the curves are the patients at risk. The small marks on the curves are censored
+patients, at the time they were last observed.
 
-### Change the appearance
+### Change the figure
 
-`colors`, `line_types` and `symbols` set the style of each group. The symbols mark censored patients, at the
-time they were last observed. `legend="top"` places the legend with its numbers above the curves:
+Every part of the figure is a method with its name. This program puts the legend into the plot, draws the
+chemotherapy group in gray, shades the confidence intervals and marks the first year:
 
 ```python
-overall.compare("Chemotherapy").plot(
-    x_axis={"ticks": "every 6", "label": "Months"},
-    y_axis={"label": "Alive"},
-    legend="top",
-    colors={"Chemotherapy": "#666666", "New drug": "#c0392b"},
-    line_types={"Chemotherapy": "dotted", "New drug": "solid"},
-    symbols={"Chemotherapy": "circle", "New drug": "triangle"},
+(
+    plot.legend("upper right")
+    .group("Chemotherapy", color="gray")
+    .bands()
+    .add_refline(x=12, label="Year 1")
 )
 ```
 
 | Change | Code |
 |---|---|
-| Set the [tick marks](../figures.md#tick-marks-on-an-axis) | `x_axis={"ticks": "every 6"}`, `"0 to 24 by 6"`, `[0, 3, 12, 24]` or `{"Start": 0, "1 year": 12}` |
-| Select the numbers in the legend | `legend_numbers=["median", "hazard ratio"]`. Also `"events"` and `"p"`, which needs `.p_values()` before `.plot()` |
-| Show only the group names in the legend | `legend_numbers=False` |
-| Remove the legend | `legend=False` |
-| Use the same symbol for all groups | `symbols="plus"` |
-| Move the key "Censored" | `censored="top right"`, `censored=(1, 0.85)` or `censored="legend"` |
-| Change the label of the key | `texts={"Censored": "Lost to follow-up"}` |
-| Remove the symbols and the dotted lines at the median | `censored=False`, `medians=False` |
-| Remove the numbers below the curves | `numbers_below=False` |
+| Set the [tick marks](../figures.md#tick-marks-on-an-axis) | `.x_axis(ticks="every 6")`, `"0 to 24 by 6"`, `[0, 3, 12, 24]` or `{"Start": 0, "1 year": 12}` |
+| Show the confidence intervals | `.bands()`, or `.intervals(at=[6, 12, 24])` for bars at these times |
+| Choose the statistics | `.stats("median", "hazard ratio")`. Also `"events"` and `"p"` |
+| Print the statistics in the plot | `.stats("hazard ratio", "p", loc="lower left")` |
+| Show only the names of the groups | `.stats(visible=False)` |
+| Remove the legend | `.legend(visible=False)` |
+| Change the rows below the curves | `.axis_table("at risk", "events")`, or `.axis_table(visible=False)` for none |
+| Change the marks of the censored patients | `.censored(marker="plus")`, or `.censored(visible=False)` for none |
+| Remove the dotted lines at the median | `.medians(visible=False)` |
+| Write another word | `.texts({"Censored": "Lost to follow-up"})` |
+
+[All parts of the survival figure](../../reference/plot/survival.md#parts)
 
 ## Cumulative incidence with competing events
 
@@ -68,20 +73,37 @@ trial = pd.read_csv("data/adsl.csv")
 other = [
     reason for reason in trial["DCSREAS"].dropna().unique() if reason != "Adverse event"
 ]
-ts.plot.cumulative_incidence(
+stopped = ts.plot.cumulative_incidence(
     trial,
     id="USUBJID",
     by="TRT01A",
+    levels={"TRT01A": ["Placebo", "Low Dose", "High Dose"]},
     time="TRTDURD",
     event={"Discontinued due to an adverse event": {"DCSREAS": "Adverse event"}},
-    competing={"Discontinued for another reason": {"DCSREAS": other}},
+    competing={"discontinued for another reason": {"DCSREAS": other}},
+    empty="no",
+    at=84,
     time_unit="days",
-    x_axis={"ticks": "every 28", "max": 196, "label": "Days"},
+).x_axis(label="Days", ticks="every 28", limits=(0, 196))
+stopped
+```
+
+`event` is the event of interest, and `competing` the events that prevent it. The reason is empty for
+patients who completed the study, and `empty="no"` says that this means no event. They are censored at their
+last observation. `at=84` prints the incidence at day 84. Gray's test compares all groups.
+
+To compare each dose with placebo, add `compare="Placebo"`: the figure then prints a hazard ratio and a
+p-value for each dose. The parts are changed as in a survival figure:
+
+```python
+(
+    stopped.stats("incidence", "p")
+    .intervals(at=[56, 112, 168])
+    .axis_table("at risk", "events")
 )
 ```
 
-`event` is the event of interest, and `competing` the events that prevent it. All other patients are
-censored at their last observation. `at=84` adds the incidence at day 84 to the legend.
+[All parts of this figure](../../reference/plot/cumulative_incidence.md#parts)
 
 ## The hazard over time
 
@@ -97,9 +119,10 @@ patients.plot.hazard(
     where={"PARAMCD": "OS"},
     time_unit="months",
     width=6,
-    stats="hazard (ci)",
-)
+).intervals()
 ```
+
+`.intervals()` adds the confidence intervals. They are wide where few patients are left.
 
 ## Parameters
 

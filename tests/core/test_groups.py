@@ -149,7 +149,7 @@ def test_a_level_can_stand_for_no_value():
     found = ts.summary(PEOPLE, "grade", levels={"grade": {"low": "low", "?": None}})
     assert labels(found) == ["grade, n (%)", "  low", "  ?"]  # and no line "Missing"
     assert row(found, "low") + row(found, "?") == ["4 (50.0)", "1 (12.5)"]
-    assert "Not shown: 3 rows with another value of grade (high)." in found.notes
+    assert "Not shown: 3 subjects with another value of grade (high)." in found.notes
 
 
 @pytest.mark.parametrize(
@@ -167,7 +167,7 @@ def test_wrong_levels_stop(levels, say):
     if say is None:  # four letters are too short to call it a mistake
         found = ts.summary(PEOPLE, "grade", levels=levels)
         assert found.cell("lowe") == "0"
-        assert "Not shown: 4 rows with another value of grade (low)." in found.notes
+        assert "Not shown: 4 subjects with another value of grade (low)." in found.notes
         return
     with pytest.raises(InputError, match=say):
         ts.summary(PEOPLE, "sex", levels=levels)

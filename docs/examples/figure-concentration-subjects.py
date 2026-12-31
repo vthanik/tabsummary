@@ -12,22 +12,25 @@ import tabsummary as ts
 
 data = pd.read_csv("data/twodoses.csv")
 
-figure = ts.plot.lines(
-    data,
-    "LEVEL",
-    time="HOUR",
-    id="SUBJECT",
-    by="FORM",
-    stats="mean",
-    panels="FORM",
-    legend=False,
-    x_axis={
-        "ticks": [0, 4, 8, 12, 24, 28, 32, 36, 48],
-        "label": "Hours after the first dose",
-    },
-    y_axis={"label": "Concentration (ng/mL)"},
-    x_lines={0: "Dose 1", 24: "Dose 2"},
-    size=(9, 4.5),
+figure = (
+    ts.plot.lines(
+        data,
+        "LEVEL",
+        x="HOUR",
+        id="SUBJECT",
+        by="FORM",
+        stats="mean",
+        panels="FORM",
+    )
+    .legend(visible=False)
+    .x_axis(
+        ticks=[0, 4, 8, 12, 24, 28, 32, 36, 48],
+        label="Hours after the first dose",
+    )
+    .y_axis(label="Concentration (ng/mL)")
+    .add_refline(x=0, label="Dose 1")
+    .add_refline(x=24, label="Dose 2")
+    .layout(width=9, height=4.5)
 )
 
 report = tr.figure(figure).title(

@@ -6,7 +6,7 @@
 |---|---|
 | [`over_time`](over_time.md) | Statistics at each visit |
 | [`summary`](summary.md) | Descriptive statistics of the subjects |
-| [`describe`](describe.md) | Overview of all columns, or one column in detail |
+| [`describe`](describe.md) | Every column of a data frame, or one column in full |
 | [`Result.p_values`](p_values.md) | Add p-values |
 | [`plot.shift`](plot/shift.md) | Laboratory values after baseline against baseline |
 | [Shift tables and cross tables](../guide/shift.md) | User guide |
@@ -150,10 +150,10 @@
 `missing`
 :   Label of the row and the column for missing values. They appear only if values are missing.
 
-    - `False`: neither row nor column. A footnote gives the number of rows of `data` in which at least
-      one of the two values is missing, for example `Excluded: 36 rows with missing values.` If
-      `percent_of` is `"group"` or a column in `within`, these rows are still part of the denominator,
-      and the footnote says `Not shown: 36 rows with missing values, included in the denominator.`
+    - `False`: neither row nor column. A footnote gives the number of subjects for whom at least
+      one of the two values is missing, for example `Excluded: 36 subjects with missing values.` If
+      `percent_of` is `"group"` or a column in `within`, they are still part of the denominator,
+      and the footnote says `Not shown: 36 subjects with missing values, included in the denominator.`
     - A string: your own label, for example `missing="Not known"`.
     - A list of columns: only these have it, for example `missing=["BNRIND"]`.
 
@@ -703,7 +703,40 @@ PROC FREQ.
 `pandas.crosstab` gives the same numbers in several calls. Missing values have their own row or
 column, labeled `Missing`, and are part of the totals. `missing=False` excludes them, as PROC FREQ of SAS does.
 
-### `.p_values()`: test the groups
+### `.p_values()`: test the rows against the columns
+
+Without `by`, the test asks whether the rows and the columns are related. The p-value stands below the
+table. Default: the chi-square test.
+
+```python
+ts.crosstab(
+    births,
+    rows={"race": "Race"},
+    columns={"low_weight": "Low birth weight"},
+).p_values()
+```
+
+`"fisher"` is the exact test, for small counts:
+
+```python
+ts.crosstab(
+    births,
+    rows={"race": "Race"},
+    columns={"low_weight": "Low birth weight"},
+).p_values("fisher")
+```
+
+The test uses the cells that are counted. A total, and a row or column for missing values, are not part of it.
+Without `id`, every row of the data counts as a subject. If a subject has several rows, the p-value would be too small, so
+pass `id`.
+
+The statistic and the degrees of freedom are in `.tables`:
+
+```python
+ts.crosstab(births, rows="race", columns="low_weight").p_values().tables["tests"]
+```
+
+### `.p_values()` with `by=`: test the groups
 
 The test compares the values after baseline between the groups. With `strata`, subjects are
 compared only with subjects of the same baseline category:
@@ -727,6 +760,15 @@ one visit:
 
 ```{.python .error}
 safety.crosstab(later, rows="BNRIND", columns="ANRIND", within="PARAM")
+```
+
+In a shift table, both columns have the same categories. A test of independence does not say whether the
+subjects changed, so the message names the tests that do:
+
+```{.python .error}
+ts.crosstab(
+    adlbgr, rows="BTOXGR", columns="ATOXGR", where={"PARAMCD": "ALT"}
+).p_values()
 ```
 
 A value that `percent_of` does not accept:

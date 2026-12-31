@@ -12,7 +12,7 @@ from reading import check_readable, words
 
 import tabsummary as ts
 from tabsummary import InputError
-from tabsummary.plot.upset import upset
+from tabsummary._old_plot.upset import upset
 
 RNG = np.random.default_rng(8)
 KINDS = ["Pain", "Rash", "Cough", "Fever", "Fall"]

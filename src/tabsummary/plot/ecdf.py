@@ -3,217 +3,261 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from numbers import Real
 from typing import Any, Literal
 
 import numpy as np
 from narwhals.stable.v2.typing import IntoDataFrame
 
 from .. import _print
-from .._ask import Ask
-from .._data import Codes, Floats, Mask
-from .._errors import one_of
-from . import _axes, _points, _read
-from ._base import HIGH, WIDE, Draft, Entry, Figure, figure
-from ._legend_numbers import Column, beside_names, counts
+from .._errors import InputError, one_of
+from .._old_plot import _axes, _dates, _read
+from .._old_plot._colors import styles
+from .._old_plot._visits import Cell, Visits, group_name
+from ._cells import Cells, read_cells
+from ._own import Source
+from ._parts import parts_of
+from ._spec import Axis, Entry, Mark, Panel, Ref, Results, Spec, no_values
+from .figure import Figure, of_study
+
+SIGNS = {"at or below": "\N{LESS-THAN OR EQUAL TO}",
+         "at or above": "\N{GREATER-THAN OR EQUAL TO}"}  # fmt: skip
 
 
-@figure("marks", "numbers_below", "per_page", also=("line_types",))
+@of_study
 def ecdf(
     data: IntoDataFrame | None = None,
-    value: str | None = None,
+    x: str | None = None,
     *,
+    by: str | Sequence[str] | None = None,
+    id: str | None = None,
+    where: Mapping[str, Any] | None = None,
+    panels: str | None = None,
+    at: Any = None,
     count: Literal["at or below", "at or above"] = "at or below",
-    legend_numbers: bool | str | Sequence[str] | Mapping[str, str] = True,
-    **words: Any,
+    out_of: Any = None,
+    levels: Mapping[str, Any] | None = None,
+    pool: Mapping[str, Sequence[str]] | None = None,
+    total: bool | str = False,
+    labels: Mapping[str, str] | None = None,
 ) -> Figure:
-    """Draw the empirical cumulative distribution of a column of numbers or dates.
+    """Draw the cumulative distribution of a column (ECDF), one curve for each group.
 
-    The curve shows the percent of subjects at or below each value, so it does not
-    depend on a single cutoff. ``x_lines={-4: "Responder"}`` adds a reference line, and
-    the legend then shows how many subjects of each group reach it.
+    The height of the curve is the percent of subjects at or below each value, so every
+    possible cutoff can be read from it. ``at`` marks a value and prints how many reach
+    it. To change a part, call the method with its name: ``.legend("right")``,
+    ``.group("Placebo", linestyle="dashed")``, ``.stats("n")``.
 
     Args:
         data: Data frame with one row for each subject. If a subject has several rows,
-            select one with ``where={"AVISIT": "Week 24"}``, or draw a panel for each
-            visit with ``panels="AVISIT"``.
-        value: Column of numbers or dates, for example ``"CHG"``. Dates give a calendar
-            axis. The percentages are based on the subjects with a value. A note counts
-            the others.
-        count: Direction of the cumulative percent. The numbers that ``x_lines`` adds to
-            the legend use the same direction. One of ``"at or below"`` or
-            ``"at or above"``.
-        legend_numbers: Results in the legend, beside the name of each group.
-            - ``True``: all available results.
-            - ``["n", "x_lines"]``: a list, or a single name. ``"n"`` is the number of
-              subjects, ``"x_lines"`` the number that reach each line of ``x_lines``.
-            - ``"{count}/{n} ({percent:.0f}%)"``: a Python format.
-            - A dictionary with your own headings. Each value is a name or a format.
-            - ``False``: names only.
-        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
-            and ``colors``. ``help()`` lists those that this figure accepts.
+            choose one with ``where``, or draw a plot for each visit with ``panels``.
+        x: Column of numbers or dates, for example ``"CHG"``. The percents are based on
+            the subjects with a value. A note counts the others.
+        by: Column with the groups, for example ``"TRT01P"``. Each gets a curve.
+        id: Column that identifies the subject, for example ``"USUBJID"``. It is then
+            checked that a subject has one value. Without it, each row counts as one.
+        where: Selects rows, for example ``where={"AVISIT": "Week 24"}``.
+        panels: Column that splits the figure, one plot for each value, for example
+            ``"AVISIT"``.
+        at: A value that matters, for example ``-4``. A line marks it, and beside the
+            names stands how many subjects of each group reach it. With a text at the
+            line: ``{"4 points better": -4}``. Several: ``[-7, -4]``.
+        count: Which subjects are counted at a value: ``"at or below"``, the curve
+            rises, or ``"at or above"``, the curve falls.
+        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        levels: Order and names of the groups and panels.
+        pool: Adds a curve that combines groups, for example
+            ``{"Any dose": ["Low Dose", "High Dose"]}``.
+        total: Adds a curve for all subjects, for example ``"All patients"``.
+        labels: Labels for your columns, for example ``{"CHG": "Change in score"}``.
 
     Returns:
-        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
-        drawn.
+        A `Figure`.
 
     Raises:
-        InputError: A column, a group or a value does not exist, a parameter does not
-            apply to this figure, or the data do not have the required rows.
+        InputError: A column, a group or a value does not exist, or a subject has two
+            values in a plot.
 
     Examples:
         >>> import pandas as pd, tabsummary as ts
         >>> change = pd.DataFrame({"CHG": [-6, -4, -1, 2]})
-        >>> plot = ts.plot.ecdf(change, "CHG", x_lines={-4: "Responder"})
+        >>> plot = ts.plot.ecdf(change, "CHG", at={"Responder": -4})
         >>> plot.numbers["percent"].to_list()
         [25.0, 50.0, 75.0, 100.0]
     """
-    data, value = _read.split_first(data, value)
-    asked = _read.question("ecdf", data, words)
-    value = _read.column(asked, value, 'value, such as "weight".')
-    one_of(count, _points.SIGNS, "count")
-    draft = Draft("ecdf", words, asked.data, notes=asked.people.notes)
-    panels, panel = _points.row_panels(asked, words.get("panels"), draft)
-    y = draft.column("x", asked.data, value, "value")
-    use = (asked.rows.subject >= 0) & (panel >= 0)
-    use &= _read.in_groups(asked)[asked.rows.subject]
-    label = asked.data.label(value)
-    _points.say_missing(
-        asked, draft, use, {f"with missing {_read.in_text(label)}": np.isnan(y)}
-    )
-    shown = use & ~np.isnan(y)
-    _points.one_row_each(asked, np.flatnonzero(shown), panel)
-    _points.check_log(draft, "x", y[shown])
-    chart = _Chart(asked, draft, shown, y, panels, panel, count, words)
-    chart.beside = legend_numbers
-    chart.legend()
-    if words.get("size") is None:
-        rows = draft.grid(len(panels))[1]
-        wide = max(5.6, min(chart.need, WIDE)) if len(panels) == 1 else WIDE
-        draft.size = wide, HIGH if len(panels) == 1 else 0.4 + 2.5 * rows
-        draft.grows = True
-    chart.draw(label)
-    alt = f"Cumulative distribution of {label}, "
-    alt += _read.people_text(chart.people)
-    return draft.finish(chart.rows, alt, x=("value",))
+    one_of(count, tuple(SIGNS), "count")
+    words = {
+        "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
+        "pool": pool, "total": total, "labels": labels,
+    }  # fmt: skip
+    seen, notes = read_cells("ecdf", data, x, None, panels, words, on_x=True)
+    return _Curves(seen, notes, count, at).figure()
 
 
-@dataclass
-class _Chart:
-    asked: Ask
-    draft: Draft
-    shown: Mask
-    y: Floats
-    panels: list[str]
-    panel: Codes
-    count: str
-    words: Mapping[str, Any]
-    beside: Any = True
-    """``legend_numbers=``."""
-    need: float = 0.0
+class _Curves(Cells):
+    """The curves of all groups."""
 
-    def __post_init__(self) -> None:
-        self.rows: list[dict[str, Any]] = []
-        self.groups = [
-            (name, rows & self.shown)
-            for name, _, rows in _points.all_groups(self.asked)
-        ]
-        self.names = [name for name, _ in self.groups]
-        self.styles = _points.group_looks(self.asked, self.names, self.words)
-        self.people = len(np.unique(self.asked.rows.subject[self.shown]))
+    def __init__(self, seen: Visits, notes: list[str], count: str, at: Any) -> None:
+        super().__init__(seen, notes, None)
+        from ..stat.relation import cumulative
 
-    def _reach(self, found: Any, at: float) -> int:
+        self.count = count
+        self.look = styles(self.names, places=seen.asked.people.places)
+        self.dates = seen.asked.data.is_date(seen.value)
+        self.places = _places(at, self.dates)
+        self.found = {
+            (c.panel, group_name(c.group)): cumulative(c.values)
+            for c in seen.cells.values() if len(c.values)
+        }  # fmt: skip
+
+    def reach(self, found: Any, value: float) -> int:
         """How many subjects reach this value."""
         below = self.count == "at or below"
-        return int(found.up_to(at) if below else found.from_(at))
+        return int(found.up_to(value) if below else found.from_(value))
 
-    def _look(self, name: str) -> dict[str, Any]:
-        style = self.styles[name]
-        return {"color": style.line, "linestyle": style.dash}
+    # ---- the figure
 
-    def legend(self) -> None:
-        """The groups, with the number who reach each line of ``x_lines=``."""
-        from ..stat.relation import cumulative
+    def figure(self) -> Figure:
+        seen, several = self.seen, len(self.names) > 1
+        values = np.concatenate([np.zeros(0), *(c.values for c in seen.cells.values())])
+        ends = (float(values.min()), float(values.max())) if len(values) else (0.0, 1.0)
+        x = Axis(seen.label, "date" if self.dates else "number", *ends)
+        y = Axis(f"Subjects {self.count} the value (%)", high=100.0, exact=True,
+                 most=5, grid=True, percent=True)  # fmt: skip
+        split = len(seen.panels) > 1
+        out = []
+        for panel in seen.panels:
+            here = [c.values for c in seen.of(panel) if len(c.values)]
+            marks = [self._curve(panel, g) for g in self.names
+                     if (panel, g) in self.found]  # fmt: skip
+            out.append(
+                Panel(panel, tuple(marks) or (no_values(x, y),), x, y,
+                      values=np.concatenate(here) if here else None,
+                      size=f"(n = {sum(map(len, here))})" if split and not several
+                      else "")
+            )  # fmt: skip
+        if not (several or split):
+            self.note(f"n = {len(values)}.")
+        alt = f"Cumulative distribution of {seen.label}, "
+        alt += _read.people_text(seen.shown())
+        if several:
+            alt += ", by group: " + ", ".join(self.names)
+        entries = [Entry(g, "lines", g, self._own_look(g)) for g in self.names]
+        spec = Spec(
+            "ecdf", parts_of("ecdf"), tuple(out), groups=tuple(self.names),
+            entries=tuple(entries) if several else (), results=self._results(several),
+            notes=tuple(self.notes), alt=alt, numbers=tuple(self._numbers()),
+            statistics=tuple(self._statistics()), data=seen.asked.data,
+            dates=frozenset(["value"] if self.dates else []),
+            refs=tuple(
+                Ref("x", (_dates.text_of(v) if self.dates else v,), name,
+                    key=f"reflines-at-{i}")
+                for i, (v, name) in enumerate(self.places.items())
+            ),
+        )  # fmt: skip
+        return Figure._of(spec)._with(_own=self._rows())
 
-        lines, one = self.draft.lines["x"], len(self.panels) == 1
-        cuts = sorted(lines) if one else []
-        sign = _points.SIGNS[self.count]
-        people = self.asked.rows.subject
-        many = (len(np.unique(people[rows])) for _, rows in self.groups)
-        known = {"n": [counts("n", many)]}
-        reached = [cumulative(self.y[rows]) for _, rows in self.groups]
-        at_lines = []
-        for v in cuts:
-            texts, numbers = [], []
-            for found in reached:
-                n = self._reach(found, v)
-                share = _print.percent(n, found.n, ".1f") if found.n else "NA"
-                texts.append(self.draft.local(f"{n} ({share}%)"))
-                percent = 100 * n / found.n if found.n else None
-                numbers.append({"count": n, "percent": percent})
-            head = _axes.plain_text(v, self.draft.mark)
-            if self.draft.dated["x"]:
-                head = self.draft.plain_place("x", v)
-            head = f"{sign} {head}"
-            at_lines.append(Column(head, texts, numbers, 0))
-        needs = {}
-        if at_lines:
-            known["x_lines"] = at_lines
-        else:
-            needs["x_lines"] = "x_lines=, such as x_lines={5: ''}, and one plot"
-        if self.names == self.panels or not (cuts or self.draft.tells(self.names)):
-            _points.no_table(self.beside)
-            self.draft.note(f"n = {self.people}." if one else "")
-            return
-        heads, cells = beside_names(self.draft, self.beside, known, needs)
-        entries = [
-            Entry(name, "line", self._look(name), beside)
-            for name, beside in zip(self.names, cells, strict=True)
-        ]
-        label = _points.by_label(self.asked)
-        self.need = _points.small_table(self.draft, entries, heads, label)
+    def _rows(self) -> Source:
+        """Where ``add_points`` finds the plot of a row."""
+        asked = self.seen.asked
+        panels = [p for p in asked.within if p in asked.data.names]
+        return Source(asked.data, None, None, panels[0] if panels else None)
 
-    def draw(self, label: str) -> None:
-        draft = self.draft
-        across, down = draft.grid(len(self.panels))
-        room = 0.75 * 72 * draft.size[0] / across
-        heads = [_points.broken(p, room) for p in self.panels]
-        if len(heads) > 1:
-            many = np.bincount(self.panel[self.shown], minlength=len(heads))
-            heads = [f"{h} (n = {n})" for h, n in zip(heads, many, strict=True)]
-        axes = draft.page(heads)
-        high = 0.72 * 72 * draft.size[1] / down
-        side = _points.broken(f"Subjects {self.count} the value (%)", high)
-        for i, ax in enumerate(axes):
-            text = _points.broken(label, room)
-            _points.set_axis(draft, ax, "x", self.y[self.shown], text, 8 // across + 2)
-            draft.axis(ax, "y", 0, 100, side, most=6, percent=True)
-            for name, rows in self.groups:
-                self._steps(ax, i, name, self.y[rows & (self.panel == i)])
+    def _own_look(self, group: str) -> dict[str, Any]:
+        look = self.look[group]
+        return {"color": look.line, "linestyle": look.linestyle, "linewidth": 1.6}
 
-    def _steps(self, ax: Any, panel: int, name: str, values: Floats) -> None:
-        from ..stat.relation import cumulative
+    def _curve(self, panel: str, group: str) -> Mark:
+        """From edge to edge, because there nobody and everybody is counted."""
+        found = self.found[panel, group]
+        share = 100 * np.array([self.reach(found, v) for v in found.value]) / found.n
+        up = [0.0, *share] if self.count == "at or below" else [*share, 0.0]
+        x = np.concatenate([[-np.inf], found.value, [np.inf]])
+        return Mark("lines", "line", x, np.array([*up, up[-1]]), group=group,
+                    steps=True, tip=group, own=self._own_look(group))  # fmt: skip
 
-        found = cumulative(values)
-        if not found.n:
-            return
-        many = np.array([self._reach(found, v) for v in found.value])
-        share = 100 * many / found.n
-        self.rows += [
-            {
-                "panel": self.panels[panel], "group": name, "value": v, "count": int(n),
-                "n": found.n, "percent": 100 * n / found.n,
+    # ---- numbers
+
+    def _word(self, value: float) -> str:
+        """How ``.stats()`` calls it: ``"at or below -4"``."""
+        return f"{self.count} {self._place(value)}"
+
+    def _place(self, value: float) -> str:
+        return _dates.text_of(value) if self.dates else f"{value:.10g}"
+
+    def _reached(self, cell: Cell, value: float) -> tuple[float, str]:
+        found = self.found[cell.panel, group_name(cell.group)]
+        n = self.reach(found, value)
+        return 100 * n / found.n, f"{n} ({_print.percent(n, found.n, '.1f')}%)"
+
+    def _results(self, several: bool) -> Results | None:
+        sign = SIGNS[self.count]
+        heads = {"n": "n"}
+        for v in self.places:
+            text = self._place(v) if self.dates else _axes.plain_text(v)
+            heads[self._word(v)] = f"{sign} {text}"
+        texts = {
+            (c.panel, group_name(c.group) if several else ""): {
+                "n": str(len(c.values)),
+                **{self._word(v): self._reached(c, v)[1] for v in self.places
+                   if len(c.values)},
             }
-            for v, n in zip(found.value, many, strict=True)
-        ]  # fmt: skip
-        # The line starts and ends at the edges, where nobody and everybody is counted.
-        low, high = sorted(ax.get_xlim())
-        x = np.concatenate([[min(low, found.value[0])], found.value])
-        x = np.append(x, max(high, found.value[-1]))
-        if self.count == "at or below":
-            up, how = [0.0, *share, 100.0], "steps-post"
-        else:
-            up, how = [100.0, *share, 0.0], "steps-pre"
-        (line,) = ax.plot(x, up, drawstyle=how, zorder=3, **self._look(name))
-        self.draft.tag(line, "steps")
-        self.draft.count("steps", len(found.value) + 2)
+            for c in self.seen.cells.values()
+        }  # fmt: skip
+        shown = tuple(heads) if several else tuple(heads)[1:]
+        missing = {self.count: f"a value, such as at=5 in the call: {self.count!r} "
+                   "then stands with it"}  # fmt: skip
+        return Results(heads, texts, shown, missing)
+
+    def _numbers(self) -> list[dict[str, Any]]:
+        out = []
+        for (panel, group), found in self.found.items():
+            for v in found.value:
+                n = self.reach(found, v)
+                out.append(
+                    {"panel": panel, "group": group, "value": float(v), "count": n,
+                     "n": found.n, "percent": 100 * n / found.n}
+                )  # fmt: skip
+        return out
+
+    def _statistics(self) -> list[dict[str, Any]]:
+        out = super()._statistics()
+        if self.dates:  # a mean of days is no date
+            out = [row for row in out if row["statistic"] in ("n", "missing")]
+        for c in self.seen.cells.values():
+            for v in self.places if len(c.values) else ():
+                share, text = self._reached(c, v)
+                out.append(
+                    {**self._where(c), "statistic": self._word(v), "value": share,
+                     "text": text, "versus": None, "method": None}
+                )  # fmt: skip
+        return out
+
+
+def _places(said: Any, dates: bool) -> dict[float, str]:
+    """``at=``: the places in their order, each with the text at its line."""
+    if said is None:
+        return {}
+    help_ = (
+        'a date such as "2024-06-30"' if dates else "a number such as -4"
+    ) + ", several in a list, or with a text: "
+    help_ += '{"Cutoff": "2024-06-30"}.' if dates else '{"Responder": -4}.'
+    if isinstance(said, Mapping):
+        named = [(v, str(name)) for name, v in said.items()]
+    else:
+        several = isinstance(said, Sequence | np.ndarray) and not isinstance(said, str)
+        named = [(v, "") for v in (said if several else [said])]
+    out = {}
+    for value, name in named:
+        place = _dates.written(value) if dates else None
+        if not dates and isinstance(value, Real) and not isinstance(value, bool):
+            place = float(value)
+        if place is None or not np.isfinite(place):
+            turned = isinstance(said, Mapping) and isinstance(value, str)
+            hint = f'the text stands first: {{"{value}": {name}}}.' if turned else (
+                f"write {help_}")  # fmt: skip
+            raise InputError(f"at=: {hint}")
+        out[place] = name
+    if not out:
+        raise InputError(f"at=: write {help_}")
+    return dict(sorted(out.items()))

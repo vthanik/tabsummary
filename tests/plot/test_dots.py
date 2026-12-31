@@ -15,7 +15,7 @@ from reading import check_readable, drawn, words
 
 import tabsummary as ts
 from tabsummary import InputError, SummaryWarning
-from tabsummary.plot._colors import INK, styles
+from tabsummary._old_plot._colors import INK, styles
 
 TWO = ["Placebo", "High dose"]
 

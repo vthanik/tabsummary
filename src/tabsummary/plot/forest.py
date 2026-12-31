@@ -3,36 +3,27 @@
 from __future__ import annotations
 
 import re
+from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
 from narwhals.stable.v2.typing import IntoDataFrame
 
+from .. import _abbreviations
 from .._board import Board, Column, Row
+from .._compare import _interval
 from .._data import Data, Floats, is_frame, text_of
 from .._errors import InputError, SummaryError, nearest
+from .._old_plot._colors import INK, LINES
+from .._print import p_value, rounded
 from .._result import Result
-from ._base import (
-    SIZE,
-    WIDE,
-    Draft,
-    Figure,
-    TextColumn,
-    columns_beside,
-    figure,
-    put,
-    wrapped,
-)
-from ._colors import INK, LINES, STRIPE, check_colors
+from .._words import ci
+from ._parts import parts_of
+from ._spec import Axis, Mark, Panel, PartNote, Ref, Spec, TextColumn
+from .figure import Figure, of_study
 
-ROW = 0.235
-"""Height of a row in inches."""
-PLOT = 150.0
-"""Least width of the plot, in points."""
-LABEL = 200.0
-"""A longer name of a row takes a second line. In points."""
 FOUND = {
     "label": ("label", "level", "group"),
     "estimate": ("estimate",),
@@ -40,6 +31,20 @@ FOUND = {
     "high": ("conf_high",),
 }
 """Names of columns in our own ``.tables``. They need not be said."""
+Point = tuple[float, float, float]
+"""Estimate, low, high."""
+
+
+@dataclass(frozen=True)
+class Found:
+    """One estimate, and where it comes from."""
+
+    point: Point
+    measure: str = ""
+    group: str | None = None
+    versus: str | None = None
+    method: str | None = None
+    p: float | None = None
 
 
 @dataclass
@@ -50,11 +55,12 @@ class Item:
     indent: int = 0
     heading: bool = False
     overall: bool = False
-    left: list[str] = field(default_factory=list)
     group: str = ""
-    points: dict[str, tuple[float, float, float]] = field(default_factory=dict)
-    """For each panel: estimate, low, high."""
-    right: dict[str, list[str]] = field(default_factory=dict)
+    """The heading above it."""
+    found: dict[str, Found] = field(default_factory=dict)
+    """By panel."""
+    cells: dict[tuple[str, str], str] = field(default_factory=dict)
+    """By panel and column of text."""
     weight: dict[str, float] = field(default_factory=dict)
 
 
@@ -63,20 +69,20 @@ class Sheet:
     """All rows, and the headings of the columns."""
 
     items: list[Item]
-    heads_left: list[str]
-    heads_right: dict[str, list[str]]
-    """For each panel."""
+    left: dict[str, str]
+    """The heading of each column at the left."""
+    right: dict[str, dict[str, str]]
+    """The same at the right, for each panel."""
     measure: str
     stub: str = ""
     notes: Sequence[str] = ()
     amount: str = "the number of subjects"
     """What the size of a square shows."""
+    label: str = ""
+    """Of the axis, if it says more than the measure."""
 
 
-@figure(
-    "id", "by", "out_of", "levels", "pool", "total", "marks", "numbers_below",
-    "per_page", "legend", "y_axis", "y_lines", "panel_columns",
-)  # fmt: skip
+@of_study
 def forest(
     data: IntoDataFrame | Result | None = None,
     *,
@@ -86,111 +92,93 @@ def forest(
     high: str | None = None,
     heading: str | None = None,
     overall: str | Sequence[str] | None = None,
-    left_columns: str | Sequence[str] | Mapping[str, str] | None = None,
-    right_columns: str | Sequence[str] | Mapping[str, str] | None = None,
+    columns: str | Sequence[str] | Mapping[str, str] | None = None,
+    p: str | None = None,
     weight: str | None = None,
     measure: str | None = None,
     line: float | None = None,
     favors: Sequence[str] | None = None,
+    panels: str | None = None,
+    where: Mapping[str, Any] | None = None,
     decimals: int | None = None,
     confidence: float | None = None,
-    **words: Any,
+    labels: Mapping[str, str] | None = None,
 ) -> Figure:
     """Draw a forest plot of estimates and their confidence intervals.
 
-    Each row shows an estimate, its interval and the printed numbers. An arrow marks an
-    interval that extends beyond the axis. To shorten very long intervals, set
-    ``x_axis={"min": 0.1, "max": 10}``.
+    Each row shows an estimate, its interval and the printed numbers. To change a part,
+    call the method with its name: ``.points(marker="circle")``,
+    ``.text_columns("estimate")``, ``.x_axis(limits=(0.1, 10))``. An arrow marks an
+    interval that goes on beyond the axis.
 
     Args:
-        data: The estimates, in one of two forms:
-            - A table of this package with estimates: after ``.compare()`` or
-              ``.subgroups()``, or from ``ts.model``. ``table.plot()`` does the same.
-              Rows, numbers and headings come from the table. You can still use
-              ``measure``, ``line``, ``favors`` and the parameters shared by all
-              figures. The other parameters of this page raise an error.
-            - A data frame with one row for each estimate. Name its columns in
-              ``label``, ``estimate``, ``low`` and ``high``.
-        label: Column with the row labels, such as "Women". Default: the column
-            ``label``, ``level`` or ``group``. If a label occurs twice, ``heading`` or
-            ``panels`` must tell the rows apart.
-        estimate: Column with the estimate, such as the hazard ratio, as a number and
-            not as text. An empty cell is shown as "NE" (not estimable). Default: the
-            column ``estimate``.
+        data: A table of this package with estimates, or a data frame with one row for
+            each estimate. A table has estimates after ``.compare()`` or
+            ``.subgroups()``, or comes from ``ts.model``. It knows its rows and columns,
+            so only ``measure``, ``line`` and ``favors`` go with it.
+        label: Column with the names of the rows, for example ``"subgroup"``. Default:
+            the column ``label``, ``level`` or ``group``.
+        estimate: Column with the estimate as a number, for example ``"hr"``. An empty
+            cell is printed as "NE", not estimable. Default: the column ``estimate``.
         low: Column with the lower confidence limit. Default: the column ``conf_low``.
         high: Column with the upper confidence limit. Default: the column ``conf_high``.
-            An estimate outside its limits raises an error that names the row.
-        heading: Column that groups the rows, such as "Sex" for "Women" and "Men", for
-            example ``heading="part"``. Each new value is shown as a bold heading with
-            its rows indented below it. Rows with the same heading must follow each
-            other: sort the data by this column first. A row with an empty cell has no
-            heading, for example the row with all subjects.
-        overall: Label of the row with the overall estimate, or a list of labels, for
-            example ``overall="All patients"``. It is drawn as a diamond with a bold
-            label, other rows as squares. A table with ``.subgroups()`` has its diamond
-            already.
-        left_columns: Further columns of your data between the labels and the plot,
-            printed as they are. For example ``{"patients": "Patients"}``.
-        right_columns: Further columns at the right of the printed estimates, written in
-            the same way: ``{"p": "p-value"}``. Format the values in your data first.
-        weight: Column that sets the size of the squares, such as the number of subjects
-            or events, for example ``weight="patients"``. Default: squares of equal
-            size. A table with ``.subgroups()`` uses the number of subjects.
-        measure: Name of the estimate, for example ``measure="Hazard ratio"``. It labels
-            the axis and the printed numbers. Default: the measure of the table, or
-            "Estimate". A name with "difference" places the reference line at 0. Any
-            other name gives a log axis with the line at 1, so a change or a slope also
-            needs ``line=0``.
-        line: Position of the reference line for no effect: 1 for a ratio, 0 for a
-            difference. Default: 0 if ``measure`` contains "difference", otherwise 1.
-            With 1, the axis is logarithmic.
-        favors: Two labels with arrows below the axis, for the left and the right of the
-            line. For example, ``favors=["New drug", "Chemotherapy"]`` prints "Favors
-            New drug" at the left. Check the direction: a hazard ratio of death below 1
-            favors the new drug, a response ratio below 1 does not.
-        decimals: Number of decimals of the printed estimates and limits. Default: 2. A
-            table of this package keeps its own format, set with ``.precision()``.
-        confidence: Confidence level of your limits, for the heading only. For example,
-            ``confidence=0.90`` prints "90% CI". Nothing is calculated. For a table of
-            this package, set it when you make the table.
-        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
-            and ``colors``. ``help()`` lists those that this figure accepts.
+        heading: Column that groups the rows, for example ``"part"`` with "Sex" for the
+            rows "Women" and "Men". Each value is a bold heading with its rows below.
+            Sort the data by it first. A row with an empty cell has no heading.
+        overall: Name of the row with the overall estimate, or a list of names, for
+            example ``"All patients"``. It gets a diamond and a bold name.
+        columns: Further columns of your data between the names and the plot, for
+            example ``{"n": "Patients"}``. ``.text_columns()`` moves them.
+        p: Column with the p-values, as numbers or as text, for example ``"p"``.
+        weight: Column that sets the size of the squares, for example the number of
+            patients, ``"n"``. Default: squares of one size.
+        measure: Name of the estimate, for example ``"Hazard ratio"``. Default: that of
+            the table, or "Estimate".
+        line: Value for no effect, 1 for a ratio and 0 for a difference. Default: 0 if
+            ``measure`` contains "difference", otherwise 1. With 1 the axis is
+            logarithmic.
+        favors: Texts below the axis, at the left and at the right of the line, for
+            example ``("New drug better", "Chemotherapy better")``. Check the direction:
+            a hazard ratio of death below 1 speaks for the new drug, a ratio of
+            responses below 1 against it.
+        panels: Column that splits the figure, one plot for each value, for example
+            ``"endpoint"``.
+        where: Selects rows, for example ``where={"PARAMCD": "OS"}``.
+        decimals: Number of decimals of the printed estimates, for example ``1``.
+            Default: 2. A table keeps its own, set with ``.precision()``.
+        confidence: Confidence level of your limits, for example ``0.9``. It is only
+            printed, nothing is calculated. Default: 0.95.
+        labels: Labels for your columns, for example ``{"n": "Patients"}``.
 
     Returns:
-        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
-        drawn.
+        A `Figure`.
 
     Raises:
-        InputError: ``data`` lacks a column, an estimate lies outside its limits, or a
-            parameter does not apply to a finished table.
+        InputError: A column does not exist, or an estimate lies outside its limits.
 
     Examples:
         >>> import pandas as pd, tabsummary as ts
-        >>> table = pd.DataFrame(
-        ...     {
-        ...         "sex": ["Women", "Men"], "hr": [0.62, 0.81],
-        ...         "from": [0.41, 0.55], "to": [0.94, 1.19],
-        ...     }
-        ... )
+        >>> table = pd.DataFrame({
+        ...     "sex": ["Women", "Men"], "hr": [0.62, 0.81],
+        ...     "from": [0.41, 0.55], "to": [0.94, 1.19],
+        ... })
         >>> plot = ts.plot.forest(
         ...     table, label="sex", estimate="hr", low="from", high="to",
-        ...     measure="Hazard ratio", favors=["Drug", "Placebo"],
+        ...     measure="Hazard ratio", favors=("Drug better", "Placebo better"),
         ... )
         >>> list(plot.numbers["estimate"])
         [0.62, 0.81]
     """
     names = {
         "label": label, "estimate": estimate, "low": low, "high": high,
-        "heading": heading, "weight": weight,
+        "heading": heading, "weight": weight, "p": p,
     }  # fmt: skip
     if isinstance(data, Result):
         more = {
-            "overall": overall, "left_columns": left_columns,
-            "right_columns": right_columns,
+            "overall": overall, "columns": columns, "panels": panels, "where": where,
+            "labels": labels,
         }  # fmt: skip
-        said = [k for k, v in (names | more).items() if v is not None]
-        said += [k for k in ("where", "panels", "labels") if words.get(k) is not None]
-        if said:
+        if said := [k for k, v in (names | more).items() if v is not None]:
             raise InputError(
                 f"forest(): {said[0]}= is for a table of numbers. This table knows "
                 "its rows and columns already."
@@ -201,7 +189,8 @@ def forest(
                 f"confidence= write .compare(..., confidence={confidence:g}), or in "
                 f"a model ts.model(..., confidence={confidence:g})."
             )
-        sheet = _from_result(data, decimals, measure)
+        sheet = _from_result(data._marked("."), decimals, measure)
+        sheet.notes = [*_interval_note(data._board, sheet.notes), *sheet.notes]
         source = data._ask.data
     else:
         if not is_frame(data):
@@ -209,26 +198,24 @@ def forest(
                 "forest(): give a table with one row for each estimate, or a table "
                 "with .compare()."
             )
-        source = Data(data, words.get("labels"))
-        source = source.keep(source.where(words.get("where")))
+        source = Data(data, labels)
+        source = source.keep(source.where(where))
         sheet = _from_frame(
-            source, names, words.get("panels"), left_columns, right_columns,
-            measure or "Estimate", 2 if decimals is None else decimals, overall,
-            words.get("decimal_mark") or ".",
+            source, names, panels, columns, measure or "Estimate",
+            2 if decimals is None else decimals, overall,
             f"{100 * (0.95 if confidence is None else confidence):g}% CI",
         )  # fmt: skip
     if measure is not None:
-        sheet.measure = measure
-    return _draw(sheet, source, line, favors, words)
+        sheet.measure, sheet.label = measure, ""
+    return Figure._of(_spec(sheet, source, line, favors))
 
 
-# ---- reading
+# ---- from a data frame
 
 
 def _from_frame(
-    data: Data, names: Mapping[str, str | None], panels: str | None, left: Any,
-    right: Any, measure: str, decimals: int, overall: Any, mark: str,
-    interval: str,
+    data: Data, names: Mapping[str, str | None], panels: str | None, columns: Any,
+    measure: str, decimals: int, overall: Any, interval: str,
 ) -> Sheet:  # fmt: skip
     found = {}
     for word, column in names.items():
@@ -240,15 +227,14 @@ def _from_frame(
             raise InputError(f"forest(): name the column with {word}=.")
     y, a, b = (data.floats(found[k], f"{k}=") for k in ("estimate", "low", "high"))
     _check(data, found, y, a, b)
-    label = [text_of(v) if v is not None else "" for v in data.values(found["label"])]
-    group = [""] * data.count
-    if "heading" in found:
-        group = [
-            text_of(v) if v is not None else "" for v in data.values(found["heading"])
-        ]
-    panel = [""] * data.count
-    if panels is not None:
-        panel = [text_of(v) for v in data.values(data.need(panels, "panels="))]
+
+    def texts(column: str) -> list[str]:
+        return ["" if v is None else text_of(v) for v in data.values(column)]
+
+    empty = [""] * data.count
+    label = texts(found["label"])
+    group = texts(found["heading"]) if "heading" in found else empty
+    panel = empty if panels is None else texts(data.need(panels, "panels="))
     size = data.floats(found["weight"], "weight=") if "weight" in found else None
     if size is not None and (size < 0).any():
         raise InputError("weight=: an amount is negative.")
@@ -258,9 +244,13 @@ def _from_frame(
         raise InputError(
             f"overall=: no row has the name {one!r}. {nearest(one, label, 'There are')}"
         )
-    heads_left, texts_left = _texts(data, left, "left_columns=")
-    heads_right, texts_right = _texts(data, right, "right_columns=")
-    draft = Draft("forest", {"decimal_mark": mark})
+    if isinstance(columns, str):
+        columns = [columns]
+    if not isinstance(columns, Mapping):
+        columns = {name: data.label(name) for name in columns or ()}
+    left = {data.need(k, "columns="): str(v) for k, v in columns.items()}
+    beside = {k: texts(k) for k in left}
+    p_texts, p_numbers = _p_values(data, found["p"]) if "p" in found else ([], [])
     items: dict[tuple[str, str], Item] = {}
     seen: set[str] = set()
     out: list[Item] = []
@@ -277,25 +267,51 @@ def _from_frame(
                 )
             items[key] = Item(
                 label[i], int(bool(group[i])), overall=label[i] in whole,
-                left=[t[i] for t in texts_left], group=group[i],
+                group=group[i],
             )  # fmt: skip
             out.append(items[key])
-        item = items[key]
-        if panel[i] in item.points:
+        item, here = items[key], panel[i]
+        if here in item.found:
             raise InputError(
                 f"forest(): there are two rows {label[i]!r}. Name the column that "
                 "tells them apart with heading= or panels=."
             )
-        item.points[panel[i]] = (float(y[i]), float(a[i]), float(b[i]))
-        text = _estimate(draft, item.points[panel[i]], decimals)
-        item.right[panel[i]] = [text, *(t[i] for t in texts_right)]
+        point = float(y[i]), float(a[i]), float(b[i])
+        item.found[here] = Found(point, p=p_numbers[i] if p_numbers else None)
+        item.cells |= {(here, k): v[i] for k, v in beside.items()}
+        item.cells[here, "estimate"] = _estimate(point, decimals)
+        if p_texts:
+            item.cells[here, "p"] = p_texts[i]
         if size is not None:
-            item.weight[panel[i]] = float(size[i])
-    heads = [f"{measure}\n({interval})", *heads_right]
-    sheet = Sheet(out, heads_left, {p: heads for p in dict.fromkeys(panel)}, measure)
+            item.weight[here] = float(size[i])
+
+    def said(column: str, other: str) -> str:
+        return other if data.label(column) == column else data.label(column)
+
+    heads = {"estimate": f"{measure}\n({interval})"}
+    if "p" in found:
+        heads["p"] = said(found["p"], "p-value")
+    sheet = Sheet(
+        out, left, {k: heads for k in dict.fromkeys(panel)} or {"": heads}, measure,
+        stub=said(found["label"], ""),
+        notes=[_abbreviations.line({"NE": "not estimable"})] if (y != y).any() else [],
+    )  # fmt: skip
     if "weight" in found:
         sheet.amount = f"the value of {data.label(found['weight'])}"
     return sheet
+
+
+def _p_values(data: Data, column: str) -> tuple[list[str], list[float | None]]:
+    """As the user wrote them. Numbers are printed as in the tables."""
+    texts, numbers = [], []
+    for v in data.values(column):
+        number = isinstance(v, int | float) and not isinstance(v, bool) and v == v
+        texts.append(
+            p_value(float(v), ".3f") if number else "" if v is None or v != v
+            else text_of(v)
+        )  # fmt: skip
+        numbers.append(float(v) if number else None)
+    return texts, numbers
 
 
 def _check(
@@ -311,50 +327,41 @@ def _check(
         )
 
 
-def _texts(data: Data, said: Any, word: str) -> tuple[list[str], list[list[str]]]:
-    if said is None or said is False:
-        return [], []
-    if isinstance(said, str):
-        said = [said]
-    if not isinstance(said, Mapping):
-        said = {name: data.label(name) for name in said}
-    texts = [
-        ["" if v is None else text_of(v) for v in data.values(data.need(name, word))]
-        for name in said
-    ]
-    return [str(v) for v in said.values()], texts
-
-
-def _estimate(draft: Draft, point: tuple[float, float, float], decimals: int) -> str:
+def _estimate(point: Point, decimals: int) -> str:
     if point[0] != point[0]:
         return "NE"
-    texts = [
-        "NE" if v != v else "\N{INFINITY}" if np.isinf(v) else draft.number(v, decimals)
+    a, b, c = (
+        "NE" if v != v else "\N{INFINITY}" if np.isinf(v) else rounded(v, decimals)
         for v in point
-    ]
-    between = "; " if draft.mark == "," else ", "
-    return f"{texts[0]} ({texts[1]}{between}{texts[2]})"
+    )
+    return f"{a} ({b}, {c})"
+
+
+# ---- from a table of this package
+
+Key = tuple[str, str | None, str]
+Lookup = dict[tuple[Key, str], Found]
 
 
 def _from_result(result: Result, decimals: int | None, measure: str | None) -> Sheet:
     """The rows as the table prints them, with the raw numbers behind each."""
     board = result._board
     effects = [c for c in board.columns if c.role == "effect"]
-    compared = False
-    if "subgroups" in board.tables:
+    compared = "subgroups" not in board.tables
+    if not compared:
         lookup = _of_subgroups(board)
     elif any(r.get("table") == "effects" for r in board.numbers):
-        lookup, compared = _of_model(board), True
+        lookup = _of_model(board)
     elif rows := board.tables.get("comparisons", {}).get("rows"):
         if any(r["level"] is None for r in rows):
             return _of_comparisons(result, 2 if decimals is None else decimals, measure)
-        lookup, compared = _of_levels(rows), True
+        lookup = _of_levels(rows)
     else:
         raise InputError(
             "forest(): this table has no estimate with an interval. Add "
             ".compare(...) first."
         )
-    measures = dict.fromkeys(m for m, _ in lookup.values())
+    measures = dict.fromkeys(f.measure for f in lookup.values())
     if len(measures) > 1:
         raise InputError(
             f"forest(): this table has {' and '.join(measures)}. A figure shows one "
@@ -367,13 +374,17 @@ def _from_result(result: Result, decimals: int | None, measure: str | None) -> S
             "forest(): this table has its texts already. Instead of decimals= write "
             f'.precision({word}=".{decimals}f") before .plot().'
         )
+    name = name[:1].upper() + name[1:]
     several = len(effects) > 1
     names = {c.key: _panel_name(c) if several else "" for c in effects}
-    left = [c for c in board.columns if c.role in ("group", "count")]
+    left = {_column_key(c): c for c in board.columns if c.role in ("group", "count")}
     right = {
-        c.key: [c, *(p for p in board.columns if p.role == "p" and _belongs(p, c))]
+        c.key: {"estimate": c} | {
+            "p for interaction" if p.key.startswith("p for interaction") else "p": p
+            for p in board.columns if p.role == "p" and _belongs(p, c)
+        }
         for c in effects
-    }
+    }  # fmt: skip
     amount = _amounts(board)
     items, above = [], ""
     for row in board.rows:
@@ -381,42 +392,78 @@ def _from_result(result: Result, decimals: int | None, measure: str | None) -> S
         above = row.label if heading else above if row.indent else ""
         key = _key(row, compared)
         item = Item(
-            row.label, row.indent, heading,
-            left=[row.cells.get(c.key, "") for c in left], group=above,
+            row.label, row.indent, heading, group=above,
+            cells={
+                (panel, k): row.cells.get(c.key, "")
+                for panel in names.values() for k, c in left.items()
+            },
         )  # fmt: skip
         for c in effects:
-            item.right[names[c.key]] = [row.cells.get(k.key, "") for k in right[c.key]]
-            point = lookup.get((key, names[c.key] if several else ""))
-            point = point or lookup.get((key, _panel_name(c)))
-            if point is not None:
-                item.points[names[c.key]] = point[1]
+            panel = names[c.key]
+            for k, column in right[c.key].items():
+                item.cells[panel, k] = row.cells.get(column.key, "")
+            found = lookup.get((key, panel)) or lookup.get((key, _panel_name(c)))
+            if found is not None:
+                item.found[panel] = found
             size = amount.get((key, _panel_name(c)))
             if size is not None:
-                item.weight[names[c.key]] = size
+                item.weight[panel] = size
         item.overall = "subgroups" in board.tables and row.block == row.label
         items.append(item)
-    drawn = sum(len(i.points) for i in items)
+    drawn = sum(len(i.found) for i in items)
     if drawn != len(lookup):
         raise SummaryError(
             f"forest(): the table has {len(lookup)} estimates, but {drawn} were found "
             "in its rows. This is a mistake in tabsummary. Please report it."
         )
     # The means of a table say nothing here, if only percentages are compared.
-    empty = {i.group for i in items if i.indent} - {i.group for i in items if i.points}
+    empty = {i.group for i in items if i.indent} - {i.group for i in items if i.found}
     items = [i for i in items if (i.label if i.heading else i.group) not in empty]
+    versus = {f.versus for f in lookup.values()}
     heads = {
-        names[k]: [_head(c, k == c.key and several) for c in v]
+        names[k]: {
+            word: _head(c, name) if word == "estimate" else c.label
+            for word, c in v.items()
+        }
         for k, v in right.items()
     }
+    label = name
+    if several and len(versus) == 1 and None not in versus:
+        label = f"{name} against {versus.pop()}"
+    elif len(effects) == 1:
+        said = effects[0].label.split("\n")
+        said = [v for v in said if not v.startswith((name, "("))]
+        label = f"{name} ({' '.join(said)})" if said else name
     return Sheet(
-        items, [c.label for c in left], heads, name[:1].upper() + name[1:],
+        items, {k: c.label for k, c in left.items()}, heads, name,
         stub="Subgroup" if "subgroups" in board.tables else board.stub,
-        notes=board.notes,
+        notes=result.notes, label=label,
     )  # fmt: skip
 
 
-Key = tuple[str, str | None, str]
-Lookup = dict[tuple[Key, str], tuple[str, tuple[float, float, float]]]
+def _interval_note(board: Board, notes: Sequence[str]) -> list[str]:
+    """The figure draws the interval also if the table does not print it."""
+    rows = board.tables.get("comparisons", {}).get("rows", ())
+    how = {(r["confidence"], r["conf_method"]) for r in rows if r["conf_method"]}
+    if len(how) != 1 or any(" interval" in n for n in notes):
+        return []
+    ((level, method),) = how
+    return [f"{ci(level)}: {_interval(method)}."]
+
+
+def _column_key(column: Column) -> str:
+    """How `.text_columns` calls a column at the left."""
+    if column.group is not None:
+        return ", ".join(column.group.names)
+    return " ".join(column.label.split())
+
+
+def _head(column: Column, measure: str) -> str:
+    """Two groups that are compared stand at the axis, and not in the heading."""
+    if column.ref is None:
+        return column.label
+    last = column.label.split("\n")[-1]
+    return f"{measure}\n{last}" if last.startswith("(") else measure
 
 
 def _key(row: Row, compared: bool) -> Key:
@@ -435,25 +482,29 @@ def _panel_name(column: Column) -> str:
 def _belongs(p: Column, effect: Column) -> bool:
     if p.spanners or effect.spanners:
         return p.spanners == effect.spanners
+    if p.group is None and effect.group is not None and effect.ref is not None:
+        # The p-value of these two groups. One of all groups has the key "p".
+        return p.key.startswith(f"p, {effect.group.key} and {effect.ref.key}")
     if p.group is None or effect.group is None:
         return p.group is effect.group
     return p.group.names == effect.group.names
 
 
-def _head(column: Column, short: bool) -> str:
-    """With panels, the group stands above its panel and not in each heading."""
-    if not short or column.group is None:
-        return column.label
-    lines = column.label.split("\n")
-    return "\n".join([lines[0], lines[-1]])
+def _found(row: Mapping[str, Any]) -> Found:
+    """One row of ``.tables`` with a comparison."""
+    low, y, high = (_float(row[k]) for k in ("conf_low", "estimate", "conf_high"))
+    p = row.get("p_value")
+    return Found(
+        (y, low, high), row["measure"], row["group"], row["reference"],
+        row.get("conf_method"), None if p is None else float(p),
+    )  # fmt: skip
 
 
 def _of_subgroups(board: Board) -> Lookup:
-    out: Lookup = {}
-    for r in board.tables["subgroups"]["rows"]:
-        block = r["column"] or r["label"]
-        point = tuple(_float(r[k]) for k in ("estimate", "conf_low", "conf_high"))
-        out[(block, r["label"], ""), r["group"]] = (r["measure"], point)  # type: ignore[assignment]
+    out = {
+        ((r["column"] or r["label"], r["label"], ""), r["group"]): _found(r)
+        for r in board.tables["subgroups"]["rows"]
+    }
     if len({g for _, g in out}) == 1:
         out = {(key, ""): v for (key, _), v in out.items()}
     return out
@@ -462,12 +513,10 @@ def _of_subgroups(board: Board) -> Lookup:
 def _of_levels(rows: Sequence[Mapping[str, Any]]) -> Lookup:
     """Comparisons of categories: each row of the table has its own."""
     several = len({r["group"] for r in rows}) > 1
-    out: Lookup = {}
-    for r in rows:
-        point = tuple(_float(r[k]) for k in ("estimate", "conf_low", "conf_high"))
-        key = r["column"], r["level"], r["within"]
-        out[key, r["group"] if several else ""] = (r["measure"], point)  # type: ignore[assignment]
-    return out
+    return {
+        ((r["column"], r["level"], r["within"]), r["group"] if several else ""):
+        _found(r) for r in rows
+    }  # fmt: skip
 
 
 def _of_model(board: Board) -> Lookup:
@@ -475,22 +524,23 @@ def _of_model(board: Board) -> Lookup:
 
     The group is the part of the table: ``"Alone"``, ``"Together"``.
     """
-    parts: dict[tuple[Key, str], dict[str, float]] = {}
+    parts: dict[tuple[Key, str], dict[str, Mapping[str, Any]]] = {}
     for r in board.numbers:
         if r.get("table") == "effects":
             key = (r["column"], r["level"], r["within"]), r["group"]
-            parts.setdefault(key, {})[r["statistic"]] = _float(r["value"])
+            parts.setdefault(key, {})[r["statistic"]] = r
     out: Lookup = {}
-    for key, values in parts.items():
-        for name in values:
-            if f"{name} ci low" in values:
-                low, high = (values[k] for k in _limits(name))
-                out[key] = name, (values[name], low, high)
+    for key, rows in parts.items():
+        for name in rows:
+            if f"{name} ci low" in rows:
+                y, low, high = (
+                    _float(rows[f"{name}{k}"]["value"])
+                    for k in ("", " ci low", " ci high")
+                )
+                p = rows.get("p", {}).get("value")
+                out[key] = Found((y, low, high), name, method=rows[name].get("method"),
+                                 p=None if p is None else float(p))  # fmt: skip
     return out
-
-
-def _limits(name: str) -> tuple[str, str]:
-    return f"{name} ci low", f"{name} ci high"
 
 
 def _float(value: Any) -> float:
@@ -499,15 +549,13 @@ def _float(value: Any) -> float:
 
 def _amounts(board: Board) -> dict[tuple[Key, str], float]:
     """How many subjects are behind each row."""
-    if "subgroups" in board.tables:
-        return {
-            ((r["column"] or r["label"], r["label"], ""), r["group"]): _float(
-                r["n_group"]
-            )
-            + _float(r["n_reference"])
-            for r in board.tables["subgroups"]["rows"]
-        }
-    return {}
+    if "subgroups" not in board.tables:
+        return {}
+    return {
+        ((r["column"] or r["label"], r["label"], ""), r["group"]):
+        _float(r["n_group"]) + _float(r["n_reference"])
+        for r in board.tables["subgroups"]["rows"]
+    }  # fmt: skip
 
 
 def _of_comparisons(result: Result, decimals: int, only: str | None) -> Sheet:
@@ -526,7 +574,6 @@ def _of_comparisons(result: Result, decimals: int, only: str | None) -> Sheet:
             f"forest(): this table has {' and '.join(measures)}. A figure shows one "
             f'of them: write measure="{next(iter(measures))}".'
         )
-    draft = Draft("forest", {})
     sources = [row.source for row in result._board.rows if row.source is not None]
     texts = {s.column: s.label for s in sources if s.label}
 
@@ -542,9 +589,10 @@ def _of_comparisons(result: Result, decimals: int, only: str | None) -> Sheet:
         rows = sorted(rows, key=lambda r: columns.index(r["column"]))
     items: dict[Any, Item] = {}
     out: list[Item] = []
-    heads: dict[str, list[str]] = {}
+    heads: dict[str, dict[str, str]] = {}
     seen = set()
     measure = next(iter(measures))
+    title = measure[:1].upper() + measure[1:]
     for r in rows:
         pair = f"{r['group']} against {r['reference']}"
         topic = r["within"] or "", r["column"]
@@ -560,16 +608,18 @@ def _of_comparisons(result: Result, decimals: int, only: str | None) -> Sheet:
         if key not in items:
             items[key] = Item(name, int(bool(above)), group=above)
             out.append(items[key])
-        point = tuple(_float(r[k]) for k in ("estimate", "conf_low", "conf_high"))
-        items[key].points[panel] = point  # type: ignore[assignment]
-        items[key].right[panel] = [_estimate(draft, point, decimals)]  # type: ignore[arg-type]
-        level = f"{100 * r['confidence']:g}% CI"
-        heads[panel] = [f"{measure[:1].upper()}{measure[1:]}\n({level})"]
-    notes = list(result.notes)
-    title = measure[:1].upper() + measure[1:]
+        found = _found(r)
+        items[key].found[panel] = found
+        items[key].cells[panel, "estimate"] = _estimate(found.point, decimals)
+        heads[panel] = {"estimate": f"{title}\n({100 * r['confidence']:g}% CI)"}
     if len(topics) == 1 or several:
         stub = ""  # the rows, or the headings above them, are no blocks or visits
-    return Sheet(out, [], heads, title, notes=notes, stub=stub)
+    alone = len(pairs) == 1 and len(topics) > 1
+    group, reference = next(iter(pairs))
+    return Sheet(
+        out, {}, heads, title, notes=[*result.notes], stub=stub,
+        label=f"{title}, {group} against {reference}" if alone else title,
+    )  # fmt: skip
 
 
 def _names_of_parts(
@@ -586,229 +636,150 @@ def _names_of_parts(
     return parts, ", ".join(labels) if parts else ""
 
 
-# ---- drawing
+# ---- what the figure shows
 
 
-def _draw(
-    sheet: Sheet, data: Data, line: float | None, favors: Any,
-    words: Mapping[str, Any],
-) -> Figure:  # fmt: skip
-    ratio = "ratio" in sheet.measure.casefold()
-    ratio = ratio and not sheet.measure.casefold().startswith("log ")
-    difference = "difference" in sheet.measure.casefold()
+def _spec(sheet: Sheet, data: Data, line: float | None, favors: Any) -> Spec:
+    name = sheet.measure.casefold()
+    zero = "difference" in name or name.startswith("log ")
     if line is None:
-        line = 0.0 if difference or sheet.measure.casefold().startswith("log ") else 1.0
-    draft = Draft("forest", words, data, notes=sheet.notes)
-    draft.legend_place = None
-    said = draft.x.said
-    if line > 0 and "scale" not in said and (ratio or line == 1):
-        draft.x = replace(draft.x, scale="log")
-    points = [p for item in sheet.items for p in item.points.values()]
-    if draft.x.log and any(p[0] < 0 for p in points):
+        line = 0.0 if zero else 1.0
+    log = line > 0 and (line == 1 or ("ratio" in name and not zero))
+    points = [f.point for i in sheet.items for f in i.found.values()]
+    if log and any(p[0] < 0 for p in points):
         raise InputError(
             "forest(): an estimate is below 0, so it cannot be a ratio. For "
             "differences write line=0."
         )
-    chart = _Chart(sheet, draft, line, check_colors(
-        words.get("colors"), list(dict.fromkeys(i.label for i in sheet.items))
-    ))  # fmt: skip
-    panels = list(sheet.heads_right) or [""]
-    left = chart.left_columns()
-    if words.get("size") is None:
-        draft.size = chart.size(panels, left, favors)
-    axes = draft.page(panels, columns=len(panels))
-    limits = chart.limits(points)
-    for i, (panel, ax) in enumerate(zip(panels, axes, strict=True)):
-        chart.axis(ax, limits, favors)
-        if i == 0:
-            columns_beside(ax, "left", left, chart.y)
-        chart.draw(ax, panel)
-    chart.stripes(axes)
-    if chart.cut:
-        draft.note("Arrow = interval extends beyond the axis range.")
-    if chart.lost:
-        what = f"{chart.lost} estimate{'s' * (chart.lost != 1)}"
-        draft.note(f"Not shown: {what} outside the axis range.")
-    if any(i.weight for i in sheet.items):
-        draft.note(f"The size of the squares increases with {sheet.amount}.")
-    rows = len(points)
-    alt = f"Forest plot of {sheet.measure}, {rows} estimate{'s' * (rows != 1)}"
-    return draft.finish(chart.rows, alt)
+    if favors is not None and (isinstance(favors, str) or len(favors) != 2):
+        raise InputError('favors=: write two texts, ("Drug better", "Placebo better").')
+    inside = [v for p in points for v in p if np.isfinite(v) and (v > 0 or not log)]
+    rows = max(len(sheet.items), 1)
+    x = Axis(
+        sheet.label or sheet.measure, low=min([line, *inside]),
+        high=max([line, *inside]), log=log, doubling=log, most=6,
+        zero=log and any(v == 0 for p in points for v in p),
+    )  # fmt: skip
+    y = Axis(kind="none", low=-0.5, high=rows - 0.5, exact=True, reverse=True,
+             names=_places(sheet.items))  # fmt: skip
+    weights = [w for i in sheet.items for w in i.weight.values() if w == w]
+    largest = max(weights, default=0.0)
+    corners = tuple(zip(("left", "right"), map(str, favors or ()), strict=False))
+    out = [
+        Panel(panel, _marks(sheet, panel, largest, line), x, y, _columns(sheet, panel),
+              rows, corners=corners, middle=line)
+        for panel in sheet.right
+    ]  # fmt: skip
+    notes = [PartNote("points", "The size of the {symbols} increases with "
+                      f"{sheet.amount}.", "markersize")] if largest else []  # fmt: skip
+    many = len(points)
+    return Spec(
+        "forest", parts_of("forest"), tuple(out),
+        groups=tuple(dict.fromkeys(i.label for i in sheet.items if i.found)),
+        notes=tuple(sheet.notes), part_notes=tuple(notes),
+        alt=f"Forest plot of {sheet.measure}, {many} estimate{'s' * (many != 1)}",
+        numbers=tuple(_numbers(sheet)), statistics=tuple(_statistics(sheet)),
+        data=data, refs=(Ref("x", (line,), key="reflines-0",
+                             own={"color": INK, "linestyle": "solid"}),),
+    )  # fmt: skip
 
 
-class _Chart:
-    def __init__(
-        self, sheet: Sheet, draft: Draft, line: float, colors: Mapping[str, str]
-    ) -> None:
-        self.sheet, self.draft, self.line, self.colors = sheet, draft, line, colors
-        self.labels = [
-            "\n".join(wrapped(i.label, LABEL - 9 * i.indent, SIZE)) for i in sheet.items
-        ]
-        self.high = [1 + 0.62 * text.count("\n") for text in self.labels]
-        self.whole = max(sum(self.high), 1.0)
-        """Of all rows together. A row with one line has the height 1."""
-        top = self.whole - np.cumsum([0.0, *self.high[:-1]])
-        self.y = [float(v - h / 2) for v, h in zip(top, self.high, strict=False)]
-        self.cut, self.lost = False, 0
-        self.rows: list[dict[str, Any]] = []
-        weights = [w for i in sheet.items for w in i.weight.values() if w == w]
-        self.largest = max(weights, default=0.0)
+def _places(items: Sequence[Item]) -> tuple[str, ...]:
+    """What ``add_text(y=)`` takes: "Women", or "Smoker, Yes" if "Yes" stands twice."""
+    many = Counter(i.label for i in items)
+    return tuple(
+        f"{i.group}, {i.label}" if many[i.label] > 1 and i.indent else i.label
+        for i in items
+    )
 
-    def left_columns(self) -> list[TextColumn]:
-        items = self.sheet.items
-        first = TextColumn(
-            self.sheet.stub, self.labels, "left",
-            [i.heading or i.overall for i in items], [i.indent for i in items],
-        )  # fmt: skip
-        more = [
-            TextColumn(
-                head, [self.draft.local(i.left[k]) if i.left else "" for i in items]
-            )
-            for k, head in enumerate(self.sheet.heads_left)
-        ]
-        return [first, *more]
 
-    def right_columns(self, panel: str) -> list[TextColumn]:
-        items = self.sheet.items
-        return [
-            TextColumn(
-                head,
-                [
-                    self.draft.local(i.right[panel][k]) if panel in i.right else ""
-                    for i in items
-                ],
-                "center",
-            )
-            for k, head in enumerate(self.sheet.heads_right.get(panel, []))
-        ]
-
-    def size(
-        self, panels: Sequence[str], left: Sequence[TextColumn], favors: Any
-    ) -> tuple[float, float]:
-        """Wide enough for all texts and a plot that can be read."""
-        gap = 13.0
-        need = sum(c.width + gap for c in left) + 20
-        for panel in panels:
-            need += PLOT + sum(c.width + gap for c in self.right_columns(panel)) + 14
-        heads = [*self.sheet.heads_left, *(h for v in self.sheet.heads_right.values()
-                                           for h in v)]  # fmt: skip
-        lines = max([1, *(h.count("\n") + 1 for h in heads)])
-        high = self.whole * ROW + lines * SIZE * 1.25 / 72
-        high += 0.62 + 0.18 * bool(favors) + 0.2 * (len(panels) > 1)
-        return max(WIDE, need / 72), max(1.6, high)
-
-    def limits(
-        self, points: Sequence[tuple[float, float, float]]
-    ) -> tuple[float, float]:
-        """From the data, with the line of no effect inside and a little room."""
-        log = self.draft.x.log
-        values = [v for p in points for v in p if np.isfinite(v) and (v > 0 or not log)]
-        low, high = min([self.line, *values]), max([self.line, *values])
-        if log:
-            low, high = np.log(low), np.log(high)
-        room = 0.04 * (high - low) or 0.5
-        low, high = low - room, high + room
-        if log:
-            low, high = np.exp(low), np.exp(high)
-        return float(low), float(high)
-
-    def axis(self, ax: Any, limits: tuple[float, float], favors: Any) -> None:
-        low, high = limits
-        self.draft.axis(ax, "x", low, high, self.sheet.measure, ends="data", most=6)
-        ax.set(ylim=(0, self.whole), yticks=[])
-        ax.spines["left"].set_visible(False)
-        ax.patch.set_visible(False)
-        ax.axvline(self.line, color=INK, lw=0.8, zorder=1.6)
-        if favors is None:
-            return
-        if isinstance(favors, str) or len(favors) != 2:
-            raise InputError('favors=: write two names, ["Drug", "Placebo"].')
-        from matplotlib import rcParams
-
-        down = rcParams["xtick.major.size"] + rcParams["xtick.major.pad"]
-        down += SIZE * 1.2 + 9
-        sides = (f"\N{LEFTWARDS ARROW} Favors {favors[0]}", "right", -6), (
-            f"Favors {favors[1]} \N{RIGHTWARDS ARROW}", "left", 6,
-        )  # fmt: skip
-        for text, side, move in sides:
-            put(ax, text, self.line, 0, move, -down, up="axes", ha=side)
-        ax.xaxis.labelpad = rcParams["axes.labelpad"] + SIZE * 1.2 + 4
-
-    def draw(self, ax: Any, panel: str) -> None:
-        low, high = sorted(ax.get_xlim())
-        for item, y in zip(self.sheet.items, self.y, strict=True):
-            if panel not in item.points:
-                continue
-            point = item.points[panel]
-            ends = self._row(ax, item, panel, y, low, high)
-            self.rows.append(
-                {
-                    "panel": panel, "heading": item.group if item.indent else "",
-                    "label": item.label, "estimate": point[0], "low": point[1],
-                    "high": point[2], "drawn_low": ends[0], "drawn_high": ends[1],
-                    "weight": item.weight.get(panel),
-                }
-            )  # fmt: skip
-        columns_beside(ax, "right", self.right_columns(panel), self.y)
-
-    def _row(
-        self, ax: Any, item: Item, panel: str, y: float,
-        low: float, high: float,
-    ) -> tuple[float, float]:  # fmt: skip
-        point = item.points[panel]
-        middle, a, b = point
-        color = self.colors.get(item.label, LINES[0])
-        if middle != middle:
-            return float("nan"), float("nan")
+def _marks(sheet: Sheet, panel: str, largest: float, line: float) -> tuple[Mark, ...]:
+    lines, signs = [], []
+    if not any(i.found for i in sheet.items):
+        at = np.array([line]), np.array([0.0])
+        return (Mark("data_labels", "text", *at, texts=("No values",)),)
+    for i, item in enumerate(sheet.items):
+        found = item.found.get(panel)
+        if found is None or found.point[0] != found.point[0]:
+            continue
+        y = np.array([float(i)])
+        middle, low, high = (np.array([v]) for v in found.point)
         name = f"{item.group}, {item.label}" if item.indent else item.label
-        tip = f"{name}: {_estimate(self.draft, point, 2)}"
-        start = low if not a > low else a
-        end = high if not b < high else b
-        inside = low <= middle <= high
-        if a == a and b == b and start <= high and end >= low:
-            look: Any = {"color": INK, "lw": 1.1, "zorder": 2, "clip_on": False}
-            (bar,) = ax.plot([start, end], [y, y], **look, solid_capstyle="butt")
-            self.draft.tag(bar, "intervals")
-            self.draft.count("intervals", 2)
-        for at, missed, marker in ((low, a < low, "<"), (high, b > high, ">")):
-            if missed:
-                self.cut = True
-                ax.plot(
-                    [at], [y], marker=marker, ms=5, color=INK, mew=0, clip_on=False,
-                    ls="none", zorder=2,
-                )  # fmt: skip
-        if inside:
-            size = self._size(item.weight.get(panel, float("nan")))
-            size *= 0.85 if item.overall else 1  # A diamond is a square on its corner.
-            look = {
-                "marker": "D" if item.overall else "s", "color": color,
-                "linestyle": "none", "markersize": size,
-                "markeredgewidth": 0,
-            }  # fmt: skip
-            self.draft.points(ax, "estimates", [middle], [y], look, tip)
-            self.draft.count("estimates", 1)
-        else:
-            self.lost += 1
-        return start, end
+        tip = f"{name}: {item.cells.get((panel, 'estimate'), '')}"
+        own = {"color": INK, "linewidth": 1.1}
+        if low[0] == low[0] and high[0] == high[0]:
+            lines.append(Mark("intervals", "segments", low, y, high, y, item.label,
+                              own, tip=tip))  # fmt: skip
+        size = _size(item.weight.get(panel, float("nan")), largest)
+        sign = {"marker": "D" if item.overall else "s", "color": LINES[0],
+                "markersize": size}  # fmt: skip
+        signs.append(Mark("points", "points", middle, y, group=item.label, own=sign,
+                          tip=tip))  # fmt: skip
+    return (*lines, *signs)
 
-    def _size(self, weight: float) -> float:
-        if weight != weight or not self.largest:
-            return 5.5
-        return float(3.5 + 4.5 * np.sqrt(weight / self.largest))
 
-    def stripes(self, axes: Sequence[Any]) -> None:
-        """Every second row lies on a light grey, from edge to edge of the page."""
-        from matplotlib.patches import Rectangle
-        from matplotlib.transforms import blended_transform_factory
+def _size(weight: float, largest: float) -> float:
+    if weight != weight or not largest:
+        return 5.5
+    return float(3.5 + 4.5 * np.sqrt(weight / largest))
 
-        ax = axes[0]
-        page = ax.figure
-        place = blended_transform_factory(page.transFigure, ax.transData)
-        edge = 3 / 72 / page.get_size_inches()[0]
-        for y, high in list(zip(self.y, self.high, strict=True))[::2]:
-            stripe = Rectangle(
-                (edge, y - high / 2), 1 - 2 * edge, high, transform=place,
-                facecolor=STRIPE, edgecolor="none", zorder=-5,
-            )  # fmt: skip
-            stripe.set_in_layout(False)
-            page.add_artist(stripe)
+
+def _columns(sheet: Sheet, panel: str) -> tuple[TextColumn, ...]:
+    items, at = sheet.items, range(len(sheet.items))
+    bold = [i.heading or i.overall for i in items]
+    out = [
+        TextColumn(sheet.stub, [i.label for i in items], at, "left", "left", bold,
+                   [i.indent for i in items], "label", first=True, once=True)
+    ]  # fmt: skip
+    for k, head in sheet.left.items():
+        by_row = [
+            [i.cells[q, k] for q in sheet.right if (q, k) in i.cells] for i in items
+        ]
+        once = all(len(set(v)) < 2 for v in by_row)
+        texts = [
+            (v or [""])[0] if once else i.cells.get((panel, k), "")
+            for i, v in zip(items, by_row, strict=True)
+        ]
+        out.append(TextColumn(head, texts, at, key=k, once=once))
+    out += [
+        TextColumn(head, [i.cells.get((panel, k), "") for i in items], at, "right",
+                   key=k)
+        for k, head in sheet.right[panel].items()
+    ]  # fmt: skip
+    return tuple(out)
+
+
+def _numbers(sheet: Sheet) -> list[dict[str, Any]]:
+    return [
+        {
+            "panel": panel, "heading": i.group if i.indent else "", "label": i.label,
+            "estimate": i.found[panel].point[0], "low": i.found[panel].point[1],
+            "high": i.found[panel].point[2], "weight": i.weight.get(panel),
+        }
+        for panel in sheet.right for i in sheet.items if panel in i.found
+    ]  # fmt: skip
+
+
+def _statistics(sheet: Sheet) -> list[dict[str, Any]]:
+    out = []
+    for panel in sheet.right:
+        for i in sheet.items:
+            if panel not in i.found:
+                continue
+            f, name = i.found[panel], sheet.measure.lower()
+            text = i.cells.get((panel, "estimate"), "")
+            values = [(name, f.point[0], text), (f"{name} ci low", f.point[1], text),
+                      (f"{name} ci high", f.point[2], text)]  # fmt: skip
+            if f.p is not None:
+                known = "" if f.p != f.p else p_value(f.p, ".3f")
+                values.append(("p", f.p, i.cells.get((panel, "p"), known)))
+            out += [
+                {
+                    "panel": panel, "heading": i.group if i.indent else "",
+                    "label": i.label, "group": f.group, "statistic": statistic,
+                    "value": value, "text": shown, "versus": f.versus,
+                    "method": f.method if statistic != "p" else None,
+                }
+                for statistic, value, shown in values
+            ]  # fmt: skip
+    return out

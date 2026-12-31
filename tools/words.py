@@ -127,12 +127,7 @@ OTHERS = [
     ),
     ("column percent", "Percentage of the column total. Also `column %`", "`61.6`"),
     ("missing percent", "Percentage of missing values. Also `missing %`", "`2.9`"),
-    ("distinct", "Number of distinct values", "`5`"),
-    (
-        "most frequent",
-        "The three most frequent values, with counts",
-        "`F (143), M (111)`",
-    ),
+    ("distinct", "Number of distinct values, in `ts.counts`", "`5`"),
     (
         "percent of sum",
         "Sum of the row as a percentage of the total sum. Also `% of sum`",

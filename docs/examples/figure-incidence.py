@@ -20,9 +20,9 @@ figure = safety.plot.cumulative_incidence(
     time="TRTDURD",
     event={"Discontinued due to an adverse event": {"DCSREAS": "Adverse event"}},
     competing={"Discontinued for another reason": {"DCSREAS": other}},
+    empty="no",  # no reason: completed the study
     time_unit="days",
-    x_axis={"ticks": "every 28", "max": 196, "label": "Days"},
-)
+).x_axis(label="Days", ticks="every 28", limits=(0, 196))
 
 report = tr.figure(figure).title(
     "Figure 14.3.1.2", "Time to treatment discontinuation", "Safety population"

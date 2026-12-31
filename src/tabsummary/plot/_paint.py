@@ -1,0 +1,425 @@
+"""Draws what the layout has placed. The only file that knows matplotlib.
+
+``pyplot`` is never used, so no window opens and nothing of the user is changed.
+"""
+
+from __future__ import annotations
+
+import io
+import re
+from collections.abc import Callable, Mapping, Sequence
+from html import escape
+from typing import Any
+
+import numpy as np
+
+from .._old_plot._colors import EDGE, INK, SCALE, brightness, hatch_color
+from ._layout import Key, Page, Plot, Text
+from ._measure import RAISED, SCRIPT, families, plain, settings, width
+from ._parts import DASHES, PARTS, Looks
+from ._spec import Mark
+
+STROKES = ("|", "_", "+", "x", ".", ",", "1", "2", "3", "4")
+"""Markers without an inside."""
+
+
+class Painter:
+    def __init__(self, page: Page, looks: Looks) -> None:
+        from matplotlib.backends.backend_agg import FigureCanvasAgg
+        from matplotlib.figure import Figure
+        from matplotlib.transforms import Affine2D
+
+        self.page, self.looks = page, looks
+        self.figure = Figure(
+            figsize=(page.width / 72, page.height / 72), facecolor="white"
+        )
+        FigureCanvasAgg(self.figure)
+        self.points = Affine2D().scale(1 / 72) + self.figure.dpi_scale_trans
+        self.pieces: dict[str, tuple[Any, str]] = {}
+        """What each drawn thing is, and what the mouse shows at it in a web page."""
+        self.axes: list[Any] = []
+
+    def paint(self) -> Any:
+        page = self.page
+        for box in page.boxes:
+            z = 1.0 if box.behind else 3.2
+            self._box(box, box.x, box.y, box.w, box.h, box.look, z)
+        for s in page.strokes:
+            self._line(s, [s.x, s.x2], [s.y, s.y2], s.look, 1.4 if s.behind else 3.0)
+        for plot in page.plots:
+            self._plot(plot)
+        for mark in page.marks:
+            self._sheet_mark(mark)
+        for key in page.keys:
+            self._key(key)
+        for text in page.texts:
+            self._text(text)
+        return self.figure
+
+    # ---- in points of the page
+
+    def _line(
+        self, thing: Any, x: Sequence[float], y: Sequence[float],
+        look: Mapping[str, Any], z: float, **more: Any,
+    ) -> None:  # fmt: skip
+        from matplotlib.lines import Line2D
+
+        line = Line2D(
+            x, y, transform=self.points, zorder=z, solid_capstyle="butt",
+            **{**line_look(look), **more},
+        )  # fmt: skip
+        self.figure.add_artist(line)
+        self._is(line, thing)
+
+    def _box(
+        self, thing: Any, x: float, y: float, w: float, h: float,
+        look: Mapping[str, Any], z: float,
+    ) -> None:  # fmt: skip
+        from matplotlib.patches import Rectangle
+
+        box = Rectangle(
+            (x, y), w, h, transform=self.points, zorder=z,
+            # In the legend, what has an edge in the plot has one too.
+            **fill_look(look, isinstance(thing, Key) and "linewidth" in look),
+        )  # fmt: skip
+        self.figure.add_artist(box)
+        self._is(box, thing)
+
+    def _text(self, text: Text) -> None:
+        font, x = text.font, 0.0
+        turn = np.radians(text.rotation)
+        along, across = (
+            np.array([np.cos(turn), np.sin(turn)]),
+            np.array([-np.sin(turn), np.cos(turn)]),
+        )
+        for run in text.line:
+            size = font.size * (SCRIPT if run.script else 1.0)
+            place = np.array([text.x, text.y]) + along * x
+            place = place + across * font.size * RAISED.get(run.script, 0.0)
+            letters = self.figure.text(  # type: ignore[call-arg]
+                *place, run.text, transform=self.points, fontsize=size,
+                color=font.color, ha="left", va="baseline", rotation=text.rotation,
+                rotation_mode="anchor", parse_math=False, zorder=4.0,
+                fontfamily=families(font.names),
+                fontweight="bold" if font.bold or run.bold else "normal",
+                fontstyle="italic" if font.italic or run.italic else "normal",
+            )  # fmt: skip
+            self._is(letters, text)
+            x += width((run,), font)
+
+    def _key(self, key: Key) -> None:
+        entry = key.entry
+        look = self.looks.look(entry.part, entry.group, key=entry.key, own=entry.own)
+        kind = PARTS[entry.part].kind
+        middle = key.x + key.size / 2
+        if kind == "line" or entry.sign == entry.part:
+            self._line(key, [key.x, key.x + key.size], [key.y, key.y], look, 3.4)
+        elif kind == "fill":
+            high = min(7.0, 1.05 * self.looks.font("legend").size)
+            self._box(key, key.x, key.y - high / 2, key.size, high, look, 3.4)
+        sign = entry.sign or (entry.part if kind == "point" else "")
+        if sign:
+            if entry.sign:
+                look = self.looks.look(
+                    entry.sign, entry.group, key=entry.sign_key, own=entry.own
+                )
+            self._line(key, [middle], [key.y], {}, 3.5, **marker_look(look))
+
+    # ---- in the units of the data
+
+    def _plot(self, plot: Plot) -> None:
+        from matplotlib.transforms import Bbox, TransformedBbox
+
+        page = self.page
+        ax = self.figure.add_axes(
+            (plot.left / page.width, plot.bottom / page.height,
+             plot.wide / page.width, plot.high / page.height),
+            label=plot.panel.name or "plot", zorder=2.0,
+        )  # fmt: skip
+        for which, side in (("x", plot.x), ("y", plot.y)):
+            # In this order: a new scale would take the limits away.
+            if side.scale.log:
+                getattr(ax, f"set_{which}scale")("log")
+            elif side.scale.steps:
+                ways = side.scale.even, side.scale.back
+                getattr(ax, f"set_{which}scale")("function", functions=ways)
+            ends = side.scale.low, side.scale.high
+            getattr(ax, f"set_{which}lim")(
+                *(ends[::-1] if side.scale.reverse else ends)
+            )
+        ax.set_axis_off()
+        self.axes.append(ax)
+
+        # A curve at 100% is as thick as everywhere else.
+        def room(more: float) -> TransformedBbox:
+            size = plot.wide + 2 * more, plot.high + 2 * more
+            box = Bbox.from_bounds(plot.left - more, plot.bottom - more, *size)
+            return TransformedBbox(box, self.points)
+
+        before = self.figure.dpi_scale_trans
+        for z, mark in enumerate(plot.marks):
+            if mark.shape == "text":
+                continue
+            look = self.looks.look(
+                mark.part, mark.group, plot.panel.name, key=mark.key, own=mark.own
+            )
+            if mark.over:
+                look["color"] = self._seen(mark, plot.panel.name, look["color"])
+            move: Any = ax.transData
+            if mark.aside:
+                from matplotlib.transforms import ScaledTranslation
+
+                move = move + ScaledTranslation(mark.aside / 72, 0, before)
+            for i, artist in enumerate(self._mark(ax, mark, look, move)):
+                artist.set_zorder(LAYER.get(mark.shape, 2.0) + z / 1000)
+                # A bar beyond a limit would show its first two points there.
+                cut = mark.shape == "bars" and _goes_on(plot, mark, i)
+                artist.set_clip_box(room(0.0 if cut else 2.0))
+
+    def _seen(self, mark: Mark, panel: str, color: str) -> str:
+        """On a dark box the median is white, unless the user chose a color."""
+        from matplotlib.colors import to_hex
+
+        assert mark.over is not None
+        if any(
+            s.part == mark.part and "color" in s.words
+            and s.meant(mark.part, mark.group, panel, "", mark.key)
+            for s in self.looks.says
+        ):  # fmt: skip
+            return color
+        part, own = mark.over[0], mark.over[1]
+        fill = self.looks.look(part, mark.group, panel, own=own)
+        light = brightness(to_hex(fill["color"])) > 0.17
+        return color if light or fill.get("alpha", 1) < 0.5 else "white"
+
+    def _mark(self, ax: Any, m: Mark, look: Mapping[str, Any], move: Any) -> list[Any]:
+        from matplotlib.lines import Line2D
+        from matplotlib.patches import FancyArrowPatch, Polygon, Rectangle
+
+        out: list[Any] = []
+        if m.shape == "line":
+            out = ax.plot(
+                m.x, m.y, transform=move, **line_look(look),
+                drawstyle="steps-post" if m.steps else "default",
+                solid_joinstyle="miter" if m.steps else "round",
+                dash_joinstyle="miter" if m.steps else "round",
+                solid_capstyle="butt",
+            )  # fmt: skip
+        elif m.shape == "points":
+            sign = marker_look(look)
+            sizes = np.ones(len(m.x)) if m.sizes is None else m.sizes
+            if len(m.texts) == len(m.x):  # the mouse shows a text at each
+                together = [np.array([i]) for i in range(len(m.x))]
+            else:
+                together = [np.flatnonzero(sizes == s) for s in np.unique(sizes)]
+            for i, here in enumerate(together):
+                size = sign["markersize"] * float(sizes[here[0]])
+                (one,) = ax.plot(m.x[here], m.y[here], ls="none", transform=move,
+                                 **{**sign, "markersize": size})  # fmt: skip
+                self._is(one, m, i)
+                out.append(one)
+        elif m.shape == "area":
+            out = [
+                ax.fill_between(
+                    m.x, m.y, m.y2, step="post" if m.steps else None, transform=move,
+                    facecolor=look["color"], alpha=look.get("alpha", 1.0), lw=0,
+                )
+            ]  # fmt: skip
+        elif m.shape == "segments":
+            assert m.x2 is not None and m.y2 is not None
+            level = bool(len(m.x)) and bool(np.all(m.y == m.y2))
+            for i, (a, b, c, d) in enumerate(zip(m.x, m.y, m.x2, m.y2, strict=True)):
+                more: dict[str, Any] = {}
+                if m.caps:
+                    more = {
+                        "marker": "|" if level else "_",
+                        "markersize": m.caps,
+                        "markeredgewidth": look.get("linewidth", 1.0),
+                        "markevery": [1] if m.caps_at == "end" else None,
+                    }
+                line = Line2D([a, c], [b, d], transform=move, solid_capstyle="butt",
+                              **line_look(look), **more)  # fmt: skip
+                ax.add_line(line)
+                self._is(line, m, i)
+                out.append(line)
+        elif m.shape == "arrows":
+            assert m.x2 is not None and m.y2 is not None
+            for a, b, c, d in zip(m.x, m.y, m.x2, m.y2, strict=True):
+                head = FancyArrowPatch(
+                    (a, b), (c, d), transform=move, shrinkA=0, shrinkB=0,
+                    arrowstyle="-|>,head_length=1,head_width=0.45",
+                    mutation_scale=m.caps, **line_look(look),
+                )  # fmt: skip
+                ax.add_patch(head)
+                self._is(head, m)
+                out.append(head)
+        elif m.shape == "bars":
+            assert m.x2 is not None and m.y2 is not None
+            for i, (a, b, c, d) in enumerate(zip(m.x, m.y, m.x2, m.y2, strict=True)):
+                bar = Rectangle(
+                    (a, b), c - a, d - b, transform=move, **fill_look(look, True)
+                )
+                ax.add_patch(bar)
+                self._is(bar, m, i)
+                out.append(bar)
+        elif m.shape == "polygon":
+            shape = Polygon(np.column_stack([m.x, m.y]), closed=True, transform=move,
+                            **fill_look(look, True))  # fmt: skip
+            ax.add_patch(shape)
+            out = [shape]
+        if m.shape not in ("segments", "arrows", "bars", "points"):
+            for one in out:
+                self._is(one, m, 0)
+        return out
+
+    def _is(self, artist: Any, thing: Any, i: int | None = None) -> None:
+        """``i``: which one of a mark. Its text is shown by the mouse in a web page."""
+        tip = ""
+        if i is not None:
+            tip = thing.texts[i] if i < len(thing.texts) else thing.tip or thing.group
+        name = f"piece-{len(self.pieces)}"
+        artist.set_gid(name)
+        self.pieces[name] = thing, tip
+
+    def _sheet_mark(self, m: Mark) -> None:
+        """For figures without axes: everything is in points already."""
+        look = self.looks.look(m.part, m.group, own=m.own)
+        if m.shape == "line":
+            self._line(m, [*m.x], [*m.y], look, 2.0)
+            if m.caps:
+                self._arrow_head(m, look)
+        elif m.shape == "points":
+            self._line(
+                m, [*m.x], [*m.y], {}, 3.6, linestyle="none", **marker_look(look)
+            )
+
+    def _arrow_head(self, m: Mark, look: Mapping[str, Any]) -> None:
+        from matplotlib.patches import Polygon
+
+        end, way = (
+            np.array([m.x[-1], m.y[-1]]),
+            np.array([m.x[-1] - m.x[-2], m.y[-1] - m.y[-2]]),
+        )
+        way = way / max(float(np.hypot(*way)), 1e-9)
+        side = np.array([-way[1], way[0]])
+        a, b = end - way * m.caps + side * m.caps * 0.45, end - way * m.caps
+        shape = Polygon(
+            [end, a, b - side * m.caps * 0.45], closed=True, transform=self.points,
+            facecolor=look["color"], edgecolor="none", zorder=2.1,
+        )  # fmt: skip
+        self.figure.add_artist(shape)
+        self._is(shape, m)
+
+
+def _goes_on(plot: Plot, m: Mark, i: int) -> bool:
+    """Does this bar end beyond the plot?"""
+    assert m.x2 is not None and m.y2 is not None
+    ends = [plot.x.scale([m.x[i], m.x2[i]]), plot.y.scale([m.y[i], m.y2[i]])]
+    return bool(np.min(ends) < -1e-9 or np.max(ends) > 1 + 1e-9)
+
+
+LAYER = {"area": 1.0, "bars": 2.0, "polygon": 2.2, "segments": 2.4, "arrows": 2.4,
+         "line": 2.6, "points": 2.8}  # fmt: skip
+
+
+def line_look(look: Mapping[str, Any]) -> dict[str, Any]:
+    """The words of matplotlib for a line."""
+    style = look.get("linestyle", "solid")
+    out: dict[str, Any] = {}
+    if halo := look.get("halo"):
+        from matplotlib.patheffects import withStroke
+
+        wide = look.get("linewidth", 1.0) + 2 * halo
+        out["path_effects"] = [withStroke(linewidth=wide, foreground="white")]
+    return {
+        **out,
+        "color": look.get("color", INK), "linewidth": look.get("linewidth", 1.0),
+        "linestyle": DASHES.get(style, style) if isinstance(style, str) else style,
+        "alpha": look.get("alpha"),
+    }  # fmt: skip
+
+
+def marker_look(look: Mapping[str, Any]) -> dict[str, Any]:
+    sign, color = look.get("marker", "o"), look.get("color", INK)
+    open_ = sign.startswith("open ")
+    sign = {"P": "+", "X": "x"}.get(sign, sign) if look.get("thin") else sign
+    sign = sign.removeprefix("open ")
+    size = look.get("markersize", 4.5) * SCALE.get(sign, 1.0)
+    thin = sign in STROKES
+    return {
+        "marker": sign or "None", "markersize": size, "alpha": look.get("alpha"),
+        "markeredgecolor": color if open_ else look.get("edge", color),
+        "markerfacecolor": "white" if open_ else color,
+        "markeredgewidth": 1.0 if thin or open_ else 0.4,
+    }  # fmt: skip
+
+
+def fill_look(look: Mapping[str, Any], edged: bool = False) -> dict[str, Any]:
+    color, hatch = look.get("color", "white"), look.get("hatch")
+    edge = look.get("edge", INK if edged else "none")
+    out = {
+        "facecolor": color, "alpha": look.get("alpha"),
+        "edgecolor": edge, "linewidth": look.get("linewidth", 0.0),
+    }  # fmt: skip
+    if hatch:  # The lines of a pattern take the color of the edge.
+        from matplotlib.colors import to_hex
+
+        out |= {"hatch": hatch, "edgecolor": hatch_color(to_hex(color))}
+        if out["linewidth"] == 0:
+            out["edgecolor"] = EDGE
+    return out
+
+
+# ---- files
+
+
+def drawn(
+    page: Page, looks: Looks, change: Sequence[Callable[..., Any]] = ()
+) -> Painter:
+    """``change``: functions of the user, for what no method of ours can do."""
+    painter = Painter(page, looks)
+    painter.paint()
+    for function in change:
+        axes = painter.axes
+        function(painter.figure, axes[0] if len(axes) == 1 else axes)
+    return painter
+
+
+def as_bytes(
+    page: Page, looks: Looks, kind: str, dpi: float, about: str,
+    change: Sequence[Callable[..., Any]] = (), says: Callable[[Any], str] | None = None,
+) -> bytes:  # fmt: skip
+    """``says``: in an SVG, the attributes of each piece. Then its ground is clear."""
+    out = io.BytesIO()
+    # Without a date, the same figure always gives the same file.
+    known: dict[str, dict[str, Any]] = {
+        "svg": {"Date": None}, "pdf": {"CreationDate": None, "Title": about},
+    }  # fmt: skip
+    when = known.get(kind, {})
+    with settings(looks.base().names):
+        painter = drawn(page, looks, change)
+        extra: dict[str, Any] = {"metadata": when} if when else {}
+        if kind == "tiff":
+            extra = {"pil_kwargs": {"compression": "tiff_lzw"}}
+        if says:
+            extra["transparent"] = True
+        painter.figure.savefig(out, format=kind, dpi=dpi, **extra)
+    if kind != "svg":
+        return out.getvalue()
+    text = out.getvalue().decode()
+
+    def named(found: re.Match[str]) -> str:
+        thing, tip = painter.pieces[found[1]]
+        about = says(thing) if says else f'data-part="{part_name(thing)}"'
+        return f"<g {about}>" + (f"<title>{escape(tip)}</title>" if tip else "")
+
+    return re.sub(r'<g id="(piece-\d+)">', named, text).encode()
+
+
+def part_name(thing: Any) -> str:
+    """The part that a piece of the page belongs to."""
+    return str(thing.part)
+
+
+def texts_of(page: Page) -> list[str]:
+    return [plain(t.line) for t in page.texts]

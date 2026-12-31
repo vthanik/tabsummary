@@ -132,8 +132,7 @@
     By default, only categories have this row, with the label `Missing`. If a numeric column has missing
     values and the table does not show `n`, a note counts them for each group.
 
-    - `True`: numeric columns have the row too, if the table does not show `n`. Without `.stats()` it
-      shows `n`, so nothing changes.
+    - `True`: numeric columns have the row too, also in a table that shows `n`.
     - `False`: no such row for any column. A note then counts the missing values.
     - A string: your own label, for example `missing="Not known"`.
     - A list of columns: only these have the row, for example `missing=["RACE"]`.
@@ -480,13 +479,10 @@ ts.summary(
 )
 ```
 
-A numeric column has no such row, only a note. `True` prints the row for it too, if the table does not show
-`n`:
+A numeric column has no such row. `True` prints it for numbers too:
 
 ```python
-ts.summary(lung, {"weight_loss": "Weight loss (pounds)"}, by="sex", missing=True).stats(
-    "mean (sd)"
-)
+ts.summary(lung, {"weight_loss": "Weight loss (pounds)"}, by="sex", missing=True)
 ```
 
 `False` removes the row of the categories. A note then gives the number of missing values:

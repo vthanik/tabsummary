@@ -24,7 +24,7 @@ In the calls below, `safety` is `ts.subject_data(adsl, id="USUBJID", by="TRT01A"
 | Table | Call |
 |---|---|
 | Demographics, with a total column | `safety.summary(["AGE", "SEX"], total=True)` |
-| Overview of all columns of a data frame | `safety.describe()` |
+| Overview of all columns of a data frame | `ts.describe(adsl)` |
 | One column in detail | `ts.describe(adsl, "RACE")` |
 | Two columns | `ts.crosstab(adsl, "RACE", "TRT01A")` |
 | Frequencies with cumulative percentages | `safety.summary(["RACE"], sort="subjects").stats(categories=["n (%)", "cumulative %"])` |

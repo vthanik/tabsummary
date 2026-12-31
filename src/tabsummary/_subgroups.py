@@ -95,7 +95,7 @@ def subgroups(
         parts, gone = _parts(ask, source, whole, name)
         lines.append((name, parts))
         if gone:
-            one = many(gone, "row" if whole.rows is not None else "subject")
+            one = many(gone, "subject")
             text = own.get(name, _label_of(ask, name))
             notes.append(f"{text}: missing in {one}.")
 
@@ -169,7 +169,8 @@ def _parts(ask: Any, source: Source, whole: Units, name: str) -> tuple[list[Part
     for level in shown:
         own = _only(ask, source, name, level, f"{name}={level}")
         parts.append(Part(name, level, level, own))
-    return parts, sum(v is None for v in values)
+    empty = np.array([v is None for v in values], bool)
+    return parts, len(np.unique(whole.subject[empty]))
 
 
 def _only(
@@ -342,7 +343,7 @@ def _p(
         group=g.key, versus=ref.key,
     )  # fmt: skip
     if name is None:
-        board.note(f"p-value: {name_in_note(found.method or '')}.")
+        board.note(f"p-value: {board.ours(name_in_note(found.method or ''))}.")
 
 
 # ---- does the effect depend on the part?

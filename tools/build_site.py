@@ -16,7 +16,6 @@ import hashlib
 import inspect
 import io
 import json
-import os
 import re
 import runpy
 import shutil
@@ -24,6 +23,7 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+import tomllib
 import warnings
 import zipfile
 from collections import Counter
@@ -34,10 +34,12 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
+import findable
 import matplotlib
 import pypdfium2
 import stat_words
 import tabreport as tr
+from graph_layout import graph_layout, graph_names
 from PIL import Image, ImageChops
 
 import tabsummary as ts
@@ -460,6 +462,11 @@ def table(report: tr.Report, room: int = PAGE) -> str:
 def picture(figure: Any) -> str:
     """The pages of a figure, as drawings that stay sharp."""
     out = []
+    if isinstance(figure, ts.plot.Figure):  # Its notes are part of the drawing.
+        for one in figure._pages():
+            wide = one._layout_of().width * 96 / 72
+            out.append(_as_image(one._bytes("svg").decode("utf-8"), wide, one))
+        return "".join(out)
     for page in figure.pages:
         dots = io.BytesIO()
         page.savefig(dots, format="svg", facecolor="white")
@@ -589,8 +596,7 @@ def example(name: str) -> tuple[str, list[list[str]], str, Made] | str:
         for file in dict.fromkeys(re.findall(r"data/([\w.]+)", code))
     )
     links = made.put(
-        f'<p class="files">Download it as {links}'
-        '<a href="../data.html">Use the data without a download</a></p>',
+        f'<p class="files">Download it as {links}</p>',
         f"files-{name}",
     )
     if name in AS_PAGES:
@@ -606,8 +612,10 @@ def example(name: str) -> tuple[str, list[list[str]], str, Made] | str:
         made.put(show, f"examples-{name}"),
         links,
     ]
-    if simple := _simple(name):  # what comes out stands above the two programs
-        parts = [*parts[:2], *parts[3:], *simple, parts[2]]
+    if simple := _simple(name):
+        parts[2] = _tab("Simple", *simple) + "\n\n" + _tab(
+            "Short", "The same tables, with what repeats written once.", parts[2]
+        )
     (into / f"{name}.md").write_text("\n\n".join(parts), "utf-8")
     rows = [_row(name, title, report) for report in saved]
     rows = [row for i, row in enumerate(rows) if row[0] not in [r[0] for r in rows[:i]]]
@@ -615,7 +623,10 @@ def example(name: str) -> tuple[str, list[list[str]], str, Made] | str:
 
 
 def _simple(name: str) -> list[str]:
-    """The same table without loops, if there is a program for it in ``simple/``."""
+    """The same table without loops, if there is a program for it in ``simple/``.
+
+    Gives the words and the program.
+    """
     file = EXAMPLES_OF / f"simple/{name}.py"
     if not file.exists():
         return []
@@ -623,12 +634,12 @@ def _simple(name: str) -> list[str]:
     words = ast.get_docstring(ast.parse(code)) or "The same table, step by step."
     if code.startswith('"""'):
         code = code.split('"""', 2)[2]
-    return [
-        "Two programs for it: the first is easier to read, the second repeats less.",
-        f"## Simple version\n\n{words}",
-        f"```python\n{code.strip()}\n```",
-        "## Short version\n\nThe complete program, with what repeats written once.",
-    ]
+    return [words, f"```python\n{code.strip()}\n```"]
+
+
+def _tab(name: str, *parts: str) -> str:
+    """One of several tabs beside each other."""
+    return f'=== "{name}"\n\n' + textwrap.indent("\n\n".join(parts), "    ")
 
 
 def _plain(words: str) -> str:
@@ -729,6 +740,8 @@ def menu(made: dict[str, Any]) -> str:
     for part_, groups in REFERENCE.items():
         first = "index.md" if part_ == "Tables" else "plot/index.md"
         out.append(f"      - {part_}:\n          - reference/{first}\n")
+        if part_ == "Figures":
+            out.append("          - reference/plot/old.md\n")
         for file, (group, _, names) in groups.items():
             if file in SINGLE:
                 out.append(f"          - reference/{file}.md\n")
@@ -739,6 +752,8 @@ def menu(made: dict[str, Any]) -> str:
                 link = f"reference/{Path(file).parent / name}.md"
                 label = _called(name, part_ == "Figures")
                 out.append(f'              - "{label}": {link}\n')
+    out.append("      - Change a figure:\n          - reference/figure.md\n")
+    out += [f"          - reference/figure/{slug(g)}.md\n" for g in METHODS]
     out.append("      - Single statistics:\n          - reference/stat.md\n")
     some = [f"reference/stat/{slug(g)}.md" for g in STATISTICS if g != "Search"]
     out += [f"          - {one}\n" for one in (*some, "guide/names.md")]
@@ -839,9 +854,6 @@ def page(path: Path) -> tuple[Made, list[str]]:
         out = [f"```python {lines[0] if lines else ''}\n{code}```"]
         if ".quiet" in marks:
             out = []
-        elif '"data/' in code and path.parts[0] in ("guide", "reference") and not made:
-            link = Path(os.path.relpath("data.md", path.parent)).as_posix()
-            out.append(f"[Run it without a download]({link}#without-a-download)")
         if told:
             out.append(made.put(text(told), stem))
         if ".pages" in marks:
@@ -872,6 +884,7 @@ def page(path: Path) -> tuple[Made, list[str]]:
     names = "|".join(LISTS)
     text_ = re.sub(rf"\{{\{{({names})\}}\}}", lambda m: LISTS[m[1]](path), text_)
     text_ = re.sub(r"\{\{stat (\w+)\}\}", lambda m: statistic(m[1]), text_)
+    text_ = re.sub(r"\{\{method (\w+)\}\}", lambda m: method(m[1]), text_)
     (OUT / path).write_text(text_, "utf-8")
     return made, late
 
@@ -896,6 +909,8 @@ def run_block(
     try:
         # The files of the website are those in ``data/``.
         value, printed = _run(code.replace(WEB, "data/"), said, where)
+        if ".error" in marks and isinstance(value, ts.plot.Figure):
+            value._bytes("svg")  # Some errors come when a figure is drawn.
     except (ts.SummaryError, KeyError, AttributeError) as error:
         if ".error" not in marks:
             raise
@@ -932,6 +947,7 @@ _KINDS = (
     ("Mmrm", "`ts.mmrm()`"),
     ("FittedModel", "fitted model"),
     ("Any", "any value"),
+    ("Loc|Linestyle", "`str`"),
 )
 """A type of the code, and the word for it in the list of the parameters.
 
@@ -1027,6 +1043,9 @@ def signature(path: Path) -> str:
     own = own_words(path)
     says = {k: own.pop(k, _ticks(v)) for k, v in _says(args).items()}
     shared = _shared(what)
+    if drawn and name in ts.plot.__all__:
+        for key in data_words() & says.keys() - own_words(path).keys():
+            says[key] += " [All ways to write it](index.md#shared-parameters)"
     # A word of all figures, if this page explains what it does here.
     says |= {k: own.pop(k) for k in shared if k in own}
     rows = []
@@ -1061,7 +1080,7 @@ def signature(path: Path) -> str:
         *some, last = [f"`{word}`" for word in shared]
         out += (
             f"\n## Shared parameters\n\n{', '.join(some)} and {last} are "
-            "[the same in all figures](index.md#shared-parameters).\n"
+            "[the same in all figures](old.md#shared-parameters).\n"
         )
     back = _linked(gives, path) or (
         "A new table with this change. The original table does not change."
@@ -1157,6 +1176,101 @@ def statistic(name: str) -> str:
     )
 
 
+METHODS = {
+    "Axes and grid": "x_axis y_axis x2_axis y2_axis axis_labels tick_labels axis_lines "
+    "grid minor_grid border",
+    "Legend and texts": "legend group title footnote panel_headings stats axis_table "
+    "text_columns data_labels texts",
+    "Lines, symbols and areas": "lines points fit_lines bars bands boxes whiskers "
+    "medians means outliers intervals censored marks arrows reflines shading brackets "
+    "stripes",
+    "Put something in": "add_line add_points add_bars add_table add_refline "
+    "add_shading add_text add_bracket",
+    "The whole figure": "font layout theme customize save show",
+    "Read a figure": "numbers results notes alt",
+}
+"""The methods of a figure, by subject. Each subject has a page."""
+
+
+def _method_link(name: str, up: str) -> str:
+    group = next(g for g, some in METHODS.items() if name in some.split())
+    return f"{up}figure/{slug(group)}.md#{name}"
+
+
+def methods(_: Path) -> str:
+    """The methods of a figure by subject, each with a link to its place."""
+    home = ts.plot.Figure
+    grouped = [name for names in METHODS.values() for name in names.split()]
+    there = {n for n in dir(home) if not n.startswith("_")}
+    if wrong := there.symmetric_difference(grouped):
+        sys.exit(f"METHODS and Figure differ: {', '.join(sorted(wrong))}")
+    out = []
+    for group, names in METHODS.items():
+        out.append(f'## {group}\n\n<div class="functions" markdown>\n')
+        out.append("| Name | What it does |\n|---|---|")
+        for name in names.split():
+            says = _ticks((inspect.getdoc(getattr(home, name)) or "").split("\n\n")[0])
+            out.append(f"| [`{name}`]({_method_link(name, '')}) | {says} |")
+        out.append("\n</div>\n")
+    return "\n".join(out)
+
+
+def method(name: str) -> str:
+    """One method of a figure: its call, what it does, and all its parameters."""
+    what = getattr(ts.plot.Figure, name)
+    text_, args, _, _ = _prose(what)
+    known = {n for some in METHODS.values() for n in some.split()} - {name}
+    text_ = re.sub(
+        r"`\.?(\w+)(?:\(\))?`",
+        lambda m: f"[{m[0]}]({_method_link(m[1], '../')})" if m[1] in known else m[0],
+        text_.replace("``", "`"),
+    )
+    rows = []
+    for key, about in _says(args).items():
+        one = inspect.signature(what).parameters[key]
+        star = {one.VAR_POSITIONAL: "*", one.VAR_KEYWORD: "**"}.get(one.kind, "")
+        about, default = _default(_ticks(about), one)
+        rows.append(f"`{star}{key}`{_kind(one)}{default}\n:   {about}\n")
+    line = call(f"Figure.{name}", what).replace("<i>Self</i>", "<i>Figure</i>")
+    out = f"{line}\n\n{text_}"
+    if rows:
+        lines = "\n".join(rows)
+        out += f'\n\n<div class="parameters" markdown>\n\n{lines}\n</div>'
+    return out
+
+
+def parts(path: Path) -> str:
+    """What you see in one figure, and the method that changes it."""
+    from tabsummary.plot._nouns import NOUNS, SAYS, says_of
+    from tabsummary.plot._parts import parts_of
+
+    shown_ = parts_of(path.stem)
+    out = ["| Part | Method | At first |", "|---|---|---|"]
+    axes = {"x_axis": True, "y_axis": True} if "axis_lines" in shown_ else {}
+    # A part with a sentence of its own is always there, such as the names of stages.
+    when = {k: v for k, v in _WHEN.items() if k not in SAYS.get(path.stem, {})}
+    when |= _WHEN_IN.get(path.stem, {})
+    for name, first in (axes | shown_).items():
+        if hasattr(ts.plot.Figure, name):
+            part_ = f"**{NOUNS[name].name}.** {says_of(path.stem, name)}"
+            says = when.get(name, "shown" if first else "hidden")
+            link = f"[`.{name}()`]({_method_link(name, '../')})"
+            out.append(f"| {part_} | {link} | {says} |")
+    return "\n".join(out)
+
+
+_WHEN = {
+    "title": "without text",
+    "footnote": "shown",
+    "reflines": "after `.add_refline()`",
+    "legend": "with groups",
+    "panel_headings": "with `panels`",
+}
+"""Parts that depend on what the figure was given."""
+_WHEN_IN = {"scatter": {"fit_lines": "with `fit`", "bands": 'with `fit="linear"`'}}
+"""The same for the parts of one figure."""
+
+
 def _word_of(name: str, key: str) -> str:
     """What a parameter means, from the first place that says it."""
     if own := stat_words.OWN.get(f"{name}.{key}"):
@@ -1213,6 +1327,12 @@ def own_words(path: Path) -> dict[str, str]:
     return {key: about.rstrip() for key, about in pairs}
 
 
+def data_words() -> set[str]:
+    """The words about the rows and groups that all figures share."""
+    index = (DOCS / "reference/plot/index.md").read_text("utf-8")
+    return set(re.findall(r"^`(\w+)`\n:   ", index, re.M))
+
+
 def slug(head: str) -> str:
     """The name of a heading, as the website makes it."""
     return re.sub(r"[-\s]+", "-", re.sub(r"[^\w\s-]", "", head).strip().lower())
@@ -1250,10 +1370,12 @@ def _shared(what: Any) -> list[str]:
 
 
 def figure_words(path: Path) -> str:
-    """The parameters that all figures share."""
+    """The parameters that all figures share which are not rebuilt yet."""
+    from tabsummary import _old_plot
+
     says, kinds = {}, {}
-    for name in ts.plot.__all__:
-        what = getattr(ts.plot, name)
+    for name in _old_plot.__all__:
+        what = getattr(_old_plot, name)
         found = _says((inspect.getdoc(what) or "").partition("Shared parameters:")[2])
         kinds |= {k: inspect.signature(what).parameters[k] for k in found}
         says |= found
@@ -1471,10 +1593,21 @@ def files(_: Path) -> str:
     return "\n".join(out)
 
 
+def _in_guide(name: str) -> str:
+    """From a page of figures in the guide."""
+    return _method_link(name, "../../reference/")
+
+
 LISTS = {
+    "graph_layout": lambda _: graph_layout(
+        lambda name: _in_guide(name).replace(".md", ".html")
+    ),
+    "graph_names": lambda _: graph_names(_in_guide),
     "signature": signature,
     "figure_words": figure_words,
     "statistics": statistics,
+    "methods": methods,
+    "parts": parts,
     **{name: partial(options, name) for name in OPTIONS},
     "catalogue": catalogue,
     "checked": checked,
@@ -1528,6 +1661,7 @@ def main() -> None:
         if file.exists():
             words_ = file.read_text("utf-8").replace("{{boxes}}", words_)
         file.write_text(words_, "utf-8")
+    described = findable.describe(OUT)
     config = (DOCS / "mkdocs.yml").read_text("utf-8")
     config = config.replace("  # lists\n", menu(good))
     if DRAFT:
@@ -1544,6 +1678,10 @@ def main() -> None:
             sys.exit(said)
         print(*dict.fromkeys(re.findall(r"\[ (.*?) \]", said)), sep="\n")
     fill(made)
+    about = tomllib.loads((ROOT / "pyproject.toml").read_text("utf-8"))["project"]
+    web = about["urls"]["Homepage"]
+    words = findable.llms(about["name"], about["description"], web, described)
+    (SITE / "_site/llms.txt").write_text(words, "utf-8")
     if late:
         print("Does not run yet:", *late, sep="\n  ")
     # A new figure needs a page in docs/reference/plot, a place in REFERENCE, and an

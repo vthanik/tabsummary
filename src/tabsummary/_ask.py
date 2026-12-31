@@ -24,6 +24,7 @@ from ._data import (
 )  # fmt: skip
 from ._errors import InputError, nearest, one_of, warn
 from ._groups import Group, Level, People, Rows, levels_of, many
+from ._names import in_text, with_missing
 from ._steps import Look
 from ._weights import Words
 
@@ -94,6 +95,24 @@ class Ask:
         """Is the table itself the list of subjects?"""
         return self.data is self.people.table
 
+    def who(self, rows: Mask, records: bool = False, data: Data | None = None) -> str:
+        """Who is in these rows: ``"4 subjects"``, or with ``unit=`` ``"4 events"``.
+
+        ``records``: only these rows are left out, not everything of the subjects, so
+        it says ``"9 records of 4 subjects"``. ``data``: the table before ``where=``.
+        """
+        count = int(rows.sum())
+        if unit := unit_of(self):
+            return f"{count} {unit}"
+        if self.people.id is None:
+            return many(count, "record" if _has_repeats(self.data) else "subject")
+        if data is None:
+            subjects = self.rows.subjects(rows)
+        else:
+            subjects = len(np.unique(data.codes(self.people.id)[0][rows]))
+        text = many(subjects, "subject")
+        return f"{count} records of {text}" if records and count > subjects else text
+
     def blocks(self) -> list[Block]:
         out: list[Block] = self.once("blocks", self._blocks)
         return out
@@ -140,8 +159,8 @@ class Ask:
             )
         for label, what, rows in lost:
             if (gone := rows & ~short).any():
-                count = many(int(gone.sum()), "row")
-                self.lost.append(f"Excluded: {count} {what} {label}.")
+                count = self.who(gone, records=True)
+                self.lost.append(f"Excluded: {count} {what} {in_text(label)}.")
         return out
 
     def _with_none(
@@ -242,9 +261,13 @@ class Ask:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
                 others = full.where({k: v for k, v in rules.items() if k != name})
-            if empty := int((others & (full.codes(name)[0] < 0)).sum()):
-                label = full.label(name)
-                out.note(f"Excluded: {many(empty, 'row')} with missing {label}.")
+            if (empty := others & (full.codes(name)[0] < 0)).any():
+                known = full if self.people.id in full.names else None
+                who = self.who(empty, True, known) if known or not self.people.id else (
+                    many(int(empty.sum()), "record")
+                )
+                label = in_text(full.label(name))
+                out.note(f"Excluded: {who} with missing {label}.")
 
     def _note_no_group(self, out: Board) -> None:
         """The other table has the column of ``by=`` too, but some of it is empty."""
@@ -254,9 +277,8 @@ class Ask:
             empty = (self.data.codes(name)[0] < 0) & (self.rows.subject >= 0)
             if not empty.any():
                 continue
-            text = (
-                f"{many(int(empty.sum()), 'row')} with missing {self.data.label(name)}"
-            )
+            text = self.who(empty, records=True)
+            text += f" with missing {in_text(self.data.label(name))}"
             if name in self.people.moving:
                 out.note(f"Excluded: {text}.")
             else:
@@ -274,8 +296,8 @@ class Ask:
                 kinds = [text_of(values[c]) for c in np.unique(codes[only])]
                 more = ", ..." if len(kinds) > 3 else ""
                 out.note(
-                    f"Excluded: {many(int(only.sum()), 'row')} with a text and no "
-                    f"number in {label} ({', '.join(kinds[:3])}{more})."
+                    f"Excluded: {self.who(only, records=True)} with a text and no "
+                    f"number in {in_text(label)} ({', '.join(kinds[:3])}{more})."
                 )
         if unit := data.beside(name, "U"):
             codes, values = data.codes(unit)
@@ -305,6 +327,12 @@ def _one_row_each(data: Data) -> bool:
         for name in data.names
         if names_people(name) or name.lower().endswith("id")
     )
+
+
+def _has_repeats(data: Data) -> bool:
+    """Does a column with an id stand there, but no value of it only once?"""
+    ids = any(names_people(n) or n.lower().endswith("id") for n in data.names)
+    return ids and not _one_row_each(data)
 
 
 def one_table(
@@ -571,17 +599,15 @@ def note_empty(ask: Ask, board: Board, flags: Mapping[str, Conditions]) -> None:
                 ask.data, name, want
             ):
                 empty = ask.data.codes(name)[0] < 0
-                lost = many(int((empty & (ask.rows.subject >= 0)).sum()), "row")
-                board.note(
-                    f"{text.strip()}: {lost} without {ask.data.label(name)} count as "
-                    "no."
-                )
+                lost = ask.who(empty & (ask.rows.subject >= 0))
+                lost = f"{lost} {with_missing(ask.data, name)}"
+                board.note(f"{text.strip()}: {lost} count as no.")
             if want is None or not asks_for_missing(want):
                 continue
             hit = ask.data.where(rules, "flags=") & (ask.rows.subject >= 0)
-            count = int((hit & (ask.data.codes(name)[0] < 0)).sum())
-            if count:
-                what = f"{many(count, 'row')} with missing {ask.data.label(name)}"
+            hit &= ask.data.codes(name)[0] < 0
+            if hit.any():
+                what = f"{ask.who(hit)} {with_missing(ask.data, name)}"
                 board.note(f"{text.strip()}: includes {what}.")
 
 
@@ -789,7 +815,7 @@ def event_of(
     if any(isinstance(v, Mapping) for v in event.values()):
         raise InputError(
             "event=: one kind of event at a time. For events that compete, such as "
-            "relapse and death, use ts.stat.cumulative_incidence()."
+            "relapse and death, use ts.plot.cumulative_incidence()."
         )
     for name, value in event.items():
         if None in (value if isinstance(value, list | tuple) else [value]):

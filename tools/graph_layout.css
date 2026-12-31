@@ -1,0 +1,30 @@
+.md-typeset .graph-layout{container-type:inline-size;margin:1em 0;
+--page:light-dark(#fff,#17191c);--ink:light-dark(#1c2025,#e7e9ec);--soft:light-dark(#59616c,#a3abb6);--hair:light-dark(#dfe3e8,#343a42);
+--a0:light-dark(#f3f5f7,#1f2226);--a1:light-dark(#e9edf1,#272b30);--a2:light-dark(#dde3e9,#30353c);--a3:light-dark(#fff,#1b1e21);--a4:light-dark(#e6ecf3,#2a3442);
+--text:light-dark(#2d5b9e,#36639f);--axis:light-dark(#8a5a12,#8d6220);--dat:light-dark(#167064,#5cc3b4);--datfill:light-dark(#c4e4df,#1f4a45);
+--axl:light-dark(#8a5a12,#dba75a);
+*{box-sizing:border-box}
+.room{display:grid;gap:24px 32px}@container(min-width:820px){.room{grid-template-columns:minmax(0,1fr) 270px}.draw,.more{grid-column:1}aside{grid-column:2;grid-row:1/span 2;position:sticky;top:120px;align-self:start}}
+svg{display:block;width:100%;height:auto;font:500 14px var(--md-text-font),system-ui,sans-serif}
+.draw{overflow-x:auto}.draw svg{min-width:600px}
+.more{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:24px}.more figure{margin:0}.more figcaption{font-size:14px;color:var(--soft);text-align:center;margin-top:3.2px}
+.p{cursor:pointer;transition:opacity .15s;outline:none}
+.p text{fill:var(--ink);stroke:none}
+.area .b{fill:var(--a0);stroke:var(--hair)}[data-k=layout_area] .b{fill:var(--a1)}[data-k=cell] .b{fill:var(--a2)}[data-k=plot_area] .b{fill:var(--a3);stroke:none}[data-k=data_area] .b{fill:var(--a4);stroke:none}
+.area text,.gap text{fill:var(--soft)}
+.text .b{fill:var(--text)}.text text{fill:#fff}.axis .b{fill:var(--axis)}.axis .b~text{fill:#fff}
+.gap .b{fill:transparent}.gap .l{stroke:var(--soft)}[data-k=stripes] .b{fill:var(--a1)}
+.l{fill:none;stroke-width:1.5}.axis .l{stroke:var(--axl)}.dat .l{stroke:var(--dat)}.thin{stroke-width:1!important;opacity:.6}.hair{stroke-width:1;stroke-dasharray:2 4;opacity:.7}.mid{stroke-width:2}.fat{stroke-width:3}.dash{stroke-dasharray:6 4}
+.axis .lab{fill:var(--a4)}.axis .lab~text,.axis .l~text{fill:var(--axl)}[data-k=axis_lines] .lab{fill:var(--a3)}
+.dat text{fill:light-dark(#0e5148,#a5e3d9)}.fill{fill:var(--datfill)}[data-k=shading] .fill{fill:light-dark(#e6ebf0,#2a2f35)}.edge{stroke:var(--dat);stroke-width:1.5}.dot{fill:var(--dat)}.ring{fill:none;stroke:var(--dat);stroke-width:1.5}
+.hit{fill:none;stroke:transparent;stroke-width:12;pointer-events:stroke}.axis0{fill:none;stroke:var(--soft);stroke-width:1}
+.away .p:not(.on):not(.area){opacity:.22}
+.on.area>.b{fill:light-dark(#d9e6f8,#22395c);stroke:var(--text);stroke-width:2}.on.area>text{fill:light-dark(#1b4687,#cfe0f7);font-weight:700}
+.on.gap .b{fill:light-dark(#cfe0f7,#274673)}.on text{font-weight:700}
+.on:focus-visible{filter:drop-shadow(0 0 3px var(--text))}
+aside h2{margin:0;font-size:22px;font-weight:650;line-height:1.25}aside p{margin:6.4px 0 19.2px}aside h3{margin:0 0 5.6px;font-size:14px;font-weight:500;color:var(--soft)}
+pre{margin:0 0 20.8px;padding:11.2px 12.8px;border-radius:6px;background:var(--a0);white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 var(--md-code-font),ui-monospace,Menlo,monospace}
+dl{margin:0;display:grid;grid-template-columns:max-content minmax(0,1fr);font-size:14px}dt,dd{margin:0;padding:5.6px 0;border-top:1px solid var(--hair)}dt{padding-right:16px;color:var(--soft)}dd{font:13px/1.6 var(--md-code-font),ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){.p{transition:none}}
+.away [data-k=data_area]:not(.on) .b{opacity:.3}
+}

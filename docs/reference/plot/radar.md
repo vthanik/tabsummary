@@ -173,6 +173,7 @@ safety.plot.radar(
         "Benign prostatic hyperplasia": {"SEX": "M"},
         "Vaginal mycosis": {"SEX": "F"},
     },
+    labels={"AEDECOD": "Adverse event"},
 )
 ```
 

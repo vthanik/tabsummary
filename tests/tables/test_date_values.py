@@ -47,7 +47,7 @@ def test_the_middle_of_dates_is_a_date():
     }
     kept = table.numbers.set_index("statistic")["text"]
     assert kept["median"] == "2024-01-04"
-    assert any(note.startswith("start: missing in 1 row (") for note in table.notes)
+    assert any(note.startswith("start: missing in 1 subject (") for note in table.notes)
 
 
 def test_python_dates_polars_and_times_of_day():
@@ -78,8 +78,6 @@ def test_the_style_of_a_date():
     assert texts(said)["start, min, max"] == "01 Jan 2024, 01 Mar 2024"
     with pytest.raises(ts.InputError, match="%d %b %Y"):
         table.precision(date=".1f")
-    described = ts.describe(people(), ["start"]).precision(date="%d.%m.%Y")
-    assert "01.03.2024" in str(described)
 
 
 def test_the_time_between_two_dates_is_a_number_of_days():

@@ -1,0 +1,164 @@
+# Put something in
+
+Every method that starts with `add_` puts in something new: a line at a value, a text, or your own numbers.
+[`ts.plot.Figure`](../figure.md) starts an empty figure for them. The examples use the weight of 50 chicks on
+four diets:
+
+```python
+import pandas as pd
+import tabsummary as ts
+
+lung = pd.read_csv("data/lung.csv")
+plot = ts.plot.survival(
+    lung, time="days", event={"died": 1}, by="sex", time_unit="days", show_in="months"
+)
+chicks = pd.read_csv("data/chicks.csv")
+weights = chicks.groupby(["diet", "day"], as_index=False)["weight"].agg(
+    ["mean", "std", "count"]
+)
+weights["low"] = weights["mean"] - weights["std"]
+weights["high"] = weights["mean"] + weights["std"]
+own = ts.plot.Figure(weights, x="day", by="diet")
+own = own.x_axis(label="Days since hatching").y_axis(label="Weight (g)")
+own.add_line(y="mean")
+```
+
+## `add_line`
+
+{{method add_line}}
+
+**Examples**
+
+Lines with a band and a symbol for each group:
+
+```python
+two = weights[weights["diet"].isin(["Diet 1", "Diet 3"])]
+ts.plot.Figure(two, x="day", by="diet").add_line(
+    y="mean", low="low", high="high", marker=True
+)
+```
+
+From another data frame, on top of a figure:
+
+```python
+goal = pd.DataFrame({"day": [0, 21], "weight": [40, 250]})
+own.add_line(y="mean").add_line(
+    goal, x="day", y="weight", by=None, label="Goal", color="gray", linestyle="dotted"
+)
+```
+
+A column that is not there:
+
+```{.python .error}
+own.add_line(chicks, y="weigth")
+```
+
+## `add_points`
+
+{{method add_points}}
+
+**Examples**
+
+```python
+own.add_points(y="mean", low="low", high="high", markersize=4)
+```
+
+Each chick as a symbol, behind the means:
+
+```python
+own.add_points(chicks, y="weight", markersize=2).add_line(y="mean")
+```
+
+## `add_bars`
+
+{{method add_bars}}
+
+**Example**
+
+```python
+last = weights.query("day in [0, 10, 21]")
+ts.plot.Figure(last, x="day", by="diet").add_bars(y="mean", low="low", high="high")
+```
+
+## `add_table`
+
+{{method add_table}}
+
+**Examples**
+
+```python
+own.add_line(y="mean").add_table(text="count", label="Number of chicks")
+```
+
+From another data frame, whose columns have other names:
+
+```python
+heavy = chicks[chicks["weight"] > 100].groupby(["diet", "day"]).size()
+heavy = heavy.reset_index(name="n").rename(columns={"day": "age", "diet": "food"})
+own.add_line(y="mean").add_table(
+    heavy, text="n", x="age", by="food", label="Chicks above 100 g"
+)
+```
+
+## `add_refline`
+
+{{method add_refline}}
+
+**Examples**
+
+```python
+plot.add_refline(x=12, label="Year 1")
+```
+
+A value on the other axis, solid:
+
+```python
+plot.add_refline(y=50, label="Half", linestyle="solid")
+```
+
+## `add_shading`
+
+{{method add_shading}}
+
+**Examples**
+
+```python
+plot.add_shading(x=(0, 6), label="Treatment")
+```
+
+A range of the y axis:
+
+```python
+plot.add_shading(y=(40, 60), alpha=0.5)
+```
+
+## `add_text`
+
+{{method add_text}}
+
+**Example**
+
+```python
+plot.add_text("Last patient\nstill followed", x=33.6, y=20, align="right")
+```
+
+## `add_bracket`
+
+{{method add_bracket}}
+
+**Examples**
+
+```python
+liver = pd.read_csv("data/liver.csv")
+compared = ts.plot.boxplot(
+    liver, "albumin", x="stage", by="treatment", compare="Placebo"
+)
+compared.add_bracket("Placebo", "Drug", x=4)
+```
+
+Your own text:
+
+```python
+one = ts.plot.boxplot(liver, "albumin", by="treatment")
+one.add_bracket("Placebo", "Drug", text="n.s.")
+```

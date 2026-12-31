@@ -23,6 +23,12 @@ format:
 report.save("table-1.pdf", "table-1.docx", "table-1.rtf")
 ```
 
+### Excel
+
+`report.save("table-1.xlsx")` writes the whole table on one sheet. A single number such as `75.0` is a number that
+Excel can add and sort; `12 (34.5)` and `<0.001` are text, exactly as printed. It needs one more package:
+`pip install xlsxwriter`. `tr.save([table_1, table_2], "all.xlsx")` makes one sheet for each table.
+
 ## Add a footnote or change the page
 
 Your footnotes follow those of the table. If the table explains abbreviations, that line stays the last one:

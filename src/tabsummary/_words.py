@@ -8,7 +8,7 @@ from dataclasses import dataclass, replace
 from decimal import Decimal
 from typing import Any
 
-from ._errors import InputError, nearest
+from ._errors import OTHER_NAMES, InputError, bare, nearest
 from ._print import is_precision
 
 WHOLE, SHARE, CENTRE, SPREAD, SAME = "whole", "share", "centre", "spread", "same"
@@ -26,7 +26,6 @@ NAMES: dict[str, tuple[str, str]] = {
     "missing": ("missing", WHOLE),
     "missing percent": ("missing %", SHARE),
     "distinct": ("distinct", WHOLE),
-    "most frequent": ("most frequent", WHOLE),
     "events": ("events", WHOLE),
     "n unweighted": ("unweighted n", WHOLE),
     "N unweighted": ("unweighted N", WHOLE),
@@ -89,8 +88,6 @@ SUMS = ("sum", "percent of sum")
 """What a cell of categories can hold with ``sum_of=``."""
 BOTH_WAYS = ("row percent", "column percent")
 """What only ``ts.crosstab`` knows: 100% is the line, or the column."""
-OF_COLUMNS = ("distinct", "most frequent")
-"""What only ``ts.describe`` knows."""
 OF_PAIRS = ("r",)
 """What only ``ts.correlations`` knows."""
 OTHER = {
@@ -222,9 +219,11 @@ def ci(confidence: float) -> str:
 
 
 def interval(method: str) -> str:
-    """How a note calls an interval: ``"t interval"``."""
-    logs = method == "t on the log scale"
-    return "t interval on the log scale" if logs else f"{method} interval"
+    """How a note calls an interval: ``"t interval, equal variances"``."""
+    head, comma, rest = method.partition(",")
+    logs = head == "t on the log scale"
+    head = "t interval on the log scale" if logs else f"{head} interval"
+    return head + comma + rest
 
 
 def shown(name: str, confidence: float = 0.95, of: bool = False) -> str:
@@ -364,12 +363,16 @@ def _name(raw: str, text: str, word: str) -> str:
         near = "cumulative %" if found[1] else "cumulative n"
         hint = f"Did you mean {near!r}?"
     else:
-        hint = nearest(low, [*NAMES, *OTHER], "Some that exist")
+        known = [*NAMES, *OTHER]
+        whole = _IN_BRACKETS.sub("", text)
+        if any(bare(whole) == bare(n) for n in known) or whole.lower() in OTHER_NAMES:
+            low = whole  # "event free" is read as "event".
+        hint = nearest(low, known, "Some that exist")
     raise InputError(f"{word}: {raw!r} in {text!r} is not a statistic. {hint}")
 
 
 _IN_BRACKETS = re.compile(r"[(\[]([a-zA-Z0-9 ,;-]+)[)\]]")
-_RUNNING = re.compile(r"\b(?:cum|running)(?:[a-z _.]*?(%|pct|perc))?", re.IGNORECASE)
+_RUNNING = re.compile(r"\b(?:cum|running)(?:[a-z _.-]*?(%|pct|perc))?", re.IGNORECASE)
 """How other programs call it: ``cum_freq``, ``cum. %``, ``running total``."""
 
 

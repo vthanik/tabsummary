@@ -11,8 +11,8 @@ from reading import check_readable, drawn, words
 
 import tabsummary as ts
 from tabsummary import InputError
-from tabsummary.plot._colors import styles
-from tabsummary.plot._levels import SEVERITY
+from tabsummary._old_plot._colors import styles
+from tabsummary._old_plot._levels import SEVERITY
 
 TWO = ["Placebo", "High dose"]
 LEVELS = ["MILD", "MODERATE", "SEVERE"]

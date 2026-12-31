@@ -74,7 +74,6 @@ def test_the_heading_says_n_if_n_is_not_the_subjects() -> None:
     table = TRIAL.counts(EVENTS, {"grade": "Grade"}, **more)
     assert table._board.cell_text == "n (%)"
     assert "n = number of events." in table.notes
-    assert TRIAL.counts(EVENTS, "grade")._board.cell_text == ""
     own = TRIAL.counts(EVENTS, {"grade": "Grade, n (%)"}, **more)
     assert own._board.cell_text == ""  # it stands above the rows already
     rows = table.stats(["Number: n", "Share: %"])
@@ -151,7 +150,7 @@ def test_levels_below_their_own_row_only() -> None:
     n = int((own["arm"] == "A").sum())
     assert table.cell("Tired", "A") == f"{n} ({100 * n / 6:.1f})"
     # "other" is a level of another reason: the reader learns that a row is not there
-    assert "Not shown: 1 row with another value of detail (other)." in table.notes
+    assert "Not shown: 1 subject with another value of detail (other)." in table.notes
     with pytest.raises(ts.InputError, match="some levels of detail"):
         mixed = {"Event": {"Related": "related"}, "Other": "other"}
         ts.counts(

@@ -17,7 +17,7 @@ from ._board import Board, Have, Row, columns_for
 from ._compare import Source
 from ._data import Floats, Mask
 from ._errors import InputError, one_of
-from ._groups import Group, many
+from ._groups import Group
 from ._over_time import tell_apart
 from ._result import Result
 from ._steps import Look
@@ -216,6 +216,8 @@ def _read(ask: Ask) -> Times:
 
 
 def _units(have: str | None, want: str | None) -> tuple[str, float]:
+    if f"{have}s" in DAYS:  # "cycles" is a unit of the user, "day" a mistake
+        one_of(have, DAYS, "time_unit")
     if want is None:
         return have or "", 1.0
     if have is None:
@@ -355,6 +357,11 @@ def _patterns(ask: Ask, look: Look, block: Block, times: Times) -> list[Pattern]
             raise InputError(
                 f".stats({p.text!r}): write {p.slots[0].base} and {p.slots[-1].base} "
                 "in two rows."
+                + (
+                    ' The events up to a time are "at risk (cumulative events)".'
+                    if {"at risk", "events"} == {s.base for s in p.slots}
+                    else ""
+                )
             )
     if times.at:
         return patterns
@@ -444,6 +451,8 @@ def _block(ask: Ask, board: Board, look: Look, block: Block, times: Times) -> No
         patterns = []
     for i, p in enumerate(patterns):
         kind, label = _kind(p), _label(ask, p, times)
+        if (end := _end(p)) is not None:
+            board.say(f"to {end:g}")
         line = "" if kind == "count" else f"{name}|{p.text}|{p.names[0]}"
         if kind == "at":
             if not p.below:
@@ -503,6 +512,7 @@ def _at_rows(
     heading.shows = _shown(*patterns)
     unit = f" {times.unit}" if times.unit else ""
     for t in times.at:
+        board.say(f"At {t:g}")
         for p in patterns:
             cells = {
                 g.key: _at_cell(ask, board, block, g, p, t, times) for g in ask.groups
@@ -525,6 +535,7 @@ def _at_columns(
     board.rows.append(heading)
     unit = f" {times.unit}" if times.unit else ""
     for t in times.at:
+        board.say(f"At {t:g}")
         cells = {
             f"{g.key} | {_label(ask, p, times)}": _at_cell(
                 ask, board, block, g, p, t, times
@@ -732,10 +743,9 @@ def _notes(ask: Ask, board: Board, times: Times) -> None:
     for block in ask.blocks():
         for rows in _group_masks(ask, block).values():
             inside |= rows
-    gone = int((inside & ~times.known).sum())
-    if gone:
-        what = f"{many(gone, 'row')} with missing time or event status"
-        board.note(f"Excluded: {what}.")
+    if (gone := inside & ~times.known).any():
+        what = "time" if ask.options["empty"] else "time or event status"
+        board.note(f"Excluded: {ask.who(gone, records=True)} with missing {what}.")
     if not ask.same_table and not ask.within:
         block = ask.blocks()[0]
         lost = [
@@ -748,7 +758,7 @@ def _notes(ask: Ask, board: Board, times: Times) -> None:
             base = "Percentages are based on subjects with a time. " if shares else ""
             board.note(f"{base}No time: {', '.join(lost)}.")
     if (unit := ask.options["show_in"]) in ("months", "years"):
-        board.note(f"1 {unit[:-1]} = {DAYS[unit]:g} days.")
+        board.note(board.ours(f"1 {unit[:-1]} = {DAYS[unit]:g} days."))
 
 
 def _tables(ask: Ask, board: Board, times: Times) -> None:

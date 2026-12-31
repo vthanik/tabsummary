@@ -12,7 +12,7 @@ from reading import check_readable, words
 
 import tabsummary as ts
 from tabsummary import InputError
-from tabsummary.plot.missing import GONE, ROW, THERE
+from tabsummary._old_plot.missing import GONE, ROW, THERE
 
 LABS = read("plot_labs").query("test.str.startswith('Alanine')")
 PEOPLE = ts.subject_data(read("plot_people"), id="id", by="group")

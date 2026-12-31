@@ -87,6 +87,8 @@ pd.DataFrame(answers, index=scales)[["estimate", "conf_low", "conf_high"]]
 
 {{stat life_table}}
 
+[`ts.plot.hazard`](../plot/hazard.md) draws the hazard of these intervals.
+
 **Examples**
 
 ```python
@@ -404,6 +406,8 @@ pd.DataFrame(answers, index=measures)[["estimate", "conf_low", "conf_high", "p_v
 ## `cumulative_incidence`
 
 {{stat cumulative_incidence}}
+
+[`ts.plot.cumulative_incidence`](../plot/cumulative_incidence.md) draws these curves.
 
 **Examples**
 

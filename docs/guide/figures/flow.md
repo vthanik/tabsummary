@@ -43,6 +43,8 @@ ts.plot.flow(
 who completed the study. The counts must be consistent. If they are not, an error shows where they
 differ.
 
+All texts and colors can be changed, see [the page of the figure](../../reference/plot/flow.md#change-the-texts).
+
 ## Sankey diagram: changes between categories
 
 Each bar is a category at a visit, and each band shows the patients who move to a category at the next

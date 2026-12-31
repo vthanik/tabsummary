@@ -178,3 +178,12 @@ def test_a_wrong_name_stops() -> None:
         people().split_by("sexx")
     with pytest.raises(ts.InputError, match="each column once"):
         people().split_by(["sex", "sex"])
+
+
+def test_the_number_of_subjects_is_known() -> None:
+    people = pd.DataFrame({"id": [1, 2, 3, 4], "arm": ["A", "B", None, "B"], "in": 1})
+    subjects = ts.subject_data(people, id="id", by="arm")
+    assert subjects.n == 4  # also the one without a group
+    parts = ts.subject_data(people, id="id", where={"id": [1, 2, 4]}).split_by("arm")
+    assert [(arm, one.n) for arm, one in parts.items()] == [("A", 1), ("B", 2)]
+    assert repr(parts["A"]) == "1 subject"

@@ -808,7 +808,7 @@ efficacy.over_time(
 See [all parameters](plot/means.md).
 
 ```python
-safety.plot.means(advs, "AVAL", time="AVISIT", panels="PARAM")
+safety.plot.means(advs, "AVAL", x="AVISIT", panels="PARAM")
 ```
 
 ### Errors

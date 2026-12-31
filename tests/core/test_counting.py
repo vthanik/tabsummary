@@ -9,6 +9,8 @@ from make import EVENTS, PEOPLE, labels, row
 import tabsummary as ts
 from tabsummary import InputError, SummaryWarning
 
+ONCE = "Each subject is counted once in each row and can be in more than one row."
+
 SUBJECTS = ts.subject_data(PEOPLE, id="id", by="arm")
 TREE = {"group": "Class", "term": "Term"}
 WORST = {**TREE, "grade": "Grade"}
@@ -40,7 +42,7 @@ def test_a_subject_counts_once_in_every_line():
         ("  Rash", {"A": "1 (25.0)", "B": "1 (25.0)"}),
     ]  # fmt: skip
     assert found._board.stub == "Class\n  Term"
-    assert found.notes == ()
+    assert found.notes == (ONCE,)
 
 
 def test_against_pandas_with_many_terms():
@@ -69,7 +71,7 @@ def test_against_pandas_with_many_terms():
 def test_events_count_rows():
     found = count(TREE).stats(categories="n (%) [events]")
     assert row(found, "Rash") == ["1 (25.0) [2]", "1 (25.0) [1]"]
-    assert found.notes == ()
+    assert found.notes == (ONCE,)
     alone = count("term", across="stats").stats(categories=["n (%)", "events"])
     assert [c.label for c in alone._board.columns] == ["n (%)", "Events"] * 2
     assert row(alone, "Rash") == ["1 (25.0)", "2", "1 (25.0)", "1"]
@@ -119,7 +121,7 @@ def test_one_line_for_each_question():
         "Yes or not known": ["2 (50.0)", "1 (25.0)"],
         "Grade 2 or more": ["1 (25.0)", "3 (75.0)"],
     }
-    assert "Yes or not known: includes 1 row with missing serious." in found.notes
+    assert "Yes or not known: includes 1 subject with missing serious." in found.notes
 
 
 def test_terms_below_a_flag():
@@ -234,7 +236,7 @@ def test_grades_beside_each_other():
 def test_the_heading_names_the_column_of_the_highest_level():
     found = count({"grade": "Worst grade"}, highest="grade")
     assert found._board.stub == "Worst grade"
-    assert "Worst grade" in repr(found).split("\n")[1:3][-1]
+    assert "Worst grade" in repr(found).split("\n")[3]
     both = count({"term": "Term", "grade": "Grade"}, highest="grade")
     assert both._board.stub == "Term\n  Grade"
     assert both._board.heads == ["Term", "Grade"]
@@ -388,7 +390,8 @@ def test_what_you_name_always_prints_in_your_order():
     found = count("term", levels=levels)
     assert labels(found) == ["Rash", "Cough", "Ache"]
     assert row(found, "Cough") == ["0", "0"]
-    assert "Not shown: 3 rows with another value of term (Dizzy, Itch)." in found.notes
+    said = "3 records of 2 subjects with another value of term (Dizzy, Itch)."
+    assert f"Not shown: {said}" in found.notes
     # sort= for this column says more than levels=
     assert labels(count("term", levels=levels, sort={"term": "alphabet"})) == [
         "Ache", "Cough", "Rash",
@@ -439,7 +442,7 @@ def test_the_line_of_the_missing_values_comes_last():
     assert row(named, "Skin > Not coded") == ["1 (25.0)", "0"]
     hidden = SUBJECTS.counts(events, "term", missing=False)
     assert "Missing" not in labels(hidden)
-    assert "term: missing in 1 row." in hidden.notes
+    assert "term: missing in 1 subject." in hidden.notes
     with pytest.raises(InputError, match="missing=: write the name"):
         SUBJECTS.counts(events, "term", missing=None)
 
@@ -457,7 +460,7 @@ def test_blocks():
     assert labels(found) == ["N", "  Ache", "  Itch", "  Rash", "  Dizzy", "Y",
                              "  Ache", "  Rash"]  # fmt: skip
     assert row(found, "Y > Rash") == ["1 (25.0)", "0"]
-    assert "Excluded: 1 row with missing serious." in found.notes
+    assert "Excluded: 1 subject with missing serious." in found.notes
 
 
 # ---- wrong calls

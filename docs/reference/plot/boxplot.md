@@ -7,310 +7,365 @@
 | [`plot.means`](means.md) | Mean of each group over time |
 | [`plot.histogram`](histogram.md) | Distribution of a numeric column |
 | [`over_time`](../over_time.md) | Statistics at each visit |
-| [Shared parameters](index.md#shared-parameters) | Colors, axes, legend and size, for all figures |
+| [Change a figure](../figure.md) | Legend, axes, colors, texts and size: a method for each part |
 | [Counts and distributions](../../guide/figures/counts.md) | User guide |
+
+## Parts
+
+{{parts}}
 
 ## Parameters
 
 `data`
-:   Data frame with one row for each subject or, with `time`, one row for each subject and visit.
+:   Data frame with one row for each value. Without visits, that is one row for each subject.
 
-`value`
-:   Numeric column, for example `"AVAL"`, the measured value, or `"AGE"`. The box shows the quartiles
-    and the median. A group with fewer than 5 values is drawn as points instead of a box.
+`y`
+:   Numeric column with the values, for example `"AGE"`. The box shows the quartiles and the median. A
+    group with fewer than 5 values gets a symbol for each value instead of a box, and a note says so.
 
-`time`
-:   Column with the visits: `time="AVISIT"`. Each visit then has a box for each group. Default: one
-    box for each group.
+`x`
+:   Column with the places on the x axis, for example `x="AVISIT"`. Default: one box for each group.
 
-    - Names with a time, such as `"Baseline"` and `"Week 8"`: drawn to scale, in the order of
-      `levels`. If a visit in the middle has no time, all visits are equally spaced.
-    - Other names, such as `"Visit 2"`: equally spaced.
-    - Numbers, such as the week: drawn to scale.
-    - Dates: drawn to scale on a [calendar axis](../../guide/figures.md#dates-on-an-axis).
+    - Names, such as `"Week 8"`: at equal distances, in the order of the data or of `levels`.
+    - Numbers and dates: drawn to scale. For equal distances, put the column in `levels` too.
 
-    `x_axis={"scale": "steps"}` spaces all visits equally.
-    [Order and distance of the visits](means.md#time-the-order-and-the-distance-of-the-visits).
+`compare`
+:   Reference group for a test, for example `compare="Placebo"`. `True` uses the first group,
+    `"all pairs"` compares every two groups. With `x`, the test is done at each place, and with
+    `panels` in each panel. The p-values are not adjusted for the number of tests.
+
+    The figure prints a p-value only where you ask for it with
+    [`.add_bracket()`](../figure/put-something-in.md#add_bracket). `plot.results` has all of them.
+
+`test`
+:   Test for `compare`.
+
+    - `"wilcoxon"`: the default. The Wilcoxon rank-sum test compares the ranks, as a box plot does.
+    - `"t test"`: compares the means, without equal variances (Welch).
 
 `whiskers`
 :   End of the whiskers.
 
-    - `"1.5 iqr"`: the last value within 1.5 times the interquartile range from the box. Values
-      beyond are outliers.
+    - `"1.5 iqr"`: the last value within 1.5 times the interquartile range from the box. This is the
+      default, as in R and in PROC SGPLOT. Values beyond are drawn as circles.
     - `"min, max"`: the smallest and the largest value.
-    - `"p5, p95"`: the 5th and the 95th percentile, for large groups with many outliers.
-
-`points`
-:   Individual values to draw.
-
-    - `"outliers"`: values beyond the whiskers.
-    - `"all"`: every value, for small groups.
-    - `False`: none. A note counts the values that are not shown.
-
-`mean`
-:   If `True`, marks the mean with a diamond.
+    - `"p5, p95"`: the 5th and the 95th percentile, for large groups with many values beyond.
 
 `notches`
 :   If `True`, draws a notch around the median. If the notches of two boxes do not overlap, the
-    medians probably differ. This is a visual guide, not a test. In small groups the notch can be
-    longer than the box.
-
-`beside`
-:   If `True`, the groups have columns beside each other in `numbers_below`, each below its box,
-    with one row for each statistic. Default: one row for each group. Requires `time`: without visits,
-    the numbers stand below each box already.
-
-`apart`
-:   Visits that are not a point in time, such as the last value of each subject. They are placed at
-    the right, separated by a line, and not connected to the other visits. At least one visit must
-    remain on the axis. Requires `time`.
-
-    - One visit, for example `apart="Last value"`.
-    - A list of visits, for example `apart=["End of treatment", "Follow-up"]`.
-    - A dictionary to rename, for example `apart={"End": "End of treatment"}`. The new name comes first.
+    medians probably differ. This is a visual guide, not a test. In small groups, the notch ends at
+    the end of the box.
 
 ## Examples
 
-The data come from a public CDISC study, except the ECG data, which are simulated. `adsl` has one row for each
-subject. The others have one row for each subject, test and visit: `adlb` five laboratory tests, `advs` the
-vital signs, `adeg` the QTcF interval of the ECG, and `adqs` a cognitive score.
+`liver` contains 312 patients of a trial, one row for each. `adsl`, `adlb` and `advs` come from a public
+CDISC study: one row for each subject, and one row for each subject, test and visit. The ECG data
+in `adeg` are simulated.
 
 ```python
 import pandas as pd
 import tabsummary as ts
 
+liver = pd.read_csv("data/liver.csv")
 adsl = pd.read_csv("data/adsl.csv")
 adlb = pd.read_csv("data/adlb.csv")
 advs = pd.read_csv("data/advs.csv")
 adeg = pd.read_csv("data/adeg.csv")
-adqs = pd.read_csv("data/adqs.csv")
+```
+
+### `y=` and `by=`: one box for each group
+
+`y` is the column with the values. `by` is the column with the groups. Here: the albumin of the patients,
+one box for each stage of the disease.
+
+```python
+ts.plot.boxplot(liver, y="albumin", by="stage")
+```
+
+The box holds the middle half of the values, and the line in it is the median. The number of patients
+stands below each box. `y` is the second parameter, so you can leave out its name:
+
+```python
+ts.plot.boxplot(
+    liver,
+    "albumin",
+    by="stage",
+    labels={"albumin": "Albumin (g/dL)", "stage": "Stage"},
+)
+```
+
+### `x=`: groups side by side
+
+`x` is the column with the places on the axis. At each place, the groups of `by` stand side by side. Here:
+the stages on the axis, and the two treatments at each stage.
+
+```python
+ts.plot.boxplot(liver, "albumin", x="stage", by="treatment")
+```
+
+### Visits, with `ts.subject_data`
+
+`ts.subject_data` contains the subjects and their treatment. `x` is then the column with the visits, and
+`where` selects one laboratory test:
+
+```python
 safety = ts.subject_data(
     adsl,
     id="USUBJID",
     by="TRT01A",
     where={"SAFFL": "Y"},
     levels={"TRT01A": ["Placebo", "Low Dose", "High Dose"]},
-    labels={
-        "TRT01A": "Treatment",
-        "AGE": "Age (years)",
-        "AVAL": "Value",
-        "AVISIT": "Visit",
-    },
+    labels={"AGE": "Age (years)", "AVAL": "Value", "AVISIT": "Visit"},
 )
-```
-
-### One box for each group
-
-The box contains the middle half of the values, from the first to the third quartile. The line
-is the median, and the diamond the mean. `value` is the second parameter, so its name can be
-left out, as in the next examples.
-
-```python
-safety.plot.boxplot(value="AGE")
-```
-
-### `time=`: a box at each visit
-
-`panels` names the column with the tests, so each test gets a panel. The numbers of subjects are shown below.
-
-```python
-safety.plot.boxplot(advs, "AVAL", time="AVISIT", panels="PARAM")
-```
-
-`where` selects one test:
-
-```python
 safety.plot.boxplot(
     adlb,
     "AVAL",
-    time="AVISIT",
+    x="AVISIT",
     where={"PARAMCD": "CA"},
     labels={"AVAL": "Calcium (mmol/L)"},
 )
 ```
 
-If the data hold only one test, neither is needed:
-
-```python
-safety.plot.boxplot(adeg, "AVAL", time="AVISIT", labels={"AVAL": "QTcF (ms)"})
-```
-
-### `y_axis=`: a log axis
-
-A few high values make the boxes small. On a log axis, they are easier to read:
-
-```python
-alt = {"where": {"PARAMCD": "ALT"}, "labels": {"AVAL": "ALT (U/L)"}}
-safety.plot.boxplot(adlb, "AVAL", time="AVISIT", **alt, y_axis={"scale": "log"})
-```
-
-### `whiskers=`: choose the whiskers
-
-The default is `"1.5 iqr"`. The whiskers end at the last value within 1.5 times the length of
-the box. With `"min, max"`, they extend to the lowest and highest value:
-
-```python
-safety.plot.boxplot(
-    adlb,
-    "AVAL",
-    time="AVISIT",
-    where={"PARAMCD": "BILI"},
-    whiskers="min, max",
-    y_axis={"scale": "log"},
-    labels={"AVAL": "Bilirubin (umol/L)"},
-)
-```
-
-With `"p5, p95"`, they end at the 5th and 95th percentile:
-
-```python
-safety.plot.boxplot(
-    adlb,
-    "AVAL",
-    time="AVISIT",
-    where={"PARAMCD": "CREAT"},
-    whiskers="p5, p95",
-    labels={"AVAL": "Creatinine (umol/L)"},
-)
-```
-
-### `points=`: choose the points
-
-The default is `"outliers"`, the values beyond the whiskers. `"all"` shows every value:
-
-```python
-safety.plot.boxplot("AGE", points="all")
-```
-
-`False` shows no points. A note states how many values are not shown.
-
-```python
-safety.plot.boxplot(
-    adqs, "AVAL", time="AVISIT", points=False, labels={"AVAL": "ADAS-Cog (11)"}
-)
-```
-
-### `mean=False`: remove the mean
-
-```python
-safety.plot.boxplot("AGE", mean=False)
-```
-
-### `notches=True`: show notches
-
-If the notches of two boxes do not overlap, the medians probably differ.
-
-```python
-liver = pd.read_csv("data/liver.csv")
-ts.plot.boxplot(
-    liver,
-    "albumin",
-    by="stage",
-    notches=True,
-    labels={"albumin": "Albumin (g/dL)", "stage": "Disease stage"},
-)
-```
-
-### `apart=`: separate a visit
-
-Many trials show the last value of each subject next to the visits. First, create rows for it.
-`apart` separates them by a line.
-
-```python
-later = adlb[adlb["AVISITN"] > 1].sort_values("AVISITN")
-last = later.drop_duplicates(["USUBJID", "PARAMCD"], keep="last")
-both = pd.concat([adlb, last.assign(AVISIT="Last value")])
-safety.plot.boxplot(
-    both,
-    "AVAL",
-    time="AVISIT",
-    **alt,
-    apart="Last value",
-    y_axis={"scale": "log"},
-)
-```
-
-### `numbers_below=False`: remove the numbers
+For a change from baseline, name the column with the change. A line marks the zero:
 
 ```python
 safety.plot.boxplot(
     adeg,
     "CHG",
-    time="AVISIT",
+    x="AVISIT",
     levels={"AVISIT": ["Week 8", "Week 16", "Week 24"]},
-    numbers_below=False,
     labels={"CHG": "Change in QTcF (ms)"},
 )
 ```
 
-### `numbers_below=` with `beside=True`: statistics below each box
+### `.points()`: every value
 
-Each group has a column directly below its box, so many statistics need little space:
+The points lie beside each other, so that you can see equal values. The spread to the side has no
+meaning.
 
 ```python
-safety.plot.boxplot(
-    advs,
-    "AVAL",
-    time="AVISIT",
-    where={"PARAMCD": "SYSBP"},
-    x_axis={"scale": "steps"},
-    labels={"AVAL": "Systolic blood pressure (mmHg)"},
-    numbers_below=["n", "mean", "sd", "min", "median", "max"],
-    beside=True,
+safety.plot.boxplot("AGE").points()
+```
+
+The size, the symbol and the color:
+
+```python
+safety.plot.boxplot("AGE").points(marker="open circle", markersize=4, color="gray")
+```
+
+### `.means()`: the mean of each group
+
+```python
+safety.plot.boxplot("AGE").means()
+```
+
+### `compare=` and `.add_bracket()`: p-values
+
+`compare` is the reference group. `.add_bracket()` prints the p-value of two groups above their boxes:
+
+```python
+tested = safety.plot.boxplot("AGE", compare="Placebo")
+tested.add_bracket("Placebo", "Low Dose").add_bracket("Placebo", "High Dose")
+```
+
+`"all pairs"` compares every two groups. `plot.results` has all p-values, not rounded:
+
+```python
+pairs = ts.plot.boxplot(liver, "albumin", by="stage", compare="all pairs")
+results = pairs.results
+results.loc[results["statistic"] == "p", ["versus", "group", "value", "text"]]
+```
+
+With `test="t test"`, and with groups side by side, `x` says at which place the bracket stands:
+
+```python
+ts.plot.boxplot(
+    liver, "albumin", x="stage", by="treatment", compare="Placebo", test="t test"
+).add_bracket("Placebo", "Drug", x=3)
+```
+
+### `levels=`: order and names
+
+List the groups in the order that you want. Values that you do not list are left out, and a note says so:
+
+```python
+ts.plot.boxplot(
+    liver,
+    "bilirubin",
+    x="sex",
+    by="treatment",
+    levels={"treatment": ["Placebo", "Drug"], "sex": ["Women", "Men"]},
 )
 ```
 
-### `y_axis=` with a `"max"`: count the values beyond the axis
-
-If a few extreme values make the boxes too small, set the end of the axis. The number of values
-beyond it is printed above each box:
+A column of numbers is drawn to scale. In `levels`, its values become names at equal distances:
 
 ```python
-safety.plot.boxplot(adlb, "AVAL", time="AVISIT", **alt, y_axis={"max": 60})
+chicks = pd.read_csv("data/chicks.csv")
+ts.plot.boxplot(
+    chicks,
+    "weight",
+    x="day",
+    id="chick",
+    levels={"day": {"At birth": 0, "Day 10": 10, "Day 21": 21}},
+    labels={"weight": "Weight (g)"},
+)
 ```
 
-### `marks=`: highlight values
+### `.group()`: the color of a group
 
-`"where"` selects the values, here those of more than 60 U/L. The legend gives the number of
-subjects. Other keys: `"symbol"`, `"color"`, `"fill"` and `"text"`, a column to print beside the
-symbol.
+```python
+ts.plot.boxplot(liver, "albumin", x="stage", by="treatment").group(
+    "Placebo", color="lightgray"
+).group("Drug", color="#1D4E9E")
+```
+
+All boxes in one color:
+
+```python
+ts.plot.boxplot(liver, "albumin", by="stage").boxes(color="white")
+```
+
+### `.y_axis()`: a log axis, or a part of the axis
+
+A few high values make the boxes small. On a log axis they are easier to read:
+
+```python
+alt = {"where": {"PARAMCD": "ALT"}, "labels": {"AVAL": "ALT (U/L)"}}
+enzyme = safety.plot.boxplot(adlb, "AVAL", x="AVISIT", **alt)
+enzyme.y_axis(scale="log")
+```
+
+`limits` shows a part of the axis. The boxes stay the same, because no value is removed. A note counts the
+circles outside:
+
+```python
+enzyme.y_axis(limits=(0, 60))
+```
+
+### `whiskers=`: where the whiskers end
+
+From the lowest to the highest value:
 
 ```python
 safety.plot.boxplot(
     adlb,
     "AVAL",
-    time="AVISIT",
-    **alt,
-    marks={"More than 60 U/L": {"where": {"AVAL": ">60"}, "color": "red"}},
+    x="AVISIT",
+    where={"PARAMCD": "BILI"},
+    labels={"AVAL": "Bilirubin (umol/L)"},
+    whiskers="min, max",
 )
 ```
 
-### `symbols=`: the symbol of the individual values
+From the 5th to the 95th percentile:
 
 ```python
 safety.plot.boxplot(
-    "AGE",
-    points="all",
-    symbols={"Low Dose": "triangle", "High Dose": "open square"},
+    adlb,
+    "AVAL",
+    x="AVISIT",
+    where={"PARAMCD": "CREAT"},
+    labels={"AVAL": "Creatinine (umol/L)"},
+    whiskers="p5, p95",
 )
 ```
 
-### `panels=`: one panel for each value
+### `.outliers()`: the values beyond the whiskers
+
+Another symbol. The note names it:
 
 ```python
-safety.plot.boxplot("AGE", panels="SEX", levels={"SEX": {"Women": "F", "Men": "M"}})
+enzyme.outliers(marker="cross", markersize=5)
 ```
 
-Every laboratory test at one visit. Each panel has its own scale:
+Without them. A note says how many are not shown:
 
 ```python
-safety.plot.boxplot(adlb, "AVAL", where={"AVISIT": "Week 24"}, panels="PARAM")
+enzyme.outliers(visible=False)
+```
+
+### `.axis_table()`: the numbers below
+
+Every statistic of the tables can stand there, one row for each group:
+
+```python
+ts.plot.boxplot(liver, "albumin", x="stage", by="treatment").axis_table(
+    "n", "median (q1, q3)"
+)
+```
+
+For many statistics, `beside=True` puts each number right below its box:
+
+```python
+pressure = safety.plot.boxplot(
+    advs,
+    "AVAL",
+    x="AVISIT",
+    where={"PARAMCD": "SYSBP"},
+    labels={"AVAL": "Systolic blood pressure (mmHg)"},
+)
+pressure.axis_table("n", "mean", "sd", "min", "median", "max", beside=True)
+```
+
+`.axis_table(visible=False)` leaves the numbers out.
+
+### `panels=`: a plot for each value
+
+```python
+ts.plot.boxplot(liver, "albumin", x="stage", by="treatment", panels="sex")
+```
+
+Tests with different units get their own scales. Here: every vital sign at one visit.
+
+```python
+safety.plot.boxplot(advs, "AVAL", where={"AVISIT": "Week 24"}, panels="PARAM")
+```
+
+### `total=` and `pool=`: a box for several groups
+
+```python
+safety.plot.boxplot(
+    "AGE", pool={"Any dose": ["Low Dose", "High Dose"]}, total="All subjects"
+)
+```
+
+### `notches=`: notches around the median
+
+```python
+ts.plot.boxplot(liver, "albumin", by="stage", notches=True)
+```
+
+### `.add_points()`: mark some values
+
+Give a data frame with the rows to mark. Here: the subjects with more than 60 U/L. The symbols stand at the
+box of their group, so the data need the column with the group.
+
+```python
+high = adlb[(adlb["PARAMCD"] == "ALT") & (adlb["AVAL"] > 60)]
+high = high.merge(adsl.loc[adsl["SAFFL"] == "Y", ["USUBJID", "TRT01A"]])
+enzyme.outliers(visible=False).add_points(
+    high, y="AVAL", by="TRT01A", label="More than 60 U/L", marker="cross", color="red"
+)
+```
+
+### The last value of each subject
+
+Create rows for it, and put its name at the end of `levels`. Shade its place, because it is not a visit:
+
+```python
+later = adlb[adlb["AVISITN"] > 1].sort_values("AVISITN")
+last = later.drop_duplicates(["USUBJID", "PARAMCD"], keep="last")
+both = pd.concat([adlb, last.assign(AVISIT="Last value")])
+visits = ["Baseline", "Week 8", "Week 16", "Week 24", "Last value"]
+plot = safety.plot.boxplot(both, "AVAL", x="AVISIT", levels={"AVISIT": visits}, **alt)
+plot.y_axis(scale="log").add_shading(x=("Last value", "Last value"))
 ```
 
 ### Errors
 
-The data have several visits, so a subject has several values. Set the visits with `time`, or
-select one visit:
+The data have several visits, so a subject has several values. Name the column with the visits, or select
+one visit:
 
 ```{.python .error}
 safety.plot.boxplot(adlb, "AVAL", **alt)
@@ -320,4 +375,10 @@ A value that does not exist. The message lists the possible ones:
 
 ```{.python .error}
 safety.plot.boxplot("AGE", whiskers="2 iqr")
+```
+
+A bracket for two groups that were not compared:
+
+```{.python .error}
+tested.add_bracket("Low Dose", "High Dose")
 ```

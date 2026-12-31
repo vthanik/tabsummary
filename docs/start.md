@@ -154,7 +154,7 @@ error that explains how to correct it. [Common errors and what to do](guide/ques
 
 | You have | Read |
 |---|---|
-| New data that you do not know yet | [Look at new data](guide/first-look.md) |
+| New data that you do not know yet | [Get to know your data](guide/first-look.md) |
 | No specific table in mind | [Which table do I need?](guide/which-table.md) |
 | An article with a baseline table | [Choose the statistics](guide/stats.md), then [Compare groups](guide/compare.md) |
 | A clinical trial with several data sets | [Define the study population](guide/subjects.md) |

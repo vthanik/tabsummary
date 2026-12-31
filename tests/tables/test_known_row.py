@@ -84,7 +84,7 @@ def test_a_row_with_n_needs_no_note_about_100_percent() -> None:
     seen = pd.DataFrame({"id": range(5), "sex": ["F", "M", None, "F", "M"], "x": 1.5})
     call = ts.subject_data(people, id="id", by="arm").summary
     assert "Percentages are based on" in str(call(seen, "sex", missing=False).notes)
-    only = ("sex: missing in 1 row (A: 1).",)
+    only = ("sex: missing in 1 subject (A: 1).",)
     assert call(seen, "sex", known=True, missing=False).notes == only
     assert call(seen, ["x", "sex"], known=True, missing=False).notes == only
     # a table without n for the numbers says who has no row

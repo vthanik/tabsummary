@@ -11,7 +11,6 @@ name and the same parameters as the function. Each link leads to the function. T
 | Name | Example |
 |---|---|
 | [`.summary()`](summary.md) | `safety.summary(["AGE", "SEX"])` |
-| [`.describe()`](describe.md) | `safety.describe()` |
 | [`.counts()`](counts.md) | `safety.counts(adae, {"AEDECOD": "Preferred term"})` |
 | [`.over_time()`](over_time.md) | `safety.over_time(advs, "AVAL", time="AVISIT", within="PARAM")` |
 | [`.crosstab()`](crosstab.md) | `safety.crosstab(adlb, rows="BNRIND", columns="ANRIND", within="PARAM", where={"AVISIT": "Week 24"})` |
@@ -19,6 +18,7 @@ name and the same parameters as the function. Each link leads to the function. T
 | [`.survival()`](survival.md) | `safety.survival(adtte, time="AVAL", event={"CNSR": 0})` |
 | [`.model()`](model.md) | `safety.model(kind="linear", value="WEIGHTBL", predictors=["AGE", "SEX"])` |
 | [`.split_by()`](#split_by-a-table-for-each-subgroup) | `safety.split_by("SEX")` |
+| [`.n`](#n-the-number-of-subjects) | `safety.n` |
 | [`.plot`](plot/index.md) | `safety.plot.waterfall(adtr, "PCHG")` |
 
 </div>
@@ -334,12 +334,53 @@ sas.attrs["labels"] = info.column_names_to_labels
 ts.subject_data(sas, id="USUBJID", by="TRT01A").summary(["AGE", "WEIGHTBL"])
 ```
 
-### Describe the subjects
+### `.n`: the number of subjects
 
-[`.describe()`](describe.md) has one row for each column of the data frame:
+`n` is a number, for example for the title of a page. It follows `where`, so it always fits the tables:
 
 ```python
-safety.describe(["AGE", "WEIGHTBL", "RACE"])
+f"Safety population (N = {safety.n})"
+```
+
+`.n` is always one number for all subjects, also with `by` and with several columns in `by`. Subjects without a
+treatment are counted too.
+
+What you need for each case:
+
+| You want the N of | Write | Result |
+|---|---|---|
+| All subjects | `safety.n` | `254` |
+| Each group in the headings of a table | Nothing, it is always there. See [`.show_n()`](show_n.md) for other words | `N = 86` |
+| Each block of `within` in a table | Nothing, it stands beside the name of the block | `N = 53` |
+| Each group, as numbers | `split_by("TRT01A")`, see below | `86`, `96`, `72` |
+| Each combination of two columns, as numbers | `split_by(["TRT01A", "SEX"])` | `53`, `33`, `55`, ... |
+
+The numbers of each group, for example for a title or a sentence:
+
+```python
+arms = safety.split_by("TRT01A")
+{arm: subjects.n for arm, subjects in arms.items()}
+```
+
+```python
+f"Placebo (N = {arms['Placebo'].n}), High Dose (N = {arms['High Dose'].n})"
+```
+
+Treatment and sex together. Each key is a pair:
+
+```python
+pairs = safety.split_by(["TRT01A", "SEX"])
+{pair: subjects.n for pair, subjects in pairs.items()}
+```
+
+```python
+f"Women on placebo (N = {pairs['Placebo', 'F'].n})"
+```
+
+In a table with `within`, every block shows its own N in each group:
+
+```python
+safety.summary("AGE", within="SEX")
 ```
 
 ### `.split_by()`: a table for each subgroup
@@ -350,6 +391,13 @@ and each entry has the same methods as `safety`. N is the number of subjects in 
 ```python
 parts = safety.split_by("SEX")
 parts["F"].summary("AGE")
+```
+
+In a loop, the key and `n` give the title of each page:
+
+```python
+for sex, subjects in parts.items():
+    print(f"Sex: {sex} (N = {subjects.n})")
 ```
 
 The keys are the names in the table, so after a change in `levels` they are the new names. They are always

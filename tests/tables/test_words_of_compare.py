@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import numpy as np
@@ -64,7 +65,8 @@ def test_equal_variances_reach_the_p_value() -> None:
 def test_the_note_says_that_the_interval_is_the_pooled_one() -> None:
     pooled = age().compare("Men", equal_variances=True)
     assert "Difference in means: t interval, equal variances." in pooled.notes
-    assert "Difference in means: t interval." in age().compare("Men").notes
+    apart = age().compare("Men")
+    assert "Difference in means: t interval, unequal variances." in apart.notes
 
 
 @pytest.mark.parametrize(
@@ -112,7 +114,7 @@ def test_a_margin_for_means_by_hand() -> None:
         assert p(table) == pytest.approx(want, rel=1e-10)
         said = "p-value: one-sided non-inferiority test, margin 2 (Welch t test)."
         assert said in table.notes
-        assert "Difference in means: t interval." in table.notes
+        assert "Difference in means: t interval, unequal variances." in table.notes
 
 
 @pytest.mark.parametrize("own", [{"adjust": ["half"]}, {"strata": "half"}])
@@ -397,7 +399,7 @@ def test_two_rates_say_that_test_and_interval_differ() -> None:
 def test_notes_on_intervals_read_as_english() -> None:
     ratio = ts.summary(DATA, "age", by="sex", levels=SEX).stats("geometric mean")
     assert (
-        "Ratio of geometric means: t interval on the log scale."
+        "Ratio of geometric means: t interval on the log scale, unequal variances."
         in ratio.compare("Men").notes
     )
     times = ts.survival(DATA, time="time", event={"event": 1}, by="sex", levels=SEX)
@@ -410,7 +412,7 @@ def test_notes_on_intervals_read_as_english() -> None:
 def test_a_plain_table_explains_ne() -> None:
     few = pd.DataFrame({"g": ["a", "b", "b"], "x": [1.0, 2.0, 4.0]})
     table = ts.summary(few, "x", by="g").stats("mean (sd)")
-    assert table.notes[-1] == "Abbreviations: NE, not estimable."
+    assert table.notes[-1] == "Abbreviation: NE, not estimable."
     assert "NE" not in str(table.stats("mean (sd)", no_value="").notes)
     assert "NE" not in str(ts.summary(few, "x").stats("mean (sd)").notes)
     dash = ts.summary(few, "x").stats("min - max", no_value="-")
@@ -439,3 +441,23 @@ def test_a_difference_without_its_statistic_says_what_is_missing() -> None:
             table.compare(1, text)
     with pytest.raises(ts.InputError, match="What fits"):
         table.compare(1, "odds ratio")
+
+
+@pytest.mark.parametrize(
+    ("said", "meant"),
+    [
+        ("event free", "event-free"), ("cumulative-percent", "cumulative %"),
+        ("geomean", "geometric mean"), ("geo mean", "geometric mean"),
+        ("geometric-mean (ci)", "geometric mean"),
+    ],
+)  # fmt: skip
+def test_a_word_with_another_sign_between_its_parts_gets_the_right_hint(said, meant):
+    # "event free" got the hint "event rate", which is another statistic.
+    with pytest.raises(ts.InputError, match=f"Did you mean '{meant}'"):
+        age().stats(said)
+
+
+@pytest.mark.parametrize("said", ["standardized-difference (ci)", "difference-at-12"])
+def test_the_error_of_a_measure_has_only_words_of_the_user(said):
+    with pytest.raises(ts.InputError, match=f"'{re.escape(said)}' names no comp.*What"):
+        age().compare("Men", said)

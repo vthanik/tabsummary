@@ -229,10 +229,11 @@ def test_the_notes_say_how_it_was_counted() -> None:
         missing=False,
     ).stats(categories="n (%) [events]")  # fmt: skip
     assert result.notes == (
+        "Each subject is counted once in each row and can be in more than one row.",
         "Percentages are based on subjects with at least one record in the data.",
         "Itch: percentages are based only on subjects with sex = M or no value.",
         "Rows with at least 1 subject in any group are shown.",
-        "term: missing in 1 row.",
+        "term: missing in 1 subject.",
     )
     worst = count(
         ["term", "grade"], highest="grade", percent_of="row",
@@ -241,7 +242,7 @@ def test_the_notes_say_how_it_was_counted() -> None:
     assert worst.notes[:-1] == (
         "Each subject is counted at the highest grade.",
         "Percentages are based on all subjects in the row.",
-        "Not shown: 3 rows with another value of term (Beat, Rash).",
+        "Not shown: 3 subjects with another value of term (Beat, Rash).",
         "95% CI for percentages: Wilson.",
     )
 
@@ -355,9 +356,10 @@ def test_the_heading_names_what_is_not_n_and_percent(cell: str, shown: str) -> N
 def test_the_heading_stays_short_if_the_table_says_it_already() -> None:
     cell = "n (%) [events]"
     usual = count({"term": "Term"})
+    assert usual._board.cell_text == "n (%)"
     named = count({"term": f"Term, {cell}"}).stats(categories=cell)
     rows = usual.stats(categories=["n (%)", "events"])
-    for table in (usual, named, rows, usual.stats(categories="{n} ({percent:.0%})")):
+    for table in (named, rows):
         assert table._board.cell_text == ""
 
 
@@ -375,7 +377,8 @@ def test_tables_with_other_cells_below_each_other_name_them_in_a_note() -> None:
     mixed = ts.combine({"All": count({"term": "Term"}), "Events": events})
     assert "Events: cells show n (%) [events]." in mixed.notes
     alike = ts.combine({"One": events, "Two": events})
-    assert alike._board.cell_text == "n (%) [events]" and not alike.notes
+    assert alike._board.cell_text == "n (%) [events]"
+    assert not any("cells show" in note for note in alike.notes)
 
 
 # ---- percent_of= with several columns

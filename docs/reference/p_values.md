@@ -36,6 +36,9 @@
       [Example](#wilcoxon-for-ordered-categories).
     - A dictionary with a test for each column, for example `{"AGE": "wilcoxon", "SEX": "fisher"}`.
       Other columns, and those with `None`, keep the default.
+    - `False` in that dictionary: no p-value for this column, for example `{"AGE": False}`. It does not count
+      in `correct_for` either. If every column has `False`, the table has no p-values.
+      [Example](#no-p-value-for-one-column).
     - A function that receives the data of all groups and returns the p-value. It can also be a value of
       the dictionary. [Example](#your-own-test).
 
@@ -73,6 +76,11 @@
     chi-square, depending on the test. A test without a statistic, such as `"fisher"`, leaves the cell
     empty. The degrees of freedom are in `.tables["tests"]`. Default: `False`.
     [Example](#statistic-show-the-test-statistic).
+
+`mark_tests`
+:   `True` puts a small letter behind each p-value, and a footnote for each letter names the test. If the whole
+    table has the same test, there are no letters. Default: `False`: a footnote names the test and its rows.
+    [Example](#mark_tests-which-test-belongs-to-which-p-value).
 
 `place`
 :   Position of the p-values.
@@ -601,6 +609,14 @@ With `adjust`, the Tukey-Kramer method is applied to the adjusted means:
 change.compare("all pairs", adjust=["BASE"]).p_values(correct_for="tukey")
 ```
 
+### No p-value for one column
+
+The analysis plan does not always ask for a test in each row. `False` leaves one out:
+
+```python
+safety.summary(["AGE", "SEX", "WEIGHTBL"]).p_values({"SEX": False})
+```
+
 ### `statistic=`: show the test statistic
 
 ```python
@@ -622,6 +638,25 @@ table.p_values(statistic=True).tables["tests"][
 ```
 
 `.precision(statistic=".3f")` sets the decimals.
+
+### `mark_tests=`: which test belongs to which p-value
+
+If the table has several tests, the footnotes name the rows of each test:
+
+```python
+safety.summary(["AGE", "SEX", "WEIGHTBL"]).p_values({"SEX": "fisher", "WEIGHTBL": "kruskal-wallis"})
+```
+
+Journals often want a small letter at each p-value instead:
+
+```python
+safety.summary(["AGE", "SEX", "WEIGHTBL"]).p_values(
+    {"SEX": "fisher", "WEIGHTBL": "kruskal-wallis"}, mark_tests=True
+)
+```
+
+If the table also has stars or the letters of `letters`, the marks are numbers or symbols, so that nobody mixes them up.
+If the whole table has one test, there is nothing to tell apart, and it has no marks.
 
 ### `place=`: a row for the p-value
 
@@ -695,6 +730,12 @@ sex.p_values("t test")
 
 `"wilcoxon"` is for numbers and for categories with an order in `levels`. For a yes or no row, use
 `"chi-square"` or `"fisher"`. Letters require means.
+
+`mark_tests` does not name a test. The test is the first parameter:
+
+```{.python .error}
+sex.p_values(mark_tests="fisher")
+```
 
 `correct_for` requires `family`:
 

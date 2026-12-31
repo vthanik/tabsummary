@@ -3,134 +3,100 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Literal
+from dataclasses import dataclass
+from typing import Any, Literal
 
 import numpy as np
 from narwhals.stable.v2.typing import IntoDataFrame
 
 from .. import _print
-from .._ask import Ask, named
-from .._data import Floats, Mask
-from .._errors import InputError, one_of
-from .._groups import many
-from . import _read
-from ._base import (
-    Draft,
-    Entry,
-    Figure,
-    figure,
-    legend_heads,
-    legend_words,
-    lines_of,
-    risk_rows,
-    risk_words,
-)
-from ._colors import INK, Style, styled
-from .survival import Bars, _size, held, read_times
-
-if TYPE_CHECKING:
-    from ..stat.competing import IncidenceCurve
-
-THICK, THIN = 1.7, 0.8
+from .. import _survival as tables
+from .._ask import Ask
+from .._data import Data, Mask
+from .._errors import InputError
+from .._groups import SINGLE, Group, many
+from .._old_plot import _read
+from .._old_plot._colors import INK, Style, styles
+from .._summary import _group_masks
+from .._words import ci
+from . import _times
+from ._parts import parts_of
+from ._spec import Axis, Below, Entry, Mark, Panel, Results, Spec, no_values
+from .figure import Figure, of_study
 
 
-@dataclass(frozen=True)
-class What:
-    """An event, or several that count as one."""
-
-    name: str
-    """The text of the user, or empty."""
-    mask: Mask
-    empty: Mask
-    """Rows where a column of the condition says nothing."""
-
-
-@dataclass(frozen=True)
-class Line:
-    """The curve of one group in one small figure. ``kind``: 1 or 2, the other event."""
-
-    panel: str
-    group: str
-    kind: int
-    curve: IncidenceCurve
-
-
-@figure("marks", "per_page", also=("line_types",))
+@of_study
 def cumulative_incidence(
     data: IntoDataFrame | None = None,
     *,
     time: str | Mapping[str, str] | None = None,
     event: Mapping[str, Any] | None = None,
     competing: Mapping[str, Any] | None = None,
-    empty: Literal["no"] | None = None,
+    by: str | Sequence[str] | None = None,
+    id: str | None = None,
+    where: Mapping[str, Any] | None = None,
+    panels: str | None = None,
+    compare: str | bool | None = None,
     at: float | None = None,
-    test: bool = True,
-    bands: bool = False,
-    bars_at: float | Sequence[float] | None = None,
     competing_curves: bool = False,
-    legend_numbers: bool | str | Sequence[str] | Mapping[str, str] = True,
     time_unit: Literal["days", "weeks", "months", "years"] | None = None,
     show_in: Literal["days", "weeks", "months", "years"] | None = None,
-    confidence: float = 0.95,
-    **words: Any,
+    empty: Literal["no"] | None = None,
+    confidence: float | None = None,
+    out_of: Any = None,
+    levels: Mapping[str, Any] | None = None,
+    pool: Mapping[str, Sequence[str]] | None = None,
+    total: bool | str = False,
+    labels: Mapping[str, str] | None = None,
 ) -> Figure:
     """Draw cumulative incidence curves in the presence of competing events.
 
     The curve is the percent of subjects with the event over time (Aalen-Johansen
     estimate). Use it if another event can prevent the event of interest, for example
-    death before a relapse. 1 minus Kaplan-Meier would be too high in this case.
+    death before a relapse. 1 minus Kaplan-Meier would be too high in this case. The
+    legend shows the events and the p-value of Gray's test. To change a part, call the
+    method with its name: ``.legend("upper left")``, ``.bands()``,
+    ``.intervals(at=[6, 12])``.
 
     Args:
-        data: Data frame with one row for each subject. After ``ts.subject_data``, you
-            can leave it out if the times are in the data frame of the subjects.
-        time: Column with the time to the first event of any type, for example
-            ``time="days"``. For subjects without an event, it is the time to the last
-            contact. A negative time raises an error.
-        event: Condition that defines the event of interest. All other events belong in
-            ``competing``.
-        competing: Condition that defines the competing events, after which the event of
-            interest can no longer occur. Required. If there are none, use
-            ``ts.plot.survival`` with ``one_minus=True``. Subjects with neither event
-            are censored.
+        data: Data frame with one row for each subject.
+        time: Column with the time to the first event of any type, or to the last
+            contact for subjects without an event.
+        event: Condition that defines the event of interest, for example
+            ``event={"status": 1}``. With a name, ``event={"Relapse": {"status": 1}}``,
+            the axis and the notes use it.
+        competing: Condition that defines the events after which the event of interest
+            can no longer occur. Names work as in ``event``. Subjects with neither
+            event are censored.
+        by: Column with the groups. Each gets a curve.
+        id: Column that identifies the subject.
+        where: Selects rows, for example ``where={"PARAMCD": "RELAPSE"}``.
+        panels: Column that splits the figure, one plot for each value.
+        compare: Reference group for the subdistribution hazard ratios of Fine and Gray
+            and for Gray's test of each pair. ``True`` uses the first group. Default:
+            one test of all groups.
+        at: Time at which the legend shows the cumulative incidence with its interval,
+            in the unit of the axis.
+        competing_curves: If ``True``, also draws the cumulative incidence of the
+            competing events, as thin dashed lines.
+        time_unit: Unit of the time in the data.
+        show_in: Unit to convert the times to. Requires ``time_unit``. A month has
+            30.4375 days.
         empty: Meaning of an empty cell in the columns of ``event`` and ``competing``.
             Such a subject is censored, and a note counts them. ``"no"`` confirms that
-            no event occurred, for example for an empty reason for discontinuation, and
-            removes the note.
-        at: Time at which the legend shows the cumulative incidence with its interval,
-            for example ``at=12``. It is in the unit of the axis, so in months with
-            ``show_in="months"``.
-        test: If ``True``, shows the p-value of Gray's test for a difference between the
-            groups. Requires ``by``. Groups of ``total`` and ``pool`` are not in the
-            test, because they share subjects with the others.
-        bands: If ``True``, draws the confidence interval of each curve as a band,
-            except for the curves of ``competing_curves``.
-        bars_at: Times at which a vertical bar shows the confidence interval of each
-            curve, for example ``bars_at=[6, 12, 24]``, in the unit of the axis.
-        competing_curves: If ``True``, also draws the cumulative incidence of the
-            competing events, as thin lines in the color of the group.
-        legend_numbers: Results in the legend, beside the name of each group:
-            ``"events"``, ``"competing"`` and, with ``at``, ``"at"``. Give one, a list
-            in your order, or a dictionary with your headings, for example
-            ``{"events": "Relapses / N"}``. ``True`` shows all, ``False`` only the
-            names.
-        time_unit: Unit of the time in the data: ``"days"``, ``"weeks"``, ``"months"``
-            or ``"years"``. It labels the axis and sets suitable ticks, such as every 6
-            months. Default: the axis shows the label of the column.
-        show_in: Unit to convert the times to, for example
-            ``time_unit="days", show_in="months"``. Requires ``time_unit``. A month has
-            30.4375 days, a year 365.25 days.
-        confidence: Confidence level, between 0 and 1. For example, ``confidence=0.90``
-            gives 90% intervals. They are shown with ``bands=True`` and with ``at``.
-        **words: Parameters that all figures share, such as ``id``, ``by``, ``where``
-            and ``colors``. ``help()`` lists those that this figure accepts.
+            no event occurred, and removes the note.
+        confidence: Confidence level, between 0 and 1. Default: 0.95.
+        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        levels: Order and names of the groups and panels.
+        pool: Adds a curve that combines groups.
+        total: Adds a curve for all subjects.
+        labels: Labels for your columns.
 
     Returns:
-        A `Figure`. Use ``.save()`` to write a file and ``.numbers`` to get the values
-        drawn.
+        A `Figure`.
 
     Raises:
-        InputError: A column does not exist, a time is negative, or ``competing`` is
+        InputError: A column, a group or a value does not exist, or ``competing`` is
             missing.
 
     Examples:
@@ -139,325 +105,399 @@ def cumulative_incidence(
         >>> plot = ts.plot.cumulative_incidence(
         ...     people, time="months", event={"end": 1}, competing={"end": 2}
         ... )
-        >>> list(plot.numbers["incidence"])
+        >>> [float(v) for v in plot.numbers["incidence"]]
         [0.0, 0.25, 0.25, 0.25, 0.75]
     """
-    from ..stat import competing as stat  # here, because it loads scipy
-    from ..stat._input import confidence_level
-
-    asked = _read.question("cumulative_incidence", data, words)
-    said = named(time, asked.data, "time=") if isinstance(time, Mapping) else {}
-    if isinstance(time, Mapping):
-        if len(said) != 1:
-            raise InputError("time=: name one column.")
-        (time,) = said
-    time = _read.column(asked, time, 'time=, such as time="months".')
-    if empty is not None:
-        one_of(empty, ("no",), "empty")
-    level = confidence_level(confidence)
-    scale = _read.time_of(time_unit, show_in)
-    draft = Draft("cumulative_incidence", words, asked.data, notes=asked.people.notes)
-    main = _what(asked, event, "event=", {"status": 1})
-    other = _what(asked, competing, "competing=", {"status": 2})
-    x = asked.data.floats(time, "time=") * scale.factor
-    if (x < 0).any():
-        raise InputError(f"time=: {time} is negative in {int((x < 0).sum())} rows.")
-    kind = _kinds(asked, main, other)
-    split = _read.group_split(asked)
-    names, panel = _read.panels_of(asked, words.get("panels"), [split])
-    everybody = np.ones(asked.people.count, bool)
-    members = (
-        {", ".join(g.names): g.members for g in asked.groups}
-        if split
-        else {"All": everybody}
-    )
-    groups = [*members]
-    use = _rows(asked, x, panel, draft)
-    unclear = int((use & (kind == 0) & (main.empty | other.empty)).sum())
-    if unclear and empty is None:
-        draft.note(
-            f"Counted as censored: {many(unclear, 'subject')} with missing event "
-            "status."
-        )
-    lines, tests = [], []
-    who = asked.rows.subject
-    for i, name in enumerate(names):
-        here = use if panel is None else use & (panel.code[who] == i)
-        # Total and pooled groups have a curve, but share subjects: not in the test.
-        code = split.code[who] if split else np.zeros(len(who), np.int64)
-        for group, own in members.items():
-            own = here & own[who]
-            if not own.any():
-                continue
-            for k in (1, 2) if competing_curves else (1,):
-                curve = stat.cumulative_incidence(
-                    x[own], kind[own], cause=k, confidence=level
-                )
-                assert isinstance(curve, stat.IncidenceCurve)
-                lines.append(Line(name, group, k, curve))
-        if test and len(set(code[here])) > 1:
-            tests.append((name, stat.gray_test(x[here], kind[here], code[here])))
-    look = styled(groups, words, places=asked.people.places)
-    kinds = risk_words(words.get("numbers_below"))
-    if words.get("size") is None:
-        down = draft.grid(len(names))[1]
-        draft.size, draft.grows = _size(down, lines_of(groups), kinds), True
-    bars = Bars(draft, read_times(bars_at), scale.unit, level)
-    chart = _Chart(draft, look, bands, bars.at)
-    share = f"{main.name} (%)" if main.name else "With the event (%)"
-    share = "With the event (%)" if competing_curves else share
-    last = max([0.0, *(float(v.curve.time[-1]) for v in lines)])
-    label = said.get(time) or asked.data.label(time)
-    label = _read.time_label(label, time, scale.unit)
-    for name, ax in zip(names, draft.page(names), strict=True):
-        shown = [v for v in lines if v.panel == name]
-        draft.axis(ax, "y", 0, chart.top(lines), share, most=6, percent=True)
-        ticks = draft.axis(
-            ax, "x", 0, last, label, unit=scale.unit, ends="data", grid=False
-        )
-        for line in shown:
-            chart.draw(ax, line)
-        main_curves = [(v.group, look[v.group], v.curve) for v in shown if v.kind == 1]
-        bars.draw(
-            ax,
-            [
-                (group, style, c.time, 100 * c.conf_low, 100 * c.conf_high)
-                for group, style, c in main_curves
-            ],
-            name,
-        )
-        risk_rows(
-            ax, {v.group: v.curve for v in shown if v.kind == 1}, ticks,
-            words.get("numbers_below"),
-        )  # fmt: skip
-    chart.cut(lines)
-    others = [other.name] if other.name else []
-    draft.note(
-        "Aalen-Johansen estimates"
-        + (f", with {others[0]} as competing event." if others else ".")
-    )
-    bars.say()
-    _tests(draft, tests, len(names))
-    _legend(draft, lines, look, names, at, scale, level, bool(split), legend_numbers)
-    if competing_curves:
-        thick, thin = ({"color": INK, "linewidth": w} for w in (THICK, THIN))
-        texts = (main.name or "The event", other.name or "The competing event")
-        draft.legend(
-            [Entry(texts[0], "line", thick), Entry(texts[1], "line", thin)], "Lines"
-        )
-    alt = f"Cumulative incidence of {main.name or 'the event'}, "
-    alt += many(len({v.group for v in lines}), "group")
-    return draft.finish(chart.rows, alt)
+    main, name = _condition(event, "event=", {"status": 1})
+    others, other = _condition(competing, "competing=", {"status": 2})
+    if at is not None and not (
+        isinstance(at, int | float) and not isinstance(at, bool) and 0 <= at < np.inf
+    ):
+        raise InputError(f"at=: write one time, for example at=12, not {at!r}.")
+    said = {
+        "time": time, "event": main[0], "by": by, "id": id, "where": where,
+        "within": panels, "empty": "no", "time_unit": time_unit, "show_in": show_in,
+        "at": at, "confidence": confidence, "out_of": out_of, "levels": levels,
+        "pool": pool, "total": total or None, "labels": labels,
+    }  # fmt: skip
+    result = _times.asked("cumulative_incidence", data, said)
+    ask = result._ask
+    kind, unclear = _kinds(ask, main, others, empty)
+    ref = None
+    if compare is not None and compare is not False:
+        if len(ask.groups) < 2:
+            raise InputError("compare=: there is only one group. Name groups with by=.")
+        first = ask.groups[0]
+        ref = first if compare is True else ask.people.group(compare, "compare=")
+    notes = _times.subject_notes(result)
+    if unclear:
+        who = many(unclear, "subject")
+        notes.append(f"Counted as censored: {who} with missing event status.")
+    return Figure._of(_spec(ask, kind, (name, other), at, ref, competing_curves, notes))
 
 
 # ---- reading
 
 
-def _what(asked: Ask, said: Any, word: str, example: Mapping[str, Any]) -> What:
-    name = "cumulative_incidence(): " if said is None else ""
+def _condition(
+    said: Any, word: str, example: Mapping[str, Any]
+) -> tuple[list[Mapping[str, Any]], str]:
+    """The conditions, and the name that the user gave them."""
     if not isinstance(said, Mapping) or not said:
-        more = (
-            " Without competing events the right figure is survival()."
-            if word == "competing="
-            else ""
-        )
+        more = ""
+        if word == "competing=":
+            more = (
+                " Without competing events the right figure is "
+                "ts.plot.survival(..., one_minus=True)."
+            )
         raise InputError(
-            f"{name}{word} write the column and the value that mean it happened, "
-            f"{example}.{more}"
+            f"cumulative_incidence(): {word} write the column and the value that mean "
+            f"it happened, {example}.{more}"
         )
     named = [isinstance(v, Mapping) for v in said.values()]
-    if any(named) and not all(named):
-        raise InputError(f"{word} write a text for all events, or for none.")
     if not any(named):
-        return What("", asked.data.where(said, word), _empty(asked, said))
+        return [said], ""
+    if not all(named):
+        raise InputError(f"{word} write a name for all events, or for none.")
     if word == "event=" and len(said) > 1:
-        raise InputError("event=: one event. The others belong into competing=.")
-    out, empty = np.zeros((2, asked.data.count), bool)
-    for text, one in said.items():
-        out |= asked.data.where(one, f"{word}, {text!r}")
-        empty |= _empty(asked, one)
-    return What(" or ".join(map(str, said)), out, empty)
+        raise InputError("event=: one event. The others belong in competing=.")
+    return [*said.values()], " or ".join(map(str, said))
 
 
-def _empty(asked: Ask, said: Mapping[str, Any]) -> Mask:
-    codes = [asked.data.codes(name)[0] for name in said]
-    return np.logical_or.reduce(
-        [np.zeros(asked.data.count, bool), *(c < 0 for c in codes)]
-    )
+def _kinds(
+    ask: Ask, main: Sequence[Mapping[str, Any]], others: Sequence[Mapping[str, Any]],
+    empty: str | None,
+) -> tuple[Any, int]:  # fmt: skip
+    """0 censored, 1 the event, 2 a competing one. And how many are unclear."""
+    from .._ask import event_of
 
-
-def _kinds(asked: Ask, main: What, other: What) -> Any:
-    both = np.flatnonzero(main.mask & other.mask)
-    if len(both):
-        subject = int(asked.rows.subject[both[0]])
-        who = _read.subject_names(asked)[subject] if subject >= 0 else "?"
+    data = ask.data
+    if empty is not None and empty != "no":
+        event_of(data, main[0], empty)  # says what is right
+    times = tables.times_of(ask)
+    first = times.happened
+    second = np.logical_or.reduce([data.where(one, "competing=") for one in others])
+    if (both := np.flatnonzero(first & second)).size:
+        subject = int(ask.rows.subject[both[0]])
+        who = _read.subject_names(ask)[subject] if subject >= 0 else "?"
         raise InputError(
-            f"{len(both)} rows are both event= and competing=, the first is of subject "
-            f"{who}. Only one event can be the first."
+            f"{many(len(both), 'row')} {'is' if len(both) == 1 else 'are'} both event= "
+            f"and competing=, the first is of subject {who}. Only one event can be the "
+            "first."
         )
-    return np.where(main.mask, 1, np.where(other.mask, 2, 0))
+    kind = np.where(first, 1, np.where(second, 2, 0))
+    if empty:
+        return kind, 0
+    used = np.zeros(data.count, bool)
+    for block in ask.blocks():
+        for rows in _group_masks(ask, block).values():
+            used |= rows & times.known
+    unknown = np.logical_or.reduce([_nothing(data, one) for one in (*main, *others)])
+    return kind, int((used & (kind == 0) & unknown).sum())
 
 
-def _rows(asked: Ask, x: Floats, panel: _read.Split | None, draft: Draft) -> Mask:
-    """The rows that count, one for each subject, and a note on the others."""
-    subject = asked.rows.subject
-    inside = _read.in_groups(asked)
-    use = (subject >= 0) & inside[subject]
-    good = use & ~np.isnan(x)
-    if panel is not None:
-        good &= panel.code[subject] >= 0
-    found, often = np.unique(subject[good], return_counts=True)
-    if len(often) and often.max() > 1:
-        who = _read.subject_names(asked)[int(found[often.argmax()])]
-        raise InputError(
-            f"Subject {who} has {often.max()} rows. Choose one with where=, for "
-            'example where={"outcome": "relapse"}, or name a column in panels=.'
-        )
-    has = np.zeros(asked.people.count, bool)
-    has[subject[use]] = True
-    shown = np.zeros(asked.people.count, bool)
-    shown[found] = True
-    reasons = {
-        "with no row in the data": int((inside & ~has).sum()),
-        "with missing time": int((has & ~shown).sum()),
-    }
-    if panel is not None and (lost := int((has & (panel.code < 0)).sum())):
-        reasons["with missing time"] -= lost
-        reasons[f"with missing {panel.label}"] = lost
-    draft.note(_read.not_shown(int(inside.sum()), reasons))
-    return good
+def _nothing(data: Data, said: Mapping[str, Any]) -> Mask:
+    out: Mask = np.logical_or.reduce([data.codes(name)[0] < 0 for name in said])
+    return out
 
 
-# ---- drawing
+# ---- the statistics
 
 
-@dataclass
-class _Chart:
-    draft: Draft
-    look: Mapping[str, Style]
-    bands: bool
-    bars_at: Sequence[float] = ()
-    rows: list[dict[str, Any]] = field(default_factory=list)
+@dataclass(frozen=True)
+class _Line:
+    """One group in one panel."""
 
-    def top(self, lines: Sequence[Line]) -> float:
-        """The highest place that something needs, in percent."""
-        most = [0.05, *(float(v.curve.incidence[-1]) for v in lines)]
-        if self.bands:
-            highs = [v.curve.conf_high for v in lines if v.kind == 1]
-            most += [float(np.nanmax(h)) for h in highs if not np.isnan(h).all()]
-        for v in lines if self.bars_at else ():
-            here = np.searchsorted(v.curve.time, self.bars_at, side="right") - 1
-            most += [h for h in v.curve.conf_high[here].tolist() if h == h]
-        return 100 * max(most)
+    panel: str
+    group: Group
+    name: str
+    time: Any
+    kind: Any
+    curve: Any
+    other: Any
+    """The curve of the competing events, if it is drawn."""
 
-    def draw(self, ax: Any, line: Line) -> None:
-        style, c = self.look[line.group], line.curve
-        share = 100 * c.incidence
-        name = "curves" if line.kind == 1 else "competing curves"
-        (drawn,) = ax.plot(
-            c.time, share, color=style.line, ls=style.dash,
-            lw=THICK if line.kind == 1 else THIN, zorder=3, drawstyle="steps-post",
-            solid_joinstyle="miter",
+
+def _lines(ask: Ask, kind: Any, other: bool) -> list[_Line]:
+    from ..stat.competing import cumulative_incidence as estimate
+
+    times = tables.times_of(ask)
+    out = []
+    for block in ask.blocks():
+        masks = _group_masks(ask, block)
+        for g in ask.groups:
+            rows = masks[g.key] & times.known
+            if not rows.any():
+                continue
+            t, k = times.time[rows], kind[rows]
+            one, two = (
+                estimate(t, k, cause=c, confidence=ask.confidence) if wanted else None
+                for c, wanted in ((1, True), (2, other))
+            )
+            out.append(
+                _Line(", ".join(block.labels), g, ", ".join(g.names), t, k, one, two)
+            )
+    return out
+
+
+class _Statistics:
+    """All that is calculated: once as text for the legend, once as rows."""
+
+    def __init__(self) -> None:
+        self.texts: dict[tuple[str, str], dict[str, str]] = {}
+        self.whole: dict[str, dict[str, str]] = {}
+        self.rows: list[dict[str, Any]] = []
+
+    def add(
+        self, panel: str, group: str, name: str, value: float, text: str,
+        versus: str | None = None, method: str | None = None,
+    ) -> None:  # fmt: skip
+        self.rows.append(
+            {
+                "panel": panel, "group": group, "statistic": name,
+                "value": float(value), "text": text, "versus": versus,
+                "method": method,
+            }
         )  # fmt: skip
-        self.draft.tag(drawn, name, line.group)
-        self.draft.count(name, len(c.time))
-        if self.bands and line.kind == 1:
-            band = ax.fill_between(
-                c.time, 100 * held(c.conf_low), 100 * held(c.conf_high), step="post",
-                color=style.line, alpha=0.16, lw=0, zorder=1.2,
-            )  # fmt: skip
-            self.draft.tag(band, "bands")
-            self.draft.count("bands", 1)
-        for i in range(len(c.time)):
-            self.rows.append(
-                {
-                    "panel": line.panel, "group": line.group,
-                    "event": "event" if line.kind == 1 else "competing",
-                    "time": float(c.time[i]), "at_risk": int(c.at_risk[i]),
-                    "events": int(c.events[i]), "competing": int(c.competing[i]),
-                    "censored": int(c.censored[i]), "incidence": float(c.incidence[i]),
-                    "conf_low": float(c.conf_low[i]),
-                    "conf_high": float(c.conf_high[i]), "drawn": float(share[i]),
-                }
-            )  # fmt: skip
 
-    def cut(self, lines: Sequence[Line]) -> None:
-        """The user made the axis shorter: say how many events are not seen."""
-        end = self.draft.x.max
-        if end is None:
-            return
-        many = sum(
-            int(v.curve.events[v.curve.time > end].sum()) for v in lines if v.kind == 1
-        )
-        if many:
-            what = "1 event" if many == 1 else f"{many} events"
-            self.draft.note(f"Not shown: {what} after {end:g}.")
+    def count(self, line: _Line) -> None:
+        events, others = line.curve.total_events, int(line.curve.competing.sum())
+        print_ = self.texts.setdefault((line.panel, line.name), {})
+        print_ |= {"events": f"{events} / {line.curve.n}", "competing": str(others)}
+        for name, many_ in (
+            ("subjects", line.curve.n), ("events", events), ("competing", others),
+            ("censored", line.curve.n - events - others),
+        ):  # fmt: skip
+            self.add(line.panel, line.name, name, many_, str(many_))
+
+    def ratio(
+        self, line: _Line, name: str, found: Any, decimals: int, sign: str,
+        versus: str | None, method: str,
+    ) -> None:  # fmt: skip
+        """An estimate with its limits: ``23.8% (11.6, 38.4)``."""
+        scale = 100 if sign else 1
+        parts = [scale * v for v in (found.estimate, found.conf_low, found.conf_high)]
+        words = [_text(v, decimals) for v in parts]
+        head = words[0] + sign * (parts[0] == parts[0])
+        both = ", ".join(words[1:])
+        limits = parts[1] == parts[1] or parts[2] == parts[2]
+        self.texts[line.panel, line.name][name] = f"{head} ({both})" if limits else head
+        at = (line.panel, line.name)
+        self.add(*at, name, parts[0], words[0], versus, method)
+        for end, value in zip(("ci low", "ci high"), parts[1:], strict=True):
+            self.add(*at, f"{name} {end}", value, both, versus, method)
 
 
-def _tests(draft: Draft, tests: Sequence[tuple[str, Any]], panels: int) -> None:
-    """One test stands above the plot, more than one in the note."""
-    texts = []
-    for name, answer in tests:
-        if answer.p_value is None or answer.p_value != answer.p_value:
-            draft.note(f"Gray's test not estimable{f' for {name}' * bool(name)}.")
+def _text(value: float, decimals: int) -> str:
+    if value != value:
+        return "NE"
+    return ">999.99" if value >= 1000 else _print.rounded(value, decimals)
+
+
+def _compare(out: _Statistics, lines: Sequence[_Line], ref: Group, level: float) -> int:
+    """Each group with the reference. Gives the number of pairs."""
+    from ..stat.competing import fine_gray, gray_test
+
+    count = 0
+    first = next((v for v in lines if v.group.key == ref.key), None)
+    if first is None:
+        return 0
+    out.texts[first.panel, first.name]["hazard ratio"] = "Reference"
+    for line in lines:
+        if (line.group.members & ref.members).any():
             continue
-        p = draft.local(_print.p_value(answer.p_value, ".3f"))
-        texts.append((name, f"p {p}" if p[0] in "<>" else f"p = {p}"))
-    if panels == 1 and texts:
-        ax = draft.pages[-1].axes[0]
-        pad = 7 + (12.4 if any(draft.lines["x"].values()) else 0)
-        ax.set_title(
-            f"Gray's test: {texts[0][1]}", loc="right", pad=pad, weight="normal"
-        )
-        draft.note("Gray's test: overall comparison of all groups.")
-    elif texts:
-        draft.note(
-            "Gray's test, overall comparison of all groups in each panel: "
-            + ", ".join(f"{name} {text}" for name, text in texts)
-            + "."
-        )
+        time = np.concatenate([line.time, first.time])
+        kind = np.concatenate([line.kind, first.kind])
+        treated = np.repeat([1, 0], [len(line.time), len(first.time)])
+        found = fine_gray(time, kind, treated, confidence=level)
+        out.ratio(line, "hazard ratio", found, 2, "", first.name, "Fine-Gray model")
+        p = gray_test(time, kind, treated).p_value
+        text = "NE" if p is None or p != p else _print.p_value(p, ".3f")
+        out.texts[line.panel, line.name]["p"] = text
+        value = np.nan if p is None else p
+        out.add(line.panel, line.name, "p", value, text, first.name, "Gray's test")
+        count += 1
+    return count
 
 
-def _legend(
-    draft: Draft, lines: Sequence[Line], look: Mapping[str, Style],
-    names: Sequence[str], at: float | None, scale: _read.Time, level: float,
-    grouped: bool, numbers: Any,
-) -> None:  # fmt: skip
-    """A small table: the events of both kinds, and the share at one time."""
-    known = {"events": None, "competing": None, "at": "at=" if at is None else None}
-    shown = legend_words(numbers, known)
+def _overall(out: _Statistics, lines: Sequence[_Line]) -> None:
+    """One test of all groups. Added groups share subjects, so they are not in it."""
+    from ..stat.competing import gray_test
+
+    single = [v for v in lines if v.group.kind == SINGLE]
+    if len(single) < 2:
+        return
+    code = np.repeat(np.arange(len(single)), [len(v.time) for v in single])
+    time, kind = (
+        np.concatenate([getattr(v, k) for v in single]) for k in ("time", "kind")
+    )
+    p = gray_test(time, kind, code).p_value
+    known = p is not None and p == p
+    text = _print.p_value(p, ".3f") if known and p is not None else "NE"
+    sign = "p " if text[0] in "<>" else "p = "
+    out.whole.setdefault("p", {})[single[0].panel] = sign + text
+    value = p if known and p is not None else np.nan
+    out.add(single[0].panel, "All", "p", value, text, None, "Gray's test")
+
+
+# ---- the picture
+
+
+def _spec(
+    ask: Ask, kind: Any, names: tuple[str, str], at: float | None, ref: Group | None,
+    both: bool, notes: list[str],
+) -> Spec:  # fmt: skip
+    times = tables.times_of(ask)
+    lines = _lines(ask, kind, both)
+    groups = tuple(dict.fromkeys(v.name for v in lines))
+    panels = list(dict.fromkeys(v.panel for v in lines)) or [""]
+    look = styles(groups, places=ask.people.places)
+    level = ci(ask.confidence)
+    done, pairs = _Statistics(), 0
+    for panel in panels:
+        here = [v for v in lines if v.panel == panel]
+        for line in here:
+            done.count(line)
+            if at is not None:
+                done.ratio(line, "incidence", line.curve.at(at)[0], 1, "%", None,
+                           "Aalen-Johansen")  # fmt: skip
+        if ref is None:
+            _overall(done, here)
+        else:
+            pairs += _compare(done, here, ref, ask.confidence)
+    main, other = names
+    estimates = "Aalen-Johansen estimates"
+    about_ci = f"{estimates} with {level} (log-log method)."
+    about: dict[str, tuple[str, ...]] = {}
+    if lines:
+        notes += [about_ci, _times.NE]
+    if other:
+        notes.append(f"Competing event: {other}.")
+    if pairs:
+        text = "subdistribution hazard, Fine-Gray model"
+        text += "; separate model for each pair of groups" if pairs > 1 else ""
+        about |= {f"Hazard ratio: {text}.": ("hazard ratio",),
+                  "p-value: Gray's test.": ("p",)}  # fmt: skip
+    if ref is not None and (note := _read.not_compared(ref, list(ask.groups))):
+        about[note] = ("hazard ratio", "p")
+    if done.whole:
+        about["Gray's test: overall comparison of all groups."] = ("p",)
     heads = {"events": "Events / N", "competing": "Competing"}
     if at is not None:
-        if isinstance(at, bool) or not isinstance(at, int | float) or at < 0:
-            raise InputError(f"at=: write one time, for example at=12, not {at!r}.")
-        unit = f" {scale.unit}" if scale.unit else ""
-        unit = unit[:-1] if at == 1 else unit
-        heads["at"] = f"Until {at:g}{unit} ({100 * level:g}% CI)"
-    heads = legend_heads(numbers, heads)
-    for name in names:
-        entries = []
-        for v in (v for v in lines if v.panel == name and v.kind == 1):
-            cells = {
-                "events": f"{v.curve.total_events} / {v.curve.n}",
-                "competing": str(int(v.curve.competing.sum())),
-            }
-            if at is not None and "at" in shown:
-                cells["at"] = _until(draft, v.curve.at(at)[0])
-            own = tuple(cells[word] for word in shown)
-            style = look[v.group]
-            key = {"color": style.line, "linestyle": style.dash, "linewidth": THICK}
-            label = v.group if grouped else "All"
-            entries.append(Entry(label, "line", key, own))
-        tops = ["", *(heads[w] for w in shown)] if shown else []
-        draft.legend(entries, name, tops, panel=len(names) > 1)
+        unit = f" {times.unit[:-1] if at == 1 else times.unit}" if times.unit else ""
+        heads["incidence"] = f"Until {at:g}{unit} ({level})"
+    if pairs:
+        heads |= {"hazard ratio": f"Hazard ratio ({level})", "p": "p-value"}
+    elif done.whole:
+        heads["p"] = "Gray's test"
+    curves = {(v.panel, v.name): v.curve for v in lines}
+
+    def count(word: str, panel: str, group: str, at: Sequence[float]) -> list[str]:
+        return _times.counted(curves.get((panel, group)), word, at)
+
+    def intervals(panel: str, at: Sequence[float]) -> list[Mark]:
+        here = {
+            g: (c.time, 100 * c.conf_low, 100 * c.conf_high)
+            for g in groups if (c := curves.get((panel, g)))
+        }  # fmt: skip
+        return _times.intervals(here, {g: look[g].line for g in groups}, at)
+
+    last = max([0.0, *(float(c.time[-1]) for c in curves.values())]) or 1.0
+    x = _times.time_axis(times, last)
+    share = "With the event (%)" if both or not main else f"{main} (%)"
+    y = _y_axis(lines, share)
+    if both and lines:
+        both_names = (main or "Event", other or "Competing event")
+        kinds = [Entry(n, "lines", "", {**_OF_KIND[i], "color": INK})
+                 for i, n in enumerate(both_names)]  # fmt: skip
+    else:
+        kinds = []
+    censored = [_times.CENSORED] if any(
+        c.censored.sum() for c in curves.values()) else []  # fmt: skip
+    many_ = "1 group" if len(groups) == 1 else f"{len(groups)} groups"
+    alt = f"Cumulative incidence of {main or 'the event'}, {many_}"
+    return Spec(
+        "cumulative_incidence", parts_of("cumulative_incidence"),
+        tuple(
+            Panel(p, tuple(m for v in lines if v.panel == p for m in _marks(v, look))
+                  or (no_values(x, y),), x, y)
+            for p in panels
+        ),
+        groups=groups,
+        entries=(
+            *(Entry(g, "lines", g, _times.line_look(look[g])) for g in groups),
+            *kinds, *censored,
+        ),
+        results=Results(
+            heads, done.texts, tuple(heads) if lines else (),
+            {k: v for k, v in _NEEDS.items() if k not in heads},
+            about, done.whole,
+        ),
+        below=Below(
+            {**_times.AT_RISK, "competing": "Cumulative competing events"},
+            count, groups, ("at risk",),
+        ),
+        notes=_times.in_order([*notes, *about]), alt=alt if lines else "No data",
+        numbers=tuple(r for v in lines for r in _rows(v)),
+        statistics=tuple(done.rows), data=ask.data, intervals_at=intervals, level=level,
+        without_interval={about_ci: f"{estimates}."},
+    )  # fmt: skip
 
 
-def _until(draft: Draft, one: Any) -> str:
-    if one.estimate != one.estimate:
-        draft.note("NE = not estimable (no subject was followed for that long).")
-        return "NE"
-    text = f"{draft.number(100 * one.estimate, 1)}%"
-    if one.conf_low != one.conf_low:
-        return text
-    limits = draft.interval(100 * one.conf_low, 100 * one.conf_high, 1)
-    return f"{text} ({limits})"
+_NEEDS = {
+    "incidence": "a time, at=12", "p": "groups, by=",
+    "hazard ratio": "a group to compare with, compare=",
+}  # fmt: skip
+"""What a statistic needs that is not there."""
+
+_OF_KIND: tuple[dict[str, Any], dict[str, Any]] = (
+    {"linestyle": "-", "linewidth": 1.6},
+    {"linestyle": (0, (4, 2)), "linewidth": 1.0},
+)
+"""The line of the event, and that of a competing one."""
+
+
+def _y_axis(lines: Sequence[_Line], label: str) -> Axis:
+    curves = [c for v in lines for c in (v.curve, v.other) if c is not None]
+    top = max([5.0, *(100 * float(c.incidence[-1]) for c in curves)])
+    ends = [100 * v.curve.conf_high for v in lines]
+    high = max([0.0, *(float(np.nanmax(h)) for h in ends if not np.isnan(h).all())])
+    return Axis(
+        label, low=0.0, high=min(100.0, 1.04 * top), exact=True, most=6, grid=True,
+        percent=True, reach={"bands": high, "intervals": high},
+    )  # fmt: skip
+
+
+def _marks(line: _Line, look: Mapping[str, Style]) -> list[Mark]:
+    c, g, own = line.curve, line.name, look[line.name]
+    share = 100 * c.incidence
+    out = [
+        Mark("bands", "area", c.time, _times.held(100 * c.conf_low),
+             y2=_times.held(100 * c.conf_high), group=g, own={"color": own.line},
+             steps=True),
+        Mark("lines", "line", c.time, share, group=g, steps=True, tip=g,
+             own=_times.line_look(own)),
+    ]  # fmt: skip
+    if line.other is not None:
+        thin = {"color": own.line, **_OF_KIND[1]}
+        out.append(
+            Mark("lines", "line", line.other.time, 100 * line.other.incidence, group=g,
+                 steps=True, tip=g, own=thin)
+        )  # fmt: skip
+    return [*out, *_times.censored(c, share, g, own.line)]
+
+
+def _rows(line: _Line) -> list[dict[str, Any]]:
+    return [
+        {
+            "panel": line.panel, "group": line.name, "event": event,
+            "time": float(c.time[i]), "at_risk": int(c.at_risk[i]),
+            "events": int(c.events[i]), "competing": int(c.competing[i]),
+            "censored": int(c.censored[i]), "incidence": float(c.incidence[i]),
+            "conf_low": float(c.conf_low[i]), "conf_high": float(c.conf_high[i]),
+            "drawn": 100 * float(c.incidence[i]),
+        }
+        for event, c in (("event", line.curve), ("competing", line.other))
+        if c is not None
+        for i in range(len(c.time))
+    ]  # fmt: skip

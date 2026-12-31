@@ -188,6 +188,7 @@ class Marks:
 def make(ask: Ask, look: Look) -> Board:
     board = ask.board(look)
     data, said, value = ask.data, ask.options["where"], ask.options["value"]
+    board.quotes = not data.is_number(value)
     (row,), columns, within = said["rows"], said["columns"], said["within"]
     names = [*within, row]
     known = {n: levels_of(data, n, ask.levels) for n in (*names, *columns)}
@@ -408,7 +409,8 @@ def _how_texts_count(grid: Grid, shown: Mask) -> list[str]:
         if len(numbers) > MANY:
             out.append(f"{text} counts with the number in the data.")
         elif numbers:
-            out.append(f"{text} counts as {' or '.join(numbers)} in the statistics.")
+            value = grid.board.ours(" or ".join(numbers))
+            out.append(f"{text} counts as {value} in the statistics.")
         if "" in found:
             which = f"{text} without a number" if numbers else text
             out.append(f"{which} is not in the statistics.")

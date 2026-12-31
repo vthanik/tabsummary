@@ -111,7 +111,7 @@ def test_no_note_says_not_possible_beside_a_test_of_the_same_name() -> None:
 def test_rows_not_shown_are_those_of_the_groups() -> None:
     data = people(arm=["A", "A", "B", None, None], grade=[1, 2, 2, 2, 2])
     table = ts.summary(data, {"grade": "Grade"}, by="arm", levels={"grade": [1]})
-    assert "Not shown: 2 rows with another value of Grade (2)." in table.notes
+    assert "Not shown: 2 subjects with another value of grade (2)." in table.notes
 
 
 # ---- levels= the wrong way round
@@ -211,10 +211,10 @@ def test_one_group_only_is_named() -> None:
             str(getattr(ts.summary(data, "age", by="arm"), step)())
 
 
-def test_a_crosstab_says_how_to_test_rows_against_columns() -> None:
+def test_a_crosstab_says_how_to_do_another_test() -> None:
     data = people(sex=[*"FFMM"], ill=[*"ynyn"])
-    with pytest.raises(ts.InputError, match=r'ts.summary\(data, "sex", by="ill"\)'):
-        str(ts.crosstab(data, rows="sex", columns="ill").p_values())
+    with pytest.raises(ts.InputError, match=r"ts.summary\(data, 'sex', by='ill'\)"):
+        str(ts.crosstab(data, rows="sex", columns="ill").p_values("trend"))
 
 
 def test_everybody_has_the_event() -> None:

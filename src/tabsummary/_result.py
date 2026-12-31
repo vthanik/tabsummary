@@ -6,7 +6,6 @@ import re
 import textwrap
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
-from itertools import product
 from typing import Any, Literal, Self
 
 import narwhals.stable.v2 as nw
@@ -14,12 +13,12 @@ import narwhals.stable.v2 as nw
 from . import _abbreviations, _texts
 from ._adjust import Mmrm
 from ._ask import Ask, check_unit, note_alike
-from ._board import NUMBER_COLUMNS, RAISED, Board, Row
+from ._board import NUMBER_COLUMNS, RAISED, Board, Row, rows_named
 from ._data import Data, plain, same_value, text_of
 from ._errors import InputError, nearest, warn
 from ._group_rows import groups_in_rows
 from ._leading import block_columns, gaps, leading, name_first
-from ._steps import Look, Steps, star_limits
+from ._steps import Look, Step, Steps, star_limits
 
 NBSP = "\u00a0"
 
@@ -91,6 +90,15 @@ class Result(Steps):
                     'nothing. For a line between all rows write .blank_lines(every=1).'
                 )
         return new
+
+    def _marked(self, mark: str) -> Result:
+        """The same table with this decimal mark, for a figure that prints its texts."""
+        if mark == (self._look.decimal_mark or "."):
+            return self
+        steps = (*self._look.steps, Step("decimal mark", mark))
+        look = Look(steps, self._look.defaults)
+        # The own texts were checked already, and may name a number as it was
+        return type(self)(self._make, self._ask, look, self._after, len(steps))
 
     def _then(self, name: str, **options: Any) -> Self:
         after = (*self._after, After(name, options))
@@ -283,6 +291,7 @@ class Result(Steps):
         stars: bool | Sequence[float] = False,
         letters: str | None = None,
         statistic: bool = False,
+        mark_tests: bool = False,
         place: Literal["beside", "below"] | None = None,
         **options: Any,
     ) -> Self:
@@ -305,6 +314,8 @@ class Result(Steps):
                   of ordered categories. ``levels`` must give their order.
                 - A dictionary with a test for each column, for example ``{"AGE":
                   "wilcoxon", "SEX": "fisher"}``. Other columns keep the default.
+                - ``False`` in that dictionary: no p-value for this column, for example
+                  ``{"AGE": False}``.
                 - A function that returns the p-value. For numbers, it receives a list
                   with the values of each group, for categories the table of counts with
                   one line for each group. It can also be a value of the dictionary.
@@ -326,6 +337,10 @@ class Result(Steps):
                 column "Statistic": t, F, z or chi-square. The degrees of freedom are in
                 ``.tables["tests"]``. A test without a statistic, such as the Fisher
                 exact test, leaves the cell empty.
+            mark_tests: If ``True`` and the table has several tests, each p-value has a
+                small letter behind it, and a note for each letter names the test.
+                Without it, a note names the test and its rows. A table with only one
+                test has no letters.
             place: Where the p-values stand.
                 - ``"beside"``: in a column at the right. This is the default, but after
                   ``.compare(place="below")`` they stand below as well.
@@ -341,7 +356,7 @@ class Result(Steps):
         limits = star_limits(stars)
         return self._then(
             "p_values", tests=tests, stars=limits, letters=letters,
-            statistic=statistic, place=place, **options,
+            statistic=statistic, mark_tests=mark_tests, place=place, **options,
         )  # fmt: skip
 
     def subgroups(
@@ -378,12 +393,14 @@ class Result(Steps):
     def plot(self, **words: Any) -> Any:
         """Draw the figure of this table.
 
-        A table of `ts.survival` draws its curves. A table with ``.compare()`` or
-        ``.subgroups()``, and a model, draw a forest plot. Takes the parameters of
-        `ts.plot.survival` or `ts.plot.forest`.
+        A table of `ts.survival` draws its curves, also after ``.compare()``. Any other
+        table with ``.compare()``, every table with ``.subgroups()`` and a model draw a
+        forest plot. To change a part of the figure, call the method with its name:
+        ``table.plot().legend("top")``.
 
         Args:
-            words: Parameters of the figure, such as ``size=(7, 4)``.
+            words: Parameters of `ts.plot.survival` or `ts.plot.forest`, such as
+                ``one_minus=True``.
 
         Returns:
             A `ts.plot.Figure`.
@@ -499,22 +516,7 @@ class Result(Steps):
 
     def _row(self, label: str, word: str, rows: Sequence[Row]) -> Row:
         """The one row with this name, or with this name and what stands above."""
-        above: list[Row] = []
-        found: list[tuple[str, Row]] = []
-        short: list[tuple[str, Row]] = []
-        for row in self._board.rows:
-            above = [*(r for r in above if r.indent < row.indent), row]
-            if not any(row is r for r in rows):
-                continue
-            path = " > ".join(r.label for r in above)
-            both = ({r.label, r.said or r.label} for r in above)
-            if f" > {path}".endswith(f" > {label}"):
-                found.append((path, row))
-            elif any(
-                f" > {' > '.join(p)}".endswith(f" > {label}") for p in product(*both)
-            ):
-                short.append((path, row))
-        found = found or short
+        found = rows_named(self._board.rows, label, among=rows)
         # "Rash" is also the row "Rash" that has a "Rash" below it
         found = [one for one in found if one[0] == label] or found
         if len(found) == 1:
@@ -607,7 +609,9 @@ def _single(text: str) -> str:
 
 
 def _elsewhere(name: str) -> str:
-    """Steps that belong to another package: say where."""
+    """Steps that belong to another table or package: say where."""
+    if name == "show_fit":
+        return "Only a table of ts.model() has it."
     if name.startswith(("tab_", "cols_", "fmt", "opt_")):
         return f"It is a step of great_tables: write table.gt().{name}(...)."
     if name in (
@@ -711,6 +715,14 @@ def draw(board: Board) -> str:
     from ._great_tables import aligned
 
     cells = [[_single(x) for x in column] for column in aligned(board, len)]
+    marks = board.marks
+    for c, column in zip(board.columns, cells, strict=True) if marks else ():
+        for i, row in enumerate(board.rows):
+            if text := row.marks.get(c.key):
+                number = column[i].rstrip()
+                column[i] = f"{number}{marks[text]}{column[i][len(number) :]}"
+            elif any(c.key in r.marks for r in board.rows):
+                column[i] += " "
     labels = [["  " * r.indent + _single(r.label) for r in board.rows]]
     titles = [board.stub]
     if lead := leading(board):

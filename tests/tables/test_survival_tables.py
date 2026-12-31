@@ -108,7 +108,7 @@ def test_rows_without_a_time_are_counted() -> None:
     data = SMALL.assign(t=[1, 2, None, 1, 2, 2])
     table = small(data)
     assert table.cell("Censored, n (%)", "A") == "2 (100)"
-    assert "Excluded: 1 row with missing time or event status." in table.notes
+    assert "Excluded: 1 subject with missing time or event status." in table.notes
 
 
 @pytest.mark.parametrize(
@@ -219,7 +219,7 @@ def test_rows_without_a_stratum_are_told(steps: str) -> None:
     if steps == "subgroups":
         table = table.subgroups(["old"])
     told = [n for n in table._board.notes if "stratum" in n]
-    assert told == ["Excluded from the comparison: 3 rows with a missing stratum."]
+    assert told == ["Excluded from the comparison: 3 subjects with a missing stratum."]
 
 
 def test_follow_up_is_the_reverse_curve_of_r() -> None:
@@ -302,7 +302,7 @@ def test_subjects_without_a_time_are_not_in_100_percent() -> None:
     table = people.survival(data, time="time", event={"event": 1})
     assert table.cell("Events, n (%)", "Men") == "109 (80.7)"  # of 135, not of 137
     assert table.notes[1:] == (
-        "Excluded: 3 rows with missing time or event status.",
+        "Excluded: 3 subjects with missing time or event status.",
         "Percentages are based on subjects with a time. No time: 2 in Men, 1 in Women.",
     )
 

@@ -49,8 +49,3 @@ used here.
 | | `tests` | | `tidy()` |
 | Cross table | `cells` | `CrossTabFreqs` | |
 | Correlations | `correlations` | `PearsonCorr`, `SpearmanCorr`, `KendallCorr` | `cor.test()` |
-| Description | `numbers` | `Summary` | |
-| | `percentiles` | `Quantiles` | |
-| | `extremes` | `ExtremeObs` | |
-| | `categories` | `NLevels` | |
-| | `value counts` | `OneWayFreqs` | |

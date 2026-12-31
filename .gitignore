@@ -22,3 +22,7 @@ validation/sas/cache/
 !docs/**/*.csv
 # the public CDISC pilot study: put a link to its xpt files here
 pilot-data
+# what the examples save
+docs/examples/*.docx
+docs/examples/*.pdf
+docs/examples/*.rtf

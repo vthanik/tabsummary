@@ -78,6 +78,8 @@ class Source:
     """The rows of the data, for strata and models."""
     hit: Mask | None = None
     levels: tuple[Mask, ...] = ()
+    cross: Callable[[], list[list[int]]] | None = None
+    """Of `ts.crosstab` without groups: its counts, without sums and empty values."""
     visits: Visits | None = None
     """Only in a table over time. `ts.over_time` fills it, the MMRM reads it."""
     label: str = ""
@@ -540,11 +542,6 @@ ADJUSTED = ("difference", "mean ratio", "odds ratio", "hazard ratio")
 
 def apply(ask: Any, board: Board, after: Sequence[Any]) -> None:
     """Add what the steps ask for."""
-    if after and ask.name == "describe":
-        raise InputError(
-            f".{after[0].name}(): ts.describe() only looks at the data. To compare "
-            "groups write ts.summary(data, columns, by=...)."
-        )
     if after and ask.name == "correlations":
         raise InputError(
             f".{after[0].name}(): ts.correlations() tests each pair itself. For its "
@@ -779,11 +776,7 @@ def _need_two(ask: Any, single: Sequence[Group], word: str) -> None:
     if ask.people.by and single:
         what = f"{ask.people.by[0]} has only one, {single[0].key!r}."
     elif isinstance(ask.options.get("rows"), str):  # a crosstab
-        rows, columns = ask.options["rows"], ask.options["columns"]
-        what = (
-            "Name them with by=. To test the rows against the columns write "
-            f'ts.summary(data, "{rows}", by="{columns}"){word}.'
-        )
+        what = "Name them with by=. To test the rows against the columns: .p_values()."
     else:
         what = "Name them with by=."
     raise InputError(f"{word} needs at least two groups. {what}")
@@ -1264,8 +1257,8 @@ def _pattern(
         spot = re.search(name.replace(" ", "[ _]"), text, re.IGNORECASE)
         if spot is not None:
             if name.endswith((" at", " to")) or re.search(
-                r"\w $", text[: spot.start()]
-            ):
+                r"(\w |[\w-])$", text[: spot.start()]
+            ) or text[spot.end() :].startswith("-"):
                 break  # "rate difference" is another thing
             shown = text.replace(spot[0], "estimate")
             return read_all(shown, "estimate", ".compare()")[0], name, None
@@ -1358,7 +1351,9 @@ def _effect(
         pattern, have, source.behind, table="compare", column=source.column,
         level=source.level, within=source.within, group=g.key, versus=ref.key,
     )  # fmt: skip
-    _record(board, source, g, ref, _named(measure, text), measure.scale, answer, plan)
+    called = _named(measure, text)
+    board.say(called.removeprefix(measure.name).strip())
+    _record(board, source, g, ref, called, measure.scale, answer, plan)
     interval = any(slot.name != slot.base for slot in pattern.slots)
     _note_effect(ask, board, measure, answer, pair, interval)
     return cell, measure
@@ -1443,6 +1438,15 @@ def _interval(method: str) -> str:
     return f"{head} interval{rest}"
 
 
+ESTIMATES = {
+    "median difference": "Hodges-Lehmann estimate",
+    "standardized difference": (
+        "difference in means or proportions divided by the pooled SD"
+    ),
+}
+"""What the number is, where its name does not say it."""
+
+
 def _note_effect(
     ask: Any, board: Board, measure: Measure, answer: Answer, pair: Pair,
     interval: bool = True,
@@ -1491,7 +1495,12 @@ def _note_effect(
             board.note(note)
         _model_tables(board, pair, found)
         return
-    if answer.conf_method:
+    if pair.source.kind != "survival" and measure.name in ESTIMATES:
+        text = ESTIMATES[measure.name]
+        if interval and answer.conf_method:
+            text += f", {_interval(answer.conf_method)}"
+        board.note(f"{what}: {text}.")
+    elif answer.conf_method:
         inside = f", stratified by {listed(_label_of(ask, s) for s in way.strata)}"
         inside = inside if way.strata else ""
         how = _interval(answer.conf_method) if interval else answer.conf_method
@@ -2056,6 +2065,8 @@ class Tested:
     corrected: float | None = None
     family: str = ""
     """``"means"`` or ``"medians"``, if the column has a p-value for both."""
+    at: tuple[Row, str] | None = None
+    """The cell of the p-value."""
 
     @property
     def value(self) -> float | None:
@@ -2078,7 +2089,7 @@ def _asked_tests(
     return _of_numbers(board, tests), correct, family, said
 
 
-OWN_WORDS = ("stars", "letters", "statistic", "place")
+OWN_WORDS = ("stars", "letters", "statistic", "mark_tests", "place")
 """What ``.p_values()`` says about the look, not about a test."""
 
 
@@ -2164,6 +2175,10 @@ def _p_values(
     show: bool = True,
 ) -> None:  # fmt: skip
     """``show=False``: only the notes and ``.tables``, for stars behind an effect."""
+    if ask.name == "crosstab" and not ask.people.by:
+        from ._crosstab import p_of_table
+
+        return p_of_table(ask, board, options)
     tests, correct, family, said = _asked_tests(board, options)
     letters, statistic = options.get("letters"), options.get("statistic") or False
     if not isinstance(statistic, bool):
@@ -2171,6 +2186,9 @@ def _p_values(
             f".p_values(): statistic= is True or False, not {statistic!r}. To choose "
             'the test write .p_values("anova").'
         )
+    marks = options.get("mark_tests") or False
+    if not isinstance(marks, bool):
+        raise InputError(f".p_values(): mark_tests= is True or False, not {marks!r}.")
     place = options.get("place")
     if place is not None:
         one_of(place, ("beside", "below"), "place")
@@ -2216,6 +2234,8 @@ def _p_values(
                 '.compare("all pairs").'
             )
         every += done
+        if not done and isinstance(tests, Mapping) and False in tests.values():
+            continue  # the user switched off what could be tested
         if not done:
             text = ".p_values(): this table has nothing that can be tested."
             if others := next((r.others for r in board.rows if r.others), None):
@@ -2240,13 +2260,15 @@ def _p_values(
                 _note_strata(ask, board, one.source, plan, () if plan.pairs else single)
         if any(one.source.kind == "rate" for one in done) and plan.texts:
             if "Exact Poisson test" in used and not _exact_rates(plan):
+                near = board.ours("p = 0.05")
                 board.note(
-                    "The test of the rates is exact but the interval is not; near p = "
-                    "0.05 they may disagree."
+                    "The test of the rates is exact but the interval is not; near "
+                    f"{near} they may disagree."
                 )
         tested = {n for method, own in used.items() if method != NO_TEST for n in own}
         several = len({*used} - {NO_TEST}) > 1
         for method, names in used.items():
+            whole = method
             if method == NO_TEST and {*names} <= tested:
                 continue  # "NE" in the cell says it, the others have a test
             what = f" for {_some_names(names)}" if several or method == NO_TEST else ""
@@ -2257,7 +2279,14 @@ def _p_values(
             if "stratified by" in how:
                 method = method.removeprefix("stratified ")
             how = f", {how}" if how else ""
-            board.note(f"p-value: {name_in_note(method)}{how}{what}.")
+            own = [x.at for x in done if (x.answer.method or "") in (method, whole)]
+            if marks and several and method != NO_TEST and all(own):
+                for at in filter(None, own):
+                    at[0].marks[at[1]] = f"{board.ours(_capital(method))}{how}."
+                continue
+            board.note(f"p-value: {board.ours(name_in_note(method))}{how}{what}.")
+    if not every:
+        return
     if correct is not None:
         board.note(_correction_note(correct, family))
     if letters is not None:
@@ -2344,6 +2373,8 @@ def _check_tests(board: Board, tests: Any) -> None:
     known = list(dict.fromkeys(t for k in TESTS.values() for t in k))
     named = tests.values() if isinstance(tests, Mapping) else [tests]
     for one in named:
+        if one is False and isinstance(tests, Mapping):
+            continue  # no p-value for this column
         if one is not None and one not in known and not callable(one):
             raise InputError(
                 f".p_values(): there is no test {one!r}. "
@@ -2430,7 +2461,7 @@ def _test(
 ) -> Answer | None:
     asked = tests.get(source.column) if isinstance(tests, Mapping) else tests
     kind = "table" if source.kind in ("share", "table") else source.kind
-    if kind not in TESTS:
+    if kind not in TESTS or asked is False:
         return None
     if kind == "rate" and (plan.way.strata or plan.modelled):
         raise InputError(
@@ -2494,7 +2525,19 @@ def _test(
         out = asked(trial.values)
         if isinstance(out, Answer):
             return out
-        return Answer("test", p_value=float(out), method=_own_name(asked))
+        try:
+            p = float(out)
+        except (TypeError, ValueError):
+            p = -1.0
+        if -1e-9 <= p <= 1 + 1e-9:  # a sum of probabilities may miss by rounding
+            p = min(max(p, 0.0), 1.0)
+        elif p == p:
+            raise InputError(
+                f".p_values(): {_own_name(asked)} returned {out!r} for "
+                f"{_name(ask, source)}. Return the p-value, a number between 0 and 1. "
+                "Many tests return more than that: write test(...).pvalue."
+            )
+        return Answer("test", p_value=p, method=_own_name(asked))
     if asked is None and plan.modelled:
         return _model_p(trial)
     if plan.modelled and asked != "wald":
@@ -2853,12 +2896,13 @@ def _write_p(
                 versus=one.ref.key if one.ref else None,
             )  # fmt: skip
         if plan.place == "below":
-            _p_below(ask, board, one, plan, rows, cells)
+            one.at = _p_below(ask, board, one, plan, rows, cells)
             continue
         column = _p_column(board, one, plan)
         thing = _thing(source)
         home = plan.homes.get(thing, one.row) if plan.modelled else one.row
         home.cells[column.key] = cells["p"]
+        one.at = (home, column.key)
         if statistic:
             home.cells[_statistic_column(board, column).key] = cells["statistic"]
 
@@ -2923,7 +2967,7 @@ def _statistic_column(board: Board, p: Column) -> Column:
 def _p_below(
     ask: Any, board: Board, one: Tested, plan: Plan,
     rows: dict[tuple[Any, ...], Row], cells: Mapping[str, str],
-) -> None:  # fmt: skip
+) -> tuple[Row, str]:  # fmt: skip
     """Rows of their own: the p-value, and above it its statistic."""
     source, block = one.source, one.row.block
     if one.group is not None and one.ref is not None:
@@ -2957,6 +3001,7 @@ def _p_below(
     column = _place(board, group, ".p_values()")
     for word in words:
         rows[(*thing, one.family, word)].cells[column] = cells[word]
+    return rows[(*thing, one.family, "p")], column
 
 
 def _record_test(board: Board, one: Tested, correct: str | None) -> None:

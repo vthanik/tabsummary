@@ -1,6 +1,6 @@
 site_name: tabsummary
 site_url: https://vthanik.github.io/tabsummary/
-site_description: Tables and figures for journal articles and clinical trials, with the default methods of SAS.
+site_description: Summary tables, statistics and figures from a pandas or Polars data frame, for clinical trials and journal articles. Default methods follow SAS.
 repo_url: https://github.com/vthanik/tabsummary
 repo_name: vthanik/tabsummary
 copyright: MIT license. Vignesh Thanikachalam.
@@ -60,6 +60,7 @@ nav:
           - Getting started: start.md
           - install.md
           - guide/first-look.md
+          - guide/check-data.md
           - guide/which-table.md
           - Basics:
               - guide/subjects.md
@@ -68,7 +69,9 @@ nav:
               - guide/precision.md
               - guide/order.md
           - Analyses:
+              - guide/table-1.md
               - guide/describe.md
+              - guide/adverse-events-adam.md
               - guide/events.md
               - guide/over-time.md
               - guide/survival.md
@@ -79,6 +82,7 @@ nav:
               - guide/combine.md
           - Figures:
               - Introduction: guide/figures.md
+              - guide/figures/layout.md
               - guide/figures/time-to-event.md
               - guide/figures/effects.md
               - guide/figures/cancer.md
@@ -94,6 +98,7 @@ nav:
               - guide/numbers.md
       - Help:
           - skill.md
+          - guide/gtsummary.md
           - guide/questions.md
           - guide/proof.md
           - data.md

@@ -32,7 +32,7 @@ pip install git+https://github.com/vthanik/tabsummary pandas
 
 ## Workflow
 
-1. **Look at the data**: `ts.describe(data)`. What does one row stand for, which columns hold the subject, the
+1. **Look at the data**: `ts.describe(data)`, then read its "Look at" list. What does one row stand for, which columns hold the subject, the
    group and the values, and what is missing?
 2. **Find the data set with one row for each subject** (`adsl`, `dm`). N comes from there. A subject without an
    event has no row in the events, so N can never come from the events.
@@ -48,7 +48,8 @@ pip install git+https://github.com/vthanik/tabsummary pandas
 
 | The user wants | Write |
 |---|---|
-| A look at new data | `ts.describe(data)` |
+| A look at new data | `ts.describe(data)`; one column in full `ts.describe(data, "race")`; by group `ts.describe(data, "race", by="sex")` |
+| The numbers of that look as a data frame | `ts.describe(data).frame` (statistics), `.counts` (every value) |
 | Age, sex, baseline characteristics | `.summary(columns)` |
 | Adverse events, medications, any count of subjects with an event | `.counts(events, columns)` |
 | Values at each visit, change from baseline | `.over_time(data, columns, time=)` |
@@ -134,6 +135,7 @@ print(table)
   survival table, `.compare("Placebo")` gives the hazard ratio. Name another measure as the second word:
   `.compare("Placebo", "risk ratio (ci)")`, `"odds ratio (ci)"`, `"standardized difference"`.
 - `.headings()`, `.blank_lines()`, `.texts()`, `.show_n()` change the look. Do not edit the numbers.
+- Decimal comma: `.texts(decimal_mark=",")`. No p-value for one column: `.p_values({"SEX": False})`.
 
 ## Take numbers out
 

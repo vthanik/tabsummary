@@ -458,22 +458,20 @@ def without_stratum(
     """The note about what is in no stratum, and so in no comparison."""
     units = units_of(ask, source, groups)
     kept = units.strata(names)[0]
-    word = "subject" if units.rows is None else "row"
-    every, there = (
-        np.unique(u.subject if u.rows is None else u.rows) for u in (units, kept)
-    )
-    gone = len(every) - len(there)
+    gone = len(np.unique(units.subject)) - len(np.unique(kept.subject))
     return (
-        f"Excluded from the comparison: {many(gone, word)} with a missing stratum."
+        f"Excluded from the comparison: {many(gone, 'subject')} with a missing stratum."
         * (gone > 0)
     )
 
 
 def left_out(found: Fit) -> str:
     """The note about rows that the model could not use."""
-    gone = found.fit.rows_read - found.fit.rows_used
+    fit = found.fit
+    gone = fit.rows_read - fit.rows_used
+    word = "record" if fit.subjects and fit.subjects < fit.rows_used else "subject"
     return (
-        f"Excluded from the model: {many(gone, 'row')} with missing values."
+        f"Excluded from the model: {many(gone, word)} with missing values."
         if gone
         else ""
     )

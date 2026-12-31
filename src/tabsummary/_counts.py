@@ -38,6 +38,7 @@ from ._compare import Source
 from ._data import Codes, Data, Mask, text_of
 from ._errors import InputError, nearest, one_of, warn
 from ._groups import Group, Level, levels_of, many, natural, not_shown
+from ._names import with_missing
 from ._order import (
     check_sort,
     frequent,
@@ -430,13 +431,15 @@ def make(ask: Ask, look: Look) -> Board:
     rows = [*columns][:-1] if "levels" in sides else [*columns]
     board.stub = "\n".join("  " * i + columns[c] for i, c in enumerate(rows))
     board.heads = [columns[c] for c in rows]
+    if "stats" not in sides:
+        said = [board.stub, *(options["top_rows"] or ())]
+        said += [name for names in flags for name in names]
+        text = _what_cells_show(ask, look, [*columns], bool(flags))
+        if text and not any(text in one for one in said):
+            _show_cells(ask, board, text)  # "Preferred term, n (%)" says it already
     if _is_below(ask):
         _groups_below(ask, board, columns)
-    if not sides:
-        board.cell_text = _what_cells_show(ask, look, [*columns], bool(flags))
-        if board.cell_text in board.stub:
-            board.cell_text = ""  # "Preferred term, n (%)" says it already
-    joined = False
+    joined = several = False
     # The depth of the last column, where the levels of highest= stand
     bottom = len(ask.within) + bool(flags) + len(path)
     if ask.within:
@@ -462,6 +465,7 @@ def make(ask: Ask, look: Look) -> Board:
         shown = _sorted(ask, board, counter, lines, path)
         _look_above(ask, shown, path)
         joined |= any(line.others for line in shown)
+        several = several or (extreme is None and _in_several(ask, shown, path))
         if block.labels and options["at_least"] is not None and (path or flags):
             if all(line.top for line in shown):
                 continue  # as a class without a frequent term
@@ -470,7 +474,7 @@ def make(ask: Ask, look: Look) -> Board:
         for line in shown:
             _write(ask, board, look, counter, line, extreme, time, bottom)
     terms = columns[path[-1]] if path and (ask.within or len(path) > 1) else None
-    _notes(ask, board, columns, patterns, extreme, joined, terms)
+    _notes(ask, board, columns, patterns, extreme, joined, terms, several)
     if time is not None:
         _note_rates(ask, board, time, patterns, look)
     if not any(r.cells for r in board.rows):
@@ -483,25 +487,46 @@ def make(ask: Ask, look: Look) -> Board:
 
 
 def _what_cells_show(ask: Ask, look: Look, columns: Sequence[str], flags: bool) -> str:
-    """The text of the cells for the headings, if it is not the usual "n (%)".
-
-    With ``unit=`` it is always there: a note explains n, and N counts the subjects.
-    """
+    """The text of the cells for the headings, such as "n (%)"."""
     own = ask.data.names
     if any(len(p) > 1 and p[0] in own for _, w, p in look.paths() if w == ".stats()"):
         return ""  # some rows have a cell of their own
     seen = set()
-    usual = "" if unit_of(ask) is None else "n (%)"
     for column in [*columns, *([None] if flags or not columns else [])]:
         found = look.patterns("categories", column, _all(ask), True)
         if found is None:
-            return usual
+            return "n (%)"
         if len(found) != 1:
             return ""  # several rows that have names
         seen.add(found[0].label(ask.confidence))
-    if seen == {"n (%)"}:
-        return usual
     return seen.pop() if len(seen) == 1 else ""
+
+
+def _show_cells(ask: Ask, board: Board, text: str) -> None:
+    """Below "N = 86", once for each group, or behind the name of the levels."""
+    beside = [c for c in board.columns if c.count is None and c.spanners]
+    if not beside:
+        board.cell_text = text
+    for c in beside:
+        c.spanners = (*c.spanners[:-1], f"{c.spanners[-1]}\n{text}")
+
+
+def _in_several(ask: Ask, lines: Sequence[Line], path: Sequence[str]) -> bool:
+    """Is a subject in two of the printed rows of the innermost column?"""
+    if ask.people.id is None or unit_of(ask) is not None:
+        return False
+    inside = np.any([*ask.rows.groups], axis=0) & (ask.rows.subject >= 0)
+    own = [line for line in lines if line.column in path and not line.top]
+    if not own:
+        return False
+    last = max(path.index(str(line.column)) for line in own)
+    times: dict[tuple[str, ...], Any] = {}
+    for line in own:
+        if line.column == path[last]:
+            above = line.keys[: len(line.keys) - last - 1]
+            count = times.setdefault(above, np.zeros(ask.people.count, int))
+            count[np.unique(ask.rows.subject[inside & line.rows])] += 1
+    return any((count > 1).any() for count in times.values())
 
 
 def _groups_below(ask: Ask, board: Board, columns: Mapping[str, str]) -> None:
@@ -511,7 +536,8 @@ def _groups_below(ask: Ask, board: Board, columns: Mapping[str, str]) -> None:
     for c in board.columns:
         key = c.key.removeprefix(f"{ask.groups[0].key} | ")
         if key != c.key:
-            above = (title, *c.spanners[len(ask.people.by) :])
+            text = "".join(f", {x}" for x in c.spanners[-1].split("\n")[2:])
+            above = (f"{title}{text}", *c.spanners[len(ask.people.by) :])
             out[key] = replace(c, key=key, spanners=above, group=None)
     board.columns = [*out.values()]
 
@@ -2262,6 +2288,7 @@ def _notes(
     extreme: Extreme | None,
     joined: bool,
     terms: str | None,
+    several: bool,
 ) -> None:
     options, unit = ask.options, unit_of(ask)
     if unit is not None:
@@ -2275,6 +2302,10 @@ def _notes(
     elif ask.people.id is None:
         board.note("Each row of the data is counted as one subject.")
     names = {s.name for p in patterns for s in p.slots}
+    if several and (not names or any(n == "n" or "percent" in n for n in names)):
+        board.note(
+            "Each subject is counted once in each row and can be in more than one row."
+        )
     shares = any("percent" in name or name == "N" for name in names)
     if shares and (said := _base_text(ask, columns, unit)):
         if not _row_shows_base(ask):
@@ -2302,14 +2333,12 @@ def _notes(
         if gone and missing_line(ask, name) is None:
             if not any(one.hits[-1] for one in levels):
                 # All of them, not only those beside another value
-                gone = int((counted & (ask.data.codes(name)[0] < 0)).sum())
-                board.note(f"{columns[name]}: missing in {many(gone, 'row')}.")
+                empty = counted & (ask.data.codes(name)[0] < 0)
+                board.note(f"{columns[name]}: missing in {ask.who(empty)}.")
         if own:
             also = [*ask.memo.get(("elsewhere", name), {}).values()]
             elsewhere = np.any(also, axis=0) if also else None
-            more = not_shown(
-                ask.data, name, levels, counted, columns[name], also=elsewhere
-            )
+            more = not_shown(ask, name, levels, counted, columns[name], also=elsewhere)
             if more and extreme is not None and extreme.column == name:
                 word = "highest" if options["highest"] else "lowest"
                 other = "lower" if options["highest"] else "higher"
@@ -2385,19 +2414,19 @@ def _note_no_value(
                     gone.setdefault(name, {})[text] = lost
     for name, own in gone.items():
         sizes = [int(lost.sum()) for lost in own.values()]
-        label, what = ask.data.label(name), unit or "subjects"
+        empty, what = with_missing(ask.data, name), unit or "subjects"
         first, *more = own.values()
         if all((first == lost).all() for lost in more):
             size = many(sizes[0], "subject") if unit is None else f"{sizes[0]} {unit}"
-            text = f"{size} with missing {label}"
+            text = f"{size} {empty}"
         elif len(sizes) > 5:
             text = (
-                f"{what} with missing {label}: {min(sizes)} to {max(sizes)} in "
+                f"{what} {empty}: {min(sizes)} to {max(sizes)} in "
                 f"{len(sizes)} rows"
             )
         else:
             each = ", ".join(f"{k} ({v})" for k, v in zip(own, sizes, strict=True))
-            text = f"{what} with missing {label}: {each}"
+            text = f"{what} {empty}: {each}"
         board.note(f"Percentages include {text}.")
 
 

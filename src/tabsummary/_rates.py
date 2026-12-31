@@ -159,7 +159,8 @@ class Exposure:
         ``rows``: the counted rows. ``interval``: its method, if it is shown.
         ``years``: the rates whose years are printed.
         """
-        per, ask = f"{self.per:g} subject-year{'' if self.per == 1 else 's'}", self.ask
+        ask, per = self.ask, board.ours(f"{self.per:g} subject-year")
+        per += "s" * (self.per != 1)
         rows = rows & (ask.rows.subject >= 0)
         # Without a single day no time ends at an event
         ends = self.day is not None and bool((rows & ~np.isnan(self.day)).any())
@@ -177,7 +178,7 @@ class Exposure:
             if "rate" in years and ends:
                 board.note("Years: time at risk ends at the first event.")
         if self.unit in ("days", "weeks"):
-            board.note("1 year = 365.25 days.")
+            board.note(board.ours("1 year = 365.25 days."))
         if interval:
             board.note(f"{ci(ask.confidence)} for rates: {interval}.")
         column = ask.options["time_at_risk"]

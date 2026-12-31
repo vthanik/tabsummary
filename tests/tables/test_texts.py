@@ -395,3 +395,95 @@ def test_an_unknown_word_in_the_text_of_n() -> None:
     with pytest.raises(ts.InputError, match=r"\{years\} is not known"):
         table.texts({"N = {n}": "N = {n}; {years}"})
     assert "n=137" in str(table.texts({"N = {n}": "n={n}"}))
+
+
+# ---- one place: "Smoker > Yes"
+
+
+TWICE = pd.DataFrame(
+    {
+        "id": range(8),
+        "arm": ["Drug", "Placebo"] * 4,
+        "resp": ["Yes", "No"] * 3 + ["Yes", "Yes"],
+        "smoker": ["Yes", "No", "No", "Yes"] * 2,
+        "age": [50, 61, 47, 70, 66, 58, 49, 73],
+        "sex": ["F", "F", "M", "M"] * 2,
+    }
+)
+WITH_LABELS = {"resp": "Response", "smoker": "Smoker", "age": "Age"}
+
+
+def _twice(**more: object) -> ts.Result:
+    return ts.subject_data(TWICE, id="id", by="arm").summary(WITH_LABELS, **more)
+
+
+def _labels(table: ts.Result) -> list[str]:
+    return [row.label for row in table._board.rows]
+
+
+def test_a_text_alone_changes_everywhere_and_a_path_in_one_place() -> None:
+    assert _labels(_twice().texts({"Yes": "Y"})).count("Y") == 2
+    one = _labels(_twice().texts({"Smoker > Yes": "Current"}))
+    assert one.count("Yes") == 1 and one[one.index("Smoker, n (%)") + 2] == "Current"
+    # With the whole label above it too
+    same = _twice().texts({"Smoker, n (%) > Yes": "Current"})
+    assert _labels(same) == one
+
+
+def test_the_path_wins_over_the_text_alone_in_any_order() -> None:
+    first = {"Smoker > Yes": "Current", "Yes": "Y", "Smoker": "Smoking"}
+    last = dict(reversed(first.items()))
+    for texts in (first, last):
+        found = _labels(_twice().texts(texts))
+        assert found[found.index("Smoking, n (%)") + 2] == "Current"
+        assert found.count("Y") == 1
+
+
+def test_a_path_that_fits_several_places_changes_them_all() -> None:
+    table = _twice(within="sex")
+    every = _labels(table.texts({"Smoker > Yes": "Current"}))
+    assert every.count("Current") == 2
+    women = _labels(table.texts({"F > Smoker > Yes": "Current"}))
+    assert women.count("Current") == 1 and women.index("Current") < women.index("M")
+    named = _labels(table.texts({"F > Smoker": "Smokes"}))
+    assert named.count("Smokes, n (%)") == named.count("Smoker, n (%)") == 1
+
+
+def test_a_sign_in_a_real_label_is_no_path() -> None:
+    levels = {"resp": {"A > B": "Yes", "Other": "No"}}
+    assert "High" in _labels(_twice(levels=levels).texts({"A > B": "High"}))
+
+
+def test_a_path_that_is_not_there_says_what_there_is() -> None:
+    with pytest.raises(ts.InputError, match="'Smoker, n \\(%\\) > Yes'"):
+        _twice().texts({"Smokers > Yes": "Current"})
+    study = ts.subject_data(TWICE, id="id", by="arm").texts({"Smoker > Yes": "Now"})
+    assert "Now" in _labels(study.summary("smoker", labels={"smoker": "Smoker"}))
+    assert "Now" not in _labels(study.summary("age"))
+
+
+def test_a_cell_is_found_by_its_new_name() -> None:
+    table = _twice().texts({"Smoker": "Smoking", "Response > Yes": "Better"})
+    assert table.cell("Smoking > Yes", "Drug") == _twice().cell("Smoker > Yes", "Drug")
+    assert table.cell("Response > Better", "Drug") == "4 (100)"
+
+
+def test_a_path_in_a_combined_table() -> None:
+    both = ts.combine({"One": _twice(), "Two": _twice()})
+    found = _labels(both.texts({"Two > Smoker > Yes": "Current"}))
+    assert found.count("Current") == 1 and found.index("Current") > found.index("Two")
+
+
+def test_the_name_of_a_group_changes_wherever_it_is_repeated() -> None:
+    table = _twice().stats("mean (sd)").compare("Placebo")
+    for new in ("Control", "Control (N = {n})"):
+        page = str(table.texts({"Placebo": new}))
+        assert "minus Control" in page and "Placebo" not in page
+    ratio = _twice().compare("Placebo", "risk ratio")
+    assert "Placebo" not in str(ratio.texts({"Placebo": "Control"}))
+    below = _twice().compare("Placebo", "difference", place="below")
+    assert "from Control" in str(below.texts({"Placebo": "Control"}))
+    gone = TWICE.assign(age=TWICE["age"].where(TWICE["id"] > 1))
+    mean = ts.summary(gone, "age", by="arm").stats("mean")
+    assert "(Drug: 1, Placebo: 1)" in mean.notes[0]
+    assert "(Drug: 1, Control: 1)" in mean.texts({"Placebo": "Control"}).notes[0]

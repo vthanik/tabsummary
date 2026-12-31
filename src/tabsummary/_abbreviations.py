@@ -12,7 +12,8 @@ if TYPE_CHECKING:
     from ._board import Board, Row
     from ._steps import Look
 
-HEAD = "Abbreviations: "
+HEADS = ("Abbreviations: ", "Abbreviation: ")
+"""For several and for one."""
 KNOWN = {
     "ANCOVA": "analysis of covariance",
     "ANOVA": "analysis of variance",
@@ -28,6 +29,22 @@ KNOWN = {
     "SE": "standard error",
 }
 """Those that ``.abbreviations()`` explains. Every reader knows ``n`` and ``N``."""
+RATIOS = {
+    "HR": ("hazard ratio",),
+    "OR": ("odds ratio",),
+    "RR": ("risk ratio", "rate ratio"),
+}
+"""Only for a table with this ratio: HR is also the heart rate."""
+
+
+def _ratios(board: Board) -> dict[str, str]:
+    seen = {str(one["statistic"]) for one in board.numbers}
+    out = {}
+    for short, names in RATIOS.items():
+        found = [name for name in names if any(s.startswith(name) for s in seen)]
+        if len(found) == 1:
+            out[short] = found[0]
+    return out
 
 
 def check(said: Any) -> dict[str, str] | bool:
@@ -50,7 +67,8 @@ def check(said: Any) -> dict[str, str] | bool:
 def line(found: Mapping[str, str]) -> str:
     """From A to Z, and ``n`` before ``N``."""
     order = sorted(found, key=lambda k: (k.lower(), k.swapcase()))
-    return f"{HEAD}{'; '.join(f'{k}, {found[k]}' for k in order)}." if found else ""
+    head = HEADS[len(order) == 1]
+    return f"{head}{'; '.join(f'{k}, {found[k]}' for k in order)}." if found else ""
 
 
 def holds(short: str, texts: Iterable[str]) -> bool:
@@ -88,11 +106,11 @@ def of_figure(texts: Iterable[str], notes: Iterable[str]) -> str:
     """The line for the texts of a figure. ``notes``: also that of its table."""
     notes, texts = list(notes), {" ".join(text.split()) for text in texts}
     known: dict[str, str] = {}
-    for note in (n for n in notes if n.startswith(HEAD)):
-        for one in note.removeprefix(HEAD).rstrip(".").split("; "):
+    for note in (n for n in notes if n.startswith(HEADS)):
+        for one in note.partition(": ")[2].rstrip(".").split("; "):
             short, _, long = one.partition(", ")
             known[short] = long
-    notes = [n for n in notes if not n.startswith(HEAD)]
+    notes = [n for n in notes if not n.startswith(HEADS)]
     # A note can explain it already: "n = subjects with both values."
     said = re.compile(r"(?:^|\. )(\w+) = (?!\d)")
     explained = {short for note in notes for short in said.findall(note)}
@@ -137,25 +155,26 @@ def _without_own(row: Row) -> str:
 def add(board: Board, look: Look, own_from: int) -> None:
     """Explain what stands in place of a value, and what the user asks for."""
     meanings, texts, wanted = dict(board.short), _texts(board), True
+    notes = [*board.notes, *board.marks]
     own: dict[str, str] = {}
     for i, step in enumerate(look.steps):
         if step.kind != "abbreviations":
             continue
         wanted = step.what is not False
         if isinstance(step.what, bool):
-            meanings |= KNOWN if step.what else {}
+            meanings |= KNOWN | _ratios(board) if step.what else {}
             continue
         said = dict(step.what)
         for short in said:
             if i >= own_from and not in_table(board, short):
                 raise InputError(
                     f".abbreviations(): {short!r} is not in this table. "
-                    + nearest(short, among(texts, KNOWN, board.notes), "It has")
+                    + nearest(short, among(texts, KNOWN, notes), "It has")
                 )
         own |= said
         meanings |= said
     # What the user explains can also be a value of the data.
-    found = among(texts, meanings, board.notes) | among(_all(board), own, board.notes)
+    found = among(texts, meanings, notes) | among(_all(board), own, notes)
     board.short = found if wanted and board.explains else {}
 
 
@@ -165,4 +184,5 @@ def in_table(board: Board, short: str) -> bool:
 
 def _all(board: Board) -> list[str]:
     labels = [t for c in board.columns for t in (c.label, *c.spanners)]
-    return [*_texts(board), *(row.label for row in board.rows), *labels, *board.notes]
+    rows = [row.label for row in board.rows]
+    return [*_texts(board), *rows, *labels, *board.notes, *board.marks]

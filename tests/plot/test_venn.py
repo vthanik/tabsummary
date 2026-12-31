@@ -13,7 +13,7 @@ from reading import check_readable, words
 
 import tabsummary as ts
 from tabsummary import InputError
-from tabsummary.plot.venn import venn
+from tabsummary._old_plot.venn import venn
 
 RNG = np.random.default_rng(5)
 EFFECTS = pd.DataFrame(
@@ -106,8 +106,8 @@ def test_rows_that_belong_to_no_set_are_counted() -> None:
     data = pd.DataFrame({"id": [1, 1, 2, 3], "what": ["Rash", "Cough", "Pain", None]})
     plot = draw(data=data, levels={"what": ["Rash", "Cough"]})
     assert plot.frame["subjects"].tolist() == [1, 0, 0, 2]
-    assert "Not in any set: 1 row with missing what." in plot.notes
-    assert "Not in any set: 1 row with another value of what." in plot.notes
+    assert "Not in any set: 1 subject with missing what." in plot.notes
+    assert "Not in any set: 1 subject with another value of what." in plot.notes
 
 
 @pytest.mark.parametrize("groups", [1, 2, 3, 5, 8])

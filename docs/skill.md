@@ -107,6 +107,11 @@ on your computer.
 the company that runs it. Ask in your organization what is allowed before you use it with patient data. To try it,
 use the [example data](data.md): they are public already.
 
+## Without the skill
+
+An assistant that can read the web finds all pages of this website in one list,
+[llms.txt](https://vthanik.github.io/tabsummary/llms.txt). Give it this address together with your question.
+
 ## Read the skill
 
 The files are on GitHub:

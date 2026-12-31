@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import sys
 import warnings
 from collections.abc import Iterable
@@ -35,15 +36,22 @@ OTHER_NAMES = {
     "mann whitney": "wilcoxon", "mannwhitney": "wilcoxon", "rank sum": "wilcoxon",
     "cum": "cumulative n", "nmiss": "missing", "pctsum": "percent of sum",
     "welch": "t test", "logrank": "log-rank", "chi2": "chi-square",
+    "geomean": "geometric mean", "geo mean": "geometric mean",
 }  # fmt: skip
 """What people write who know another program."""
+
+
+def bare(word: str) -> str:
+    """``word`` without what is easily written in another way: "event free"."""
+    return re.sub(r"[\s_-]", "", word).lower()
 
 
 def nearest(word: object, known: Iterable[object], what: str = "Known are") -> str:
     """``Did you mean 'x'?``, or the list of what is known."""
     names = [str(k) for k in known]
     text = str(word).lower()
-    near = [n for n in names if n == OTHER_NAMES.get(text)]
+    near = [n for n in names if bare(n) == bare(text)]
+    near += [n for n in names if n == OTHER_NAMES.get(text)]
     near += [n for n in names if len(text) > 3 and n.lower().startswith(f"{text} ")]
     near = near or get_close_matches(str(word), names, 1, 0.5)
     if not near:

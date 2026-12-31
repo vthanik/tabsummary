@@ -16,7 +16,7 @@ from reading import check_readable, drawn, words
 
 import tabsummary as ts
 from tabsummary import InputError
-from tabsummary.plot._colors import RESPONSES, brightness
+from tabsummary._old_plot._colors import RESPONSES, brightness
 
 SUBJECTS = people()
 BEST = best(SUBJECTS)

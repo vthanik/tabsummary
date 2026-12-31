@@ -15,6 +15,7 @@ import narwhals.stable.v2 as nw
 import numpy as np
 from numpy.typing import NDArray
 
+from ._date_texts import WRONG, form_of
 from ._errors import InputError, nearest, warn
 
 Mask = NDArray[np.bool_]
@@ -31,8 +32,6 @@ _CLOCK = r"\d?\d:\d\d(?::\d\d)?"
 _DATE_RULE = re.compile(rf"\s*(>=|<=|>|<)\s*({_DAY}|{_CLOCK})\s*")
 _TIME = re.compile(rf"{_CLOCK}(?:[.,]\d+)?")
 _ISO = re.compile(rf"{_DAY}(?:[.,]\d+)?(?:Z|[-+]\d\d:?\d\d)?")
-_PART = re.compile(r"[-\dT:]*-[-\dT:]*")
-"""A date without its year or month, such as ``--02-03`` or ``2024---15``."""
 _SIGNS = {
     ">=": np.greater_equal,
     "<=": np.less_equal,
@@ -65,7 +64,7 @@ def plain(value: Any) -> Any:
                 'such as ">=65, <75".'
             )
         return f">={value.start}, <{value.stop}"
-    if hasattr(value, "item"):
+    if hasattr(value, "item") and not getattr(value, "ndim", 0):
         value = value.item()
     if isinstance(value, decimal.Decimal):
         value = float(value)
@@ -148,6 +147,8 @@ class Data:
 
     def codes(self, name: str, word: str = "columns") -> tuple[Codes, list[Any]]:
         """A number for each different value, -1 for none, and the values."""
+        if name not in self._codes and (found := self._codes_of_numbers(name, word)):
+            self._codes[name] = found
         if name not in self._codes:
             seen: dict[Hashable, int] = {}
             try:
@@ -165,6 +166,33 @@ class Data:
                 ) from None
             self._codes[name] = codes, list(seen)
         return self._codes[name]
+
+    def forget(self, name: str) -> None:
+        """Free the memory of a column that is not needed again."""
+        self._codes.pop(name, None)
+        self._lists.pop(name, None)
+
+    def _codes_of_numbers(self, name: str, word: str) -> tuple[Codes, list[Any]] | None:
+        """The same without a step for each value, or ``None`` if that is not exact."""
+        held = self.frame[self.need(name, word)]
+        whole = held.dtype.is_integer()
+        if held.dtype != nw.Float64 and not (whole and not held.null_count()):
+            return None
+        x = np.asarray(held.to_numpy())
+        if x.dtype.kind not in "iuf":
+            return None
+        if not whole:
+            x = np.where(np.abs(x) < TINY, 0.0, x)
+        known = np.flatnonzero(x == x)
+        found, first, codes = np.unique(
+            x[known], return_index=True, return_inverse=True
+        )
+        order = np.argsort(first)
+        place = np.empty(len(order), np.int64)
+        place[order] = np.arange(len(order))
+        out = np.full(self.count, -1, np.int64)
+        out[known] = place[codes]
+        return out, found[order].tolist()
 
     def floats(self, name: str, word: str = "columns") -> Floats:
         """The numbers, ``nan`` where there is none."""
@@ -369,20 +397,32 @@ class Data:
         clock = all(_TIME.fullmatch(limit) for _, limit in rules)
         kind, form = ("time", "08:30") if clock else ("date", "2024-01-31")
         parts: list[str] = []
+        wrong: list[str] = []
         for i, value in enumerate(values):
             text = value.isoformat() if isinstance(value, dt.date | dt.time) else value
             text = text.strip().replace(" ", "T") if isinstance(text, str) else ""
             text = _two_digits(text)
-            known = (_TIME,) if clock else (_ISO, _PART)
-            if not any(one.fullmatch(text) for one in known):
-                raise InputError(
-                    f"{word}: this rule needs a column of {kind}s, but {name} holds "
-                    f"{text_of(value)!r}. A {kind} as text has the form {form}."
-                )
+            if _TIME.fullmatch(text) is None if clock else form_of(text).state == WRONG:
+                wrong.append(text_of(value))
+                continue
             fits = [_fits(text, sign, limit) for sign, limit in rules]
             out[i] = all(fits)
             if None in fits and False not in fits:
                 parts.append(text)
+        if 2 * len(wrong) > len(values):
+            raise InputError(
+                f"{word}: this rule needs a column of {kind}s, but {name} holds "
+                f"{wrong[0]!r}. A {kind} as text has the form {form}."
+            )
+        if wrong:
+            one = len(wrong) == 1
+            more = ", ..." if len(wrong) > 3 else ""
+            warn(
+                f"{word}: {len(wrong)} value{'' if one else 's'} of {name} "
+                f"{'is' if one else 'are'} no valid {kind} "
+                f"({', '.join(map(repr, wrong[:3]))}{more}) and "
+                f"{'is' if one else 'are'} left out."
+            )
         if parts:
             one = len(parts) == 1
             more = ", ..." if len(parts) > 3 else ""
@@ -484,6 +524,25 @@ class Data:
 
 _FIRST = ("<", ">", "=", "!", "≤", "≥")
 """How a text begins that is meant as a rule."""
+
+
+def native_frame(
+    data: Data, rows: Sequence[Mapping[str, Any]], schema: Mapping[str, Any]
+) -> Any:
+    """Rows as a data frame of the library that the user has."""
+    columns = {name: [row.get(name) for row in rows] for name in schema}
+    own = nw.get_native_namespace(data.frame)
+    if own.__name__ != "pandas":
+        return nw.from_dict(columns, schema=schema, backend=own).to_native()
+    # pandas has no empty whole number and no empty yes or no, and makes the text
+    # "None" of an empty text
+    kinds = {
+        k: nw.Float64() if v == nw.Int64 and None in columns[k] else v
+        for k, v in schema.items()
+        if v != nw.String and not (v == nw.Boolean and None in columns[k])
+    }
+    frame = nw.from_dict(columns, backend=own)
+    return frame.with_columns(nw.col(k).cast(v) for k, v in kinds.items()).to_native()
 
 
 def _with_names(native: Any) -> Any:

@@ -39,6 +39,6 @@ report = tr.Report(table).title(
     "Table 14.3.1.6",
     "Adverse events by class, term and highest grade",
     "Safety population",
-    "Treatment: Chemotherapy (N = 80)",
+    f"Treatment: Chemotherapy (N = {subjects.n})",
 )
 report.save("adverse-events-chemotherapy.pdf")

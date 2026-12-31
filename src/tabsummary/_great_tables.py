@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Sequence
+from functools import partial
 from html import escape
 from itertools import accumulate
-from typing import Any
+from typing import Any, Literal
 
 from . import _abbreviations
 from ._board import RAISED, Board, section
@@ -22,6 +23,11 @@ _TAIL = re.compile(rf"(?:{RAISED}[A-Za-z]+|\*+)$")
 def _without_tail(text: str) -> tuple[str, str]:
     found = _TAIL.search(text)
     return (text[: found.start()], found[0]) if found else (text, "")
+
+
+def _mark(board: Board) -> Literal[","] | None:
+    """The decimal mark for lining up. ``None``: the texts decide."""
+    return "," if board.mark == "," and not board.quotes else None
 
 
 def aligned(board: Board, measure: Callable[[str], int]) -> list[list[str]]:
@@ -40,7 +46,7 @@ def aligned(board: Board, measure: Callable[[str], int]) -> list[list[str]]:
         # The N of a section stands in the middle.
         sizes = {i: x for i, x in enumerate(texts) if board.rows[i].kind == "block"}
         both = [_without_tail("" if i in sizes else x) for i, x in enumerate(texts)]
-        found = align([text for text, _ in both], own, measure)
+        found = align([text for text, _ in both], own, measure, _mark(board))
         tails = [tail for _, tail in both]
         widest = max(map(measure, tails))
         for i, tail in enumerate(tails):
@@ -55,14 +61,17 @@ FIGURE, SIGN = "\u2007", "\u2004"
 """Spaces as wide as a digit, and as wide as a minus."""
 
 
-def _level(texts: list[str], sections: list[str]) -> list[str]:
+def _level(texts: list[str], sections: list[str], mark: str | None) -> list[str]:
     """Put the second number of each cell below the others, and so on.
 
     `tabreport` does it for cells that end in the same way. Of the others, with
     ``*`` and with ``**``, it lines up only the first number.
     """
-    from tabreport._align import _NUMBER, align
+    from tabreport._align import _NUMBER, _SWAP, align
 
+    if mark == ",":  # as with a point, and back
+        swapped = [text.translate(_SWAP) for text in texts]
+        return [x.translate(_SWAP) for x in _level(swapped, sections, ".")]
     both = [_without_tail(text) for text in texts]
     if not any(tail for _, tail in both) or any("\n" in text for text in texts):
         return texts
@@ -75,6 +84,7 @@ def _level(texts: list[str], sections: list[str]) -> list[str]:
         ["0" + text[end:] for end, (text, _) in zip(ends, both, strict=True)],
         [sections.index(one) for one in sections],
         _width,
+        mark,
     )
     return [
         text[:end] + re.sub(f"{NBSP}+", _spaces, more[1:].rstrip(NBSP)) + tail
@@ -143,6 +153,27 @@ def _on_screen(text: str) -> str:
     return re.sub(f"{NBSP}{{2,}}", room, text).replace(" ", NBSP)
 
 
+def _marked(
+    board: Board, lead: Any, empty: Sequence[bool]
+) -> dict[str, list[tuple[int, str]]]:
+    """The notes of single cells, and where they stand: the row and the column.
+
+    ``empty``: the rows with an empty line above them, if the lines are rows too.
+    """
+    kept = lead.kept if lead else range(len(board.rows))
+    out: dict[str, list[tuple[int, str]]] = {text: [] for text in board.marks}
+    for place, i in enumerate(kept):
+        for c in board.columns:
+            if text := board.rows[i].marks.get(c.key):
+                out[text].append((place + sum(empty[: place + 1]), c.key))
+    return out
+
+
+def _these(rows: list[bool], frame: Any) -> list[bool]:
+    """What ``rows=`` of `tabreport` calls: these rows, whatever the data are."""
+    return rows
+
+
 def _heading(text: str) -> Any:
     from great_tables import html
 
@@ -177,6 +208,8 @@ def to_gt(board: Board, native: Callable[[dict[str, list[Any]], Any], Any]) -> A
         for texts in columns.values():
             texts.insert(i, NBSP if texts is columns[names[0]] else "")
     table = GT(native(columns, None))
+    marks = board.marks
+    marked = {f"{mark} {text}" for text, mark in marks.items()}
     for c in board.columns:
         text = "\n".join(filter(None, (c.label, board.count_of(c))))
         labels[c.key] = _heading(text)
@@ -199,8 +232,13 @@ def to_gt(board: Board, native: Callable[[dict[str, list[Any]], Any], Any]) -> A
             style.css(f"padding-left: {0.4 + 1.2 * depth:.1f}em;"),
             loc.body(columns=name, rows=rows),
         )
-    for note in board.all_notes:
+    for note in [x for x in board.all_notes if x not in marked]:
         table = table.tab_source_note(note)
+    for text, places in _marked(board, lead, empty).items():
+        spots: Any = [loc.body(columns=key, rows=[i]) for i, key in places]
+        table = table.tab_footnote(text, spots, placement="right")
+    if marks:
+        table = table.opt_footnote_marks("numbers" if board.numbered else "letters")
     return table.tab_options(
         table_font_size="10pt",
         data_row_padding="3px",
@@ -324,7 +362,7 @@ def to_report(board: Board, native: Callable[[dict[str, list[Any]], Any], Any]) 
         if c.align == "left":  # a count stays beside its name
             texts = [x.replace(" (", f"{NBSP}(") for x in texts]
         elif not c.align:
-            texts = _level(texts, lines)
+            texts = _level(texts, lines, _mark(board))
         columns[c.key] = texts
     names = [name]
     if lead:
@@ -393,8 +431,14 @@ def to_report(board: Board, native: Callable[[dict[str, list[Any]], Any], Any]) 
         report = report.page(footnote_marks=marks)
     if board.page:
         report = report.page(**board.page)
+    if mark := _mark(board):
+        report = report.page(decimal_mark=mark)
     if board.notes:
         report = report.footnote(*board.notes)
+    for text, places in _marked(board, lead, []).items():
+        for key in dict.fromkeys(key for _, key in places):
+            here = [(i, key) in places for i in range(len(columns[key]))]
+            report = report.footnote(text, rows=partial(_these, here), columns=key)
     if last := _abbreviations.line(board.short):
         report = report.footnote(last, position="last")
     return report

@@ -62,9 +62,6 @@
     - A list with several rows for each category, for example `["n (%)", "percent ci"]`.
     - Your own label for each of these rows, for example `["Subjects: n", "Share: %"]`.
 
-    A list of columns in [`ts.describe`](describe.md) has no rows for categories. Pass its statistics
-    as `rows`, for example `.stats(["n", "missing %", "distinct", "most frequent"])`.
-
 `zero`
 :   Text of a cell with a count of 0, printed as written, for example `zero="0 (0.0)"` or `zero="-"`.
     Default: `0`.

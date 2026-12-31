@@ -63,17 +63,6 @@ def test_sort_by_a_number_does_not_depend_on_the_order_of_the_file(safety):
     assert len(days) > 2 and days == sorted(days)
 
 
-# ---- describe
-
-
-@pytest.mark.parametrize(
-    "said", [{"sort": "alphabet"}, {"ascending": False}, {"at_least": "50%"}]
-)
-def test_describe_of_one_column_refuses_words_of_the_overview(adsl, said):
-    with pytest.raises(ts.InputError, match="levels="):
-        ts.describe(adsl, "RACE", **said)
-
-
 # ---- survival
 
 

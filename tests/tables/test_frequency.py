@@ -60,7 +60,7 @@ def test_the_four_columns_of_proc_freq(make: Any):
         "Desirable": ["1405", "27.78", "3266", "64.58"],
         "High": ["1791", "35.42", "5057", "100.00"],
     }
-    assert "chol_status: missing in 152 rows." in found.notes
+    assert "chol_status: missing in 152 subjects." in found.notes
     heads = [c.label for c in found._board.columns]
     assert heads == ["n", "%", "Cumulative n", "Cumulative %"]
 
@@ -262,7 +262,7 @@ def test_the_sum_of_a_column_and_its_share():
         "a": ["10.75 (60.6)", "0"], "b": ["7.00 (39.4)", "0"],
         "c": ["0", "5.00 (19.2)"], "d": ["0", "21.00 (80.8)"], "Missing": ["0", "1"],
     }  # fmt: skip
-    assert "Excluded from the sums: 1 row with missing cost." in found.notes
+    assert "Excluded from the sums: 1 subject with missing cost." in found.notes
     both = ts.summary(SHOP, ["kind"], sum_of="cost", sort="sum")
     both = both.stats(categories="n; sum").precision({"cost": ".1f"})
     assert [*lines(both).values()][1] == ["3; 21.0"]
@@ -299,7 +299,6 @@ def test_the_percent_of_missing_values():
         ("cum %", "'cumulative %'"),
         ("cumulative", "'cumulative n'"),
         ("sum", "sum_of="),
-        ("most frequent", r"ts\.describe\(\)"),
     ],
 )
 def test_other_words_lead_to_the_right_one(cell: str, say: str):

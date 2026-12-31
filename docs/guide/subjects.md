@@ -173,6 +173,7 @@ kidney = ts.subject_data(
     by="BNRIND",
     where={"SAFFL": "Y"},
     levels={"BNRIND": {"Not high": ["LOW", "NORMAL"], "High": "HIGH"}},
+    labels={"BNRIND": "Creatinine at baseline"},
 )
 kidney.counts(
     adae,

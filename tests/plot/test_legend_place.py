@@ -25,8 +25,9 @@ def draw(legend: Any, **more: Any) -> Any:
         "by": "arm",
         "id": "id",
         "numbers_below": False,
+        "scale": "linear",
     }
-    plot = ts.plot.means(PEOPLE, "value", legend=legend, **{**words, **more})
+    plot = ts.plot.concentration(PEOPLE, "value", legend=legend, **words | more)
     plot.figure.draw_without_rendering()
     return plot
 
@@ -168,18 +169,6 @@ def test_a_legend_larger_than_the_plot_stops_with_help() -> None:
         draw({"inside": True, "columns": 1}, size=(2.4, 1.3))
 
 
-def test_a_legend_with_numbers_has_one_row_for_each_group() -> None:
-    def curve(**more: Any) -> Any:
-        return ts.plot.survival(
-            PEOPLE, time="value", event={"week": 4}, by="arm", id="id", **more
-        )
-
-    curve(legend={"position": "top right", "inside": True, "columns": 1})
-    with pytest.raises(ts.InputError, match="legend_numbers=False"):
-        curve(legend={"columns": 2})
-    curve(legend={"columns": 2}, legend_numbers=False)
-
-
 @pytest.mark.parametrize("legend", ["left", {"position": (0, 0)}, {"rows": 1}])
 def test_every_way_can_be_saved(legend: Any, tmp_path: Any) -> None:
     file = tmp_path / "figure.png"
@@ -228,34 +217,6 @@ def test_the_title_wins_over_labels_and_texts_changes_it_last() -> None:
     assert "Treatment" not in printed(last)
 
 
-def survival(**words: Any) -> Any:
-    people = PEOPLE.assign(
-        time=range(1, 41), event=[1, 0, 1, 1, 0] * 8, sex=["F"] * 20 + ["M"] * 20
-    )
-    return ts.plot.survival(
-        people, time="time", event={"event": 1}, id="id", by="arm", **words
-    )
-
-
-def test_in_a_legend_with_numbers_the_title_heads_the_names() -> None:
-    (one,) = [b for b in blocks(survival(legend={"title": "Treatment"})) if b[1]]
-    assert one[1][0] == "Treatment"
-    assert len(one[1]) > 1
-
-
-@pytest.mark.parametrize("numbers", [None, False])
-def test_the_names_of_panels_stay_beside_the_title(numbers: Any) -> None:
-    said = {} if numbers is None else {"legend_numbers": numbers}
-    plot = survival(panels="sex", legend={"title": "Treatment"}, **said)
-    found = [b for b in blocks(plot) if b[0]]
-    assert [b[0] for b in found] == ["F", "M"]
-    assert [b[1][0] for b in found] == ["Treatment", "Treatment"]
-    plot = survival(panels="sex", legend={"title": ""}, **said)
-    assert [b[0] for b in blocks(plot) if b[0]] == ["F", "M"]
-
-
 def test_a_title_is_a_text_and_needs_a_legend() -> None:
     with pytest.raises(ts.InputError, match=r'"title" is a text, .* not 3'):
         draw({"title": 3})
-    with pytest.raises(ts.InputError, match="has no legend"):
-        ts.plot.boxplot(PEOPLE, "value", by="arm", legend={"title": "Treatment"})

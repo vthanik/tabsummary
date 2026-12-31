@@ -51,6 +51,6 @@ report = tr.Report(table).title(
     "Table 14.3.1.5",
     "Adverse events by class, term and maximum severity",
     "Safety population",
-    "Treatment: Placebo (N = 86)",
+    f"Treatment: Placebo (N = {patients.n})",
 )
 report.save("adverse-events-placebo.pdf")

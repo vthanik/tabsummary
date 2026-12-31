@@ -1,0 +1,376 @@
+"""The parts of a figure: how each looks, which figure has which, and what fits.
+
+Everybody reads this table: the methods of a figure, their checks, the layout, the
+drawing, the picture of the parts and the pages of the website.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field, replace
+from typing import Any
+
+from .._errors import InputError, nearest
+from .._old_plot._colors import INK, SOFT, SYMBOLS
+from ._measure import FONTS, Font
+
+LINE = ("color", "linewidth", "linestyle", "alpha")
+POINT = ("color", "marker", "markersize", "alpha")
+FILL = ("color", "alpha", "hatch", "linewidth")
+TEXT = ("color", "fontsize", "fontweight")
+WORDS = {"line": LINE, "point": POINT, "fill": FILL, "text": TEXT}
+
+
+@dataclass(frozen=True)
+class Part:
+    """One thing that you see in a figure."""
+
+    kind: str
+    """``"line"``, ``"point"``, ``"fill"`` or ``"text"``: which words it takes."""
+    look: Mapping[str, Any] = field(default_factory=dict)
+    around: bool = False
+    """Does it stand around the data? A theme can show and hide only those."""
+    more: tuple[str, ...] = ()
+    """Words beside those of its kind."""
+
+
+THIN = "#D5D8DC"
+PARTS: Mapping[str, Part] = {
+    # around the data
+    "title": Part("text",
+        {"fontsize": 1.15, "fontweight": "bold"}, True),
+    "footnote": Part("text",
+        {"fontsize": 0.875, "color": INK}, True),
+    "legend": Part("text", {}, True),
+    "grid": Part("line",
+        {"color": "#E3E5E9", "linewidth": 0.6, "linestyle": "solid"}, True),
+    "minor_grid": Part("line",
+        {"color": "#EEF0F2", "linewidth": 0.5, "linestyle": "solid"}, True),
+    "border": Part("line",
+        {"color": INK, "linewidth": 0.7, "linestyle": "solid"}, True),
+    "axis_lines": Part("line",
+        {"color": INK, "linewidth": 0.7, "linestyle": "solid"}, True),
+    "axis_labels": Part("text", {}, True),
+    "tick_labels": Part("text", {}, True),
+    "panel_headings": Part("text",
+        {"fontweight": "bold"}, True),
+    "stripes": Part("fill",
+        {"color": "#F3F4F6"}, True),
+    # the data
+    "lines": Part("line", {"linewidth": 1.6}),
+    "fit_lines": Part("line", {"linewidth": 1.6}),
+    "points": Part("point", {"markersize": 4.5}),
+    "bars": Part("fill", {"linewidth": 0.6}),
+    "bands": Part("fill", {"alpha": 0.16}),
+    "boxes": Part("fill",
+        {"linewidth": 0.8}),
+    "whiskers": Part("line",
+        {"color": INK, "linewidth": 0.8, "linestyle": "solid"}),
+    "medians": Part("line",
+        {"color": INK, "linewidth": 1.6, "linestyle": "solid"}),
+    "means": Part("point",
+        {"color": INK, "marker": "open D", "markersize": 4.2},
+        more=("linewidth", "linestyle")),
+    "outliers": Part("point",
+        {"marker": "o", "markersize": 3.2}),
+    "intervals": Part("line", {"linewidth": 1.1}),
+    "censored": Part("point",
+        {"marker": "|", "markersize": 6.0}),
+    "marks": Part("point", {"markersize": 5.0}),
+    "arrows": Part("line", {"color": SOFT, "linewidth": 0.9}),
+    "reflines": Part("line",
+        {"color": SOFT, "linewidth": 0.8, "linestyle": "dashed"}),
+    "shading": Part("fill", {"color": "#E9ECF1"}),
+    "brackets": Part("line",
+        {"color": INK, "linewidth": 0.7, "linestyle": "solid"}),
+    "axis_table": Part("text"),
+    "text_columns": Part("text"),
+    "data_labels": Part("text", {"fontsize": 0.875}),
+    "stats": Part("text"),
+}  # fmt: skip
+
+AXES = ("grid", "minor_grid", "border", "axis_lines", "axis_labels", "tick_labels")
+ADDED = ("reflines", "shading", "data_labels", "brackets")
+"""What ``add_...`` puts in. A figure has it as soon as something was added."""
+
+FIGURES: Mapping[str, Mapping[str, bool]] = {
+    "survival": {
+        "lines": True, "bands": False, "censored": True, "medians": True,
+        "intervals": False, "stats": True, "axis_table": True,
+        "legend": True, "panel_headings": True, "reflines": True,
+    },
+    "cumulative_incidence": {
+        "lines": True, "bands": False, "censored": False, "intervals": False,
+        "stats": True, "axis_table": True, "legend": True, "panel_headings": True,
+    },
+    "forest": {
+        "points": True, "intervals": True, "text_columns": True, "stripes": True,
+        "panel_headings": True, "reflines": True,
+    },
+    "hazard": {
+        "lines": True, "intervals": False, "axis_table": True, "legend": True,
+        "panel_headings": True,
+    },
+    "boxplot": {
+        "boxes": True, "whiskers": True, "medians": True, "outliers": True,
+        "means": False, "points": False, "axis_table": True, "legend": True,
+        "panel_headings": True,
+    },
+    "means": {
+        "lines": True, "points": True, "intervals": True, "axis_table": True,
+        "legend": True, "panel_headings": True,
+    },
+    "lines": {
+        "lines": True, "points": True, "means": True, "medians": True,
+        "data_labels": True, "axis_table": False, "legend": True,
+        "panel_headings": True,
+    },
+    "ecdf": {
+        "lines": True, "stats": True, "legend": True, "panel_headings": True,
+        "reflines": True,
+    },
+    "histogram": {
+        "bars": True, "lines": True, "legend": True, "panel_headings": True,
+    },
+    "bars": {
+        "bars": True, "data_labels": True, "intervals": False, "axis_table": False,
+        "legend": True, "panel_headings": True,
+    },
+    "profile": {
+        "lines": True, "points": True, "bars": True, "arrows": True, "marks": True,
+        "shading": True, "data_labels": True, "legend": True, "panel_headings": True,
+        "stripes": False,
+    },
+    "flow": {
+        "axes": False, "boxes": True, "arrows": True, "data_labels": True,
+        "panel_headings": True, "stripes": True,
+    },
+    "scatter": {
+        "points": True, "fit_lines": True, "bands": True, "stats": True,
+        "legend": True, "panel_headings": True,
+    },
+    "figure": {
+        "lines": True, "points": True, "bars": True, "bands": True,
+        "intervals": True, "axis_table": True, "legend": True,
+        "panel_headings": True,
+    },
+}  # fmt: skip
+"""For each figure its parts beside those that all have, and: shown at first?"""
+
+
+def parts_of(name: str) -> dict[str, bool]:
+    """Every part of a figure, and if it is shown when nothing is said."""
+    own = dict(FIGURES[name])
+    free = own.pop("axes", True) is False
+    around = {"title": True, "footnote": True}
+    if not free:
+        around |= {k: k not in ("border", "minor_grid") for k in AXES}
+    return {**around, **own}
+
+
+# ---- what the user can write
+
+DASHES: Mapping[str, Any] = {
+    "solid": "-", "dashed": (0, (5, 1.6)), "dotted": (0, (1.3, 1.3)),
+    "dashdot": (0, (6, 1.5, 1.2, 1.5)),
+}  # fmt: skip
+SIGNS = {"-": "solid", "--": "dashed", ":": "dotted", "-.": "dashdot"}
+MARKERS = {**{k: v for k, v in SYMBOLS.items() if k != "arrow"}, "none": ""}
+HATCHES = "/\\|-+xoO.*"
+WEIGHTS = ("normal", "bold")
+FOREIGN = {
+    "lw": "linewidth", "width": "linewidth", "ls": "linestyle", "dash": "linestyle",
+    "linetype": "linestyle", "c": "color", "colour": "color", "fill": "color",
+    "col": "color", "facecolor": "color", "size": "fontsize", "ms": "markersize",
+    "symbol": "marker", "shape": "marker", "weight": "fontweight", "bold": "fontweight",
+    "opacity": "alpha", "transparency": "alpha", "pattern": "hatch",
+    "angle": "rotation",
+    "position": "loc", "pos": "loc", "location": "loc", "columns": "ncols",
+    "ncol": "ncols", "min": "limits", "max": "limits", "lim": "limits",
+    "range": "limits", "show": "visible", "text": "label", "name": "label",
+    "frameon": "border", "frame": "border", "box": "border",
+    "log": "scale", "step": "ticks", "breaks": "ticks", "vjust": "y", "hjust": "x",
+}  # fmt: skip
+
+
+def not_known(where: str, word: str, known: Sequence[str]) -> InputError:
+    """An error that names our word for theirs."""
+    ours = FOREIGN.get(word)
+    if ours in known:
+        return InputError(f"{where}: {word}= is not known. Write {ours}=.")
+    return InputError(
+        f"{where}: {word}= is not known. {nearest(word, known, 'Words are')}"
+    )
+
+
+def checked(where: str, word: str, value: Any) -> Any:
+    """One word that says how a part looks."""
+    number = isinstance(value, int | float) and not isinstance(value, bool)
+    if word == "color":
+        from matplotlib.colors import is_color_like
+
+        if not isinstance(value, str) or not is_color_like(value):
+            raise InputError(
+                f"{where}: {value!r} is not a color. Write a name such as 'orange' or "
+                "a code such as '#c8553d'."
+            )
+    elif word in ("linewidth", "markersize", "fontsize"):
+        if not number or not 0 < value <= 100:
+            raise InputError(
+                f"{where}: {word}= is a number of points above 0, not {value!r}."
+            )
+    elif word == "alpha":
+        if not number or not 0 <= value <= 1:
+            raise InputError(
+                f"{where}: alpha= is a number from 0 (clear) to 1 (full), not "
+                f"{value!r}."
+            )
+    elif word == "linestyle":
+        value = SIGNS.get(value, value) if isinstance(value, str) else value
+        if value not in DASHES:
+            raise InputError(
+                f"{where}: {value!r} is not a line style. "
+                + nearest(value, DASHES, "Line styles are")
+            )
+    elif word == "marker":
+        from matplotlib.lines import Line2D
+
+        signs = {m for m in Line2D.markers if isinstance(m, str) and m.strip(" ")}
+        if isinstance(value, str) and value in MARKERS:
+            value = MARKERS[value]
+        elif isinstance(value, str) and value.removeprefix("open ") in MARKERS:
+            value = "open " + MARKERS[value.removeprefix("open ")]
+        elif value not in signs - {"None", "none"}:
+            raise InputError(
+                f"{where}: {value!r} is not a marker. "
+                + nearest(value, MARKERS, "Markers are")
+            )
+    elif word == "hatch":
+        if not isinstance(value, str) or value.strip(HATCHES):
+            raise InputError(
+                f"{where}: hatch= is a pattern such as '//' or '..', not {value!r}."
+            )
+    elif word == "fontweight" and value not in WEIGHTS:
+        raise InputError(f"{where}: fontweight= is 'normal' or 'bold', not {value!r}.")
+    elif word in ("visible", "border") and not isinstance(value, bool):
+        raise InputError(f"{where}: {word}= is True or False, not {value!r}.")
+    return value
+
+
+def lighter(color: str, share: float) -> str:
+    """So much of the way to white."""
+    from matplotlib.colors import to_hex, to_rgb
+
+    r, g, b = (v + (1 - v) * share for v in to_rgb(color))
+    return to_hex((r, g, b))
+
+
+# ---- what was said
+
+
+@dataclass(frozen=True)
+class Say:
+    """One call of a method."""
+
+    part: str
+    words: Mapping[str, Any] = field(default_factory=dict)
+    group: str | None = None
+    panel: str | None = None
+    axis: str | None = None
+    key: str | None = None
+    """Only for the one thing that an ``add_...`` put in."""
+
+    def meant(self, part: str, group: str, panel: str, axis: str, key: str) -> bool:
+        if self.part == "group":
+            return self.group == group
+        return self.part == part and all(
+            said is None or said == here
+            for said, here in (
+                (self.group, group), (self.panel, panel), (self.axis, axis),
+                (self.key, key),
+            )
+        )  # fmt: skip
+
+
+@dataclass(frozen=True)
+class Looks:
+    """All that was said, asked for one part at a time. What is said later wins."""
+
+    says: tuple[Say, ...]
+    shown: Mapping[str, bool]
+    """The parts of the figure, and if each is shown when nothing is said."""
+
+    def base(self) -> Font:
+        out = Font()
+        for say in self.says:
+            if say.part == "font":
+                if names := say.words.get("names"):
+                    out = replace(out, names=(*names, *FONTS))
+                out = replace(out, size=say.words.get("fontsize", out.size))
+                out = replace(out, color=say.words.get("color", out.color))
+        return out
+
+    def words(
+        self, part: str, group: str = "", panel: str = "", axis: str = "",
+        key: str = "",
+    ) -> dict[str, Any]:  # fmt: skip
+        """Only what the user said, the last of each word."""
+        out: dict[str, Any] = {}
+        for say in self.says:
+            if say.meant(part, group, panel, axis, key):
+                out |= say.words
+        return out
+
+    def visible(
+        self, part: str, group: str = "", panel: str = "", axis: str = "",
+        key: str = "",
+    ) -> bool:  # fmt: skip
+        """Naming a part shows it. ``visible=False`` hides it, or a whole group."""
+        if part not in self.shown and part not in ADDED:
+            return False
+        out = bool(key) or self.shown.get(part, True)  # what was put in is seen
+        hidden = False
+        for say in self.says:
+            if not say.meant(part, group, panel, axis, key):
+                continue
+            if say.part == "group":
+                hidden = not say.words.get("visible", not hidden)
+            else:
+                out = say.words.get("visible", True)
+        return out and not hidden
+
+    def look(
+        self, part: str, group: str = "", panel: str = "", axis: str = "",
+        key: str = "", own: Mapping[str, Any] | None = None,
+    ) -> dict[str, Any]:  # fmt: skip
+        """``own``: the words that come from its group or its meaning.
+
+        ``.group("Placebo", linewidth=2)`` changes only those: a wider curve, and not
+        wider whiskers or lines to the median.
+        """
+        own = own or {}
+        thin = part == "medians" and "halo" not in own
+        of_group = {"color"} & own.keys() if thin else own.keys()
+        words = WORDS[PARTS[part].kind] + PARTS[part].more
+        out = {**PARTS[part].look, **own}
+        for say in self.says:
+            if say.meant(part, group, panel, axis, key):
+                takes = of_group if say.part == "group" else words
+                out |= {k: v for k, v in say.words.items() if k in takes}
+        if light := out.pop("tint", 0):  # a part of a bar, lighter than its group
+            out["color"] = lighter(out["color"], light)
+        return out
+
+    def font(
+        self, part: str, group: str = "", panel: str = "", axis: str = "",
+        key: str = "", own: Mapping[str, Any] | None = None,
+    ) -> Font:  # fmt: skip
+        """The letters of a part. Its own size is a share of the base size."""
+        base, own = self.base(), {**PARTS[part].look, **(own or {})}
+        # The color of a group is that of its bars. A number on them stays readable.
+        texts = [s for s in self.says if s.part != "group"]
+        said = replace(self, says=tuple(texts)).words(part, group, panel, axis, key)
+        size = said.get("fontsize", round(own.get("fontsize", 1.0) * base.size, 2))
+        color = said.get("color", base.color)
+        bold = said.get("fontweight", own.get("fontweight", "normal")) == "bold"
+        return replace(base, size=float(size), bold=bold, color=color)

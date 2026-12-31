@@ -61,7 +61,7 @@ safety.plot.profile(
             "high": "ANRHI",
         },
         "Adverse events": {
-            "data": adae.drop_duplicates(["USUBJID", "AEDECOD", "ASTDY"]),
+            "data": adae,
             "start": "ASTDY",
             "end": "AENDY",
             "text": "AEDECOD",
@@ -71,7 +71,12 @@ safety.plot.profile(
 ```
 
 Each entry of `panels` names its columns. `"value"` and `"day"` draw a line, `"start"` and `"end"` draw
-bars, and `"day"` alone draws symbols.
+bars, and `"day"` alone draws symbols. `"high"` is the upper limit of the normal range, which is shaded.
+Values above it are triangles.
+
+To change a panel, call the method of the part and name the panel, for example
+`.y_axis(panel="ALT (U/L)", limits=(0, 60))`. More panels, such as doses or the response to treatment, are
+on [the page of the figure](../../reference/plot/profile.md).
 
 ## Parameters
 

@@ -1,0 +1,1948 @@
+"""`Figure` and `Theme`: every part that you see is a method with its name.
+
+A method changes nothing in place. It gives a new figure, so a chain of them can start
+from any figure, and nothing is drawn before a file or a notebook asks for it.
+"""
+
+from __future__ import annotations
+
+import base64
+import contextlib
+import functools
+import html
+import inspect
+import os
+import re
+import warnings
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import replace
+from numbers import Real
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Literal, Self, TypeVar, cast
+
+from .._errors import InputError, SummaryWarning, nearest
+from .._old_plot import _dates
+from ._foreign import unknown
+from ._layout import Layout, Page, TooSmall, another_unit, arrange
+from ._measure import installed
+from ._parts import ADDED, PARTS, Looks, Say, checked, not_known
+from ._spec import Ref, Spec
+
+F = TypeVar("F", bound=Callable[..., Any])
+Linestyle = Literal["solid", "dashed", "dotted", "dashdot"]
+Loc = Literal[
+    "top", "bottom", "left", "right", "lines", "upper left", "upper center",
+    "upper right", "center left", "center", "center right", "lower left",
+    "lower center", "lower right",
+]  # fmt: skip
+OUTSIDE = ("top", "bottom", "left", "right", "lines")
+WIDE = 7.2
+"""Width of a figure in inches, if nothing is said."""
+
+
+def part(function: F) -> F:
+    """A method for one part: checks that the figure has it, and its words."""
+    name = function.__name__
+    says = inspect.signature(function).parameters
+    known = [k for k, p in says.items() if k != "self" and p.kind != p.VAR_POSITIONAL]
+
+    @functools.wraps(function)
+    def call(self: Any, *args: Any, **words: Any) -> Any:
+        self._has(name)
+        for word in words:
+            if word not in known:
+                raise not_known(f"{name}()", word, known)
+        try:
+            return function(self, *args, **words)
+        except TypeError as error:
+            if "positional" in str(error):
+                raise InputError(
+                    f"{name}(): write the names, for example {known[0]}=..."
+                ) from None
+            raise
+
+    return cast(F, call)
+
+
+def of_study(function: F) -> F:
+    """A figure of a table or of ``ts.subject_data`` has their words and theme."""
+
+    @functools.wraps(function)
+    def call(*args: Any, **words: Any) -> Any:
+        plot = function(*args, **words)
+        for one in (*args, *words.values()):
+            if (look := getattr(one, "_look", None)) is not None:
+                plot = plot._of_study(look)
+        return plot
+
+    return cast(F, call)
+
+
+class _Looks:
+    """The methods for how a figure looks. A `Theme` has only these."""
+
+    _says: tuple[Say, ...] = ()
+
+    # ---- what stands behind each method
+
+    def _has(self, name: str) -> None:
+        """Does this figure have such a part? A theme can be for any figure."""
+
+    def _checked_group(self, where: str, group: str) -> None: ...
+
+    def _checked_panel(self, where: str, panel: str) -> None: ...
+
+    def _checked_axis(self, where: str, axis: str) -> None: ...
+    def _checked_times(self) -> None: ...
+
+    def _say(self, part: str, words: Mapping[str, Any], **only: Any) -> Self:
+        where = f"{part}()"
+        given = {
+            k: v for k, v in words.items()
+            if v is not None and k not in ("self", "group", "panel", "axis")
+        }  # fmt: skip
+        for word in ("color", "linewidth", "linestyle", "alpha", "marker", "markersize",
+                     "hatch", "fontsize", "fontweight", "border",
+                     "visible"):  # fmt: skip
+            if word in given:
+                given[word] = checked(where, word, given[word])
+        group, panel = words.get("group"), words.get("panel")
+        axis = words.get("axis")
+        if group is not None:
+            self._checked_group(where, group)
+        if panel is not None:
+            self._checked_panel(where, panel)
+        if axis not in (None, "x", "y"):
+            raise InputError(f"{where}: axis= is 'x' or 'y', not {axis!r}.")
+        if axis is not None:
+            self._checked_axis(where, axis)
+        say = Say(part, given, group, panel, axis, **only)
+        return self._with(_says=(*self._says, say))
+
+    def _with(self, **new: Any) -> Self:
+        out = object.__new__(type(self))
+        out.__dict__.update(self.__dict__ | new)
+        return out
+
+    # ---- the whole figure
+
+    if not TYPE_CHECKING:  # so that an editor still marks a wrong name
+
+        def __getattr__(self, name: str) -> Any:
+            # A private name is none of ours. A property that failed has its own error.
+            if name[0] == "_" or hasattr(type(self), name):
+                return object.__getattribute__(self, name)
+            raise unknown(name, dir(self))
+
+    @part
+    def font(
+        self, *names: str, fontsize: float | None = None, color: str | None = None
+    ) -> Self:
+        """Set the font of all texts.
+
+        Args:
+            *names: One or more fonts. The first that is installed is used, for example
+                ``.font("Arial", "Liberation Sans")``.
+            fontsize: Size in points. Title and notes follow in proportion.
+            color: Color of all texts.
+        """
+        for name in names:
+            if not isinstance(name, str):
+                raise InputError(f"font(): a font is a name, not {name!r}.")
+        if names and not installed().intersection(names):
+            warnings.warn(
+                f"font(): {' and '.join(names)} is not installed here, so another font "
+                "is used.",
+                SummaryWarning, stacklevel=3,
+            )  # fmt: skip
+        words = {"names": names or None, "fontsize": fontsize, "color": color}
+        return self._say("font", words)
+
+    @part
+    def group(
+        self, group: str, *, color: str | None = None, linewidth: float | None = None,
+        linestyle: Linestyle | None = None, marker: str | None = None,
+        markersize: float | None = None, hatch: str | None = None,
+        alpha: float | None = None, visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Set how one group looks: its line, area, symbols, bars and legend.
+
+        Args:
+            group: Name of the group, for example ``.group("Placebo", color="gray")``.
+            color: A name such as ``"gray"`` or a code such as ``"#1D4E9E"``.
+            linewidth: Width of its lines in points.
+            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"`` or ``"dashdot"``.
+            marker: Its symbol, for example ``"circle"`` or ``"open circle"``.
+            markersize: Size of its symbols in points.
+            hatch: Pattern of its bars, for example ``"//"``.
+            alpha: From 0, clear, to 1, full.
+            visible: ``False`` leaves the group out. The statistics do not change.
+        """
+        return self._say("group", locals())
+
+    # ---- around the data
+
+    @part
+    def title(
+        self, label: str | None = None, *, color: str | None = None,
+        fontsize: float | None = None, fontweight: str | None = None,
+        visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Write a title above the figure. In a report, use the title of the report.
+
+        Args:
+            label: The text of the title. ``""`` leaves it out.
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            fontsize: Size of the letters in points.
+            fontweight: ``"normal"`` or ``"bold"``.
+            visible: ``False`` hides it, ``True`` shows it.
+        """
+        return self._say("title", locals())
+
+    @part
+    def footnote(
+        self, label: str | None = None, *, color: str | None = None,
+        fontsize: float | None = None, visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Add a note below the figure, after those that it writes by itself.
+
+        ``visible=False`` hides all notes. ``plot.notes`` still has them.
+
+        Args:
+            label: The text of the note.
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            fontsize: Size of the letters in points.
+            visible: ``False`` hides it, ``True`` shows it.
+        """
+        return self._say("footnote", locals())
+
+    @part
+    def grid(
+        self, *, axis: Literal["x", "y"] | None = None, color: str | None = None,
+        linewidth: float | None = None, linestyle: Linestyle | None = None,
+        visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Show the lines behind the data, at the numbers of the axes.
+
+        ``.grid()`` shows them for both axes, ``.grid(axis="y")`` for one.
+
+        Args:
+            axis: ``"x"`` or ``"y"``. Default: both.
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            linewidth: Width of the line in points.
+            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"`` or ``"dashdot"``.
+            visible: ``False`` hides it, ``True`` shows it.
+        """
+        return self._say("grid", locals())
+
+    @part
+    def minor_grid(
+        self, *, axis: Literal["x", "y"] | None = None, color: str | None = None,
+        linewidth: float | None = None, linestyle: Linestyle | None = None,
+        visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Show finer lines between those of the grid, at the minor ticks.
+
+        Args:
+            axis: ``"x"`` or ``"y"``. Default: both.
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            linewidth: Width of the line in points.
+            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"`` or ``"dashdot"``.
+            visible: ``False`` hides it, ``True`` shows it.
+        """
+        return self._say("minor_grid", locals())
+
+    @part
+    def border(
+        self, *, color: str | None = None, linewidth: float | None = None,
+        linestyle: Linestyle | None = None, panel: str | None = None,
+        visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Draw a line around each plot.
+
+        Args:
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            linewidth: Width of the line in points.
+            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"`` or ``"dashdot"``.
+            panel: Only this panel, by its heading.
+            visible: ``False`` hides it, ``True`` shows it.
+        """
+        return self._say("border", locals())
+
+    @part
+    def axis_lines(
+        self, *, axis: Literal["x", "y"] | None = None, color: str | None = None,
+        linewidth: float | None = None, visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Set how the lines of the axes and their ticks look.
+
+        Args:
+            axis: ``"x"`` or ``"y"``. Default: both.
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            linewidth: Width of the line in points.
+            visible: ``False`` hides it, ``True`` shows it.
+        """
+        return self._say("axis_lines", locals())
+
+    @part
+    def axis_labels(
+        self, *, axis: Literal["x", "y"] | None = None, color: str | None = None,
+        fontsize: float | None = None, fontweight: str | None = None,
+        visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Set how the labels of the axes look. Their text: ``x_axis(label=)``.
+
+        Args:
+            axis: ``"x"`` or ``"y"``. Default: both.
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            fontsize: Size of the letters in points.
+            fontweight: ``"normal"`` or ``"bold"``.
+            visible: ``False`` hides it, ``True`` shows it.
+        """
+        return self._say("axis_labels", locals())
+
+    @part
+    def tick_labels(
+        self, *, axis: Literal["x", "y"] | None = None, color: str | None = None,
+        fontsize: float | None = None, fontweight: str | None = None,
+        visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Set how the numbers along the axes look. To turn: ``x_axis(rotation=)``.
+
+        Args:
+            axis: ``"x"`` or ``"y"``. Default: both.
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            fontsize: Size of the letters in points.
+            fontweight: ``"normal"`` or ``"bold"``.
+            visible: ``False`` hides it, ``True`` shows it.
+        """
+        return self._say("tick_labels", locals())
+
+    @part
+    def panel_headings(
+        self, *, color: str | None = None, fontsize: float | None = None,
+        fontweight: str | None = None, visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Set how the headings of the panels look.
+
+        Args:
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            fontsize: Size of the letters in points.
+            fontweight: ``"normal"`` or ``"bold"``.
+            visible: ``False`` hides it, ``True`` shows it.
+        """
+        return self._say("panel_headings", locals())
+
+    @part
+    def stripes(self, *, color: str | None = None, visible: bool | None = None) -> Self:
+        """Show a light ground behind every second row.
+
+        Args:
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            visible: ``False`` hides it, ``True`` shows it.
+        """
+        return self._say("stripes", locals())
+
+    @part
+    def legend(
+        self, loc: Loc | tuple[float, float] | None = None, *, title: str | None = None,
+        ncols: int | None = None, fontsize: float | None = None,
+        border: bool | None = None, visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Choose the place of the legend.
+
+        Without it the name of each group stands at its line, when all names have room
+        there, and otherwise in a legend below the plot. ``legend("bottom")`` always
+        gives the legend.
+
+        Args:
+            loc: ``"top"``, ``"bottom"``, ``"left"`` or ``"right"`` is outside the plot,
+                in a space of its own. A corner such as ``"upper right"`` is inside.
+                ``"lines"`` writes each name at its line. Two numbers are a place in the
+                plot, from ``(0, 0)`` at the lower left to ``(1, 1)``.
+            title: Title of the legend: before the names in one row, above them in a
+                column. ``""`` leaves it out.
+            ncols: Number of columns.
+            fontsize: Size of its letters in points.
+            border: ``True`` draws a line around the legend, also around "Censored".
+            visible: ``False`` hides the legend.
+        """
+        if isinstance(loc, tuple | list):
+            ok = len(loc) == 2 and all(
+                isinstance(v, int | float) and 0 <= v <= 1 for v in loc
+            )
+            if not ok:
+                raise InputError(
+                    "legend(): two numbers from 0 to 1 are a place in the plot, for "
+                    f"example (0.6, 0.9), not {loc!r}."
+                )
+        elif loc is not None and loc not in (*OUTSIDE, *Layout.INSIDE):
+            raise InputError(
+                f"legend(): {loc!r} is no place. "
+                + nearest(loc, [*OUTSIDE, *Layout.INSIDE], "Places are")
+            )
+        if ncols is not None and (not isinstance(ncols, int) or ncols < 1):
+            raise InputError(f"legend(): ncols= is 1 or more, not {ncols!r}.")
+        return self._say("legend", locals())
+
+    # ---- how the data look
+
+    @part
+    def lines(
+        self, *, color: str | None = None, linewidth: float | None = None,
+        linestyle: Linestyle | None = None, alpha: float | None = None,
+        missing: Literal["gap", "join"] | None = None, group: str | None = None,
+        panel: str | None = None, visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Set how the lines look, all or those of one group.
+
+        Args:
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            linewidth: Width of the line in points.
+            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"`` or ``"dashdot"``.
+            alpha: How solid the color is, from 0 (invisible) to 1.
+            missing: Where a visit has no value, ``"gap"`` interrupts the line and
+                ``"join"`` leads it on to the next value.
+            group: Only this group, by its name in the figure.
+            panel: Only this panel, by its heading.
+            visible: ``False`` hides it, ``True`` shows it.
+        """
+        if missing not in (None, "gap", "join"):
+            raise InputError(f"lines(): missing= is 'gap' or 'join', not {missing!r}.")
+        return self._say("lines", locals())
+
+    @part
+    def fit_lines(
+        self, *, color: str | None = None, linewidth: float | None = None,
+        linestyle: Linestyle | None = None, alpha: float | None = None,
+        group: str | None = None, panel: str | None = None, visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Set how the lines through the points look, for example a regression line.
+
+        The figure calculates them with ``fit="linear"`` or ``fit="loess"``. ``bands``
+        is the area around them.
+
+        Args:
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            linewidth: Width of the line in points.
+            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"`` or ``"dashdot"``.
+            alpha: How solid the color is, from 0 (invisible) to 1.
+            group: Only this group, by its name in the figure.
+            panel: Only this panel, by its heading.
+            visible: ``False`` hides it, ``True`` shows it.
+        """
+        return self._say("fit_lines", locals())
+
+    @part
+    def points(
+        self, *, color: str | None = None, marker: str | None = None,
+        markersize: float | None = None, alpha: float | None = None,
+        group: str | None = None, panel: str | None = None, visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Set how the symbols look.
+
+        Args:
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            marker: The symbol: ``"circle"``, ``"square"``, ``"triangle"``, ``"down"``,
+                ``"diamond"``, ``"star"``, ``"plus"``, ``"cross"`` or ``"line"``. With
+                ``open``, only its edge: ``"open circle"``.
+            markersize: Size of the symbols in points.
+            alpha: How solid the color is, from 0 (invisible) to 1.
+            group: Only this group, by its name in the figure.
+            panel: Only this panel, by its heading.
+            visible: ``False`` hides it, ``True`` shows it.
+        """
+        return self._say("points", locals())
+
+    @part
+    def bars(
+        self, *, color: str | None = None, hatch: str | None = None,
+        linewidth: float | None = None, alpha: float | None = None,
+        group: str | None = None, panel: str | None = None, visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Set how the bars look.
+
+        Args:
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            hatch: A pattern in the area, for example ``"/"``, ``"x"`` or ``"."``.
+            linewidth: Width of the line in points.
+            alpha: How solid the color is, from 0 (invisible) to 1.
+            group: Only this group, by its name in the figure.
+            panel: Only this panel, by its heading.
+            visible: ``False`` hides it, ``True`` shows it.
+        """
+        return self._say("bars", locals())
+
+    @part
+    def bands(
+        self, *, color: str | None = None, alpha: float | None = None,
+        group: str | None = None, panel: str | None = None, visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Show the confidence intervals as areas behind the lines.
+
+        Args:
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            alpha: How solid the color is, from 0 (invisible) to 1.
+            group: Only this group, by its name in the figure.
+            panel: Only this panel, by its heading.
+            visible: ``False`` hides it, ``True`` shows it.
+        """
+        return self._say("bands", locals())
+
+    @part
+    def boxes(
+        self, *, color: str | None = None, hatch: str | None = None,
+        linewidth: float | None = None, alpha: float | None = None,
+        group: str | None = None, panel: str | None = None, visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Set how the boxes look, from the first to the third quartile.
+
+        Args:
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            hatch: A pattern in the area, for example ``"/"``, ``"x"`` or ``"."``.
+            linewidth: Width of the line in points.
+            alpha: How solid the color is, from 0 (invisible) to 1.
+            group: Only this group, by its name in the figure.
+            panel: Only this panel, by its heading.
+            visible: ``False`` hides it, ``True`` shows it.
+        """
+        return self._say("boxes", locals())
+
+    @part
+    def whiskers(
+        self, *, color: str | None = None, linewidth: float | None = None,
+        linestyle: Linestyle | None = None, group: str | None = None,
+        panel: str | None = None, visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Set how the lines beyond the boxes look.
+
+        Args:
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            linewidth: Width of the line in points.
+            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"`` or ``"dashdot"``.
+            group: Only this group, by its name in the figure.
+            panel: Only this panel, by its heading.
+            visible: ``False`` hides it, ``True`` shows it.
+        """
+        return self._say("whiskers", locals())
+
+    @part
+    def medians(
+        self, *, color: str | None = None, linewidth: float | None = None,
+        linestyle: Linestyle | None = None, group: str | None = None,
+        panel: str | None = None, visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Set how the medians look.
+
+        Args:
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            linewidth: Width of the line in points.
+            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"`` or ``"dashdot"``.
+            group: Only this group, by its name in the figure.
+            panel: Only this panel, by its heading.
+            visible: ``False`` hides it, ``True`` shows it.
+        """
+        return self._say("medians", locals())
+
+    @part
+    def means(
+        self, *, color: str | None = None, marker: str | None = None,
+        markersize: float | None = None, linewidth: float | None = None,
+        linestyle: Linestyle | None = None, group: str | None = None,
+        panel: str | None = None, visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Mark the means: symbols in a box plot, thick lines over the subjects.
+
+        Args:
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            marker: The symbol: ``"circle"``, ``"square"``, ``"triangle"``, ``"down"``,
+                ``"diamond"``, ``"star"``, ``"plus"``, ``"cross"`` or ``"line"``. With
+                ``open``, only its edge: ``"open circle"``.
+            markersize: Size of the symbols in points.
+            linewidth: Width of the lines in points, where the means are lines.
+            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"`` or ``"dashdot"``.
+            group: Only this group, by its name in the figure.
+            panel: Only this panel, by its heading.
+            visible: ``False`` hides it, ``True`` shows it.
+        """
+        spec = getattr(self, "_spec", None)
+        if spec is not None and (linewidth, linestyle) != (None, None):
+            marks = [m for p in spec.panels for m in p.marks if m.part == "means"]
+            if marks and all(m.shape != "line" for m in marks):
+                word = "linestyle" if linewidth is None else "linewidth"
+                raise InputError(
+                    f"means(): {word}= is for lines. Here the means are symbols: "
+                    "write marker= or markersize=."
+                )
+        return self._say("means", locals())
+
+    @part
+    def outliers(
+        self, *, color: str | None = None, marker: str | None = None,
+        markersize: float | None = None, group: str | None = None,
+        panel: str | None = None, visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Set how the values beyond the whiskers look.
+
+        Args:
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            marker: The symbol: ``"circle"``, ``"square"``, ``"triangle"``, ``"down"``,
+                ``"diamond"``, ``"star"``, ``"plus"``, ``"cross"`` or ``"line"``. With
+                ``open``, only its edge: ``"open circle"``.
+            markersize: Size of the symbols in points.
+            group: Only this group, by its name in the figure.
+            panel: Only this panel, by its heading.
+            visible: ``False`` hides it, ``True`` shows it.
+        """
+        return self._say("outliers", locals())
+
+    @part
+    def intervals(
+        self, *, at: Sequence[float] | None = None, color: str | None = None,
+        linewidth: float | None = None, linestyle: Linestyle | None = None,
+        group: str | None = None, panel: str | None = None, visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Show the confidence intervals as lines.
+
+        Args:
+            at: For curves, the times at which they stand, for example ``[6, 12, 24]``.
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            linewidth: Width of the line in points.
+            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"`` or ``"dashdot"``.
+            group: Only this group, by its name in the figure.
+            panel: Only this panel, by its heading.
+            visible: ``False`` hides it, ``True`` shows it.
+        """
+        if at is not None and not (
+            isinstance(at, Sequence)
+            and len(at)
+            and all(isinstance(t, int | float) and t >= 0 for t in at)
+            and not any(isinstance(t, bool) for t in at)
+        ):
+            raise InputError(
+                f"intervals(): at= is a list of times, at=[6, 12, 24], not {at!r}."
+            )
+        if at is not None:
+            self._checked_times()
+        return self._say("intervals", locals())
+
+    @part
+    def censored(
+        self, *, color: str | None = None, marker: str | None = None,
+        markersize: float | None = None, border: bool | None = None,
+        group: str | None = None, panel: str | None = None,
+        visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Set how the marks of the censored subjects look.
+
+        The word "Censored" stands beside 0, 0, or in the legend if a curve lies there.
+
+        Args:
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            marker: The symbol: ``"circle"``, ``"square"``, ``"triangle"``, ``"down"``,
+                ``"diamond"``, ``"star"``, ``"plus"``, ``"cross"`` or ``"line"``. With
+                ``open``, only its edge: ``"open circle"``.
+            markersize: Size of the symbols in points.
+            border: ``True`` draws a line around the word "Censored", ``False`` none.
+                Default: as the legend.
+            group: Only this group, by its name in the figure.
+            panel: Only this panel, by its heading.
+            visible: ``False`` hides it, ``True`` shows it.
+        """
+        if border is not None and (group is not None or panel is not None):
+            raise InputError(
+                'censored(): border= belongs to the word "Censored", which is there '
+                "once. Write it without group= and panel=."
+            )
+        return self._say("censored", locals())
+
+    @part
+    def marks(
+        self, *, color: str | None = None, marker: str | None = None,
+        markersize: float | None = None, group: str | None = None,
+        panel: str | None = None, visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Set how the marks of single events look.
+
+        Args:
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            marker: The symbol: ``"circle"``, ``"square"``, ``"triangle"``, ``"down"``,
+                ``"diamond"``, ``"star"``, ``"plus"``, ``"cross"`` or ``"line"``. With
+                ``open``, only its edge: ``"open circle"``.
+            markersize: Size of the symbols in points.
+            group: Only this group, by its name in the figure.
+            panel: Only this panel, by its heading.
+            visible: ``False`` hides it, ``True`` shows it.
+        """
+        return self._say("marks", locals())
+
+    @part
+    def arrows(
+        self, *, color: str | None = None, linewidth: float | None = None,
+        linestyle: Linestyle | None = None, visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Set how the arrows look.
+
+        Args:
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            linewidth: Width of the line in points.
+            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"`` or ``"dashdot"``.
+            visible: ``False`` hides it, ``True`` shows it.
+        """
+        return self._say("arrows", locals())
+
+    @part
+    def reflines(
+        self, *, color: str | None = None, linewidth: float | None = None,
+        linestyle: Linestyle | None = None, panel: str | None = None,
+        visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Set how all reference lines look. ``add_refline`` puts in a new one.
+
+        Args:
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            linewidth: Width of the line in points.
+            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"`` or ``"dashdot"``.
+            panel: Only this panel, by its heading.
+            visible: ``False`` hides it, ``True`` shows it.
+        """
+        return self._say("reflines", locals())
+
+    @part
+    def shading(
+        self, *, color: str | None = None, alpha: float | None = None,
+        panel: str | None = None, visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Set how the shaded ranges look. ``add_shading`` puts in a new one.
+
+        Args:
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            alpha: How solid the color is, from 0 (invisible) to 1.
+            panel: Only this panel, by its heading.
+            visible: ``False`` hides it, ``True`` shows it.
+        """
+        return self._say("shading", locals())
+
+    @part
+    def brackets(
+        self, *, color: str | None = None, linewidth: float | None = None,
+        linestyle: Linestyle | None = None, panel: str | None = None,
+        visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Set how all brackets look. ``add_bracket`` puts in a new one.
+
+        Args:
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            linewidth: Width of the line in points.
+            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"`` or ``"dashdot"``.
+            panel: Only this panel, by its heading.
+            visible: ``False`` hides it, ``True`` shows it.
+        """
+        return self._say("brackets", locals())
+
+    @part
+    def text_columns(
+        self, *columns: str | Mapping[str, str],
+        loc: Literal["left", "right", "center"] | None = None,
+        panel: str | None = None, color: str | None = None,
+        fontsize: float | None = None, visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Choose, order and move the columns of text beside the plot.
+
+        Args:
+            *columns: The columns that are shown, in this order, for example
+                ``"estimate", "p"``. The names of the rows always stay. To write your
+                own heading, use a dictionary: ``{"estimate": "HR (95% CI)"}``.
+            loc: Moves these columns to the ``"left"`` or ``"right"`` of the plot. With
+                two panels, ``"center"`` puts them between the two plots. The others
+                stay.
+            panel: Only for this panel.
+            color: Color of the letters.
+            fontsize: Size of the letters in points.
+            visible: ``False`` leaves these columns out, or all of them.
+        """
+        words = {"color": color, "fontsize": fontsize, "visible": visible}
+        if columns or loc:
+            words |= self._columns_said(columns, loc, panel, visible)
+        return self._say("text_columns", {**words, "panel": panel})
+
+    def _columns_said(
+        self, columns: Sequence[str | Mapping[str, str]], loc: str | None,
+        panel: str | None, visible: bool | None,
+    ) -> dict[str, Any]:  # fmt: skip
+        raise InputError(
+            "text_columns(): a theme can set color= and fontsize=. Choose the columns "
+            "in the figure."
+        )
+
+    @part
+    def data_labels(
+        self, *, color: str | None = None, fontsize: float | None = None,
+        fontweight: str | None = None, group: str | None = None,
+        panel: str | None = None, visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Set how the texts at the data look.
+
+        Args:
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            fontsize: Size of the letters in points.
+            fontweight: ``"normal"`` or ``"bold"``.
+            group: Only this group, by its name in the figure.
+            panel: Only this panel, by its heading.
+            visible: ``False`` hides it, ``True`` shows it.
+        """
+        return self._say("data_labels", locals())
+
+
+class Theme(_Looks):
+    """The look of a company or a study, for any figure.
+
+    It has the methods of a figure that say how something looks. Give it to a figure
+    with ``.theme(...)``. It lies below what the figure itself says.
+
+    Examples:
+        >>> import tabsummary as ts
+        >>> company = ts.plot.Theme().font("Arial", fontsize=8).border()
+        >>> study = company.group("Placebo", color="gray")
+    """
+
+    def _has(self, name: str) -> None:
+        return None
+
+    def __dir__(self) -> list[str]:
+        """An editor or a notebook lists only what a theme can say."""
+        return sorted(n for n in object.__dir__(self) if not n.startswith("_"))
+
+    def _say(self, part: str, words: Mapping[str, Any], **only: Any) -> Self:
+        known = PARTS.get(part)
+        if known and not known.around and words.get("visible") is not None:
+            raise InputError(
+                f"{part}(): a theme says how the {part.replace('_', ' ')} look, not if "
+                "they are shown, because they belong to the data. Write visible= in "
+                "the figure."
+            )
+        if words.get("panel") is not None:
+            raise InputError(f"{part}(): a theme knows no panels. Leave out panel=.")
+        for word in ("label", "at"):
+            if words.get(word) is not None:
+                raise InputError(
+                    f"{part}(): {word}= belongs to one figure, not to a theme."
+                )
+        return super()._say(part, words, **only)
+
+    def __repr__(self) -> str:  # noqa: D105
+        return "\n".join(["Theme", *(f"  {s.part}({_words(s)})" for s in self._says)])
+
+
+def _words(say: Say) -> str:
+    only = {"group": say.group, "axis": say.axis}
+    return ", ".join(
+        f"{k}={v!r}" for k, v in {**only, **say.words}.items() if v is not None
+    )
+
+
+class Figure(_Looks):
+    """A figure. Every part that you see has a method with its name.
+
+    The functions of ``ts.plot`` give one. ``Figure(data, x="week", by="arm")`` starts
+    an empty one, for your own numbers: see ``add_line``, ``add_points``, ``add_bars``
+    and ``add_table``.
+
+    Each method gives a new figure, so write ``plot = plot.grid()``.
+    """
+
+    _spec: Spec
+    _theme: tuple[Say, ...] = ()
+    _study: tuple[Say, ...] = ()
+    """The words of the table or the study that the figure is made from."""
+    _size: tuple[float | None, float | None] = (None, None)
+    _across: int | None = None
+    _change: tuple[Callable[..., Any], ...] = ()
+    _own: Any = None
+    """For a figure of the user: where its numbers come from."""
+    _beside: tuple[Spec, ...] = ()
+    """The pictures of all subjects, if this is one of them."""
+
+    def __init__(  # noqa: D107
+        self, data: Any = None, *, x: str | None = None, by: str | None = None,
+        panels: str | None = None, levels: Mapping[str, Any] | None = None,
+        labels: Mapping[str, str] | None = None,
+    ) -> None:  # fmt: skip
+        from ._own import start
+
+        self._own = start(data, x=x, by=by, panels=panels, levels=levels, labels=labels)
+        self._spec = self._own.spec()
+
+    @classmethod
+    def _of(cls, spec: Spec, says: Sequence[Say] = ()) -> Figure:
+        out = object.__new__(cls)
+        out._spec, out._says = spec, tuple(says)
+        return out
+
+    def _of_study(self, look: Any) -> Self:
+        says = [
+            Say("texts", {"texts": dict(step.what)})
+            for step in look.steps if step.kind == "texts"
+        ]  # fmt: skip
+        if look.decimal_mark:
+            says.append(Say("texts", {"decimal_mark": look.decimal_mark}))
+        theme = look.theme._says if look.theme else self._theme
+        return self._with(_study=(*self._study, *says), _theme=theme)
+
+    # ---- what fits this figure
+
+    def _needs_axes(self, name: str) -> bool:
+        """A sheet of boxes has no axes, and no place for data."""
+        on_axes = name.endswith("_axis") or name.startswith("add_")
+        return on_axes and self._spec.sheet is not None
+
+    def _only_rows(self) -> bool:
+        """Do rows with their names stand where the y axis would be?"""
+        panels = self._spec.panels
+        return bool(panels) and all(p.y.kind == "none" for p in panels)
+
+    def _no_y_axis(self, where: str) -> InputError:
+        return InputError(
+            f"{where}: a {self._spec.name} plot has no y axis. The texts of its rows: "
+            "text_columns()."
+        )
+
+    def _has(self, name: str) -> None:
+        if self._needs_axes(name):
+            raise InputError(f"{name}(): a {self._spec.name} plot has no axes.")
+        if name == "y_axis" and self._only_rows():
+            raise self._no_y_axis("y_axis()")
+        if name in ("font", "group", "title", "footnote") or name not in PARTS:
+            return
+        if name in self._spec.needs:
+            raise InputError(f"{name}(): {self._spec.needs[name]}")
+        if name in self._spec.parts:
+            return
+        if name in ADDED and any(
+            (r.key.startswith(name)) for r in self._spec.refs
+        ):  # fmt: skip
+            return
+        if name in ADDED and any(
+            m.part == name for p in self._spec.panels for m in p.marks
+        ):
+            return
+        if name in ("data_labels", "brackets") and self._spec.brackets:
+            return
+        kind = self._spec.name
+        have = [k for k in self._spec.parts if not PARTS[k].around]
+        added = {
+            "reflines": " Put one in with add_refline(x=12).",
+            "shading": " Put it in with add_shading(x=(0, 6)).",
+            "data_labels": " Put a text in with add_text(...).",
+            "brackets": ' Put one in with add_bracket("Placebo", "Drug").',
+        }
+        hint = f" It has: {', '.join(have)}." if have else ""
+        if self._spec.sheet is None:
+            hint = added.get(name, hint)
+        article = "an" if kind[0] in "aeiou" else "a"
+        word = name.replace("_", " ")
+        raise InputError(f"{name}(): {article} {kind} plot has no {word}.{hint}")
+
+    def __dir__(self) -> list[str]:
+        """An editor or a notebook lists only the parts of this figure."""
+        have = {*self._spec.parts, "title", "footnote", "legend"}
+        return sorted(
+            n for n in object.__dir__(self)
+            if not n.startswith("_") and (n not in PARTS or n in have)
+            and not self._needs_axes(n) and not (n == "y_axis" and self._only_rows())
+        )  # fmt: skip
+
+    def _checked_axis(self, where: str, axis: str) -> None:
+        if axis == "y" and self._only_rows():
+            raise self._no_y_axis(where)
+
+    def _checked_group(self, where: str, group: str) -> None:
+        if group not in self._spec.groups:
+            raise InputError(
+                f"{where}: there is no group {group!r}. "
+                + nearest(group, self._spec.groups or ("",), "The groups are")
+            )
+
+    def _checked_panel(self, where: str, panel: str) -> None:
+        names = [p.name for p in self._spec.panels]
+        if panel not in names:
+            raise InputError(
+                f"{where}: there is no panel {panel!r}. "
+                + (nearest(panel, names, "The panels are") if names != [""] else
+                   "This figure has no panels.")
+            )  # fmt: skip
+
+    def _checked_times(self) -> None:
+        if self._spec.intervals_at is None:
+            raise InputError(
+                "intervals(): at= is for the curves of survival and "
+                "cumulative_incidence. Here each estimate has its interval already."
+            )
+
+    def _one_panel(self, where: str) -> None:
+        """In panels with their own y axes, a value has a place only in one of them."""
+        names = [p.name for p in self._spec.panels]
+        if self._spec.stacked and len(names) > 1:
+            raise InputError(
+                f"{where}: each panel has its own y axis. Say in which one: "
+                f"panel={names[0]!r}."
+            )
+
+    def _pages(self) -> list[Self]:
+        """One figure for each picture. Most have only one."""
+        spec = self._spec
+        if not spec.others:
+            return [self]
+        every = (replace(spec, others=()), *spec.others)
+        return [self._with(_spec=s, _beside=every) for s in every]
+
+    # ---- the axes
+
+    def _axis(self, which: str, words: Mapping[str, Any]) -> Self:
+        where = f"{which}_axis()"
+        given = {k: v for k, v in words.items() if k not in ("self", "which")}
+        limits = given.get("limits")
+        if limits is not None and (
+            not isinstance(limits, tuple | list) or len(limits) != 2
+        ):
+            raise InputError(
+                f"{where}: limits= are two values, (0, 24). None leaves an end open: "
+                "(0, None)."
+            )
+        scale = given.get("scale")
+        if scale not in (None, "linear", "log", "equal"):
+            raise InputError(
+                f"{where}: scale= is 'linear', 'log' or 'equal', not {scale!r}."
+            )
+        axes = [getattr(p, which) for p in self._spec.panels]
+        if scale == "equal" and not any(a.places or a.kind == "names" for a in axes):
+            raise InputError(
+                f'{where}: scale="equal" gives places equal distances, such as visits. '
+                "This axis has no such places."
+            )
+        turn = given.get("rotation")
+        if turn is not None and (
+            not isinstance(turn, int | float) or not -90 <= turn <= 90
+        ):
+            raise InputError(
+                f"{where}: rotation= is an angle from -90 to 90, not {turn!r}."
+            )
+        named = {
+            getattr(p, which).kind for p in self._spec.panels
+            if given.get("panel") in (None, p.name)
+        } == {"names"}  # fmt: skip
+        for word in ("limits", "ticks", "minor_ticks", "scale", "format"):
+            if named and given.get(word) is not None:
+                raise InputError(
+                    f"{where}: {word}=: this axis shows names. Choose and order them "
+                    "with levels=, where the figure is made."
+                )
+        if isinstance(given.get("minor_ticks"), Mapping):
+            raise InputError(
+                f"{where}: minor ticks have no labels. Write a list, "
+                "minor_ticks=[1, 2, 4]."
+            )
+        out = self._say(f"{which}_axis", given)
+        out._layout_of(ticks_only=True)
+        return out
+
+    @part
+    def x_axis(
+        self, *, label: str | None = None, ticks: Any = None, minor_ticks: Any = None,
+        limits: tuple[Any, Any] | None = None,
+        scale: Literal["linear", "log", "equal"] | None = None,
+        format: str | None = None,
+        rotation: float | None = None, reverse: bool | None = None,
+        shared: bool | None = None, panel: str | None = None,
+        visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Set the label, the ticks and the range of the x axis.
+
+        Args:
+            label: What the axis shows, with its unit. ``""`` leaves it out.
+            ticks: ``"every 6"``, ``"0 to 24 by 3"``, a list ``[0, 6, 12]``, or names
+                with their places ``{"Baseline": 0, "End": 24}``. For dates
+                ``"every 3 months"``. For visits also their names, ``["Week 2"]``.
+            minor_ticks: Short ticks between the others. ``4`` puts four between two
+                ticks, ``True`` chooses, ``False`` leaves them out, ``"every 1"`` or a
+                list says where.
+            limits: First and last value, ``(0, 24)``. ``None`` leaves an end as it is,
+                ``(0, None)``. Only the view changes, never a statistic.
+            scale: ``"log"`` or ``"linear"``. For visits also ``"equal"``: the same
+                distance between all, whatever their time.
+            format: ``"percent"``, ``"power"`` for 10 with an exponent, a format of
+                Python such as ``",.1f"``, or for dates ``"%d %b %Y"``.
+            rotation: Angle of the labels, for example ``45`` or ``90``. Default: they
+                turn only if they have no room.
+            reverse: ``True`` turns the direction.
+            shared: ``False`` gives each panel its own range.
+            panel: Only for this panel.
+            visible: ``False`` hides the axis.
+        """
+        return self._axis("x", locals())
+
+    @part
+    def y_axis(
+        self, *, label: str | None = None, ticks: Any = None, minor_ticks: Any = None,
+        limits: tuple[Any, Any] | None = None,
+        scale: Literal["linear", "log", "equal"] | None = None,
+        format: str | None = None,
+        reverse: bool | None = None, shared: bool | None = None,
+        panel: str | None = None, visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Set the label, the ticks and the range of the y axis. See ``x_axis``.
+
+        Args:
+            label: What the axis shows, with its unit. ``""`` leaves it out.
+            ticks: ``"every 6"``, ``"0 to 24 by 3"``, a list ``[0, 6, 12]``, or names
+                with their places ``{"Baseline": 0, "End": 24}``. For dates ``"every 3
+                months"``.
+            minor_ticks: Short ticks between the others. ``4`` puts four between two
+                ticks, ``True`` chooses, ``False`` leaves them out, ``"every 1"`` or a
+                list says where.
+            limits: First and last value, ``(0, 24)``. ``None`` leaves an end as it is,
+                ``(0, None)``. Only the view changes, never a statistic.
+            scale: ``"log"`` or ``"linear"``.
+            format: ``"percent"``, ``"power"`` for 10 with an exponent, a format of
+                Python such as ``",.1f"``, or for dates ``"%d %b %Y"``.
+            reverse: ``True`` turns the direction.
+            shared: ``False`` gives each panel its own range.
+            panel: Only for this panel.
+            visible: ``False`` hides the axis.
+        """
+        return self._axis("y", locals())
+
+    def _second_axis(self, which: str, words: Mapping[str, Any]) -> Self:
+        where, first = f"{which}2_axis()", f"the {which} axis of this figure"
+        kinds = {getattr(p, which).kind for p in self._spec.panels}
+        if kinds & {"names", "none"}:
+            raise InputError(
+                f"{where}: {first} shows no numbers, so there is no second one."
+            )
+        for word in ("multiply", "add"):
+            v = words[word]
+            number = isinstance(v, Real) and not isinstance(v, bool)
+            if v is not None and (not number or (word == "multiply" and v <= 0)):
+                above = " above 0" * (word == "multiply")
+                raise InputError(f"{where}: {word}= is a number{above}, not {v!r}.")
+        given = {k: v for k, v in words.items() if k != "which"}
+        given["visible"] = given["visible"] is not False
+        out = self._say(f"{which}2_axis", given)
+        said = out._looks().words(f"{which}2_axis")
+        if another_unit(said) and "date" in kinds:
+            raise InputError(f"{where}: {first} shows dates, which have no other unit.")
+        if another_unit(said) and "label" not in said:
+            raise InputError(
+                f'{where}: this axis has another unit. Name it with label="Years".'
+            )
+        out._layout_of(ticks_only=True)
+        return out
+
+    @part
+    def x2_axis(
+        self, *, label: str | None = None, multiply: float | None = None,
+        add: float | None = None, ticks: Any = None, minor_ticks: Any = None,
+        format: str | None = None, visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Repeat the x axis at the top, as it is or in another unit.
+
+        It never shows other data. A second scale for other data would let two lines
+        cross where nothing crosses: draw two panels instead.
+
+        Args:
+            label: What the axis shows, for example ``"Years"``. Needed with another
+                unit.
+            multiply: The number at the top is the number at the bottom times this:
+                ``1 / 12`` for months to years.
+            add: Added after that: ``multiply=1.8, add=32`` for Celsius to Fahrenheit.
+            ticks: As in ``x_axis``, in the unit of this axis: ``"every 1"``.
+            minor_ticks: As in ``x_axis``.
+            format: As in ``x_axis``.
+            visible: ``False`` hides the axis.
+        """
+        return self._second_axis("x", locals())
+
+    @part
+    def y2_axis(
+        self, *, label: str | None = None, multiply: float | None = None,
+        add: float | None = None, ticks: Any = None, minor_ticks: Any = None,
+        format: str | None = None, visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """Repeat the y axis at the right, as it is or in another unit.
+
+        It never shows other data. A second scale for other data would let two lines
+        cross where nothing crosses: draw two panels instead.
+
+        Args:
+            label: What the axis shows, for example ``"Glucose (mmol/L)"``. Needed with
+                another unit.
+            multiply: The number at the right is the number at the left times this:
+                ``0.0555`` for glucose from mg/dL to mmol/L.
+            add: Added after that: ``multiply=1.8, add=32`` for Celsius to Fahrenheit.
+            ticks: As in ``y_axis``, in the unit of this axis: ``"every 2"``.
+            minor_ticks: As in ``y_axis``.
+            format: As in ``y_axis``.
+            visible: ``False`` hides the axis.
+        """
+        return self._second_axis("y", locals())
+
+    # ---- rows and results
+
+    def _columns_said(
+        self, columns: Sequence[str | Mapping[str, str]], loc: str | None,
+        panel: str | None, visible: bool | None,
+    ) -> dict[str, Any]:  # fmt: skip
+        where = "text_columns()"
+        if loc not in (None, "left", "right", "center"):
+            raise InputError(
+                f"{where}: loc= is 'left', 'right' or 'center', not {loc!r}."
+            )
+        if loc and not columns:
+            raise InputError(f'{where}: name the columns that move, "estimate".')
+        have = {
+            c.key: c for p in self._spec.panels if panel in (None, p.name)
+            for c in p.columns
+        }  # fmt: skip
+        chosen: dict[str, str | None] = {}
+        for one in columns:
+            pairs = one.items() if isinstance(one, Mapping) else [(one, None)]
+            for word, head in pairs:
+                if word not in have:
+                    raise InputError(
+                        f"{where}: there is no column {word!r}. "
+                        + nearest(word, [*have], "The columns are")
+                    )
+                chosen[word] = head
+        before = self._looks().words("text_columns", panel=panel or "")
+        free: dict[str, str | None] = {k: None for k, c in have.items() if not c.first}
+        now: dict[str, str | None] = before.get("columns") or free
+        if visible is False:
+            if first := [k for k in chosen if have[k].first]:
+                raise InputError(f"{where}: the names of the rows, {first[0]!r}, stay.")
+            left = {k: v for k, v in now.items() if k not in chosen}
+            return {"columns": left or {"": None}, "visible": None}
+        if not loc:
+            return {"columns": chosen}
+        sides = {**before.get("sides", {}), **dict.fromkeys(chosen, loc)}
+        # A column that moves to the other side stands there as it is named.
+        rest = {k: v for k, v in now.items() if k not in chosen}
+        moved = {k: v or now.get(k) for k, v in chosen.items()}
+        return {"columns": {**rest, **moved}, "sides": sides}
+
+    @part
+    def axis_table(
+        self, *rows: str | Mapping[str, str], at: Any = None,
+        beside: bool | None = None, fontsize: float | None = None,
+        color: str | None = None, visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """The numbers below the axis, such as the number at risk (risk table).
+
+        Args:
+            *rows: For curves ``"at risk"``, ``"events"`` and ``"censored"``. To write
+                your own heading, use a dictionary: ``{"at risk": "Still in study"}``.
+            at: Their places on the axis, ``at=[0, 12, 24]``. The ticks move there too.
+            beside: ``True`` puts each number right below its box, if the groups stand
+                side by side. Default: a row for each group.
+            fontsize: Size of the letters in points.
+            color: Color of the letters.
+            visible: ``False`` leaves the rows out.
+        """
+        below = self._spec.below
+        assert below is not None
+        chosen: dict[str, str] = {}
+        for row in rows:
+            for word, head in (
+                row.items() if isinstance(row, Mapping) else [(row, None)]
+            ):
+                if word not in below.heads:
+                    raise InputError(
+                        f"axis_table(): {word!r} is not known here. "
+                        + nearest(word, below.heads, "Write")
+                    )
+                chosen[word] = below.heads[word] if head is None else str(head)
+        if beside and not self._spec.beside:
+            raise InputError(
+                "axis_table(beside=True): here no groups stand side by side. That is "
+                "so in a box plot with by= and x=."
+            )
+        words = {"rows": chosen or None, "beside": beside, "fontsize": fontsize,
+                 "color": color, "visible": visible}  # fmt: skip
+        out = self._say("axis_table", words)
+        return out if at is None else out.x_axis(ticks=at)
+
+    @part
+    def stats(
+        self, *statistics: str | Mapping[str, str],
+        loc: Loc | tuple[float, float] | None = None, fontsize: float | None = None,
+        color: str | None = None, visible: bool | None = None,
+    ) -> Self:  # fmt: skip
+        """The statistics that the figure prints: median, hazard ratio, p-value.
+
+        They stand beside the names in the legend. ``plot.results`` has all of them as
+        a data frame, not rounded, printed or not.
+
+        Args:
+            *statistics: For example ``"median"``, ``"hazard ratio"``, ``"p"``. To write
+                your own heading, use a dictionary: ``{"events": "Deaths / N"}``.
+            loc: A corner of the plot such as ``"upper right"``, instead of the legend.
+            fontsize: Size of the letters in points.
+            color: Color of the letters.
+            visible: ``False`` leaves them out.
+        """
+        found = self._spec.results
+        assert found is not None
+        chosen: dict[str, str] = {}
+        for one in statistics:
+            for word, head in (
+                one.items() if isinstance(one, Mapping) else [(one, None)]
+            ):
+                if word in found.missing:
+                    raise InputError(f"stats(): {word!r} needs {found.missing[word]}.")
+                if word in Layout.INSIDE:
+                    raise InputError(f"stats(): for its place write loc={word!r}.")
+                if word not in found.heads:
+                    raise InputError(
+                        f"stats(): {word!r} is not known here. "
+                        + nearest(word, found.heads, "Write")
+                    )
+                chosen[word] = found.heads[word] if head is None else str(head)
+        if loc is not None and loc not in Layout.INSIDE and not isinstance(loc, tuple):
+            raise InputError(
+                f"stats(): {loc!r} is no place in the plot. "
+                + nearest(loc, Layout.INSIDE, "Places are")
+            )
+        words = {
+            "statistics": tuple(chosen) or None, "heads": chosen or None, "loc": loc,
+            "fontsize": fontsize, "color": color, "visible": visible,
+        }  # fmt: skip
+        return self._say("stats", words)
+
+    # ---- new things
+
+    def _add_ref(
+        self, part: str, x: Any, y: Any, label: str, panel: str | None,
+        look: Mapping[str, Any],
+    ) -> Self:  # fmt: skip
+        name = "add_refline()" if part == "reflines" else "add_shading()"
+        if (x is None) == (y is None):
+            raise InputError(f"{name}: write x= or y=, one of them.")
+        if panel is not None:
+            self._checked_panel(name, panel)
+        elif y is not None:
+            self._one_panel(name)
+        axis, value = ("x", x) if y is None else ("y", y)
+        at = tuple(value) if part == "shading" else (value,)
+        key = f"{part}-{len(self._spec.refs)}"
+        ref = Ref(axis, at, label or "", panel, key)
+        spec = self._spec.each(lambda s: replace(s, refs=(*s.refs, ref)))
+        layout = Layout(spec, self._looks(), WIDE * 72, None)
+        for p in spec.panels:
+            if panel in (None, p.name):
+                for v in at:
+                    layout.place(axis, getattr(p, axis), v)
+        out = self._with(_spec=spec)
+        return out._say(part, look, key=key) if any(
+            v is not None for v in look.values()) else out  # fmt: skip
+
+    @part
+    def add_refline(
+        self, *, x: Any = None, y: Any = None, label: str | None = None,
+        color: str | None = None, linewidth: float | None = None,
+        linestyle: Linestyle | None = None, panel: str | None = None,
+    ) -> Self:  # fmt: skip
+        """Put in a line at one value, behind the data. On bars it lies in front.
+
+        Args:
+            x: Place on the x axis: a number, a date or a name such as ``"Week 12"``.
+            y: Place on the y axis. Write ``x`` or ``y``.
+            label: Text at the line, outside the plot, so that it covers nothing.
+            color: Color of this line.
+            linewidth: Its width in points.
+            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"`` or ``"dashdot"``.
+            panel: Only in this panel.
+        """
+        look = {"color": color, "linewidth": linewidth, "linestyle": linestyle}
+        return self._add_ref("reflines", x, y, label or "", panel, look)
+
+    @part
+    def add_shading(
+        self, *, x: tuple[Any, Any] | None = None, y: tuple[Any, Any] | None = None,
+        label: str | None = None, color: str | None = None, alpha: float | None = None,
+        panel: str | None = None,
+    ) -> Self:  # fmt: skip
+        """Shade the range between two values, behind the data.
+
+        For example ``.add_shading(x=(0, 6), label="Treatment")``.
+
+        Args:
+            x: First and last value on the x axis, as the axis shows them. Two names,
+                ``("Week 8", "Week 16")``, are shaded with all that stands there.
+            y: First and last value on the y axis. In a forest plot the names of the
+                first and the last row.
+            label: A text at the top of the range.
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            alpha: How solid the color is, from 0 (invisible) to 1.
+            panel: Only this panel, by its heading.
+        """
+        for value in (x, y):
+            if value is not None and (
+                not isinstance(value, tuple | list) or len(value) != 2
+            ):
+                raise InputError("add_shading(): a range is two values, x=(0, 6).")
+        return self._add_ref(
+            "shading", x, y, label or "", panel, {"color": color, "alpha": alpha}
+        )
+
+    @part
+    def add_text(
+        self, label: str, *, x: Any, y: Any, align: str = "center",
+        color: str | None = None, fontsize: float | None = None,
+        panel: str | None = None,
+    ) -> Self:  # fmt: skip
+        r"""Write a text at a place of the data, in all panels or in one.
+
+        Args:
+            label: The text. ``\n`` starts a new line.
+            x: Its place on the x axis, as the axis shows it, for example ``12``.
+            y: Its place on the y axis. In a forest plot the name of a row, ``"Women"``.
+            align: Which end stands at the place: ``"left"``, ``"center"`` or
+                ``"right"``.
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            fontsize: Size of the letters in points.
+            panel: Only this panel, by its heading.
+        """
+        from ._own import text_mark
+
+        if panel is not None:
+            self._checked_panel("add_text()", panel)
+        else:
+            self._one_panel("add_text()")
+        if align not in ("left", "center", "right"):
+            raise InputError("add_text(): align= is 'left', 'center' or 'right'.")
+        layout = Layout(self._spec, self._looks(), WIDE * 72, None)
+        first = next(p for p in self._spec.panels if panel in (None, p.name))
+        at = layout.place("x", first.x, x), layout.place("y", first.y, y)
+        key = f"text-{len(self._says)}"
+        out = self._with(
+            _spec=self._spec.with_marks(panel, text_mark(label, at, align, key))
+        )
+        return out._say("data_labels", {"color": color, "fontsize": fontsize}, key=key)
+
+    @part
+    def add_bracket(
+        self, first: str, second: str, *, text: str = "p = {p}", x: Any = None,
+        panel: str | None = None, color: str | None = None,
+        linewidth: float | None = None, fontsize: float | None = None,
+    ) -> Self:  # fmt: skip
+        """Connect two groups with a line and a text above them.
+
+        It stands higher than all boxes, whiskers and symbols between the two. Several
+        lie above each other.
+
+        Args:
+            first: One of the two, for example ``"Placebo"``.
+            second: The other, for example ``"High Dose"``.
+            text: What stands above the line. ``{p}`` is the p-value of ``compare=``.
+                Your own text is possible too: ``text="n.s."``.
+            x: Place on the x axis, if each place has several groups, for example
+                ``x="Week 12"``. Default: every place where the two were compared.
+            panel: Only in this panel.
+            color: Color of the line.
+            linewidth: Its width in points.
+            fontsize: Size of the text in points.
+        """
+        from ._bracket import brackets
+
+        if panel is not None:
+            self._checked_panel("add_bracket()", panel)
+        layout = Layout(self._spec, self._looks(), WIDE * 72, None)
+        spec, key = brackets(self._spec, layout, first, second, text, x, panel)
+        out = self._with(_spec=spec)
+        out = out._say("brackets", {"color": color, "linewidth": linewidth}, key=key)
+        return out._say("data_labels", {"fontsize": fontsize}, key=key)
+
+    @part
+    def add_line(
+        self, data: Any = None, *, y: Any, x: Any = None, by: str | None = None,
+        low: str | None = None, high: str | None = None, label: str | None = None,
+        color: str | None = None, linewidth: float | None = None,
+        linestyle: Linestyle | None = None, marker: bool | str | None = None,
+        alpha: float | None = None, panel: str | None = None,
+    ) -> Self:  # fmt: skip
+        """Put in lines through your own numbers, one for each group.
+
+        Args:
+            data: Data frame with the numbers. Default: that of the figure.
+            y: Column with the values. Without a data frame, a list of numbers.
+            x: Column with the places. Default: that of the figure.
+            by: Column with the groups. Default: that of the figure.
+            low: Column with the lower limits of an interval. It is drawn as a band.
+            high: Column with the upper limits.
+            label: Name in the legend, if there are no groups.
+            color: One color for all of them.
+            linewidth: Width in points.
+            linestyle: ``"solid"``, ``"dashed"``, ``"dotted"`` or ``"dashdot"``.
+            marker: ``True`` puts a symbol at each value, another one for each group. Or
+                its name, for example ``"circle"``.
+            alpha: How solid the color is, from 0 (invisible) to 1.
+            panel: Only in this panel.
+        """
+        from ._own import add
+
+        out: Self = add(self, "lines", locals())
+        return out
+
+    @part
+    def add_points(
+        self, data: Any = None, *, y: Any, x: Any = None, by: str | None = None,
+        low: str | None = None, high: str | None = None, label: str | None = None,
+        color: str | None = None, marker: str | None = None,
+        markersize: float | None = None, alpha: float | None = None,
+        panel: str | None = None,
+    ) -> Self:  # fmt: skip
+        """Put in a symbol for each of your numbers. See ``add_line``.
+
+        ``low`` and ``high`` draw an interval through each symbol.
+
+        Args:
+            data: Data frame with the numbers. Default: that of the figure.
+            y: Column with the values. Without a data frame, a list of numbers.
+            x: Column with the places. Default: that of the figure.
+            by: Column with the groups. Default: that of the figure.
+            low: Column with the lower limits of an interval. It is drawn as a line.
+            high: Column with the upper limits.
+            label: Name in the legend. The symbols of all groups are then the same.
+            color: One color for all of them.
+            marker: The symbol: ``"circle"``, ``"square"``, ``"triangle"``, ``"down"``,
+                ``"diamond"``, ``"star"``, ``"plus"``, ``"cross"`` or ``"line"``. With
+                ``open``, only its edge: ``"open circle"``.
+            markersize: Size of the symbols in points.
+            alpha: How solid the color is, from 0 (invisible) to 1. For many symbols.
+            panel: Only in this panel.
+        """
+        from ._own import add
+
+        out: Self = add(self, "points", locals())
+        return out
+
+    @part
+    def add_bars(
+        self, data: Any = None, *, y: Any, x: Any = None, by: str | None = None,
+        low: str | None = None, high: str | None = None, label: str | None = None,
+        color: str | None = None, hatch: str | None = None, panel: str | None = None,
+    ) -> Self:  # fmt: skip
+        """Put in a bar for each of your numbers, groups side by side. See ``add_line``.
+
+        ``low`` and ``high`` draw an interval at the end of each bar.
+
+        Args:
+            data: Data frame with the numbers. Default: that of the figure.
+            y: Column with the values. Without a data frame, a list of numbers.
+            x: Column with the places. Default: that of the figure.
+            by: Column with the groups. Default: that of the figure.
+            low: Column with the lower limits of an interval. It is drawn as a line.
+            high: Column with the upper limits.
+            label: Name in the legend, if there are no groups.
+            color: One color for all of them.
+            hatch: A pattern in the area, for example ``"/"``, ``"x"`` or ``"."``.
+            panel: Only in this panel.
+        """
+        from ._own import add
+
+        out: Self = add(self, "bars", locals())
+        return out
+
+    @part
+    def add_table(
+        self, data: Any = None, *, text: str, x: str | None = None,
+        by: str | None = None, label: str | None = None,
+    ) -> Self:  # fmt: skip
+        """Put a row of your numbers for each group below the axis.
+
+        Args:
+            data: Data frame with one row for each group and place.
+            text: Column that is printed, for example ``text="n"``.
+            x: Column with the places. Default: that of the figure.
+            by: Column with the groups. Default: that of the figure.
+            label: Heading of the rows. Default: the name of the column.
+        """
+        from ._own import add_table
+
+        out: Self = add_table(self, data, text, x, by, label)
+        return out
+
+    # ---- the whole figure
+
+    def theme(self, theme: Theme | None = None, **words: Any) -> Self:
+        """Give the figure the look of a company or a study.
+
+        What the figure itself says lies on top, wherever ``.theme()`` stands.
+        Write one with ``ts.plot.Theme()``. There are no ready-made themes.
+
+        Args:
+            theme: A look written with ``ts.plot.Theme()``.
+            **words: Not taken. An error names the method of each one.
+        """
+        if words or not isinstance(theme, Theme):
+            raise InputError(
+                "theme(): there are no ready-made themes and no words to set. Write "
+                "your own, study = ts.plot.Theme().font(fontsize=8), and give it to "
+                "the figure: plot.theme(study)."
+            )
+        for say in theme._says:
+            if say.group and self._spec.groups and say.group not in self._spec.groups:
+                near = nearest(say.group, self._spec.groups, "")
+                if "Did you mean" in near:
+                    warnings.warn(
+                        f"theme(): the figure has no group {say.group!r}. {near}",
+                        SummaryWarning, stacklevel=2,
+                    )  # fmt: skip
+        return self._with(_theme=theme._says)
+
+    def texts(
+        self, texts: Mapping[str, str] | None = None, *, decimal_mark: str | None = None
+    ) -> Self:
+        """Write other words: ``.texts({"Number at risk": "Patients at risk"})``.
+
+        Args:
+            texts: The text as it stands in the figure, and the new one. An empty text
+                removes it. A text that is not there is an error when the figure is
+                drawn.
+            decimal_mark: ``","`` prints 1,5 instead of 1.5.
+        """
+        if decimal_mark not in (None, ".", ","):
+            raise InputError("texts(): decimal_mark= is '.' or ','.")
+        words = {"texts": dict(texts or {}), "decimal_mark": decimal_mark}
+        return self._say("texts", words)
+
+    def layout(
+        self, *, width: float | str | None = None, height: float | str | None = None,
+        columns: int | None = None,
+    ) -> Self:  # fmt: skip
+        """Set the size of the figure. The letters keep their size.
+
+        Args:
+            width: In inches, or a text with a unit, ``"89mm"``. Default: 7.2 inches.
+            height: The same, or ``"auto"``: as high as its parts need. This is the
+                default.
+            columns: How many panels stand beside each other.
+        """
+        now = self._size
+        size = (
+            now[0] if width is None else length(width, "width"),
+            now[1] if height is None else None if height == "auto"
+            else length(height, "height"),
+        )  # fmt: skip
+        if columns is not None and (not isinstance(columns, int) or columns < 1):
+            raise InputError(f"layout(): columns= is 1 or more, not {columns!r}.")
+        spec = self._spec
+        alone = spec.sheet is not None or spec.stacked
+        if (columns or 1) > 1 and (alone or [p.name for p in spec.panels] == [""]):
+            raise InputError(
+                f"layout(): columns= puts panels beside each other. A {spec.name} plot "
+                "has none that can stand so."
+                if alone else
+                "layout(): columns= puts panels beside each other. This figure has "
+                "one plot only: panels= makes more."
+            )  # fmt: skip
+        return self._with(_size=size, _across=columns or self._across)
+
+    def customize(self, function: Callable[..., Any]) -> Self:
+        """Change the finished picture with matplotlib, for what no method can do.
+
+        ``function(figure, axes)`` is called each time the figure is drawn. ``axes`` is
+        a list, if there are several panels.
+
+        Args:
+            function: Takes the figure and the axes of matplotlib. What it returns is
+                ignored.
+        """
+        if not callable(function):
+            raise InputError("customize(): give a function, function(figure, axes).")
+        return self._with(_change=(*self._change, function))
+
+    # ---- to read
+
+    @property
+    def numbers(self) -> Any:
+        """The numbers that are drawn, as a data frame, not rounded."""
+        rows = [r for p in self._pages() for r in p._spec.numbers]
+        return frame(rows, self._spec)
+
+    @property
+    def results(self) -> Any:
+        """The statistics of this figure as a data frame, printed or not."""
+        rows = [r for p in self._pages() for r in p._spec.statistics]
+        return frame(rows, self._spec)
+
+    @property
+    def notes(self) -> tuple[str, ...]:
+        """The notes below the figure, such as excluded subjects and methods."""
+        found = [n for p in self._pages() for n in p._layout_of().notes]
+        return tuple(dict.fromkeys(found))
+
+    @property
+    def alt(self) -> str:
+        """What the figure shows, in words, for people who cannot see it."""
+        texts = [p._spec.alt or f"{p._spec.name} plot" for p in self._pages()]
+        return "\n".join(texts)
+
+    # ---- to draw
+
+    def _looks(self) -> Looks:
+        """A theme first, then the words of this figure."""
+        base = ("font",)
+        says = [*self._study, *(s for s in self._theme if s.part in base)]
+        says += [s for s in self._says if s.part in base]
+        shown = dict(self._spec.parts)
+        for s in self._theme:
+            if s.part not in base:
+                data = s.part in PARTS and not PARTS[s.part].around
+                if data and s.group is None:
+                    # A theme never shows what belongs to the data.
+                    s = replace(
+                        s, words={**s.words, "visible": shown.get(s.part, True)}
+                    )
+                says.append(s)
+        says += [s for s in self._says if s.part not in base]
+        return Looks(tuple(says), shown)
+
+    def _layout_of(
+        self, width: float | None = None, height: float | None = None,
+        ticks_only: bool = False,
+    ) -> Page:  # fmt: skip
+        """``width``, ``height``: in inches, instead of the size of the figure."""
+        looks = self._looks()
+        w = (width or self._size[0] or self._spec.wide or WIDE) * 72
+        h = height or self._size[1]
+        size = (w, None if h is None else h * 72)
+        if ticks_only:  # a wrong word is an error where it stands, a size is not
+            try:
+                return arrange(self._spec, looks, (max(w, 720.0), None), self._across)
+            except TooSmall:
+                return Page(0, 0)
+        try:
+            page = arrange(self._spec, looks, size, self._across)
+        except TooSmall as error:
+            if w < WIDE * 72 and not (width or self._size[0]):
+                return self._layout_of(WIDE, height)
+            raise self._needs(error, looks, size) from None
+        self._all_there(page, looks, w)
+        for text in page.warnings:
+            warnings.warn(text, SummaryWarning, stacklevel=4)
+        return page
+
+    def _all_there(self, page: Page, looks: Looks, wide: float) -> None:
+        """Every text to change must be there. Those of a study may be missing.
+
+        One of several subjects may lack a text that another one has.
+        """
+        says = [s.words.get("texts", ()) for s in self._says if s.part == "texts"]
+        lost = [old for one in says for old in one if old not in page.seen]
+        if not lost:
+            return
+        seen = dict(page.seen)
+        for spec in self._beside:
+            with contextlib.suppress(TooSmall):  # its own picture says so
+                seen |= arrange(spec, looks, (wide, None), self._across).seen
+        for old in lost:
+            if old not in seen:
+                raise InputError(
+                    f"texts(): the figure has no text {old!r}. "
+                    + nearest(old, seen, "Its texts are")
+                )
+
+    def _needs(
+        self, error: TooSmall, looks: Looks, size: tuple[float, float | None]
+    ) -> InputError:
+        """Which size would do. It is tried, so that the answer is true."""
+        wide, high = size
+        for step in range(60):
+            if high is None and not error.more[0]:
+                high = 144.0  # it grows below
+            # A plot gets only a part of what the page gets. Small steps give the
+            # least size; go in longer ones if they do not arrive.
+            faster = max(1, step - 20)
+            wide += faster * error.more[0]
+            high = None if high is None else high + faster * error.more[1]
+            if not any(error.more) or max(wide, high or 0) > 60 * 72:
+                break
+            wide, high = _up(wide), None if high is None else _up(high)
+            try:
+                arrange(self._spec, looks, (wide, high), self._across)
+            except TooSmall as again:
+                error = again
+                continue
+            said = [f"width={wide / 72:.1f}"] if wide > size[0] else []
+            if high is not None and high > (size[1] or 0):
+                said.append(f"height={high / 72:.1f}")
+            return InputError(
+                f"{self._spec.name} plot: {error.what}. Write .layout("
+                f"{', '.join(said)}), or smaller letters, .font(fontsize=...)."
+            )
+        return InputError(
+            f"{self._spec.name} plot: {error.what}. Write smaller letters, "
+            ".font(fontsize=...), or show less."
+        )
+
+    def _bytes(self, kind: str, dpi: float = 300, page: Page | None = None) -> bytes:
+        from ._paint import as_bytes
+
+        page = page or self._layout_of()
+        return as_bytes(page, self._looks(), kind, dpi, self.alt, self._change)
+
+    def save(self, path: str | os.PathLike[str] | Any, *, dpi: float = 300) -> Any:
+        """Save the figure as a PDF, PNG, SVG, TIFF or HTML file.
+
+        Args:
+            path: Path of the file. The extension sets the format. In an HTML file, the
+                values appear when you point at them. A figure of several subjects
+                writes a file for each. Put the name of the column with the subject in
+                braces, for example ``"profile-{patient}.png"``.
+            dpi: Resolution of a PNG or TIFF file, in dots per inch.
+
+        Returns:
+            The path as a ``pathlib.Path``, or a list of them for several subjects.
+        """
+        pages = self._pages()
+        paths = [_filled(os.fspath(path), p._spec.file) for p in pages]
+        if len({*paths}) < len(pages):
+            word = next(iter(self._spec.file), "id")
+            raise InputError(
+                f"save(): this figure has {len(pages)} pictures. Write "
+                f'save("{{{word}}}.png"), and each gets its own file.'
+            )
+        files = [p._save(one, dpi) for p, one in zip(pages, paths, strict=True)]
+        return files if len(files) > 1 else files[0]
+
+    def _save(self, name: str, dpi: float) -> Path:
+        path = Path(name).expanduser()
+        kind = path.suffix.lower().lstrip(".").replace("tif", "tiff").replace(
+            "tifff", "tiff")  # fmt: skip
+        if kind not in ("pdf", "png", "svg", "tiff", "html"):
+            raise InputError(
+                f"save(): {path.name!r} must end in .pdf, .png, .svg, .tiff or .html."
+            )
+        if kind == "html":
+            path.write_text(self._html(), encoding="utf-8")
+        else:
+            path.write_bytes(self._bytes(kind, dpi))
+        return path
+
+    def _html(self) -> str:
+        svg = self._bytes("svg").decode()
+        name = html.escape(self.alt)
+        return (
+            '<!doctype html>\n<html lang="en">\n<meta charset="utf-8">\n'
+            f"<title>{name}</title>\n<style>body{{margin:1.5rem;background:#fff}}"
+            "figure{margin:0}svg{max-width:100%;height:auto}</style>\n"
+            f'<figure role="img" aria-label="{name}">{svg[svg.index("<svg") :]}'
+            "</figure>\n</html>\n"
+        )
+
+    def show(self, *, names: bool = False) -> Any:
+        """Show the figure in a notebook. ``names=True`` writes the method at each part.
+
+        Look there for the name of a part, then type it: ``plot.legend(...)``.
+
+        Args:
+            names: ``True`` writes the method at each part.
+        """
+        if not names:
+            return self
+        from ._names import with_names
+
+        return with_names(self._pages()[0])
+
+    def __tabreport__(self) -> tuple[Any, dict[str, Any]]:  # noqa: D105
+        from ._report import told
+
+        return told(self)
+
+    def _repr_png_(self) -> bytes:
+        return self._pages()[0]._bytes("png", 192)
+
+    def _repr_html_(self) -> str:
+        if self._spec.others:
+            return "\n".join(p._repr_html_() for p in self._pages())
+        page = self._layout_of()
+        data = base64.b64encode(self._bytes("png", 192, page)).decode()
+        return (
+            f'<img alt="{html.escape(self.alt)}" width="{round(page.width * 96 / 72)}" '
+            'style="max-width:100%;height:auto;background:#fff" '
+            f'src="data:image/png;base64,{data}">'
+        )
+
+    def __repr__(self) -> str:  # noqa: D105
+        if self._spec.others:
+            return "\n".join(map(repr, self._pages()))
+        page = self._layout_of()
+        first = f"{self.alt}, {page.width / 72:.3g} x {page.height / 72:.3g} inches"
+        return "\n".join([first, *page.notes])
+
+
+def _filled(path: str, known: Mapping[str, str]) -> str:
+    """The path with the subject in place of ``{id}``. No subject opens a folder."""
+
+    def one(found: re.Match[str]) -> str:
+        if found[1] not in known:
+            raise InputError(
+                f"save(): {{{found[1]}}} is not known. "
+                + nearest(found[1], known, "Write")
+            )
+        return re.sub(r'[\\/:*?"<>|]', "-", known[found[1]])
+
+    return re.sub(r"\{([^{}]*)\}", one, path) if known else path
+
+
+def _up(points: float) -> float:
+    """To the next tenth of an inch, which is what the message says."""
+    import math
+
+    return math.ceil(points / 7.2 - 1e-6) * 7.2
+
+
+_LENGTH = re.compile(r"(\d+(?:\.\d+)?)\s*(mm|cm|in|inch|inches|pt)")
+UNITS = {"mm": 1 / 25.4, "cm": 1 / 2.54, "pt": 1 / 72}
+
+
+def length(said: Any, word: str) -> float:
+    """Inches: ``3.5``, ``"89mm"``."""
+    value = None
+    if isinstance(said, str) and (found := _LENGTH.fullmatch(said.strip())):
+        value = float(found[1]) * UNITS.get(found[2], 1.0)
+    elif isinstance(said, int | float) and not isinstance(said, bool):
+        value = float(said)
+    if value is None:
+        raise InputError(
+            f'layout(): {word}= is a number of inches or a text such as "89mm", not '
+            f"{said!r}."
+        )
+    if not 0.8 <= value <= 60:
+        more = f' Did you mean "{said:g}mm"?' if isinstance(said, int | float) else ""
+        raise InputError(f"layout(): {word}= must be from 0.8 to 60 inches.{more}")
+    return value
+
+
+def frame(rows: Sequence[Mapping[str, Any]], spec: Spec) -> Any:
+    """Rows as a data frame of the library that the data came from."""
+    import narwhals.stable.v2 as nw
+
+    from .._old_plot._base import _kind_of, _plain
+
+    names = list(dict.fromkeys(k for r in rows for k in r))
+    columns = {k: [_plain(r.get(k)) for r in rows] for k in names}
+    for k in spec.dates & columns.keys():
+        columns[k] = _dates.objects(columns[k])
+    schema = {k: _kind_of(v) for k, v in columns.items()}
+    for k, kind in schema.items():
+        if kind == nw.Float64():
+            columns[k] = [None if v is None else float(v) for v in columns[k]]
+    data = spec.data
+    own: Any = nw.get_native_namespace(data.frame) if data is not None else "pandas"
+    if data is None or hasattr(data.native, "loc"):  # pandas has no days
+        for k, kind in schema.items():
+            schema[k] = nw.Datetime() if kind == nw.Date() else kind
+            if kind == nw.Int64() and None in columns[k]:  # nor missing integers
+                schema[k] = nw.Float64()
+    return nw.from_dict(columns, schema=schema, backend=own).to_native()

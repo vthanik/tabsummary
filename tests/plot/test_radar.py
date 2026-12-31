@@ -11,7 +11,7 @@ from reading import check_readable, words
 
 import tabsummary as ts
 from tabsummary import InputError
-from tabsummary.plot._colors import styles
+from tabsummary._old_plot._colors import styles
 
 SAID = {"id": "id", "by": "group", "out_of": data("people"), "levels": {"group": ARMS}}
 

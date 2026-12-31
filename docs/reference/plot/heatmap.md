@@ -164,7 +164,7 @@ ts.plot.heatmap(
     panels="TRT01A",
     where={"AVISITN": ">1"},
     levels={"TRT01A": ["Placebo", "High Dose"]},
-    labels=names,
+    labels={**names, "TRT01A": "Treatment"},
 )
 ```
 

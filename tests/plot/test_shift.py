@@ -184,7 +184,7 @@ def test_errors_say_what_to_write() -> None:
         ts.plot.shift(data, "y", start="x", total=True)
 
 
-@pytest.mark.parametrize("name", ["shift", "scatter", "ecdf", "bland_altman"])
+@pytest.mark.parametrize("name", ["shift", "bland_altman"])
 def test_labels_of_the_call_win_over_the_subject_data(name: str) -> None:
     people = ts.subject_data(
         read("plot_people"), id="id", by="group", labels={"group": "Old name"}
@@ -192,12 +192,9 @@ def test_labels_of_the_call_win_over_the_subject_data(name: str) -> None:
     data = LABS[LABS["week"] == 2]
     ask = {
         "shift": (("value",), {"start": "first", "high": 40}),
-        "scatter": (("first", "value"), {}),
         "bland_altman": (("first", "value"), {}),
-    }.get(name, (("value",), {}))
-    marks = {} if name == "ecdf" else {
-        "marks": {"A": {"where": {"id": ["701-1015"]}}}
-    }  # fmt: skip
+    }[name]
+    marks = {"marks": {"A": {"where": {"id": ["701-1015"]}}}}
     make = getattr(people.plot, name)
     for labels, want in ((None, "Old name"), ({"group": "Arm"}, "Arm")):
         plot = make(data, *ask[0], labels=labels, **ask[1], **marks)

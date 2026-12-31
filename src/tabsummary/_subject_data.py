@@ -14,7 +14,6 @@ from . import (
     _correlations,
     _counts,
     _crosstab,
-    _describe,
     _model,
     _over_time,
     _summary,
@@ -26,9 +25,10 @@ from ._data import Data, is_frame
 from ._errors import InputError, nearest, warn
 from ._groups import Level, People, levels_of, many
 from ._result import Result
-from ._steps import Look, Steps
+from ._steps import Look, Step, Steps
 
 if TYPE_CHECKING:
+    from .plot import Theme
     from .plot._subjects import SubjectPlots
 
 _GROUPS = ("by", "levels", "pool", "total")
@@ -59,7 +59,6 @@ _COUNTS = _defaults(_counts.counts)
 _OVER_TIME = _defaults(_over_time.over_time)
 _CROSSTAB = _defaults(_crosstab.crosstab) | {"totals": False}
 """Its ``total=`` adds sums, and no column of everybody: see ``crosstab`` below."""
-_DESCRIBE = _defaults(_describe.describe)
 _SURVIVAL = _defaults(_survival.survival)
 
 
@@ -78,6 +77,16 @@ class SubjectData(Steps):
         new.__dict__.update(self.__dict__)
         new._look = look
         return new
+
+    @property
+    def n(self) -> int:
+        """The number of subjects, for a title: ``f"Placebo (N = {placebo.n})"``.
+
+        One number for all subjects, also with ``by``. The number of each group:
+        ``safety.split_by("TRT01A")["Placebo"].n``. Subjects without a group are counted
+        too, so it can be larger than the N of all columns together.
+        """
+        return self._people.count
 
     def split_by(self, column: str | Sequence[str]) -> dict[Any, SubjectData]:
         """Split the subjects into subgroups, such as women and men.
@@ -312,15 +321,6 @@ class SubjectData(Steps):
         """
         return self._ask("summary", _summary.make, what, _SUMMARY, options)
 
-    def describe(self, *what: Any, **options: Any) -> Result:
-        """Give an overview of all columns, one row each: ``.describe()``.
-
-        For another data frame, pass it first: ``.describe(advs)``. Every row counts,
-        even if a subject has several. Takes all parameters of `ts.describe`.
-        """
-        question = self._question("describe", what, _DESCRIBE, options)
-        return Result(_describe.make, question, _describe.look_of(self._look))
-
     def correlations(self, *what: Any, **options: Any) -> Result:
         """Show the correlation of each pair: ``.correlations(["AGE", "BMIBL"])``.
 
@@ -409,9 +409,40 @@ class SubjectData(Steps):
 
         return SubjectPlots(self)
 
+    def plot_theme(self, theme: Theme) -> Self:
+        """Give all figures of the study one look.
+
+        Args:
+            theme: The look, written once with ``ts.plot.Theme()``: fonts, colors of
+                the groups, border, grid. What a figure itself says lies on top, and
+                ``.theme(...)`` of a figure takes its place.
+
+        Returns:
+            The same subjects. Their figures, and the figures of their tables, have
+            this look.
+
+        Raises:
+            InputError: This is not a ``ts.plot.Theme``.
+
+        Examples:
+            >>> import pandas as pd, tabsummary as ts
+            >>> people = pd.DataFrame({"id": [1, 2, 3], "age": [54, 61, 47]})
+            >>> look = ts.plot.Theme().font("Arial", fontsize=8).border()
+            >>> study = ts.subject_data(people, id="id").plot_theme(look)
+            >>> plot = study.plot.boxplot("age")
+        """
+        from .plot import Theme
+
+        if not isinstance(theme, Theme):
+            raise InputError(
+                "plot_theme(): there are no ready-made themes. Write your own, for "
+                "example study.plot_theme(ts.plot.Theme().font(fontsize=8))."
+            )
+        return self._add(Step("theme", theme))
+
     def __repr__(self) -> str:
         people = self._people
-        parts = [f"{people.count} subjects"]
+        parts = [f"{people.count} subject{'s' * (people.count != 1)}"]
         if people.by:
             groups = ", ".join(f"{g.key} (N = {g.count})" for g in people.groups)
             parts.append(f"by {' and '.join(people.by)}: {groups}")
@@ -475,7 +506,7 @@ def subject_data(
             alike, so the intervals usually become wider.
 
     Returns:
-        A `SubjectData` object with the methods ``.summary()``, ``.describe()``,
+        A `SubjectData` object with the methods ``.summary()``,
         ``.correlations()``, ``.counts()``, ``.over_time()``, ``.crosstab()``,
         ``.survival()``, ``.model()`` and ``.plot``. Steps such as ``.stats()`` apply to
         all tables that you make from it.

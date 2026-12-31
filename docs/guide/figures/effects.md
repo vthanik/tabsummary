@@ -26,9 +26,12 @@ overall = patients.survival(
 # New drug against Chemotherapy
 effect = overall.compare("Chemotherapy", "hazard ratio (ci)")
 effect.subgroups(["SEX", "STAGE", "ECOG"]).plot(
-    favors=("New drug", "Chemotherapy")
+    favors=("New drug better", "Chemotherapy better")
 )
 ```
+
+Each square is a hazard ratio, and the line its 95% confidence interval. The diamond is the result of all
+patients. An interval that crosses the line at 1 is also compatible with no effect.
 
 Results of a regression model:
 
@@ -44,8 +47,38 @@ ts.model(
 ).plot()
 ```
 
-`ts.plot.forest` draws existing results from a data frame. Name the columns with the label, the estimate
-and the two limits.
+`ts.plot.forest` draws existing results from a data frame. Name the columns with the row name, the
+estimate and the two limits. `columns` prints more of your data beside the names:
+
+```python
+results = pd.DataFrame({
+    "trial": ["Trial 1", "Trial 2", "Trial 3", "All trials"],
+    "patients": [212, 98, 341, 651],
+    "ratio": [0.74, 0.91, 0.68, 0.73],
+    "from": [0.55, 0.58, 0.53, 0.61],
+    "to": [0.99, 1.43, 0.87, 0.87],
+})
+trials = ts.plot.forest(
+    results,
+    label="trial",
+    estimate="ratio",
+    low="from",
+    high="to",
+    overall="All trials",
+    columns={"patients": "Patients"},
+    measure="Hazard ratio",
+)
+trials
+```
+
+A method changes the part with its name. Here, the estimates move beside the names, and the axis gets
+other limits:
+
+```python
+trials.text_columns({"estimate": "HR (95% CI)"}, loc="left").x_axis(
+    limits=(0.5, 2), ticks=[0.5, 1, 2]
+)
+```
 
 ## Adverse events compared with placebo
 
@@ -120,4 +153,5 @@ Without `stack`, each bar has a single color.
 
 All parameters: [`ts.plot.forest`](../../reference/plot/forest.md), [`ts.plot.dots`](../../reference/plot/dots.md),
 [`ts.plot.volcano`](../../reference/plot/volcano.md), [`ts.plot.butterfly`](../../reference/plot/butterfly.md). For colors, axes
-and reference lines, see [Change the appearance](../figures.md#change-the-appearance).
+and reference lines, see [Change the appearance](../figures.md#change-the-appearance). For the parts of a
+forest plot, see [Change a figure](../../reference/figure.md).

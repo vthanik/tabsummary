@@ -100,7 +100,7 @@ def test_missing_predictor() -> None:
     table = birth(data)
     assert compare(table, "odds ratios", "birth missing") == 4
     assert (
-        "170 of 189 rows are included in the model. Missing "
+        "170 of 189 subjects are included in the model. Missing "
         "values: age (19)." in table._board.notes
     )
 
@@ -577,8 +577,8 @@ def test_rows_with_another_value_are_left_out_and_told() -> None:
     own = birth(BIRTH[BIRTH["race"] != "other"])
     ours, theirs = ({r[0]: r[1:] for r in printed(t)} for t in (table, own))
     assert ours == theirs
-    assert "Excluded: 67 rows with another value of race." in table.notes
-    assert "122 of 189 rows are included in the model." in table.notes
+    assert "Excluded: 67 subjects with another value of race." in table.notes
+    assert "122 of 189 subjects are included in the model." in table.notes
 
 
 def test_the_reference_by_the_value_in_the_data() -> None:
@@ -759,8 +759,8 @@ def test_an_outcome_that_levels_does_not_name_is_told() -> None:
         BIRTH, kind="ordinal", value="race", predictors=["age"],
         levels={"race": ["white", "black"]},
     )  # fmt: skip
-    assert "Excluded: 67 rows with another value of race." in table.notes
-    assert "122 of 189 rows are included in the model." in table.notes
+    assert "Excluded: 67 subjects with another value of race." in table.notes
+    assert "122 of 189 subjects are included in the model." in table.notes
 
 
 def test_a_reference_without_an_event_is_named() -> None:
@@ -1081,7 +1081,6 @@ def test_the_page_of_names_knows_every_table() -> None:
         ts.model(data, kind="linear", value="x", predictors=["g"], means="g"),
         ts.model(data, kind="logistic", event={"e": 1}, predictors=["x"]),
         ts.crosstab(data, "g", "e"),
-        ts.describe(data),
     ]
     for result in results:
         for name, one in result._board.tables.items():

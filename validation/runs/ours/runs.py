@@ -213,10 +213,15 @@ def run_heart_tables(d: Any) -> dict[str, float]:
     """One column in full, and every cell of a cross table with its margins."""
     d = one_by_one(d)
     out: dict[str, float] = {"missing": d.status.isna().sum()}
-    for x in ts.describe(d, "status").tables["value counts"].dropna().itertuples():
-        out |= {f"{x.level}: n": x.n, f"{x.level}: percent": x.percent}
-        out |= {f"{x.level}: cumulative n": x.cumulative_n}
-        out |= {f"{x.level}: cumulative percent": x.cumulative_percent}
+    for x in ts.describe(d, "status").counts.dropna(subset="value").itertuples():
+        out |= {f"{x.value}: n": x.n, f"{x.value}: percent": x.percent}
+    counts = d.status.value_counts().sort_index()
+    found = ts.stat.frequencies(counts).more
+    for word in ("cumulative n", "cumulative percent"):
+        out |= {
+            f"{level}: {word}": v
+            for level, v in zip(counts.index, found[word], strict=True)
+        }
     table = ts.crosstab(
         d, "sex", "status", percent_of="known", missing=False, total=True
     )
@@ -230,23 +235,24 @@ def run_heart_tables(d: Any) -> dict[str, float]:
 
 
 def run_heart_cholesterol(d: Any) -> dict[str, float]:
-    """Every number of PROC UNIVARIATE that ts.describe has."""
+    """Every number of PROC UNIVARIATE, from ts.describe and ts.stat."""
     d = one_by_one(d)
-    tables = ts.describe(d, "cholesterol").tables
-    x = tables["numbers"].iloc[0]
+    x = ts.describe(d, "cholesterol").frame.iloc[0]
+    s, values = ts.stat, d.cholesterol
     out = {
         "N": x.n, "Sum Weights": x.n, "Mean": x["mean"], "Sum Observations": x["sum"],
-        "Std Deviation": x.sd, "Variance": x.variance, "Skewness": x.skewness,
-        "Kurtosis": x["kurtosis"], "Coeff Variation": x.cv, "Std Error Mean": x.se,
-        "Median": x["median"], "Interquartile Range": x.q3 - x.q1,
-        "missing": x.missing, "missing percent": x.missing_percent,
+        "Std Deviation": x.sd, "Variance": s.variance(values), "Skewness": x.skewness,
+        "Kurtosis": x["kurtosis"], "Coeff Variation": x.cv,
+        "Std Error Mean": s.se(values), "Median": x["median"],
+        "Interquartile Range": x.iqr, "missing": x.missing,
+        "missing percent": x.missing_percent,
         "quantile 0": x["min"], "quantile 100": x["max"],
     }  # fmt: skip
-    for q in tables["percentiles"].itertuples():
-        out[f"quantile {q.percent}"] = q.value
-    for end, rows in tables["extremes"].groupby("end"):
-        out |= {f"{end} {i}": v for i, v in enumerate(rows.value, 1)}
-    s, values = ts.stat, d.cholesterol
+    for percent in (1, 5, 10, 25, 50, 75, 90, 95, 99):
+        out[f"quantile {percent}"] = s.quantile(values.dropna(), percent / 100)
+    ends = values.dropna().drop_duplicates()
+    for end, rows in (("lowest", ends.nsmallest(5)), ("highest", ends.nlargest(5))):
+        out |= {f"{end} {i}": v for i, v in enumerate(rows, 1)}
     out |= {"Mode": s.mode(values), "Range": s.value_range(values)}
     out["Student's t statistic"] = s.t_test(values).statistic
     out["Sign statistic"] = s.sign_test(values).statistic

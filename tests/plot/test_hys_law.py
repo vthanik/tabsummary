@@ -252,7 +252,8 @@ def test_marks_around_the_possible_cases():
     check_readable(plot)
     with pytest.raises(InputError, match="'possible' is not known"):
         table = labs(9).drop_duplicates("id")
-        ts.plot.scatter(table, "value", "top", id="id", marks={name: {"possible": 1}})
+        said = {name: {"possible": 1}}
+        ts.plot.shift(table, "value", start="top", id="id", marks=said)
 
 
 def test_a_time_window_needs_the_day() -> None:

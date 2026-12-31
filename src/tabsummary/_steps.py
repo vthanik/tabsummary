@@ -22,7 +22,6 @@ from ._words import (
     CUMULATIVE,
     MEASURED,
     NAMES,
-    OF_COLUMNS,
     SAME,
     SHARE,
     SPREAD,
@@ -84,8 +83,11 @@ class Step:
     @property
     def word(self) -> str:
         """The step that the user wrote."""
-        if self.kind in ("headings", "blank lines", "texts", "show n", "abbreviations"):
+        own = ("headings", "blank lines", "texts", "show n", "show fit")
+        if self.kind in (*own, "abbreviations"):
             return f".{self.kind.replace(' ', '_')}()"
+        if self.kind == "decimal mark":
+            return ".texts()"
         return ".precision()" if self.kind.startswith(("prec", "data")) else ".stats()"
 
 
@@ -129,6 +131,17 @@ class Look:
     defaults: Mapping[str, Any] = field(default_factory=dict)
     used: set[tuple[int, Path]] = field(default_factory=set, compare=False)
     """Which parts of which steps made a cell. The rest did nothing."""
+
+    @property
+    def decimal_mark(self) -> str | None:
+        """What the last ``.texts(decimal_mark=)`` says."""
+        marks = [step.what for step in self.steps if step.kind == "decimal mark"]
+        return marks[-1] if marks else None
+
+    @property
+    def theme(self) -> Any:
+        """The last ``.plot_theme()`` of the study: only its figures use it."""
+        return next((s.what for s in self.steps[::-1] if s.kind == "theme"), None)
 
     def _look_up(self, i: int, column: str | None, context: Context) -> Found | None:
         found = _find(self.steps[i].what, column, context)
@@ -656,7 +669,12 @@ class Steps:
 
         return self._add(Step("show n", counted(show)))
 
-    def texts(self, texts: Mapping[str, str | None]) -> Self:
+    def texts(
+        self,
+        texts: Mapping[str, str | None] | None = None,
+        *,
+        decimal_mark: Literal[".", ","] | None = None,
+    ) -> Self:
         """Replace texts of the table: labels, headings and notes.
 
         Use it as the last step, because it needs the final texts. After
@@ -667,21 +685,28 @@ class Steps:
             texts: Dictionary with the text to replace and the new text:
                 ``{"Mean (SD)": "Average (SD)"}``. ``{n}`` in the new text of a group is
                 its number of subjects: ``{"Placebo": "Placebo (N = {n})"}``.
+            decimal_mark: ``","`` prints 12,5 in place of 12.5, and "1,2; 3,4" for an
+                interval. This changes the numbers of the table, not texts from your
+                data. Write the texts to replace as they then print, with a comma.
 
         Raises:
             InputError: The table does not contain the text.
         """
         from ._texts import check
 
-        if texts == {}:
-            return self._add()
-        return self._add(Step("texts", tuple(check(texts, ".texts()").items())))
+        steps = []
+        if decimal_mark is not None:
+            one_of(decimal_mark, (".", ","), "decimal_mark")
+            steps = [Step("decimal mark", decimal_mark)]
+        if texts or not (steps or texts == {}):
+            steps.append(Step("texts", tuple(check(texts, ".texts()").items())))
+        return self._add(*steps)
 
     def abbreviations(self, meanings: Mapping[str, str | None] | bool = True) -> Self:
         """Explain abbreviations in the last footnote.
 
         Without this method, a table explains only what stands in place of a value:
-        ``Abbreviations: NE, not estimable.`` ``.abbreviations()`` also explains the
+        ``Abbreviation: NE, not estimable.`` ``.abbreviations()`` also explains the
         statistics, such as CI and SD, as many journals ask.
 
         Args:
@@ -877,8 +902,6 @@ def _only_counts(pattern: Pattern) -> None:
             "have none."
         )
     for slot in pattern.slots:
-        if slot.base in OF_COLUMNS:
-            raise InputError(f".stats(): {slot.base!r} is a word of ts.describe().")
         if slot.base not in (*COUNTED, *SUMS):
             raise InputError(
                 f".stats(categories=): {slot.base!r} needs numbers, and categories "

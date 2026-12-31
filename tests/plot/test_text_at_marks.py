@@ -64,7 +64,7 @@ def test_other_figures() -> None:
     text = words(ts.plot.spider(lines, "v", "t", **said).pages[0])
     assert {"Rash", "Fever, Itch"} <= {*text}
     named = {"High": {"where": {"last": ">4"}, "text": "id"}}
-    plot = ts.plot.scatter(PEOPLE, "base", "last", id="id", marks=named)
+    plot = ts.plot.bland_altman(PEOPLE, "base", "last", id="id", marks=named)
     assert "2" in words(plot.pages[0])
     plot = ts.plot.shift(PEOPLE, "last", id="id", start="base", marks=named)
     check_readable(plot)
@@ -77,7 +77,7 @@ def test_other_figures() -> None:
 def test_texts_without_room_are_counted() -> None:
     same = pd.DataFrame({"id": [*range(60)], "x": 1.0, "y": 1.0})
     said = {"All": {"where": {"x": 1}, "text": "id"}}
-    plot = ts.plot.scatter(same, "x", "y", id="id", marks=said, size=(3, 3))
+    plot = ts.plot.shift(same, "y", start="x", id="id", marks=said, size=(3, 3))
     assert "marked points not labeled" in " ".join(plot.notes)
 
 

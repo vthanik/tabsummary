@@ -79,7 +79,7 @@ def test_steps_reach_every_table() -> None:
     assert [c.role for c in table._board.columns] == ["group", "group", "effect", "p"]
     # What only one table says has its heading in front. What all say stands there once.
     notes = table.notes
-    assert "A: Difference in means: t interval." in notes
+    assert "A: Difference in means: t interval, unequal variances." in notes
     twice = ts.combine({"A": age(), "B": age()}).compare("Men")
     assert twice.notes == age().compare("Men").notes
 
@@ -368,3 +368,12 @@ def test_a_note_without_its_words_goes_with_the_name_in_front() -> None:
     assert those
     less = table.texts({note.removeprefix("Status: "): "" for note in those})
     assert [*less.notes] == [n for n in table.notes if n not in those]
+
+
+def test_no_p_value_for_a_column_that_is_alone_in_its_table() -> None:
+    table = ts.combine({"A": age(), "B": good()}).p_values({"age": False})
+    rows = {r[0].strip(): r[-1] for r in text(table)}
+    assert not rows["age, mean (SD)"]
+    assert rows["good, n (%)"]
+    none = ts.combine({"A": age(), "B": good()})
+    assert str(none.p_values({"age": False, "good": False})) == str(none)

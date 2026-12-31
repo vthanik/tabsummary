@@ -47,8 +47,11 @@ trial = ts.subject_data(
 overall = trial.survival(
     adtte, time={"AVAL": "Months"}, event={"CNSR": 0}, where={"PARAMCD": "OS"}
 )
-figure = overall.compare("Chemotherapy").plot(
-    x_axis={"ticks": "every 6", "label": "Months"}, y_axis={"label": "Alive (%)"}
+figure = (
+    overall.compare("Chemotherapy")
+    .plot()
+    .x_axis(label="Months", ticks="every 6")
+    .y_axis(label="Alive (%)")
 )
 ```
 
@@ -60,7 +63,7 @@ A subgroup is a column of the subjects. For "65 or older", make the column first
 
 ```python
 effects = overall.compare("Chemotherapy", "hazard ratio (ci)").subgroups(["SEX", "STAGE"])
-figure = effects.plot(favors=("New drug", "Chemotherapy"))
+figure = effects.plot(favors=("New drug better", "Chemotherapy better"))
 ```
 
 ## Means at each visit
@@ -72,10 +75,10 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 figure = safety.plot.means(
     advs,
     "CHG",
-    time="AVISIT",
+    x="AVISIT",
     panels="PARAM",
     levels={"AVISIT": ["Week 8", "Week 16", "Week 24"]},
-    y_axis={"label": "Change from baseline"},
+    labels={"CHG": "Change from baseline"},
 )
 ```
 
@@ -133,18 +136,26 @@ figure = trial.plot.waterfall(
 )
 ```
 
-## Parameters that most figures share
+## Change the look
 
-| Parameter | Example |
+What changes a number is an argument of the function. How the figure looks is a method behind it, with the name of
+the part. A method returns a new figure, so keep the result: `figure = figure.legend("bottom")`.
+
+| Method | Example |
 |---|---|
-| `x_axis`, `y_axis` | `{"label": "Weeks", "min": 0, "max": 24, "ticks": "every 4"}`, also a list of numbers or a dictionary with your own words |
-| `x_lines`, `y_lines` | `{0: "First dose"}` |
-| `panels`, `panel_columns` | `panels="PARAM"` |
-| `colors` | `{"Placebo": "gray", "High Dose": "navy"}` |
-| `labels` | `{"TRT01P": "Treatment"}`: the name of a column on an axis, above a column of text or as the title of a legend. Without it, the figure prints the name of the column |
-| `legend` | `"bottom"`, `"right"`, `"top right"`, `False`. With a title: `{"title": "Treatment", "position": "right"}`; `{"title": ""}` removes the title |
-| `texts` | `{"Events": "Milestones"}` replaces any printed text, `{"Events": ""}` removes it |
-| `size` | Width and height in inches: `(8, 4.5)` |
+| Axis | `.x_axis(label="Weeks", limits=(0, 24), ticks="every 4", rotation=45)`, `.y_axis(scale="log")` |
+| Line at a value | `.add_refline(x=12, label="Primary analysis")` |
+| One group | `.group("Placebo", color="gray", linewidth=2)` |
+| Legend | `.legend("upper right")`, `.legend("bottom", title="Treatment")`, `.legend(visible=False)` |
+| Numbers below the plot | `.axis_table("at risk", "events")` |
+| Printed statistics | `.stats(visible=False)` |
+| Texts | `.texts({"Number at risk": "Patients at risk"})`; an empty text removes it |
+| Size | `.layout(width=7, height=4.5)` in inches, or `width="89mm"` |
+| Grid and border | `.grid()`, `.grid(visible=False)`, `.border()` |
+
+In the function: `panels="PARAM"` draws a plot for each value, `labels={"TRT01P": "Treatment"}` gives a column its
+printed name. `figure.show(names=True)` shows the name of each part of this figure. The numbers are in
+`figure.numbers`, the statistics in `figure.results`.
 
 ## Save a figure
 

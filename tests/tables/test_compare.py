@@ -73,10 +73,7 @@ def test_subjects_without_a_stratum_are_told() -> None:
     told = [n for n in table._board.notes if "stratum" in n]
     assert told == ["Excluded from the comparison: 3 subjects with a missing stratum."]
     ranks = numbers(data).p_values("wilcoxon", strata="part")
-    assert (
-        "Excluded from the comparison: 3 rows with a missing "
-        "stratum." in ranks._board.notes
-    )
+    assert told[0] in ranks._board.notes
 
 
 def test_shares_in_a_logistic_model() -> None:
@@ -102,7 +99,8 @@ def test_adjusted_means(test: str, options: dict[str, Any]) -> None:
 
 def test_the_note_of_a_mean_ratio_names_its_interval() -> None:
     table = numbers().stats("geometric mean").compare("Men", "mean ratio (ci)")
-    assert any("t interval on the log scale." in n for n in table.notes)
+    said = "t interval on the log scale, unequal variances."
+    assert any(said in n for n in table.notes)
     assert not any("t on the log" in n for n in table.notes)
 
 

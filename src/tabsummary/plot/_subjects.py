@@ -11,7 +11,7 @@ from .._errors import nearest
 
 if TYPE_CHECKING:
     from .._subject_data import SubjectData
-    from ._base import Figure
+    from .figure import Figure
 
 
 class SubjectPlots:
@@ -49,10 +49,10 @@ class SubjectPlots:
 
 def _figures() -> dict[str, Callable[..., Figure]]:
     """The figures that count subjects. A figure of plain numbers has no `out_of`."""
-    from tabsummary import plot
+    from tabsummary import _old_plot, plot
 
     found: dict[str, Callable[..., Figure]] = {}
-    for name in plot.__all__:
+    for name in dict.fromkeys([*plot.__all__, *_old_plot.__all__]):
         one = getattr(plot, name)
         if inspect.isfunction(one) and "out_of" in inspect.signature(one).parameters:
             found[name] = one

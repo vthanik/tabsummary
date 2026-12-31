@@ -151,18 +151,6 @@ def test_categories_of_a_summary() -> None:
     assert names(**amount, ascending=True) == names(**amount)[::-1]
 
 
-def test_columns_of_describe() -> None:
-    def names(**said: Any) -> list[str]:
-        table = ts.describe(EVENTS, **said)
-        return [r.label for r in table._board.rows if r.label in EVENTS]
-
-    assert names(sort="missing")[0] == "place"
-    assert names(sort="missing", ascending=True)[-1] == "place"
-    assert names(sort="alphabet", ascending=False) == ["term", "place", "id", "body"]
-    with pytest.raises(ts.InputError, match="ascending= needs sort="):
-        names(ascending=True)
-
-
 @pytest.mark.parametrize(
     ("said", "text"),
     [

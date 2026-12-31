@@ -17,7 +17,6 @@ grades = {f"Grade {grade}": grade for grade in range(1, 6)}
 grades |= {"Grade 3-5": [3, 4, 5], "Total": [1, 2, 3, 4, 5]}
 
 reports = []
-size = adsl["TRT01P"].value_counts()
 for treatment, subjects in safety.split_by("TRT01P").items():
     table = subjects.counts(
         adae,
@@ -35,7 +34,7 @@ for treatment, subjects in safety.split_by("TRT01P").items():
         "Table 14.3.1.6",
         "Adverse events by class, term and highest grade",
         "Safety population",
-        f"Treatment: {treatment} (N = {size[treatment]})",
+        f"Treatment: {treatment} (N = {subjects.n})",
     )
     reports.append(report)
 

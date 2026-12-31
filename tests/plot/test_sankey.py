@@ -13,7 +13,7 @@ from reading import check_readable, words
 
 import tabsummary as ts
 from tabsummary import InputError
-from tabsummary.plot.sankey import sankey
+from tabsummary._old_plot.sankey import sankey
 
 RNG = np.random.default_rng(11)
 WEEKS = ["Baseline", "Week 4", "Week 12"]

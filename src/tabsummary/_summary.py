@@ -36,6 +36,7 @@ from ._compare import Source
 from ._data import Data, Mask, text_of
 from ._errors import InputError, one_of
 from ._groups import Group, Level, levels_of, many, natural, not_shown
+from ._names import in_text
 from ._order import (
     check_sort,
     frequent,
@@ -54,7 +55,6 @@ from ._words import (
     BOTH_WAYS,
     COUNTED,
     CUMULATIVE,
-    OF_COLUMNS,
     OF_PAIRS,
     PERCENTILE,
     SUMS,
@@ -191,8 +191,9 @@ def summary(
         missing: Label of the row that counts missing values. The row appears only if
             values are missing. Default: categories have the row "Missing", and for a
             numeric column without ``n`` in the table a note counts them. ``True``: a
-            numeric column has the row too. ``False``: no such row, only a note. A list
-            names the columns that get the row, for example ``missing=["RACE"]``.
+            numeric column has the row too, also below ``n``. ``False``: no such row,
+            only a note. A list names the columns that get the row, for example
+            ``missing=["RACE"]``.
         missing_column: Adds a column with the number of subjects without a value for
             each variable, over all groups. It replaces the rows and notes that count
             them. ``True`` labels it "Missing"; a string is your own heading.
@@ -400,8 +401,7 @@ def _patterns(ask: Ask, look: Look, item: Item, behind: Any) -> tuple[Pattern, .
     """The cells of this thing. A statistic that does not fit stops with help."""
     numbers = item.kind in ("numbers", "date")
     kind = "numbers" if numbers else "categories"
-    only = ask.name == "describe" and not numbers
-    found = look.patterns(kind, item.name, behind, all_counts=only) or ()
+    found = look.patterns(kind, item.name, behind) or ()
     check_words(ask.people.weights, found)
     if item.kind == "date":
         wrong = {p: [s.name for s in p.slots if not _of_dates(s.name)] for p in found}
@@ -470,8 +470,6 @@ def no_same_whole(base: Any) -> str:
 
 
 def _check_of_columns(word: str) -> None:
-    if word in OF_COLUMNS:
-        raise InputError(f".stats(): {word!r} is a word of ts.describe().")
     if word in OF_PAIRS:
         raise InputError(f".stats(): {word!r} is a word of ts.correlations().")
     if word in BOTH_WAYS:
@@ -777,9 +775,9 @@ def _note_sums(ask: Ask, board: Board, look: Look, items: Sequence[Item]) -> Non
         return
     board.note(f"Sum = total of {text}.")
     inside = np.any([*ask.rows.groups], axis=0)
-    gone = int((inside & np.isnan(ask.memo["amounts"])).sum())
-    if gone:
-        board.note(f"Excluded from the sums: {many(gone, 'row')} with missing {text}.")
+    if (gone := inside & np.isnan(ask.memo["amounts"])).any():
+        who = ask.who(gone, records=True)
+        board.note(f"Excluded from the sums: {who} with missing {in_text(text)}.")
 
 
 # ---- one thing
@@ -821,6 +819,7 @@ def _write_rows(
     cell: Callable[[Pattern, Group], str],
     source: Source,
     behind: dict[str, Callable[[], Mask]],
+    of: Callable[[Pattern], dict[str, Callable[[], Mask]] | None] = lambda _: None,
 ) -> Row:
     """The rows of one thing that has no levels. Returns its first row."""
     name = f"{block.text}|{item.name}"
@@ -858,7 +857,8 @@ def _write_rows(
         extra = 1 if p.below else 0
         row = Row(
             p.label(ask.confidence), cells, deep + extra, "value", name,
-            source.named(p.names), behind, "" if counts else f"{name}|{p.text}",
+            source.named(p.names), of(p) or behind,
+            "" if counts else f"{name}|{p.text}",
         )  # fmt: skip
         board.rows.append(row)
         first = first or row
@@ -938,8 +938,15 @@ def _numbers(
     )
     rows_behind = {g.key: _lazy(masks[g.key] & known) for g in ask.groups}
     row = _write_rows(
-        ask, board, block, item, patterns, deep, plain, cell, source, rows_behind
-    )
+        ask, board, block, item, patterns, deep, plain, cell, source, rows_behind,
+        lambda p: {
+            g.key: partial(
+                rows_of, data, item.name, p, masks[g.key],
+                partial(lambda g: have(g).values, g),
+            )
+            for g in ask.groups
+        },
+    )  # fmt: skip
     if weights is None:
         _note_numbers(board, names, x, block.mask & known, item.label, ask.confidence)
     else:
@@ -947,11 +954,27 @@ def _numbers(
             board.note(text)
     if _in_column(ask, board, block, item, known, row):
         return
-    if not {"n", "missing", "missing percent"} & set(names):
+    # ``n`` tells it too, but who asks for the row gets it.
+    asked = ask.options["missing"] is not None and bool(missing_line(ask, item.name))
+    if not {"missing", "missing percent", *([] if asked else ["n"])} & set(names):
         # The word "Missing" alone is clear below a heading only.
         alone = beside_name(patterns) and not plain
         below = deep if alone or plain else deep + 1
         _missing(ask, board, block, item, masks, known, below, alone=alone)
+
+
+def rows_of(
+    data: Data, name: str, pattern: Pattern, rows: Mask, found: Callable[[], Any]
+) -> Mask:
+    """The rows behind a statistic: for "Max" those with this value, not all."""
+    codes, values = data.codes(name)
+    words = {slot.name for slot in pattern.slots}
+    if words and words <= {"missing", "missing percent"}:
+        return rows & (codes < 0)
+    if not words or not words <= {"min", "max"}:
+        return rows & (codes >= 0)
+    wanted = {found().get(word) for word in words}
+    return rows & np.array([*(v in wanted for v in values), False])[codes]
 
 
 def _of_level(
@@ -1091,9 +1114,7 @@ def _categories(
                 label = p.label(ask.confidence)
                 board.rows.append(Row(label, cells, deep + 2, "value", name))
     inside = np.any([*masks.values()], axis=0)
-    if said := not_shown(
-        ask.data, item.name, item.tested, inside, item.label, block.text
-    ):
+    if said := not_shown(ask, item.name, item.tested, inside, item.label, block.text):
         board.note(said)
     share = patterns if ask.options["percent_of"] != "known" else ()
     empty = bool((inside & ~known).any())
@@ -1221,14 +1242,14 @@ def _missing(
         )  # fmt: skip
     stats = ask.options["across"] == "stats"
     if label is None or (stats and not share):
-        count = int(np.any([*empty.values()], axis=0).sum())
+        count = ask.who(np.any([*empty.values()], axis=0))
         some = [g for g in ask.groups if g.kind != "total" and gone[g.key]]
         each = ", ".join(f"{', '.join(g.names)}: {gone[g.key]}" for g in some)
         each = each if ask.people.by else ""
         where = "; ".join(filter(None, (block.text, each)))
         where = f" ({where})" if where else ""
         name = item.label.strip() or item.name
-        board.note(f"{name}: missing in {many(count, 'row')}{where}.")
+        board.note(f"{name}: missing in {count}{where}.")
         return True
     name = f"{block.text}|{item.name}"
     behind = {key: _lazy(mask) for key, mask in empty.items()}
@@ -1481,11 +1502,12 @@ def _one_row_each(ask: Ask, block: Block, item: Item, known: Mask) -> None:
                 ]
             )
             more = " in both groups" if g.kind == "joined" else ""
+            unit = ' If each row is an event of its own, write unit="events".'
             raise InputError(
                 f"{item.name}: subject {who!r} has {int(counts.max())} values{more}"
                 f"{f' ({block.text})' if block.text else ''}. Keep one row for each "
-                "subject: use where=, or make a block for each value with within=. If "
-                'each row is an event of its own, write unit="events".'
+                "subject: use where=, or make a block for each value with within=."
+                + unit * ("unit" in ask.options)
             )
 
 
@@ -1575,7 +1597,7 @@ def _levels_across(ask: Ask, board: Board, look: Look, items: list[Item]) -> Non
                 _one_row_each(ask, block, item, known)
             inside = np.any([*masks.values()], axis=0)
             if said := not_shown(
-                ask.data, item.name, item.levels, inside, item.label, block.text
+                ask, item.name, item.levels, inside, item.label, block.text
             ):
                 board.note(said)
             behind = ask.behind(block)

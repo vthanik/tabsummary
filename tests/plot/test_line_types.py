@@ -10,8 +10,8 @@ import pytest
 from reading import check_readable
 
 import tabsummary as ts
-from tabsummary import InputError
-from tabsummary.plot._base import SOME
+from tabsummary import InputError, _old_plot
+from tabsummary._old_plot._base import SOME
 
 rng = np.random.default_rng(5)
 N = 24
@@ -40,33 +40,17 @@ EVENTS = PEOPLE[["id"]].iloc[:15].assign(term=["Rash", "Ache", "Ache"] * 5)
 BY = {"id": "id", "by": "arm"}
 OF = {**BY, "out_of": PEOPLE[["id", "arm"]]}
 DRAW = {
-    "survival": lambda **w: ts.plot.survival(
-        PEOPLE, time="days", event={"ill": 1}, **BY, **w
-    ),
-    "cumulative_incidence": lambda **w: ts.plot.cumulative_incidence(
-        PEOPLE, time="days", event={"end": 1}, competing={"end": 2}, **BY, **w
-    ),
-    "hazard": lambda **w: ts.plot.hazard(
-        PEOPLE, time="days", event={"ill": 1}, **BY, **w
-    ),
     "radar": lambda **w: ts.plot.radar(
         EVENTS.assign(term=["Rash", "Ache", "Pain"] * 5), "term", **OF, **w
     ),
-    "boxplot": lambda **w: ts.plot.boxplot(
-        VISITS, "v", time="week", points="all", **BY, **w
-    ),
-    "means": lambda **w: ts.plot.means(VISITS, "v", time="week", **BY, **w),
-    "lines": lambda **w: ts.plot.lines(VISITS, "v", time="week", **BY, **w),
     "concentration": lambda **w: ts.plot.concentration(
         VISITS, "v", time="week", **BY, **w
     ),
-    "ecdf": lambda **w: ts.plot.ecdf(PEOPLE, "x", **BY, **w),
     "roc": lambda **w: ts.plot.roc(PEOPLE, "x", event={"ill": 1}, **BY, **w),
     "qq": lambda **w: ts.plot.qq(PEOPLE, "x", **BY, **w),
     "pairs": lambda **w: ts.plot.pairs(
         PEOPLE.assign(z=PEOPLE["x"] + PEOPLE["y"]), ["x", "y", "z"], by="arm", **w
     ),
-    "scatter": lambda **w: ts.plot.scatter(PEOPLE, "x", "y", line=True, **BY, **w),
     "dose_response": lambda **w: ts.plot.dose_response(
         PEOPLE, "y", dose="dose", **BY, **w
     ),
@@ -96,7 +80,7 @@ def drawn(plot, what: str) -> set:
 
 def test_no_figure_is_forgotten():
     named = {
-        n for n in ts.plot.__all__ if n != "Figure" if any(knows(n, w) for w in SOME)
+        n for n in _old_plot.__all__ if n != "Figure" if any(knows(n, w) for w in SOME)
     }
     assert named == set(DRAW)
 
@@ -111,8 +95,8 @@ def test_symbols(name):
     assert "*" in drawn(plot, "symbols")
     assert "*" not in drawn(DRAW[name](), "symbols")
     keys = [e.look.get("marker") for s in plot.pages[0].sections for e in s.entries]
-    # One group against another needs no legend, and a box shows the group itself.
-    assert "*" in keys or not keys or name == "boxplot"
+    # One group against another needs no legend.
+    assert "*" in keys or not keys
     check_readable(plot)
 
 
@@ -128,23 +112,6 @@ def test_line_types(name):
     assert ":" in keys
 
 
-def test_thin_lines_take_the_type_and_symbol_only_when_asked():
-    many = pd.concat([VISITS.assign(id=VISITS["id"] + 100 * i) for i in range(3)])
-    words = {"time": "week", **BY}
-    plain = ts.plot.lines(many, "v", **words)
-    assert drawn(plain, "symbols") == {"None"}
-    asked = ts.plot.lines(many, "v", **words, symbols={"B": "star"}, line_types=":")
-    assert "*" in drawn(asked, "symbols")
-    assert {x.get_linestyle() for x in asked.axes.lines} == {":"}
-
-
-def test_words_that_need_a_line():
-    with pytest.raises(InputError, match=r"there is no line. Add line=True"):
-        ts.plot.scatter(PEOPLE, "x", "y", line_types="solid", **BY)
-    with pytest.raises(InputError, match=r"with line=False there are no lines"):
-        ts.plot.means(VISITS, "v", time="week", line=False, line_types="solid", **BY)
-
-
 @pytest.mark.parametrize("name", [n for n in DRAW if knows(n, "symbols")])
 def test_open_symbols(name):
     plot = DRAW[name](symbols={"B": "open circle"})
@@ -154,11 +121,11 @@ def test_open_symbols(name):
     assert faces & {"white", "none"}
     assert not any("open" in str(x.get_marker()) for x in lines)
     known = [e.get("marker") for e in looks]
-    assert not looks or "open o" in known or name == "boxplot"
+    assert not looks or "open o" in known
     check_readable(plot)
 
 
-@pytest.mark.parametrize("name", ["dots", "scatter", "dose_response"])
+@pytest.mark.parametrize("name", ["dots", "bland_altman", "dose_response"])
 def test_a_circle_is_full_unless_it_is_open(name):
     both = {"A": "circle", "B": "square"}
     lines = [x for ax in DRAW[name](symbols=both).pages[0].axes for x in ax.lines]
@@ -169,4 +136,4 @@ def test_a_circle_is_full_unless_it_is_open(name):
 
 def test_an_unknown_open_symbol():
     with pytest.raises(InputError, match="'open line' is not a symbol"):
-        DRAW["means"](symbols="open line")
+        DRAW["concentration"](symbols="open line")

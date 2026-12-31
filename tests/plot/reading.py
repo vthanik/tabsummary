@@ -8,7 +8,7 @@ from typing import Any
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.text import Text
 
-from tabsummary.plot._base import settings
+from tabsummary._old_plot._base import settings
 
 
 def drawn(page: Any) -> Any:

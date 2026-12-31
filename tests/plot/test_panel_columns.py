@@ -9,12 +9,12 @@ from reading import check_readable, drawn
 from test_rules import BY_GROUP, OTHERS, PEOPLE, TABLES, draw
 
 import tabsummary as ts
-from tabsummary import InputError
+from tabsummary import _old_plot
 
 WITH = [
     name
     for name in [*BY_GROUP, "states"]
-    if "panel_columns" in inspect.signature(getattr(ts.plot, name)).parameters
+    if "panel_columns" in inspect.signature(getattr(_old_plot, name)).parameters
 ]
 
 
@@ -30,12 +30,12 @@ def _panels(name: str, **words: int) -> ts.plot.Figure:
 
 
 def test_every_figure_with_panels_knows_the_word() -> None:
-    alone = {"heatmap", "forest", "profile"}  # beside or above each other, one axis
-    for name in ts.plot.__all__:
-        known = inspect.signature(getattr(ts.plot, name)).parameters
+    alone = {"heatmap"}  # beside each other, one axis
+    for name in {*_old_plot.__all__} - {"Figure"}:
+        known = inspect.signature(getattr(_old_plot, name)).parameters
         if "panels" in known and name not in alone:
             assert "panel_columns" in known, name
-    assert len(WITH) > 20
+    assert WITH
 
 
 @pytest.mark.filterwarnings("ignore:roc")
@@ -47,12 +47,8 @@ def test_so_many_panels_stand_in_a_row(name: str, columns: int) -> None:
         drawn(page)
         plots = [a.get_position() for a in page.axes]
         lefts = {round(p.x0, 2) for p in plots}
-        assert len(lefts) == columns or (name == "histogram" and columns == 2)
+        assert len(lefts) == columns
         assert len({round(p.y1, 2) for p in plots}) == -(-len(plots) // columns)
     check_readable(plot)
 
 
-@pytest.mark.parametrize("wrong", [0, 1.5, True, "2"])
-def test_a_wrong_number(wrong: object) -> None:
-    with pytest.raises(InputError, match="panel_columns=: write a whole number"):
-        _panels("means", panel_columns=wrong)  # type: ignore[arg-type]
