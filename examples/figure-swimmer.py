@@ -20,20 +20,16 @@ efficacy = ts.subject_data(
 )
 
 figure = efficacy.plot.swimmer(
-    bars="TRTDURM",
+    "TRTDURM",
     where={"TRT01P": "New drug", "STAGE": "III"},
     color="BOR",
+    marks={"Response": {"data": adrs, "day": "STARTM"}, "Death": "DTHMONTH"},
+    ongoing={"EOTSTT": "ONGOING"},
+    time_unit="months",
     levels={"BOR": ["CR", "PR", "SD", "PD", "NE"]},
-    labels={"BOR": "Best response"},
-    left_columns={"USUBJID": "Patient"},
+    labels={"USUBJID": "Patient", "BOR": "Best response"},
     per_page=30,
-    marks={
-        "Response": {"data": adrs, "day": "STARTM", "symbol": "triangle"},
-        "Death": {"day": "DTHMONTH", "symbol": "square", "color": "black"},
-        "Treatment ongoing": {"where": {"EOTSTT": "ONGOING"}, "symbol": "arrow"},
-    },
-    x_axis={"label": "Months"},
-)
+).x_axis(label="Months")
 
 report = tr.figure(figure).title(
     "Figure 14.2.4",

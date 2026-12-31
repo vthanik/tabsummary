@@ -16,14 +16,13 @@ efficacy = ts.subject_data(
     by="TRT01P",
     where={"ITTFL": "Y"},
     levels={"TRT01P": ["Chemotherapy", "New drug"]},
+    labels={"BESTCHG": "Best change in tumor size (%)", "BOR": "Best response"},
 )
 
-figure = efficacy.plot.waterfall(
-    value="BESTCHG",
-    color="BOR",
-    levels={"BOR": ["CR", "PR", "SD", "PD", "NE"]},
-    y_lines={20: "+20%", -30: "-30%"},
-    y_axis={"label": "Best change in tumor size (%)"},
+figure = (
+    efficacy.plot.waterfall("BESTCHG", color="BOR")
+    .add_refline(y=20, label="+20%")
+    .add_refline(y=-30, label="-30%")
 )
 
 report = tr.figure(figure).title(

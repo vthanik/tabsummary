@@ -397,8 +397,6 @@
           
             
               
-                
-              
               <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
                 <div class="md-sidebar__scrollwrap">
                   <div class="md-sidebar__inner">
@@ -12774,9 +12772,7 @@
             
             
               
-                
-              
-              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" hidden>
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
                 <div class="md-sidebar__scrollwrap">
                   
                     
@@ -12898,8 +12894,6 @@
               
                 
 
-  
-
 
 
 
@@ -12924,30 +12918,31 @@
 <pre class="says wide">189 rows, 7 columns, 0 repeated rows, no missing values, different in every row: mother
 Percent: of the values that are there. Missing: of all rows.
 
-mother         first, last       1, 189           all different
-number
+Column         Type, missing  Summary
+------------------------------------------------------------------------------
+mother         number         first, last       1, 189           all different
 
-low_weight     no                130 (68.8%)      ████████████
-text           yes                59 (31.2%)      █████
+low_weight     text           no                130 (68.8%)      ████████████
+                              yes                59 (31.2%)      █████
 
-age            mean (SD)         23.2 (5.30)      ▃█▇█▅▄▄▁▁  ▁
-number         min, median, max  14, 23, 45
-               Q1, Q3            19, 26           24 distinct
+age            number         mean (SD)         23.2 (5.30)      ▃█▇█▅▄▄▁▁  ▁
+                              min, median, max  14, 23, 45
+                              Q1, Q3            19, 26           24 distinct
 
-mother_weight  mean (SD)         130 (30.6)       ▂▅█▆▃▂▂▂▁▁▁▁
-number         min, median, max  80, 121, 250
-               Q1, Q3            110, 140         75 distinct
+mother_weight  number         mean (SD)         130 (30.6)       ▂▅█▆▃▂▂▂▁▁▁▁
+                              min, median, max  80, 121, 250
+                              Q1, Q3            110, 140         75 distinct
 
-smokes         no                115 (60.8%)      ████████████
-text           yes                74 (39.2%)      ████████
+smokes         text           no                115 (60.8%)      ████████████
+                              yes                74 (39.2%)      ████████
 
-race           White             96 (50.8%)       ████████████
-text           Other             67 (35.4%)       ████████
-               Black             26 (13.8%)       ███
+race           text           White             96 (50.8%)       ████████████
+                              Other             67 (35.4%)       ████████
+                              Black             26 (13.8%)       ███
 
-birth_weight   mean (SD)         2945 (729)       ▁▁▂▄▇▆█▆▇▄▁▁
-number         min, median, max  709, 2977, 4990
-               Q1, Q3            2414, 3487       131 distinct</pre>
+birth_weight   number         mean (SD)         2945 (729)       ▁▁▂▄▇▆█▆▇▄▁▁
+                              min, median, max  709, 2977, 4990
+                              Q1, Q3            2414, 3487       131 distinct</pre>
 <p>You do not have to name a column. Each column has its own few lines, in the order of your data.</p>
 <table>
 <thead>
@@ -12995,8 +12990,10 @@ that are different in every row, such as a patient number. Compare it with what 
 <p>Do men or women lack more values? Add <code>by</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">describe</span><span class="p">(</span><span class="n">lung</span><span class="p">,</span> <span class="s2">"meal_calories"</span><span class="p">,</span> <span class="n">by</span><span class="o">=</span><span class="s2">"sex"</span><span class="p">)</span>
 </code></pre></div>
-<pre class="says">meal_calories by sex   number
+<pre class="says">meal_calories by sex (number)
+=============================
 sex      n  missing  mean   SD  min   Q1  median    Q3   max
+--------------------------------------------------------------------------
 Men    114       24   981  413  169  768    1025  1175  2600  ▁▅▂▆█▇▂   ▁▁
 Women   67       23   841  369   96  588     925  1075  2450  ▂▄▆▅█▅     ▁</pre>
 <p>To see the rows, you do not need a package for tables:</p>
@@ -13021,8 +13018,11 @@ Women   67       23   841  369   96  588     925  1075  2450  ▂▄▆▅█▅
 <p>Name the column. For text, you see every value with its count:</p>
 <div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">describe</span><span class="p">(</span><span class="n">births</span><span class="p">,</span> <span class="s2">"race"</span><span class="p">)</span>
 </code></pre></div>
-<pre class="says">race   text   189 values, 0 missing, 3 distinct
+<pre class="says">race (text)
+===========
+189 values, 0 missing, 3 distinct
         n     %  Cumulative %
+-------------------------------------------
 White  96  50.8          50.8  ████████████
 Other  67  35.4          86.2  ████████
 Black  26  13.8         100.0  ███</pre>
@@ -13031,7 +13031,9 @@ Black  26  13.8         100.0  ███</pre>
 weights in kilograms:</p>
 <div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">describe</span><span class="p">(</span><span class="n">births</span><span class="p">,</span> <span class="s2">"birth_weight"</span><span class="p">)</span>
 </code></pre></div>
-<pre class="says">birth_weight   number   189 values, 0 missing, 131 distinct
+<pre class="says">birth_weight (number)
+=====================
+189 values, 0 missing, 131 distinct
 mean                2945  min      709
 SD                   729  5%      1790
 CV                 24.8%  Q1      2414
@@ -13041,9 +13043,7 @@ skewness           -0.21  95%     3997
 excess kurtosis    -0.08  max     4990
 5 lowest   709, 1021, 1135, 1330, 1474
 5 highest  4990, 4593, 4238, 4174, 4167
-histogram  ▁▁▂▄▇▆█▆▇▄▁▁
-
-Quartiles: SAS default; pandas interpolates.</pre>
+histogram  ▁▁▂▄▇▆█▆▇▄▁▁</pre>
 <p>If you only need the counts, pandas and Polars have them too:</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">pandas</label><label for="__tabbed_2_2">Polars</label></div>
 <div class="tabbed-content">
@@ -13067,16 +13067,21 @@ Name: count, dtype: int64</pre>
 <h2 id="compare-groups">Compare groups<a class="headerlink" href="#compare-groups" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">describe</span><span class="p">(</span><span class="n">births</span><span class="p">,</span> <span class="s2">"birth_weight"</span><span class="p">,</span> <span class="n">by</span><span class="o">=</span><span class="s2">"smokes"</span><span class="p">)</span>
 </code></pre></div>
-<pre class="says">birth_weight by smokes   number
+<pre class="says">birth_weight by smokes (number)
+===============================
 smokes    n  missing  mean   SD   min    Q1  median    Q3   max
+-----------------------------------------------------------------------------
 no      115        0  3056  753  1021  2495    3100  3629  4990  ▁▁▂▄▅▇███▅▁▁
 yes      74        0  2772  660   709  2367  2775.5  3260  4238  ▁▁ ▅█▆█▄▅▁</pre>
 <p>The histograms have the same scale, so you can compare them line by line. For text, the groups are side by side, and
 each group is 100%:</p>
 <div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">describe</span><span class="p">(</span><span class="n">births</span><span class="p">,</span> <span class="s2">"race"</span><span class="p">,</span> <span class="n">by</span><span class="o">=</span><span class="s2">"smokes"</span><span class="p">)</span>
 </code></pre></div>
-<pre class="says">race by smokes   text   n (%), 100% is each group
+<pre class="says">race by smokes (text)
+=====================
+n (%), 100% is each group
        no (n=115)  yes (n=74)
+-----------------------------
 White   44 (38.3)   52 (70.3)
 Other   55 (47.8)   12 (16.2)
 Black   16 (13.9)   10 (13.5)</pre>
@@ -13103,7 +13108,7 @@ Black   16 (13.9)   10 (13.5)</pre>
 <p><code>.counts</code> has one row for each value, not rounded:</p>
 <div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">describe</span><span class="p">(</span><span class="n">births</span><span class="p">,</span> <span class="s2">"race"</span><span class="p">)</span><span class="o">.</span><span class="n">counts</span>
 </code></pre></div>
-<div class="made"><div><div class="tabreport" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><colgroup><col style="width:0.732in"><col style="width:0.616in"><col style="width:0.572in"><col style="width:0.572in"><col style="width:0.342in"><col style="width:0.741in"><col style="width:1.185in"><col style="width:1.664in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">column</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">group</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">order</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">value</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">n</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">percent</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">cumulative_n</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">cumulative_percent</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">race</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">1</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">White</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">96</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">50.7937</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">96</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">50.7937</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">race</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">2</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Other</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">67</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">35.4497</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">163</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">86.2434</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">race</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4);height:1.2em"></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">3</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Black</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">26</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">13.7566</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">189</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">100</td></tr></tbody></table></div></div></div>
+<div class="made"><div><div class="tabreport" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><colgroup><col style="width:0.732in"><col style="width:0.572in"><col style="width:0.572in"><col style="width:0.342in"><col style="width:0.741in"><col style="width:1.185in"><col style="width:1.664in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">column</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">order</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">value</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">n</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">percent</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">cumulative_n</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">cumulative_percent</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">race</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">1</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">White</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">96</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">50.7937</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">96</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">50.7937</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">race</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">2</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Other</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">67</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">35.4497</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">163</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">86.2434</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">race</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">3</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Black</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">26</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">13.7566</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">189</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">100</td></tr></tbody></table></div></div></div>
 <h2 id="which-function-counts-what">Which function counts what<a class="headerlink" href="#which-function-counts-what" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -13134,8 +13139,6 @@ Black   16 (13.9)   10 (13.5)</pre>
 </ul>
 <p>All details: <a href="../reference/describe.html"><code>ts.describe</code></a>.</p>
 
-  
-
 
 
 
@@ -13149,8 +13152,6 @@ Black   16 (13.9)   10 (13.5)</pre>
 
 
 
-
-  
 
 
 
@@ -13169,8 +13170,6 @@ Black   16 (13.9)   10 (13.5)</pre>
         <footer class="md-footer">
   
     
-      
-        
       
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         

@@ -13062,9 +13062,7 @@ wide panels. Not in <code>ts.plot.heatmap</code>, which draws all panels in one 
 <dt><code>marks</code> <span class="kind"><code>dict</code></span></dt>
 <dd>
 <p>Symbols for events, in figures with a lane, a bar or a line for each subject. The key is the
-name in the legend, the value a dictionary: <code>{"Death": {"day": "DTHMONTH", "symbol": "square"}}</code>, where <code>DTHMONTH</code> is the column with the month of death. In <code>swimmer</code> and <code>spider</code>, the
-legend also shows the number of subjects with the event. A subject with several events counts once.
-All keys of the inner dictionary are optional:</p>
+name in the legend, the value a dictionary: <code>{"Death": {"day": "DTHMONTH", "symbol": "square"}}</code>, where <code>DTHMONTH</code> is the column with the month of death. All keys of the inner dictionary are optional:</p>
 <ul>
 <li><code>"day"</code>: column with the time of the event, in the same unit as the times in your data. With
   <code>show_in</code>, it is converted like them. An empty cell means no event. A time after the end of the
@@ -13124,7 +13122,7 @@ group. On survival curves, the symbols mark censored subjects.</p>
 <dt><code>pool</code> <span class="kind"><code>dict</code></span></dt>
 <dd>Adds a group that combines others: <code>pool={"Any dose": ["Low Dose", "High Dose"]}</code>. The original
 groups stay in the figure. To replace them, use <code>levels</code>. Not in figures that draw each subject
-once, such as <code>spider</code>, <code>swimmer</code> and <code>lines</code>.</dd>
+once, such as <code>pairs</code>.</dd>
 <dt><code>total</code> <span class="kind"><code>bool</code> or <code>str</code></span></dt>
 <dd>Adds a group with all subjects. <code>True</code> labels it <code>Total</code>; a string is your own label:
 <code>total="All patients"</code>. Not in figures that draw each subject once.</dd>
@@ -13135,7 +13133,7 @@ once, such as <code>spider</code>, <code>swimmer</code> and <code>lines</code>.<
 <li>One name or a list, for example <code>["n", "mean (sd)"]</code>. The names and the default differ between
   the figures.</li>
 <li>A dictionary sets the headings, for example <code>{"at risk": "Still in the trial"}</code>. The key is the
-  name of the numbers, the value your text. Not in <code>spider</code>.</li>
+  name of the numbers, the value your text.</li>
 <li><code>False</code> removes the rows.</li>
 </ul>
 </dd>
@@ -13147,11 +13145,6 @@ once, such as <code>spider</code>, <code>swimmer</code> and <code>lines</code>.<
 <li>A dictionary with the names of your groups, for example <code>{"Placebo": "solid", "High Dose": "dotted"}</code>. Groups that you do not name keep their line type.</li>
 </ul>
 </dd>
-<dt><code>per_page</code> <span class="kind"><code>int</code></span></dt>
-<dd>Maximum number of rows or subjects on a page, a whole number from 1: <code>per_page=10</code>. The others
-continue on the next page with the same axes. Default: as few pages as possible with at most 20
-rows each, and about the same number on every page. In <code>waterfall</code>, all subjects are on one page.
-Only in <code>swimmer</code>, <code>waterfall</code>, <code>dots</code>, <code>butterfly</code> and <code>heatmap</code>.</dd>
 </dl>
 </div>
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>

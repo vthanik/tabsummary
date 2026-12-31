@@ -17,16 +17,15 @@ efficacy = ts.subject_data(
     by="TRT01P",
     where={"ITTFL": "Y"},
     levels={"TRT01P": ["Chemotherapy", "New drug"]},
+    labels={"PCHG": "Change in tumor size (%)", "BOR": "Best response"},
 )
 
-figure = efficacy.plot.spider(
-    adtr,
-    "PCHG",
-    "MONTH",
-    panels="TRT01P",
-    y_lines={20: "+20%", -30: "-30%"},
-    x_axis={"label": "Months"},
-    y_axis={"label": "Change in tumor size (%)"},
+figure = (
+    efficacy.plot.spider(
+        adtr, "PCHG", x="MONTH", panels="TRT01P", color="BOR", time_unit="months"
+    )
+    .add_refline(y=20, label="+20%")
+    .add_refline(y=-30, label="-30%")
 )
 
 report = tr.figure(figure).title(

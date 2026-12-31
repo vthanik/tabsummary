@@ -13054,41 +13054,42 @@ The checks on this page are the ones that papers on clinical data name most ofte
 <h2 id="start-with-every-column">Start with every column<a class="headerlink" href="#start-with-every-column" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">describe</span><span class="p">(</span><span class="n">ae</span><span class="p">)</span>
 </code></pre></div>
-<pre class="says">8 rows, 6 columns, 1 repeated row, 6 rows with a value in every column
+<pre class="says wide">8 rows, 6 columns, 1 repeated row, 6 rows with a value in every column
 Percent: of the values that are there. Missing: of all rows.
 
 Look at
+=======
 AESEV    one word in several ways: MILD (3), Mild (1)
 AESTDTC  1 row is not a valid date: 2023-02-30 (1)
 
-USUBJID            01            2 (25.0%)                        ████████████
-text               02            2 (25.0%)                        ████████████
-                   04            2 (25.0%)                        ████████████
-                   03            1 (12.5%)                        ██████
-                   09            1 (12.5%)                        ██████
+Column   Type, missing      Summary
+---------------------------------------------------------------------------------------
+USUBJID  text               01            2 (25.0%)                        ████████████
+                            02            2 (25.0%)                        ████████████
+                            04            2 (25.0%)                        ████████████
+                            03            1 (12.5%)                        ██████
+                            09            1 (12.5%)                        ██████
 
-AEDECOD            Nausea        2 (28.6%)                        ████████████
-text               Rash          2 (28.6%)                        ████████████
-1 missing (12.5%)  Cough         1 (14.3%)                        ██████
-                   Headache      1 (14.3%)                        ██████
-                   Sudden death  1 (14.3%)                        ██████
+AEDECOD  text               Nausea        2 (28.6%)                        ████████████
+         1 missing (12.5%)  Rash          2 (28.6%)                        ████████████
+                            Cough         1 (14.3%)                        ██████
+                            Headache      1 (14.3%)                        ██████
+                            Sudden death  1 (14.3%)                        ██████
 
-AESEV              MILD          3 (42.9%)                        ████████████
-text               MODERATE      2 (28.6%)                        ████████
-1 missing (12.5%)  Mild          1 (14.3%)                        ████
-                   SEVERE        1 (14.3%)                        ████
+AESEV    text               MILD          3 (42.9%)                        ████████████
+         1 missing (12.5%)  MODERATE      2 (28.6%)                        ████████
+                            Mild          1 (14.3%)                        ████
+                            SEVERE        1 (14.3%)                        ████
 
-AEOUT              RECOVERED     7 (87.5%)                        ████████████
-text               FATAL         1 (12.5%)                        ██
+AEOUT    text               RECOVERED     7 (87.5%)                        ████████████
+                            FATAL         1 (12.5%)                        ██
 
-AESTDTC            first, last   2023-05-04, 2032-06-11
-date, as text      range         3,326 days, complete dates only  7 distinct
-1 incomplete
-1 not valid
+AESTDTC  date, as text      first, last   2023-05-04, 2032-06-11
+         1 incomplete       range         3,326 days, complete dates only  7 distinct
+         1 not valid
 
-AEENDTC            first, last   2023-05-01, 2023-07-05
-date, as text      range         65 days                          6 distinct
-1 missing (12.5%)</pre>
+AEENDTC  date, as text      first, last   2023-05-01, 2023-07-05
+         1 missing (12.5%)  range         65 days                          6 distinct</pre>
 <p>Four things to see here:</p>
 <ol>
 <li>"Look at" names <code>Mild</code>, which is written in two ways, and 30 February.</li>
@@ -13125,10 +13126,14 @@ date, as text      range         65 days                          6 distinct
 <span class="n">ts</span><span class="o">.</span><span class="n">describe</span><span class="p">(</span><span class="n">lb</span><span class="p">,</span> <span class="s2">"LBSTRESU"</span><span class="p">,</span> <span class="n">by</span><span class="o">=</span><span class="s2">"LBTEST"</span><span class="p">)</span>
 </code></pre></div>
 <pre class="says">Look at
+=======
 LBSTRESU  one word in several ways: mmol/L (4), mmol/l (1)
 
-LBSTRESU by LBTEST   text   n (%), 100% is each group
+LBSTRESU by LBTEST (text)
+=========================
+n (%), 100% is each group
            Glucose (n=4)  Potassium (n=2)
+-----------------------------------------
 mmol/L          2 (50.0)        2 (100.0)
 mg/dL           1 (25.0)          0 (0.0)
 mmol/l          1 (25.0)          0 (0.0)
@@ -13307,13 +13312,6 @@ none:</p>
 <h2 id="what-these-checks-do-not-replace">What these checks do not replace<a class="headerlink" href="#what-these-checks-do-not-replace" title="Permanent link">&para;</a></h2>
 <p>They find mistakes in the values. They do not test the rules of CDISC or the FDA: use the validation software of your
 organization for that. Report a mistake to data management. Do not repair it in the program.</p>
-<p>The checks follow these papers:</p>
-<ul>
-<li><a href="https://pharmasug.org/proceedings/2017/PO/PharmaSUG-2017-PO06.pdf">20 ways of detecting raw data issues</a> (PharmaSUG 2017)</li>
-<li><a href="https://pharmasug.org/proceedings/2015/SS/PharmaSUG-2015-SS06.pdf">The most common issues in submission data</a> (PharmaSUG 2015)</li>
-<li><a href="https://pharmasug.org/proceedings/2017/DS/PharmaSUG-2017-DS15.pdf">Common programming errors in CDISC data</a> (PharmaSUG 2017)</li>
-<li><a href="https://pharmasug.org/proceedings/2018/AD/PharmaSUG-2018-AD18.pdf">An approach to track data issues</a> (PharmaSUG 2018)</li>
-</ul>
 
 
 

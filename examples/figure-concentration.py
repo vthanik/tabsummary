@@ -12,16 +12,12 @@ import tabsummary as ts
 
 data = pd.read_csv("data/twodoses.csv")
 
-figure = ts.plot.concentration(
-    data,
-    "LEVEL",
-    time="HOUR",
-    id="SUBJECT",
-    by="FORM",
-    scale="linear",
-    x_axis={"ticks": "every 6", "label": "Hours after the first dose"},
-    y_axis={"label": "Concentration (ng/mL), mean (SD)"},
-    x_lines={0: "Dose 1", 24: "Dose 2"},
+figure = (
+    ts.plot.concentration(data, "LEVEL", x="HOUR", id="SUBJECT", by="FORM")
+    .x_axis(ticks="every 6", label="Hours after the first dose")
+    .y_axis(label="Concentration (ng/mL), mean (SD)")
+    .add_refline(x=0, label="Dose 1")
+    .add_refline(x=24, label="Dose 2")
 )
 
 report = tr.figure(figure).title(

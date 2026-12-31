@@ -264,11 +264,11 @@
 - [tabsummary.plot.bland_altman](https://vthanik.github.io/tabsummary/reference/plot/bland_altman.html): Draw a Bland-Altman plot of the agreement between two methods.
 - [tabsummary.plot.boxplot](https://vthanik.github.io/tabsummary/reference/plot/boxplot.html): Draw a box plot of a column for each group, visit or other category.
 - [tabsummary.plot.butterfly](https://vthanik.github.io/tabsummary/reference/plot/butterfly.html): Draw mirrored bars that compare the events of two groups.
-- [tabsummary.plot.concentration](https://vthanik.github.io/tabsummary/reference/plot/concentration.html): Draw the mean drug concentration over time, on a linear and a log scale.
+- [tabsummary.plot.concentration](https://vthanik.github.io/tabsummary/reference/plot/concentration.html): Draw the mean drug concentration of each group over time.
 - [Counts and distributions](https://vthanik.github.io/tabsummary/reference/plot/counts/index.html): Frequencies of categories, distributions of numbers, and missing values.
 - [tabsummary.plot.cumulative_incidence](https://vthanik.github.io/tabsummary/reference/plot/cumulative_incidence.html): Draw cumulative incidence curves in the presence of competing events.
 - [tabsummary.plot.dose_response](https://vthanik.github.io/tabsummary/reference/plot/dose_response.html): Draw the response at each dose, with an optional Emax curve.
-- [tabsummary.plot.dots](https://vthanik.github.io/tabsummary/reference/plot/dots.html): Draw the percent of subjects with each adverse event as dots.
+- [tabsummary.plot.dots](https://vthanik.github.io/tabsummary/reference/plot/dots.html): Draw the percent of subjects with each event as dots, one row for each event.
 - [tabsummary.plot.ecdf](https://vthanik.github.io/tabsummary/reference/plot/ecdf.html): Draw the cumulative distribution of a column (ECDF), one curve for each group.
 - [Effects](https://vthanik.github.io/tabsummary/reference/plot/effects/index.html): Differences and ratios between groups.
 - [Flow and sets](https://vthanik.github.io/tabsummary/reference/plot/flow-and-sets/index.html): Numbers of subjects in the stages of a trial, and overlaps of categories.
@@ -306,7 +306,7 @@
 - [tabsummary.plot.upset](https://vthanik.github.io/tabsummary/reference/plot/upset.html): Draw an UpSet plot of the combinations of several sets of subjects.
 - [tabsummary.plot.venn](https://vthanik.github.io/tabsummary/reference/plot/venn.html): Draw a Venn diagram of two or three sets of subjects.
 - [tabsummary.plot.volcano](https://vthanik.github.io/tabsummary/reference/plot/volcano.html): Draw a volcano plot of adverse events: effect against p-value.
-- [tabsummary.plot.waterfall](https://vthanik.github.io/tabsummary/reference/plot/waterfall.html): Draw a waterfall plot: one bar for each subject, sorted by height.
+- [tabsummary.plot.waterfall](https://vthanik.github.io/tabsummary/reference/plot/waterfall.html): Draw a waterfall plot: one bar for each subject, sorted from high to low.
 - [tabsummary.Result.precision](https://vthanik.github.io/tabsummary/reference/precision.html): Set the number of decimals.
 - [The Result object](https://vthanik.github.io/tabsummary/reference/results.html): All functions for tables return a Result. Use its properties and methods to print the table, to save it, and to get the numbers behind it. The numbers are rounded only when they are printed.
 - [tabsummary.Result.show_n](https://vthanik.github.io/tabsummary/reference/show_n.html): Show or hide the numbers of subjects in the headings.
