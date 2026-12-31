@@ -23,7 +23,6 @@ figure = safety.plot.timeline(
             "color": "AESEV",
         }
     },
-    colors={"MILD": "#cfe0f3", "MODERATE": "#f2a25c", "SEVERE": "#c8553d"},
 )
 
 report = tr.figure(figure).title("Figure 14.3.1.6", "Adverse events of one patient")

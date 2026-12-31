@@ -562,6 +562,9 @@
         <loc>https://vthanik.github.io/tabsummary/guide/figures/cancer.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabsummary/guide/figures/combine.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabsummary/guide/figures/counts.html</loc>
       </url>
       <url>
@@ -748,6 +751,9 @@
         <loc>https://vthanik.github.io/tabsummary/reference/plot/butterfly.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabsummary/reference/plot/combine.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabsummary/reference/plot/concentration.html</loc>
       </url>
       <url>
@@ -805,9 +811,6 @@
         <loc>https://vthanik.github.io/tabsummary/reference/plot/missing.html</loc>
       </url>
       <url>
-        <loc>https://vthanik.github.io/tabsummary/reference/plot/old.html</loc>
-      </url>
-      <url>
         <loc>https://vthanik.github.io/tabsummary/reference/plot/one-patient/index.html</loc>
       </url>
       <url>
@@ -857,6 +860,9 @@
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/reference/plot/timeline.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/reference/plot/together/index.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/reference/plot/tumor/index.html</loc>

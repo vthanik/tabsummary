@@ -1,7 +1,7 @@
 """Figure: Correlation of several measurements
 
-One scatter plot for each pair of measurements, with the correlation of all points above it. In all
-penguins a longer bill is less deep. Within each species it is deeper.
+Histograms of four measurements, a scatter plot of each two of them, and their correlations. In all
+penguins together, longer bills are less deep. Within each species, longer bills are deeper.
 """
 
 import pandas as pd

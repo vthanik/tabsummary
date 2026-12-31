@@ -21,6 +21,7 @@
 - [Describe groups of subjects](https://vthanik.github.io/tabsummary/guide/describe.html): ts.summary creates the table of baseline characteristics in an article, and the demographics table of a clinical trial. The data need one row per subject.
 - [Adverse events and other events](https://vthanik.github.io/tabsummary/guide/events.html): Use counts when a subject can have several rows: adverse events, medications, diagnoses or injuries. It counts subjects, not rows. A subject with three headaches is counted once in the row Headache.
 - [Tumor response in oncology trials](https://vthanik.github.io/tabsummary/guide/figures/cancer.html): Three standard figures for oncology trials. The data of these 160 patients are simulated.
+- [Several figures in one](https://vthanik.github.io/tabsummary/guide/figures/combine.html): An article often shows related figures as one, with the letters A, B and C. ts.plot.combine puts figures together that you have already made. The data of the first example are simulated.
 - [Counts and distributions](https://vthanik.github.io/tabsummary/guide/figures/counts.html): These figures show the number of subjects in each category and the distribution of numeric values.
 - [Size of an effect](https://vthanik.github.io/tabsummary/guide/figures/effects.html): Each point is an estimate, and the line through it is the 95% confidence interval. If the line crosses the value for no effect, the data are also compatible with no effect.
 - [Patient flow, overlap and missing data](https://vthanik.github.io/tabsummary/guide/figures/flow.html): These figures show how patients move through a study, which characteristics they share, and which values are missing.
@@ -136,7 +137,7 @@
 - [Figure: Potential liver injury (Hy's law)](https://vthanik.github.io/tabsummary/examples/figure-liver.html): Each point is one patient: the highest ALT on the horizontal axis and the highest bilirubin on the vertical axis, as multiples of the upper limit of normal.
 - [Figure: Vital signs, mean change by visit](https://vthanik.github.io/tabsummary/examples/figure-means.html): The mean change from baseline with its 95% confidence interval, with a panel for each vital sign. The numbers below the axis are the patients with a value at each visit.
 - [Figure: Odds ratios of a model](https://vthanik.github.io/tabsummary/examples/figure-odds.html): The results of the logistic model as a figure. If a confidence interval does not include 1, the data indicate an association between the predictor and the outcome.
-- [Figure: Correlation of several measurements](https://vthanik.github.io/tabsummary/examples/figure-pairs.html): One scatter plot for each pair of measurements, with the correlation of all points above it. In all penguins a longer bill is less deep. Within each species it is deeper.
+- [Figure: Correlation of several measurements](https://vthanik.github.io/tabsummary/examples/figure-pairs.html): Histograms of four measurements, a scatter plot of each two of them, and their correlations. In all penguins together, longer bills are less deep. Within each species, longer bills are deeper.
 - [Figure: Patient profile](https://vthanik.github.io/tabsummary/examples/figure-profile.html): Laboratory values and adverse events of one patient on the same time axis. The shaded area is the normal range.
 - [Figure: Profile of common adverse events](https://vthanik.github.io/tabsummary/examples/figure-radar.html): Each spoke is a preferred term, and the distance from the center is the percent of subjects with the event. The shape shows at a glance which events set the treatments apart.
 - [Figure: Forest plot of a review](https://vthanik.github.io/tabsummary/examples/figure-review.html): One square per study, larger for larger studies. The results are those of the table of studies.
@@ -264,6 +265,7 @@
 - [tabsummary.plot.bland_altman](https://vthanik.github.io/tabsummary/reference/plot/bland_altman.html): Draw a Bland-Altman plot of the agreement between two methods.
 - [tabsummary.plot.boxplot](https://vthanik.github.io/tabsummary/reference/plot/boxplot.html): Draw a box plot of a column for each group, visit or other category.
 - [tabsummary.plot.butterfly](https://vthanik.github.io/tabsummary/reference/plot/butterfly.html): Draw mirrored bars that compare the events of two groups.
+- [tabsummary.plot.combine](https://vthanik.github.io/tabsummary/reference/plot/combine.html): Put several figures into one, beside and below each other.
 - [tabsummary.plot.concentration](https://vthanik.github.io/tabsummary/reference/plot/concentration.html): Draw the mean drug concentration of each group over time.
 - [Counts and distributions](https://vthanik.github.io/tabsummary/reference/plot/counts/index.html): Frequencies of categories, distributions of numbers, and missing values.
 - [tabsummary.plot.cumulative_incidence](https://vthanik.github.io/tabsummary/reference/plot/cumulative_incidence.html): Draw cumulative incidence curves in the presence of competing events.
@@ -283,15 +285,14 @@
 - [tabsummary.plot.lines](https://vthanik.github.io/tabsummary/reference/plot/lines.html): Draw a line for each subject, over time or from one condition to the next.
 - [tabsummary.plot.means](https://vthanik.github.io/tabsummary/reference/plot/means.html): Draw the mean of each group with its interval, over time or for categories.
 - [tabsummary.plot.missing](https://vthanik.github.io/tabsummary/reference/plot/missing.html): Draw the patterns of missing values.
-- [Words of the figures that are not rebuilt yet](https://vthanik.github.io/tabsummary/reference/plot/old.html): id str : Column that identifies the subject: id="USUBJID". Required if a subject has several rows, if you use out_of, or if the figure draws a line for each subject. Not needed after ts.subject_data.
 - [One subject](https://vthanik.github.io/tabsummary/reference/plot/one-patient/index.html): All data of a single subject over time.
 - [Over time](https://vthanik.github.io/tabsummary/reference/plot/over-time/index.html): Values at each visit, for groups or for single subjects.
-- [tabsummary.plot.pairs](https://vthanik.github.io/tabsummary/reference/plot/pairs.html): Draw a scatter plot for each pair of several columns, as a triangle.
+- [tabsummary.plot.pairs](https://vthanik.github.io/tabsummary/reference/plot/pairs.html): Draw each two of several columns against each other, as a matrix of plots.
 - [tabsummary.plot.profile](https://vthanik.github.io/tabsummary/reference/plot/profile.html): Draw a patient profile: everything of one subject on one time axis.
 - [tabsummary.plot.qq](https://vthanik.github.io/tabsummary/reference/plot/qq.html): Draw a normal quantile-quantile plot of a numeric column.
 - [tabsummary.plot.radar](https://vthanik.github.io/tabsummary/reference/plot/radar.html): Draw a radar plot: the percent of subjects in each category, on spokes.
 - [tabsummary.plot.roc](https://vthanik.github.io/tabsummary/reference/plot/roc.html): Draw receiver operating characteristic (ROC) curves.
-- [tabsummary.plot.sankey](https://vthanik.github.io/tabsummary/reference/plot/sankey.html): Draw a Sankey diagram of how subjects move between categories over visits.
+- [tabsummary.plot.sankey](https://vthanik.github.io/tabsummary/reference/plot/sankey.html): Draw a Sankey diagram: how subjects move between categories over visits.
 - [tabsummary.plot.scatter](https://vthanik.github.io/tabsummary/reference/plot/scatter.html): Draw a symbol for each row at its values in two columns.
 - [tabsummary.plot.shift](https://vthanik.github.io/tabsummary/reference/plot/shift.html): Draw the value at baseline against a later value of each subject.
 - [tabsummary.plot.spider](https://vthanik.github.io/tabsummary/reference/plot/spider.html): Draw a spider plot: the change from baseline of each subject over time.
@@ -301,11 +302,12 @@
 - [tabsummary.plot.swimmer](https://vthanik.github.io/tabsummary/reference/plot/swimmer.html): Draw a swimmer plot: one lane for each subject, the longest first.
 - [Time to event](https://vthanik.github.io/tabsummary/reference/plot/time-to-event/index.html): Curves of the time to an event, such as death or progression.
 - [tabsummary.plot.timeline](https://vthanik.github.io/tabsummary/reference/plot/timeline.html): Draw the adverse events, medications and other periods of one subject over time.
+- [Several figures](https://vthanik.github.io/tabsummary/reference/plot/together/index.html): Figures beside and below each other, with the letters A, B and C.
 - [Cancer trials](https://vthanik.github.io/tabsummary/reference/plot/tumor/index.html): Tumor size, response and time on treatment of each subject.
 - [Two numeric columns](https://vthanik.github.io/tabsummary/reference/plot/two-numbers/index.html): Relations between two columns, and diagnostic plots.
 - [tabsummary.plot.upset](https://vthanik.github.io/tabsummary/reference/plot/upset.html): Draw an UpSet plot of the combinations of several sets of subjects.
 - [tabsummary.plot.venn](https://vthanik.github.io/tabsummary/reference/plot/venn.html): Draw a Venn diagram of two or three sets of subjects.
-- [tabsummary.plot.volcano](https://vthanik.github.io/tabsummary/reference/plot/volcano.html): Draw a volcano plot of adverse events: effect against p-value.
+- [tabsummary.plot.volcano](https://vthanik.github.io/tabsummary/reference/plot/volcano.html): Draw a volcano plot of events: the effect against the p-value.
 - [tabsummary.plot.waterfall](https://vthanik.github.io/tabsummary/reference/plot/waterfall.html): Draw a waterfall plot: one bar for each subject, sorted from high to low.
 - [tabsummary.Result.precision](https://vthanik.github.io/tabsummary/reference/precision.html): Set the number of decimals.
 - [The Result object](https://vthanik.github.io/tabsummary/reference/results.html): All functions for tables return a Result. Use its properties and methods to print the table, to save it, and to get the numbers behind it. The numbers are rounded only when they are printed.
