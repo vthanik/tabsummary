@@ -27,6 +27,7 @@
 - [Patient flow, overlap and missing data](https://vthanik.github.io/tabsummary/guide/figures/flow.html): These figures show how patients move through a study, which characteristics they share, and which values are missing.
 - [Laboratory values](https://vthanik.github.io/tabsummary/guide/figures/laboratory.html): Two figures that identify patients with abnormal laboratory values.
 - [The layout of a figure](https://vthanik.github.io/tabsummary/guide/figures/layout.html): The names of all areas and parts of a figure, with the method that changes each one.
+- [Line styles, symbols and patterns](https://vthanik.github.io/tabsummary/guide/figures/line-styles.html): Pictures of all line styles, symbols and patterns of a figure, with the word for each one and its name in SAS.
 - [Individual patients](https://vthanik.github.io/tabsummary/guide/figures/one-subject.html): These figures show the course of a single patient, for example for a safety narrative. subject selects the patient. A list of ids creates one page per patient.
 - [Values over time](https://vthanik.github.io/tabsummary/guide/figures/over-time.html): Figures for repeated measurements, such as laboratory values, blood pressure, weight or drug concentrations.
 - [Time to an event](https://vthanik.github.io/tabsummary/guide/figures/time-to-event.html): These figures show the percentage of patients with or without an event over time. The data of the first example are simulated. The second example uses the public CDISC pilot study.
@@ -248,7 +249,7 @@
 - [Errors and warnings](https://vthanik.github.io/tabsummary/reference/errors.html): A message states what is wrong and what to write instead. If a name does not exist, it suggests the closest one.
 - [Axes and grid](https://vthanik.github.io/tabsummary/reference/figure/axes-and-grid.html): The two axes, their labels and numbers, and the lines behind the data. The examples change these curves of 228 patients with lung cancer.
 - [Legend and texts](https://vthanik.github.io/tabsummary/reference/figure/legend-and-texts.html): The legend, the names of the groups, and every text around the data. The examples change these curves of 228 patients with lung cancer.
-- [Lines, symbols and areas](https://vthanik.github.io/tabsummary/reference/figure/lines-symbols-and-areas.html): What the data themselves look like. group= changes one group, panel= one panel. To change a group everywhere, also in the legend, use group. The examples change two figures.
+- [Lines, symbols and areas](https://vthanik.github.io/tabsummary/reference/figure/lines-symbols-and-areas.html): What the data themselves look like. group= changes one group, panel= one panel. To change a group everywhere, also in the legend, use group.
 - [Put something in](https://vthanik.github.io/tabsummary/reference/figure/put-something-in.html): Every method that starts with add_ puts in something new: a line at a value, a text, or your own numbers. ts.plot.Figure starts an empty figure for them.
 - [Read a figure](https://vthanik.github.io/tabsummary/reference/figure/read-a-figure.html): The numbers behind a figure, as data. The examples read these curves of 228 patients with lung cancer.
 - [The whole figure](https://vthanik.github.io/tabsummary/reference/figure/the-whole-figure.html): Font, size and file, and the look that all figures of a study share. The examples change these curves of 228 patients with lung cancer.
@@ -301,7 +302,7 @@
 - [tabsummary.plot.states](https://vthanik.github.io/tabsummary/reference/plot/states.html): Draw the percent of subjects in each state over time, as stacked areas.
 - [tabsummary.plot.sunburst](https://vthanik.github.io/tabsummary/reference/plot/sunburst.html): Draw a sunburst chart: nested categories as rings.
 - [tabsummary.plot.survival](https://vthanik.github.io/tabsummary/reference/plot/survival.html): Draw Kaplan-Meier curves with the numbers at risk.
-- [tabsummary.plot.swimmer](https://vthanik.github.io/tabsummary/reference/plot/swimmer.html): Draw a swimmer plot: one lane for each subject, the longest first.
+- [tabsummary.plot.swimmer](https://vthanik.github.io/tabsummary/reference/plot/swimmer.html): Draw a swimmer plot: one lane for each subject, the longest at the top.
 - [Time to event](https://vthanik.github.io/tabsummary/reference/plot/time-to-event/index.html): Curves of the time to an event, such as death or progression.
 - [tabsummary.plot.timeline](https://vthanik.github.io/tabsummary/reference/plot/timeline.html): Draw the adverse events, medications and other periods of one subject over time.
 - [Several figures](https://vthanik.github.io/tabsummary/reference/plot/together/index.html): Figures beside and below each other, with the letters A, B and C.

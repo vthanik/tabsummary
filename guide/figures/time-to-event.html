@@ -17,7 +17,7 @@
       
       
       
-        <link rel="prev" href="./layout.html">
+        <link rel="prev" href="./line-styles.html">
       
       
         <link rel="next" href="./effects.html">
@@ -1273,6 +1273,8 @@
       
         
       
+        
+      
     
     
     
@@ -1357,6 +1359,33 @@
     
   
   The layout of a figure
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./line-styles.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Line styles, symbols and patterns
 
     
   </span>
@@ -13115,6 +13144,8 @@
       
         
       
+        
+      
     
     
     
@@ -13206,6 +13237,10 @@ chemotherapy group in gray, shades the confidence intervals and marks the first 
 <td><code>.stats("median", "hazard ratio")</code>. Also <code>"events"</code> and <code>"p"</code></td>
 </tr>
 <tr>
+<td>Print the percent alive after 1 and 2 years</td>
+<td><code>at=[12, 24]</code> where the table or the figure is made</td>
+</tr>
+<tr>
 <td>Print the statistics in the plot</td>
 <td><code>.stats("hazard ratio", "p", loc="lower left")</code></td>
 </tr>
@@ -13265,7 +13300,7 @@ last observation. <code>at=84</code> prints the incidence at day 84. Gray's test
 <p>To compare each dose with placebo, add <code>compare="Placebo"</code>: the figure then prints a hazard ratio and a
 p-value for each dose. The parts are changed as in a survival figure:</p>
 <div class="highlight"><pre><span></span><code><span class="p">(</span>
-    <span class="n">stopped</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="s2">"incidence"</span><span class="p">,</span> <span class="s2">"p"</span><span class="p">)</span>
+    <span class="n">stopped</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="s2">"at 84"</span><span class="p">,</span> <span class="s2">"p"</span><span class="p">)</span>
     <span class="o">.</span><span class="n">intervals</span><span class="p">(</span><span class="n">at</span><span class="o">=</span><span class="p">[</span><span class="mi">56</span><span class="p">,</span> <span class="mi">112</span><span class="p">,</span> <span class="mi">168</span><span class="p">])</span>
     <span class="o">.</span><span class="n">axis_table</span><span class="p">(</span><span class="s2">"at risk"</span><span class="p">,</span> <span class="s2">"events"</span><span class="p">)</span>
 <span class="p">)</span>
@@ -13326,7 +13361,7 @@ and reference lines, see <a href="../figures.html#change-the-appearance">Change 
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="./layout.html" class="md-footer__link md-footer__link--prev" aria-label="Previous: The layout of a figure">
+          <a href="./line-styles.html" class="md-footer__link md-footer__link--prev" aria-label="Previous: Line styles, symbols and patterns">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
@@ -13336,7 +13371,7 @@ and reference lines, see <a href="../figures.html#change-the-appearance">Change 
                 Previous
               </span>
               <div class="md-ellipsis">
-                The layout of a figure
+                Line styles, symbols and patterns
               </div>
             </div>
           </a>

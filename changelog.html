@@ -1266,6 +1266,8 @@
       
         
       
+        
+      
     
     
     
@@ -1350,6 +1352,33 @@
     
   
   The layout of a figure
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./guide/figures/line-styles.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Line styles, symbols and patterns
 
     
   </span>
@@ -13042,6 +13071,59 @@
 <p>The first version. Names can still change until version 1.0.</p>
 <p>The newest changes are at the top:</p>
 <ul>
+<li><strong>Several results in one row of a forest plot:</strong> <code>ts.plot.forest(data, ..., by="model")</code> puts them below each other,
+  each with its color, symbol and numbers, and adds a legend. <a href="reference/plot/forest.html#by-several-results-in-one-row">Example</a>.</li>
+<li><strong>Texts in a figure:</strong> <code>.add_text("...", loc="upper right", border=True)</code> writes into a corner, with a border around
+  the text. <code>arrow_to=(9, 48)</code> draws an arrow from the text to a point. <code>.stats(border=True)</code> puts a border around
+  calculated results. <a href="reference/figure/put-something-in.html#add_text">Examples</a>.</li>
+<li><strong>Heights of rows:</strong> <code>ts.plot.combine([[a], [b]], heights=[2, 1])</code>. A size that one of the figures has from its own
+  <code>.layout()</code> is not used in a combined figure, and a warning says so now.
+  <a href="reference/plot/combine.html#heights-one-row-higher-than-the-other">Example</a>.</li>
+<li><strong>Horizontal box plots:</strong> <code>ts.plot.boxplot(..., horizontal=True)</code> draws the values from left to right, with the groups
+  or visits at the y axis, <a href="reference/plot/boxplot.html#horizontaltrue-the-values-from-left-to-right">the first one on top</a>.
+  In horizontal box plots and bar charts, <code>.axis_table("n")</code> puts the numbers in columns at the right, and
+  <code>.add_bracket("Placebo", "Drug", y="Week 8")</code> a bracket.</li>
+<li><strong>Survival at fixed times in the figure:</strong> <code>ts.plot.survival(..., at=[12, 24])</code> prints the percent without the event
+  after 12 and 24 months beside the names of the curves, with the texts of the table. <code>table.plot()</code> keeps the <code>at</code> of
+  the table, and <code>ts.plot.cumulative_incidence</code> takes a list too. <code>.stats("at 12")</code> chooses one of them.</li>
+<li><strong>P-values below each visit:</strong> <code>ts.plot.means(..., compare="Placebo").axis_table("n", "p")</code> prints a row for each
+  other group, with the texts of the table. It works the same in <code>ts.plot.boxplot</code>, and with <code>relative_to</code> in the means.
+  <code>.add_table(data, text="p")</code> prints your own p-values. It lost a group if the groups came from <code>ts.subject_data</code>, and
+  two rows for one place are an error now.</li>
+<li><strong>Shaded areas for means, concentration and hazard:</strong> <code>.bands()</code> draws the intervals as areas in place of the error
+  bars, and <code>.bands().intervals()</code> draws both. The label of the axis no longer says "(95% CI)" when no interval is
+  shown.</li>
+<li><strong>Notes below combined figures:</strong> <code>ts.plot.combine</code> left all notes out of the picture. Now they stand below the
+  figures, with the text of your own <code>.footnote("...")</code>.</li>
+<li><strong>Figures, order of the rows:</strong> <code>sort=</code> and <code>ascending=</code> set the order in <code>swimmer</code>, <code>waterfall</code>, <code>timeline</code>, <code>upset</code>
+  and <code>missing</code>, for example <code>sort=["BOR", "BESTCHG"], ascending=[True, False]</code>. With the ids in <code>levels=</code>, a swimmer
+  plot and a waterfall plot show these subjects in this order. Before, a waterfall plot ignored them without a word.</li>
+<li><strong>Figures, names of subjects:</strong> <code>named=["1015", "1022"]</code> writes the ids beside their points in <code>scatter</code>, <code>shift</code>,
+  <code>hys_law</code> and <code>boxplot</code>. <code>named="outliers"</code> names every value beyond the whiskers of a box plot.</li>
+<li><strong>Numbers and percents in a figure:</strong> <code>.data_labels("n (%)", format=".0f")</code> says what stands at the bars, cells and
+  areas: <code>"n"</code>, <code>"percent"</code> or <code>"n (%)"</code>. <code>format=</code> rounds as the tables do, and in a waterfall plot or a heat map of
+  means it rounds the value. It also works in <code>ts.plot.hys_law</code>. The percents are also in <code>.results</code>.</li>
+<li><strong>All groups at once:</strong> <code>.groups(colors=["black", "gray"], linestyles=[...], markers=[...], hatches=[...])</code> follows
+  the order of the legend, also in a <code>Theme</code>. <code>.group("Placebo", ...)</code> wins, wherever it stands.</li>
+<li><strong>Outlines:</strong> <code>edgecolor="black"</code> colors the outline of <code>.bars()</code>, <code>.inner_bars()</code>, <code>.boxes()</code>, <code>.areas()</code>,
+  <code>.cells()</code> and of one <code>.group()</code>, <code>"none"</code> removes it. A white or very light area has a dark outline by itself, also
+  in a waterfall plot with many bars, in <code>ts.plot.missing</code> and in a Venn diagram. The pattern (<code>hatch</code>) keeps its own
+  color.</li>
+<li><strong>Lines, symbols and patterns:</strong> every part of a figure takes all look words of its kind, for example
+  <code>.axis_table(fontweight="bold")</code> or <code>.intervals(alpha=0.5)</code>. A line style of your own is <code>linestyle=(8, 2)</code>, and
+  <code>linewidth=0</code> leaves an outline out. New symbols: <code>"triangle down"</code> and <code>"x"</code>.
+  <a href="guide/figures/line-styles.html">All of them in pictures, with their names in SAS</a>.</li>
+<li><strong>Figures, calls that did nothing or something wrong:</strong><ul>
+<li><code>add_table()</code> with one number for all groups, such as a p-value for each visit, printed the heading without the
+  numbers. It takes the names of visits now.</li>
+<li>In <code>ts.plot.roc</code> and <code>ts.plot.shift</code>, new texts for the ticks of one axis also changed the other axis.</li>
+<li><code>add_refline(y=5)</code> on an axis with names drew a line at the fifth name. It is an error that says which axis to take.</li>
+<li>A group in <code>add_line()</code> has the color that it has in the figure.</li>
+<li><code>.texts({"0": "Fully active"})</code> renames a group and leaves the numbers of the axes as they are.</li>
+<li><code>.brackets(visible=False)</code> hides the brackets.</li>
+<li>Calls without any effect are errors that say why, such as <code>.legend("lines")</code> in a bar chart.</li>
+</ul>
+</li>
 <li><strong>Figures are new from the ground up.</strong> What changes a number stays in the function. How the figure looks stands behind
   it, as a method with the name of the part: <code>.x_axis(ticks="every 6", rotation=45)</code>, <code>.legend("upper right")</code>,
   <code>.group("Placebo", color="gray", linewidth=2)</code>, <code>.add_refline(x=12)</code>. <a href="guide/figures.html">Figures</a>.<ul>
