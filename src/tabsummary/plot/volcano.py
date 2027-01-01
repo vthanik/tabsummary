@@ -11,9 +11,11 @@ from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._errors import InputError, nearest, one_of
 from .._groups import Group, many
-from .._print import p_value, rounded
+from .._print import rounded
 from . import _axes, _points
 from ._colors import INK, styles
+from ._comparison import NOT_BESIDE, P
+from ._p_value import p_printed
 from ._parts import parts_of
 from ._read import people_text
 from ._spec import Axis, Entry, Mark, Panel, PartNote, Ref, Spec, no_values
@@ -47,17 +49,17 @@ def volcano(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
-    compare: str | None = None,
+    to: str | None = None,
+    tests: Literal["fisher", "chi-square"] = "fisher",
     panels: str | None = None,
+    pages: str | Sequence[str] | None = None,
     measure: Literal["difference", "risk ratio", "odds ratio"] = "difference",
-    test: Literal["fisher", "chi-square"] = "fisher",
     p_line: float | None = 0.05,
     named: int | str | Sequence[str] = 10,
     at_least: int | str | None = None,
     at_risk: Mapping[str, Mapping[str, Any]] | None = None,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
-    pool: Mapping[str, Sequence[str]] | None = None,
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
@@ -79,13 +81,16 @@ def volcano(
         by: Column with the groups, for example ``"TRT01A"``.
         id: Column that identifies the subject, for example ``"USUBJID"``.
         where: Selects rows, for example ``where={"TRTEMFL": "Y"}``.
-        compare: Reference group, for example ``"Placebo"``. Required. Each other group
-            is compared with it, in its own color.
+        to: The group that the others are compared with, for example ``"Placebo"``.
+            Required, because the figure is itself a comparison. Each other group has
+            its own color.
+        tests: Test for the p-values, ``"fisher"`` or ``"chi-square"``. They are not
+            adjusted for multiple testing.
         panels: Column whose values each get a plot, for example ``"SEX"``.
+        pages: One picture for each value of this column, or for each combination of a
+            list of columns: ``pages=["SEX", "AGEGR1"]``.
         measure: How two groups are compared: ``"difference"`` of the percentages,
             ``"risk ratio"`` or ``"odds ratio"``.
-        test: Test for the p-values, ``"fisher"`` or ``"chi-square"``. They are not
-            adjusted for multiple testing.
         p_line: P-value of the dashed line. Events with a smaller p-value have filled
             symbols. ``None``: no line, and all symbols are filled.
         named: Events with their name beside the point: so many with the smallest
@@ -97,8 +102,7 @@ def volcano(
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and panels, for example
             ``{"TRT01A": ["Placebo", "High Dose"]}``.
-        pool: Adds a group that combines others, for example
-            ``{"Any dose": ["Low Dose", "High Dose"]}``.
+            One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a group with all subjects, for example ``"All patients"``.
         labels: Labels for your columns, for example ``{"SEX": "Sex"}``.
 
@@ -114,33 +118,35 @@ def volcano(
         >>> people = pd.DataFrame({"id": range(8), "arm": ["A", "B"] * 4})
         >>> events = pd.DataFrame({"id": [1, 3, 5, 7], "term": ["Rash"] * 4})
         >>> plot = ts.plot.volcano(
-        ...     events, "term", id="id", by="arm", out_of=people, compare="A"
+        ...     events, "term", id="id", by="arm", out_of=people, to="A"
         ... )
         >>> plot.numbers["estimate"].tolist()[1]
         100.0
     """
     one_of(measure, tuple(MEASURES), "measure")
-    one_of(test, tuple(TESTS), "test")
-    if compare is None:
+    one_of(tests, tuple(TESTS), "tests")
+    if to is None:
         raise InputError(
-            "volcano(): compare=: write the group to compare with, for example "
-            'compare="Placebo".'
+            "volcano(): to=: write the group that the others are compared with, for "
+            'example to="Placebo".'
         )
     number = isinstance(p_line, int | float) and not isinstance(p_line, bool)
     if p_line is not None and not (number and 0 < p_line < 1):
         raise InputError(f"p_line=: write a p-value such as 0.05, not {p_line!r}.")
     words = {
         "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
-        "pool": pool, "total": total, "labels": labels, "panels": panels,
+        "total": total, "labels": labels, "panels": panels,
     }  # fmt: skip
     terms, draft = read_terms(
         "volcano", data, column, words, at_least=at_least, at_risk=at_risk,
         line="event",
     )  # fmt: skip
+    if panels in terms.asked.people.by:
+        raise InputError(f"volcano(): {NOT_BESIDE}")
     once = "Each subject is counted once "
     row = f"{once}in each row and can be in more than one row."
     notes = [n.replace(row, f"{once}for each event.") for n in draft.notes]
-    chart = _Volcano(terms, notes, compare, measure, test, p_line)
+    chart = _Volcano(terms, notes, to, measure, tests, p_line)
     chart.name(named)
     return Figure._of(chart.spec())
 
@@ -165,12 +171,12 @@ class _Volcano:
     """All events with their comparisons."""
 
     def __init__(
-        self, terms: Terms, notes: list[str], compare: str, measure: str, test: str,
+        self, terms: Terms, notes: list[str], to: str, measure: str, test: str,
         p_line: float | None,
     ) -> None:  # fmt: skip
         self.terms, self.notes, self.p_line = terms, notes, p_line
         self.measure, self.test = measure, test
-        self.ref, self.others = reference_group(terms, compare)
+        self.ref, self.others = reference_group(terms, to)
         self.names = [group_name(g) for g in self.others]
         self.notes += not_compared(terms, self.ref, self.others)
         self.look = styles([group_name(g) for g in terms.groups],
@@ -202,20 +208,21 @@ class _Volcano:
             p = self._p(a, b)
             self.every += p != p
         where = {"panel": panel, "name": event, "group": name}
-        found = {"n": a.n, "N": a.out_of, "percent": a.percent, "estimate": x, "p": p}
-        self.numbers.append(where | found)
+        found = {"n": a.n, "N": a.out_of, "percent": a.percent, "estimate": x, P: p}
+        self.numbers.append(where | {"p_value" if k == P else k: v
+                                     for k, v in found.items()})  # fmt: skip
         places = 2 if self.ratio else 1
         texts = {
             "n": str(a.n), "N": str(a.out_of),
             "percent": rounded(a.percent, 1) if a.out_of else "",
             "estimate": rounded(x, places) if np.isfinite(x) else str(x),
-            "p": p_value(p, ".3f") if p == p else "",
+            P: p_printed(p) if p == p else "",
         }  # fmt: skip
         self.statistics += [
             {**where, "statistic": self.measure if k == "estimate" else k,
              "value": float(v), "text": texts[k],
-             "versus": group_name(self.ref) if k in ("estimate", "p") else None,
-             "method": TESTS[self.test] if k == "p" else None}
+             "versus": group_name(self.ref) if k in ("estimate", P) else None,
+             "method": TESTS[self.test] if k == P else None}
             for k, v in found.items() if v == v
         ]  # fmt: skip
         if p != p:
@@ -228,7 +235,7 @@ class _Volcano:
             tip += f", {self.measure} {texts['estimate']}"
         elif x == 0:
             x = -np.inf
-        text = texts["p"] if texts["p"][0] in "<>" else f"= {texts['p']}"
+        text = texts[P] if texts[P][0] in "<>" else f"= {texts[P]}"
         full = self.p_line is None or p < self.p_line
         self.points.append(
             _Point(event, panel, name, x, p, full, f"{tip}, p {text}")

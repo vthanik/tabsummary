@@ -1,44 +1,86 @@
-"""What goes wrong, said in plain words."""
+"""What goes wrong, said in plain words.
+
+The look and the files of a table come from `tabreport`. So both packages have the same
+two classes of errors, and one ``except ts.InputError`` is enough.
+"""
 
 from __future__ import annotations
 
 import re
 import sys
 import warnings
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator, Mapping
+from contextlib import contextmanager
+from contextvars import ContextVar
 from difflib import get_close_matches
 
+from tabreport._errors import InputError as InputError
+from tabreport._errors import ReportError
 
-class SummaryError(Exception):
-    """Base class of all errors of this package."""
+SummaryError = ReportError
 
 
-class InputError(SummaryError, ValueError):
-    """An argument is not valid. The message says what to write instead."""
+class NoStepError(InputError, AttributeError):
+    """A step that does not exist. As an ``AttributeError``, ``hasattr`` works too."""
 
 
 class SummaryWarning(UserWarning):
     """The result was created, but it needs your attention."""
 
 
+def need_dictionary(value: object, word: str, example: str) -> None:
+    """Stop at ``levels=["F", "M"]``, and show the dictionary."""
+    if value is not None and not isinstance(value, Mapping):
+        raise InputError(f"{word}: write a dictionary, {word}{example}, not {value!r}.")
+
+
+_heard: ContextVar[set[str] | None] = ContextVar("heard", default=None)
+
+
+@contextmanager
+def warn_once(heard: set[str]) -> Iterator[None]:
+    """A table reads the data when a step is written, and again when it prints."""
+    before = _heard.set(heard)
+    try:
+        yield
+    finally:
+        _heard.reset(before)
+
+
 def warn(text: str) -> None:
-    """Warn, and point at the line of the user, not at one of this package."""
+    """Warn, and point at the line of the user, not at one of our two packages."""
+    heard = _heard.get()
+    if heard is not None and text in heard:
+        return
     level, frame = 1, sys._getframe()
-    package = __name__.partition(".")[0]
-    while frame.f_back and frame.f_globals.get("__name__", "").startswith(package):
+    # contextlib stands between a "with" of ours and the code after its "yield".
+    ours = ("tabsummary", "tabreport", "contextlib")
+    while frame.f_back and frame.f_globals["__name__"].partition(".")[0] in ours:
         level, frame = level + 1, frame.f_back
     warnings.warn(text, SummaryWarning, stacklevel=level)
+    if heard is not None:
+        heard.add(text)
 
 
 OTHER_NAMES = {
     "average": "mean", "avg": "mean", "std": "sd", "stdev": "sd", "stddev": "sd",
     "count": "n", "pct": "percent", "total": "sum", "mann-whitney": "wilcoxon",
     "mann whitney": "wilcoxon", "mannwhitney": "wilcoxon", "rank sum": "wilcoxon",
-    "cum": "cumulative n", "nmiss": "missing", "pctsum": "percent of sum",
+    "cum": "cumulative n", "nmiss": "missing",
     "welch": "t test", "logrank": "log-rank", "chi2": "chi-square",
     "geomean": "geometric mean", "geo mean": "geometric mean",
+    "gmean": "geometric mean", "std dev": "sd", "standard deviation": "sd",
+    "stderr": "se", "std err": "se", "std error": "se", "sem": "se",
+    "standard error": "se", "var": "variance", "n miss": "missing",
+    "nmissing": "missing", "nobs": "n", "freq": "n", "q25": "q1", "q75": "q3",
+    "lower quartile": "q1", "upper quartile": "q3", "first quartile": "q1",
+    "third quartile": "q3", "q2": "median", "q50": "median", "qrange": "iqr",
+    "interquartile range": "iqr", "minimum": "min", "maximum": "max",
+    "clm": "mean ci", "lclm": "mean ci low", "uclm": "mean ci high",
+    "skew": "skewness", "kurt": "kurtosis", "coefficient of variation": "cv",
+    "pctn": "percent", "perc": "percent", "percentage": "percent",
 }  # fmt: skip
-"""What people write who know another program."""
+"""What people write who know pandas, SAS or R, and our word. Only for the errors."""
 
 
 def bare(word: str) -> str:

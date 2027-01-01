@@ -119,7 +119,7 @@ def test_the_correlation_is_the_one_of_the_statistics(method: str) -> None:
                 assert text(plot, here, "r", arm).replace("\u2212", "-") == minus
                 assert text(plot, here, "n", arm) == str(len(two))
                 value = plot.results.query(
-                    "panel == @here and group == @arm and statistic == 'p'"
+                    "panel == @here and group == @arm and statistic == 'p-value'"
                 )["value"].item()
                 assert value == pytest.approx(r.p_value)
     assert any(f"{method.capitalize()} correlation" in n for n in plot.notes)
@@ -132,7 +132,7 @@ def test_the_correlations_stand_in_the_upper_plots() -> None:
         for j in range(i):
             box = plots(plot)[j, i]
             here = [
-                plain(t.line) for t in page.texts if t.part == "stats"
+                plain(t.line) for t in page.texts if t.part == "add_stats"
                 and box.left <= t.x <= box.left + box.wide
                 and box.bottom <= t.y <= box.bottom + box.high
             ]  # fmt: skip
@@ -142,17 +142,17 @@ def test_the_correlations_stand_in_the_upper_plots() -> None:
 
 def test_the_statistics_of_the_groups_stand_there_if_they_have_room() -> None:
     three = draw(columns=FOUR[:3], by="arm")
-    assert texts(three._layout_of(), "stats").count("A") == 3
+    assert texts(three._layout_of(), "add_stats").count("A") == 3
     small = draw(by="arm").layout(width=3.5)
-    assert "A" not in texts(small._layout_of(), "stats")
+    assert "A" not in texts(small._layout_of(), "add_stats")
     assert any("They are in .results." in n for n in small.notes)
 
 
 def test_another_choice_of_statistics_and_none() -> None:
-    plot = draw().stats("r", "r ci", "p")
-    shown = texts(plot._layout_of(), "stats")
+    plot = draw().add_stats("r", "r ci", "p-value")
+    shown = texts(plot._layout_of(), "add_stats")
     assert shown.count("95% CI") == shown.count("p-value") == 6 and "n" not in shown
-    assert not texts(draw().stats(visible=False)._layout_of(), "stats")
+    assert not texts(draw().add_stats(visible=False)._layout_of(), "add_stats")
 
 
 @pytest.mark.parametrize("which", [True, ["alt", "ast"]])
@@ -267,7 +267,7 @@ def test_an_axis_without_the_name_of_its_column(which: str) -> None:
 
 def test_the_statistics_have_their_place() -> None:
     with pytest.raises(InputError, match="plots of their own"):
-        draw().stats(loc="upper left")._layout_of()
+        draw().add_stats(loc="upper left")._layout_of()
 
 
 @pytest.mark.parametrize(

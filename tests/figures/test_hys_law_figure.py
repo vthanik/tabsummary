@@ -245,7 +245,7 @@ def test_hys_law_is_about_alt_and_ast() -> None:
 @pytest.mark.parametrize(
     ("more", "message"),
     [
-        ({"id": None}, "name the column with the subject"),
+        ({"id": None}, 'write id="subject" for the column with the subject'),
         ({"test": None}, 'write test="test"'),
         ({"bilirubin": "ALT"}, "names a test that is in liver= too"),
         ({"bilirubin": "XY"}, r"bilirubin=: test never holds 'XY'\. It holds: 'ALT'"),
@@ -280,3 +280,24 @@ def test_the_text_of_a_corner_does_not_lie_on_the_threshold(wide) -> None:
     for t, b in zip(crossed, free, strict=True):
         low, high = t.corners[:, 1].min(), t.corners[:, 1].max()
         assert b.y <= low + 1 and b.y + b.h >= high - 1
+
+
+NEEDED = ["y", "id", "test", "liver", "bilirubin", "upper"]
+
+
+@pytest.mark.parametrize("given", [[], ["y"], ["test", "upper"], NEEDED[:-1]])
+def test_all_missing_arguments_are_named_at_once(given: list[str]) -> None:
+    words = {"y": "value", "upper": "top", **ASK}
+    with pytest.raises(InputError) as found:
+        ts.plot.hys_law(labs(4), **{word: words[word] for word in given})
+    told = [word for word in NEEDED if f"{word}=" in str(found.value)]
+    assert told == [word for word in NEEDED if word not in given]
+
+
+def test_a_study_knows_the_subject() -> None:
+    data = labs(4)
+    people = data[["id", "arm"]].drop_duplicates()
+    study = ts.subject_data(people, id="id", by="arm")
+    with pytest.raises(InputError) as found:
+        study.plot.hys_law(data)
+    assert "id=" not in str(found.value) and "upper=" in str(found.value)

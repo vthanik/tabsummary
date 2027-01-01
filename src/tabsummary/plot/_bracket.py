@@ -3,30 +3,16 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from dataclasses import replace
-from itertools import combinations
 from typing import Any
 
 from .._errors import InputError, nearest
+from ._comparison import P
 from ._layout import Layout
 from ._spec import Bracket, Panel, Spec
 
 WHERE = "add_bracket()"
-
-
-def pairs_of(compare: Any, names: Sequence[str]) -> list[tuple[str, str]]:
-    """Which groups ``compare=`` puts beside each other, the reference first."""
-    if compare is True:
-        compare = names[0]
-    if compare == "all pairs":
-        return [*combinations(names, 2)]
-    if compare in names:
-        return [(compare, v) for v in names if v != compare]
-    raise InputError(
-        f"compare=: there is no group {compare!r}. "
-        + nearest(compare, [*names, "all pairs"], "Write")
-    )
 
 
 def brackets(
@@ -59,8 +45,11 @@ def brackets(
         raise InputError(f"{WHERE}: {axis}= is for a figure with by= and x=.")
     key = f"brackets-{len(spec.brackets)}"
     pair = {first, second}
-    rows = [r for r in spec.statistics if {r.get("group"), r.get("versus")} == pair]
-    new, methods, more = [], [], []
+    rows = [
+        r for r in spec.statistics
+        if {r.get("group"), r.get("versus")} == pair and r["value"] == r["value"]
+    ]  # fmt: skip
+    new, methods, more, printed_p = [], [], [], False
     for p in spec.panels:
         if panel not in (None, p.name):
             continue
@@ -76,6 +65,7 @@ def brackets(
             ]
             new.append(Bracket(p.name, (ends[0], ends[1]), said, key))
             printed = [w for k, w in words.items() if f"{{{k}}}" in text]
+            printed_p |= f"{{{P}}}" in text
             methods += [w["method"] for w in printed]
             more += [w["note"] for w in printed if w.get("note")]
     if not new:
@@ -89,8 +79,8 @@ def brackets(
             f"{WHERE}: write {axis}=, the place on the {axis} axis."
             if not word
             else f"{WHERE}: {first!r} and {second!r} were not compared, so there is no "
-            f"{{{word}}}. Write compare={first!r} in {spec.name}(...), or your own "
-            'text such as text="p = 0.03".'
+            f'{{{word}}}. Write .add_comparison("p-value", to={first!r}) before, or '
+            'your own text such as text="p = 0.03".'
         )
     notes = [*spec.notes]
     for method in dict.fromkeys(m for m in methods if m):
@@ -98,6 +88,12 @@ def brackets(
             notes.append(note)
     notes += [note for note in dict.fromkeys(more) if note not in notes]
     out = replace(spec, brackets=(*spec.brackets, *new))
+    if printed_p and spec.below:  # they need not stand below the axis too
+        shown = tuple(w for w in spec.below.shown if w != P)
+        parts = spec.parts if shown else {**spec.parts, "axis_table": False}
+        out = replace(
+            out, parts=parts, below=replace(spec.below, shown=shown or ("n",))
+        )
     many = "The p-values are not adjusted for multiple comparisons."
     if methods and len(out.brackets) > 1 and many not in notes:
         notes.append(many)
@@ -125,7 +121,7 @@ def _places(
 
 
 def _filled(text: str, rows: Mapping[str, Mapping[str, Any]]) -> str | None:
-    """``p = {p}`` with its number. Nothing, if this was not calculated here."""
+    """``p = {p-value}`` with its number. Nothing, if this was not calculated here."""
     for word in re.findall(r"{([^{}]+)}", text):
         if word not in rows or rows[word]["text"] is None:
             return None

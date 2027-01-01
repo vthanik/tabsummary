@@ -1,4 +1,4 @@
-"""`Figure` and `Theme`: every part that you see is a method with its name.
+"""`Figure`: every part that you see is a method with its name.
 
 A method changes nothing in place. It gives a new figure, so a chain of them can start
 from any figure, and nothing is drawn before a file or a notebook asks for it.
@@ -8,27 +8,42 @@ from __future__ import annotations
 
 import base64
 import contextlib
+import copy
 import functools
 import html
 import inspect
 import math
 import os
 import re
+import sys
 import warnings
-from collections.abc import Callable, Mapping, Sequence
-from dataclasses import replace
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass, replace
 from numbers import Real
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, Self, TypeVar, cast
 
 from .._ask import listed
 from .._data import text_of
-from .._errors import InputError, SummaryWarning, nearest
+from .._errors import InputError, nearest, warn
 from . import _dates, _labels, _shades
+from ._comparison import (
+    NOT_BESIDE,
+    Comparable,
+    Comparison,
+    P,
+    again,
+    can_add,
+    compared,
+    with_level,
+    with_p_format,
+    word_level,
+)
 from ._foreign import not_asked, unknown
 from ._layout import Layout, Page, TooSmall, another_unit, arrange
 from ._levels import in_known_order
 from ._measure import installed
+from ._p_value import checked_p_format
 from ._parts import (
     ADDED,
     EACH,
@@ -44,7 +59,10 @@ from ._parts import (
     one_line,
     parts_of,
 )
+from ._read import no_table
 from ._spec import Ref, Spec
+from ._theme import says_of
+from ._where import check_where
 
 F = TypeVar("F", bound=Callable[..., Any])
 Linestyle = Literal["solid", "dashed", "dotted", "dashdot"] | tuple[float, ...]
@@ -75,13 +93,15 @@ def part(function: F) -> F:
             if word not in known:
                 raise not_known(f"{name}()", word, known)
         try:
-            return function(self, *args, **words)
+            out = function(self, *args, **words)
         except TypeError as error:
             if "positional" in str(error):
                 raise InputError(
                     f"{name}(): write the names, for example {known[0]}=..."
                 ) from None
             raise
+        # Those that a step takes itself are part of it.
+        return out._with(_steps=(*self._steps, (name, args, words)))
 
     return cast(F, call)
 
@@ -103,8 +123,72 @@ def known_words(function: F) -> F:
     return cast(F, call)
 
 
+def _bound(
+    function: Callable[..., Any], args: Sequence[Any], words: Mapping[str, Any]
+) -> dict[str, Any]:
+    """What the call says, by name. A call that does not fit stops by itself."""
+    try:
+        return inspect.signature(function).bind(*args, **words).arguments
+    except TypeError:
+        return {}
+
+
+def _on_pages(function: Callable[..., Any], said: Mapping[str, Any]) -> Any:
+    """The figure for each page, if ``pages=`` asks for it."""
+    if said.get("pages") is None:
+        return None
+    from ._pages import paged
+
+    return paged(function.__name__, function, said)
+
+
+def _call(
+    function: Callable[..., Any], args: Sequence[Any], words: Mapping[str, Any]
+) -> Any:
+    return _on_pages(function, _bound(function, args, words)) or function(
+        *args, **words
+    )
+
+
+@dataclass(frozen=True)
+class _Made:
+    """The call that made a figure, to make it again with other decimals.
+
+    It keeps the data as they were: who changes a data frame later still gets the same
+    numbers. It names the function, because a function with another around it cannot go
+    to another process.
+    """
+
+    module: str
+    name: str
+    args: tuple[Any, ...]
+    words: Mapping[str, Any]
+
+    def __call__(self) -> Figure:
+        function = getattr(sys.modules[self.module], self.name).__wrapped__
+        return cast("Figure", _call(function, self.args, self.words))
+
+
+def _kept(value: Any) -> Any:
+    try:
+        return copy.deepcopy(value)
+    except TypeError:  # such as a query of a database, which nobody changes in place
+        return value
+
+
+def _side_by_side(plot: Figure, words: Mapping[str, Any]) -> Figure:
+    """Groups in panels of their own cannot be compared."""
+    can, panels = plot._comparable, words.get("panels")
+    if can is None or can.no or panels is None:
+        return plot
+    by = words.get("by") or getattr(words.get("out_of"), "_options", {}).get("by")
+    if panels not in ([by] if isinstance(by, str) else by or ()):
+        return plot
+    return plot._with(_comparable=replace(can, no=NOT_BESIDE))
+
+
 def of_study(function: F) -> F:
-    """A figure of a table or of ``ts.subject_data`` has their words and theme."""
+    """A figure of a table or of ``ts.subject_data`` has the theme of the study."""
     known = inspect.signature(function).parameters
 
     @functools.wraps(function)
@@ -118,36 +202,389 @@ def of_study(function: F) -> F:
                 raise InputError(
                     f"{function.__name__}(): {word}= is True or False, not {value!r}."
                 )
-        plot = function(*args, **words)
+        said = _bound(function, args, words)
+        no_table(function.__name__, said.get("data"))
+        with warnings.catch_warnings():
+            for text in check_where(said):
+                warnings.filterwarnings("ignore", text)
+            plot = _call(function, args, words)
+        plot = _side_by_side(plot, words)
+        finished = callable(getattr(said.get("data"), "__tabreport__", None))
+        if plot._comparable is None and plot._prints_p() and not finished:
+            # A finished table has its own decimals, and a comparison its own data.
+            kept = tuple(map(_kept, args)), {k: _kept(v) for k, v in words.items()}
+            made = _Made(function.__module__, function.__name__, *kept)
+            plot = plot._with(_make=made)
         for one in (*args, *words.values()):
-            if (look := getattr(one, "_look", None)) is not None:
-                plot = plot._of_study(look)
+            if (theme := getattr(one, "_plot_theme", None)) is not None:
+                plot = plot._with_theme(says_of(theme))
         return plot
 
     return cast(F, call)
 
 
-class _Looks:
-    """The methods for how a figure looks. A `Theme` has only these."""
+class Saved:
+    """What a figure and a combined figure share: how they become a file."""
 
+    @property
+    def alt(self) -> str:
+        """What the figure shows, in words, for people who cannot see it."""
+        raise NotImplementedError
+
+    def _bytes(self, kind: str, dpi: float = 300, page: Any = None) -> bytes:
+        raise NotImplementedError
+
+    def _save(self, name: str, dpi: float) -> None:
+        path, kind = Path(name).expanduser(), _kind(name)
+        if kind == "html":
+            path.write_text(self._html(), encoding="utf-8")
+        else:
+            path.write_bytes(self._bytes(kind, dpi))
+
+    def _html(self) -> str:
+        svg = self._bytes("svg").decode()
+        name = html.escape(self.alt)
+        return (
+            '<!doctype html>\n<html lang="en">\n<meta charset="utf-8">\n'
+            f"<title>{name}</title>\n<style>body{{margin:1.5rem;background:#fff}}"
+            "figure{margin:0}svg{max-width:100%;height:auto}</style>\n"
+            f'<figure role="img" aria-label="{name}">{svg[svg.index("<svg") :]}'
+            "</figure>\n</html>\n"
+        )
+
+
+class Figure(Saved):
+    """A figure. Every part that you see has a method with its name.
+
+    The functions of ``ts.plot`` give one. ``Figure(data, x="week", by="arm")`` starts
+    an empty one, for your own numbers: see ``add_line``, ``add_points``, ``add_bars``
+    and ``add_table``.
+
+    Each method gives a new figure, so write ``plot = plot.grid()``.
+    """
+
+    _spec: Spec
     _says: tuple[Say, ...] = ()
+    _theme: tuple[Say, ...] = ()
+    _study: tuple[Say, ...] = ()
+    """The ``.texts()`` of the table that a forest plot is made from."""
+    _size: tuple[float | None, float | None] = (None, None)
+    _across: int | None = None
+    _change: tuple[Callable[..., Any], ...] = ()
+    _own: Any = None
+    """For a figure of the user: where its numbers come from."""
+    _beside: tuple[Spec, ...] = ()
+    """All pictures of the figure, if this is one of them."""
+    _steps: tuple[tuple[str, tuple[Any, ...], dict[str, Any]], ...] = ()
+    """All steps so far. A comparison draws the figure anew, and they come again."""
+    _comparable: Comparable | None = None
+    """What ``.add_comparison()`` can compare here."""
+    _compared: Comparison | None = None
+    _make: Callable[[], Figure] | None = None
+    """The call that made the figure, if its texts are calculated here."""
+    _p: str | None = None
+    """How its p-values are printed, if ``.precision()`` says so."""
 
-    # ---- what stands behind each method
+    @known_words
+    def __init__(  # noqa: D107
+        self, data: Any = None, *, x: str | None = None, by: str | None = None,
+        panels: str | None = None, levels: Mapping[str, Any] | None = None,
+        labels: Mapping[str, str] | None = None,
+    ) -> None:  # fmt: skip
+        from ._own import start
+
+        self._own = start(data, x=x, by=by, panels=panels, levels=levels, labels=labels)
+        self._spec = self._own.spec()
+
+    @classmethod
+    def _of(cls, spec: Spec, says: Sequence[Say] = ()) -> Figure:
+        out = object.__new__(cls)
+        out._spec, out._says = spec, tuple(says)
+        return out
+
+    # ---- what fits this figure
+
+    def _needs_axes(self, name: str) -> bool:
+        """A sheet of boxes has no axes, and no place for data."""
+        on_axes = name.endswith("_axis") or (
+            name.startswith("add_") and name not in (*PARTS, "add_comparison")
+        )
+        if self._spec.round and name != "y_axis":
+            return on_axes or name in (
+                *ADDED,
+                "axis_lines",
+                "axis_labels",
+                "minor_grid",
+                "borders",
+            )
+        return on_axes and self._spec.sheet is not None
+
+    def _only_rows(self) -> bool:
+        """Do rows with their names stand where the y axis would be?"""
+        panels = self._spec.panels
+        return bool(panels) and all(p.y.kind == "none" for p in panels)
+
+    def _no_y_axis(self, where: str) -> InputError:
+        return InputError(
+            f"{where}: a {self._spec.name} plot has no y axis. The texts of its rows: "
+            "text_columns()."
+        )
 
     def _has(self, name: str) -> None:
-        """Does this figure have such a part? A theme can be for any figure."""
+        if self._needs_axes(name) and self._spec.round:
+            raise InputError(
+                f"{name}(): not for a {self._spec.name} plot. The percents have "
+                ".y_axis(limits=(0, 60), ticks=[20, 40, 60]). For other names of the "
+                "spokes write levels= where the figure is made."
+            )
+        if self._needs_axes(name):
+            raise InputError(f"{name}(): a {self._spec.name} plot has no axes.")
+        if name == "y_axis" and self._only_rows():
+            raise self._no_y_axis("y_axis()")
+        if name in ("font", "group", "title", "add_footnote") or name not in PARTS:
+            return
+        if name in ("data_labels", "brackets") and self._spec.brackets:
+            return
+        if name in self._spec.needs and not self._spec.has_mark(name):
+            raise InputError(f"{name}(): {self._spec.needs[name]}")
+        spec = self._spec
+        if name == "panel_headings" and not (
+            spec.sheet or spec.heading or spec.page or any(p.name for p in spec.panels)
+        ):
+            word = "by" if spec.name == "states" else "panels"
+            raise InputError(
+                "panel_headings(): this figure has one plot, so no headings. Write "
+                f"{word}= where the figure is made."
+            )
+        lines = name in ("reflines", "shading")
+        if name in self._spec.parts and not lines:
+            return
+        if lines and any(
+            name == ("shading" if len(r.at) > 1 else r.part) for r in self._spec.refs
+        ):
+            return
+        if name in ADDED and self._spec.has_mark(name):
+            return
+        kind = self._spec.name
+        have = [k for k in self._spec.parts if not PARTS[k].around]
+        added = {
+            "reflines": " Put one in with add_refline(x=12)."
+            + (
+                " The lines to the medians are .medians()."
+                if kind == "survival"
+                else ""
+            ),
+            "shading": " Put it in with add_shading(x=(0, 6)).",
+            "data_labels": " Put a text in with add_text(...).",
+            "brackets": ' Put one in with add_bracket("Placebo", "Drug").',
+            "arrows": ' Put one in with add_text("...", x=6, y=50, arrow_to=(9, 48)).',
+        }
+        hint = f" It has: {', '.join(have)}." if have else ""
+        if self._spec.sheet is None:
+            hint = added.get(name, hint)
+        article = "an" if kind[0] in "aeiou" else "a"
+        kind = kind.replace("_", " ").removesuffix("plot").strip()
+        word = name.replace("_", " ")
+        if name == "add_stats":
+            word, hint = "statistics in the legend", " plot.results has the numbers."
+            if "axis_table" in self._spec.parts:
+                hint = ' Write them below the axis: .axis_table("n").'
+        raise InputError(f"{name}(): {article} {kind} plot has no {word}.{hint}")
 
-    def _checked_group(self, where: str, group: str) -> None: ...
+    def __dir__(self) -> list[str]:
+        """An editor or a notebook lists only the parts of this figure."""
+        have = {*self._spec.parts, "title", "add_footnote", "legend"}
+        return sorted(
+            n for n in object.__dir__(self)
+            if not n.startswith("_") and (n not in PARTS or n in have)
+            and not self._needs_axes(n) and not (n == "y_axis" and self._only_rows())
+            and (n != "add_comparison" or self._comparable)
+            and (n != "precision" or self._can_print_p())
+        )  # fmt: skip
 
-    def _checked_panel(self, where: str, panel: str) -> None: ...
+    def _checked_axis(self, where: str, axis: str) -> None:
+        if axis == "y" and self._only_rows():
+            raise self._no_y_axis(where)
+        ends = [getattr(p, axis) for p in self._spec.panels]
+        if where == "tick_labels()" and all(
+            a.kind == "none" and a.ticks is None for a in ends
+        ) and not self._looks().words(f"{axis}_axis").get("ticks"):  # fmt: skip
+            raise InputError(
+                f"{where}: the {axis} axis of a {self._spec.name} plot has no numbers "
+                "and no names."
+            )
 
-    def _checked_axis(self, where: str, axis: str) -> None: ...
-    def _checked_times(self) -> None: ...
-    def _checked_words(self, words: Mapping[str, Any]) -> None: ...
+    def _checked_group(self, where: str, group: str) -> None:
+        if not any(self._spec.groups):
+            raise InputError(
+                f"{where}: this figure has no groups. Without group= a method changes "
+                "all of a part."
+            )
+        if group not in self._spec.groups:
+            raise InputError(
+                f"{where}: there is no group {group!r}. "
+                + nearest(group, self._spec.groups or ("",), "The groups are")
+            )
 
-    def _checked_lists(self, words: Mapping[str, Sequence[Any]]) -> None: ...
+    def _checked_panel(self, where: str, panel: str) -> None:
+        names = [p.name for p in self._spec.panels]
+        if panel not in names:
+            raise InputError(
+                f"{where}: there is no panel {panel!r}. "
+                + (nearest(panel, names, "The panels are") if names != [""] else
+                   "This figure has no panels.")
+            )  # fmt: skip
 
-    def _checked_loc(self, loc: Any) -> None: ...
+    def _checked_words(self, words: Mapping[str, Any]) -> None:
+        """Does each word of ``.group()`` change a part of this figure?"""
+        for word in words:
+            if says := self._lack(word):
+                raise InputError(says)
+
+    def _lack(self, said: str) -> str:
+        """Why a word of ``.group()`` or ``.groups()`` would change nothing."""
+        spec, word = self._spec, EACH.get(said, said)
+        marks = [m for p in spec.panels for m in p.marks]
+        there = {*spec.parts} - {*spec.needs}
+        if spec.name == "figure":  # it has what was put in
+            there = {m.part for m in marks}
+        # Lines that belong to no group: the mean difference, or those between rings.
+        there -= {m.part for m in marks} - {
+            m.part for m in marks if m.group in spec.groups
+        }
+        there -= {r.part for r in spec.refs}
+        there -= {"lines"} if spec.sheet else set()
+        if not there or word not in GROUPS or there.intersection(GROUPS[word]):
+            return ""
+        what = {
+            "hatch": "areas to fill", "edgecolor": "areas to fill",
+            "marker": "symbols", "markersize": "symbols",
+        }.get(word, "lines")  # fmt: skip
+        if word[:4] == "line" and "intervals" in there:
+            says = f"Their intervals: .intervals(group=..., {word}=...)."
+        else:
+            says = f"{said}= would change nothing."
+        where = "groups()" if said in EACH else "group()"
+        return f"{where}: the groups of this figure have no {what}. {says}"
+
+    def _groups(self) -> tuple[str, ...]:
+        """The names for a list, in the order of the legend. Events are no groups."""
+        spec = (*self._beside, self._spec)[0]
+        marks = [m for p in spec.panels for m in p.marks]
+        events = {m.group for m in marks if m.part in ("marks", "arrows")}
+        events -= {m.group for m in marks if m.part not in ("marks", "arrows")}
+        return tuple(g for g in spec.groups if g and g not in events)
+
+    def _checked_lists(self, words: Mapping[str, Sequence[Any]]) -> None:
+        names = self._groups()
+        if not names:
+            raise InputError(
+                "groups(): this figure has no groups. A method with the name of a part "
+                "changes all of it."
+            )
+        self._checked_words(words)
+        for word, values in words.items():
+            if len(values) != len(names):
+                n, many = len(values), len(names)
+                raise InputError(
+                    f"groups(): {word}= has {n} {'value' if n == 1 else 'values'}, and "
+                    f"the figure has {many} {'group' if many == 1 else 'groups'}: "
+                    f"{', '.join(map(repr, names))}."
+                )
+
+    def _each_group(
+        self, says: Sequence[Say], theme: bool = False
+    ) -> tuple[list[Say], dict[str, None]]:
+        """A list becomes one word for each group, below those of ``.group()``.
+
+        Also the groups for which the list of a theme is too short.
+        """
+        out, lost = list[Say](), dict[str, None]()
+        own = {(s.group, w) for s in says if s.part == "group" for w in s.words}
+        names = () if theme and self._spec.name in OWN_COLORS else self._groups()
+        ranked = theme and in_known_order(names)
+        for say in says:
+            if say.part != "groups":
+                out.append(say)
+                continue
+            for word, values in say.words.items():
+                if (ranked and word == "colors") or (theme and self._lack(word)):
+                    continue
+                if theme and word == "markers" and "censored" in self._spec.parts:
+                    continue  # a plus stays a plus, and there are no other points
+                for i, name in enumerate(names):
+                    if (name, EACH[word]) in own:
+                        continue
+                    if i < len(values):
+                        out.append(Say("group", {EACH[word]: values[i]}, name))
+                    else:
+                        lost[name] = None
+        return out, lost
+
+    def _with_theme(self, says: tuple[Say, ...]) -> Self:
+        _, lost = self._each_group(says, theme=True)
+        if lost:
+            warn(
+                "theme(): the lists of groups() are too short for this figure. "
+                f"{', '.join(map(repr, lost))} "
+                + ("keeps its look." if len(lost) == 1 else "keep their look."),
+            )  # fmt: skip
+        return self._with(_theme=says)
+
+    def _checked_times(self) -> None:
+        if self._spec.intervals_at is None:
+            raise InputError(
+                "intervals(): at= is for the curves of survival and "
+                "cumulative_incidence. Here each estimate has its interval already."
+            )
+
+    def _checked_loc(self, loc: Any) -> None:
+        spec = self._spec
+        named = spec.named in spec.parts
+        places = [p for p in OUTSIDE if p != "lines" or named]
+        if spec.sheet is not None and loc is not None and loc not in places:
+            raise InputError(
+                f"legend(): a {spec.name} plot has no axes, so {loc!r} is no place. "
+                f"Places are {listed(map(repr, places))}."
+            )
+        marks = [m for p in spec.panels for m in p.marks]
+        if loc == "lines" and spec.sheet is None and spec.name != "figure" and not any(
+            m.part == spec.named and m.shape == "line" and m.group for m in marks
+        ):  # fmt: skip
+            raise InputError(
+                "legend(): this figure has no lines of groups, so 'lines' is no "
+                "place. Others are 'right' and 'upper right'."
+            )
+
+    def _checked_labels(self, stats: Any, format: Any, group: str, panel: str) -> None:
+        said = self._looks().words("data_labels", group, panel)
+        _labels.check(self._spec, stats, format, said)
+
+    def _one_panel(self, where: str) -> None:
+        """In panels with their own y axes, a value has a place only in one of them."""
+        names = [p.name for p in self._spec.panels]
+        if (self._spec.stacked or self._spec.matrix) and len(names) > 1:
+            raise InputError(
+                f"{where}: each panel has its own y axis. Say in which one: "
+                f"panel={names[0]!r}."
+            )
+
+    def _one_x_axis(self, where: str) -> None:
+        """The same for panels that measure different things from left to right."""
+        if self._spec.own_x:
+            some = dict.fromkeys(p.name for p in self._spec.panels if not p.stats)
+            names = " or ".join(f"panel={name!r}" for name in some)
+            raise InputError(
+                f"{where}: each plot has its own x axis. Say which one: {names}."
+            )
+
+    def _pages(self) -> list[Self]:
+        """One figure for each picture. Most have only one."""
+        spec = self._spec
+        if not spec.others:
+            return [self]
+        every = (replace(spec, others=()), *spec.others)
+        return [self._with(_spec=s, _beside=every) for s in every]
 
     def _checked_inside(self, where: str, loc: Any) -> None:
         """A corner of the plot, or two numbers from 0 to 1."""
@@ -166,10 +603,6 @@ class _Looks:
                 + nearest(loc, Layout.INSIDE, "Places are")
             )
 
-    def _checked_labels(
-        self, stats: Any, format: Any, group: str, panel: str
-    ) -> None: ...
-
     def _say(self, part: str, words: Mapping[str, Any], **only: Any) -> Self:
         where = f"{part}()"
         given = {
@@ -177,8 +610,8 @@ class _Looks:
             if v is not None and k not in ("self", "group", "panel", "axis")
         }  # fmt: skip
         for word in ("color", "linewidth", "linestyle", "alpha", "marker", "markersize",
-                     "hatch", "edgecolor", "fontsize", "fontweight", "border",
-                     "visible"):  # fmt: skip
+                     "hatch", "edgecolor", "fontsize", "bold", "italic", "underline",
+                     "border", "visible"):  # fmt: skip
             if word in given:
                 given[word] = checked(where, word, given[word])
         one_line(where, given)
@@ -206,12 +639,10 @@ class _Looks:
 
     if not TYPE_CHECKING:  # so that an editor still marks a wrong name
 
-        def __getattr__(self, name: str) -> Any:
+        def __getattr__(self, name: str) -> Any:  # noqa: D105
             # A private name is none of ours. A property that failed has its own error.
             if name[0] == "_" or hasattr(type(self), name):
                 return object.__getattribute__(self, name)
-            if isinstance(self, Theme) and hasattr(Figure, name):
-                raise unknown(name, [], "A theme")
             raise unknown(name, dir(self))
 
     @part
@@ -222,19 +653,20 @@ class _Looks:
 
         Args:
             *names: One or more fonts. The first that is installed is used, for example
-                ``.font("Arial", "Liberation Sans")``.
+                ``.font("Arial", "Liberation Sans")``. If none is, this is an error.
             fontsize: Size in points. Title and notes follow in proportion.
             color: Color of all texts.
         """
+        names = _spread(names)
         for name in names:
             if not isinstance(name, str):
                 raise InputError(f"font(): a font is a name, not {name!r}.")
         if names and not installed().intersection(names):
-            warnings.warn(
-                f"font(): {' and '.join(names)} is not installed here, so another font "
-                "is used.",
-                SummaryWarning, stacklevel=3,
-            )  # fmt: skip
+            raise InputError(
+                f"font(): {' and '.join(map(repr, names))} "
+                f"{'is' if len(names) == 1 else 'are'} not installed here. "
+                + nearest(names[0], sorted(installed()), "Write another one, such as")
+            )
         words = {"names": names or None, "fontsize": fontsize, "color": color}
         return self._say("font", words)
 
@@ -303,39 +735,61 @@ class _Looks:
 
     @part
     def title(
-        self, label: str | None = None, *, color: str | None = None,
-        fontsize: float | None = None, fontweight: str | None = None,
-        visible: bool | None = None,
+        self, *lines: str, color: str | None = None, fontsize: float | None = None,
+        bold: bool | None = None, italic: bool | None = None,
+        underline: bool | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Write a title above the figure. In a report, use the title of the report.
 
+        A second title replaces the first. Without a text only its look changes.
+
         Args:
-            label: The text of the title. ``""`` leaves it out.
+            *lines: The lines of the title, for example
+                ``.title("Figure 1", "Overall survival")``.
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
             fontsize: Size of the letters in points.
-            fontweight: ``"normal"`` or ``"bold"``.
+            bold: ``True`` writes bold letters, ``False`` normal ones.
+            italic: ``True`` writes italic letters.
+            underline: ``True`` draws a line below the letters.
             visible: ``False`` hides it, ``True`` shows it.
         """
-        return self._say("title", locals())
+        return self._say(
+            "title", {**locals(), "lines": _texts("title()", _spread(lines)) or None}
+        )
 
     @part
-    def footnote(
-        self, label: str | None = None, *, color: str | None = None,
-        fontsize: float | None = None, fontweight: str | None = None,
+    def add_footnote(
+        self, *lines: str | Mapping[str, str], color: str | None = None,
+        fontsize: float | None = None, bold: bool | None = None,
+        italic: bool | None = None, underline: bool | None = None,
         visible: bool | None = None,
     ) -> Self:  # fmt: skip
-        """Add a note below the figure, after those that it writes by itself.
+        """Add notes below the figure, after those that it writes by itself.
 
-        ``visible=False`` hides all notes. ``plot.notes`` still has them.
+        Each call adds more. The other words set how all notes look.
+        ``visible=False`` hides all of them, and ``plot.notes`` still has those of the
+        figure.
 
         Args:
-            label: The text of the note.
+            *lines: The text of each note. A dictionary explains abbreviations:
+                ``{"SD": "standard deviation"}``. They stand in one line with those that
+                the figure explains by itself.
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
             fontsize: Size of the letters in points.
-            fontweight: ``"normal"`` or ``"bold"``.
+            bold: ``True`` writes bold letters, ``False`` normal ones.
+            italic: ``True`` writes italic letters.
+            underline: ``True`` draws a line below the letters.
             visible: ``False`` hides it, ``True`` shows it.
         """
-        return self._say("footnote", locals())
+        words, where = locals(), "add_footnote()"
+        lines = _spread(lines)
+        texts = _texts(where, [one for one in lines if not isinstance(one, Mapping)])
+        short = dict[str, str]()
+        for one in lines:
+            if isinstance(one, Mapping):
+                short |= dict(zip(one, _texts(where, [*one.values()]), strict=True))
+        more = {"lines": texts or None, "short": short or None}
+        return self._say("add_footnote", {**words, **more})
 
     @part
     def grid(
@@ -378,7 +832,7 @@ class _Looks:
         return self._say("minor_grid", locals())
 
     @part
-    def border(
+    def borders(
         self, *, color: str | None = None, linewidth: float | None = None,
         linestyle: Linestyle | None = None, alpha: float | None = None,
         panel: str | None = None, visible: bool | None = None,
@@ -394,7 +848,7 @@ class _Looks:
             panel: Only this panel, by its heading.
             visible: ``False`` hides it, ``True`` shows it.
         """
-        return self._say("border", locals())
+        return self._say("borders", locals())
 
     @part
     def axis_lines(
@@ -418,7 +872,8 @@ class _Looks:
     @part
     def axis_labels(
         self, *, axis: Literal["x", "y"] | None = None, color: str | None = None,
-        fontsize: float | None = None, fontweight: str | None = None,
+        fontsize: float | None = None, bold: bool | None = None,
+        italic: bool | None = None, underline: bool | None = None,
         visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how the labels of the axes look. Their text: ``x_axis(label=)``.
@@ -427,7 +882,9 @@ class _Looks:
             axis: ``"x"`` or ``"y"``. Default: both.
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
             fontsize: Size of the letters in points.
-            fontweight: ``"normal"`` or ``"bold"``.
+            bold: ``True`` writes bold letters, ``False`` normal ones.
+            italic: ``True`` writes italic letters.
+            underline: ``True`` draws a line below the letters.
             visible: ``False`` hides it, ``True`` shows it.
         """
         return self._say("axis_labels", locals())
@@ -435,7 +892,8 @@ class _Looks:
     @part
     def tick_labels(
         self, *, axis: Literal["x", "y"] | None = None, color: str | None = None,
-        fontsize: float | None = None, fontweight: str | None = None,
+        fontsize: float | None = None, bold: bool | None = None,
+        italic: bool | None = None, underline: bool | None = None,
         visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how the numbers along the axes look. To turn: ``x_axis(rotation=)``.
@@ -444,7 +902,9 @@ class _Looks:
             axis: ``"x"`` or ``"y"``. Default: both.
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
             fontsize: Size of the letters in points.
-            fontweight: ``"normal"`` or ``"bold"``.
+            bold: ``True`` writes bold letters, ``False`` normal ones.
+            italic: ``True`` writes italic letters.
+            underline: ``True`` draws a line below the letters.
             visible: ``False`` hides it, ``True`` shows it.
         """
         return self._say("tick_labels", locals())
@@ -452,14 +912,17 @@ class _Looks:
     @part
     def panel_headings(
         self, *, color: str | None = None, fontsize: float | None = None,
-        fontweight: str | None = None, visible: bool | None = None,
+        bold: bool | None = None, italic: bool | None = None,
+        underline: bool | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how the headings of the panels look.
 
         Args:
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
             fontsize: Size of the letters in points.
-            fontweight: ``"normal"`` or ``"bold"``.
+            bold: ``True`` writes bold letters, ``False`` normal ones.
+            italic: ``True`` writes italic letters.
+            underline: ``True`` draws a line below the letters.
             visible: ``False`` hides it, ``True`` shows it.
         """
         return self._say("panel_headings", locals())
@@ -482,14 +945,14 @@ class _Looks:
     def legend(
         self, loc: Loc | tuple[float, float] | None = None, *, title: str | None = None,
         ncols: int | None = None, fontsize: float | None = None,
-        color: str | None = None, fontweight: str | None = None,
-        border: bool | None = None, visible: bool | None = None,
+        color: str | None = None, bold: bool | None = None, italic: bool | None = None,
+        underline: bool | None = None, border: bool | None = None,
+        visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Choose the place of the legend.
 
-        Without it the name of each group stands at its line, when all names have room
-        there, and otherwise in a legend below the plot. ``legend("bottom")`` always
-        gives the legend.
+        Without it the legend stands below the plot, in the middle.
+        ``legend("lines")`` writes the name of each group at its line instead.
 
         Args:
             loc: ``"top"``, ``"bottom"``, ``"left"`` or ``"right"`` is outside the plot,
@@ -501,7 +964,9 @@ class _Looks:
             ncols: Number of columns.
             fontsize: Size of its letters in points.
             color: Color of the letters.
-            fontweight: ``"normal"`` or ``"bold"``.
+            bold: ``True`` writes bold letters, ``False`` normal ones.
+            italic: ``True`` writes italic letters.
+            underline: ``True`` draws a line below the letters.
             border: ``True`` draws a line around the legend, also around "Censored".
             visible: ``False`` hides the legend.
         """
@@ -523,7 +988,8 @@ class _Looks:
         label: str | None = None, limits: tuple[Any, Any] | None = None,
         ticks: Any = None, colors: Sequence[str] | None = None,
         fontsize: float | None = None, color: str | None = None,
-        fontweight: str | None = None, visible: bool | None = None,
+        bold: bool | None = None, italic: bool | None = None,
+        underline: bool | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set the colors that stand for numbers, and the strip that explains them.
 
@@ -543,7 +1009,9 @@ class _Looks:
                 and the highest value. If there are negative values, the middle is 0.
             fontsize: Size of its letters in points.
             color: Color of the letters.
-            fontweight: ``"normal"`` or ``"bold"``.
+            bold: ``True`` writes bold letters, ``False`` normal ones.
+            italic: ``True`` writes italic letters.
+            underline: ``True`` draws a line below the letters.
             visible: ``False`` hides the strip. The cells keep their colors.
         """
         if loc not in (None, "bottom", "top", "left", "right"):
@@ -553,8 +1021,7 @@ class _Looks:
             )
         _shades.check(limits, colors)
         out = self._say("color_bar", locals())
-        if isinstance(out, Figure):  # a wrong tick is an error where it stands
-            _shades.shade_of(out._spec, out._looks())
+        _shades.shade_of(out._spec, out._looks())  # a wrong tick is an error here
         return out
 
     # ---- how the data look
@@ -916,10 +1383,10 @@ class _Looks:
 
         Args:
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
-            marker: The symbol: ``"circle"``, ``"square"``, ``"triangle"``,
-                ``"triangle down"``, ``"diamond"``, ``"star"``, ``"plus"``,
-                ``"cross"``, ``"x"`` or ``"line"``. With ``open``, only its edge:
-                ``"open circle"``.
+            marker: The symbol, by default ``"plus"``. Others are ``"circle"``,
+                ``"square"``, ``"triangle"``, ``"triangle down"``, ``"diamond"``,
+                ``"star"``, ``"cross"``, ``"x"`` or ``"line"``. With ``open``, only its
+                edge: ``"open circle"``.
             markersize: Size of the symbols in points.
             alpha: How solid the color is, from 0 (invisible) to 1.
             border: ``True`` draws a line around the word "Censored", ``False`` none.
@@ -1033,43 +1500,38 @@ class _Looks:
         self, *columns: str | Mapping[str, str],
         loc: Literal["left", "right", "center"] | None = None, panel: str | None = None,
         color: str | None = None, fontsize: float | None = None,
-        fontweight: str | None = None, visible: bool | None = None,
+        bold: bool | None = None, italic: bool | None = None,
+        underline: bool | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Choose, order and move the columns of text beside the plot.
 
         Args:
             *columns: The columns that are shown, in this order, for example
-                ``"estimate", "p"``. The names of the rows always stay. To write your
-                own heading, use a dictionary: ``{"estimate": "HR (95% CI)"}``.
+                ``"estimate", "p-value"``. The names of the rows always stay. To write
+                your own heading, use a dictionary: ``{"estimate": "HR (95% CI)"}``.
             loc: Moves these columns to the ``"left"`` or ``"right"`` of the plot. With
                 two panels, ``"center"`` puts them between the two plots. The others
                 stay.
             panel: Only for this panel.
             color: Color of the letters.
             fontsize: Size of the letters in points.
-            fontweight: ``"normal"`` or ``"bold"``.
+            bold: ``True`` writes bold letters, ``False`` normal ones.
+            italic: ``True`` writes italic letters.
+            underline: ``True`` draws a line below the letters.
             visible: ``False`` leaves these columns out, or all of them.
         """
-        words = {"color": color, "fontsize": fontsize, "fontweight": fontweight,
-                 "visible": visible}  # fmt: skip
+        words = {"color": color, "fontsize": fontsize, "bold": bold, "italic": italic,
+                 "underline": underline, "visible": visible}  # fmt: skip
         if columns or loc:
             words |= self._columns_said(columns, loc, panel, visible)
         return self._say("text_columns", {**words, "panel": panel})
-
-    def _columns_said(
-        self, columns: Sequence[str | Mapping[str, str]], loc: str | None,
-        panel: str | None, visible: bool | None,
-    ) -> dict[str, Any]:  # fmt: skip
-        raise InputError(
-            "text_columns(): a theme can set color= and fontsize=. Choose the columns "
-            "in the figure."
-        )
 
     @part
     def data_labels(
         self, stats: Literal["n", "percent", "n (%)"] | None = None, *,
         format: str | None = None, color: str | None = None,
-        fontsize: float | None = None, fontweight: str | None = None,
+        fontsize: float | None = None, bold: bool | None = None,
+        italic: bool | None = None, underline: bool | None = None,
         group: str | None = None, panel: str | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set what the numbers at the data show, and how the texts look.
@@ -1081,7 +1543,9 @@ class _Looks:
                 and a heat map of values, those of the value. Rounded as in the tables.
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
             fontsize: Size of the letters in points.
-            fontweight: ``"normal"`` or ``"bold"``.
+            bold: ``True`` writes bold letters, ``False`` normal ones.
+            italic: ``True`` writes italic letters.
+            underline: ``True`` draws a line below the letters.
             group: Only this group, by its name in the figure.
             panel: Only this panel, by its heading.
             visible: ``False`` hides it, ``True`` shows it.
@@ -1090,420 +1554,6 @@ class _Looks:
         if stats is not None or format is not None:
             self._checked_labels(stats, format, group or "", panel or "")
         return self._say("data_labels", words)
-
-
-class Theme(_Looks):
-    """The look of a company or a study, for any figure.
-
-    It has the methods of a figure that say how something looks. Give it to a figure
-    with ``.theme(...)``. It lies below what the figure itself says.
-
-    Examples:
-        >>> import tabsummary as ts
-        >>> company = ts.plot.Theme().font("Arial", fontsize=8).border()
-        >>> study = company.group("Placebo", color="gray")
-    """
-
-    def _has(self, name: str) -> None:
-        return None
-
-    def __dir__(self) -> list[str]:
-        """An editor or a notebook lists only what a theme can say."""
-        return sorted(n for n in object.__dir__(self) if not n.startswith("_"))
-
-    def _say(self, part: str, words: Mapping[str, Any], **only: Any) -> Self:
-        known = PARTS.get(part)
-        if known and not known.around and words.get("visible") is not None:
-            raise InputError(
-                f"{part}(): a theme says how the {part.replace('_', ' ')} look, not if "
-                "they are shown, because they belong to the data. Write visible= in "
-                "the figure."
-            )
-        if words.get("panel") is not None:
-            raise InputError(f"{part}(): a theme knows no panels. Leave out panel=.")
-        for word in ("label", "at"):
-            if words.get(word) is not None:
-                raise InputError(
-                    f"{part}(): {word}= belongs to one figure, not to a theme."
-                )
-        return super()._say(part, words, **only)
-
-    def _checked_labels(self, stats: Any, format: Any, *_: str) -> None:
-        word = "format=" if stats is None else repr(stats)
-        raise InputError(
-            f"data_labels(): {word} belongs to one figure, not to a theme."
-        )
-
-    def __repr__(self) -> str:  # noqa: D105
-        return "\n".join(["Theme", *(f"  {s.part}({_words(s)})" for s in self._says)])
-
-
-def _words(say: Say) -> str:
-    only = {"group": say.group, "axis": say.axis}
-    return ", ".join(
-        f"{k}={v!r}" for k, v in {**only, **say.words}.items() if v is not None
-    )
-
-
-class Saved:
-    """What a figure and a combined figure share: how they become a file."""
-
-    @property
-    def alt(self) -> str:
-        """What the figure shows, in words, for people who cannot see it."""
-        raise NotImplementedError
-
-    def _bytes(self, kind: str, dpi: float = 300, page: Any = None) -> bytes:
-        raise NotImplementedError
-
-    def _save(self, name: str, dpi: float) -> Path:
-        path = Path(name).expanduser()
-        kind = path.suffix.lower().lstrip(".").replace("tif", "tiff").replace(
-            "tifff", "tiff")  # fmt: skip
-        if kind not in ("pdf", "png", "svg", "tiff", "html"):
-            raise InputError(
-                f"save(): {path.name!r} must end in .pdf, .png, .svg, .tiff or .html."
-            )
-        if kind == "html":
-            path.write_text(self._html(), encoding="utf-8")
-        else:
-            path.write_bytes(self._bytes(kind, dpi))
-        return path
-
-    def _html(self) -> str:
-        svg = self._bytes("svg").decode()
-        name = html.escape(self.alt)
-        return (
-            '<!doctype html>\n<html lang="en">\n<meta charset="utf-8">\n'
-            f"<title>{name}</title>\n<style>body{{margin:1.5rem;background:#fff}}"
-            "figure{margin:0}svg{max-width:100%;height:auto}</style>\n"
-            f'<figure role="img" aria-label="{name}">{svg[svg.index("<svg") :]}'
-            "</figure>\n</html>\n"
-        )
-
-
-class Figure(_Looks, Saved):
-    """A figure. Every part that you see has a method with its name.
-
-    The functions of ``ts.plot`` give one. ``Figure(data, x="week", by="arm")`` starts
-    an empty one, for your own numbers: see ``add_line``, ``add_points``, ``add_bars``
-    and ``add_table``.
-
-    Each method gives a new figure, so write ``plot = plot.grid()``.
-    """
-
-    _spec: Spec
-    _theme: tuple[Say, ...] = ()
-    _study: tuple[Say, ...] = ()
-    """The words of the table or the study that the figure is made from."""
-    _size: tuple[float | None, float | None] = (None, None)
-    _across: int | None = None
-    _change: tuple[Callable[..., Any], ...] = ()
-    _own: Any = None
-    """For a figure of the user: where its numbers come from."""
-    _beside: tuple[Spec, ...] = ()
-    """All pictures of the figure, if this is one of them."""
-
-    @known_words
-    def __init__(  # noqa: D107
-        self, data: Any = None, *, x: str | None = None, by: str | None = None,
-        panels: str | None = None, levels: Mapping[str, Any] | None = None,
-        labels: Mapping[str, str] | None = None,
-    ) -> None:  # fmt: skip
-        from ._own import start
-
-        self._own = start(data, x=x, by=by, panels=panels, levels=levels, labels=labels)
-        self._spec = self._own.spec()
-
-    @classmethod
-    def _of(cls, spec: Spec, says: Sequence[Say] = ()) -> Figure:
-        out = object.__new__(cls)
-        out._spec, out._says = spec, tuple(says)
-        return out
-
-    def _of_study(self, look: Any) -> Self:
-        says = [
-            Say("texts", {"texts": dict(step.what)})
-            for step in look.steps if step.kind == "texts"
-        ]  # fmt: skip
-        if look.decimal_mark:
-            says.append(Say("texts", {"decimal_mark": look.decimal_mark}))
-        out = self._with_theme(look.theme._says) if look.theme else self
-        return out._with(_study=(*self._study, *says))
-
-    # ---- what fits this figure
-
-    def _needs_axes(self, name: str) -> bool:
-        """A sheet of boxes has no axes, and no place for data."""
-        on_axes = name.endswith("_axis") or name.startswith("add_")
-        if self._spec.round and name != "y_axis":
-            return on_axes or name in (
-                *ADDED,
-                "axis_lines",
-                "axis_labels",
-                "minor_grid",
-                "border",
-            )
-        return on_axes and self._spec.sheet is not None
-
-    def _only_rows(self) -> bool:
-        """Do rows with their names stand where the y axis would be?"""
-        panels = self._spec.panels
-        return bool(panels) and all(p.y.kind == "none" for p in panels)
-
-    def _no_y_axis(self, where: str) -> InputError:
-        return InputError(
-            f"{where}: a {self._spec.name} plot has no y axis. The texts of its rows: "
-            "text_columns()."
-        )
-
-    def _has(self, name: str) -> None:
-        if self._needs_axes(name) and self._spec.round:
-            raise InputError(
-                f"{name}(): not for a {self._spec.name} plot. The percents have "
-                ".y_axis(limits=(0, 60), ticks=[20, 40, 60]). For other names of the "
-                "spokes write levels= where the figure is made."
-            )
-        if self._needs_axes(name):
-            raise InputError(f"{name}(): a {self._spec.name} plot has no axes.")
-        if name == "y_axis" and self._only_rows():
-            raise self._no_y_axis("y_axis()")
-        if name in ("font", "group", "title", "footnote") or name not in PARTS:
-            return
-        if name in ("data_labels", "brackets") and self._spec.brackets:
-            return
-        if name in self._spec.needs and not self._spec.has_mark(name):
-            raise InputError(f"{name}(): {self._spec.needs[name]}")
-        spec = self._spec
-        if name == "panel_headings" and not (
-            spec.sheet or spec.heading or any(p.name for p in spec.panels)
-        ):
-            word = "by" if spec.name == "states" else "panels"
-            raise InputError(
-                "panel_headings(): this figure has one plot, so no headings. Write "
-                f"{word}= where the figure is made."
-            )
-        lines = name in ("reflines", "shading")
-        if name in self._spec.parts and not lines:
-            return
-        if lines and any(
-            name == ("shading" if len(r.at) > 1 else r.part) for r in self._spec.refs
-        ):
-            return
-        if name in ADDED and self._spec.has_mark(name):
-            return
-        kind = self._spec.name
-        have = [k for k in self._spec.parts if not PARTS[k].around]
-        added = {
-            "reflines": " Put one in with add_refline(x=12)."
-            + (
-                " The lines to the medians are .medians()."
-                if kind == "survival"
-                else ""
-            ),
-            "shading": " Put it in with add_shading(x=(0, 6)).",
-            "data_labels": " Put a text in with add_text(...).",
-            "brackets": ' Put one in with add_bracket("Placebo", "Drug").',
-            "arrows": ' Put one in with add_text("...", x=6, y=50, arrow_to=(9, 48)).',
-        }
-        hint = f" It has: {', '.join(have)}." if have else ""
-        if self._spec.sheet is None:
-            hint = added.get(name, hint)
-        article = "an" if kind[0] in "aeiou" else "a"
-        word = name.replace("_", " ")
-        raise InputError(f"{name}(): {article} {kind} plot has no {word}.{hint}")
-
-    def __dir__(self) -> list[str]:
-        """An editor or a notebook lists only the parts of this figure."""
-        have = {*self._spec.parts, "title", "footnote", "legend"}
-        return sorted(
-            n for n in object.__dir__(self)
-            if not n.startswith("_") and (n not in PARTS or n in have)
-            and not self._needs_axes(n) and not (n == "y_axis" and self._only_rows())
-        )  # fmt: skip
-
-    def _checked_axis(self, where: str, axis: str) -> None:
-        if axis == "y" and self._only_rows():
-            raise self._no_y_axis(where)
-        ends = [getattr(p, axis) for p in self._spec.panels]
-        if where == "tick_labels()" and all(
-            a.kind == "none" and a.ticks is None for a in ends
-        ) and not self._looks().words(f"{axis}_axis").get("ticks"):  # fmt: skip
-            raise InputError(
-                f"{where}: the {axis} axis of a {self._spec.name} plot has no numbers "
-                "and no names."
-            )
-
-    def _checked_group(self, where: str, group: str) -> None:
-        if not any(self._spec.groups):
-            raise InputError(
-                f"{where}: this figure has no groups. Without group= a method changes "
-                "all of a part."
-            )
-        if group not in self._spec.groups:
-            raise InputError(
-                f"{where}: there is no group {group!r}. "
-                + nearest(group, self._spec.groups or ("",), "The groups are")
-            )
-
-    def _checked_panel(self, where: str, panel: str) -> None:
-        names = [p.name for p in self._spec.panels]
-        if panel not in names:
-            raise InputError(
-                f"{where}: there is no panel {panel!r}. "
-                + (nearest(panel, names, "The panels are") if names != [""] else
-                   "This figure has no panels.")
-            )  # fmt: skip
-
-    def _checked_words(self, words: Mapping[str, Any]) -> None:
-        """Does each word of ``.group()`` change a part of this figure?"""
-        for word in words:
-            if says := self._lack(word):
-                raise InputError(says)
-
-    def _lack(self, said: str) -> str:
-        """Why a word of ``.group()`` or ``.groups()`` would change nothing."""
-        spec, word = self._spec, EACH.get(said, said)
-        marks = [m for p in spec.panels for m in p.marks]
-        there = {*spec.parts} - {*spec.needs}
-        if spec.name == "figure":  # it has what was put in
-            there = {m.part for m in marks}
-        # Lines that belong to no group: the mean difference, or those between rings.
-        there -= {m.part for m in marks} - {
-            m.part for m in marks if m.group in spec.groups
-        }
-        there -= {r.part for r in spec.refs}
-        there -= {"lines"} if spec.sheet else set()
-        if not there or word not in GROUPS or there.intersection(GROUPS[word]):
-            return ""
-        what = {
-            "hatch": "areas to fill", "edgecolor": "areas to fill",
-            "marker": "symbols", "markersize": "symbols",
-        }.get(word, "lines")  # fmt: skip
-        if word[:4] == "line" and "intervals" in there:
-            says = f"Their intervals: .intervals(group=..., {word}=...)."
-        else:
-            says = f"{said}= would change nothing."
-        where = "groups()" if said in EACH else "group()"
-        return f"{where}: the groups of this figure have no {what}. {says}"
-
-    def _groups(self) -> tuple[str, ...]:
-        """The names for a list, in the order of the legend. Events are no groups."""
-        spec = (*self._beside, self._spec)[0]
-        marks = [m for p in spec.panels for m in p.marks]
-        events = {m.group for m in marks if m.part in ("marks", "arrows")}
-        events -= {m.group for m in marks if m.part not in ("marks", "arrows")}
-        return tuple(g for g in spec.groups if g and g not in events)
-
-    def _checked_lists(self, words: Mapping[str, Sequence[Any]]) -> None:
-        names = self._groups()
-        if not names:
-            raise InputError(
-                "groups(): this figure has no groups. A method with the name of a part "
-                "changes all of it."
-            )
-        self._checked_words(words)
-        for word, values in words.items():
-            if len(values) != len(names):
-                n, many = len(values), len(names)
-                raise InputError(
-                    f"groups(): {word}= has {n} {'value' if n == 1 else 'values'}, and "
-                    f"the figure has {many} {'group' if many == 1 else 'groups'}: "
-                    f"{', '.join(map(repr, names))}."
-                )
-
-    def _each_group(
-        self, says: Sequence[Say], theme: bool = False
-    ) -> tuple[list[Say], dict[str, None]]:
-        """A list becomes one word for each group, below those of ``.group()``.
-
-        Also the groups for which the list of a theme is too short.
-        """
-        out, lost = list[Say](), dict[str, None]()
-        own = {(s.group, w) for s in says if s.part == "group" for w in s.words}
-        names = () if theme and self._spec.name in OWN_COLORS else self._groups()
-        ranked = theme and in_known_order(names)
-        for say in says:
-            if say.part != "groups":
-                out.append(say)
-                continue
-            for word, values in say.words.items():
-                if (ranked and word == "colors") or (theme and self._lack(word)):
-                    continue
-                for i, name in enumerate(names):
-                    if (name, EACH[word]) in own:
-                        continue
-                    if i < len(values):
-                        out.append(Say("group", {EACH[word]: values[i]}, name))
-                    else:
-                        lost[name] = None
-        return out, lost
-
-    def _with_theme(self, says: tuple[Say, ...]) -> Self:
-        _, lost = self._each_group(says, theme=True)
-        if lost:
-            warnings.warn(
-                "theme(): the lists of groups() are too short for this figure. "
-                f"{', '.join(map(repr, lost))} "
-                + ("keeps its look." if len(lost) == 1 else "keep their look."),
-                SummaryWarning, stacklevel=4,
-            )  # fmt: skip
-        return self._with(_theme=says)
-
-    def _checked_times(self) -> None:
-        if self._spec.intervals_at is None:
-            raise InputError(
-                "intervals(): at= is for the curves of survival and "
-                "cumulative_incidence. Here each estimate has its interval already."
-            )
-
-    def _checked_loc(self, loc: Any) -> None:
-        spec = self._spec
-        named = spec.named in spec.parts
-        places = [p for p in OUTSIDE if p != "lines" or named]
-        if spec.sheet is not None and loc is not None and loc not in places:
-            raise InputError(
-                f"legend(): a {spec.name} plot has no axes, so {loc!r} is no place. "
-                f"Places are {listed(map(repr, places))}."
-            )
-        marks = [m for p in spec.panels for m in p.marks]
-        if loc == "lines" and spec.sheet is None and spec.name != "figure" and not any(
-            m.part == spec.named and m.shape == "line" and m.group for m in marks
-        ):  # fmt: skip
-            raise InputError(
-                "legend(): this figure has no lines of groups, so 'lines' is no "
-                "place. Others are 'right' and 'upper right'."
-            )
-
-    def _checked_labels(self, stats: Any, format: Any, group: str, panel: str) -> None:
-        said = self._looks().words("data_labels", group, panel)
-        _labels.check(self._spec, stats, format, said)
-
-    def _one_panel(self, where: str) -> None:
-        """In panels with their own y axes, a value has a place only in one of them."""
-        names = [p.name for p in self._spec.panels]
-        if (self._spec.stacked or self._spec.matrix) and len(names) > 1:
-            raise InputError(
-                f"{where}: each panel has its own y axis. Say in which one: "
-                f"panel={names[0]!r}."
-            )
-
-    def _one_x_axis(self, where: str) -> None:
-        """The same for panels that measure different things from left to right."""
-        if self._spec.own_x:
-            some = dict.fromkeys(p.name for p in self._spec.panels if not p.stats)
-            names = " or ".join(f"panel={name!r}" for name in some)
-            raise InputError(
-                f"{where}: each plot has its own x axis. Say which one: {names}."
-            )
-
-    def _pages(self) -> list[Self]:
-        """One figure for each picture. Most have only one."""
-        spec = self._spec
-        if not spec.others:
-            return [self]
-        every = (replace(spec, others=()), *spec.others)
-        return [self._with(_spec=s, _beside=every) for s in every]
 
     # ---- the axes
 
@@ -1588,10 +1638,9 @@ class Figure(_Looks, Saved):
         self, *, label: str | None = None, ticks: Any = None, minor_ticks: Any = None,
         limits: tuple[Any, Any] | None = None,
         scale: Literal["linear", "log", "equal"] | None = None,
-        format: str | None = None,
-        rotation: float | None = None, reverse: bool | None = None,
-        shared: bool | None = None, panel: str | None = None,
-        visible: bool | None = None,
+        format: str | None = None, rotation: float | None = None,
+        reverse: bool | None = None, shared: bool | None = None,
+        panel: str | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set the label, the ticks and the range of the x axis.
 
@@ -1623,9 +1672,9 @@ class Figure(_Looks, Saved):
         self, *, label: str | None = None, ticks: Any = None, minor_ticks: Any = None,
         limits: tuple[Any, Any] | None = None,
         scale: Literal["linear", "log", "equal"] | None = None,
-        format: str | None = None,
-        reverse: bool | None = None, shared: bool | None = None,
-        panel: str | None = None, visible: bool | None = None,
+        format: str | None = None, reverse: bool | None = None,
+        shared: bool | None = None, panel: str | None = None,
+        visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set the label, the ticks and the range of the y axis. See ``x_axis``.
 
@@ -1772,7 +1821,8 @@ class Figure(_Looks, Saved):
     def axis_table(
         self, *rows: str | Mapping[str, str], at: Any = None,
         beside: bool | None = None, fontsize: float | None = None,
-        fontweight: str | None = None, color: str | None = None,
+        bold: bool | None = None, italic: bool | None = None,
+        underline: bool | None = None, color: str | None = None,
         visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """The numbers below the axis, such as the number at risk (risk table).
@@ -1783,23 +1833,26 @@ class Figure(_Looks, Saved):
         Args:
             *rows: For curves ``"at risk"``, ``"events"`` and ``"censored"``. For means
                 and box plots any statistic, such as ``"n"`` or ``"mean (sd)"``, and
-                with ``compare=`` also ``"p"``, the p-values. To write your own
+                with ``.add_comparison()`` also ``"p-value"``. To write your own
                 heading, use a dictionary: ``{"at risk": "Still in study"}``.
             at: Their places on the axis, ``at=[0, 12, 24]``. The ticks move there too.
             beside: ``True`` puts each number right below its box, if the groups stand
                 side by side. Default: a row for each group.
             fontsize: Size of the letters in points.
-            fontweight: ``"normal"`` or ``"bold"``.
+            bold: ``True`` writes bold letters, ``False`` normal ones.
+            italic: ``True`` writes italic letters.
+            underline: ``True`` draws a line below the letters.
             color: Color of the letters.
             visible: ``False`` leaves the rows out.
         """
         below = self._spec.below
         assert below is not None
         chosen: dict[str, str] = {}
-        for row in rows:
+        for row in _spread(rows):
             for word, head in (
                 row.items() if isinstance(row, Mapping) else [(row, None)]
             ):
+                word = _spelled(word, below.heads)
                 if need := below.needs.get(word):
                     raise InputError(f"axis_table(): {word!r} {need}")
                 if word not in below.heads:
@@ -1819,7 +1872,8 @@ class Figure(_Looks, Saved):
                 "so in a box plot with by= and x=."
             )
         words = {"rows": chosen or None, "beside": beside, "fontsize": fontsize,
-                 "fontweight": fontweight, "color": color, "visible": visible,
+                 "bold": bold, "italic": italic, "underline": underline,
+                 "color": color, "visible": visible,
                  "at": None if at is None else True}  # fmt: skip
         out = self._say("axis_table", words)
         if at is None:
@@ -1827,60 +1881,120 @@ class Figure(_Looks, Saved):
         return out.y_axis(ticks=at) if self._spec.horizontal else out.x_axis(ticks=at)
 
     @part
-    def stats(
+    def add_stats(
         self, *statistics: str | Mapping[str, str],
         loc: Loc | tuple[float, float] | None = None, fontsize: float | None = None,
-        fontweight: str | None = None, color: str | None = None,
+        bold: bool | None = None, italic: bool | None = None,
+        underline: bool | None = None, color: str | None = None,
         border: bool | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
-        """The statistics that the figure prints: median, hazard ratio, p-value.
+        """Print statistics beside the names in the legend: median, events, area.
 
-        They stand beside the names in the legend. ``plot.results`` has all of them as
-        a data frame, not rounded, printed or not.
+        The first call replaces those that the figure prints by itself, and every
+        further call adds more. What ``add_comparison`` adds stays in any case.
+        ``plot.results`` has all of them as a data frame, not rounded, printed or not.
 
         Args:
-            *statistics: For example ``"median"``, ``"hazard ratio"``, ``"p"``, or
-                ``"at 12"`` for a time of ``at=``. To write your own heading, use a
-                dictionary: ``{"events": "Deaths / N"}``.
+            *statistics: For example ``"median"``, ``"hazard ratio"``, ``"p-value"``, or
+                ``"at 12"`` for a time of ``at=``. The level of an interval can stand
+                in the word, ``"median (90% ci)"``, and is then that of the whole
+                figure. To write your own heading, use a dictionary:
+                ``{"events": "Deaths / N"}``.
             loc: A corner of the plot such as ``"upper right"``, instead of the legend.
             fontsize: Size of the letters in points.
-            fontweight: ``"normal"`` or ``"bold"``.
+            bold: ``True`` writes bold letters, ``False`` normal ones.
+            italic: ``True`` writes italic letters.
+            underline: ``True`` draws a line below the letters.
             color: Color of the letters.
             border: ``True`` draws a line around them, if ``loc`` puts them into the
                 plot.
             visible: ``False`` leaves them out.
         """
-        found = self._spec.results
-        assert found is not None
-        chosen: dict[str, str] = {}
-        for one in statistics:
+        every = [s.results for s in (self._spec, *self._spec.others) if s.results]
+        known = {k: v for one in every for k, v in one.heads.items()}
+        can = self._comparable
+        chosen: dict[str, str | None] = {}
+        for one in _spread(statistics):
             for word, head in (
                 one.items() if isinstance(one, Mapping) else [(one, None)]
             ):
-                late = word not in found.heads and re.match(r"at \d", word)
-                if need := found.missing.get("at" if late else word):
-                    raise InputError(f"stats(): {word!r} needs {need}.")
+                word = _spelled(word, (*known, *every[0].missing))
+                word, level = word_level("add_stats()", word, known, can)
+                can = with_level(can, level, "add_stats()") if can else None
+                late = word not in known and re.match(r"at \d", word)
+                need = every[0].missing.get("at" if late else word)
+                # A comparison may come later. The figure asks for it when it is drawn.
+                if need and word not in known and not can_add(self._comparable, word):
+                    raise InputError(f"add_stats(): {word!r} needs {need}.")
                 if word in Layout.INSIDE:
-                    raise InputError(f"stats(): for its place write loc={word!r}.")
-                if word not in found.heads:
+                    raise InputError(f"add_stats(): for its place write loc={word!r}.")
+                if word not in known and not need:
                     raise InputError(
-                        f"stats(): {word!r} is not known here. "
-                        + nearest(word, found.heads, "Write")
+                        f"add_stats(): {word!r} is not known here. "
+                        + nearest(word, known, "Write")
                     )
-                chosen[word] = found.heads[word] if head is None else str(head)
+                chosen[word] = None if head is None else str(head)
         if loc is not None:
-            self._checked_inside("stats()", loc)
-        elif border and not self._looks().words("stats").get("loc"):
+            self._checked_inside("add_stats()", loc)
+        elif border and not self._looks().words("add_stats").get("loc"):
             raise InputError(
-                'stats(): border= needs a place in the plot, loc="upper right". In the '
-                "legend the border is that of .legend(border=True)."
+                'add_stats(): border= needs a place in the plot, loc="upper right". In '
+                "the legend the border is that of .legend(border=True)."
             )
+        heads = {k: v for k, v in chosen.items() if v is not None}
+        if chosen:  # after the first call, each one adds
+            before = self._looks().words("add_stats")
+            chosen = {**dict.fromkeys(before.get("statistics") or ()), **chosen}
+            heads = {**(before.get("heads") or {}), **heads}
+        out = self
+        if can and can is not self._comparable:
+            out = cast(Self, again(self, can, self._compared))
         words = {
-            "statistics": tuple(chosen) or None, "heads": chosen or None, "loc": loc,
-            "fontsize": fontsize, "fontweight": fontweight, "color": color,
-            "border": border, "visible": visible,
+            "statistics": tuple(chosen) or None, "heads": heads or None, "loc": loc,
+            "fontsize": fontsize, "bold": bold, "italic": italic,
+            "underline": underline, "color": color, "border": border,
+            "visible": visible,
         }  # fmt: skip
-        return self._say("stats", words)
+        return out._say("add_stats", words)
+
+    @known_words
+    def add_comparison(
+        self, *statistics: str, to: str | None = None, tests: str | None = None,
+        strata: str | Sequence[str] | None = None,
+        favors: Sequence[str] | None = None,
+    ) -> Self:  # fmt: skip
+        """Compare the groups with one of them.
+
+        All groups stay in the figure. The curves of survival print the result in the
+        legend, box plots, means and bars print the p-values below the axis, and
+        ``dots`` gets a second plot. ``plot.results`` has the numbers, not rounded.
+
+        All subjects together, and groups that combine others such as "Any dose", take
+        no part in a test.
+
+        Args:
+            *statistics: What is calculated. Box plots, means and bars: ``"p-value"``.
+                Curves: ``"hazard ratio (ci)"``, also ``"hazard ratio (90% ci)"``, and
+                ``"p-value"``. Dots:
+                ``"difference (ci)"``, ``"risk ratio (ci)"`` or ``"odds ratio (ci)"``,
+                also with a level and a method: ``"difference (90% newcombe ci)"``.
+            to: The group that the others are compared with, for example ``"Placebo"``.
+                ``"all pairs"`` compares every two groups, for ``.add_bracket()``.
+                Without it, the ``"p-value"`` of ``survival`` tests all groups at
+                once.
+            tests: The test for the p-value. Box plots: ``"wilcoxon"``, the default, or
+                ``"t test"``. Means: the one that fits ``stats``. Bars:
+                ``"chi-square"``, the default, or ``"fisher"``. Survival:
+                ``"log-rank"``, the default, ``"wilcoxon"``, ``"tarone-ware"`` or
+                ``"peto"``.
+            strata: For ``survival``: columns such as the site. The groups are compared
+                inside each of their values, ``strata=["SITE", "SEX"]``.
+            favors: For ``dots``: the texts below the axis of the comparison, at the
+                left and at the right of the line, for example
+                ``("More with placebo", "More with the drug")``.
+        """
+        said = _spread(statistics)
+        return cast(Self, compared(self, said, to, tests, favors, strata))
 
     # ---- new things
 
@@ -1991,13 +2105,14 @@ class Figure(_Looks, Saved):
         loc: Loc | tuple[float, float] | None = None,
         arrow_to: tuple[Any, Any] | None = None, align: str | None = None,
         border: bool = False, color: str | None = None, fontsize: float | None = None,
-        fontweight: str | None = None, panel: str | None = None,
+        bold: bool | None = None, italic: bool | None = None,
+        underline: bool | None = None, panel: str | None = None,
     ) -> Self:  # fmt: skip
         r"""Write a text into the plot: at a place of the data, or in a corner.
 
         A number that the figure calculates itself, such as a hazard ratio, is better in
-        ``.stats(loc="upper right")``: it changes with the data, and a typed one does
-        not.
+        ``.add_stats(loc="upper right")``: it changes with the data, and a typed one
+        does not.
 
         Args:
             label: The text. ``\n`` starts a new line.
@@ -2016,7 +2131,9 @@ class Figure(_Looks, Saved):
             color: Of the text and its arrow: a name such as ``"gray"``, or a code such
                 as ``"#1D4E9E"``.
             fontsize: Size of the letters in points.
-            fontweight: ``"normal"`` or ``"bold"``.
+            bold: ``True`` writes bold letters, ``False`` normal ones.
+            italic: ``True`` writes italic letters.
+            underline: ``True`` draws a line below the letters.
             panel: Only this panel, by its heading. Default: all panels.
         """
         from ._own import text_mark
@@ -2025,7 +2142,7 @@ class Figure(_Looks, Saved):
         if loc in OUTSIDE:
             raise InputError(
                 f"{where}: {loc!r} is outside the plot. A text above it is "
-                '.title("..."), one below it .footnote("...").'
+                '.title("..."), one below it .add_footnote("...").'
             )
         if loc is not None:
             self._checked_inside(where, loc)
@@ -2082,18 +2199,20 @@ class Figure(_Looks, Saved):
                             for m in p.marks):  # fmt: skip
             raise lost
         out = self._with(_spec=replace(done[0], others=tuple(done[1:])))
-        look = {"color": color, "fontsize": fontsize, "fontweight": fontweight}
+        look = {"color": color, "fontsize": fontsize, "bold": bold, "italic": italic,
+                "underline": underline}  # fmt: skip
         if arrow_to is not None:
             out = out._say("arrows", {"color": color}, key=key)
         return out._say("data_labels", look, key=key)
 
     @part
     def add_bracket(
-        self, first: str, second: str, *, text: str = "p = {p}", x: Any = None,
+        self, first: str, second: str, *, text: str = "p = {p-value}", x: Any = None,
         y: Any = None, panel: str | None = None, color: str | None = None,
         linewidth: float | None = None, linestyle: Linestyle | None = None,
         alpha: float | None = None, fontsize: float | None = None,
-        fontweight: str | None = None,
+        bold: bool | None = None, italic: bool | None = None,
+        underline: bool | None = None,
     ) -> Self:  # fmt: skip
         """Connect two groups with a line and a text above them.
 
@@ -2103,7 +2222,8 @@ class Figure(_Looks, Saved):
         Args:
             first: One of the two, for example ``"Placebo"``.
             second: The other, for example ``"High Dose"``.
-            text: What stands above the line. ``{p}`` is the p-value of ``compare=``.
+            text: What stands above the line. ``{p-value}`` is that of
+                ``.add_comparison()``.
                 Your own text is possible too: ``text="n.s."``.
             x: Place on the x axis, if each place has several groups, for example
                 ``x="Week 12"``. Default: every place where the two were compared.
@@ -2115,7 +2235,9 @@ class Figure(_Looks, Saved):
                 own: ``(8, 2)`` is a line of 8 and a gap of 2, times the line width.
             alpha: How solid the color is, from 0 (invisible) to 1.
             fontsize: Size of the text in points.
-            fontweight: ``"normal"`` or ``"bold"``.
+            bold: ``True`` writes bold letters, ``False`` normal ones.
+            italic: ``True`` writes italic letters.
+            underline: ``True`` draws a line below the letters.
         """
         from ._bracket import brackets
 
@@ -2129,7 +2251,8 @@ class Figure(_Looks, Saved):
             "alpha": alpha,
         }  # fmt: skip
         out = out._say("brackets", look, key=key)
-        letters = {"fontsize": fontsize, "fontweight": fontweight}
+        letters = {"fontsize": fontsize, "bold": bold, "italic": italic,
+                   "underline": underline}  # fmt: skip
         return out._say("data_labels", letters, key=key)
 
     @part
@@ -2255,32 +2378,77 @@ class Figure(_Looks, Saved):
 
     # ---- the whole figure
 
-    def theme(self, theme: Theme | None = None, **words: Any) -> Self:
-        """Give the figure the look of a company or a study.
+    def theme(self, theme: Literal["clinical", "journal"] | Any = None) -> Self:
+        """Give the figure a look as a whole. It never changes what is calculated.
 
-        What the figure itself says lies on top, wherever ``.theme()`` stands.
-        Write one with ``ts.plot.Theme()``. There are no ready-made themes.
+        What the figure itself says lies on top, wherever ``.theme()`` stands. To give
+        the same steps to several figures, write a function for ``.pipe()``.
 
         Args:
-            theme: A look written with ``ts.plot.Theme()``.
-            **words: Not taken. An error names the method of each one.
+            theme: ``"clinical"``, the default, or ``"journal"``, with Times New Roman.
+                Or your own: a ``tabreport.Theme``, or any object that has some of the
+                attributes ``font``, ``fontsize``, ``color``, ``colors``,
+                ``linestyles``, ``markers`` and ``hatches``. The last four are lists in
+                the order of the groups, as in ``.groups()``.
         """
-        if words or not isinstance(theme, Theme):
-            raise InputError(
-                "theme(): there are no ready-made themes and no words to set. Write "
-                "your own, study = ts.plot.Theme().font(fontsize=8), and give it to "
-                "the figure: plot.theme(study)."
-            )
-        for say in theme._says:
-            if say.group and self._spec.groups and say.group not in self._spec.groups:
-                near = nearest(say.group, self._spec.groups, "")
-                if "Did you mean" in near:
-                    warnings.warn(
-                        f"theme(): the figure has no group {say.group!r}. {near}",
-                        SummaryWarning, stacklevel=2,
-                    )  # fmt: skip
-        return self._with_theme(theme._says)
+        return self._with_theme(says_of(theme))
 
+    def pipe(self, function: Callable[..., Self], /, *args: Any, **words: Any) -> Self:
+        """Apply your own function to the figure, within the chain.
+
+        ``plot.pipe(house_style, 9)`` is the same as ``house_style(plot, 9)``. Use it
+        for steps that several figures share.
+
+        Args:
+            function: It gets the figure first, and returns a figure.
+            *args: What else it gets.
+            **words: The same, by name.
+        """
+        out: Any = called(function)(self, *args, **words)
+        if not isinstance(out, Figure):
+            raise InputError(
+                f"pipe(): the function must return a figure, not a "
+                f"{type(out).__name__}. Write return in front of its last line."
+            )
+        return cast(Self, out)
+
+    @known_words
+    def precision(self, p: str | None = None) -> Self:
+        """Set the number of decimals of the p-values, as in a table.
+
+        Args:
+            p: The format, ``".4f"`` for four decimals. Smaller values print as
+                ``<0.0001``. A figure without this step prints three.
+        """
+        p = checked_p_format(p)
+        if not self._can_print_p() and self._prints_p():
+            raise InputError(
+                "precision(): this figure calculates no p-value. If it comes from a "
+                f'table, write .precision(p="{p}") after the table.'
+            )
+        if not self._can_print_p():
+            name = self._spec.name
+            raise InputError(
+                "precision(): " + (
+                    "this figure calculates no p-value." if name == "figure"
+                    else f"a {name} plot prints no p-value."
+                    if name != "forest" else
+                    "this forest plot has no p-value that is a number. A text is "
+                    "printed as it is in the data."
+                )
+            )  # fmt: skip
+        return cast(Self, with_p_format(self, p))
+
+    def _prints_p(self) -> bool:
+        every = (self._spec, *self._spec.others, *self._beside)
+        return any(row.get("statistic") == P for s in every for row in s.statistics)
+
+    def _can_print_p(self) -> bool:
+        if (can := self._comparable) is None:
+            return self._make is not None
+        return self._prints_p() or bool(can_add(can, P))
+
+    @part
     def texts(
         self, texts: Mapping[str, str] | None = None, *, decimal_mark: str | None = None
     ) -> Self:
@@ -2379,22 +2547,9 @@ class Figure(_Looks, Saved):
 
     def _looks(self) -> Looks:
         """A theme first, then the words of this figure."""
-        base = ("font",)
-        says = [*self._study, *(s for s in self._theme if s.part in base)]
-        says += [s for s in self._says if s.part in base]
-        shown = dict(self._spec.parts)
-        for s in self._each_group(self._theme, theme=True)[0]:
-            s = replace(s, of_theme=True)
-            if s.part not in base:
-                data = s.part in PARTS and not PARTS[s.part].around
-                if data and s.group is None:
-                    # A theme never shows what belongs to the data.
-                    s = replace(
-                        s, words={**s.words, "visible": shown.get(s.part, True)}
-                    )
-                says.append(s)
-        says += [s for s in self._each_group(self._says)[0] if s.part not in base]
-        return Looks(tuple(says), shown)
+        theme = self._each_group(self._theme, theme=True)[0]
+        says = (*self._study, *theme, *self._each_group(self._says)[0])
+        return Looks(says, dict(self._spec.parts))
 
     def _layout_of(
         self, width: float | None = None, height: float | None = None,
@@ -2410,6 +2565,7 @@ class Figure(_Looks, Saved):
                 return arrange(self._spec, looks, (max(w, 720.0), None), self._across)
             except TooSmall:
                 return Page(0, 0)
+        self._all_compared(looks)
         try:
             page = arrange(self._spec, looks, size, self._across)
         except TooSmall as error:
@@ -2425,7 +2581,7 @@ class Figure(_Looks, Saved):
                 "legend(): each group has its own panel, and its name stands above it.",
             )  # fmt: skip
         for text in page.warnings:
-            warnings.warn(text, SummaryWarning, stacklevel=4)
+            warn(text)
         return page
 
     def _wide(self, looks: Looks) -> float:
@@ -2434,6 +2590,22 @@ class Figure(_Looks, Saved):
         if spec.wide_with is not None:
             return min(spec.wide_with(looks), WIDE)
         return spec.wide or WIDE
+
+    def _all_compared(self, looks: Looks) -> None:
+        """``.add_stats("hazard ratio")`` needs a comparison, before it or after it."""
+        if self._p and not self._prints_p():
+            raise InputError(
+                'precision(): there is no p-value yet. Add .add_comparison("p-value").'
+            )
+        every = [s.results for s in (self._spec, *self._beside) if s.results]
+        for word in looks.words("add_stats").get("statistics") or ():
+            if any(word in one.heads for one in every):
+                continue
+            need = f"needs {every[0].missing.get(word)}."
+            if self._compared:
+                added = can_add(self._comparable, word)
+                need = f'was not compared. Add .add_comparison("{added}").'
+            raise InputError(f"add_stats(): {word!r} {need}")
 
     def _all_there(self, page: Page, looks: Looks, wide: float) -> None:
         """Every text to change must be there. Those of a study may be missing.
@@ -2492,36 +2664,61 @@ class Figure(_Looks, Saved):
         )
 
     def _bytes(self, kind: str, dpi: float = 300, page: Page | None = None) -> bytes:
-        from ._paint import as_bytes
+        from ._paint import as_bytes, as_one_pdf
 
+        if kind == "pdf" and self._spec.others:
+            pages = self._pages()
+            sheets = [(p._layout_of(), p._looks()) for p in pages]
+            return as_one_pdf(sheets, dpi, pages[0].alt, self._change)
         page = page or self._layout_of()
         return as_bytes(page, self._looks(), kind, dpi, self.alt, self._change)
 
     @known_words
-    def save(self, path: str | os.PathLike[str] | Any, *, dpi: float = 300) -> Any:
-        """Save the figure as a PDF, PNG, SVG, TIFF or HTML file.
+    def save(self, *files: str | os.PathLike[str], dpi: float = 300) -> Self:
+        """Save the figure as PDF, PNG, SVG, TIFF, EPS or HTML files.
 
         Args:
-            path: Path of the file. The extension sets the format. In an HTML file, the
-                values appear when you point at them. A figure of several pictures
-                writes a file for each. Write what they differ in in braces: the column
-                of the subject or group, ``"profile-{patient}.png"``, or the page,
-                ``"swimmer-{page}.png"``.
+            *files: One or more paths, for example ``"os.pdf", "os.png"``. The extension
+                sets the format. In an HTML file, the values appear when you point at
+                them. If the figure has several pictures, one PDF holds all of them,
+                each on a page. For a file each, write what they differ in in braces:
+                the column of the subject, group or page, ``"profile-{patient}.png"``,
+                or the number of the page, ``"swimmer-{page}.png"``.
             dpi: Resolution of a PNG or TIFF file, in dots per inch.
 
         Returns:
-            The path as a ``pathlib.Path``, or a list of them for several pictures.
+            The figure itself.
         """
-        pages = self._pages()
-        paths = [_filled(os.fspath(path), p._spec.file) for p in pages]
-        if len({*paths}) < len(pages):
-            word = next(iter(self._spec.file), "id")
-            raise InputError(
-                f"save(): this figure has {len(pages)} pictures. Write "
-                f'save("{{{word}}}.png"), and each gets its own file.'
+        pages, every = self._pages(), list[tuple[Figure, str]]()
+        for path in _files(files, dpi):
+            paths = [_filled(path, p._spec.file) for p in pages]
+            if {*paths} == {path} and _kind(path) == "pdf":
+                every.append((self, path))
+                continue
+            if len({one.casefold() for one in paths}) < len(pages):
+                raise InputError(self._same_file(path, paths))
+            every += zip(pages, paths, strict=True)
+        _folders([path for _, path in every])
+        for page, path in every:
+            page._save(path, dpi)
+        return self
+
+    def _same_file(self, path: str, paths: Sequence[str]) -> str:
+        """Why two pictures would be written into one file."""
+        words = " and ".join(f"{{{word}}}" for word in self._spec.file or {"id": ""})
+        if {*paths} == {path}:
+            name, braces = Path(path), words.replace(" and ", "-")
+            return (
+                f"save(): this figure has {len(paths)} pictures. Write "
+                f'save("{name.stem}-{braces}{name.suffix}"), and each gets its own '
+                f'file, or save("{name.stem}.pdf"), and one file holds all of them.'
             )
-        files = [p._save(one, dpi) for p, one in zip(pages, paths, strict=True)]
-        return files if len(files) > 1 else files[0]
+        seen = [one.casefold() for one in paths]
+        twice = next(p for i, p in enumerate(paths) if p.casefold() in seen[:i])
+        return (
+            f"save(): two pictures would have the same file name, {twice!r}. Write "
+            f"all that they differ in: {words}."
+        )
 
     def show(self, *, names: bool = False) -> Any:
         """Show the figure in a notebook. ``names=True`` writes the method at each part.
@@ -2537,7 +2734,8 @@ class Figure(_Looks, Saved):
 
         return with_names(self._pages()[0])
 
-    def __tabreport__(self) -> Any:  # noqa: D105
+    def __tabreport__(self) -> dict[str, Any]:
+        """The figure for `tabreport`: ``tr.Report(figure)``."""
         from ._report import told
 
         return told(self)
@@ -2562,6 +2760,77 @@ class Figure(_Looks, Saved):
         page = self._layout_of()
         first = f"{self.alt}, {page.width / 72:.3g} x {page.height / 72:.3g} inches"
         return "\n".join([first, *page.notes])
+
+
+def _texts(where: str, lines: Sequence[Any]) -> tuple[str, ...]:
+    for one in lines:
+        if not isinstance(one, str):
+            raise InputError(f"{where}: a line is a text, not {one!r}.")
+    return tuple(lines)
+
+
+def _spread(given: Sequence[Any]) -> tuple[Any, ...]:
+    """``title(["a", "b"])`` is ``title("a", "b")``."""
+    alone = len(given) == 1 and isinstance(given[0], list | tuple)
+    return (*given[0],) if alone else (*given,)
+
+
+def _spelled(word: Any, known: Iterable[str]) -> Any:
+    """``"Median"`` is ``"median"``, if only one word is meant."""
+    if not isinstance(word, str) or word in (every := [*known]):
+        return word
+    same = [one for one in every if one.casefold() == word.strip().casefold()]
+    return same[0] if len(same) == 1 else word
+
+
+def called(function: Any) -> Callable[..., Any]:
+    """What ``.pipe()`` gets."""
+    if not callable(function):
+        raise InputError(f"pipe(): give a function, not {function!r}.")
+    return cast(Callable[..., Any], function)
+
+
+def _folders(paths: Sequence[str]) -> None:
+    for path in paths:
+        folder = Path(path).expanduser().parent
+        if not folder.is_dir():
+            raise InputError(
+                f"save(): the folder {str(folder)!r} does not exist. Make it first."
+            )
+
+
+def _files(files: Sequence[Any], dpi: Any) -> list[str]:
+    """The names, all of them checked before the first file is written."""
+    if (
+        isinstance(dpi, bool)
+        or not isinstance(dpi, Real)
+        or not 0 < float(dpi) < math.inf
+    ):
+        raise InputError(f"save(): dpi= is a number above 0, not {dpi!r}.")
+    if not files:
+        raise InputError('save(): write the name of the file, save("figure.pdf").')
+    names: list[str] = []
+    for one in files:
+        if not isinstance(one, str | os.PathLike):
+            raise InputError(f"save(): a file has a name, not {one!r}.")
+        name = os.fspath(one)
+        _kind(name)
+        if name.casefold() in map(str.casefold, names):
+            raise InputError(f"save(): {name!r} is there twice.")
+        names.append(name)
+    return names
+
+
+def _kind(name: str) -> str:
+    """The format of a file, by the end of its name."""
+    kind = Path(name).suffix.lower().lstrip(".")
+    kind = "tiff" if kind == "tif" else kind
+    if kind not in ("pdf", "png", "svg", "tiff", "eps", "html"):
+        raise InputError(
+            f"save(): {Path(name).name!r} must end in .pdf, .png, .svg, .tiff, .eps or "
+            ".html."
+        )
+    return kind
 
 
 def _filled(path: str, known: Mapping[str, str]) -> str:

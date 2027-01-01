@@ -180,7 +180,7 @@ def test_only_the_values_have_light_lines(name):
         ({"time": "arm"}, "must be numeric"),
         ({"data": None}, "give your data first"),
         ({"event": None}, "event="),
-        ({"time_unit": "day"}, "time_unit"),
+        ({"time_unit": "dais", "show_in": "weeks"}, "time_unit"),
         ({"show_in": "months"}, "time_unit="),
         ({"confidence": 95}, "confidence"),
     ],

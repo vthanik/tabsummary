@@ -1,15 +1,13 @@
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 # The data: one row for each subject in adsl, one row for each event in adae
 adsl = pd.read_csv("data/cancer_adsl.csv")
 adae = pd.read_csv("data/cancer_adae.csv")
-immune = adae[adae["AESI"] == "Immune-mediated"]
-safety = ts.subject_data(adsl, id="USUBJID", by="TRT01P", total=True)
+safety = ts.subject_data(adsl, id="USUBJID", by="TRT01P")
 
-# The order of the rows
+# The order of the rows. The last outcome is the worst one.
 outcomes = [
     "Recovered",
     "Recovering",
@@ -25,80 +23,73 @@ actions = [
     "Drug withdrawn",
     "Not applicable",
 ]
-characteristics = {
-    "Serious": {"AESER": "Y"},
-    "Related to study treatment": {"AEREL": "Y"},
-    "Led to discontinuation of treatment": {"AEACN": "Drug withdrawn"},
-}
 
-# First block: subjects and events
-first = safety.counts(immune, flags={"": {}}).stats(
-    categories=["Subjects with the event: n (%)", "Number of events: events"]
+# The first two rows: subjects and events
+table = (
+    safety.table(
+        adae,
+        where={"AESI": "Immune-mediated"},
+        total=True,
+        levels={"AEOUT": outcomes, "AETOXGR": grades, "AEACN": actions},
+        labels={"AEOUT": "Worst outcome", "AETOXGR": "Highest grade"},
+    )
+    .add_count(label="Subjects with the event")
+    .add_count(label="Number of events", stats="events")
 )
 
 # Percentages of all subjects
-events = safety.counts(immune, flags=characteristics)
-outcome = safety.counts(
-    immune,
-    {"AEOUT": "Worst outcome"},
-    levels={"AEOUT": outcomes},
-    highest="AEOUT",
-)
-grade = safety.counts(
-    immune,
-    {"AETOXGR": "Highest grade"},
-    levels={"AETOXGR": grades},
-    highest="AETOXGR",
-)
-action = safety.counts(immune, {"AEACN": "Action taken"}, levels={"AEACN": actions})
-
-# The same four tables, as percentages of the subjects with the event
-events_2 = safety.counts(immune, flags=characteristics, percent_of="any event")
-outcome_2 = safety.counts(
-    immune,
-    {"AEOUT": "Worst outcome"},
-    levels={"AEOUT": outcomes},
-    highest="AEOUT",
-    percent_of="any event",
-)
-grade_2 = safety.counts(
-    immune,
-    {"AETOXGR": "Highest grade"},
-    levels={"AETOXGR": grades},
-    highest="AETOXGR",
-    percent_of="any event",
-)
-action_2 = safety.counts(
-    immune,
-    {"AEACN": "Action taken"},
-    levels={"AEACN": actions},
-    percent_of="any event",
+table = (
+    table.add_part("Event characteristics (% of all subjects)")
+    .add_count(label="Serious", where={"AESER": "Y"})
+    .add_count(label="Related to study treatment", where={"AEREL": "Y"})
+    .add_count(
+        label="Led to discontinuation of treatment",
+        where={"AEACN": "Drug withdrawn"},
+    )
+    .add_part("Worst outcome (% of all subjects)", per_subject={"AEOUT": outcomes})
+    .add_count("AEOUT", label="")
+    .add_part("Highest grade (% of all subjects)", per_subject={"AETOXGR": "highest"})
+    .add_count("AETOXGR", label="")
+    .add_part("Action taken (% of all subjects)")
+    .add_count("AEACN", label="")
 )
 
-# Put the tables below each other. The names are the headings.
-table = ts.combine(
-    {
-        "": first,
-        "Event characteristics (% of all subjects)": events,
-        "Worst outcome (% of all subjects)": outcome,
-        "Highest grade (% of all subjects)": grade,
-        "Action taken (% of all subjects)": action,
-        "Event characteristics (% of subjects with the event)": events_2,
-        "Worst outcome (% of subjects with the event)": outcome_2,
-        "Highest grade (% of subjects with the event)": grade_2,
-        "Action taken (% of subjects with the event)": action_2,
-    }
+# The same four blocks, as percentages of the subjects with the event
+table = (
+    table.add_part("Event characteristics (% of subjects with the event)")
+    .add_count(label="Serious", where={"AESER": "Y"}, percent_of="with a record")
+    .add_count(
+        label="Related to study treatment",
+        where={"AEREL": "Y"},
+        percent_of="with a record",
+    )
+    .add_count(
+        label="Led to discontinuation of treatment",
+        where={"AEACN": "Drug withdrawn"},
+        percent_of="with a record",
+    )
+    .add_part(
+        "Worst outcome (% of subjects with the event)", per_subject={"AEOUT": outcomes}
+    )
+    .add_count("AEOUT", label="", percent_of="with a record")
+    .add_part(
+        "Highest grade (% of subjects with the event)",
+        per_subject={"AETOXGR": "highest"},
+    )
+    .add_count("AETOXGR", label="", percent_of="with a record")
+    .add_part("Action taken (% of subjects with the event)")
+    .add_count("AEACN", label="", percent_of="with a record")
 )
 
-# The headings already say what these two notes say, so the notes are removed.
-table = table.texts(
-    {
-        "Each subject is counted at the highest level.": "",
-        "Percentages are based on subjects with at least one record in the data.": "",
-    }
-).blank_lines()
+# The headings of the blocks say what 100% is, so the note about it is removed.
+table = table.texts({"Where 100 % is not N, it is the subjects with a record.": ""})
 
-report = tr.Report(table).title(
+table = table.title(
     "Table 14.3.1.12", "Immune-mediated adverse events", "Safety population"
 )
-report.save("adverse-events-of-interest.pdf")
+table.save(
+    "adverse-events-of-interest.pdf",
+    "adverse-events-of-interest.docx",
+    "adverse-events-of-interest.rtf",
+    "adverse-events-of-interest.xlsx",
+)

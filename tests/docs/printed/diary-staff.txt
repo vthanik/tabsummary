@@ -1,0 +1,19 @@
+                         Table 14.3.1.30
+                 Diary entries made by the staff
+                       Vaccinated subjects
+─────────────────────────────────────────────────────────────────
+                                   Vaccine           Placebo
+                                 4574 entries      4149 entries
+                                   n/N (%)           n/N (%)
+─────────────────────────────────────────────────────────────────
+Entries made by
+  Subject                      4369/4574 (95.5)  3941/4149 (95.0)
+  Staff                         205/4574 ( 4.5)   208/4149 ( 5.0)
+
+Reason for an entry by the staff
+  Forgot the entry              102/ 205 (49.8)    89/ 208 (42.8)
+  Device problem                 40/ 205 (19.5)    46/ 208 (22.1)
+  Reaction became worse later    22/ 205 (10.7)    22/ 208 (10.6)
+  Other                          41/ 205 (20.0)    51/ 208 (24.5)
+─────────────────────────────────────────────────────────────────
+Percentages: 100 % is all entries, or all entries by the staff.

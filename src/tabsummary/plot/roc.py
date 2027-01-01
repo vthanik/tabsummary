@@ -14,12 +14,12 @@ from .._ask import Ask, listed
 from .._data import Data, Floats, Mask
 from .._errors import InputError, one_of, warn
 from .._names import in_text
-from .._print import p_value
 from ..stat._input import confidence_level
 from . import _points, _read
 from ._base import Draft
 from ._colors import styles
 from ._layout import EVERYBODY
+from ._p_value import p_printed
 from ._parts import parts_of
 from ._spec import Axis, Entry, Mark, Panel, PartNote, Results, Spec, no_values
 from .figure import Figure, of_study
@@ -43,10 +43,10 @@ def roc(
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
     panels: str | None = None,
+    pages: str | Sequence[str] | None = None,
     confidence: float = 0.95,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
-    pool: Mapping[str, Sequence[str]] | None = None,
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
@@ -55,7 +55,7 @@ def roc(
     The area under each curve stands below the plot, with its confidence interval. An
     area of 1 is a perfect classifier, 0.5 is no better than chance. For two scores,
     the figure also compares the areas. To change a part, call the method with its
-    name: ``.stats("area")``, ``.legend("lower right")``, ``.lines(linewidth=2)``.
+    name: ``.add_stats("area")``, ``.legend("lower right")``, ``.lines(linewidth=2)``.
 
     Args:
         data: Data frame with one row for each subject.
@@ -76,11 +76,12 @@ def roc(
             row. Without it, each row counts as one.
         where: Selects rows, for example ``where={"AVISIT": "Baseline"}``.
         panels: Column that splits the figure, one plot for each value.
+        pages: One picture for each value of this column, or for each combination of a
+            list of columns: ``pages=["SEX", "AGEGR1"]``.
         confidence: Confidence level of the intervals, between 0 and 1.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and panels.
-        pool: Adds a curve that combines groups, for example
-            ``{"Any dose": ["Low Dose", "High Dose"]}``.
+            One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a curve for all subjects, for example ``"All patients"``.
         labels: Labels for your columns, for example ``{"crp": "CRP (mg/L)"}``.
 
@@ -107,7 +108,7 @@ def roc(
     level = confidence_level(confidence)
     words = {
         "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
-        "pool": pool, "total": total, "labels": labels,
+        "total": total, "labels": labels,
     }  # fmt: skip
     asked = _read.question("roc", data, words)
     scores = [*score] if isinstance(score, list | tuple) else [score]
@@ -406,8 +407,8 @@ class _Curves:
             first = next(c for c in self.curves if c.panel == panel)
             self._three(add, first, "difference", a, "DeLong", self.names[1])
             p = a.p_value if a.p_value is not None else np.nan
-            text = p_value(p, ".3f") if np.isfinite(p) else "NE"
-            add(first, "p", p, text, "DeLong test", self.names[1])
+            text = p_printed(p) if np.isfinite(p) else "NE"
+            add(first, "p-value", p, text, "DeLong test", self.names[1])
             sign = "p " if text[0] in "<>" else "p = "
             out[panel] = self._estimate(a) + (f", {sign}{text}" if p == p else "")
         return out

@@ -1,0 +1,208 @@
+<Report: 1 figure>
+  Figure 14.1.2.3
+  Treatment status over time
+  All randomized subjects
+
+Subjects in each state over time, 3 states, 7.2 x 3.11 inches
+Percentages are based on the subjects followed at each time.
+panel | time | state | n | at_risk | percent
+Chemotherapy | 0 | Dead | 0 | 80 | 0
+Chemotherapy | 0 | Off treatment | 0 | 80 | 0
+Chemotherapy | 0 | On treatment | 80 | 80 | 100
+Chemotherapy | 1 | Dead | 0 | 80 | 0
+Chemotherapy | 1 | Off treatment | 2 | 80 | 2.5
+Chemotherapy | 1 | On treatment | 78 | 80 | 97.5
+Chemotherapy | 1.1 | Dead | 0 | 80 | 0
+Chemotherapy | 1.1 | Off treatment | 3 | 80 | 3.75
+Chemotherapy | 1.1 | On treatment | 77 | 80 | 96.25
+Chemotherapy | 1.2 | Dead | 0 | 80 | 0
+Chemotherapy | 1.2 | Off treatment | 4 | 80 | 5
+Chemotherapy | 1.2 | On treatment | 76 | 80 | 95
+Chemotherapy | 1.3 | Dead | 0 | 80 | 0
+Chemotherapy | 1.3 | Off treatment | 5 | 80 | 6.25
+Chemotherapy | 1.3 | On treatment | 75 | 80 | 93.75
+Chemotherapy | 1.6 | Dead | 0 | 80 | 0
+Chemotherapy | 1.6 | Off treatment | 6 | 80 | 7.5
+Chemotherapy | 1.6 | On treatment | 74 | 80 | 92.5
+Chemotherapy | 1.7 | Dead | 0 | 80 | 0
+Chemotherapy | 1.7 | Off treatment | 7 | 80 | 8.75
+Chemotherapy | 1.7 | On treatment | 73 | 80 | 91.25
+Chemotherapy | 1.8 | Dead | 0 | 80 | 0
+Chemotherapy | 1.8 | Off treatment | 8 | 80 | 10
+Chemotherapy | 1.8 | On treatment | 72 | 80 | 90
+Chemotherapy | 1.9 | Dead | 0 | 80 | 0
+Chemotherapy | 1.9 | Off treatment | 9 | 80 | 11.25
+Chemotherapy | 1.9 | On treatment | 71 | 80 | 88.75
+Chemotherapy | 2 | Dead | 0 | 80 | 0
+Chemotherapy | 2 | Off treatment | 14 | 80 | 17.5
+Chemotherapy | 2 | On treatment | 66 | 80 | 82.5
+Chemotherapy | 2.1 | Dead | 0 | 80 | 0
+Chemotherapy | 2.1 | Off treatment | 15 | 80 | 18.75
+Chemotherapy | 2.1 | On treatment | 65 | 80 | 81.25
+Chemotherapy | 2.2 | Dead | 0 | 80 | 0
+Chemotherapy | 2.2 | Off treatment | 18 | 80 | 22.5
+Chemotherapy | 2.2 | On treatment | 62 | 80 | 77.5
+Chemotherapy | 2.3 | Dead | 0 | 80 | 0
+Chemotherapy | 2.3 | Off treatment | 19 | 80 | 23.75
+Chemotherapy | 2.3 | On treatment | 61 | 80 | 76.25
+Chemotherapy | 2.4 | Dead | 1 | 80 | 1.25
+Chemotherapy | 2.4 | Off treatment | 20 | 80 | 25
+Chemotherapy | 2.4 | On treatment | 59 | 80 | 73.75
+Chemotherapy | 2.7 | Dead | 1 | 80 | 1.25
+Chemotherapy | 2.7 | Off treatment | 22 | 80 | 27.5
+Chemotherapy | 2.7 | On treatment | 57 | 80 | 71.25
+Chemotherapy | 2.8 | Dead | 1 | 80 | 1.25
+Chemotherapy | 2.8 | Off treatment | 23 | 80 | 28.75
+Chemotherapy | 2.8 | On treatment | 56 | 80 | 70
+Chemotherapy | 3 | Dead | 1 | 80 | 1.25
+Chemotherapy | 3 | Off treatment | 24 | 80 | 30
+Chemotherapy | 3 | On treatment | 55 | 80 | 68.75
+Chemotherapy | 3.1 | Dead | 3 | 80 | 3.75
+Chemotherapy | 3.1 | Off treatment | 24 | 80 | 30
+Chemotherapy | 3.1 | On treatment | 53 | 80 | 66.25
+Chemotherapy | 3.3 | Dead | 3 | 80 | 3.75
+Chemotherapy | 3.3 | Off treatment | 25 | 80 | 31.25
+Chemotherapy | 3.3 | On treatment | 52 | 80 | 65
+Chemotherapy | 3.4 | Dead | 3 | 80 | 3.75
+Chemotherapy | 3.4 | Off treatment | 26 | 80 | 32.5
+Chemotherapy | 3.4 | On treatment | 51 | 80 | 63.75
+Chemotherapy | 3.5 | Dead | 3 | 80 | 3.75
+Chemotherapy | 3.5 | Off treatment | 27 | 80 | 33.75
+Chemotherapy | 3.5 | On treatment | 50 | 80 | 62.5
+Chemotherapy | 3.6 | Dead | 3 | 80 | 3.75
+Chemotherapy | 3.6 | Off treatment | 28 | 80 | 35
+Chemotherapy | 3.6 | On treatment | 49 | 80 | 61.25
+Chemotherapy | 4.3 | Dead | 3 | 80 | 3.75
+Chemotherapy | 4.3 | Off treatment | 30 | 80 | 37.5
+Chemotherapy | 4.3 | On treatment | 47 | 80 | 58.75
+Chemotherapy | 4.4 | Dead | 3 | 80 | 3.75
+Chemotherapy | 4.4 | Off treatment | 31 | 80 | 38.75
+Chemotherapy | 4.4 | On treatment | 46 | 80 | 57.5
+Chemotherapy | 4.5 | Dead | 4 | 80 | 5
+Chemotherapy | 4.5 | Off treatment | 30 | 80 | 37.5
+Chemotherapy | 4.5 | On treatment | 46 | 80 | 57.5
+Chemotherapy | 4.6 | Dead | 4 | 80 | 5
+Chemotherapy | 4.6 | Off treatment | 32 | 80 | 40
+Chemotherapy | 4.6 | On treatment | 44 | 80 | 55
+Chemotherapy | 5.1 | Dead | 4 | 80 | 5
+Chemotherapy | 5.1 | Off treatment | 33 | 80 | 41.25
+Chemotherapy | 5.1 | On treatment | 43 | 80 | 53.75
+Chemotherapy | 5.2 | Dead | 5 | 80 | 6.25
+Chemotherapy | 5.2 | Off treatment | 35 | 80 | 43.75
+Chemotherapy | 5.2 | On treatment | 40 | 80 | 50
+Chemotherapy | 5.5 | Dead | 5 | 80 | 6.25
+Chemotherapy | 5.5 | Off treatment | 37 | 80 | 46.25
+Chemotherapy | 5.5 | On treatment | 38 | 80 | 47.5
+Chemotherapy | 5.6 | Dead | 5 | 80 | 6.25
+Chemotherapy | 5.6 | Off treatment | 38 | 80 | 47.5
+Chemotherapy | 5.6 | On treatment | 37 | 80 | 46.25
+Chemotherapy | 6 | Dead | 5 | 80 | 6.25
+Chemotherapy | 6 | Off treatment | 39 | 80 | 48.75
+Chemotherapy | 6 | On treatment | 36 | 80 | 45
+Chemotherapy | 6.1 | Dead | 6 | 80 | 7.5
+Chemotherapy | 6.1 | Off treatment | 39 | 80 | 48.75
+Chemotherapy | 6.1 | On treatment | 35 | 80 | 43.75
+Chemotherapy | 6.2 | Dead | 7 | 80 | 8.75
+Chemotherapy | 6.2 | Off treatment | 38 | 80 | 47.5
+Chemotherapy | 6.2 | On treatment | 35 | 80 | 43.75
+Chemotherapy | 6.4 | Dead | 8 | 80 | 10
+Chemotherapy | 6.4 | Off treatment | 37 | 80 | 46.25
+Chemotherapy | 6.4 | On treatment | 35 | 80 | 43.75
+Chemotherapy | 6.7 | Dead | 9 | 80 | 11.25
+Chemotherapy | 6.7 | Off treatment | 36 | 80 | 45
+Chemotherapy | 6.7 | On treatment | 35 | 80 | 43.75
+Chemotherapy | 6.8 | Dead | 9 | 80 | 11.25
+Chemotherapy | 6.8 | Off treatment | 37 | 80 | 46.25
+Chemotherapy | 6.8 | On treatment | 34 | 80 | 42.5
+Chemotherapy | 7.2 | Dead | 10 | 80 | 12.5
+Chemotherapy | 7.2 | Off treatment | 36 | 80 | 45
+Chemotherapy | 7.2 | On treatment | 34 | 80 | 42.5
+Chemotherapy | 7.3 | Dead | 11 | 80 | 13.75
+Chemotherapy | 7.3 | Off treatment | 36 | 80 | 45
+Chemotherapy | 7.3 | On treatment | 33 | 80 | 41.25
+Chemotherapy | 7.4 | Dead | 12 | 80 | 15
+Chemotherapy | 7.4 | Off treatment | 37 | 80 | 46.25
+Chemotherapy | 7.4 | On treatment | 31 | 80 | 38.75
+Chemotherapy | 8 | Dead | 13 | 80 | 16.25
+Chemotherapy | 8 | Off treatment | 36 | 80 | 45
+Chemotherapy | 8 | On treatment | 31 | 80 | 38.75
+Chemotherapy | 8.1 | Dead | 14 | 80 | 17.5
+Chemotherapy | 8.1 | Off treatment | 36 | 80 | 45
+Chemotherapy | 8.1 | On treatment | 30 | 80 | 37.5
+Chemotherapy | 8.2 | Dead | 14 | 80 | 17.5
+Chemotherapy | 8.2 | Off treatment | 37 | 80 | 46.25
+Chemotherapy | 8.2 | On treatment | 29 | 80 | 36.25
+Chemotherapy | 8.3 | Dead | 14 | 80 | 17.5
+Chemotherapy | 8.3 | Off treatment | 38 | 80 | 47.5
+Chemotherapy | 8.3 | On treatment | 28 | 80 | 35
+Chemotherapy | 8.6 | Dead | 14 | 80 | 17.5
+Chemotherapy | 8.6 | Off treatment | 39 | 80 | 48.75
+Chemotherapy | 8.6 | On treatment | 27 | 80 | 33.75
+Chemotherapy | 9 | Dead | 14 | 80 | 17.5
+Chemotherapy | 9 | Off treatment | 40 | 80 | 50
+Chemotherapy | 9 | On treatment | 26 | 80 | 32.5
+Chemotherapy | 9.1 | Dead | 16 | 80 | 20
+Chemotherapy | 9.1 | Off treatment | 38 | 80 | 47.5
+Chemotherapy | 9.1 | On treatment | 26 | 80 | 32.5
+Chemotherapy | 9.2 | Dead | 17 | 80 | 21.25
+Chemotherapy | 9.2 | Off treatment | 38 | 80 | 47.5
+Chemotherapy | 9.2 | On treatment | 25 | 80 | 31.25
+Chemotherapy | 9.7 | Dead | 17 | 80 | 21.25
+Chemotherapy | 9.7 | Off treatment | 39 | 80 | 48.75
+Chemotherapy | 9.7 | On treatment | 24 | 80 | 30
+Chemotherapy | 9.8 | Dead | 17 | 80 | 21.25
+Chemotherapy | 9.8 | Off treatment | 40 | 80 | 50
+Chemotherapy | 9.8 | On treatment | 23 | 80 | 28.75
+Chemotherapy | 9.9 | Dead | 17 | 80 | 21.25
+Chemotherapy | 9.9 | Off treatment | 41 | 80 | 51.25
+Chemotherapy | 9.9 | On treatment | 22 | 80 | 27.5
+Chemotherapy | 10 | Dead | 17 | 78 | 21.795
+Chemotherapy | 10 | Off treatment | 39 | 78 | 50
+Chemotherapy | 10 | On treatment | 22 | 78 | 28.205
+Chemotherapy | 10.1 | Dead | 18 | 77 | 23.377
+Chemotherapy | 10.1 | Off treatment | 37 | 77 | 48.052
+Chemotherapy | 10.1 | On treatment | 22 | 77 | 28.571
+Chemotherapy | 10.2 | Dead | 19 | 77 | 24.675
+Chemotherapy | 10.2 | Off treatment | 36 | 77 | 46.753
+Chemotherapy | 10.2 | On treatment | 22 | 77 | 28.571
+Chemotherapy | 10.4 | Dead | 19 | 76 | 25
+Chemotherapy | 10.4 | Off treatment | 37 | 76 | 48.684
+Chemotherapy | 10.4 | On treatment | 20 | 76 | 26.316
+Chemotherapy | 10.6 | Dead | 19 | 76 | 25
+Chemotherapy | 10.6 | Off treatment | 38 | 76 | 50
+Chemotherapy | 10.6 | On treatment | 19 | 76 | 25
+Chemotherapy | 10.7 | Dead | 21 | 75 | 28
+Chemotherapy | 10.7 | Off treatment | 35 | 75 | 46.667
+Chemotherapy | 10.7 | On treatment | 19 | 75 | 25.333
+Chemotherapy | 10.9 | Dead | 21 | 74 | 28.378
+Chemotherapy | 10.9 | Off treatment | 35 | 74 | 47.297
+Chemotherapy | 10.9 | On treatment | 18 | 74 | 24.324
+Chemotherapy | 11 | Dead | 22 | 74 | 29.73
+Chemotherapy | 11 | Off treatment | 34 | 74 | 45.946
+Chemotherapy | 11 | On treatment | 18 | 74 | 24.324
+Chemotherapy | 11.1 | Dead | 23 | 74 | 31.081
+Chemotherapy | 11.1 | Off treatment | 33 | 74 | 44.595
+Chemotherapy | 11.1 | On treatment | 18 | 74 | 24.324
+Chemotherapy | 11.2 | Dead | 24 | 74 | 32.432
+Chemotherapy | 11.2 | Off treatment | 33 | 74 | 44.595
+Chemotherapy | 11.2 | On treatment | 17 | 74 | 22.973
+Chemotherapy | 11.5 | Dead | 25 | 74 | 33.784
+Chemotherapy | 11.5 | Off treatment | 32 | 74 | 43.243
+Chemotherapy | 11.5 | On treatment | 17 | 74 | 22.973
+Chemotherapy | 11.8 | Dead | 25 | 73 | 34.247
+Chemotherapy | 11.8 | Off treatment | 31 | 73 | 42.466
+Chemotherapy | 11.8 | On treatment | 17 | 73 | 23.288
+Chemotherapy | 11.9 | Dead | 25 | 72 | 34.722
+Chemotherapy | 11.9 | Off treatment | 30 | 72 | 41.667
+Chemotherapy | 11.9 | On treatment | 17 | 72 | 23.611
+Chemotherapy | 12.1 | Dead | 25 | 71 | 35.211
+Chemotherapy | 12.1 | Off treatment | 29 | 71 | 40.845
+Chemotherapy | 12.1 | On treatment | 17 | 71 | 23.944
+Chemotherapy | 12.5 | Dead | 25 | 70 | 35.714
+Chemotherapy | 12.5 | Off treatment | 28 | 70 | 40
+Chemotherapy | 12.5 | On treatment | 17 | 70 | 24.286
+Chemotherapy | 12.6 | Dead | 25 | 70 | 35.714
+Chemotherapy | 12.6 | Off treatment | 29 | 70 | 41.429
+Chemotherapy | 12.6 | On treatment | 16 | 70 | 22.857
+Chemotherapy | 12.8 | Dead | 26 | 69 | 37.681
+Chemotherapy | 12.8 | Off treatment | 28 | 69 | 40.58

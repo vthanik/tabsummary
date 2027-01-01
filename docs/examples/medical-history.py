@@ -1,24 +1,26 @@
 """Medical history
 
-The same function as for adverse events, with the conditions listed below their class. A patient who had a
-condition twice is counted once.
+The conditions are listed below their class, the most frequent first. A patient who had a condition twice is
+counted once, and 100% is all patients of the treatment. `at_least="10%"` prints the conditions that 10% or more
+had in at least one treatment.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 admh = pd.read_csv("data/admh.csv")
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
-
-table = safety.counts(
-    admh,
-    {"MHBODSYS": "Class", "MHDECOD": "Condition"},
-    top_rows={"Any condition": "any"},
-    at_least="10%",
+(
+    safety.table(admh, labels={"MHBODSYS": "Class", "MHDECOD": "Condition"})
+    .add_count(label="Any condition")
+    .add_count("MHDECOD", inside="MHBODSYS", at_least="10%", sort="frequency")
+    .title("Table 14.1.6", "Medical history", "Safety population")
+    .save(
+        "medical-history.pdf",
+        "medical-history.docx",
+        "medical-history.rtf",
+        "medical-history.xlsx",
+    )
 )
-
-report = tr.Report(table).title("Table 14.1.6", "Medical history", "Safety population")
-report.save("medical-history.pdf", "medical-history.docx", "medical-history.rtf")

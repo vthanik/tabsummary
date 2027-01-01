@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | [`plot.upset`](upset.md) | Overlap of many sets |
-| [`crosstab`](../crosstab.md) | Table of two categories, such as a laboratory shift |
+| [Cross tables and shift tables](../../guide/shift.md) | Two categories as a table, such as a laboratory shift |
 | [Change a figure](../figure.md) | Colors, texts and size: a method for each part |
 | [Patient flow, overlap and missing data](../../guide/figures/flow.md) | User guide |
 
@@ -150,14 +150,21 @@ safety = ts.subject_data(
 safety.plot.venn(adae, {"Itching": itching, "Redness": redness}, where={"TRTEMFL": "Y"})
 ```
 
-`pool` combines groups:
+`levels` can also combine groups:
 
 ```python
 safety.plot.venn(
     adae,
     {"Itching": itching, "Redness": redness},
     where={"TRTEMFL": "Y"},
-    pool={"Any dose": ["Low Dose", "High Dose"]},
+    levels={
+        "TRT01A": {
+            "Placebo": "Placebo",
+            "Low Dose": "Low Dose",
+            "High Dose": "High Dose",
+            "Any dose": ["Low Dose", "High Dose"],
+        }
+    },
 )
 ```
 

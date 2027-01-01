@@ -1,0 +1,36 @@
+                Table 14.1.1.1
+       Enrollment by month, cumulative
+           All randomized patients
+──────────────────────────────────────────────
+                            N=254
+                ──────────────────────────────
+Month           n   Cumulative n  Cumulative %
+──────────────────────────────────────────────
+July 2012        5        5            2.0
+August 2012      2        7            2.8
+September 2012  12       19            7.5
+October 2012    10       29           11.4
+November 2012    8       37           14.6
+December 2012   15       52           20.5
+January 2013    13       65           25.6
+February 2013   21       86           33.9
+March 2013      12       98           38.6
+April 2013      12      110           43.3
+May 2013        14      124           48.8
+June 2013        7      131           51.6
+July 2013       12      143           56.3
+August 2013     14      157           61.8
+September 2013  15      172           67.7
+October 2013    17      189           74.4
+November 2013    7      196           77.2
+December 2013   16      212           83.5
+January 2014    16      228           89.8
+February 2014    8      236           92.9
+March 2014       8      244           96.1
+April 2014       5      249           98.0
+May 2014         3      252           99.2
+June 2014        0      252           99.2
+July 2014        1      253           99.6
+August 2014      0      253           99.6
+September 2014   1      254          100
+──────────────────────────────────────────────

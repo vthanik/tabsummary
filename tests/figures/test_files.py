@@ -26,16 +26,18 @@ NOTES = "Source: study A.\nCut-off: 1 March 2024.\nOne subject had no visit."
 
 
 def plot():
-    return ts.plot.survival(
-        PEOPLE, time="months", event={"died": 1}, by="arm", compare="Placebo"
-    ).title("Overall survival")
+    return (
+        ts.plot.survival(PEOPLE, time="months", event={"died": 1}, by="arm")
+        .add_comparison("hazard ratio (ci)", "p-value", to="Placebo")
+        .title("Overall survival")
+    )
 
 
 @pytest.mark.parametrize("kind", ["png", "tiff", "pdf", "svg", "html"])
 def test_every_kind_of_file(tmp_path, kind):
-    path = plot().layout(width="120 mm").save(tmp_path / f"km.{kind}", dpi=150)
+    plot().layout(width="120 mm").save(path := tmp_path / f"km.{kind}", dpi=150)
     raw = path.read_bytes()
-    assert path == tmp_path / f"km.{kind}" and len(raw) > 2000
+    assert len(raw) > 2000
     if kind in ("png", "tiff"):
         with Image.open(path) as image:
             assert image.width == pytest.approx(120 / 25.4 * 150, abs=1)
@@ -57,7 +59,8 @@ def test_the_same_figure_gives_the_same_file(tmp_path):
 
 
 def test_the_mouse_shows_values_in_a_web_page(tmp_path):
-    page = plot().save(tmp_path / "km.html").read_text(encoding="utf-8")
+    plot().save(path := tmp_path / "km.html")
+    page = path.read_text(encoding="utf-8")
     assert re.search(r"<title>Drug</title>", page)
     assert 'aria-label="Kaplan-Meier curves' in page
 
@@ -80,7 +83,7 @@ def test_matplotlib_of_the_user_stays_as_it_is():
 
 def test_a_dollar_is_a_dollar(tmp_path):
     """matplotlib reads what stands between two of them as mathematics."""
-    path = plot().title("From $5 to $10 a day").save(tmp_path / "cost.pdf")
+    plot().title("From $5 to $10 a day").save(path := tmp_path / "cost.pdf")
     with pdfplumber.open(path) as file:
         assert "From $5 to $10 a day" in file.pages[0].extract_text()
 
@@ -101,7 +104,7 @@ def test_customize_changes_the_finished_picture():
 
 
 def report():
-    return tr.figure(plot().footnote(NOTES))
+    return tr.Report(plot().add_footnote(NOTES))
 
 
 def test_title_and_notes_belong_to_the_report(tmp_path):
@@ -122,15 +125,15 @@ def test_title_and_notes_belong_to_the_report(tmp_path):
 @pytest.mark.parametrize("wide", [None, 4])
 def test_the_figure_gets_the_size_it_asked_for(tmp_path, wide):
     """Three notes below, and the height is still that of the figure."""
-    figure = plot().footnote(NOTES)
+    figure = plot().add_footnote(NOTES)
     figure = figure.layout(width=wide or 6, height=3.5)
     path = tmp_path / "km.rtf"
-    tr.figure(figure).save(path)
+    tr.Report(figure).save(path)
     raw = path.read_text(encoding="ascii")
     goal = [int(v) / 1440 for v in re.findall(r"\\pic(?:w|h)goal(\d+)", raw)]
     assert goal == pytest.approx([wide or 6, 3.5], abs=0.02)
     path = tmp_path / "km.docx"
-    tr.figure(figure).save(path)
+    tr.Report(figure).save(path)
     (shape,) = Document(str(path)).inline_shapes
     assert (shape.width.inches, shape.height.inches) == pytest.approx(
         (wide or 6, 3.5), abs=0.02
@@ -151,4 +154,4 @@ def test_letters_keep_their_size_beside_a_table(tmp_path):
 
 def test_save_refuses_a_kind_it_does_not_know(tmp_path):
     with pytest.raises(InputError, match=r"must end in \.pdf"):
-        plot().save(tmp_path / "km.eps")
+        plot().save(tmp_path / "km.doc")

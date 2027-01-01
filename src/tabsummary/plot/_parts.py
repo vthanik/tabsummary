@@ -17,7 +17,8 @@ from ._measure import FONTS, Font
 LINE = ("color", "linewidth", "linestyle", "alpha")
 POINT = ("color", "marker", "markersize", "alpha")
 FILL = ("color", "alpha", "hatch", "linewidth", "edgecolor")
-TEXT = ("color", "fontsize", "fontweight")
+LETTERS = ("bold", "italic", "underline")
+TEXT = ("color", "fontsize", *LETTERS)
 WORDS = {"line": LINE, "point": POINT, "fill": FILL, "text": TEXT}
 
 
@@ -42,28 +43,27 @@ class Part:
         return tuple(w for w in all_ if w not in self.less)
 
 
-THIN = "#D5D8DC"
 NO_EDGE = ("hatch", "linewidth", "edgecolor")
 """A light ground has no line around it."""
 PARTS: Mapping[str, Part] = {
     # around the data
     "title": Part("text",
-        {"fontsize": 1.15, "fontweight": "bold"}, True),
-    "footnote": Part("text",
+        {"fontsize": 1.15, "bold": True}, True),
+    "add_footnote": Part("text",
         {"fontsize": 0.875, "color": INK}, True),
     "legend": Part("text", {}, True),
     "grid": Part("line",
         {"color": "#E3E5E9", "linewidth": 0.6, "linestyle": "solid"}, True),
     "minor_grid": Part("line",
         {"color": "#EEF0F2", "linewidth": 0.5, "linestyle": "solid"}, True),
-    "border": Part("line",
+    "borders": Part("line",
         {"color": INK, "linewidth": 0.7, "linestyle": "solid"}, True),
     "axis_lines": Part("line",
         {"color": INK, "linewidth": 0.7, "linestyle": "solid"}, True),
     "axis_labels": Part("text", {}, True),
     "tick_labels": Part("text", {}, True),
     "panel_headings": Part("text",
-        {"fontweight": "bold"}, True),
+        {"bold": True}, True),
     "stripes": Part("fill",
         {"color": "#F3F4F6"}, True, less=NO_EDGE),
     "color_bar": Part("text", {}, True),
@@ -89,7 +89,7 @@ PARTS: Mapping[str, Part] = {
         {"marker": "o", "markersize": 3.2}),
     "intervals": Part("line", {"linewidth": 1.1}),
     "censored": Part("point",
-        {"marker": "|", "markersize": 6.0}),
+        {"marker": "P", "markersize": 6.0}),
     "marks": Part("point", {"markersize": 5.0}),
     "arrows": Part("line", {"color": SOFT, "linewidth": 0.9}),
     "reflines": Part("line",
@@ -100,10 +100,10 @@ PARTS: Mapping[str, Part] = {
     "axis_table": Part("text"),
     "text_columns": Part("text"),
     "data_labels": Part("text", {"fontsize": 0.875}),
-    "stats": Part("text"),
+    "add_stats": Part("text"),
 }  # fmt: skip
 
-AXES = ("grid", "minor_grid", "border", "axis_lines", "axis_labels", "tick_labels")
+AXES = ("grid", "minor_grid", "borders", "axis_lines", "axis_labels", "tick_labels")
 ADDED = ("reflines", "shading", "data_labels", "brackets", "arrows")
 """What ``add_...`` puts in. A figure has it as soon as something was added."""
 NOT_AROUND = ("label", "minor_ticks", "scale", "reverse")
@@ -112,12 +112,12 @@ NOT_AROUND = ("label", "minor_ticks", "scale", "reverse")
 FIGURES: Mapping[str, Mapping[str, bool]] = {
     "survival": {
         "lines": True, "bands": False, "censored": True, "medians": True,
-        "intervals": False, "stats": True, "axis_table": True,
+        "intervals": False, "add_stats": True, "axis_table": True,
         "legend": True, "panel_headings": True, "reflines": True,
     },
     "cumulative_incidence": {
         "lines": True, "bands": False, "censored": False, "intervals": False,
-        "stats": True, "axis_table": True, "legend": True, "panel_headings": True,
+        "add_stats": True, "axis_table": True, "legend": True, "panel_headings": True,
     },
     "forest": {
         "points": True, "intervals": True, "text_columns": True, "stripes": True,
@@ -150,7 +150,7 @@ FIGURES: Mapping[str, Mapping[str, bool]] = {
         "axis_table": True, "legend": True, "panel_headings": True, "reflines": True,
     },
     "hys_law": {
-        "points": True, "reflines": True, "data_labels": True, "stats": True,
+        "points": True, "reflines": True, "data_labels": True, "add_stats": True,
         "legend": True, "panel_headings": True,
     },
     "lines": {
@@ -164,7 +164,7 @@ FIGURES: Mapping[str, Mapping[str, bool]] = {
         "panel_headings": True,
     },
     "ecdf": {
-        "lines": True, "stats": True, "legend": True, "panel_headings": True,
+        "lines": True, "add_stats": True, "legend": True, "panel_headings": True,
         "reflines": True,
     },
     "histogram": {
@@ -205,24 +205,24 @@ FIGURES: Mapping[str, Mapping[str, bool]] = {
         "tick_labels": True, "panel_headings": True, "legend": True,
     },
     "scatter": {
-        "points": True, "fit_lines": True, "bands": True, "stats": True,
+        "points": True, "fit_lines": True, "bands": True, "add_stats": True,
         "data_labels": True, "legend": True, "panel_headings": True,
     },
     "bland_altman": {
-        "points": True, "lines": True, "bands": True, "reflines": True, "stats": True,
-        "legend": True, "panel_headings": True,
+        "points": True, "lines": True, "bands": True, "reflines": True,
+        "add_stats": True, "legend": True, "panel_headings": True,
     },
     "qq": {
-        "points": True, "fit_lines": True, "bands": False, "stats": True,
+        "points": True, "fit_lines": True, "bands": False, "add_stats": True,
         "legend": True, "panel_headings": True,
     },
     "dose_response": {
         "lines": True, "points": True, "intervals": True, "fit_lines": True,
-        "bands": True, "reflines": True, "stats": True, "axis_table": True,
+        "bands": True, "reflines": True, "add_stats": True, "axis_table": True,
         "legend": True, "panel_headings": True,
     },
     "roc": {
-        "lines": True, "points": True, "reflines": True, "stats": True,
+        "lines": True, "points": True, "reflines": True, "add_stats": True,
         "legend": True, "panel_headings": True,
     },
     "sunburst": {
@@ -242,7 +242,7 @@ FIGURES: Mapping[str, Mapping[str, bool]] = {
         "legend": True, "panel_headings": True,
     },
     "shift": {
-        "points": True, "reflines": True, "shading": True, "stats": True,
+        "points": True, "reflines": True, "shading": True, "add_stats": True,
         "data_labels": True, "legend": True, "panel_headings": True,
     },
     "heatmap": {
@@ -254,7 +254,7 @@ FIGURES: Mapping[str, Mapping[str, bool]] = {
         "legend": True, "grid": False, "axis_lines": False,
     },
     "pairs": {
-        "points": True, "bars": True, "stats": True, "legend": True,
+        "points": True, "bars": True, "add_stats": True, "legend": True,
     },
     "radar": {
         "lines": True, "points": True, "bands": True, "legend": True,
@@ -286,9 +286,9 @@ def parts_of(name: str) -> dict[str, bool]:
     """Every part of a figure, and if it is shown when nothing is said."""
     own = dict(FIGURES[name])
     free = own.pop("axes", True) is False
-    around = {"title": True, "footnote": True}
+    around = {"title": True, "add_footnote": True}
     if not free:
-        around |= {k: k not in ("border", "minor_grid") for k in AXES}
+        around |= {k: k not in ("borders", "minor_grid") for k in AXES}
     return {**around, **own}
 
 
@@ -303,14 +303,14 @@ MARKERS = {**SYMBOLS, "none": ""}
 ARROW = 2.4
 """So much longer than wide is the marker ``"arrow"``, which starts at its point."""
 HATCHES = "/\\|-+xoO.*"
-WEIGHTS = ("normal", "bold")
 FOREIGN = {
     "lw": "linewidth", "width": "linewidth", "ls": "linestyle", "dash": "linestyle",
     "linetype": "linestyle", "c": "color", "colour": "color", "fill": "color",
     "col": "color", "facecolor": "color", "ec": "edgecolor", "outline": "edgecolor",
     "linecolor": "edgecolor", "bordercolor": "edgecolor", "size": "fontsize",
     "ms": "markersize", "symbol": "marker", "shape": "marker",
-    "weight": "fontweight", "bold": "fontweight",
+    "weight": "bold", "fontweight": "bold", "fontstyle": "italic", "style": "italic",
+    "decoration": "underline", "underlined": "underline",
     "thickness": "linewidth", "opacity": "alpha",
     "angle": "rotation",
     "fmt": "format", "digits": "format", "decimals": "format", "precision": "format",
@@ -326,8 +326,10 @@ FOREIGN = {
 LIGHT, OUTLINE = 0.86, 0.5
 """From this brightness on, an area gets a dark outline of this width by itself."""
 ONE_FONT = 'All texts of a figure have one font. Write .font("Arial").'
-SLANTED = 'Write the text as tabreport.markdown("*P. falciparum*").'
 SAYS = {
+    **{(f"{one}()", word): f"Write the text first: .{one}({text})."
+       for one, text in (("title", '"Figure 1"'), ("add_footnote", '"Interim data."'))
+       for word in ("label", "text", "title", "note", "lines")},
     ("group()", "label"): 'Another name: .texts({"Old name": "New name"}).',
     ("group()", "name"): 'Another name: .texts({"Old name": "New name"}).',
     ("group()", "order"): "The order is that of levels=, where the figure is made.",
@@ -359,8 +361,6 @@ def not_known(where: str, word: str, known: Sequence[str]) -> InputError:
         return InputError(f"{where}: {word}= is not known. {says}")
     if "fontsize" in known and word in ("family", "fontfamily", "fontname", "font"):
         return InputError(f"{where}: {word}= is not known. {ONE_FONT}")
-    if "fontsize" in known and word in ("fontstyle", "italic", "style"):
-        return InputError(f"{where}: {word}= is not known. {SLANTED}")
     if "marker" in known and word in ("fillstyle", "fill", "filled"):
         return InputError(
             f'{where}: {word}= is not known. Write marker="open circle" for a symbol '
@@ -461,9 +461,7 @@ def checked(where: str, word: str, value: Any) -> Any:
             raise InputError(
                 f"{where}: hatch= is a pattern such as '//' or '..', not {value!r}."
             )
-    elif word == "fontweight" and value not in WEIGHTS:
-        raise InputError(f"{where}: fontweight= is 'normal' or 'bold', not {value!r}.")
-    elif word in ("visible", "border") and not isinstance(value, bool):
+    elif word in ("visible", "border", *LETTERS) and not isinstance(value, bool):
         raise InputError(f"{where}: {word}= is True or False, not {value!r}.")
     return value
 
@@ -569,7 +567,6 @@ class Say:
     axis: str | None = None
     key: str | None = None
     """Only for the one thing that an ``add_...`` put in."""
-    of_theme: bool = False
 
     def meant(self, part: str, group: str, panel: str, axis: str, key: str) -> bool:
         if self.part == "group":
@@ -601,6 +598,25 @@ class Looks:
                 out = replace(out, color=say.words.get("color", out.color))
         return out
 
+    def notes(self) -> list[str]:
+        """The notes of the user, in their order. Each ``.add_footnote()`` adds some."""
+        says = [s for s in self.says if s.part == "add_footnote"]
+        return [one for s in says for one in s.words.get("lines", ())]
+
+    def without_notes(self) -> Looks:
+        """The same look for the notes, but none of the user's."""
+        says = (
+            replace(s, words={k: v for k, v in s.words.items() if k != "lines"})
+            if s.part == "add_footnote" else s
+            for s in self.says
+        )  # fmt: skip
+        return replace(self, says=tuple(says))
+
+    def short(self) -> dict[str, str]:
+        """The abbreviations that the user explains."""
+        says = [s for s in self.says if s.part == "add_footnote"]
+        return {k: v for s in says for k, v in s.words.get("short", {}).items()}
+
     def words(
         self, part: str, group: str = "", panel: str = "", axis: str = "",
         key: str = "",
@@ -631,10 +647,9 @@ class Looks:
         return out and not hidden
 
     def named(self, part: str, group: str = "", panel: str = "") -> bool:
-        """Did the user ask for it in this figure? A theme does not."""
+        """Did the user ask for it in this figure?"""
         return any(
-            s.part == part and not s.of_theme and s.meant(part, group, panel, "", "")
-            for s in self.says
+            s.part == part and s.meant(part, group, panel, "", "") for s in self.says
         )
 
     def look(
@@ -687,5 +702,5 @@ class Looks:
         said = replace(self, says=tuple(texts)).words(part, group, panel, axis, key)
         size = said.get("fontsize", round(own.get("fontsize", 1.0) * base.size, 2))
         color = said.get("color", base.color)
-        bold = said.get("fontweight", own.get("fontweight", "normal")) == "bold"
-        return replace(base, size=float(size), bold=bold, color=color)
+        letters = {w: said.get(w, own.get(w, False)) for w in LETTERS}
+        return replace(base, size=float(size), color=color, **letters)

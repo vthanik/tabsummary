@@ -1,0 +1,21 @@
+                           Table 14.1.11
+                Race and reason for discontinuation
+                         Safety population
+────────────────────────────────────────────────────────────────────
+                                               N=254
+                               ─────────────────────────────────────
+                                n    %    Cumulative n  Cumulative %
+────────────────────────────────────────────────────────────────────
+Race
+  White                        230  90.6      230           90.6
+  Black                         23   9.1      253           99.6
+  Other                          1   0.4      254          100
+
+Reason for discontinuation
+  Adverse event                 92  63.9       92           63.9
+  Withdrawal by subject         27  18.8      119           82.6
+  Study terminated by sponsor    7   4.9      126           87.5
+  Protocol violation             6   4.2      132           91.7
+  Other                         12   8.3      144          100
+────────────────────────────────────────────────────────────────────
+Percentages: 100 % is the subjects with a value.

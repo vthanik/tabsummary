@@ -153,9 +153,3 @@ def test_times_of_day() -> None:
     assert (text["first"][0], text["last"][0]) == ("T07:10", "11:00")
     titre = ts.describe(pd.DataFrame({"t": ["1:40", "1:80"]})).frame
     assert titre["type"][0] == "text"
-
-
-def test_a_limit_leaves_out_what_is_no_date() -> None:
-    with pytest.warns(ts.SummaryWarning, match="3 values of start are no valid date"):
-        late = ts.summary(DATA, "age", where={"start": ">2024-06-30"}).stats("n")
-        assert late.cell("age, n") == "1"

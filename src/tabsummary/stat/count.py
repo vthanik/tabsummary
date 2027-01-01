@@ -420,8 +420,9 @@ CATALOGUE = (
         name="Poisson model (rate ratios)",
         question="Which predictors are associated with the rate of events?",
         direct='ts.stat.poisson(events, {"group": arm}, exposure=years)',
-        in_table='ts.model(df, kind="poisson", value="falls", exposure="years", '
-        'predictors=["group"])',
+        in_table='.add_model("poisson", value="falls", '
+        'predictors=["group"], classes=["group"], '
+        'reference={"group": "Placebo"}, options={"exposure": "years"})',
         sas="PROC GENMOD; MODEL / DIST=POISSON OFFSET= TYPE3",
         r="glm(family = poisson)",
         words=("rate ratio", "incidence rate", "count", "offset", "overdispersion"),
@@ -431,8 +432,9 @@ CATALOGUE = (
         question="Which predictors are associated with the rate of events, if the "
         "counts vary widely?",
         direct='ts.stat.negative_binomial(events, {"group": arm}, exposure=years)',
-        in_table='ts.model(df, kind="negative binomial", value="falls", '
-        'exposure="years", predictors=["group"])',
+        in_table='.add_model("negative binomial", value="falls", '
+        'predictors=["group"], classes=["group"], '
+        'reference={"group": "Placebo"}, options={"exposure": "years"})',
         sas="PROC GENMOD; MODEL / DIST=NEGBIN OFFSET= TYPE3",
         r="MASS::glm.nb()",
         words=("rate ratio", "exacerbation", "relapse", "overdispersion", "count"),

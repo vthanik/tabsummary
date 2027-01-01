@@ -50,9 +50,11 @@ def test_random_figures_have_whole_texts_or_name_a_size_that_does(part):
 @pytest.mark.parametrize("fontsize", SIZES)
 @pytest.mark.parametrize("width", WIDTHS)
 def test_the_usual_figure_fits_every_size(width, fontsize):
-    plot = ts.plot.survival(
-        PEOPLE, time="months", event={"died": 1}, by="arm", compare="Chemotherapy"
-    ).add_refline(x=12, label="Primary analysis")
+    plot = (
+        ts.plot.survival(PEOPLE, time="months", event={"died": 1}, by="arm")
+        .add_comparison("hazard ratio (ci)", "p-value", to="Chemotherapy")
+        .add_refline(x=12, label="Primary analysis")
+    )
     plot = plot.font(fontsize=fontsize).layout(width=width)
     if (width, fontsize) == (3.5, 12):  # four columns of results at 12 points
         with pytest.raises(InputError, match=r"\.layout\(width=4\.2\)"):
@@ -133,7 +135,7 @@ def test_a_late_note_gets_its_room():
     page = cut._layout_of()
     assert faults(page) == [] and len(page.notes) > len(plot.notes)
     for note in page.notes:
-        assert note.split()[-1] in " ".join(texts(page, "footnote"))
+        assert note.split()[-1] in " ".join(texts(page, "add_footnote"))
 
 
 def test_a_rotation_without_room_names_the_width():
@@ -163,10 +165,10 @@ def test_a_legend_at_the_side_ends_above_the_notes():
         ]
     )  # fmt: skip
     plot = ts.plot.Figure(data, x="x", by="arm", panels="sex").add_line(y="y")
-    plot = plot.legend("left").footnote("A note.")
+    plot = plot.legend("left").add_footnote("A note.")
     assert faults(plot._layout_of()) == []
     with pytest.raises(InputError, match="legend is higher") as error:
-        plot.layout(height=2.6)._layout_of()
+        plot.layout(height=2.4)._layout_of()
     size = float(ASKED.findall(str(error.value))[0][1])
     assert faults(plot.layout(height=size)._layout_of()) == []
 
@@ -210,16 +212,16 @@ def test_without_groups_each_panel_has_one_row():
 
 def test_statistics_in_a_corner_stand_below_each_other():
     plot = ts.plot.survival(PEOPLE, time="months", event={"died": 1})
-    page = plot.stats("events", {"median": "Median time"}, loc="upper right")
+    page = plot.add_stats("events", {"median": "Median time"}, loc="upper right")
     found = {}
     for text in page._layout_of().texts:
-        if text.part == "stats":
+        if text.part == "add_stats":
             found.setdefault(round(text.y), []).append(
                 "".join(r.text for r in text.line)
             )
     assert [v[0] for _, v in sorted(found.items())] == ["Median time", "Events / N"]
     assert all(len(v) == 2 for v in found.values())
-    assert "All" not in texts(page._layout_of(), "stats")
+    assert "All" not in texts(page._layout_of(), "add_stats")
 
 
 def test_results_stay_when_a_line_is_hidden():
@@ -235,8 +237,8 @@ def test_a_table_too_wide_for_the_side_stands_below():
     names = {"Chemotherapy": "Chemotherapy, 3 cycles", "New combination": "New drugs"}
     data = PEOPLE.assign(arm=PEOPLE["arm"].map(names))
     plot = ts.plot.survival(
-        data, time="months", event={"died": 1}, by="arm", compare="New drugs"
-    )
+        data, time="months", event={"died": 1}, by="arm"
+    ).add_comparison("hazard ratio (ci)", "p-value", to="New drugs")
     with pytest.warns(SummaryWarning, match="the legend stands below it"):
         page = plot.legend("right").layout(width=5)._layout_of()
     assert faults(page) == [] and "New drugs" in texts(page, "legend")
@@ -270,7 +272,7 @@ def test_the_border_of_a_legend_holds_all_of_it_and_nothing_else(loc):
     )
     assert not [b for b in before.boxes if b.look.get("edgecolor")], "off by default"
     assert faults(page) == []
-    inside = [t for t in page.texts if t.part in ("legend", "stats")]
+    inside = [t for t in page.texts if t.part in ("legend", "add_stats")]
     if loc == "upper right":  # the results stay below the plot
         inside = [t for t in inside if t.y > page.plots[0].bottom]
     assert len(inside) >= 2
@@ -300,7 +302,7 @@ def test_a_border_has_no_place_at_the_lines():
 
 def test_the_title_stands_before_a_row_of_names_and_above_a_column():
     plot = ts.plot.survival(PEOPLE, time="months", event={"died": 1}, by="arm")
-    plot = plot.stats(visible=False)
+    plot = plot.add_stats(visible=False)
 
     def places(title="Treatment", **said):
         page = plot.legend(title=title, **said)._layout_of()

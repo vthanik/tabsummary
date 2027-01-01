@@ -39,7 +39,7 @@ def from_r(group, term, stat):
 
 
 def draw(events=None, column="term", groups=TWO, **more):
-    more = {"compare": "Placebo", "out_of": data("people"), **more}
+    more = {"to": "Placebo", "out_of": data("people"), **more}
     levels = {"group": groups, **more.pop("levels", {})} if groups else None
     return ts.plot.volcano(
         data("effects") if events is None else events, column, id="id", by="group",
@@ -73,7 +73,7 @@ def named(plot):
 def small(rows, size=8):
     people = pd.DataFrame({"id": range(size), "arm": ["A", "B"] * (size // 2)})
     events = pd.DataFrame(rows, columns=["id", "term"])
-    return events, {"id": "id", "by": "arm", "out_of": people, "compare": "A"}
+    return events, {"id": "id", "by": "arm", "out_of": people, "to": "A"}
 
 
 # ---- the numbers
@@ -99,14 +99,20 @@ def test_numbers_and_results_hold_what_r_calculates():
         assert row.n == from_r(*key, "n")
         assert row.percent == pytest.approx(from_r(*key, "percent"))
         assert row.estimate == pytest.approx(from_r(*key, "risk ratio"))
-        assert row.p == pytest.approx(from_r(*key, "p"))
+        assert row.p_value == pytest.approx(from_r(*key, "p"))
     found = plot.results.set_index(["name", "group", "statistic"])
-    row = found.loc["PRURITUS", "High dose", "p"]
+    row = found.loc["PRURITUS", "High dose", "p-value"]
     assert row["value"] == pytest.approx(from_r("High dose", "PRURITUS", "p"))
     assert row["text"] == "<0.001" and row["versus"] == "Placebo"
     assert row["method"] == "Fisher exact test"
     assert found.loc["PRURITUS", "High dose", "risk ratio"]["versus"] == "Placebo"
-    assert {*plot.results["statistic"]} == {"n", "N", "percent", "risk ratio", "p"}
+    assert {*plot.results["statistic"]} == {
+        "n",
+        "N",
+        "percent",
+        "risk ratio",
+        "p-value",
+    }
 
 
 def test_odds_ratios_are_the_ones_of_r():
@@ -119,8 +125,8 @@ def test_odds_ratios_are_the_ones_of_r():
 
 
 def test_chi_square_is_the_one_of_scipy():
-    plot = draw(test="chi-square", at_least="5%")
-    found = plot.numbers.dropna(subset=["p"])
+    plot = draw(tests="chi-square", at_least="5%")
+    found = plot.numbers.dropna(subset=["p_value"])
     size = data("people")["group"].value_counts()
     placebo = plot.numbers[plot.numbers["group"] == "Placebo"].set_index("name")["n"]
     few = 0
@@ -128,7 +134,7 @@ def test_chi_square_is_the_one_of_scipy():
         a, b = row.n, placebo[row.name]
         table = [[a, size["High dose"] - a], [b, size["Placebo"] - b]]
         want = stats.chi2_contingency(table, correction=False)
-        assert row.p == pytest.approx(want.pvalue)
+        assert row.p_value == pytest.approx(want.pvalue)
         few += (want.expected_freq < 5).any()
     assert few > 1
     notes = " ".join(plot.notes)
@@ -139,13 +145,13 @@ def test_chi_square_is_the_one_of_scipy():
 def test_the_same_with_polars_and_from_subject_data():
     want = draw().numbers
     people = ts.subject_data(data("people"), id="id", by="group", levels={"group": TWO})
-    other = people.plot.volcano(data("effects"), "term", compare="Placebo").numbers
+    other = people.plot.volcano(data("effects"), "term", to="Placebo").numbers
     pd.testing.assert_frame_equal(want, other)
     events = pl.from_pandas(data("effects"))
     some = draw(events, out_of=pl.from_pandas(data("people"))).numbers
     assert isinstance(some, pl.DataFrame)
-    found = [v for v in some["p"].to_list() if v is not None and v == v]
-    assert found == pytest.approx(want["p"].dropna().tolist())
+    found = [v for v in some["p_value"].to_list() if v is not None and v == v]
+    assert found == pytest.approx(want["p_value"].dropna().tolist())
 
 
 # ---- the axes and the lines
@@ -190,7 +196,7 @@ def test_p_line():
     assert any("Filled symbol = p <0.01." in n for n in plot.notes)
     full = {e for (e, _), v in symbols(plot).items() if "open" not in v[3]}
     rows = plot.numbers
-    assert full == set(rows.loc[rows["p"] < 0.01, "name"])
+    assert full == set(rows.loc[rows["p_value"] < 0.01, "name"])
     none = draw(p_line=None)
     assert texts(none._layout_of(), "reflines") == []
     assert not any("Filled symbol" in t for t in none.notes)
@@ -249,9 +255,9 @@ def test_ratio_with_nobody_in_one_group():
 
 def test_the_smallest_p_values_have_a_name():
     plot = draw(named=3)
-    want = plot.numbers.nsmallest(3, "p")["name"]
+    want = plot.numbers.nsmallest(3, "p_value")["name"]
     assert sorted(texts(plot._layout_of(), "data_labels")) == sorted(want)
-    under = (plot.numbers["p"] < 0.05).sum()
+    under = (plot.numbers["p_value"] < 0.05).sum()
     assert f"{under - 3} more events above the line not labeled." in plot.notes[-1]
     bare = plot.data_labels(visible=False)
     assert not any("not labeled" in n for n in bare.notes)
@@ -260,7 +266,7 @@ def test_the_smallest_p_values_have_a_name():
 def test_one_name_for_events_at_one_place():
     plot = draw()
     assert "HYPERHIDROSIS; SINUS BRADYCARDIA" in named(plot)
-    for name in plot.numbers.loc[plot.numbers["p"] < 0.05, "name"]:
+    for name in plot.numbers.loc[plot.numbers["p_value"] < 0.05, "name"]:
         assert name in named(plot)
     assert not any("not shown for lack" in n for n in plot.notes)
 
@@ -288,7 +294,7 @@ def test_two_groups_at_one_place_give_one_name():
     people = pd.DataFrame({"id": range(90), "group": ["A", "B", "C"] * 30})
     ids = people.loc[people["group"] != "A", "id"]
     events = pd.DataFrame({"id": ids[: 2 * 15], "term": "Rash"})
-    plot = draw(events, groups=None, out_of=people, compare="A")
+    plot = draw(events, groups=None, out_of=people, to="A")
     assert texts(plot._layout_of(), "data_labels") == ["Rash"]
     assert "2 points at 1 position." in " ".join(plot.notes)
     one = plot.group("B", visible=False)
@@ -312,7 +318,7 @@ def many_events():
 def test_names_cover_nothing(more):
     people, events = many_events()
     wide = more.pop("width", None) if "width" in more else None
-    plot = draw(events, groups=None, out_of=people, compare="A", named=30, **more)
+    plot = draw(events, groups=None, out_of=people, to="A", named=30, **more)
     plot = plot.layout(width=wide) if wide else plot
     page = plot._layout_of()
     assert faults(page) == []
@@ -339,8 +345,8 @@ def test_names_cover_nothing(more):
     lost = [n for n in plot.notes if "not shown for lack of space" in n]
     lost = int(lost[0].split()[0]) if lost else 0
     shown = " ".join(texts(page, "data_labels")).count("Event")
-    rows = plot.numbers[plot.numbers["p"] < 0.05].nsmallest(30, "p")
-    places = len(rows.drop_duplicates(["estimate", "p"]))
+    rows = plot.numbers[plot.numbers["p_value"] < 0.05].nsmallest(30, "p_value")
+    places = len(rows.drop_duplicates(["estimate", "p_value"]))
     assert len(rows) == 30 and places <= shown + lost <= 30
 
 
@@ -380,8 +386,8 @@ def test_a_group_keeps_its_color_without_the_others():
 
     people = ts.subject_data(data("people"), id="id", by="group",
                              levels={"group": ARMS})  # fmt: skip
-    every = people.plot.volcano(data("effects"), "term", compare="Placebo")
-    some = people.plot.volcano(data("effects"), "term", compare="Placebo",
+    every = people.plot.volcano(data("effects"), "term", to="Placebo")
+    some = people.plot.volcano(data("effects"), "term", to="Placebo",
                                levels={"group": TWO})  # fmt: skip
     assert color(every) == color(some)
 
@@ -414,7 +420,7 @@ def test_many_groups_and_letters_of_other_sizes(groups, size):
     long = "Dose group with a long name number"
     people["group"] = [f"{long} {i % groups + 1}" for i in range(len(people))]
     events = data("effects").drop(columns="group")
-    plot = draw(events, groups=None, out_of=people, compare=f"{long} 1")
+    plot = draw(events, groups=None, out_of=people, to=f"{long} 1")
     plot = plot.font(fontsize=size)
     assert faults(plot._layout_of()) == []
     assert faults(plot.layout(width=3.5)._layout_of()) == []
@@ -442,14 +448,14 @@ def test_an_event_of_all_subjects_is_counted_in_a_note():
 
 
 def test_what_is_missing_is_an_error():
-    with pytest.raises(InputError, match="group to compare with"):
-        draw(compare=None)
-    with pytest.raises(InputError, match="compare="):
-        draw(compare="Nobody")
+    with pytest.raises(InputError, match="the group that the others are compared with"):
+        draw(to=None)
+    with pytest.raises(InputError, match="to="):
+        draw(to="Nobody")
     with pytest.raises(InputError, match="no group can be compared"):
         draw(groups=["Placebo"])
     with pytest.raises(InputError, match="test"):
-        draw(test="t test")
+        draw(tests="t test")
     with pytest.raises(InputError, match="measure"):
         draw(measure="hazard ratio")
 

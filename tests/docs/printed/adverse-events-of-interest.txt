@@ -1,0 +1,71 @@
+                                   Table 14.3.1.12
+                            Immune-mediated adverse events
+                                  Safety population
+──────────────────────────────────────────────────────────────────────────────────────
+                                            Chemotherapy    New drug         Total
+                                               (N=80)        (N=80)         (N=160)
+──────────────────────────────────────────────────────────────────────────────────────
+Subjects with the event, n/N (%)            15/80 (18.8)  14/80 ( 17.5)  29/160 (18.1)
+Number of events                            23            23             46
+
+Event characteristics (% of all subjects)
+  Serious, n/N (%)                           2/80 ( 2.5)   3/80 (  3.8)   5/160 ( 3.1)
+  Related to study treatment, n/N (%)       12/80 (15.0)  12/80 ( 15.0)  24/160 (15.0)
+  Led to discontinuation of treatment, n/N   0/80          2/80 (  2.5)   2/160 ( 1.3)
+  (%)
+
+Worst outcome (% of all subjects), n/N (%)
+  Recovered                                  8/80 (10.0)  10/80 ( 12.5)  18/160 (11.3)
+  Recovering                                 4/80 ( 5.0)   0/80           4/160 ( 2.5)
+  Recovered with sequelae                    0/80          1/80 (  1.3)   1/160 ( 0.6)
+  Not recovered                              2/80 ( 2.5)   3/80 (  3.8)   5/160 ( 3.1)
+  Fatal                                      1/80 ( 1.3)   0/80           1/160 ( 0.6)
+
+Highest grade (% of all subjects), n/N (%)
+  Grade 1                                    3/80 ( 3.8)   7/80 (  8.8)  10/160 ( 6.3)
+  Grade 2                                    8/80 (10.0)   4/80 (  5.0)  12/160 ( 7.5)
+  Grade 3                                    3/80 ( 3.8)   0/80           3/160 ( 1.9)
+  Grade 4                                    0/80          3/80 (  3.8)   3/160 ( 1.9)
+  Grade 5                                    1/80 ( 1.3)   0/80           1/160 ( 0.6)
+
+Action taken (% of all subjects), n/N (%)
+  Dose not changed                          13/80 (16.3)  14/80 ( 17.5)  27/160 (16.9)
+  Dose reduced                               3/80 ( 3.8)   1/80 (  1.3)   4/160 ( 2.5)
+  Drug interrupted                           2/80 ( 2.5)   1/80 (  1.3)   3/160 ( 1.9)
+  Drug withdrawn                             0/80          2/80 (  2.5)   2/160 ( 1.3)
+  Not applicable                             1/80 ( 1.3)   0/80           1/160 ( 0.6)
+
+Event characteristics (% of subjects with the event)
+  Serious, n/N (%)                           2/15 (13.3)   3/14 ( 21.4)   5/ 29 (17.2)
+  Related to study treatment, n/N (%)       12/15 (80.0)  12/14 ( 85.7)  24/ 29 (82.8)
+  Led to discontinuation of treatment, n/N   0/15          2/14 ( 14.3)   2/ 29 ( 6.9)
+  (%)
+
+Worst outcome (% of subjects with the event), n/N (%)
+  Recovered                                  8/15 (53.3)  10/14 ( 71.4)  18/ 29 (62.1)
+  Recovering                                 4/15 (26.7)   0/14           4/ 29 (13.8)
+  Recovered with sequelae                    0/15          1/14 (  7.1)   1/ 29 ( 3.4)
+  Not recovered                              2/15 (13.3)   3/14 ( 21.4)   5/ 29 (17.2)
+  Fatal                                      1/15 ( 6.7)   0/14           1/ 29 ( 3.4)
+
+Highest grade (% of subjects with the event), n/N (%)
+  Grade 1                                    3/15 (20.0)   7/14 ( 50.0)  10/ 29 (34.5)
+  Grade 2                                    8/15 (53.3)   4/14 ( 28.6)  12/ 29 (41.4)
+  Grade 3                                    3/15 (20.0)   0/14           3/ 29 (10.3)
+  Grade 4                                    0/15          3/14 ( 21.4)   3/ 29 (10.3)
+  Grade 5                                    1/15 ( 6.7)   0/14           1/ 29 ( 3.4)
+
+Action taken (% of subjects with the event), n/N (%)
+  Dose not changed                          13/15 (86.7)  14/14 (100)    27/ 29 (93.1)
+  Dose reduced                               3/15 (20.0)   1/14 (  7.1)   4/ 29 (13.8)
+  Drug interrupted                           2/15 (13.3)   1/14 (  7.1)   3/ 29 (10.3)
+  Drug withdrawn                             0/15          2/14 ( 14.3)   2/ 29 ( 6.9)
+  Not applicable                             1/15 ( 6.7)   0/14           1/ 29 ( 3.4)
+──────────────────────────────────────────────────────────────────────────────────────
+Worst outcome (% of all subjects) and Worst outcome (% of subjects with the event):
+each subject is counted once for worst outcome, at the last value in this order:
+Recovered, Recovering, Recovered with sequelae, Not recovered, Fatal.
+Highest grade (% of all subjects) and Highest grade (% of subjects with the event):
+each subject is counted at the highest level.
+Action taken (% of all subjects) and Action taken (% of subjects with the event): each
+subject is counted once in each row and can be in more than one row.

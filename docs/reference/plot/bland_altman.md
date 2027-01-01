@@ -80,13 +80,13 @@ acceptable is a clinical decision.
 
 If both labels end with the same unit in parentheses, each axis names it once.
 
-### `.stats()`: more results below the plot
+### `.add_stats()`: more results below the plot
 
 Possible names are `"n"`, `"mean difference"`, `"lower limit"`, `"upper limit"` and `"sd"`, the standard
 deviation of the differences:
 
 ```python
-devices.stats("mean difference", "sd")
+devices.add_stats("mean difference", "sd")
 ```
 
 `plot.results` has all of them, not rounded:

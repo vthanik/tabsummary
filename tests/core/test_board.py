@@ -3,26 +3,19 @@
 import datetime as dt
 import math
 
-import numpy as np
 import pytest
-from make import PEOPLE
 
-import tabsummary as ts
 from tabsummary import InputError
-from tabsummary._board import Board, Have, RowsBehind, columns_for
-from tabsummary._data import Data
-from tabsummary._groups import People
+from tabsummary._board import Board, Have
+from tabsummary._precision import Look
 from tabsummary._print import Places
-from tabsummary._steps import Look
 from tabsummary._words import read
-
-BEHIND = RowsBehind(Data(PEOPLE), np.ones(8, bool), {"block": "First"})
 
 
 def write(text, values=None, look=None, **have):
     board = Board(look or Look())
     cell = board.write(
-        read(text, "percent"), Have(values or {}, **have), BEHIND, table="test"
+        read(text, "percent"), Have(values or {}, **have), kind="test"
     )
     return cell, board.numbers
 
@@ -82,7 +75,7 @@ def test_a_sign_behind_a_number():
 
 def test_every_number_is_kept_with_its_method():
     _, numbers = write(
-        "mean (ci)", {"mean": 1.25, "mean ci": (1.0, 1.5)}, places=Places(1, 2),
+        "mean (ci)", {"mean": 1.25, "mean ci": (1.0, 1.5)}, places=Places(1, 2, 1),
         methods={"mean ci": "t interval"}, confidence=0.95,
     )  # fmt: skip
     assert [(n["statistic"], n["value"], n["text"], n["method"]) for n in numbers] == [
@@ -101,7 +94,7 @@ def test_one_limit_keeps_one_number():
 def test_an_own_function_without_numbers_stops():
     board = Board(Look())
     with pytest.raises(InputError, match="needs a numeric column, and sex is none"):
-        board.write(read(len), Have({}), BEHIND, table="test", column="sex")
+        board.write(read(len), Have({}), kind="test", column="sex")
 
 
 def test_a_note_stands_once():
@@ -112,36 +105,7 @@ def test_a_note_stands_once():
     assert board.notes == ["one", "two"]
 
 
-def test_what_the_rows_behind_have_in_common():
-    sexes = PEOPLE["sex"].to_numpy()
-    women = RowsBehind(Data(PEOPLE), sexes == "F", {"block": "First"})
-    assert women.holds("sex", "F")
-    assert not women.holds("sex", "M")
-    assert not women.holds("arm", "A")  # both arms
-    assert not women.holds("none", "A")
-    assert women.holds("block", "First")
-    assert (
-        not women.holds("grade", "low") or PEOPLE["grade"][sexes == "F"].nunique() == 1
-    )
-
-
-def test_columns_with_and_without_groups():
-    alone = People(Data(PEOPLE)).groups
-    assert [(c.label, c.spanners) for c in columns_for(alone, {"All": 8})] == [
-        ("All", ())
-    ]
-    inner = columns_for(alone, {"All": 8}, [("n", "n")])
-    assert [(c.key, c.spanners) for c in inner] == [("All | n", ())]
-    arms = People(Data(PEOPLE), by="arm").groups
-    inner = columns_for(arms, {"A": 4, "B": 4}, [("n", "n"), ("x", "X")])
-    assert [(c.key, c.label, c.spanners) for c in inner][:2] == [
-        ("A | n", "n", ("A\nN = 4",)), ("A | x", "X", ("A\nN = 4",)),
-    ]  # fmt: skip
-
-
-def test_decimals_from_a_column_that_is_empty_or_absent():
-    lab = PEOPLE.assign(digits=[1.0] * 4 + [None] * 4)
-    found = ts.summary(lab, "weight", by="arm", within="arm").stats("mean")
-    said = found.precision(data="digits")
-    assert said.cell("A > Mean", "A") == "69.46"
-    assert said.cell("B > Mean", "B") == found.cell("B > Mean", "B")
+@pytest.mark.parametrize(("value", "text"), [(999.99, "999.99"), (1000.0, ">999.99")])
+def test_a_ratio_has_a_largest_number(value, text):
+    have = Have({"estimate": value}, effect="ratio", places=Places(1, 2, 1))
+    assert Board(Look()).write(read("estimate"), have, kind="test") == text

@@ -164,7 +164,7 @@ def test_bands_without_a_number_are_counted() -> None:
 
 
 def test_the_names_stand_beside_the_last_bars_if_all_have_room() -> None:
-    page = draw()._layout_of()
+    page = draw().legend("lines")._layout_of()
     names = [t for t in page.texts if t.part == "legend"]
     assert texts(page, "legend") == [*STATES, "Missing"]
     assert not page.keys
@@ -172,8 +172,8 @@ def test_the_names_stand_beside_the_last_bars_if_all_have_room() -> None:
     assert all(last < t.x < last + 10 for t in names)
     # Nobody is normal at the end, so there is no bar for that name.
     data = pd.DataFrame({"a": ["Low", "Normal", "High"], "b": ["Low", "High", "High"]})
-    assert len(sankey(data, ["a", "b"])._layout_of().keys) == 3
-    assert len(draw(by="arm")._layout_of().keys) == 4
+    assert len(sankey(data, ["a", "b"]).legend("lines")._layout_of().keys) == 3
+    assert len(draw(by="arm").legend("lines")._layout_of().keys) == 4
 
 
 @pytest.mark.parametrize("loc", ["top", "bottom", "left", "right"])
@@ -194,9 +194,6 @@ def test_a_place_in_the_plot_is_no_place_here() -> None:
     for loc in ("upper right", (0.5, 0.5)):
         with pytest.raises(InputError, match=r"has no axes, so .* 'right' and 'lines'"):
             draw().legend(loc)
-    # A theme can be for any figure, so it stops nobody.
-    corner = ts.plot.Theme().legend("upper right")
-    assert len(draw().theme(corner)._layout_of().keys) == 4
 
 
 SCANS = pd.DataFrame(

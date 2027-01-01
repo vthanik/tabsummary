@@ -14,7 +14,7 @@ from PIL import Image
 from reference import HOME, expected, same
 
 import tabsummary as ts
-from tabsummary import InputError, SummaryWarning
+from tabsummary import InputError
 from tabsummary.plot._colors import brightness
 from tabsummary.plot._measure import plain
 
@@ -443,10 +443,10 @@ def test_many_rows_are_readable_in_a_report(tmp_path):
     )  # fmt: skip
     plot = ts.subject_data(people, id="id", by="arm").plot.heatmap(events, "term")
     assert [len(p.plots[0].y.axis.names) for p in good(plot)] == [15, 15, 15]
-    report = tr.figure(plot).title("Figure 14.3.1", "A title", "Safety")
+    report = tr.Report(plot).title("Figure 14.3.1", "A title", "Safety")
     for i in range(5):
-        report = report.footnote(f"Note {i}: how the numbers were made.")
-    report.page(orientation="landscape", font_size=9).save(tmp_path / "one.pdf")
+        report = report.add_footnote(f"Note {i}: how the numbers were made.")
+    report.page(orientation="landscape", fontsize=9).save(tmp_path / "one.pdf")
 
 
 # ---- odd data
@@ -493,11 +493,10 @@ def test_nothing_to_draw():
     page = ts.plot.heatmap(none, "x", rows="arm")._layout_of()
     assert faults(page) == [] and texts(page, "data_labels") == []
     data = pd.DataFrame({"arm": ["A", "B"], "x": [1.0, 2.0]})
-    with (
-        pytest.warns(SummaryWarning),
-        pytest.raises(InputError, match="no rows are left"),
-    ):
+    with pytest.raises(InputError, match="arm never holds 'Nobody'"):
         ts.plot.heatmap(data, "x", rows="arm", where={"arm": "Nobody"})
+    with pytest.raises(InputError, match="no rows are left"):
+        ts.plot.heatmap(data, "x", rows="arm", where={"arm": "A", "x": 2.0})
 
 
 # ---- mistakes

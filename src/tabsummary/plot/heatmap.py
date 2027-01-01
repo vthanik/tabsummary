@@ -46,6 +46,7 @@ def heatmap(
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
     panels: str | None = None,
+    pages: str | Sequence[str] | None = None,
     stat: Literal["mean", "median"] | None = None,
     correlation: Literal["pearson", "spearman", "kendall"] | None = None,
     at_least: int | str | None = None,
@@ -56,7 +57,6 @@ def heatmap(
     | None = None,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
-    pool: Mapping[str, Sequence[str]] | None = None,
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
     per_page: int | None = None,
@@ -88,6 +88,8 @@ def heatmap(
         id: Column that identifies the subject, for example ``"USUBJID"``.
         where: Selects rows, for example ``where={"TRTEMFL": "Y"}``.
         panels: Column that splits the figure, one heat map for each value.
+        pages: One picture for each value of this column, or for each combination of a
+            list of columns: ``pages=["SEX", "AGEGR1"]``.
         stat: ``"mean"`` (default) or ``"median"``. Needs ``rows``.
         correlation: ``"pearson"`` (default), ``"spearman"`` or ``"kendall"``.
         at_least: Shows only rows that reach this frequency in at least one group:
@@ -98,7 +100,7 @@ def heatmap(
         ascending: Direction of ``sort``. ``True``: smallest number first, or A to Z.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the rows, columns, groups and panels.
-        pool: Adds a group that combines others.
+            One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a group with all subjects.
         labels: Labels for your columns.
         per_page: Number of rows in one picture. Default: up to 20, divided evenly.
@@ -137,7 +139,7 @@ def heatmap(
         raise InputError(f"per_page=: write a number of rows, 15, not {per_page!r}.")
     words = {
         "by": by, "id": id, "where": where, "panels": panels, "out_of": out_of,
-        "levels": levels, "pool": pool, "total": total, "labels": labels,
+        "levels": levels, "total": total, "labels": labels,
     }  # fmt: skip
     if isinstance(value, list | tuple):
         grid = _correlations(data, value, method, words)

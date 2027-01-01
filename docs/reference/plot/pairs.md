@@ -147,11 +147,11 @@ ts.plot.pairs(
 
 ### Other statistics
 
-`.stats()` chooses what is printed above the diagonal: `"r"`, `"n"`, `"r ci"` or `"p"`. If the
+`.add_stats()` chooses what is printed above the diagonal: `"r"`, `"n"`, `"r ci"` or `"p-value"`. If the
 statistics of the groups have no room, the figure prints those of all subjects, and a note says so:
 
 ```python
-ts.plot.pairs(penguins, sizes).stats("r", "r ci", "p")
+ts.plot.pairs(penguins, sizes).add_stats("r", "r ci", "p-value")
 ```
 
 ### One axis

@@ -5,8 +5,9 @@ Every function of `ts.plot` gives a `Figure`. Three rules are enough to change i
 1. **Every part that you see is a method with its name.** `plot.legend("upper right")` moves the legend,
    `plot.grid()` shows the grid, `plot.grid(visible=False)` hides it.
 2. **A method that starts with `add_` puts in something new**, for example `plot.add_refline(x=12)`.
-3. **What changes a statistic is an argument of the function**, for example `compare=` and `confidence=`.
-   No method changes an estimate.
+3. **What changes a statistic is an argument of the function**, for example `where=` and
+   `confidence=`. Only `.add_comparison()` calculates something new.
+   No method changes an estimate that is already there.
 
 ```python
 import pandas as pd

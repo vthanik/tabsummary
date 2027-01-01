@@ -19,7 +19,6 @@ from ._spec import Mark
 
 HIGH, GAP, FAR = 17.0, 5.0, 16.0
 """Of a box in points: how high, the gap to the next, the way to the figure."""
-SIDES = ("left", "right", "top", "bottom")
 Rect = tuple[float, float, float, float]
 
 

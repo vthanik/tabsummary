@@ -34,6 +34,7 @@ def butterfly(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
+    pages: str | Sequence[str] | None = None,
     stack: str | None = None,
     stats: Literal["percent", "n"] = "percent",
     at_least: int | str | None = None,
@@ -64,6 +65,8 @@ def butterfly(
         by: Column with the two groups, for example ``"TRT01A"``.
         id: Column that identifies the subject, for example ``"USUBJID"``.
         where: Selects rows, for example ``where={"TRTEMFL": "Y"}``.
+        pages: One picture for each value of this column, or for each combination of a
+            list of columns: ``pages=["SEX", "AGEGR1"]``.
         stack: Column with the severity, for example ``"AESEV"``. Each bar is divided
             from mild, in the middle, to severe, at the end. A subject counts at its
             highest severity.
@@ -107,15 +110,10 @@ def butterfly(
         "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
         "labels": labels,
     }  # fmt: skip
-    try:
-        terms, draft = read_terms(
-            "butterfly", data, column, words, stack=stack, at_least=at_least,
-            sort=sort, ascending=ascending, at_risk=at_risk, line="row",
-        )  # fmt: skip
-    except InputError as error:
-        if str(error).startswith("highest="):  # as the tables call it
-            raise InputError("stack=" + str(error).removeprefix("highest=")) from None
-        raise
+    terms, draft = read_terms(
+        "butterfly", data, column, words, stack=stack, at_least=at_least,
+        sort=sort, ascending=ascending, at_risk=at_risk, line="row",
+    )  # fmt: skip
     _two_sides(terms)
     chart = _Butterfly(terms, [*draft.notes], stack, stats)
     return Figure._of(chart.pages(per_page))
@@ -134,7 +132,7 @@ def _two_sides(terms: Terms) -> None:
     )
     alone = [group_name(g) for g in terms.groups if g.kind == SINGLE]
     if len(alone) < len(names):
-        text += " Leave out total= and pool= of ts.subject_data."
+        text += " Leave out the groups that combine others."
     if len(alone) > 2:
         said = terms.asked.levels.get(by[0])
         known = said if isinstance(said, Mapping) else {}

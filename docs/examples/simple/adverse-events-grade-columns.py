@@ -1,26 +1,20 @@
-"""The first of the two pages, chemotherapy, step by step."""
-
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
+# The data: one row for each subject in adsl, one row for each event in adae
 adsl = pd.read_csv("data/cancer_adsl.csv")
 adae = pd.read_csv("data/cancer_adae.csv")
+safety = ts.subject_data(
+    adsl, id="USUBJID", by="TRT01P", labels={"TRT01P": "Treatment"}
+)
 
-# Only the subjects of one treatment
-chemotherapy = adsl[adsl["TRT01P"] == "Chemotherapy"]
-subjects = ts.subject_data(chemotherapy, id="USUBJID")
-
-table = subjects.counts(
-    adae[adae["USUBJID"].isin(chemotherapy["USUBJID"])],
-    {
-        "AEBODSYS": "System organ class",
-        "AEDECOD": "Preferred term",
-        "AETOXGR": "Highest grade",
-    },
-    highest="AETOXGR",
-    across="levels",  # one column for each grade
+# What stands where
+table = safety.table(
+    adae,
+    pages="TRT01P",  # one page for each treatment
+    columns="AETOXGR",  # one column for each grade
+    per_subject={"AETOXGR": "highest"},
     levels={
         "AETOXGR": {
             "Grade 1": 1,
@@ -32,13 +26,21 @@ table = subjects.counts(
             "Total": [1, 2, 3, 4, 5],
         }
     },
-    top_rows={"Any adverse event": "any"},
-).blank_lines()
+    labels={"AEBODSYS": "System organ class", "AEDECOD": "Preferred term"},
+)
 
-report = tr.Report(table).title(
+# The rows: first all subjects with an event, then the terms in their class
+table = table.add_count(label="Any adverse event")
+table = table.add_count("AEDECOD", inside="AEBODSYS", sort="frequency")
+
+table = table.title(
     "Table 14.3.1.6",
     "Adverse events by class, term and highest grade",
     "Safety population",
-    f"Treatment: Chemotherapy (N = {subjects.n})",
 )
-report.save("adverse-events-chemotherapy.pdf")
+table.save(
+    "adverse-events-grade-columns.pdf",
+    "adverse-events-grade-columns.docx",
+    "adverse-events-grade-columns.rtf",
+    "adverse-events-grade-columns.xlsx",
+)

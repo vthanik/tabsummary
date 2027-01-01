@@ -1,16 +1,12 @@
 """Adverse events by class, term and maximum severity
 
-One page for each treatment. The columns are the maximum severity of the patient, a column for moderate or
-severe, and the total. Each patient is counted once in each row, so mild, moderate and severe add up to the
-total.
-
-The first row counts the patients with any event. Below it, each class is a heading, and its first row,
-`Any event`, counts the patients with at least one event of the class. `split_by` makes one set of patients
-for each treatment. `patients.n` is their number, for the title.
+One page for each treatment. Each patient counts once in each row, in the column of the most severe
+event, so mild, moderate and severe add up to the total. `levels` adds the column for moderate or
+severe. 100% is all patients of the treatment. `at_least` looks at each page alone, so the pages can
+have different terms.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
@@ -19,49 +15,43 @@ adae = pd.read_csv("data/adae.csv")
 safety = ts.subject_data(
     adsl,
     id="USUBJID",
+    by="TRT01A",
     where={"SAFFL": "Y"},
-    labels={"AEDECOD": "Preferred term", "AESEV": "severity"},
+    labels={"TRT01A": "Treatment"},
 )
-
-columns = {
-    "highest": "AESEV",
-    "across": "levels",
-    "levels": {
-        "AESEV": {
-            "Mild": "MILD",
-            "Moderate": "MODERATE",
-            "Severe": "SEVERE",
-            "Moderate/Severe": ["MODERATE", "SEVERE"],
-            "Total": ["MILD", "MODERATE", "SEVERE"],
-        }
-    },
-}
-treated = adae[adae["TRTEMFL"] == "Y"]  # events that started under treatment
-any_event = {"Any event": "any"}
-
-reports = []
-for treatment, patients in safety.split_by("TRT01A").items():
-    first_row = patients.counts(treated, ["AESEV"], top_rows=any_event, **columns)
-    classes = patients.counts(
-        treated,
-        ["AEDECOD", "AESEV"],
-        within={"AEBODSYS": "System organ class"},
-        top_rows=any_event,
-        at_least="5%",
-        **columns,
+severity = ["MILD", "MODERATE", "SEVERE"]
+(
+    safety.table(
+        adae,
+        columns="AESEV",
+        pages="TRT01A",
+        where={"TRTEMFL": "Y"},
+        per_subject={"AESEV": severity},
+        levels={
+            "AESEV": {
+                "Mild": "MILD",
+                "Moderate": "MODERATE",
+                "Severe": "SEVERE",
+                "Moderate/Severe": ["MODERATE", "SEVERE"],
+                "Total": severity,
+            }
+        },
+        labels={
+            "AEBODSYS": "System organ class",
+            "AEDECOD": "Preferred term",
+        },
     )
-    table = ts.combine([first_row, classes]).blank_lines()
-    report = tr.Report(table).title(
+    .add_count(label="Any event")
+    .add_count("AEDECOD", inside="AEBODSYS", at_least="5%", sort="frequency")
+    .title(
         "Table 14.3.1.5",
         "Adverse events by class, term and maximum severity",
         "Safety population",
-        f"Treatment: {treatment} (N = {patients.n})",
     )
-    reports.append(report)
-
-tr.save(
-    reports,
-    "adverse-events-severity-class.pdf",
-    "adverse-events-severity-class.docx",
-    "adverse-events-severity-class.rtf",
+    .save(
+        "adverse-events-severity-class.pdf",
+        "adverse-events-severity-class.docx",
+        "adverse-events-severity-class.rtf",
+        "adverse-events-severity-class.xlsx",
+    )
 )

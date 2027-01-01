@@ -196,17 +196,17 @@ steep = ts.plot.dose_response(
 steep
 ```
 
-### `.stats()`: the estimates of the model
+### `.add_stats()`: the estimates of the model
 
 Possible names are `"e0"`, the effect at dose 0, `"emax"`, the maximum effect, `"ed50"` and, for a sigmoid
 curve, `"hill"`:
 
 ```python
-steep.stats("emax", "ed50", "hill")
+steep.add_stats("emax", "ed50", "hill")
 ```
 
 Look at the intervals first. A lower limit of the ED50 below 0, or a very wide interval, means that these
-doses do not determine it. `.stats(visible=False)` prints none of them, and `plot.results` has all of them.
+doses do not determine it. `.add_stats(visible=False)` prints none of them, and `plot.results` has all of them.
 
 ### `.add_points()`: show each subject
 
@@ -272,5 +272,5 @@ safety.plot.dose_response(x="dose", event={"DCSREAS": "Adverse event"}, fit="ema
 Without `fit`, there is no ED50 to print:
 
 ```{.python .error}
-growth.stats("ed50")
+growth.add_stats("ed50")
 ```

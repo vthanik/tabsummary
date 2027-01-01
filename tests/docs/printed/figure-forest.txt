@@ -1,0 +1,17 @@
+<Report: 1 figure>
+  Figure 14.2.2
+  Overall survival by subgroup
+  Full analysis set
+
+Forest plot of Hazard ratio, 8 estimates, 7.2 x 3.52 inches
+Hazard ratio: Cox model, Efron method for ties, Wald interval.
+The size of the symbols increases with the number of subjects.
+panel | heading | label | estimate | low | high | weight
+ |  | All subjects | 0.41974 | 0.25099 | 0.70196 | 160
+ | Sex | F | 0.42156 | 0.19688 | 0.90262 | 84
+ | Sex | M | 0.41419 | 0.2041 | 0.84052 | 76
+ | Stage | III | 0.42189 | 0.14493 | 1.2281 | 60
+ | Stage | IV | 0.38128 | 0.20996 | 0.69241 | 100
+ | ECOG score | 0 | 0.66789 | 0.29807 | 1.4965 | 78
+ | ECOG score | 1 | 0.28338 | 0.12736 | 0.63051 | 65
+ | ECOG score | 2 | 0.28115 | 0.064063 | 1.2339 | 17

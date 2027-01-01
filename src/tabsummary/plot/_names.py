@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from functools import cache
 from importlib.resources import files
 from pathlib import Path
-from typing import Any
+from typing import Any, Self
 
 import numpy as np
 
@@ -28,16 +28,16 @@ from ._layout import Page, Plot, Text, path_of
 from ._measure import plain
 from ._nouns import NOUNS, says_of
 from ._paint import as_bytes, part_name
-from ._parts import NOT_AROUND, PARTS, Looks
+from ._parts import LETTERS, NOT_AROUND, PARTS, Looks
 
 ORDER = (
     "title", "panel_headings", "legend", "x_axis", "y_axis", "x2_axis", "y2_axis",
-    "axis_labels", "tick_labels", "axis_lines", "grid", "minor_grid", "border",
-    "stripes", "footnote",
+    "axis_labels", "tick_labels", "axis_lines", "grid", "minor_grid", "borders",
+    "stripes", "add_footnote",
 )  # fmt: skip
 """Around the data, from the top. The other parts follow in their own order."""
 EXAMPLES = {
-    "title": '"Your title"', "footnote": '"Your note"', "legend": '"top"',
+    "title": '"Your title"', "add_footnote": '"Your note"', "legend": '"top"',
     "x_axis": 'label="Your label"', "y_axis": 'label="Your label"',
     "x2_axis": 'label="Your label"', "y2_axis": 'label="Your label"',
     "stripes": 'color="lavender"', "shading": 'color="lavender"', "bars": 'hatch="//"',
@@ -59,7 +59,9 @@ WORDS = {
     "hatch": 'A pattern such as ``"//"`` or ``".."``.',
     "edgecolor": 'Color of the outline, for example ``"black"``. ``"none"``: no line.',
     "fontsize": "Size of the letters in points.",
-    "fontweight": '``"normal"`` or ``"bold"``.',
+    "bold": "``True`` or ``False``.",
+    "italic": "``True`` or ``False``.",
+    "underline": "``True`` or ``False``.",
     "visible": "``False`` hides it.",
     "group": "Only for this group.",
     "panel": "Only for this panel.",
@@ -101,7 +103,7 @@ class Names:
     _group: str
     alt: str
 
-    def save(self, path: str | os.PathLike[str]) -> Path:
+    def save(self, path: str | os.PathLike[str]) -> Self:
         """Save it as a web page (``.html``) or as a vector image (``.svg``).
 
         In the web page the names answer to the mouse. It needs no internet.
@@ -109,7 +111,7 @@ class Names:
         out = Path(path).expanduser()
         if out.suffix.lower() == ".svg":
             out.write_text(_picture(self._named), encoding="utf-8")
-            return out
+            return self
         if out.suffix.lower() != ".html":
             raise InputError(
                 f"save(): {out.name!r} must end in .html, a web page whose names "
@@ -124,7 +126,7 @@ class Names:
             f"light-dark(#fff,#1f1f1f)}}</style>\n{self._repr_html_()}\n</html>\n",
             encoding="utf-8",
         )
-        return out
+        return self
 
     def __repr__(self) -> str:
         size = max(len(i.label) for i in self._items) + 4
@@ -233,7 +235,7 @@ def _example(figure: Any, key: str, group: str, hidden: bool) -> str:
         return f'"{group}", color="gray"'
     if key == "axis_table" and spec.below and len(spec.below.heads) > 1:
         return ", ".join(f'"{word}"' for word in spec.below.heads)
-    if hidden and key not in ("title", "footnote"):
+    if hidden and key not in ("title", "add_footnote"):
         return ""
     if (key == "x_axis" and spec.own_x) or (key == "y_axis" and spec.matrix):
         return f"{EXAMPLES[key]}, panel={spec.panels[-1].name!r}"
@@ -266,7 +268,7 @@ def _areas(page: Page) -> dict[str, list[Rect]]:
     whole = (0.0, 0.0, page.width, page.height)
     out: dict[str, list[Rect]] = {"graph_area": [whole]}
     texts = [(t.part, t.corners) for t in page.texts]
-    notes = [c[:, 1].max() for part, c in texts if part == "footnote"]
+    notes = [c[:, 1].max() for part, c in texts if part == "add_footnote"]
     titles = [c[:, 1].min() for part, c in texts if part == "title"]
     low, high = max(notes, default=0.0), min(titles, default=page.height)
     if notes or titles:
@@ -367,7 +369,7 @@ def _row_of(text: Text, page: Page, names: set[str]) -> str:
     def level(y: float) -> bool:
         return abs(text.y - y) < 0.6 * text.font.size
 
-    if text.part in ("legend", "stats"):
+    if text.part in ("legend", "add_stats"):
         # In a legend of one line, the sample on the left of a name is its own.
         keys = [k for k in page.keys if level(k.y - 0.27 * text.font.size)]
         left = [k for k in keys if k.x < text.x]
@@ -421,13 +423,11 @@ def _now(key: str, looks: Looks) -> dict[str, str]:
         font = looks.font(key)
         look: Mapping[str, Any] = {
             "color": font.color, "fontsize": font.size,
-            "fontweight": "bold" if font.bold else "normal",
+            **{w: getattr(font, w) for w in LETTERS},
         }  # fmt: skip
     else:
         look = looks.look(key)
-    return {
-        k: f"{v:g}" if isinstance(v, int | float) else str(v) for k, v in look.items()
-    }
+    return {k: f"{v:g}" if type(v) in (int, float) else str(v) for k, v in look.items()}
 
 
 @cache

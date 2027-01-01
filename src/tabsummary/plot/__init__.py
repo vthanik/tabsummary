@@ -15,7 +15,7 @@ from .cumulative_incidence import cumulative_incidence
 from .dose_response import dose_response
 from .dots import dots
 from .ecdf import ecdf
-from .figure import Figure, Theme
+from .figure import Figure
 from .flow import flow
 from .forest import forest
 from .hazard import hazard
@@ -47,7 +47,6 @@ from .waterfall import waterfall
 __all__ = [
     "Combined",
     "Figure",
-    "Theme",
     "bars",
     "bland_altman",
     "boxplot",

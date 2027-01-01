@@ -31,6 +31,8 @@ def _read(name: str) -> dict[str, Values]:
 
 
 SAS, R = _read("models_sas"), _read("models_r")
+FULLER = _read("fuller")
+"""SAS and R, from ``validation/derive/fuller.R``: how well a model fits."""
 
 
 def data(name: str) -> dict[str, list[Any]]:

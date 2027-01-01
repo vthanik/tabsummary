@@ -52,7 +52,9 @@ These parameters choose the rows and the groups. They mean the same in every fig
     - The cell is empty, for example `{"DTHMONTH": None}` for subjects without a month of death, or not
       empty, `{"DTHMONTH": "!="}`.
 
-    If you name several columns, all conditions must be true. If no rows are left, an error says so.
+    If you name several columns, all conditions must be true. If no rows are left, an error says so. A
+    value that nobody has is an error too, and the message shows the values of the column. If you expect it
+    later, as in a study that still runs, name it in `levels`.
     After `ts.subject_data`, a column of the subjects, such as the sex, belongs in the `where` of
     `ts.subject_data`.
 
@@ -64,16 +66,13 @@ These parameters choose the rows and the groups. They mean the same in every fig
     - A dictionary also renames, for example `{"SEX": {"Women": "F", "Men": "M"}}`. The new name comes
       first, then the value in the data.
     - A list inside this dictionary combines values, for example `{"TRT01A": {"Placebo": "Placebo",
-      "Any dose": ["Low Dose", "High Dose"]}}`.
+      "Any dose": ["Low Dose", "High Dose"]}}`. The doses may also stand there on their own, beside
+      `"Any dose"`. Such a group takes no part in a test. Two groups that share only some of their values
+      are an error.
 
     A value that you do not list is excluded, so you can also use `levels` to select groups. A note
     counts it, except for visits. Methods such as
     [`.group()`](../figure/legend-and-texts.md#group) use the new names.
-
-`pool`
-:   Adds a group that combines others: `pool={"Any dose": ["Low Dose", "High Dose"]}`. The original
-    groups stay in the figure. To replace them, use `levels`. Not in figures that draw each subject
-    once, such as `spider`, `swimmer` and `lines`.
 
 `total`
 :   Adds a group with all subjects. `True` labels it `Total`; a string is your own label:
@@ -91,6 +90,12 @@ These parameters choose the rows and the groups. They mean the same in every fig
     stand beside each other. The panels share the time axis, and also the value axis if their values
     are similar. In figures of values over time, such as `means`, each panel has its own value axis if
     the ranges differ strongly, as for several laboratory tests, and a note says so.
+
+`pages`
+:   One picture for each value of a column: `pages="SEX"`. A list, `pages=["TRT01A", "SEX"]`, gives one for
+    each combination, and its first column changes slowest. Each picture has its own label, such as
+    `Sex: F`, its own numbers of subjects and its own axes. The groups have the same colors on all of them.
+    Not in `profile` and `timeline`, which show one subject.
 
 </div>
 
@@ -213,10 +218,16 @@ What happens to a value that you leave out:
 | `state` in `states` | A white area, and a note |
 | `color`, and panels of figures with one line, bar or symbol for each subject | An error, because each subject needs a place. To leave out subjects, use `where` in `ts.subject_data` |
 
-### `pool=`: add a combined group
+A group may stand there on its own and also in a larger one:
 
 ```python
-safety.plot.boxplot("AGE", pool={"Any dose": ["Low Dose", "High Dose"]})
+doses = {
+    "Placebo": "Placebo",
+    "Low Dose": "Low Dose",
+    "High Dose": "High Dose",
+    "Any dose": ["Low Dose", "High Dose"],
+}
+safety.plot.boxplot("AGE", levels={"TRT01A": doses})
 ```
 
 ### `total=`: add a total group
@@ -248,12 +259,56 @@ safety.plot.boxplot(
 )
 ```
 
+### `pages=`: one picture for each value
+
+`{SEX}` in a title or in the name of a file is the value of the page. A picture whose title does not say it
+has the label above the plot:
+
+```python
+sexes = safety.plot.boxplot("AGE", pages="SEX", labels={"SEX": "Sex"})
+sexes
+```
+
+```{.python .skip}
+sexes.title("Age, {SEX}").save("age.pdf", "age-{SEX}.png")
+```
+
+A PDF with one name holds all pictures, each on a page. The other formats need a file for each.
+
+In a report for PDF, Word, RTF or Excel, one file holds all pictures, each on its own page:
+
+```python
+import tabreport as tr
+
+titled = sexes.title("Figure 14.1", "Age, {SEX}")
+tr.Report(titled).save("age.pdf", "age.docx", "age.rtf", "age.xlsx")
+```
+
+A list gives a picture for each combination:
+
+```python
+safety.plot.boxplot("AGE", pages=["TRT01A", "SEX"])
+```
+
+A combination without subjects has no page. If you want to see it, name its values in `levels`:
+
+```python
+oldest = {"where": {"AGE": ">=88"}, "levels": {"SEX": ["F", "M"]}}
+safety.plot.boxplot("AGE", pages="SEX", **oldest)
+```
+
 ### Errors
 
 A column with a wrong name:
 
 ```{.python .error}
 ts.plot.boxplot(adsl, "AGE", by="TRT1A")
+```
+
+A value that nobody has:
+
+```{.python .error}
+safety.plot.boxplot(advs, "AVAL", x="AVISIT", where={"PARAMCD": "SBP"})
 ```
 
 A subject with several values in one box, here because `x="AVISIT"` is left out:

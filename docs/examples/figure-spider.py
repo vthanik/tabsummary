@@ -16,8 +16,11 @@ efficacy = ts.subject_data(
     id="USUBJID",
     by="TRT01P",
     where={"ITTFL": "Y"},
-    levels={"TRT01P": ["Chemotherapy", "New drug"]},
-    labels={"PCHG": "Change in tumor size (%)", "BOR": "Best response"},
+    labels={
+        "MONTH": "Time (months)",
+        "PCHG": "Change in tumor size (%)",
+        "BOR": "Best response",
+    },
 )
 
 figure = (
@@ -26,9 +29,23 @@ figure = (
     )
     .add_refline(y=20, label="+20%")
     .add_refline(y=-30, label="-30%")
+    .add_footnote(
+        {
+            "CR": "complete response",
+            "PR": "partial response",
+            "SD": "stable disease",
+            "PD": "progressive disease",
+        }
+    )
 )
 
-report = tr.figure(figure).title(
-    "Figure 14.2.5", "Change from baseline in tumor size", "Full analysis set"
+(
+    tr.Report(figure)
+    .title("Figure 14.2.5", "Change from baseline in tumor size", "Full analysis set")
+    .save(
+        "figure-spider.pdf",
+        "figure-spider.docx",
+        "figure-spider.rtf",
+        "figure-spider.xlsx",
+    )
 )
-report.save("figure-spider.pdf", "figure-spider.docx", "figure-spider.rtf")

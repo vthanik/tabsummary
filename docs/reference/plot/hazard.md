@@ -198,5 +198,5 @@ sexes.bands(at=[6, 12])
 The figure prints no statistics:
 
 ```{.python .error}
-sexes.stats("events")
+sexes.add_stats("events")
 ```

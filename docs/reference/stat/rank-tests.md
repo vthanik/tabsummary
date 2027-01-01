@@ -1,7 +1,7 @@
 # Rank tests
 
 Tests that use the order of the values and not their size. They need no normal distribution. For the same
-tests in a table, see [`.p_values()`](../p_values.md).
+tests in a table, see [`.add_comparison()`](../table/add_comparison.md).
 
 The examples on this page use these data:
 

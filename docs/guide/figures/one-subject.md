@@ -26,13 +26,14 @@ safety.plot.timeline(
     subject="01-718-1427",
     bars={
         "Adverse events": {
-            "data": adae.drop_duplicates(["USUBJID", "AEDECOD", "ASTDY"]),
+            "data": adae,
             "start": "ASTDY",
             "end": "AENDY",
             "text": "AEDECOD",
             "color": "AESEV",
         }
     },
+    labels={"AESEV": "Severity"},
 )
 ```
 

@@ -14,7 +14,7 @@ from typing import Any
 
 import numpy as np
 
-_FIXED = re.compile(r"\.(\d{1,2})(f|%)")
+_FIXED = re.compile(r",?\.(\d{1,2})(f|%)")
 _SHELL = re.compile(r"(x+)(?:\.(x+))?(%?)", re.IGNORECASE)
 _DATA = re.compile(r"data(?:\s*\+\s*(\d))?")
 _FIGURES = re.compile(r"\.([1-9])g")
@@ -40,7 +40,7 @@ _SWAP = str.maketrans(".,", ",.")
 
 
 def is_precision(text: Any) -> bool:
-    """``".1f"``, ``".0%"``, ``"xx.x"``, ``"data+1"`` or ``".3g"``."""
+    """``".1f"``, ``",.1f"``, ``".0%"``, ``"xx.x"``, ``"data+1"`` or ``".3g"``."""
     return isinstance(text, str) and any(
         p.fullmatch(text) for p in (_FIXED, _SHELL, _DATA, _FIGURES)
     )
@@ -54,31 +54,65 @@ class Places:
     """Decimals that 95% of the values need, or what the user said."""
     centre: int
     """For the mean and the median: one more, but not beyond three digits."""
+    same: int
+    """For the minimum and the maximum: a value of the data as it stands there. Numbers
+    with more than three decimals were calculated, and are cut as the mean."""
 
     @property
     def spread(self) -> int:
         return self.centre + 1
 
-    @property
-    def same(self) -> int:
-        return min(self.data, self.centre)
-
 
 def places(values: Iterable[float], said: int | None = None) -> Places:
     """Look at the values. ``said``: the user knows the decimals of the data."""
     if said is not None:
-        return Places(said, said + 1)
+        return Places(said, said + 1, said)
     x = np.asarray([*values], np.float64)
     x = x[np.isfinite(x)]
     if not len(x):
-        return Places(0, 1)
+        return Places(0, 1, 0)
     different, often = np.unique(x, return_counts=True)
     need = np.repeat([_decimals(v) for v in different], often)
     data = int(np.sort(need)[math.ceil(0.95 * len(need)) - 1])
     size = np.abs(x)
     middle = float(np.median(size) or np.median(size[size > 0] if size.any() else 0))
     three = max(1, 2 - math.floor(math.log10(middle))) if middle else data + 1
-    return Places(data, min(data + 1, three))
+    centre = min(data + 1, three)
+    kept = need[need <= 3]
+    as_it_is = len(kept) >= 0.95 * len(need)
+    return Places(data, centre, int(kept.max()) if as_it_is else min(data, centre))
+
+
+def is_change(value: Any, change: Any, subject: Any) -> bool:
+    """Is the second column the change of the first one, also in percent?
+
+    Then the value without its change is the baseline value. It is the same at
+    every visit of a subject, or one of the values that the subject has.
+    """
+    ok = np.isfinite(value) & np.isfinite(change) & (change != 0)
+    count = int(ok.sum())
+    if count < 2:
+        return False
+    known = np.isfinite(value)
+    # Files often keep 8 digits: 127.33333 less -12.666667 is 139.999997, not 140.
+    whole = math.floor(math.log10(float(np.median(np.abs(value[ok]))) or 1.0))
+    digits = min(6, 5 - whole)
+    owner = np.unique(subject, return_inverse=True)[1].ravel()
+    own = np.round(value, digits)[known]
+    with np.errstate(divide="ignore", invalid="ignore"):
+        for start in (value - change, value / (1 + change / 100)):
+            start = np.nan_to_num(
+                np.round(start[ok], digits), posinf=-1e300, neginf=-1e300
+            )
+            # A subject and a number are one whole number, which sorts much faster.
+            numbers, at = np.unique(np.r_[start, own], return_inverse=True)
+            pairs = np.r_[owner[ok], owner[known]] * len(numbers) + at.ravel()
+            mine = pairs[:count]
+            order = np.sort(mine)
+            twice = order[1:][order[1:] == order[:-1]]
+            if (np.isin(mine, pairs[count:]) | np.isin(mine, twice)).mean() >= 0.8:
+                return True
+    return False
 
 
 def _decimals(value: float) -> int:
@@ -125,7 +159,8 @@ def number(value: float, precision: str, own: Places) -> str:
     if found := _FIGURES.fullmatch(precision):
         return figures(value, int(found[1]))
     decimals, sign = fixed(precision, own)
-    return rounded(value, decimals) + sign
+    text = rounded(value, decimals)
+    return (f"{Decimal(text):,f}" if precision[0] == "," else text) + sign
 
 
 def fixed(precision: str, own: Places) -> tuple[int, str]:
@@ -155,7 +190,7 @@ def percent(
         text = figures(100 * count / out_of, int(found[1]))
         nearly = text.startswith("100") and count < out_of
         return f">{100 - Decimal(1).scaleb(2 - int(found[1])):f}" if nearly else text
-    decimals, sign = fixed(precision, own or Places(0, 1))
+    decimals, sign = fixed(precision, own or Places(0, 1, 0))
     unit = Decimal(1).scaleb(-decimals)
     if count in (0, out_of):
         whole = Decimal(0 if count == 0 else 100)
@@ -177,7 +212,7 @@ def p_value(value: float, precision: str) -> str:
     """Never 0.000 and never 1.000."""
     if found := _FIGURES.fullmatch(precision):
         return "<0.0001" if value < 1e-4 else figures(value, int(found[1]))
-    decimals, _ = fixed(precision, Places(0, 1))
+    decimals, _ = fixed(precision, Places(0, 1, 0))
     unit = Decimal(1).scaleb(-decimals)
     if value < unit:
         return f"<{unit}"

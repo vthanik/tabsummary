@@ -291,18 +291,12 @@ def models(name: str) -> Any:
 def test_adjusted_means_against_r(name: str) -> None:
     fit, of = models(name)
     dunnett = M.of_model(fit, of, home_of(of))
-    pairs = M.pairs_of_model(fit, of)
     want = [r for r in FULLER if r["test"] == f"{name} dunnett"]
     assert len(want) == len(dunnett) >= 2
     for r in want:
         assert dunnett[r["element"]] == pytest.approx(
             float(r["value"]), abs=float(r["tolerance"])
         )
-    want = [r for r in FULLER if r["test"] == f"{name} tukey"]
-    assert len(want) == len(pairs) >= 3
-    for r in want:
-        got = pairs[frozenset(r["element"].split())]
-        assert got == pytest.approx(float(r["value"]), abs=float(r["tolerance"]))
 
 
 def home_of(of: str) -> str:

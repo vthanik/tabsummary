@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 import polars as pl
 import pytest
-from looking import faults, texts
+from looking import and_joined, faults, texts
 
 import tabsummary as ts
 from tabsummary import InputError
@@ -290,8 +290,10 @@ def test_a_study_and_its_names():
     assert bars(plot, "Low dose") == bars(draw(binwidth=5), "Low dose")
 
 
-def test_a_total_and_a_pool_are_panels():
-    plot = draw(total="Everybody", pool={"Any dose": ARMS[1:]})
+def test_a_total_and_a_joined_group_are_panels():
+    plot = draw(
+        total="Everybody", levels={"group": and_joined(ARMS, "Any dose", ARMS[1:])}
+    )
     names = [p.panel.name for p in plot._layout_of().plots]
     assert names == [*ARMS, "Any dose", "Everybody"]
 

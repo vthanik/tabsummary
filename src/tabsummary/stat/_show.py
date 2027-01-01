@@ -193,7 +193,12 @@ def _short(value: Any) -> Any:
         if low is None and high is None:
             return text
         return f"{text} ({_text(low) or '...'} to {_text(high) or '...'})"
-    if isinstance(value, np.ndarray) or (
+    if isinstance(value, Shown) and hasattr(value, "p_value"):
+        found, df, p = (
+            _text(getattr(value, k, None)) for k in ("statistic", "df", "p_value")
+        )
+        return f"{found} (df {df}, p-value {p})"
+    if isinstance(value, np.ndarray | Rows) or (
         isinstance(value, Mapping | tuple | list) and len(value) > 4
     ):
         return f"{type(value).__name__} of {len(value)}"

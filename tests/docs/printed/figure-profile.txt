@@ -1,0 +1,21 @@
+<Report: 1 figure>
+  Figure 14.3.1.7
+  Patient profile
+
+Profile of subject 01-714-1195, Low Dose. Panels: ALT (U/L), Bilirubin (umol/L), Adverse events, 7.2 x 4.86 inches
+Arrow at the end of a bar = no end recorded.
+subject | panel | part | text | group | start | end | value | low | high | range
+01-714-1195 | ALT (U/L) | value |  |  | -15 | -15 | 28 | nan | 35 | 
+01-714-1195 | ALT (U/L) | value |  |  | 56 | 56 | 29 | nan | 35 | 
+01-714-1195 | ALT (U/L) | value |  |  | 106 | 106 | 35 | nan | 35 | 
+01-714-1195 | ALT (U/L) | value |  |  | 168 | 168 | 39 | nan | 35 | above
+01-714-1195 | Bilirubin (umol/L) | value |  |  | -15 | -15 | 10.26 | nan | 21 | 
+01-714-1195 | Bilirubin (umol/L) | value |  |  | 56 | 56 | 8.55 | nan | 21 | 
+01-714-1195 | Bilirubin (umol/L) | value |  |  | 106 | 106 | 11.97 | nan | 21 | 
+01-714-1195 | Bilirubin (umol/L) | value |  |  | 168 | 168 | 15.39 | nan | 21 | 
+01-714-1195 | Adverse events | bar | Application site erythema |  | 17 | 83 | nan | nan | nan | None
+01-714-1195 | Adverse events | bar | Hyperhidrosis |  | 16 | 83 | nan | nan | nan | None
+01-714-1195 | Adverse events | bar | Diarrhoea |  | 16 | 83 | nan | nan | nan | None
+01-714-1195 | Adverse events | bar | Somnolence |  | 18 | nan | nan | nan | nan | None
+01-714-1195 | Adverse events | bar | Application site pruritus |  | 21 | nan | nan | nan | nan | None
+01-714-1195 | Adverse events | bar | Dysuria |  | 90 | 103 | nan | nan | nan | None

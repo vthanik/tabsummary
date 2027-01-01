@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| [`summary`](../summary.md) | Descriptive statistics of the subjects |
+| [`Table.add_summary`](../table/add_summary.md) | Descriptive statistics of the subjects |
 | [`plot.sankey`](sankey.md) | Changes between categories from visit to visit |
 | [Change a figure](../figure.md) | Colors, texts and size: a method for each part |
 | [Patient flow, overlap and missing data](../../guide/figures/flow.md) | User guide |

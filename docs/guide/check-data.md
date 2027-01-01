@@ -159,7 +159,7 @@ subjects who never received the drug.
 `ts.subject_data` checks this too, and stops:
 
 ```{.python .error}
-ts.subject_data(dm, id="USUBJID").counts(ae, "AEDECOD")
+ts.subject_data(dm, id="USUBJID").table(ae).add_count("AEDECOD")
 ```
 
 ## Compare two files that should agree

@@ -113,7 +113,7 @@ def test_points_and_lines_as_r():
     assert value(plot, "sd") == pytest.approx(y.std())
     for name, n in BOTH.groupby("group").size().items():
         assert value(plot, "n", group=name) == n
-        assert str(n) in texts(plot._layout_of(), "stats")
+        assert str(n) in texts(plot._layout_of(), "add_stats")
     assert value(plot, "n") == len(BOTH) == len(plot.numbers)
     assert faults(plot._layout_of()) == []
 
@@ -151,9 +151,9 @@ def test_the_numbers_are_in_the_library_of_the_data():
 
 
 def test_every_statistic_can_be_printed():
-    plot = figure(made(20), "x", "y").stats("n", "mean difference", "sd")
+    plot = figure(made(20), "x", "y").add_stats("n", "mean difference", "sd")
     sd = made(20).eval("x - y").std()
-    page = " ".join(texts(plot._layout_of(), "stats"))
+    page = " ".join(texts(plot._layout_of(), "add_stats"))
     assert f"{sd:.2f}" in page or f"{sd:.1f}" in page
     assert "19" in page
     assert "Mean difference (95% CI)" in page

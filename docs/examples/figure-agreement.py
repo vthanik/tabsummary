@@ -10,44 +10,9 @@ import tabreport as tr
 
 import tabsummary as ts
 
-pressure = pd.DataFrame(
-    {
-        "arm": [
-            118,
-            125,
-            131,
-            142,
-            109,
-            156,
-            138,
-            122,
-            147,
-            133,
-            128,
-            115,
-            161,
-            139,
-            120,
-        ],
-        "wrist": [
-            121,
-            122,
-            137,
-            145,
-            108,
-            165,
-            141,
-            121,
-            155,
-            134,
-            133,
-            113,
-            169,
-            146,
-            119,
-        ],
-    }
-)
+arm = [118, 125, 131, 142, 109, 156, 138, 122, 147, 133, 128, 115, 161, 139, 120]
+wrist = [121, 122, 137, 145, 108, 165, 141, 121, 155, 134, 133, 113, 169, 146, 119]
+pressure = pd.DataFrame({"arm": arm, "wrist": wrist})
 
 figure = ts.plot.bland_altman(
     pressure,
@@ -56,7 +21,11 @@ figure = ts.plot.bland_altman(
     labels={"wrist": "Wrist (mmHg)", "arm": "Arm (mmHg)"},
 )
 
-report = tr.figure(figure).title(
+tr.Report(figure).title(
     "Figure 6", "Blood pressure measured at the wrist and at the arm"
+).save(
+    "figure-agreement.pdf",
+    "figure-agreement.docx",
+    "figure-agreement.rtf",
+    "figure-agreement.xlsx",
 )
-report.save("figure-agreement.pdf", "figure-agreement.docx", "figure-agreement.rtf")

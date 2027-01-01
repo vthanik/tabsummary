@@ -6,13 +6,11 @@ What no test here sees: a list for a figure that has other groups on a second pa
 from __future__ import annotations
 
 import warnings
+from types import SimpleNamespace as Look
 from typing import Any
 
-import pandas as pd
-import polars as pl
 import pytest
 from matplotlib.colors import to_hex
-from test_edgecolor import MANY, fills, white_bars
 from test_group_words import EVERY, FIGURES, PEOPLE, picture
 
 import tabsummary as ts
@@ -143,19 +141,19 @@ def quiet(call: Any) -> Any:
 
 
 def test_a_theme_with_as_many_colors():
-    theme = ts.plot.Theme().groups(colors=THREE)
+    theme = Look(colors=THREE)
     plot = quiet(lambda: FIGURES["means"]().theme(theme))
     assert colors(plot) == colors(FIGURES["means"]().groups(colors=THREE))
 
 
 def test_more_colors_of_a_theme_wait():
-    theme = ts.plot.Theme().groups(colors=[*THREE, "green", "orange"])
+    theme = Look(colors=[*THREE, "green", "orange"])
     plot = quiet(lambda: FIGURES["means"]().theme(theme))
     assert colors(plot)["Arm C"] == {"#0000ff"}
 
 
 def test_a_group_without_a_color_of_the_theme_keeps_its_own():
-    theme = ts.plot.Theme().groups(colors=["black"], markers=["circle", "square"])
+    theme = Look(colors=["black"], markers=["circle", "square"])
     with pytest.warns(SummaryWarning) as told:
         plot = FIGURES["means"]().theme(theme)
     assert len(told) == 1
@@ -164,24 +162,13 @@ def test_a_group_without_a_color_of_the_theme_keeps_its_own():
     assert colors(plot) == before | {"Arm A": {"#000000"}}
 
 
-def test_no_warning_for_a_group_that_the_theme_names():
-    theme = (
-        ts.plot.Theme()
-        .groups(colors=["black", "red"])
-        .group("Arm C", color="gray")
-    )  # fmt: skip
-    plot = quiet(lambda: FIGURES["means"]().theme(theme))
-    assert colors(plot)["Arm C"] == {to_hex("gray")}
-
-
-def test_a_name_in_a_theme_wins_over_its_list():
-    theme = ts.plot.Theme().group("Arm A", color="gray").groups(colors=THREE)
-    plot = FIGURES["means"]().theme(theme)
+def test_a_name_wins_over_a_list_that_stands_later():
+    plot = FIGURES["means"]().group("Arm A", color="gray").groups(colors=THREE)
     assert colors(plot)["Arm A"] == {to_hex("gray")}
 
 
 def test_the_figure_wins_over_the_theme():
-    theme = ts.plot.Theme().groups(colors=THREE)
+    theme = Look(colors=THREE)
     plot = FIGURES["means"]().group("Arm A", color="green").theme(theme)
     assert colors(plot)["Arm A"] == {to_hex("green")}
     assert colors(plot)["Arm B"] == {"#ff0000"}
@@ -189,7 +176,7 @@ def test_the_figure_wins_over_the_theme():
 
 @pytest.mark.parametrize("name", sorted(ALONE))
 def test_a_theme_leaves_figures_whose_colors_mean_something(name):
-    theme = ts.plot.Theme().groups(colors=["black"])
+    theme = Look(colors=["black"])
     plot = quiet(lambda: EVERY[name]().theme(theme))
     assert picture(plot) == picture(EVERY[name]())
 
@@ -200,19 +187,19 @@ def test_a_theme_leaves_figures_whose_colors_mean_something(name):
 def test_response_and_severity_keep_their_colors_in_a_theme(levels):
     data = PEOPLE.assign(kind=[levels[i % len(levels)] for i in range(len(PEOPLE))])
     plot = ts.plot.waterfall(data, "change", id="id", by="kind")
-    theme = ts.plot.Theme().groups(colors=["black", "gray"])
+    theme = Look(colors=["black", "gray"])
     assert picture(quiet(lambda: plot.theme(theme))) == picture(plot)
     own = plot.groups(colors=[*THREE, "#00ff00"][: len(levels)])
     assert colors(own)[levels[0]] == {"#111111"}
 
 
 def test_the_theme_of_a_study_and_of_a_table():
-    theme = ts.plot.Theme().groups(colors=THREE, hatches=["", "//", "xx"])
+    theme = Look(colors=THREE, hatches=["", "//", "xx"])
     study = ts.subject_data(PEOPLE, id="id", by="arm").plot_theme(theme)
     plot = quiet(lambda: study.plot.boxplot("y"))
     assert colors(plot)["Arm B"] == {"#ff0000"}
     short = ts.subject_data(PEOPLE, id="id", by="arm").plot_theme(
-        ts.plot.Theme().groups(colors=["black"])
+        Look(colors=["black"])
     )
     with pytest.warns(SummaryWarning, match="'Arm B', 'Arm C'") as told:
         short.plot.boxplot("y")
@@ -220,50 +207,12 @@ def test_the_theme_of_a_study_and_of_a_table():
 
 
 def test_a_theme_that_does_not_fit_has_no_effect_and_no_error():
-    theme = ts.plot.Theme().groups(hatches=["//"])
+    theme = Look(hatches=["//"])
     for name in ("means", "heatmap", "upset"):  # no areas, no groups
         plot = quiet(lambda name=name: EVERY[name]().theme(theme))
         assert picture(plot) == picture(EVERY[name]())
 
 
 def test_the_help_warns_about_the_order():
-    assert "order" in ts.plot.Theme.groups.__doc__
-    assert '.group("Placebo", color=' in ts.plot.Theme.groups.__doc__
-
-
-# ---- unusual data
-
-
-def test_nine_groups_one_group_and_polars():
-    nine = PEOPLE.assign(arm=[f"Group {i % 9}" for i in range(len(PEOPLE))])
-    some = [f"#0000{16 * i:02x}" for i in range(1, 10)]
-    plot = ts.plot.means(pl.from_pandas(nine), "y", x="stage", by="arm", id="id")
-    assert colors(plot.groups(colors=some))["Group 8"] == {some[8]}
-    one = ts.plot.means(PEOPLE.assign(arm="All"), "y", x="stage", by="arm", id="id")
-    assert colors(one.groups(colors=["red"]))["All"] == {"#ff0000"}
-
-
-def test_a_group_that_is_missing_in_a_panel():
-    data = MANY.assign(half=["one" if i < 40 else "two" for i in range(90)])
-    data = data[(data["half"] == "one") | (data["arm"] == "Drug")]
-    plot = ts.plot.waterfall(data, "change", id="id", by="arm", panels="half")
-    names = plot._groups()
-    new = plot.groups(colors=["#ff0000", "#0000ff"])
-    assert colors(new) == {names[0]: {"#ff0000"}, names[1]: {"#0000ff"}}
-
-
-def test_a_white_color_in_a_list_has_an_outline():
-    plot = white_bars().groups(colors=["white", "black"])
-    assert all(e != "none" for f, e, _ in fills(plot, "bars") if f == "#ffffff")
-
-
-def test_events_are_no_groups_of_the_list():
-    plot = EVERY["lanes"]()
-    assert plot._groups() == ("Arm A", "Arm B", "Arm C")
-    assert picture(plot.groups(colors=THREE)) != picture(plot)
-
-
-def test_your_own_figure():
-    rows = pd.DataFrame({"x": [1, 2] * 2, "y": [1, 2, 3, 4], "arm": [*"AABB"]})
-    plot = ts.plot.Figure(rows, x="x", by="arm").add_line(y="y")
-    assert colors(plot.groups(colors=["red", "blue"]))["B"] == {"#0000ff"}
+    assert "order" in ts.plot.Figure.groups.__doc__
+    assert '.group("Placebo", color=' in ts.plot.Figure.groups.__doc__

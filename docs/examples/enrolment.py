@@ -1,27 +1,23 @@
 """Enrollment by country and site
 
-The sites are listed below their country, the largest first. `counts` uses `adsl` itself, which has one
-row per patient.
+The sites stand below their country, the largest first. 100% is all randomized patients of the treatment.
+`randomized.table()` without data counts the subjects themselves.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
+arms = ["Placebo", "Low Dose", "High Dose"]
 randomized = ts.subject_data(
-    adsl,
-    id="USUBJID",
-    by="TRT01P",
-    where={"RANDFL": "Y"},
-    levels={"TRT01P": ["Placebo", "Low Dose", "High Dose"]},
-    total="All patients",
+    adsl, id="USUBJID", by="TRT01P", where={"RANDFL": "Y"}, levels={"TRT01P": arms}
 )
-
-table = randomized.counts(adsl, {"COUNTRY": "Country", "SITEID": "Site"})
-
-report = tr.Report(table).title(
-    "Table 14.1.1", "Enrollment by country and site", "All randomized patients"
+(
+    randomized.table(
+        total="All patients", labels={"COUNTRY": "Country", "SITEID": "Site"}
+    )
+    .add_count("SITEID", inside="COUNTRY", sort="frequency")
+    .title("Table 14.1.1", "Enrollment by country and site", "All randomized patients")
+    .save("enrolment.pdf", "enrolment.docx", "enrolment.rtf", "enrolment.xlsx")
 )
-report.save("enrolment.pdf", "enrolment.docx", "enrolment.rtf")

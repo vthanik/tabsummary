@@ -1,46 +1,45 @@
 """Adverse events with one column for each grade
 
-One page for each treatment. The columns are the highest grade of the subject, a column for grade 3 or
-higher, and the total. `split_by` makes one set of subjects for each treatment. The data are simulated.
+One page for each treatment. Each subject counts once in each row, in the column of the highest grade. A
+grade can be part of several columns, so there is also one for grade 3 or higher, and a total. 100% is
+all subjects of the treatment. The data are simulated.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 adsl = pd.read_csv("data/cancer_adsl.csv")
 adae = pd.read_csv("data/cancer_adae.csv")
-safety = ts.subject_data(adsl, id="USUBJID")
-
+safety = ts.subject_data(
+    adsl, id="USUBJID", by="TRT01P", labels={"TRT01P": "Treatment"}
+)
 grades = {f"Grade {grade}": grade for grade in range(1, 6)}
-grades |= {"Grade 3-5": [3, 4, 5], "Total": [1, 2, 3, 4, 5]}
-
-reports = []
-for treatment, subjects in safety.split_by("TRT01P").items():
-    table = subjects.counts(
+(
+    safety.table(
         adae,
-        {
+        columns="AETOXGR",
+        pages="TRT01P",
+        per_subject={"AETOXGR": "highest"},
+        levels={
+            "AETOXGR": {**grades, "Grade 3-5": [3, 4, 5], "Total": [1, 2, 3, 4, 5]}
+        },
+        labels={
             "AEBODSYS": "System organ class",
             "AEDECOD": "Preferred term",
-            "AETOXGR": "Highest grade",
         },
-        highest="AETOXGR",
-        across="levels",
-        levels={"AETOXGR": grades},
-        top_rows={"Any adverse event": "any"},
-    ).blank_lines()
-    report = tr.Report(table).title(
+    )
+    .add_count(label="Any adverse event")
+    .add_count("AEDECOD", inside="AEBODSYS", sort="frequency")
+    .title(
         "Table 14.3.1.6",
         "Adverse events by class, term and highest grade",
         "Safety population",
-        f"Treatment: {treatment} (N = {subjects.n})",
     )
-    reports.append(report)
-
-tr.save(
-    reports,
-    "adverse-events-grade-columns.pdf",
-    "adverse-events-grade-columns.docx",
-    "adverse-events-grade-columns.rtf",
+    .save(
+        "adverse-events-grade-columns.pdf",
+        "adverse-events-grade-columns.docx",
+        "adverse-events-grade-columns.rtf",
+        "adverse-events-grade-columns.xlsx",
+    )
 )

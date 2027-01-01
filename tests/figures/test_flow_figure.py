@@ -497,4 +497,5 @@ def test_the_trial_with_three_arms(tmp_path: Path) -> None:
         for a in ("Placebo", "Low Dose", "High Dose")
     ]
     for kind in ("png", "svg", "pdf"):
-        assert plot.save(tmp_path / f"flow.{kind}").stat().st_size > 1000
+        plot.save(path := tmp_path / f"flow.{kind}")
+        assert path.stat().st_size > 1000

@@ -152,7 +152,7 @@ curve.y_axis(label="Temperature (°C)").y2_axis(label="Temperature (°F)", multi
 **Example**
 
 ```python
-plot.axis_labels(fontsize=11, fontweight="bold")
+plot.axis_labels(fontsize=11, bold=True)
 ```
 
 ## `tick_labels`
@@ -213,12 +213,12 @@ A finer line at each month:
 plot.x_axis(ticks="every 6", minor_ticks="every 1").grid().minor_grid(axis="x")
 ```
 
-## `border`
+## `borders`
 
-{{method border}}
+{{method borders}}
 
 **Example**
 
 ```python
-plot.border(linewidth=1)
+plot.borders(linewidth=1)
 ```

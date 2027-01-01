@@ -1,0 +1,11 @@
+<Report: 1 figure>
+  Figure 3
+  Predictors of a birth weight below 2,500 g
+
+Forest plot of Odds ratio, 4 estimates, 7.2 x 2.51 inches
+Logistic regression, Wald confidence limits, Wald tests, type 3.
+panel | heading | label | estimate | low | high | weight
+ |  | Age (years), per 5 | 0.83995 | 0.60547 | 1.1652 | nan
+ | Smokes | yes | 3.0058 | 1.45 | 6.2311 | nan
+ | Race | Black | 2.7495 | 1.0453 | 7.2319 | nan
+ | Race | Other | 2.8769 | 1.2983 | 6.3751 | nan

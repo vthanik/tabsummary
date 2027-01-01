@@ -471,8 +471,8 @@ def test_pages_of_the_same_length(tmp_path: Path) -> None:
     first, second = (p._layout_of() for p in pages)
     assert first.plots[0].x.scale == second.plots[0].x.scale
     assert texts(first, "legend") == texts(second, "legend")
-    paths = plot.save(tmp_path / "lanes-{page}.png", dpi=60)
-    assert [p.name for p in paths] == ["lanes-1.png", "lanes-2.png"]
+    plot.save(tmp_path / "lanes-{page}.png", dpi=60)
+    assert {p.name for p in tmp_path.iterdir()} == {"lanes-1.png", "lanes-2.png"}
     assert len(draw(per_page=30)._pages()) == 1
     assert [len(p._spec.panels[0].y.names) for p in draw(per_page=12)._pages()] == [
         12, 12, 6
@@ -482,9 +482,9 @@ def test_pages_of_the_same_length(tmp_path: Path) -> None:
 def test_a_report_gets_every_page() -> None:
     from tabsummary.plot._report import told
 
-    pages = told(draw())
+    pages = told(draw())["data"]
     assert isinstance(pages, list) and len(pages) == 2
-    assert all(told(p)[1]["footnotes"] == [*draw().notes] for p in pages)
+    assert all(told(p)["add_footnote"] == [*draw().notes] for p in pages)
 
 
 def test_a_text_on_the_lane_of_another_page() -> None:

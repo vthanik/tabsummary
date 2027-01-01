@@ -1829,7 +1829,10 @@ def bowker(table: ArrayLike) -> Answer:
     value = float(((up - down)[keep] ** 2 / both[keep]).sum())
     note = None
     if not keep.all():
-        note = f"{int((~keep).sum())} pairs of categories have no subjects."
+        gone = int((~keep).sum())
+        note = f"{gone} pairs of categories have no subjects."
+        if gone == 1:
+            note = "1 pair of categories has no subjects."
     return base.with_(statistic=value, p_value=_chi_p(value, len(i)), note=note)
 
 
@@ -1876,7 +1879,7 @@ CATALOGUE: tuple[Entry, ...] = (
         "proportion",
         "What is the percentage, with its confidence interval?",
         "ts.stat.proportion(28, 75)",
-        '.stats(categories="% (ci)")',
+        '.add_count("sex", stats="% (ci)")',
         "PROC FREQ; TABLES / BINOMIAL(CL=WILSON);",
         "binom.test, prop.test",
         ("percent", "rate", "Wilson", "Clopper-Pearson", "Jeffreys", "Blaker"),
@@ -1894,7 +1897,7 @@ CATALOGUE: tuple[Entry, ...] = (
         "frequencies",
         "How often does each category occur, with cumulative counts?",
         "ts.stat.frequencies([1861, 1405, 1791])",
-        '.stats(categories="n (%); cumulative n (cumulative %)")',
+        '.add_count("severity", stats=["n (%)", "cumulative n (cumulative %)"])',
         "PROC FREQ; TABLES status;",
         "table, proportions, cumsum",
         ("cumulative", "frequency", "running total", "one-way table", "cumulative %"),
@@ -1921,7 +1924,7 @@ CATALOGUE: tuple[Entry, ...] = (
         "chi_square",
         "Are the percentages equal in all groups?",
         "ts.stat.chi_square([[28, 47], [12, 63]])",
-        ".p_values()",
+        '.add_comparison("p-value")',
         "PROC FREQ; TABLES / CHISQ;",
         "chisq.test(correct = FALSE)",
         ("Pearson", "Yates", "likelihood ratio", "association", "contingency"),
@@ -1930,7 +1933,7 @@ CATALOGUE: tuple[Entry, ...] = (
         "fisher",
         "Are the percentages equal in all groups, when counts are small?",
         "ts.stat.fisher([[3, 9], [8, 2]])",
-        '.p_values("fisher")',
+        '.add_comparison("p-value", tests="fisher")',
         "PROC FREQ; EXACT FISHER;",
         "fisher.test",
         ("exact test", "Freeman-Halton", "small counts"),
@@ -1939,7 +1942,7 @@ CATALOGUE: tuple[Entry, ...] = (
         "risk_difference",
         "What is the difference between two percentages?",
         "ts.stat.risk_difference([28, 12], out_of=[75, 75])",
-        '.compare("Placebo", "difference (ci)")',
+        '.add_comparison("difference (ci)", to="Placebo")',
         "PROC FREQ; TABLES / RISKDIFF(CL=(NEWCOMBE MN));",
         "prop.test, DescTools::BinomDiffCI",
         (
@@ -1957,7 +1960,7 @@ CATALOGUE: tuple[Entry, ...] = (
         "risk_ratio",
         "What is the ratio of two percentages?",
         "ts.stat.risk_ratio([28, 12], out_of=[75, 75])",
-        '.compare("Placebo", "risk ratio (ci)")',
+        '.add_comparison("risk ratio (ci)", to="Placebo")',
         "PROC FREQ; TABLES / RELRISK;",
         "DescTools::RelRisk",
         ("relative risk", "RR", "Koopman"),
@@ -1966,7 +1969,7 @@ CATALOGUE: tuple[Entry, ...] = (
         "odds_ratio",
         "What is the ratio of the odds in two groups?",
         "ts.stat.odds_ratio([28, 12], out_of=[75, 75])",
-        '.compare("Placebo", "odds ratio (ci)")',
+        '.add_comparison("odds ratio (ci)", to="Placebo")',
         "PROC FREQ; TABLES / OR; EXACT OR;",
         "fisher.test, DescTools::OddsRatio",
         ("OR", "Woolf", "conditional"),
@@ -2002,7 +2005,7 @@ CATALOGUE: tuple[Entry, ...] = (
         "cochran_armitage",
         "Does the percentage increase or decrease with the dose?",
         "ts.stat.cochran_armitage([6, 7, 9], out_of=[32, 33, 32], scores=[0, 5, 10])",
-        '.p_values("trend")',
+        '.add_comparison("p-value", tests="trend")',
         "PROC FREQ; TABLES / TREND;",
         "prop.trend.test",
         ("trend", "dose response", "ordered groups"),

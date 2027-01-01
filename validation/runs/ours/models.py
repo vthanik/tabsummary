@@ -1,12 +1,15 @@
-"""Models and adjusted means, taken from the tables that a user makes.
+"""Models and adjusted means: the calls that a user writes.
 
 One data set, the public CDISC pilot study with three groups, goes through
-``.compare(adjust=...)`` and every kind of ``ts.model``. SAS and R calculate the same.
+``.add_comparison(covariates=...)`` and every kind of model in ``ts.stat``. SAS and R
+calculate the same.
 """
 
 from __future__ import annotations
 
+import math
 import warnings
+from collections.abc import Callable, Iterable
 from typing import Any
 
 import numpy as np
@@ -16,35 +19,37 @@ from helpers import limits
 import tabsummary as ts
 
 ARMS = {"Placebo": 1, "Low": 2, "High": 3}
+NOT_COMPARED = {
+    "run_models": {
+        "ancova tukey: *": "This package has Tukey for plain groups, not for adjusted "
+        "means",
+    },
+}
 
 
-def rows(table: pd.DataFrame, start: str, name: Any, *, p: bool = True) -> dict:
+def rows(found: Iterable[Any], start: str, name: Callable[[Any], str] | None = None,
+         *, p: bool = True) -> dict:  # fmt: skip
     """Estimate, interval and p-value of each row, by the name that a row gets."""
     out = {}
-    for r in table.to_dict("records"):
-        word = f"{start}: {name(r)}"
-        out |= {word: r["estimate"], f"{word} low": r["conf_low"]}
-        out |= {f"{word} high": r["conf_high"]}
+    for r in found:
+        word = f"{start}: {(name or term)(r)}"
+        out |= {word: r.estimate, **limits(r, word)}
         if p:
-            out |= {f"{word} p": r["p_value"]}
-        if r.get("std_error") is not None and not pd.isna(r.get("std_error")):
-            out |= {f"{word} se": r["std_error"]}
+            out |= {f"{word} p": r.p_value}
+        if r.std_error is not None:
+            out |= {f"{word} se": r.std_error}
     return out
 
 
-def pair(r: dict) -> str:
-    return f"{r['level']} - {r['reference']}"
+def term(r: Any) -> str:
+    return f"{r.level} - {r.reference}" if r.reference else str(r.column)
 
 
-def term(r: dict) -> str:
-    return pair(r) if r["reference"] else r["column"]
-
-
-def test_rows(table: pd.DataFrame, start: str) -> dict:
+def test_rows(fit: Any, start: str) -> dict:
     out = {}
-    for r in table.to_dict("records"):
-        out |= {f"{start}: test {r['column']}": r["statistic"]}
-        out |= {f"{start}: test {r['column']} p": r["p_value"]}
+    for r in fit.tests:
+        out |= {f"{start}: test {r.column}": r.statistic}
+        out |= {f"{start}: test {r.column} p": r.p_value}
     return out
 
 
@@ -61,39 +66,49 @@ def visits(d: pd.DataFrame) -> pd.DataFrame:
     return out.assign(visit=out.visit.str[3:].astype(int)).dropna(subset=["change"])
 
 
+WORDS = {"mean": "", "difference": "", "se": " se", "p": " p"}
+WORDS |= {"mean ci low": " low", "mean ci high": " high"}
+WORDS |= {"difference ci low": " low", "difference ci high": " high"}
+"""The name of a statistic in ``.numbers``, and the end of our name for it."""
+
+
 def covariance(d: pd.DataFrame) -> dict[str, float]:
-    """Analysis of covariance: adjusted means, differences, Dunnett and Tukey."""
+    """Analysis of covariance: adjusted means, differences and Dunnett."""
     out: dict[str, float] = {}
+    long = visits(d)
     subjects = ts.subject_data(d, id="id", by="arm", levels={"arm": list(ARMS)})
-    table = subjects.over_time(visits(d), "change", time="visit")
-    both = ["adjusted mean (ci)", "difference (ci)"]
-    how: dict[str, Any] = {"adjust": ["base", "site"]}
+    table = subjects.table(long, sections="visit").add_summary("change")
+    how: dict[str, Any] = {"to": "Placebo", "covariates": ["base", "site"]}
+    plain = table.add_comparison(
+        "adjusted mean (ci)", "adjusted mean (se)", "difference (ci)",
+        "difference (se)", "p-value", **how,
+    )  # fmt: skip
+    dunnett = table.add_comparison(
+        "adjusted mean (se)", "difference (ci)", "p-value", **how, correct_for="dunnett"
+    )
+    for start, found in (("ancova", plain.numbers), ("dunnett", dunnett.numbers)):
+        for r in found[found["kind"] != "summary"].itertuples():
+            word = f"{r.within.split()[-1]} {r.group}"
+            word += f" - {r.versus}" if r.versus else ""
+            if start == "ancova":
+                out[f"ancova: {word}{WORDS[r.statistic]}"] = r.value
+            elif r.kind == "p-value":
+                out[f"ancova dunnett: {word} p"] = r.value
 
-    def of(r: dict) -> str:
-        return f"{r['within'].split()[-1]} {r['group']} - {r['reference']}"
+    def fit(rows: pd.DataFrame, **more: Any) -> Any:
+        """One visit, without the table."""
+        return ts.stat.linear(
+            rows["change"], rows, ["arm", "base", "site"], means="arm",
+            reference={"arm": "Placebo"}, **more,
+        )  # fmt: skip
 
-    one = table.compare("Placebo", both, **how)
-    at = [8, 16, 24]
-    means = one.tables["adjusted means"]
-    for k, r in enumerate(means.to_dict("records")):
-        word = f"ancova: {at[k // 3]} {r['level']}"
-        out |= {word: r["estimate"], f"{word} se": r["std_error"]}
-        out |= {f"{word} low": r["conf_low"], f"{word} high": r["conf_high"]}
-    out |= rows(one.tables["comparisons"], "ancova", of)
-    tests = one.tables["model tests"]
-    last = tests.iloc[6:].assign(column=tests["term_column"])
-    out |= test_rows(last, "ancova 24")
-    seen = table.compare("Placebo", both, **how, weights="observed")
-    for k, r in enumerate(seen.tables["adjusted means"].to_dict("records")):
-        out[f"ancova observed: {at[k // 3]} {r['level']}"] = r["estimate"]
-    for name, versus in (("dunnett", "Placebo"), ("tukey", "all pairs")):
-        some = table.compare(versus, both, **how).p_values(correct_for=name)
-        for r in some.tables["tests"].to_dict("records"):
-            out[f"ancova {name}: {of(r)} p"] = r["p_corrected"]
-    two = table.compare("Placebo", both, **how, use="compared groups")
-    found = two.tables["comparisons"]
-    found = found[(found["within"] == "visit = 24") & (found["group"] == "Low")]
-    return out | rows(found.assign(level=found["group"]), "ancova pairs", pair)
+    for visit, one in long.groupby("visit"):
+        for r in fit(one, weights="observed").means:
+            out[f"ancova observed: {visit} {r.level}"] = r.estimate
+    last = long[long["visit"] == 24]
+    two = last[last["arm"] != "High"]
+    out |= test_rows(fit(last), "ancova 24")
+    return out | rows(fit(two).differences, "ancova pairs")
 
 
 FACTORS: dict[str, Any] = {
@@ -102,134 +117,132 @@ FACTORS: dict[str, Any] = {
 }
 
 
-def terms(m: Any, start: str, *, scale: str | None = None) -> dict[str, float]:
-    """The coefficients of a model, and its ratios if ``scale`` names them."""
-
-    found = m.tables["estimates"]
-    out = rows(found[found["reference"].notna() | (found["column"] == "age")],
-               start, term)  # fmt: skip
-    if scale:
-        out |= rows(m.tables[scale], f"{start} ratio", term, p=False)
-    return out
+def terms(fit: Any, start: str, *, ratios: bool = False) -> dict[str, float]:
+    """The coefficients of a model, and its ratios if you ask for them."""
+    own = [r for r in fit.estimates if r.reference or r.column == "age"]
+    out = rows(own, start)
+    return out | (rows(fit.ratios, f"{start} ratio", p=False) if ratios else {})
 
 
-def means(m: Any, start: str) -> dict[str, float]:
-    found = m.tables["adjusted means"]
-    return rows(found, f"{start} mean", lambda r: r["level"], p=False)
+def means(fit: Any, start: str) -> dict[str, float]:
+    return rows(fit.means, f"{start} mean", lambda r: r.level, p=False)
 
 
-def differences(m: Any, start: str) -> dict[str, float]:
-    return rows(m.tables["differences"], f"{start} difference", pair)
+def differences(fit: Any, start: str) -> dict[str, float]:
+    return rows(fit.differences, f"{start} difference")
 
 
 def linear(d: pd.DataFrame) -> dict[str, float]:
-    outcome: dict[str, Any] = {"kind": "linear", "value": "chg24"}
-    m = ts.model(
-        d, **outcome, predictors=["arm", "base", "site"],
-        reference={"arm": "Placebo"}, means="arm",
-    )  # fmt: skip
-    fit, tests = m.tables["fit"].iloc[0], m.tables["overall test"]
-    out = {"linear: R-square": fit["r_squared"], "linear: root MSE": fit["residual_sd"]}
-    out |= {"linear: F": tests["statistic"][0], "linear: F p": tests["p_value"][0]}
-    for r in m.tables["tests"].to_dict("records"):
-        out[f"linear: sum of squares {r['column']}"] = r["sum_of_squares"]
-    m = ts.model(
-        d, **outcome, predictors=["arm*sex", "base", "age"],
-        reference={"arm": "Placebo", "sex": "F"}, means="arm",
-    )  # fmt: skip
-    out |= test_rows(m.tables["tests"], "interaction") | means(m, "interaction")
+    def fit(predictors: list[str], **more: Any) -> Any:
+        return ts.stat.linear(d["chg24"], d, predictors, **more)
+
+    m = fit(["arm", "base", "site"], reference={"arm": "Placebo"})
+    out = {"linear: R-square": m.more["r_squared"]}
+    out |= {"linear: root MSE": m.more["residual_sd"]}
+    out |= {"linear: F": m.overall_test.statistic}
+    out |= {"linear: F p": m.overall_test.p_value}
+    for name, squares in m.more["sums_of_squares"].items():
+        out[f"linear: sum of squares {name}"] = squares
+    first = {"arm": "Placebo", "sex": "F"}
+    m = fit(["arm*sex", "base", "age"], reference=first, means="arm")
+    out |= test_rows(m, "interaction") | means(m, "interaction")
     out |= differences(m, "interaction")
-    m = ts.model(d, **outcome, predictors=["base", "age"])
-    found = m.tables["estimates"].iloc[1:]
-    out |= {f"linear: vif {r['column']}": r["vif"] for r in found.to_dict("records")}
-    return out | {"linear: adjusted R-square": m.tables["fit"]["adjusted_r_squared"][0]}
+    m = fit(["base", "age"])
+    for name, factor in m.more["variance_inflation"].items():
+        out[f"linear: vif {name}"] = factor
+    return out | {"linear: adjusted R-square": m.more["adjusted_r_squared"]}
 
 
 def groups(d: pd.DataFrame) -> dict[str, float]:
     """Plain groups: analysis of variance, Tukey, Dunnett and a rank test."""
     out: dict[str, float] = {}
-    table = ts.summary(d, "chg24", by="arm", levels={"arm": list(ARMS)})
-    for name, versus in (("dunnett", "Placebo"), ("tukey", "all pairs")):
-        one = table.compare(versus, "difference (ci)", equal_variances=True)
-        for r in one.p_values(correct_for=name).tables["tests"].to_dict("records"):
-            word = f"groups {name}: {r['group']} - {r['reference']} p"
-            out[word] = r["p_corrected"]
-    r = table.p_values("anova").tables["tests"].iloc[0]
-    out |= {"groups: F": r["statistic"], "groups: F p": r["p_value"]}
+    s = ts.stat
+    change = {arm: d[d["arm"] == arm]["chg24"].dropna() for arm in reversed(ARMS)}
+    found = {"dunnett": s.dunnett(change, "Placebo"), "tukey": s.tukey(change)}
+    for name, pairs in found.items():
+        for a in pairs:
+            pair = f"{a.more['group']} - {a.more['reference']}"
+            out[f"groups {name}: {pair} p"] = a.p_value
+    f = s.anova(change)
+    out |= {"groups: F": f.statistic, "groups: F p": f.p_value}
     for arm in ("Low", "High"):
-        some = d[d["arm"].isin(["Placebo", arm])].assign(severity=d["severity"] + 0.0)
-        x, y = (some[some["arm"] == a]["severity"] for a in (arm, "Placebo"))
-        r = ts.stat.wilcoxon(x, y, correction=False)
+        x, y = (d[d["arm"] == a]["severity"] for a in (arm, "Placebo"))
+        r = s.wilcoxon(x, y, correction=False)
         out[f"severity: {arm} - Placebo wilcoxon p"] = r.p_value
     return out
 
 
 def logistic(d: pd.DataFrame) -> dict[str, float]:
-    yes: dict[str, Any] = {"event": {"stopped": 1}, "means": "arm"}
-    m = ts.model(d, kind="logistic", **yes, **FACTORS, alone=True)
-    out = terms(m, "logistic", scale="odds ratios") | means(m, "logistic")
-    out |= differences(m, "logistic") | test_rows(m.tables["tests"], "logistic")
-    fit, fits = m.tables["fit"].iloc[0], m.tables["goodness of fit"].iloc[0]
-    out |= {"logistic: AIC": fit["aic"], "logistic: SC": fit["bic"]}
-    out |= {"logistic: c": fit["roc_area"], "logistic: R-square": fit["r_squared"]}
-    out |= {"logistic: hosmer-lemeshow": fits["statistic"]}
-    out |= {"logistic: hosmer-lemeshow p": fits["p_value"]}
-    whole = m.tables["overall test"].iloc[0]
-    out |= {"logistic: likelihood ratio": whole["statistic"]}
+    def fit(**more: Any) -> Any:
+        return ts.stat.logistic(d["stopped"] == 1, d, **FACTORS | more)
 
-    out |= rows(m.tables["alone"], "logistic alone", term)
-    m = ts.model(d, kind=ts.logistic(ci="profile"), **yes, **FACTORS)
-    out |= rows(m.tables["odds ratios"], "logistic profile", term, p=False)
-    m = ts.model(d, kind=ts.logistic(weights="observed"), **yes, **FACTORS)
-    out |= means(m, "logistic observed")
-    crossed = FACTORS | {"predictors": ["arm*sex", "age"]}
-    m = ts.model(d, kind="logistic", event={"stopped": 1}, **crossed)
-    return out | test_rows(m.tables["tests"], "logistic interaction")
+    m = fit(means="arm")
+    out = terms(m, "logistic", ratios=True) | means(m, "logistic")
+    out |= differences(m, "logistic") | test_rows(m, "logistic")
+    out |= {"logistic: AIC": m.fit.aic, "logistic: SC": m.fit.bic}
+    out |= {"logistic: c": m.more["roc_area"]}
+    out |= {"logistic: R-square": m.more["r_squared"]}
+    lack = m.more["hosmer_lemeshow"]
+    out |= {"logistic: hosmer-lemeshow": lack.statistic}
+    out |= {"logistic: hosmer-lemeshow p": lack.p_value}
+    out |= {"logistic: likelihood ratio": m.overall_test.statistic}
+    for name in FACTORS["predictors"]:
+        home = {k: v for k, v in FACTORS["reference"].items() if k == name}
+        alone = fit(predictors=[name], reference=home)
+        out |= rows(alone.ratios, "logistic alone")
+    out |= rows(fit(ci="profile").ratios, "logistic profile", p=False)
+    out |= means(fit(weights="observed", means="arm"), "logistic observed")
+    crossed = fit(predictors=["arm*sex", "age"])
+    return out | test_rows(crossed, "logistic interaction")
 
 
 def ordinal(d: pd.DataFrame) -> dict[str, float]:
-    m = ts.model(d, kind="ordinal", value="severity", **FACTORS, means="arm")
-    out = terms(m, "ordinal", scale="odds ratios") | differences(m, "ordinal")
-    return out | test_rows(m.tables["tests"], "ordinal")
+    m = ts.stat.ordinal(d["severity"], d, **FACTORS, means="arm")
+    out = terms(m, "ordinal", ratios=True) | differences(m, "ordinal")
+    return out | test_rows(m, "ordinal")
 
 
 def cox(d: pd.DataFrame) -> dict[str, float]:
-    time: dict[str, Any] = {"time": "days", "event": {"stopped": 1}, "means": "arm"}
+    def fit(time: pd.Series = d["days"], **more: Any) -> Any:
+        return ts.stat.cox(time, d["stopped"] == 1, d, **FACTORS | more)
+
     out: dict[str, float] = {}
-    d = d.assign(months=np.ceil(d["days"] / 30.4375))
+    months = np.ceil(d["days"] / 30.4375)
     for ties in ("efron", "breslow", "exact", "discrete", "months exact",
                  "months discrete"):  # fmt: skip
-        when = {"time": "months"} if "months" in ties else {}
-        m = ts.model(d, kind=ts.cox(ties=ties.split()[-1]), **time | when, **FACTORS)
-        out |= terms(m, f"cox {ties}", scale="hazard ratios")
-        out |= differences(m, f"cox {ties}")
-        out |= test_rows(m.tables["tests"], f"cox {ties}")
-    m = ts.model(d, kind=ts.cox(ci="profile"), **time, **FACTORS)
-    out |= rows(m.tables["hazard ratios"], "cox profile", term, p=False)
-    m = ts.model(
-        d, kind="cox", **time, predictors=["arm", "age"], strata="sex",
-        reference={"arm": "Placebo"},
-    )  # fmt: skip
-    return out | terms(m, "cox strata", scale="hazard ratios")
+        time = months if "months" in ties else d["days"]
+        m = fit(time, ties=ties.split()[-1], means="arm")
+        out |= terms(m, f"cox {ties}", ratios=True)
+        out |= differences(m, f"cox {ties}") | test_rows(m, f"cox {ties}")
+    out |= rows(fit(ci="profile").ratios, "cox profile", p=False)
+    home = {"arm": "Placebo"}
+    m = fit(predictors=["arm", "age"], strata=d["sex"], reference=home)
+    return out | terms(m, "cox strata", ratios=True)
 
 
 def counts(d: pd.DataFrame) -> dict[str, float]:
     known = d.dropna(subset=["years"])
-    asked: dict[str, Any] = {"value": "events", "exposure": "years", "means": "arm"}
     out: dict[str, float] = {}
-    for name, kind in (
-        ("poisson", "poisson"),
-        ("poisson pearson", ts.poisson(scale="pearson")),
-        ("poisson deviance", ts.poisson(scale="deviance")),
-        ("negative binomial", "negative binomial"),
+
+    def fit(model: Any, **more: Any) -> Any:
+        return model(
+            known["events"], known, **FACTORS, exposure=known["years"], means="arm",
+            **more,
+        )  # fmt: skip
+
+    s = ts.stat
+    for name, model, how in (
+        ("poisson", s.poisson, {}),
+        ("poisson pearson", s.poisson, {"scale": "pearson"}),
+        ("poisson deviance", s.poisson, {"scale": "deviance"}),
+        ("negative binomial", s.negative_binomial, {}),
     ):
-        m = ts.model(known, kind=kind, **asked, **FACTORS)
+        m = fit(model, **how)
         out |= terms(m, name) | means(m, name) | differences(m, name)
-        out |= test_rows(m.tables["tests"], name)
-    for name, kind in (("poisson", ts.poisson),
-                       ("negative binomial", ts.negative_binomial)):  # fmt: skip
-        m = ts.model(known, kind=kind(weights="observed"), **asked, **FACTORS)
-        out |= means(m, f"{name} observed")
+        out |= test_rows(m, name)
+        if not how:
+            seen = fit(model, weights="observed")
+            out |= means(seen, f"{name} observed")
     return out
 
 
@@ -237,26 +250,19 @@ def repeated(d: pd.DataFrame) -> dict[str, float]:
     long = visits(d)
     long = long[long["visit"] * 7 <= long["days"] + 28]
     out: dict[str, float] = {}
-    for name, df in (("kenward-roger", "kenward-roger"),
-                     ("satterthwaite", "satterthwaite"),
-                     ("between-within", "between-within")):  # fmt: skip
-        m = ts.model(
-            long, kind=ts.mmrm(df=df), value="change", time="visit", id="id",
-            predictors=["arm*visit", "base*visit", "site"], means="arm",
-            reference={"arm": "Placebo"},
+
+    def at(r: Any) -> str:
+        return str(r.at[0][1])
+
+    for df in ("kenward-roger", "satterthwaite", "between-within"):
+        m = ts.stat.mmrm(
+            long["change"], long, ["arm*visit", "base*visit", "site"], id="id",
+            time="visit", df=df, means="arm", reference={"arm": "Placebo"},
         )  # fmt: skip
-
-        def at(r: dict) -> str:
-            return str(r["at"]).split()[-1]
-
-        named = [m.tables[k] for k in ("adjusted means", "differences")]
-        each, gaps = (t[t["at"].notna()] for t in named)
-
-        out |= rows(each, f"mmrm {name} mean",
-                    lambda r: f"{at(r)} {r['level']}", p=False)  # fmt: skip
-        out |= rows(gaps, f"mmrm {name} difference",
-                    lambda r: f"{at(r)} {pair(r)}")  # fmt: skip
-        out |= test_rows(m.tables["tests"], f"mmrm {name}")
+        each, gaps = ([r for r in some if r.at] for some in (m.means, m.differences))
+        out |= rows(each, f"mmrm {df} mean", lambda r: f"{at(r)} {r.level}", p=False)
+        out |= rows(gaps, f"mmrm {df} difference", lambda r: f"{at(r)} {term(r)}")
+        out |= test_rows(m, f"mmrm {df}")
     return out
 
 
@@ -270,12 +276,12 @@ def small(d: pd.DataFrame) -> dict[str, float]:
         a = ts.stat.beta_posterior(x, n, above=0.5)
         out |= {f"posterior {arm}": a.estimate, **limits(a, f"posterior {arm}")}
         out |= {f"posterior {arm} above": a.more["above"][0.5]}
+    names = ["base", "age", "chg24"]
+    ends = {"r": "", "r ci low": " low", "r ci high": " high", "p": " p"}
     for method in ("pearson", "spearman"):
-        table = ts.correlations(d, ["base", "age", "chg24"], method=method)
-        for r in table.tables["correlations"].to_dict("records"):
-            word = f"{method}: {r['versus']} and {r['column']}"
-            out |= {word: r["r"], f"{word} p": r["p_value"]}
-            out |= {f"{word} low": r["conf_low"], f"{word} high": r["conf_high"]}
+        table = ts.correlations(d, names, stats=["r (ci)", "p-value"], method=method)
+        for r in table.numbers.query("column != versus").itertuples():
+            out[f"{method}: {r.versus} and {r.column}{ends[r.statistic]}"] = r.value
     return out
 
 
@@ -287,16 +293,15 @@ def run_models(d: pd.DataFrame) -> dict[str, float]:
         for part in (covariance, linear, groups, logistic, ordinal, cox, counts,
                      repeated, small):  # fmt: skip
             out |= part(d)
-    return {k: v for k, v in out.items() if v is not None and not pd.isna(v)}
+    return {k: v for k, v in out.items() if v is not None and not math.isnan(v)}
 
 
 def run_crossover(d: pd.DataFrame) -> dict[str, float]:
     out: dict[str, float] = {}
     for value in ("AUC", "CMAX"):
-        m = ts.model(
-            d, kind=ts.linear(log=True), value=value, means="TREATMENT",
-            predictors=["SUBJECT", "PERIOD", "TREATMENT"], confidence=0.90,
-            reference={"TREATMENT": "Reference"},
+        m = ts.stat.linear(
+            d[value], d, ["SUBJECT", "PERIOD", "TREATMENT"], means="TREATMENT",
+            reference={"TREATMENT": "Reference"}, log=True, confidence=0.90,
         )  # fmt: skip
         out |= means(m, value) | differences(m, value)
     return out

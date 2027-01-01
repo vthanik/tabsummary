@@ -28,6 +28,7 @@ class Font:
     names: tuple[str, ...] = FONTS
     color: str = "#1A1A1A"
     italic: bool = False
+    underline: bool = False
 
     @property
     def line(self) -> float:

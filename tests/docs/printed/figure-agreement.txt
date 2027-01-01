@@ -1,0 +1,22 @@
+<Report: 1 figure>
+  Figure 6
+  Blood pressure measured at the wrist and at the arm
+
+Difference of Wrist (mmHg) and Arm (mmHg) against their mean, 15 points, 7.2 x 3.35 inches
+n = 15. Lines = mean difference and limits of agreement (mean ± 1.96 SD), with 95% CI. Thin line = no difference.
+panel | group | first | second | mean | difference
+ | All | 121 | 118 | 119.5 | 3
+ | All | 122 | 125 | 123.5 | -3
+ | All | 137 | 131 | 134 | 6
+ | All | 145 | 142 | 143.5 | 3
+ | All | 108 | 109 | 108.5 | -1
+ | All | 165 | 156 | 160.5 | 9
+ | All | 141 | 138 | 139.5 | 3
+ | All | 121 | 122 | 121.5 | -1
+ | All | 155 | 147 | 151 | 8
+ | All | 134 | 133 | 133.5 | 1
+ | All | 133 | 128 | 130.5 | 5
+ | All | 113 | 115 | 114 | -2
+ | All | 169 | 161 | 165 | 8
+ | All | 146 | 139 | 142.5 | 7
+ | All | 119 | 120 | 119.5 | -1

@@ -98,7 +98,6 @@ nav:
           - guide/numbers.md
       - Help:
           - skill.md
-          - guide/gtsummary.md
           - guide/questions.md
           - guide/proof.md
           - data.md

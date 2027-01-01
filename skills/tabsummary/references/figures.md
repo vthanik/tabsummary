@@ -1,12 +1,11 @@
 # Figures
 
-A figure is a function of `ts.plot`, or of the subjects of a study: `safety.plot.means(...)`. A survival table, a
-comparison and a model also draw their own figure: `table.plot()`.
+A figure is a function of `ts.plot`, or of the subjects of a study: `safety.plot.means(...)`.
 
 | The user wants | Function |
 |---|---|
-| Survival curves with the numbers at risk | `survival_table.plot()` or `.plot.survival` |
-| Hazard ratios in subgroups, effects with intervals | `comparison.subgroups([...]).plot()` or `.plot.forest` |
+| Survival curves with the numbers at risk | `.plot.survival` |
+| Hazard ratios in subgroups, effects with intervals | `.plot.forest`, with the numbers of a table |
 | Means at each visit | `.plot.means` |
 | A line for each subject | `.plot.lines` |
 | Drug concentration | `.plot.concentration` |
@@ -57,30 +56,35 @@ trial = ts.subject_data(
     levels={"TRT01P": ["Chemotherapy", "New drug"]},
     labels={"TRT01P": "Treatment", "USUBJID": "Subject", "SEX": "Sex", "STAGE": "Stage"},
 )
-overall = trial.survival(
-    adtte, time={"AVAL": "Months"}, event={"CNSR": 0}, where={"PARAMCD": "OS"}
-)
-figure = (
-    overall.compare("Chemotherapy")
-    .plot()
+curves = (
+    trial.plot.survival(adtte, time="AVAL", event={"CNSR": 0}, where={"PARAMCD": "OS"})
+    .add_comparison("hazard ratio (ci)", "p-value", to="Chemotherapy")
     .x_axis(label="Months", ticks="every 6")
     .y_axis(label="Alive (%)")
 )
 ```
 
-`at=[12, 24]` in `trial.survival(...)` or `trial.plot.survival(...)` prints the percent without the event at these
-times beside the names. `.stats("median", "at 12")` chooses what is printed.
+`at=[12, 24]` in `trial.plot.survival(...)` prints the percent without the event at these
+times beside the names. `.add_stats("median", "at 12")` chooses what is printed.
 
 The numbers at risk stand below the ticks of the axis: `"every 3"` prints them every 3 months.
 
 ## Forest plot of subgroups
 
-A subgroup is a column of the subjects. For "65 or older", make the column first with pandas.
+Calculate the hazard ratios in a table with `subgroups`, and draw the table. A subgroup is a column of the subjects.
+For "65 or older", make the column first with pandas.
 
 ```python
-effects = overall.compare("Chemotherapy", "hazard ratio (ci)").subgroups(["SEX", "STAGE"])
-figure = effects.plot(favors=("New drug better", "Chemotherapy better"))
+table = (
+    trial.table(adtte, where={"PARAMCD": "OS"}, subgroups=["SEX", "STAGE"])
+    .add_survival(time="AVAL", time_unit="months", event={"CNSR": 0}, stats="events/n")
+    .add_comparison("hazard ratio (ci)", to="Chemotherapy")
+)
+figure = ts.plot.forest(table, favors=("New drug better", "Chemotherapy better"))
 ```
+
+A table with `.add_model()` works in the same way. Estimates of another program need a data frame with one row for each
+estimate, as [below](#forest-plot-with-several-results-in-a-row).
 
 ## Means at each visit
 
@@ -98,8 +102,8 @@ figure = safety.plot.means(
 )
 ```
 
-`compare="Placebo"` with `.axis_table("n", "p")` prints a row of p-values for each other group below the visits, also in
-`boxplot`. P-values of a model: `.add_table(data, text="p")`, one row of `data` for each group and visit.
+`.add_comparison("p-value", to="Placebo")` prints a row of p-values for each other group below the visits, also in
+`boxplot` and `bars`. `survival` takes `"hazard ratio (ci)"` too, and `dots` `"difference (ci)"`. P-values of a model: `.add_table(data, text="p")`, one row of `data` for each group and visit.
 
 `.bands()` draws the intervals as shaded areas instead of error bars, also in `concentration` and `hazard`;
 `.bands().intervals()` draws both.
@@ -148,7 +152,7 @@ figure = ts.plot.forest(
 )
 ```
 
-To compare two tables or models, join `table.plot().numbers` of both and add the column for `by`.
+To compare two models, take `table.numbers` of both, one row for each result, and add the column for `by`.
 
 ## Swimmer plot
 
@@ -219,29 +223,31 @@ figure = safety.plot.boxplot(
 ## Change the look
 
 What changes a number is an argument of the function. How the figure looks is a method behind it, with the name of
-the part. A method returns a new figure, so keep the result: `figure = figure.legend("bottom")`.
+the part. A method returns a new figure, so keep the result: `figure = figure.legend("upper right")`.
 
 | Method | Example |
 |---|---|
 | Axis | `.x_axis(label="Weeks", limits=(0, 24), ticks="every 4", rotation=45)`, `.y_axis(scale="log")` |
 | Line at a value | `.add_refline(x=12, label="Primary analysis")` |
-| Text in a corner, or with an arrow | `.add_text("Safety set", loc="upper right", border=True)`, `.add_text("Dose reduced", x=12, y=50, arrow_to=(9, 48))`. For a calculated number use `.stats(..., loc="upper right", border=True)` |
+| Text in a corner, or with an arrow | `.add_text("Safety set", loc="upper right", border=True)`, `.add_text("Dose reduced", x=12, y=50, arrow_to=(9, 48))`. For a calculated number use `.add_stats(..., loc="upper right", border=True)` |
 | One group | `.group("Placebo", color="gray", linewidth=2)` |
 | Numbers at bars, cells, areas: `"n"`, `"percent"`, `"n (%)"` | `.data_labels("n (%)", format=".0f")`; for values (waterfall, heat map of means) only `format=` |
-| All groups, in the order of the legend | `.groups(colors=["black", "gray"], linestyles=[...], markers=[...], hatches=[...])`; in a theme for several figures, `.group("Placebo", ...)` is safer |
+| All groups, in the order of the legend | `.groups(colors=["black", "gray"], linestyles=[...], markers=[...], hatches=[...])`; for several figures, `.group("Placebo", ...)` is safer |
 | Line style | `linestyle="dashed"`, `"dotted"`, `"dashdot"`, or line and gap in line widths: `(8, 2)` |
 | Symbol | `marker="circle"`, `"square"`, `"triangle"`, `"triangle down"`, `"diamond"`, `"star"`, `"plus"`, `"cross"`, each also `"open ..."`; `"x"`, `"line"` |
 | Pattern | `.bars(hatch="//")` |
 | Outline | `.bars(edgecolor="black", linewidth=1)`, `edgecolor="none"`; a white area has a dark one by itself |
-| Legend | `.legend("upper right")`, `.legend("bottom", title="Treatment")`, `.legend(visible=False)` |
+| Legend, below the plot without a setting | `.legend("upper right")`, `.legend("top", title="Treatment")`, `.legend("lines")` for the names at the lines, `.legend(visible=False)` |
 | Numbers below the plot | `.axis_table("at risk", "events")` |
-| Printed statistics | `.stats(visible=False)` |
+| Printed statistics | `.add_stats(visible=False)` |
+| Decimals of the p-values | `.precision(p=".4f")`; default three |
 | Texts | `.texts({"Number at risk": "Patients at risk"})`; an empty text removes it |
 | Letters | `.font("Arial", fontsize=8)` |
 | Size | `.layout(width=7, height=4.5)` in inches, or `width="89mm"` |
-| Grid and border | `.grid()`, `.grid(visible=False)`, `.border()` |
+| Grid and border | `.grid()`, `.grid(visible=False)`, `.borders()` |
+| Note below the figure | `.add_footnote("Source: ADSL.")` |
 
-In the function: `panels="PARAM"` draws a plot for each value, `labels={"TRT01P": "Treatment"}` gives a column its
+In the function: `panels="PARAM"` draws a plot for each value, `pages="SEX"` a picture and a page for each value, `labels={"TRT01P": "Treatment"}` gives a column its
 printed name. `figure.show(names=True)` shows the name of each part of this figure. The numbers are in
 `figure.numbers`, the statistics in `figure.results`.
 
@@ -255,17 +261,20 @@ methods mean the axis that is drawn: the values are at `.x_axis(scale="log")` an
 ## One look for all figures
 
 ```python
-STUDY = ts.plot.Theme().font("Arial", fontsize=8).border().group("Placebo", color="gray")
-study = safety.plot_theme(STUDY)  # every figure of study has this look
-figure = study.plot.boxplot("AGE", labels={"AGE": "Age (years)"})
+def our_look(plot):
+    return plot.font("Arial", fontsize=8).borders().group("Placebo", color="gray")
+
+
+figure = safety.plot.boxplot("AGE", labels={"AGE": "Age (years)"}).pipe(our_look)
 ```
+
+`.theme("journal")` gives a figure Times New Roman, and `safety.plot_theme("journal")` all figures of the study.
 
 ## Several figures in one
 
 Make each figure first, with its changes, then combine them. The result has only `.save()` and `.layout()`:
 
 ```python
-curves = overall.compare("Chemotherapy").plot().x_axis(label="Months", ticks="every 6")
 both = ts.plot.combine([[curves, trial.plot.waterfall("BESTCHG")]], letters=True)
 both.layout(width="183mm").save("figure-1.pdf")
 ```
@@ -279,20 +288,18 @@ sets the size of the whole; a `.layout(width=, height=)` of a single figure is n
 import tabreport as tr
 
 figure.save("means.png")  # a picture
-tr.figure(figure).title("Figure 14.3.1", "Change from baseline").save("means.pdf")
+tr.Report(figure).title("Figure 14.3.1", "Change from baseline").save("means.pdf")
 ```
 
 A figure and its table in one file, each on its own page:
 
 ```python
-table = overall.compare("Chemotherapy")
-tr.save(
+tr.Report(
     [
-        tr.Report(table).title("Table 14.2.1", "Overall survival"),
-        tr.figure(table.plot()).title("Figure 14.2.1", "Overall survival"),
-    ],
-    "survival.pdf",
-)
+        table.title("Table 14.2.1", "Overall survival"),
+        tr.Report(curves).title("Figure 14.2.1", "Overall survival"),
+    ]
+).save("survival.pdf", "survival.docx", "survival.rtf", "survival.xlsx")
 ```
 
 Look at the picture before you hand it over: does a label cover another one, is the axis named, is the order of

@@ -13,9 +13,10 @@ from looking import texts
 import tabsummary as ts
 from tabsummary import InputError
 from tabsummary.plot._callouts import _places
-from tabsummary.plot._nouns import AREAS, NOUNS, SAYS
+from tabsummary.plot._nouns import NOUNS, SAYS
 from tabsummary.plot._parts import PARTS, parts_of
 
+AREAS = ("graph_area", "layout_area", "cell", "plot_area", "data_area", "gutter")
 PEOPLE = pd.DataFrame(
     {
         "months": [2, 4, 5, 9, 3, 6, 8, 12],
@@ -42,14 +43,20 @@ EVENTS = pd.DataFrame({"id": [0, 4, 5, 6, 7], "term": ["Rash", "Cough"] * 2 + ["
 
 def curves():
     return ts.plot.survival(
-        PEOPLE, time="months", event={"died": 1}, by="arm", compare="Placebo"
-    )
+        PEOPLE, time="months", event={"died": 1}, by="arm"
+    ).add_comparison("hazard ratio (ci)", "p-value", to="Placebo")
 
 
 FIGURES = {
     "survival": lambda: curves().add_refline(x=6, label="Half a year"),
     "cumulative_incidence": lambda: ts.plot.cumulative_incidence(
-        PEOPLE, time="months", event={"died": 1}, competing={"died": 0}, by="arm", at=6
+        PEOPLE,
+        time="months",
+        event={"died": 1},
+        competing={"died": 0},
+        by="arm",
+        at=6,
+        time_unit="months",
     ),
     "hazard": lambda: ts.plot.hazard(
         PEOPLE, time="months", event={"died": 1}, by="arm", width=6
@@ -72,8 +79,7 @@ FIGURES = {
         id="id",
         by="arm",
         out_of=PEOPLE.assign(id=range(8)),
-        compare="Placebo",
-    ),
+    ).add_comparison("difference (ci)", to="Placebo"),
     "radar": lambda: ts.plot.radar(
         EVENTS.assign(term=["Rash", "Cough", "Rash", "Pain", "Cough"]),
         "term",
@@ -127,7 +133,7 @@ def test_every_piece_of_the_drawing_has_a_name_to_choose(name):
 
 def test_a_group_and_an_axis_know_all_that_is_theirs():
     svg = curves().legend("bottom").bands().show(names=True)._svg
-    for part in ("lines", "bands", "legend", "axis_table", "stats"):
+    for part in ("lines", "bands", "legend", "axis_table", "add_stats"):
         assert pieces(svg, part=part, group="Drug"), part
     assert len(pieces(svg, part="axis_table", group="Drug")) == 1 + len(
         pieces(svg, part="tick_labels", axis="x")
@@ -162,7 +168,8 @@ def test_names_with_signs_of_html_stay_text():
 
 def test_it_is_saved_as_a_page_and_says_so(tmp_path):
     names = curves().show(names=True)
-    path = names.save(tmp_path / "parts.html")
+    path = tmp_path / "parts.html"
+    assert names.save(path) is names
     page = path.read_text(encoding="utf-8")
     assert page.startswith("<!doctype html>") and "http" not in re.sub(
         r"http://www\.w3\.org/\S+", "", page
@@ -176,7 +183,7 @@ def test_a_legend_below_or_above_stands_in_the_middle():
     for loc in ("bottom", "top"):
         page = (
             curves()
-            .stats(visible=False)
+            .add_stats(visible=False)
             .censored(visible=False)
             .legend(loc)
             ._layout_of()
@@ -344,7 +351,7 @@ def test_each_dot_of_a_line_or_a_text_is_nearest_to_its_own(name):
 
 @pytest.mark.parametrize("border", [False, True])
 def test_the_dot_of_an_axis_is_on_its_line_and_not_at_a_number(border):
-    plot = FIGURES["figure"]().border(visible=border)
+    plot = FIGURES["figure"]().borders(visible=border)
     (area,), at = plot._layout_of().plots, dots(plot)
     assert at["y_axis"][0] == pytest.approx(area.left, abs=0.1)
     assert at["x_axis"][1] == pytest.approx(area.bottom, abs=0.1)
@@ -406,12 +413,12 @@ def test_no_line_runs_over_the_dot_of_another_name():
 
 def test_the_place_of_the_statistics_is_said_with_loc():
     with pytest.raises(InputError, match="loc='lower left'"):
-        curves().stats("lower left")
+        curves().add_stats("lower left")
 
 
 def test_the_names_are_saved_as_a_vector_image(tmp_path):
     names = curves().show(names=True)
-    path = names.save(tmp_path / "parts.svg")
+    names.save(path := tmp_path / "parts.svg")
     root = ET.parse(path).getroot()  # other programs read it as XML
     assert root.tag.endswith("svg")
     said = {

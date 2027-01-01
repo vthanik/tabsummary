@@ -46,6 +46,13 @@ def draw(table=None, **more):
     return ts.plot.concentration(table, "value", **more)
 
 
+def test_the_level_stands_in_the_word():
+    plot = draw(stats="geometric mean (90% ci)", below="half")
+    assert "Error bars = 90% CI for the geometric mean" in " ".join(plot.notes)
+    with pytest.raises(InputError, match=r'stats="mean \(90% ci\)"'):
+        draw(confidence=0.9)
+
+
 def page(plot):
     out = plot._layout_of()
     assert faults(out) == []

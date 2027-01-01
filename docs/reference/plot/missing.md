@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| [`summary`](../summary.md) | Descriptive statistics of the subjects |
+| [`Table.add_summary`](../table/add_summary.md) | Descriptive statistics of the subjects |
 | [`plot.upset`](upset.md) | Overlap of many sets |
 | [Change a figure](../figure.md) | Legend, axes, colors, texts and size: a method for each part |
 | [Patient flow, overlap and missing data](../../guide/figures/flow.md) | User guide |
@@ -52,9 +52,6 @@
 `ascending`
 :   Direction of `sort`. `True`: the smallest number first. `False`: the largest. With a list in `sort`, one
     for each. Default: `False` for `"subjects"` and `True` for `"missing"`.
-
-`pool`
-:   Adds groups made of several groups, for example `pool={"Any dose": ["Low Dose", "High Dose"]}`.
 
 `total`
 :   `True` adds a group with all subjects. A text gives it a name, for example `total="All subjects"`.
@@ -131,7 +128,7 @@ safety.plot.missing(
 )
 ```
 
-### `pool` and `total`: more groups
+### `levels` and `total`: more groups
 
 In the next figure, a row with only dark cells stands for subjects who never had the test. The note
 counts them as missing from one visit onward:
@@ -141,7 +138,14 @@ safety.plot.missing(
     adqs,
     "AVAL",
     x="AVISIT",
-    pool={"Any dose": ["Low Dose", "High Dose"]},
+    levels={
+        "TRT01A": {
+            "Placebo": "Placebo",
+            "Low Dose": "Low Dose",
+            "High Dose": "High Dose",
+            "Any dose": ["Low Dose", "High Dose"],
+        }
+    },
     total=True,
     labels={"AVISIT": "Visit", "AVAL": "ADAS-Cog (11)"},
 )

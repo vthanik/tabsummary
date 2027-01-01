@@ -204,6 +204,15 @@ stage3.plot.waterfall("BESTCHG", color="BOR", marks=events).marks(
 ).marks(group="Died", marker="x", color="black")
 ```
 
+### Outlines around the bars
+
+`edgecolor` is the color of the outline and `linewidth` its width. With many subjects, a thin line is enough:
+
+```python
+everybody = ts.subject_data(cancer, id="USUBJID", by="TRT01P", where={"ITTFL": "Y"})
+everybody.plot.waterfall("BESTCHG", color="BOR").bars(edgecolor="black", linewidth=0.3)
+```
+
 ### `.data_labels()`: the value of each bar
 
 ```python

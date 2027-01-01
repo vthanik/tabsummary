@@ -1,36 +1,37 @@
 """Vital signs, change beside the value
 
-`across="values"` shows the value and the change side by side in each group. One decimal place
+With `"variables"` in `columns`, the value and the change stand side by side in each treatment. One decimal place
 keeps the six columns on one page.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 advs = pd.read_csv("data/advs.csv")
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
-
-table = (
-    safety.over_time(
+(
+    safety.table(
         advs,
-        {"AVAL": "Value", "CHG": "Change"},
-        time="AVISIT",
-        within="PARAM",
-        across="values",
+        columns=["TRT01A", "variables"],
+        sections=["PARAM", "AVISIT"],
+        labels={
+            "AVISIT": "Visit",
+            "PARAM": "Parameter",
+            "AVAL": "Value",
+            "CHG": "Change",
+        },
     )
-    .stats("mean (sd)")
+    .add_summary("AVAL", "CHG", stats="mean (sd)")
     .precision(mean=".1f", sd=".1f")
-)
-
-report = (
-    tr.Report(table)
+    .row_labels(heading="Visit")
     .title(
         "Table 14.3.5.2",
         "Vital signs: value and change from baseline",
         "Safety population",
     )
+    .save(
+        "vital-beside.pdf", "vital-beside.docx", "vital-beside.rtf", "vital-beside.xlsx"
+    )
 )
-report.save("vital-beside.pdf", "vital-beside.docx", "vital-beside.rtf")

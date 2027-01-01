@@ -12,9 +12,9 @@ from typing import Any
 
 from .._board import Board, Have
 from .._errors import InputError
+from .._precision import Look
 from .._print import Places, is_precision, number, percent
-from .._steps import Look
-from .._words import Slot, read_all
+from .._words import Slot, read
 from ._parts import Looks
 from ._spec import Labels, Mark, Spec
 
@@ -28,19 +28,19 @@ def label(raw: Raw, said: Mapping[str, Any], labels: Labels | None) -> str:
     """``said``: the words of ``.data_labels()``."""
     form = said.get("format")
     if not isinstance(raw, tuple):
-        return number(raw, form or ".1f", Places(0, 1))
+        return number(raw, form or ".1f", Places(0, 1, 0))
     n, of = raw
     word = said.get("stats") or (labels.word if labels else "n")
     if word == "n" or not of:
         return str(n)
     if word == "percent":
         return percent(n, of, form or ".1f", short=False)
-    (pattern,) = read_all(word, "percent", "data_labels()")
+    pattern = read(word, "percent", "data_labels()")
     parts = [replace(p, precision=form) if isinstance(p, Slot) and p.name == "percent"
              else p for p in pattern.parts]  # fmt: skip
     have = Have({"n": n, "N": of, "percent": 100 * n / of}, n, of)
     pattern = replace(pattern, parts=tuple(parts))
-    return Board(Look()).write(pattern, have, {}, table="figure")
+    return Board(Look()).write(pattern, have, kind="figure")
 
 
 def relabeled(spec: Spec, looks: Looks) -> Spec:

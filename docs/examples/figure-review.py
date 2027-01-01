@@ -34,7 +34,13 @@ figure = ts.plot.forest(
     labels={"people": "participants"},
 )
 
-report = tr.figure(figure).title(
-    "Figure 7", "Risk of tuberculosis with and without the vaccine"
+(
+    tr.Report(figure)
+    .title("Figure 7", "Risk of tuberculosis with and without the vaccine")
+    .save(
+        "figure-review.pdf",
+        "figure-review.docx",
+        "figure-review.rtf",
+        "figure-review.xlsx",
+    )
 )
-report.save("figure-review.pdf", "figure-review.docx", "figure-review.rtf")

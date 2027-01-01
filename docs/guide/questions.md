@@ -1,7 +1,7 @@
 # Common questions and errors
 
-First the questions that people ask most often about such tables, then the most common errors. The examples
-use these data:
+First the questions that people ask most often about such tables, then the most common errors. The examples use these
+data:
 
 ```python
 import pandas as pd
@@ -10,82 +10,109 @@ import tabsummary as ts
 lung = pd.read_csv("data/lung.csv")
 adsl = pd.read_csv("data/adsl.csv")
 adae = pd.read_csv("data/adae.csv")
+
+patients = ts.subject_data(lung, id="patient", by="sex")
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 ```
 
 ## How do I show a value that nobody has?
 
-Write all values in `levels`, in the order of the table. A value without subjects gets a row with 0. Here
-nobody has the ECOG score 4:
+Write all values in `levels`, in the order of the table. A value without subjects gets a row with 0. Here nobody has
+the ECOG score 4:
 
 ```python
-ecog = {"ecog": [0, 1, 2, 3, 4]}
-ts.summary(lung, {"ecog": "ECOG score"}, by="sex", levels=ecog)
+patients.table(levels={"ecog": [0, 1, 2, 3, 4]}).add_count("ecog")
 ```
 
 ## How do I put one row with n above the categories?
 
+Add a row that counts the subjects with a value:
+
 ```python
-ts.summary(lung, {"ecog": "ECOG score"}, by="sex", levels=ecog, known=True)
+(
+    patients.table()
+    .add_count(label="n", stats="n", where={"ecog": "not missing"})
+    .add_count("ecog")
+)
 ```
 
 ## How do I count the missing values of a number?
 
-Categories have a row `Missing` without asking. For numbers, add `missing=True`:
+Ask for the statistic `missing`. Without it, the table says nothing about missing numbers:
 
 ```python
-ts.summary(lung, {"weight_loss": "Weight loss (pounds)"}, by="sex", missing=True)
+patients.table().add_summary("weight_loss", stats=["mean (sd)", "missing"])
 ```
 
-## Why do my percentages not add up to what I expect?
+## Why do my percents not add up to what I expect?
 
-Percentages are of the subjects who have a value. To count those without a value too, so that all rows
-together are 100% of the group:
+100% is N, the subjects in the column, also those without a value. They stand in the row "Missing", and all rows
+together are 100%. To count only the subjects with a value, write so:
 
 ```python
-ts.summary(lung, {"ecog": "ECOG score"}, by="sex", levels=ecog, percent_of="group")
+patients.table().add_count("ecog", percent_of="non-missing")
+```
+
+In a table of adverse events, the percents add up to more than 100, because a subject can have several events.
+
+## Why is N smaller than the number of rows in my data?
+
+N counts subjects, and a subject can have several rows. If N is smaller than the number of subjects in your study, the
+table probably started from the events: `ts.table(adae, id="USUBJID")` knows only the subjects with an event. Start
+with `ts.subject_data` and the data frame of all subjects.
+
+## How do I see which subjects are behind a number?
+
+Give the row and the column to `.explain()`:
+
+```python
+events = safety.table(adae).add_count("AEDECOD", at_least="20%")
+print(events.explain("Pruritus", "Placebo"))
 ```
 
 ## How do I write mean ± SD, or only the median?
 
 ```python
-ts.summary(lung, {"age": "Age", "weight_loss": "Weight loss"}, by="sex").stats(
-    {"age": "mean ± sd", "weight_loss": "median (q1, q3)"}
+(
+    patients.table()
+    .add_summary("age", stats="mean ± sd")
+    .add_summary("weight_loss", stats="median (q1, q3)")
 )
 ```
 
-## How do I change the number of decimals?
+## How do I change the number of decimal places?
 
 ```python
-ts.summary(lung, {"age": "Age"}, by="sex").precision(mean=".2f", sd=".3f")
+patients.table().add_summary("age").precision(mean=".2f", sd=".3f")
 ```
 
-[More on decimals](precision.md)
+[More on decimal places](precision.md)
 
 ## How do I leave out one p-value?
 
-```python
-safety.summary(["AGE", "SEX"]).p_values({"SEX": False})
-```
-
-## How do I write numbers with a decimal comma?
+Write `False` for the test of this column:
 
 ```python
-safety.summary(["AGE", "SEX"]).texts(decimal_mark=",")
+(
+    safety.table()
+    .add_summary("AGE", stats="mean (sd)")
+    .add_count("SEX")
+    .add_comparison("p-value", tests={"SEX": False})
+)
 ```
 
 ## How do I put the most frequent category first?
 
 ```python
-safety.summary({"RACE": "Race"}, sort="subjects")
+safety.table().add_count("RACE", sort="frequency")
 ```
 
 ## How do I count each subject once for each adverse event?
 
-`counts` does it by itself. It needs one row for each event, and the subjects as the 100%:
+`add_count` does it by itself. `inside` prints the terms below their class:
 
 ```python
-safety.counts(adae, {"AEBODSYS": "System organ class", "AEDECOD": "Preferred term"}, at_least="15%")
+safety.table(adae).add_count("AEDECOD", inside="AEBODSYS", at_least="15%")
 ```
 
 [Adverse events](events.md)
@@ -93,19 +120,20 @@ safety.counts(adae, {"AEBODSYS": "System organ class", "AEDECOD": "Preferred ter
 ## How do I add a column for all subjects?
 
 ```python
-ts.summary(lung, {"age": "Age"}, by="sex", total="All patients")
+patients.table(total="All patients").add_summary("age", stats="mean (sd)")
 ```
 
 ## How do I get the table into Word, Excel or on a slide?
 
-The end of the file name decides. Excel and a picture need one more package each: `pip install xlsxwriter pypdfium2`.
+The end of the file name decides. A picture needs one more package: `pip install pypdfium2`.
 
 ```{.python .skip}
-import tabreport as tr
-
-table = ts.summary(lung, {"age": "Age"}, by="sex")
-report = tr.Report(table).title("Table 1", "Baseline characteristics")
-report.save("table-1.docx", "table-1.xlsx", "table-1.png")
+(
+    patients.table()
+    .add_summary("age")
+    .title("Table 1", "Baseline characteristics")
+    .save("table-1.docx", "table-1.pdf", "table-1.rtf", "table-1.xlsx", "table-1.png")
+)
 ```
 
 [Files](files.md)
@@ -118,47 +146,47 @@ figure:
 ```python
 import tabreport as tr
 
-plot = ts.plot.boxplot(adsl, "BMIBL", by="TRT01P", id="USUBJID")
-plot.y_axis(label=tr.markdown("BMI (kg/m^2^)"))
+safety.plot.boxplot("BMIBL").y_axis(label=tr.markdown("BMI (kg/m^2^)"))
 ```
 
 ## Common errors
 
-The package raises an error when an input is ambiguous or the table could be wrong. The message states the
-problem and how to correct it. These are the most common cases.
+The package stops with an error when the input can be read in two ways or the table could be wrong. The message says
+what is wrong and what to write.
 
 ### A column name is not in the data
 
 ```{.python .error}
-ts.summary(lung, ["Age"], by="sex")
+patients.table().add_summary("Age")
 ```
 
-Column names are case-sensitive: `Age` is not `age`.
+Upper and lower case matter: `Age` is not `age`.
 
 ### An unknown statistic
 
 ```{.python .error}
-ts.summary(lung, ["age"], by="sex").stats("mean (stdev)")
+patients.table().add_summary("age", stats="mean (stdev)")
 ```
 
 [All statistics](precision.md#all-statistics-with-formula-and-default-format)
 
-### An unknown reference group
+### An unknown group to compare with
 
 ```{.python .error}
-safety.summary(["AGE"]).compare("placebo")
+safety.table().add_summary("AGE").add_comparison("difference", to="placebo")
 ```
 
-Write the group exactly as it appears in the column heading.
+Write the group exactly as it stands in the heading, here `"Placebo"`.
 
-### The denominator is missing
+### Two numbers for one subject
 
 ```{.python .error}
-ts.counts(adae, {"AEDECOD": "Preferred term"}, id="USUBJID")
+adlb = pd.read_csv("data/adlb.csv")
+safety.table(adlb, where={"PARAMCD": "ALT"}).add_summary("AVAL")
 ```
 
-Subjects without an adverse event have no row in the adverse event data, so the denominator is unknown.
-Name the data set with all subjects in `out_of`, here `out_of=adsl`, or start with `ts.subject_data`.
+The patients have a value at each visit, and a mean over all of them would count some patients more often than
+others. Show each visit with `sections="AVISIT"`, or choose one with `where`.
 
 ### Several rows for one subject
 
@@ -166,59 +194,51 @@ Name the data set with all subjects in `out_of`, here `out_of=adsl`, or start wi
 ts.subject_data(pd.concat([adsl, adsl.head(2)]), id="USUBJID", by="TRT01A")
 ```
 
-The subject-level data must have one row per subject. Look at the rows first. `.drop_duplicates()` is
-correct only if they are identical.
+The subject data must have one row for each subject. Look at the duplicate rows first. `.drop_duplicates()` is
+right only if they are identical.
 
 ### A missing value in the outcome
 
 ```{.python .error}
-adsl["DIED"] = adsl["DTHFL"].where(adsl["DTHFL"] == "Y")
-ts.model(adsl, kind="logistic", event={"DIED": "Y"}, predictors=["AGE"])
+ts.table(adsl, id="USUBJID").add_model(
+    "logistic", event={"DTHFL": "Y"}, predictors="AGE"
+)
 ```
 
-A missing value can mean "no event" or "unknown". Only you can decide which one applies.
+A missing value can mean "did not happen" or "unknown". Only you can decide which one is right.
 
 ## More questions
 
-**Why does my p-value differ from R?** Some defaults of R and SAS differ, and this package follows SAS.
-[See the list of differences](proof.md#where-we-differ-from-sas-or-r).
+**Why does my p-value differ from R?** Some defaults of R and SAS differ, and this package follows SAS. [See the list
+of differences](proof.md#where-we-differ-from-sas-or-r).
 
-**Can I change the test after I have seen the data?** The code allows it, but the p-value then no longer has
-its stated meaning. Choose the test in advance and document it in the analysis plan.
+**Can I change the test after I have seen the data?** The code allows it, but the p-value then no longer has its
+stated meaning. Choose the test in advance and write it in the analysis plan.
 
 **Does the package change my data?** No. It only reads them.
 
-**How large can the data be?** A table over time with 100,000 rows takes about one second, and so does an
-MMRM with 1,000 patients and 9 visits.
-
-**How do I report a problem?** Open an issue on
-[GitHub](https://github.com/vthanik/tabsummary/issues) with the call, the output and the result that
-you expected. Use a small simulated data frame. Never send data of real patients.
+**How do I report a problem?** Open an issue on [GitHub](https://github.com/vthanik/tabsummary/issues) with the
+program, the output and the result that you expected. Use a small made-up data frame. Never send data of real
+patients.
 
 ### Does the package work with Polars?
 
-Yes. Read the file with Polars instead of pandas. The rest of the code is the same:
+Yes. Read the file with Polars instead of pandas. The rest of the program is the same:
 
 ```python
 import polars as pl
 
-patients = pl.read_csv("data/lung.csv")
-table = ts.summary(patients, {"age": "Age (years)"}, by="sex")
+table = ts.table(pl.read_csv("data/lung.csv"), id="patient", columns="sex").add_summary(
+    "age"
+)
 table
 ```
 
-The results have the same type as the input. Here `.frame`, the table as shown, is a Polars data frame:
-
-```python
-table.frame
-```
-
-The same applies to `.numbers`, which has all results without rounding, and to each table in `.tables`. You
-can continue with Polars expressions:
+The results have the same type as your data. `.numbers` holds every result without rounding, here as a Polars data
+frame:
 
 ```python
 table.numbers.filter(pl.col("statistic") == "mean").select("group", "value")
 ```
 
-With a pandas data frame as input, all of them are pandas data frames. [More about the
-results](../reference/results.md#pandas-and-polars).
+[What `.numbers` contains](names.md#the-numbers-behind-a-table)

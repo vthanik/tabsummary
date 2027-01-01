@@ -11,21 +11,23 @@ import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 adae = pd.read_csv("data/adae.csv")
-safety = ts.subject_data(
-    adsl,
-    id="USUBJID",
-    by="TRT01A",
-    where={"SAFFL": "Y"},
-    levels={"TRT01A": ["Placebo", "Low Dose", "High Dose"]},
-)
+safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 
 figure = safety.plot.radar(
     adae, column="AEDECOD", where={"TRTEMFL": "Y"}, at_least="10%"
 )
 
-report = tr.figure(figure).title(
-    "Figure 14.3.1.5",
-    "Adverse events in at least 10% of the subjects of any treatment",
-    "Safety population",
+(
+    tr.Report(figure)
+    .title(
+        "Figure 14.3.1.5",
+        "Adverse events in at least 10% of the subjects of any treatment",
+        "Safety population",
+    )
+    .save(
+        "figure-radar.pdf",
+        "figure-radar.docx",
+        "figure-radar.rtf",
+        "figure-radar.xlsx",
+    )
 )
-report.save("figure-radar.pdf", "figure-radar.docx", "figure-radar.rtf")

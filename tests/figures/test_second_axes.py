@@ -130,9 +130,10 @@ def test_a_number_that_does_not_fit_is_left_out_not_covered() -> None:
 
 
 def test_files(tmp_path) -> None:
-    plot = points().border().x2_axis().y2_axis(label="g", multiply=0.001)
+    plot = points().borders().x2_axis().y2_axis(label="g", multiply=0.001)
     for kind in ("pdf", "png", "svg", "html"):
-        assert plot.save(tmp_path / f"a.{kind}").stat().st_size > 1000
+        plot.save(path := tmp_path / f"a.{kind}")
+        assert path.stat().st_size > 1000
 
 
 @pytest.mark.parametrize(

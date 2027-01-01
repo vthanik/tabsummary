@@ -1,0 +1,36 @@
+                                                           Table 14.3.1.11
+                                                 Frequent adverse events by severity
+                                                          Safety population
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                   Placebo                        Low Dose                        High Dose
+                                                   (N=86)                          (N=96)                           (N=72)
+                                        ─────────────────────────────  ───────────────────────────────  ──────────────────────────────
+System organ class                        Mild     Moderate   Severe     Mild     Moderate    Severe      Mild     Moderate    Severe
+  Preferred term                          n (%)      n (%)     n (%)     n (%)      n (%)      n (%)      n (%)      n (%)     n (%)
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Any adverse event                       36 (41.9)  24 (27.9)  5 (5.8)  21 (21.9)  47 (49.0)  16 (16.7)  20 (27.8)  40 (55.6)  8 (11.1)
+
+General disorders and administration    16 (18.6)   5 ( 5.8)  0        21 (21.9)  23 (24.0)   7 ( 7.3)  17 (23.6)  19 (26.4)  0
+site conditions
+  Application site pruritus              5 ( 5.8)   1 ( 1.2)  0        13 (13.5)   9 ( 9.4)   1 ( 1.0)  10 (13.9)  11 (15.3)  0
+  Application site erythema              3 ( 3.5)   0         0         4 ( 4.2)   7 ( 7.3)   2 ( 2.1)   9 (12.5)   5 ( 6.9)  0
+  Application site irritation            1 ( 1.2)   2 ( 2.3)  0         3 ( 3.1)   3 ( 3.1)   3 ( 3.1)   3 ( 4.2)   6 ( 8.3)  0
+
+Skin and subcutaneous tissue disorders  12 (14.0)   8 ( 9.3)  0        12 (12.5)  23 (24.0)   4 ( 4.2)  24 (33.3)  14 (19.4)  1 ( 1.4)
+  Pruritus                               7 ( 8.1)   1 ( 1.2)  0         9 ( 9.4)  11 (11.5)   1 ( 1.0)  16 (22.2)   9 (12.5)  0
+  Erythema                               4 ( 4.7)   4 ( 4.7)  0         6 ( 6.3)   8 ( 8.3)   0         10 (13.9)   4 ( 5.6)  0
+  Rash                                   2 ( 2.3)   3 ( 3.5)  0         9 ( 9.4)   3 ( 3.1)   1 ( 1.0)   5 ( 6.9)   2 ( 2.8)  1 ( 1.4)
+  Hyperhidrosis                          2 ( 2.3)   0         0         1 ( 1.0)   3 ( 3.1)   0          8 (11.1)   0         0
+
+Nervous system disorders                 6 ( 7.0)   2 ( 2.3)  0        11 (11.5)   8 ( 8.3)   3 ( 3.1)  12 (16.7)   7 ( 9.7)  4 ( 5.6)
+  Dizziness                              2 ( 2.3)   0         0         6 ( 6.3)   3 ( 3.1)   0          6 ( 8.3)   3 ( 4.2)  1 ( 1.4)
+
+Gastrointestinal disorders              15 (17.4)   2 ( 2.3)  0        10 (10.4)   5 ( 5.2)   0         14 (19.4)   3 ( 4.2)  2 ( 2.8)
+  Diarrhoea                              9 (10.5)   0         0         4 ( 4.2)   1 ( 1.0)   0          2 ( 2.8)   1 ( 1.4)  0
+
+Cardiac disorders                        8 ( 9.3)   2 ( 2.3)  2 (2.3)   9 ( 9.4)   5 ( 5.2)   0          8 (11.1)   5 ( 6.9)  1 ( 1.4)
+  Sinus bradycardia                      1 ( 1.2)   1 ( 1.2)  0         6 ( 6.3)   1 ( 1.0)   0          4 ( 5.6)   4 ( 5.6)  0
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Each subject is counted once for severity, at the last value in this order: Mild, Moderate, Severe.
+Preferred term: rows with at least 10% in any group are shown.
+Each subject is counted once in each row and can be in more than one row.

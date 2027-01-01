@@ -1,4 +1,4 @@
-# Expected values for tests/tables/test_model_random.py: what random data showed.
+# Expected values for tests/core/test_table_model.py: what random data showed.
 # Run from the root of the repository: Rscript validation/derive/models_random.R
 suppressMessages({
   library(survival)

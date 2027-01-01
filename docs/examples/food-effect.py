@@ -6,36 +6,32 @@ are simulated.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 pk = pd.read_csv("data/pk_food.csv")
-names = {"AUC": "AUC (h*ng/mL)", "CMAX": "Cmax (ng/mL)"}
-
-table = ts.combine(
-    {
-        f"{meal} meal": ts.combine(
-            [
-                ts.model(
-                    pk,
-                    kind=ts.linear(log=True),
-                    value=column,
-                    predictors={"SUBJECT": "Subject", "STATE": name},
-                    where={"MEAL": meal},
-                    reference={"STATE": "Fasted"},
-                    means="STATE",
-                    show="STATE",
-                    confidence=0.90,
-                )
-                for column, name in names.items()
-            ]
-        )
-        for meal in ("Standard", "High-fat")
-    }
-).blank_lines()
-
-report = tr.Report(table).title(
-    "Table 14.4.6", "Effect of food on the exposure", "Pharmacokinetic population"
+# the same model for AUC and Cmax
+model = {
+    "value": ["AUC", "CMAX"],
+    "predictors": ["SUBJECT", "STATE"],
+    "classes": ["SUBJECT", "STATE"],
+    "reference": {"STATE": "Fasted"},
+    "show": ["STATE"],
+    "log": True,
+    "stats": ["n", "mean (90% ci)", "estimate (90% ci)", "p-value"],
+}
+(
+    ts.table(
+        pk,
+        id="SUBJECT",
+        labels={"SUBJECT": "Subject", "AUC": "AUC (h*ng/mL)", "CMAX": "Cmax (ng/mL)"},
+    )
+    .add_part("Standard meal", where={"MEAL": "Standard"})
+    .add_model("linear", **model)
+    .add_part("High-fat meal", where={"MEAL": "High-fat"})
+    .add_model("linear", **model)
+    .title(
+        "Table 14.4.6", "Effect of food on the exposure", "Pharmacokinetic population"
+    )
+    .save("food-effect.pdf", "food-effect.docx", "food-effect.rtf", "food-effect.xlsx")
 )
-report.save("food-effect.pdf", "food-effect.docx", "food-effect.rtf")

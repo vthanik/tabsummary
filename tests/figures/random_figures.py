@@ -48,9 +48,10 @@ def random_figure(seed: int) -> tuple[Any, list[str]]:
         plot = ts.plot.survival(
             data, time="t", event={"event": 1}, panels=split,
             by="group" if len(groups) > 1 else None,
-            compare=len(groups) > 1 and r.random() < 0.5,
             labels={"t": name(r.choice([1, 3, 9]))},
         )  # fmt: skip
+        if len(groups) > 1 and r.random() < 0.5:
+            plot = plot.add_comparison("hazard ratio (ci)", "p-value", to=groups[0])
     else:
         places = r.choice(
             [
@@ -85,8 +86,8 @@ def random_figure(seed: int) -> tuple[Any, list[str]]:
         f"legend {place}": (0.4, lambda p: p.legend(place)),
         "legend border": (0.2, lambda p: p.legend(border=True)),
         f"rotation {turn}": (0.3, lambda p: p.x_axis(rotation=turn)),
-        "border": (0.3, lambda p: p.border().minor_grid()),
-        "title": (0.3, lambda p: p.title(title).footnote(title * 3)),
+        "border": (0.3, lambda p: p.borders().minor_grid()),
+        "title": (0.3, lambda p: p.title(title).add_footnote(title * 3)),
         "refline y": (0.3, lambda p: p.add_refline(y=20, label=name(2))),
     }
     if curves:
@@ -101,7 +102,7 @@ def random_figure(seed: int) -> tuple[Any, list[str]]:
                 0.3,
                 lambda p: p.axis_table("at risk", "events", "censored"),
             ),
-            "results inside": (0.2, lambda p: p.stats(loc="lower left")),
+            "results inside": (0.2, lambda p: p.add_stats(loc="lower left")),
         }
     for word, (often, step) in steps.items():
         if r.random() < often:

@@ -30,7 +30,7 @@ ts.plot.scatter(
 
 `fit="loess"` draws a smooth curve instead of a straight line. `correlation="spearman"` gives the rank
 correlation, and `log="xy"` uses logarithms on both axes. To choose the results below the plot, use
-[`.stats()`](../../reference/figure/legend-and-texts.md#stats). More examples: [`ts.plot.scatter`](../../reference/plot/scatter.md#examples).
+[`.add_stats()`](../../reference/figure/legend-and-texts.md#add_stats). More examples: [`ts.plot.scatter`](../../reference/plot/scatter.md#examples).
 
 ## Agreement: Bland-Altman plot
 

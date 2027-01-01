@@ -7,7 +7,7 @@
 | [`plot.boxplot`](boxplot.md) | Median, quartiles and outliers |
 | [`plot.lines`](lines.md) | One line for each subject |
 | [`plot.concentration`](concentration.md) | Mean drug concentration, on a linear and a log scale |
-| [`over_time`](../over_time.md) | Table of statistics at each visit |
+| [`Table.add_summary`](../table/add_summary.md) | The same statistics as a table |
 | [Change a figure](../figure.md) | Legend, axes, colors, texts and size: a method for each part |
 | [Values over time](../../guide/figures/over-time.md) | User guide |
 
@@ -48,6 +48,8 @@
       the bar is the mean divided and multiplied by the geometric SD.
     - `"mean"`, `"median"` or `"geometric mean"`: no error bar.
 
+    The level of an interval stands in the word: `"mean (90% ci)"`. Without it, the level is 95%.
+
 `relative_to`
 :   Reference group, for example `relative_to="Placebo"`. The figure then shows how much each other group
     differs from it at each visit, always with a confidence interval. The measure depends on `stats`:
@@ -56,25 +58,11 @@
     - Median: Hodges-Lehmann estimate of the difference.
     - Geometric mean: ratio of the geometric means.
 
-    `True` uses the first group. A group of `total` or `pool` that shares subjects with the reference is
-    not drawn, and a note says so. Each visit is analyzed separately and without covariates. For adjusted
-    differences, use [`ts.model`](../model.md).
-
-`compare`
-:   Reference group for p-values, for example `compare="Placebo"`. `True` uses the first group. All groups
-    stay in the figure with their own means. `.axis_table("n", "p")` prints a row of p-values for each
-    other group below the axis, and `plot.results` has them not rounded. With `"all pairs"`, every two
-    groups are compared, and the p-values are only in `plot.results`.
-
-    The p-values are not adjusted for the number of tests, and a note says so. `compare` and `relative_to`
-    do not go together, because `relative_to` has its own p-values.
-
-`test`
-:   Test for `compare`. The default fits `stats`:
-
-    - Mean, `"t test"`: Welch's t test, without equal variances.
-    - Median, `"wilcoxon"`: the Wilcoxon rank-sum test.
-    - Geometric mean, `"t test"`: Welch's t test of the logarithms.
+    `True` uses the first group. A group of `total`, or one of `levels` that contains others, shares subjects with the
+    reference. It is not drawn, and a note says so. Each visit is analyzed separately and without covariates. For
+    differences adjusted for the baseline value, use a table with
+    [`.add_comparison(covariates=)`](../table/add_comparison.md). A mixed model for all visits is
+    [`.add_model("mmrm")`](../table/add_model.md).
 
 `intervals`
 :   `"both"` is the default. `"upper"` draws only the upper half of the error bars.
@@ -88,7 +76,8 @@
       name comes first.
 
 `confidence`
-:   Confidence level, between 0 and 1: `confidence=0.90` gives 90% intervals.
+:   Confidence level of the comparison with `relative_to`, between 0 and 1, if `stats` names no interval, for
+    example `stats="mean", confidence=0.90`. Default: 0.95.
 
 ## Examples
 
@@ -231,7 +220,7 @@ versus
 
 ```python
 results = versus.results
-results.loc[results["statistic"] == "p", ["x", "group", "value", "text"]]
+results.loc[results["statistic"] == "p-value", ["x", "group", "value", "text"]]
 ```
 
 `stats` determines the measure. For a geometric mean, it is a ratio, and 1 means no difference:
@@ -247,25 +236,30 @@ safety.plot.means(
 )
 ```
 
-`.axis_table("n", "p")` prints them below each visit:
+`.axis_table("n", "p-value")` prints them below each visit:
 
 ```python
-versus.axis_table("n", "p")
+versus.axis_table("n", "p-value")
 ```
 
-### `compare=` and `.axis_table("p")`: p-values below each visit
+### `.add_comparison()`: p-values below each visit
 
 The figure keeps the means of all groups. Each dose has a row with its p-values against placebo:
 
 ```python
-safety.plot.means(adeg, **change, compare="Placebo").axis_table("n", "p")
+plot = safety.plot.means(adeg, **change)
+plot.add_comparison("p-value", to="Placebo")
 ```
 
-The test fits `stats`. For another one, write `test`:
+The test fits `stats`: Welch's t test for a mean, the same test of the logarithms for a geometric mean, and
+the Wilcoxon rank-sum test for a median. For another one, write `tests`:
 
 ```python
-safety.plot.means(adeg, **change, compare="Placebo", test="wilcoxon").axis_table("p")
+plot.add_comparison("p-value", to="Placebo", tests="wilcoxon")
 ```
+
+The p-values are not adjusted for the number of tests, and a note says so. `relative_to` has its own
+p-values, so it does not go together with this step.
 
 P-values of your own, such as those of a model, come from a data frame with a row for each group and visit.
 A group without a number gets no row:
@@ -443,9 +437,9 @@ ts.plot.means(
 ).add_points(teeth, y="length", by="given_as", marker="open circle", alpha=0.5)
 ```
 
-### `total=` and `pool=`: add groups
+### `total=` and `levels=`: add groups
 
-`total` adds a line for all subjects, and `pool` a line for combined groups:
+`total` adds a line for all subjects. A group of `levels` that contains others has its own line too:
 
 ```python
 adqs = pd.read_csv("data/adqs.csv")
@@ -453,7 +447,14 @@ safety.plot.means(
     adqs,
     "AVAL",
     x="AVISIT",
-    pool={"Any dose": ["Low Dose", "High Dose"]},
+    levels={
+        "TRT01A": {
+            "Placebo": "Placebo",
+            "Low Dose": "Low Dose",
+            "High Dose": "High Dose",
+            "Any dose": ["Low Dose", "High Dose"],
+        }
+    },
     total="All patients",
     labels={"AVAL": "ADAS-Cog (11)"},
 )
@@ -461,8 +462,16 @@ safety.plot.means(
 
 ### `confidence=`: the confidence level
 
+The level of the error bars stands in `stats`:
+
 ```python
-safety.plot.means(adeg, **change, confidence=0.9)
+safety.plot.means(adeg, **change, stats="mean (90% ci)")
+```
+
+`confidence` is for a comparison whose `stats` names no interval:
+
+```python
+safety.plot.means(adeg, **change, stats="median", relative_to=True, confidence=0.9)
 ```
 
 ### `.x_axis()` and `.y_axis()`: ticks and limits
@@ -504,5 +513,5 @@ safety.plot.means(adeg, **change, relative_to="Placebos")
 P-values without a group to compare with:
 
 ```{.python .error}
-safety.plot.means(adeg, **change).axis_table("n", "p")
+safety.plot.means(adeg, **change).axis_table("n", "p-value")
 ```

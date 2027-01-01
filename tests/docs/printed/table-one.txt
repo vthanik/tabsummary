@@ -1,0 +1,13 @@
+                                     Table 1
+                         Baseline characteristics, by sex
+──────────────────────────────────────────────────────────────────────────────────
+                                             Men              Women
+                                           (N=138)            (N=90)       p-value
+──────────────────────────────────────────────────────────────────────────────────
+Age (years), mean (SD)                 63.3 (9.1)        61.1 (8.8)         0.06
+Weight loss (pounds), median (Q1, Q3)   8.0 (0.5, 19.0)   4.0 (0.0, 11.0)   0.03
+ECOG 2 or more, n (%)                  30 (22%)          21 (23%)           0.78
+──────────────────────────────────────────────────────────────────────────────────
+p-value: Welch t test for Age (years).
+p-value: Wilcoxon rank sum test for Weight loss (pounds).
+p-value: chi-square test for ECOG 2 or more.

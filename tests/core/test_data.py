@@ -7,7 +7,6 @@ import numpy as np
 import pandas as pd
 import polars as pl
 import pytest
-from make import PEOPLE, labels
 
 import tabsummary as ts
 from tabsummary import InputError, SummaryWarning
@@ -203,89 +202,13 @@ def test_a_known_category_without_rows_is_no_mistake():
 # ---- the table itself
 
 
-def test_what_is_no_table_stops():
-    with pytest.raises(InputError, match=r"not 'LazyFrame'\. Write .collect"):
-        ts.summary(pl.from_pandas(PEOPLE).lazy(), "age")
-    with pytest.raises(InputError, match="pandas or Polars, not 'dict'"):
-        ts.summary({"age": [1]}, "age")
-
-
-def test_two_columns_with_one_name_stop():
-    twice = pd.DataFrame([[1, 2]], columns=["age", "age"])
-    with pytest.raises(InputError, match="two columns 'age'"):
-        ts.summary(twice, "age")
-    with pytest.raises(InputError, match="two columns '1'"):
-        ts.summary(pd.DataFrame([[1, 2]], columns=["1", 1]), "1")
-
-
-def test_names_that_are_numbers():
-    wide = pd.DataFrame({1: [1, 2, 3], 2020: ["a", "b", "a"]})
-    found = ts.summary(wide, 1, by="2020").stats("mean")
-    assert found.cell("1, mean", "a") == "2.0"
-
-
-def test_a_column_with_lists_stops():
-    with pytest.raises(InputError, match="holds lists"):
-        ts.summary(frame(x=[[1], [2]]), "x")
-
-
 def test_text_where_numbers_are_needed_stops():
     with pytest.raises(InputError, match="must be numeric, but it holds 'a'"):
         Data(frame(x=["1", "a"])).floats("x")
     assert Data(frame(x=["1", None])).floats("x")[0] == 1
 
 
-def test_small_numbers_of_a_32_bit_column_print_as_they_were():
-    found = ts.summary(frame(x=np.array([5.1, 5.1], np.float32)), "x")
-    assert found.stats("min").cell("x, min") == "5.1"
-
-
-def test_decimals_of_a_database_are_numbers():
-    x = [decimal.Decimal("1.50"), decimal.Decimal("2.50")]
-    for native in (frame(x=x), pl.DataFrame({"x": x})):
-        assert ts.summary(native, "x").stats("mean").cell("x, mean") == "2.00"
-
-
 # ---- names of columns
-
-
-def test_where_the_label_comes_from():
-    own = PEOPLE.copy()
-    own.attrs["labels"] = {"age": " Age (years) ", "weight": "", "sex": None}
-    assert labels(ts.summary(own, ["age", "weight", "sex"]))[0] == "Age (years)"
-    assert "weight" in labels(ts.summary(own, ["age", "weight"]))
-    said = ts.summary(own, ["age"], labels={"age": "Years"})
-    assert labels(said)[0] == "Years"
-    assert labels(ts.summary(own, {"age": "Own"}, labels={"age": "Years"}))[0] == "Own"
-
-
-def test_polars_takes_labels():
-    found = ts.summary(pl.from_pandas(PEOPLE), "age", labels={"age": "Age (years)"})
-    assert labels(found)[0] == "Age (years)"
-
-
-def test_subject_data_keeps_labels_that_a_merge_loses():
-    people = ts.subject_data(PEOPLE, id="id", by="arm", labels={"age": "Age (years)"})
-    merged = pd.DataFrame({"id": [1, 2]}).merge(PEOPLE, on="id")
-    assert merged.attrs == {}
-    assert labels(people.summary(merged, ["age"]))[0] == "Age (years)"
-    assert labels(people.summary(["age"]))[0] == "Age (years)"
-
-
-def test_which_label_wins_in_subject_data():
-    named = PEOPLE.copy()
-    named.attrs["labels"] = {"age": "from the subjects"}
-    lab = pd.DataFrame({"id": [1, 2], "age": [1, 2]})
-    people = ts.subject_data(named, id="id")
-    assert labels(people.summary(lab, "age"))[0] == "from the subjects"
-    lab.attrs["labels"] = {"age": "of the table"}
-    assert labels(people.summary(lab, "age"))[0] == "of the table"
-    said = ts.subject_data(named, id="id", labels={"age": "said once"})
-    assert labels(said.summary(lab, "age"))[0] == "said once"
-    assert labels(said.summary(lab, "age", labels={"age": "said here"}))[0] == (
-        "said here"
-    )
-    assert labels(said.summary("age", labels={"age": "said here"}))[0] == "said here"
 
 
 def test_the_partner_with_the_order():
@@ -362,3 +285,40 @@ def test_the_fast_way_for_numbers_gives_the_same_codes(make):
         slow = [-1 if v is None else seen.setdefault(v, len(seen)) for v in values]
         assert fast[0].tolist() == slow
         assert fast[1] == [*seen] and [*map(type, fast[1])] == [*map(type, seen)]
+
+
+def test_a_zero_of_a_sas_file_is_zero_and_a_small_number_stays():
+    """pandas reads a 0 of a SAS transport file as 16**-65."""
+    zero = 16.0**-65
+    data = Data(frame(x=[zero, -zero, zero * 88.4, zero / 1000, 1e-100, 1e-60]))
+    assert data.values("x") == [0, 0, 0, 0, 1e-100, 1e-60]
+    assert data.codes("x")[1] == [0, 1e-100, 1e-60]
+
+
+@pytest.mark.parametrize("make", [pd.DataFrame, pl.DataFrame])
+def test_a_small_p_value_of_your_own_stays(make):
+    own = make({"row": ["A", "B", "C"], "p": [1e-100, 2e-75, 16.0**-65]})
+    table = ts.table().add_numbers(own, rows="row", stats="{p:.3g}")
+    assert list(table.numbers["value"]) == [1e-100, 2e-75, 0]
+
+
+@pytest.mark.parametrize("day", ["2024-02-30", "2024-13", "2024-02-28T25"])
+def test_a_limit_that_is_no_date_stops(day):
+    """As text, 2024-03-01 is after 2024-02-30, but there is no such day."""
+    data = frame(id=[1, 2], day=["2024-02-28", "2024-03-01"])
+    say = rf'where=.*there is no date .{day}.*for example ">=2024-01-31"'
+    with pytest.raises(InputError, match=say):
+        _ = (
+            ts.table(data, id="id")
+            .add_count(label="Late", where={"day": f">={day}"})
+            .numbers
+        )
+
+
+def test_a_time_that_no_clock_shows_is_no_limit():
+    data = Data(frame(t=["08:30", "23:10", "25:10"]))
+    with pytest.warns(SummaryWarning, match="1 value of t is no valid time"):
+        assert data.where({"t": ">=09:00"}, "where=").tolist() == [False, True, False]
+    table = ts.table(data.native, id="row")
+    with pytest.raises(InputError, match="25:00"):
+        _ = table.add_count(label="Late", where={"t": ">=25:00"}).numbers

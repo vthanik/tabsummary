@@ -1,4 +1,4 @@
-"""The names of the groups: at their lines when they fit, otherwise in a legend."""
+"""The names of the groups: in a legend, or at their lines on request."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ import pytest
 from looking import faults, texts
 
 import tabsummary as ts
+from tabsummary import SummaryWarning
 from tabsummary.plot._layout import path_of
 from tabsummary.plot._measure import plain
 
@@ -51,7 +52,7 @@ def shortest(a, b):
 
 @pytest.mark.parametrize("marker", [False, True])
 def test_two_names_with_room_stand_at_their_lines(marker):
-    page = figure(marker=marker, **FAR)._layout_of()
+    page = figure(marker=marker, **FAR).legend("lines")._layout_of()
     assert sorted(plain(t.line) for t in names(page)) == ["Drug", "Placebo"]
     assert not page.keys and not faults(page)
     plot = page.plots[0]
@@ -67,7 +68,8 @@ def test_two_names_with_room_stand_at_their_lines(marker):
 
 
 def test_a_name_has_the_color_of_its_line():
-    page = figure(**FAR).group("Placebo", color="#884400")._layout_of()
+    plot = figure(**FAR).group("Placebo", color="#884400")
+    page = plot.legend("lines")._layout_of()
     colors = {plain(t.line): t.font.color for t in names(page)}
     assert colors["Placebo"] == "#884400" != colors["Drug"]
 
@@ -81,14 +83,12 @@ CROWD = {f"Site_{k}": (50 + k % 3 / 9, 50 + k / 40) for k in range(8)} | {
 @pytest.mark.parametrize(
     "plot",
     [
-        figure(**CLOSE),
-        figure(**CROWD),
-        figure(**FAR).legend(title="Treatment"),
-        figure(**FAR).legend(ncols=1),
-        figure(**FAR).legend("bottom"),
-        figure(marker=True, **FAR).lines(group="Drug", visible=False),
+        figure(**FAR),
+        figure(**CLOSE).legend("lines"),
+        figure(**CROWD).legend("lines"),
+        figure(marker=True, **FAR).lines(group="Drug", visible=False).legend("lines"),
     ],
-    ids=["close", "many", "title", "ncols", "asked", "no line"],
+    ids=["not asked", "close", "many", "no line"],
 )
 def test_otherwise_there_is_a_legend_and_no_name_twice(plot):
     page = plot._layout_of()
@@ -98,7 +98,7 @@ def test_otherwise_there_is_a_legend_and_no_name_twice(plot):
 
 
 def test_the_choice_is_no_warning(recwarn):
-    figure(**CROWD)._layout_of()
+    figure(**CROWD).legend("lines")._layout_of()
     assert not [str(w.message) for w in recwarn]
 
 
@@ -183,15 +183,15 @@ def test_one_group_needs_no_name():
     assert not page.keys and not texts(page, "legend")
 
 
-def test_every_panel_names_its_lines_or_none_does():
-    page = figure(panels=["Women", "Men"], **FAR)._layout_of()
+def test_every_panel_names_its_lines():
+    page = figure(panels=["Women", "Men"], **FAR).legend("lines")._layout_of()
     assert len(names(page)) == 4 and not page.keys
     frame = pd.concat(
         [data(**FAR).assign(sex="Women"), data(Drug=(50, 51)).assign(sex="Men")]
     )
     page = ts.plot.Figure(frame, x="week", by="arm", panels="sex").add_line(y="y")
-    page = page._layout_of()
-    assert len(page.keys) == 2 and not names(page)
+    page = page.legend("lines")._layout_of()
+    assert len(names(page)) == 3 and not page.keys
 
 
 def stroke(line):
@@ -203,7 +203,7 @@ def stroke(line):
 @pytest.mark.parametrize("x", [10.6, 11, 11.4, 11.8, 12])
 def test_a_name_does_not_touch_a_line_at_a_value(x):
     """The name stood on the line of the primary analysis."""
-    page = figure(**FAR).add_refline(x=x)._layout_of()
+    page = figure(**FAR).add_refline(x=x).legend("lines")._layout_of()
     (line,) = (s for s in page.strokes if s.part == "reflines")
     assert len(names(page)) == 2
     for name in names(page):
@@ -219,7 +219,7 @@ def test_a_name_does_not_touch_a_symbol(many, size):
         for g, k in (("Drug", 3), ("Placebo", -2))
     )
     plot = ts.plot.Figure(frame, x="week", by="arm").add_line(y="y", marker=True)
-    page = plot.points(markersize=size)._layout_of()
+    page = plot.points(markersize=size).legend("lines")._layout_of()
     assert len(names(page)) == 2
     dots = [path_of(page.plots[0], m) for m in page.plots[0].marks
             if m.part == "points"]  # fmt: skip
@@ -238,8 +238,22 @@ def test_what_a_symbol_means_stays_in_the_figure():
         }
     )
     plot = ts.plot.survival(people, time="months", event={"died": 1}, by="arm")
-    page = plot._layout_of()
+    page = plot.legend("lines")._layout_of()
     said = {plain(t.line) for t in names(page)} - {"Censored"}
     assert sorted(said) == ["Drug", "Placebo"]
     assert "Censored" in " ".join(texts(page))
     assert {k.entry.group for k in page.keys} == {""}
+
+
+def test_a_title_has_no_place_at_the_lines():
+    with pytest.warns(SummaryWarning, match="names at the lines have no title"):
+        figure(**FAR).legend("lines", title="Treatment")._layout_of()
+
+
+def test_the_name_of_a_column_is_no_title():
+    """Nobody asked for "arm" above the names. A label is one."""
+    assert "arm" not in texts(figure(**FAR)._layout_of())
+    plot = ts.plot.Figure(
+        data(**FAR), x="week", by="arm", labels={"arm": "Treatment"}
+    ).add_line(y="y")
+    assert "Treatment" in texts(plot._layout_of(), "legend")

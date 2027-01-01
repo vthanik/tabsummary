@@ -1,4 +1,4 @@
-# Expected values for tests/tables/test_model.py, from R.
+# Expected values for tests/core/test_table_model.py, from R.
 # Run from the root of the repository: Rscript validation/derive/model_tables.R
 # Data: validation/data, and the tables of the public CDISC pilot study, which stay
 # outside of this repository (set PILOT to their folder).

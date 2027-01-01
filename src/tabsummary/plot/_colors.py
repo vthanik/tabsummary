@@ -61,7 +61,6 @@ class Style:
 
     line: str
     fill: str
-    dash: Any
     point: str
     hatch: str = ""
     place: int = 0
@@ -121,11 +120,10 @@ def styles(
             hatch = ""
             if name == "NE":
                 line = "#8A8F98"
-        # The ninth group has the first color again, with another line and symbol.
+        # The ninth group has the first color again, with another symbol.
         other = i + i // len(LINES)
         out[name] = Style(
-            line, fill, DASHES[other % len(DASHES)], POINTS[other % len(POINTS)],
-            hatch, i,
+            line, fill, POINTS[other % len(POINTS)], hatch, i
         )  # fmt: skip
     return out
 

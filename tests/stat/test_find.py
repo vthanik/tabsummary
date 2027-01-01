@@ -1,24 +1,26 @@
 """``ts.stat.find()``, and the names that ``ts.stat`` collects from its modules.
 
-The calls that the catalogue shows are read here: each function must exist and know the
-words that are written. Each module runs its own calls in its own test.
+The direct calls that the catalogue shows are read here: each function must exist and
+know the words that are written. Each module runs its own calls in its own test. The
+steps of a table run here.
 """
 
 from __future__ import annotations
 
 import ast
 import inspect
+import re
 import subprocess
 import sys
 from types import FunctionType
 from typing import Any
 
+import numpy as np
 import pandas as pd
 import pytest
 
 import tabsummary as ts
-from tabsummary import _compare, _steps, _words
-from tabsummary.stat import _find
+from tabsummary.stat import _find, numbers, ranks, survival
 from tabsummary.stat._catalogue import Entry
 
 ENTRIES: tuple[Entry, ...] = ts.stat.CATALOGUE
@@ -42,6 +44,8 @@ def names(text: str) -> list[str]:
         ("compare two percents", "risk_difference"),
         ("hazard ratio", "Hazard ratio"),
         ("ANCOVA", "Linear model (ANCOVA)"),
+        ("VIF", "Linear model (ANCOVA)"),
+        ("LACKFIT", "Logistic regression (odds ratios)"),
         ("odds ratio", "odds_ratio"),
         ("logrank", "Log-rank test"),
         ("log-rank", "Log-rank test"),
@@ -69,7 +73,7 @@ def test_what_is_printed() -> None:
     assert shown == (
         "Wilcoxon rank sum test: "
         "Are the values in one group higher than in the other?\n"
-        '  in a table  .p_values("wilcoxon")\n'
+        '  in a table  .add_comparison("p-value", tests="wilcoxon")\n'
         "  direct      ts.stat.wilcoxon(high, placebo)\n"
         "  SAS         PROC NPAR1WAY WILCOXON\n"
         "  R           wilcox.test(x, y)"
@@ -152,50 +156,94 @@ def test_the_direct_call(entry: Entry) -> None:
         words_fit(call, getattr(ts.stat, ast.unparse(call.func).split(".")[2]))
 
 
+def _trial() -> dict[str, Any]:
+    """Every way into a table finds its columns here."""
+    n, draw = 180, np.random.default_rng(3)
+    data = pd.DataFrame({
+        "id": range(n), "group": np.resize(["Placebo", "Low", "High"], n),
+        "center": draw.choice(["North", "South"], n),
+        "sex": draw.choice(["F", "M"], n), "age": draw.normal(60, 9, n).round(),
+        "baseline": draw.normal(20, 4, n), "years": draw.uniform(0.5, 2, n),
+        "months": draw.uniform(1, 20, n), "died": draw.integers(0, 2, n),
+        "falls": draw.poisson(1.2, n), "severity": draw.integers(1, 4, n),
+        "auc": draw.lognormal(3, 0.4, n), "change": draw.normal(2, 3, n),
+    })  # fmt: skip
+    visits = [data.assign(visit=v, change=draw.normal(2, 3, n)) for v in ("1", "2")]
+    events = pd.DataFrame({"id": draw.integers(0, n, 90), "term": "Fall"})
+    study = ts.subject_data(
+        data, id="id", by="group", levels={"group": ["Placebo", "Low", "High"]}
+    )
+    survival = study.table().add_survival(
+        time="months", time_unit="months", event={"died": 1}
+    )
+    rate = study.table(events).add_rate(
+        "term", count="subjects", time="years", time_unit="years"
+    )
+    return {
+        "empty": study.table(), "events": study.table(events), "rate": rate,
+        "numbers": study.table().add_summary("age"), "survival": survival,
+        "shares": study.table().add_count("sex"), "models": ts.table(data, id="id"),
+        "visits": ts.table(pd.concat(visits), id="id"),
+        "data": data, "columns": ["age", "change"],
+    }  # fmt: skip
+
+
+TRIAL = _trial()
+
+
+def _start(entry: Entry) -> str:
+    """The table that the step of an entry goes on with."""
+    text = entry.in_table
+    if ".add_model(" in text:
+        return "visits" if "mmrm" in text else "models"
+    if ".add_rate(" in text:
+        return "events"
+    if not text.startswith(".add_comparison("):
+        return "empty"
+    if entry in survival.CATALOGUE:
+        return "survival"
+    if "rate" in text:
+        return "rate"
+    of_numbers = "Adjusted p-values", "Dunnett test", "van_elteren"
+    own = (*numbers.CATALOGUE, *ranks.CATALOGUE)
+    return "numbers" if entry in own or entry.name in of_numbers else "shares"
+
+
+@pytest.mark.filterwarnings("ignore")
 @pytest.mark.parametrize(
     "entry", [e for e in ENTRIES if e.in_table], ids=lambda e: e.name
 )
 def test_the_way_into_a_table(entry: Entry) -> None:
+    """It runs as it is written, and prints a number more."""
     text = entry.in_table
-    if "weights=" in text and "weights" not in inspect.signature(ts.summary).parameters:
-        pytest.xfail("weights= of ts.summary is not made yet")
-    assert text.startswith(("ts.", ".")), text
-    for part in text.split(" or "):
-        tree = ast.parse(f"table{part}" if part.startswith(".") else part)
-        for call in (n for n in ast.walk(tree) if isinstance(n, ast.Call)):
-            step_fits(call)
-
-
-def step_fits(call: ast.Call) -> None:
-    assert isinstance(call.func, ast.Attribute)
-    name = call.func.attr
-    said = [a.value for a in call.args if isinstance(a, ast.Constant)]
-    if ast.unparse(call.func) == f"ts.{name}":
-        words_fit(call, getattr(ts, name))
-    elif name == "stats":
-        for text in said:
-            _words.read_all(text)
-        for word in call.keywords:
-            assert isinstance(word.value, ast.Constant)
-            _words.read_all(word.value.value, "percent")
-        words_fit(call, _steps.Steps.stats)
-    elif name == "compare":
-        known = {m for kind in _compare.MEASURES.values() for m in kind}
-        for text in said[1:]:
-            bare = text.removesuffix(" (ci)")
-            assert any(bare.startswith(m) for m in known), text
-    else:
-        assert name == "p_values", name
-        known = {t for kind in _compare.TESTS.values() for t in kind}
-        assert not said or said[0] in known, said
+    if text.startswith("ts."):
+        assert "1.00" in repr(eval(text, {"ts": ts, **TRIAL}))
+        return
+    before = TRIAL[_start(entry)]
+    made = eval(f"before{text}", {"before": before})
+    (page,) = made.pages
+    have = 0
+    if text.startswith(".add_comparison("):
+        have = sum(bool(x) for _, cells in before.pages[0].rows for x in cells)
+    cells = [x for _, row in page.rows for x in row if x]
+    assert len(cells) > have, text
+    assert not {"NE", "NA"} & {*cells}, text
 
 
 def test_words_that_mean_the_same_are_not_empty_words() -> None:
     assert not set.union(*_find.ALIKE) & _find.EMPTY
 
 
+def test_no_way_names_a_step_that_is_gone() -> None:
+    old = re.compile(r"\.(compare|p_values|stats)\(|ts\.(summary|counts|model)\(")
+    assert [e.name for e in ENTRIES if old.search(e.in_table)] == []
+
+
 def test_the_rate_of_a_table_is_made_as_the_catalogue_says() -> None:
     entry = next(e for e in ENTRIES if e.name == "Rate")
-    df = pd.DataFrame({"term": ["Fall", None], "years": [1, 3]})
-    table = eval(entry.in_table, {"ts": ts, "df": df})
-    assert table.cell("Fall").startswith("25.00 (")
+    people = pd.DataFrame({"id": [1, 2], "years": [1, 3]})
+    falls = pd.DataFrame({"id": [1], "term": ["Fall"]})
+    table = ts.subject_data(people, id="id").table(falls)
+    (page,) = eval(f"table{entry.in_table}", {"table": table}).pages
+    # One subject with a fall in 1 + 3 years: 25 for 100 years.
+    assert page.rows[-1][1][0].startswith("25.00 (")

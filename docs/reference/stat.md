@@ -32,7 +32,7 @@ groups = {name: rows["WEIGHTBL"] for name, rows in adsl.groupby("TRT01A")}
 ts.stat.tukey(groups)
 ```
 
-A model is a `Fit`, which [`ts.model`](model.md) shows as a table. Its parts are explained in
+A model is a `Fit`, which [`.add_model()`](table/add_model.md) shows as a table. Its parts are explained in
 [Models](stat/models.md).
 
 Write the name of a line after a dot to use its value. The numbers are not rounded then. Values below

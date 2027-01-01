@@ -71,7 +71,9 @@ import tabsummary as ts
 
 data = "https://vthanik.github.io/tabsummary/examples/data/"
 adsl = pd.read_csv(data + "adsl.csv")
-ts.summary(adsl, {"AGE": "Age (years)", "SEX": "Sex"}, id="USUBJID", by="TRT01A")
+
+subjects = ts.subject_data(adsl, id="USUBJID", by="TRT01A")
+subjects.table().add_summary("AGE").add_count("SEX")
 ```
 
 If you see this table, everything works. In a script, write `print(...)` around the last line.

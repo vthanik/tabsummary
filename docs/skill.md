@@ -5,8 +5,8 @@ new, so an assistant does not know it well and guesses names that do not exist. 
 corrects that.
 
 - **Assistant**: a program that you ask in plain words, and that writes and runs code.
-- **Skill**: a folder of text files that the assistant reads when it needs them. It says which function makes which
-  table, and has a program for each usual one. We run all its programs in our tests.
+- **Skill**: a folder of text files that the assistant reads when it needs them. It says which step adds which
+  rows, and has a program for each usual table. We run all its programs in our tests.
 - **Prompt**: the message that you type.
 
 ## Install the skill
@@ -19,7 +19,7 @@ You do this once. Choose the line for your assistant.
 /plugin install tabsummary --marketplace vthanik/tabsummary
 ```
 
-To save the tables as PDF, Word or RTF, install the skill of `tabreport` too:
+To save the tables as PDF, Word, RTF or Excel, install the skill of `tabreport` too:
 
 ```text
 /plugin install tabreport --marketplace vthanik/tabsummary

@@ -1,6 +1,6 @@
 # Survival
 
-Time to an event, with censoring. For tables and figures, see [`ts.survival`](../survival.md) and
+Time to an event, with censoring. For tables and figures, see [`.add_survival()`](../table/add_survival.md) and
 [`ts.plot.survival`](../plot/survival.md).
 
 The examples on this page use these data:

@@ -1,0 +1,210 @@
+<Report: 1 figure>
+  Figure 5
+  Discrimination of two laboratory values for cirrhosis
+
+ROC curve of Bilirubin and Copper in urine, 310 subjects, 4.8 x 5.9 inches
+2 of 312 subjects are not shown: 2 with missing copper in urine.
+CI for the area: DeLong.
+Difference = area of Bilirubin minus area of Copper in urine. p-value: DeLong test.
+Dashed line = chance.
+panel | group | cut | sensitivity | specificity
+ | Bilirubin | nan | 0 | 1
+ | Bilirubin | 28 | 0 | 0.99505
+ | Bilirubin | 25.5 | 0 | 0.9901
+ | Bilirubin | 24.5 | 0.0092593 | 0.9901
+ | Bilirubin | 22.5 | 0.0092593 | 0.98515
+ | Bilirubin | 21.6 | 0.018519 | 0.98515
+ | Bilirubin | 20 | 0.018519 | 0.9802
+ | Bilirubin | 17.9 | 0.027778 | 0.9802
+ | Bilirubin | 17.4 | 0.037037 | 0.9703
+ | Bilirubin | 17.2 | 0.046296 | 0.9703
+ | Bilirubin | 17.1 | 0.055556 | 0.9703
+ | Bilirubin | 16.2 | 0.064815 | 0.9703
+ | Bilirubin | 14.5 | 0.074074 | 0.9703
+ | Bilirubin | 14.4 | 0.083333 | 0.9703
+ | Bilirubin | 14.1 | 0.092593 | 0.9703
+ | Bilirubin | 14 | 0.092593 | 0.96535
+ | Bilirubin | 13 | 0.092593 | 0.9604
+ | Bilirubin | 12.6 | 0.10185 | 0.9604
+ | Bilirubin | 12.2 | 0.11111 | 0.9604
+ | Bilirubin | 11.4 | 0.12963 | 0.9604
+ | Bilirubin | 11 | 0.12963 | 0.95545
+ | Bilirubin | 10.8 | 0.13889 | 0.95545
+ | Bilirubin | 8.7 | 0.13889 | 0.9505
+ | Bilirubin | 8.6 | 0.13889 | 0.94554
+ | Bilirubin | 8.5 | 0.15741 | 0.94554
+ | Bilirubin | 8.4 | 0.16667 | 0.94554
+ | Bilirubin | 8 | 0.17593 | 0.94554
+ | Bilirubin | 7.3 | 0.17593 | 0.94059
+ | Bilirubin | 7.2 | 0.18519 | 0.93564
+ | Bilirubin | 7.1 | 0.2037 | 0.93564
+ | Bilirubin | 6.8 | 0.21296 | 0.93564
+ | Bilirubin | 6.7 | 0.22222 | 0.93564
+ | Bilirubin | 6.6 | 0.24074 | 0.93069
+ | Bilirubin | 6.5 | 0.25 | 0.93069
+ | Bilirubin | 6.4 | 0.26852 | 0.92574
+ | Bilirubin | 6.3 | 0.27778 | 0.92574
+ | Bilirubin | 6.1 | 0.27778 | 0.92079
+ | Bilirubin | 6 | 0.27778 | 0.91584
+ | Bilirubin | 5.9 | 0.27778 | 0.91089
+ | Bilirubin | 5.7 | 0.27778 | 0.90099
+ | Bilirubin | 5.6 | 0.2963 | 0.90099
+ | Bilirubin | 5.5 | 0.2963 | 0.89604
+ | Bilirubin | 5.2 | 0.30556 | 0.89109
+ | Bilirubin | 5.1 | 0.32407 | 0.89109
+ | Bilirubin | 5 | 0.33333 | 0.88614
+ | Bilirubin | 4.7 | 0.33333 | 0.87129
+ | Bilirubin | 4.5 | 0.34259 | 0.86139
+ | Bilirubin | 4.4 | 0.35185 | 0.86139
+ | Bilirubin | 4 | 0.36111 | 0.85644
+ | Bilirubin | 3.9 | 0.37037 | 0.85149
+ | Bilirubin | 3.8 | 0.37037 | 0.84653
+ | Bilirubin | 3.7 | 0.37963 | 0.84653
+ | Bilirubin | 3.6 | 0.39815 | 0.84158
+ | Bilirubin | 3.5 | 0.40741 | 0.83168
+ | Bilirubin | 3.4 | 0.42593 | 0.81683
+ | Bilirubin | 3.3 | 0.44444 | 0.81188
+ | Bilirubin | 3.2 | 0.48148 | 0.79703
+ | Bilirubin | 3.1 | 0.48148 | 0.78713
+ | Bilirubin | 3 | 0.49074 | 0.77723
+ | Bilirubin | 2.9 | 0.5 | 0.77228
+ | Bilirubin | 2.8 | 0.50926 | 0.76733
+ | Bilirubin | 2.7 | 0.51852 | 0.76733
+ | Bilirubin | 2.6 | 0.52778 | 0.76733
+ | Bilirubin | 2.5 | 0.53704 | 0.75743
+ | Bilirubin | 2.4 | 0.53704 | 0.74257
+ | Bilirubin | 2.3 | 0.5463 | 0.71782
+ | Bilirubin | 2.2 | 0.55556 | 0.71287
+ | Bilirubin | 2.1 | 0.58333 | 0.69307
+ | Bilirubin | 2 | 0.59259 | 0.66832
+ | Bilirubin | 1.9 | 0.59259 | 0.64851
+ | Bilirubin | 1.8 | 0.62037 | 0.63861
+ | Bilirubin | 1.7 | 0.62037 | 0.63366
+ | Bilirubin | 1.6 | 0.62963 | 0.61386
+ | Bilirubin | 1.5 | 0.63889 | 0.60396
+ | Bilirubin | 1.4 | 0.68519 | 0.59406
+ | Bilirubin | 1.3 | 0.75926 | 0.56436
+ | Bilirubin | 1.2 | 0.77778 | 0.53465
+ | Bilirubin | 1.1 | 0.82407 | 0.47525
+ | Bilirubin | 1 | 0.84259 | 0.42574
+ | Bilirubin | 0.9 | 0.87963 | 0.37624
+ | Bilirubin | 0.8 | 0.91667 | 0.31188
+ | Bilirubin | 0.7 | 0.93519 | 0.22277
+ | Bilirubin | 0.6 | 1 | 0.15347
+ | Bilirubin | 0.5 | 1 | 0.054455
+ | Bilirubin | 0.4 | 1 | 0.014851
+ | Bilirubin | 0.3 | 1 | 0
+ | Copper in urine | nan | 0 | 1
+ | Copper in urine | 588 | 0.0092593 | 1
+ | Copper in urine | 558 | 0.018519 | 1
+ | Copper in urine | 464 | 0.027778 | 1
+ | Copper in urine | 444 | 0.027778 | 0.99505
+ | Copper in urine | 412 | 0.037037 | 0.99505
+ | Copper in urine | 380 | 0.046296 | 0.99505
+ | Copper in urine | 358 | 0.046296 | 0.9901
+ | Copper in urine | 308 | 0.055556 | 0.9901
+ | Copper in urine | 290 | 0.064815 | 0.9901
+ | Copper in urine | 281 | 0.064815 | 0.98515
+ | Copper in urine | 280 | 0.074074 | 0.98515
+ | Copper in urine | 269 | 0.083333 | 0.98515
+ | Copper in urine | 267 | 0.092593 | 0.98515
+ | Copper in urine | 262 | 0.10185 | 0.9802
+ | Copper in urine | 251 | 0.10185 | 0.97525
+ | Copper in urine | 247 | 0.10185 | 0.9703
+ | Copper in urine | 243 | 0.10185 | 0.96535
+ | Copper in urine | 234 | 0.11111 | 0.96535
+ | Copper in urine | 233 | 0.12037 | 0.96535
+ | Copper in urine | 231 | 0.12963 | 0.9604
+ | Copper in urine | 227 | 0.12963 | 0.9505
+ | Copper in urine | 225 | 0.12963 | 0.94554
+ | Copper in urine | 221 | 0.13889 | 0.94554
+ | Copper in urine | 220 | 0.14815 | 0.94554
+ | Copper in urine | 219 | 0.14815 | 0.94059
+ | Copper in urine | 217 | 0.14815 | 0.93564
+ | Copper in urine | 210 | 0.15741 | 0.93564
+ | Copper in urine | 209 | 0.16667 | 0.93564
+ | Copper in urine | 208 | 0.16667 | 0.93069
+ | Copper in urine | 207 | 0.17593 | 0.93069
+ | Copper in urine | 205 | 0.17593 | 0.92574
+ | Copper in urine | 201 | 0.17593 | 0.92079
+ | Copper in urine | 200 | 0.19444 | 0.92079
+ | Copper in urine | 199 | 0.19444 | 0.91584
+ | Copper in urine | 196 | 0.2037 | 0.91584
+ | Copper in urine | 188 | 0.21296 | 0.91089
+ | Copper in urine | 186 | 0.21296 | 0.90594
+ | Copper in urine | 182 | 0.21296 | 0.90099
+ | Copper in urine | 178 | 0.22222 | 0.90099
+ | Copper in urine | 177 | 0.22222 | 0.89604
+ | Copper in urine | 173 | 0.22222 | 0.89109
+ | Copper in urine | 172 | 0.23148 | 0.88119
+ | Copper in urine | 161 | 0.24074 | 0.87129
+ | Copper in urine | 159 | 0.25926 | 0.86634
+ | Copper in urine | 158 | 0.25926 | 0.86139
+ | Copper in urine | 156 | 0.26852 | 0.86139
+ | Copper in urine | 155 | 0.27778 | 0.86139
+ | Copper in urine | 154 | 0.27778 | 0.85644
+ | Copper in urine | 152 | 0.27778 | 0.84653
+ | Copper in urine | 150 | 0.28704 | 0.84653
+ | Copper in urine | 148 | 0.28704 | 0.84158
+ | Copper in urine | 145 | 0.2963 | 0.84158
+ | Copper in urine | 143 | 0.2963 | 0.83168
+ | Copper in urine | 141 | 0.2963 | 0.82673
+ | Copper in urine | 140 | 0.31481 | 0.82673
+ | Copper in urine | 139 | 0.32407 | 0.82673
+ | Copper in urine | 138 | 0.33333 | 0.82673
+ | Copper in urine | 136 | 0.34259 | 0.82673
+ | Copper in urine | 131 | 0.34259 | 0.82178
+ | Copper in urine | 130 | 0.35185 | 0.82178
+ | Copper in urine | 129 | 0.35185 | 0.81188
+ | Copper in urine | 124 | 0.35185 | 0.80693
+ | Copper in urine | 123 | 0.37037 | 0.80198
+ | Copper in urine | 122 | 0.37963 | 0.80198
+ | Copper in urine | 121 | 0.38889 | 0.78713
+ | Copper in urine | 116 | 0.39815 | 0.78713
+ | Copper in urine | 115 | 0.40741 | 0.78713
+ | Copper in urine | 114 | 0.40741 | 0.78218
+ | Copper in urine | 112 | 0.40741 | 0.77723
+ | Copper in urine | 111 | 0.42593 | 0.77723
+ | Copper in urine | 110 | 0.43519 | 0.77723
+ | Copper in urine | 108 | 0.44444 | 0.76733
+ | Copper in urine | 107 | 0.44444 | 0.76238
+ | Copper in urine | 105 | 0.4537 | 0.75248
+ | Copper in urine | 103 | 0.47222 | 0.75248
+ | Copper in urine | 102 | 0.48148 | 0.74257
+ | Copper in urine | 101 | 0.49074 | 0.74257
+ | Copper in urine | 100 | 0.5 | 0.74257
+ | Copper in urine | 97 | 0.50926 | 0.74257
+ | Copper in urine | 96 | 0.51852 | 0.73267
+ | Copper in urine | 95 | 0.51852 | 0.72772
+ | Copper in urine | 94 | 0.53704 | 0.71782
+ | Copper in urine | 91 | 0.5463 | 0.71782
+ | Copper in urine | 90 | 0.5463 | 0.71287
+ | Copper in urine | 89 | 0.55556 | 0.70792
+ | Copper in urine | 88 | 0.56481 | 0.70297
+ | Copper in urine | 86 | 0.57407 | 0.69802
+ | Copper in urine | 84 | 0.57407 | 0.68317
+ | Copper in urine | 82 | 0.57407 | 0.67327
+ | Copper in urine | 81 | 0.57407 | 0.66337
+ | Copper in urine | 80 | 0.58333 | 0.65842
+ | Copper in urine | 79 | 0.59259 | 0.64851
+ | Copper in urine | 78 | 0.59259 | 0.64356
+ | Copper in urine | 77 | 0.61111 | 0.63366
+ | Copper in urine | 76 | 0.62037 | 0.62871
+ | Copper in urine | 75 | 0.63889 | 0.60891
+ | Copper in urine | 74 | 0.64815 | 0.59406
+ | Copper in urine | 73 | 0.65741 | 0.57426
+ | Copper in urine | 72 | 0.66667 | 0.57426
+ | Copper in urine | 71 | 0.66667 | 0.56931
+ | Copper in urine | 70 | 0.66667 | 0.56436
+ | Copper in urine | 69 | 0.66667 | 0.55446
+ | Copper in urine | 68 | 0.66667 | 0.54455
+ | Copper in urine | 67 | 0.67593 | 0.51485
+ | Copper in urine | 65 | 0.68519 | 0.5
+ | Copper in urine | 64 | 0.69444 | 0.5
+ | Copper in urine | 63 | 0.71296 | 0.49505
+ | Copper in urine | 62 | 0.72222 | 0.4901
+ | Copper in urine | 60 | 0.72222 | 0.48515
+ | Copper in urine | 59 | 0.72222 | 0.4802
+ | Copper in urine | 58 | 0.75926 | 0.4703
+ | Copper in urine | 57 | 0.77778 | 0.4604
+ | Copper in urine | 54 | 0.77778 | 0.4505

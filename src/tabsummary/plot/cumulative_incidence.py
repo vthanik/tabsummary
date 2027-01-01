@@ -3,24 +3,24 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Literal
 
 import numpy as np
 from narwhals.stable.v2.typing import IntoDataFrame
 
-from .. import _print
 from .. import _survival as tables
-from .._ask import Ask
+from .._ask import Ask, group_masks
 from .._data import Data, Mask
 from .._errors import InputError
 from .._groups import SINGLE, Group, many
-from .._summary import _group_masks
 from .._words import ci
 from . import _read, _times
 from ._colors import INK, Style, styles
+from ._comparison import Comparison, P, comparable, not_tested
 from ._parts import parts_of
 from ._spec import Axis, Below, Entry, Mark, Panel, Results, Spec, no_values
+from ._times import HUGE, Statistics, p_text
 from .figure import Figure, of_study
 
 
@@ -35,7 +35,7 @@ def cumulative_incidence(
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
     panels: str | None = None,
-    compare: str | bool | None = None,
+    pages: str | Sequence[str] | None = None,
     at: float | Sequence[float] | str | None = None,
     competing_curves: bool = False,
     time_unit: Literal["days", "weeks", "months", "years"] | None = None,
@@ -44,7 +44,6 @@ def cumulative_incidence(
     confidence: float | None = None,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
-    pool: Mapping[str, Sequence[str]] | None = None,
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
@@ -53,9 +52,11 @@ def cumulative_incidence(
     The curve is the percent of subjects with the event over time (Aalen-Johansen
     estimate). Use it if another event can prevent the event of interest, for example
     death before a relapse. 1 minus Kaplan-Meier would be too high in this case. The
-    legend shows the events and the p-value of Gray's test. To change a part, call the
-    method with its name: ``.legend("upper left")``, ``.bands()``,
-    ``.intervals(at=[6, 12])``.
+    legend shows the events and the p-value of Gray's test of all groups.
+    ``.add_comparison("hazard ratio (ci)", "p-value", to="Placebo")`` prints the
+    subdistribution hazard ratios of Fine and Gray, and Gray's test of each pair
+    instead. To change a part, call the method with its name:
+    ``.legend("upper left")``, ``.bands()``, ``.intervals(at=[6, 12])``.
 
     Args:
         data: Data frame with one row for each subject.
@@ -71,9 +72,8 @@ def cumulative_incidence(
         id: Column that identifies the subject.
         where: Selects rows, for example ``where={"PARAMCD": "RELAPSE"}``.
         panels: Column that splits the figure, one plot for each value.
-        compare: Reference group for the subdistribution hazard ratios of Fine and Gray
-            and for Gray's test of each pair. ``True`` uses the first group. Default:
-            one test of all groups.
+        pages: One picture for each value of this column, or for each combination of a
+            list of columns: ``pages=["SEX", "AGEGR1"]``.
         at: Time, or list of times, at which the legend shows the cumulative incidence
             with its interval, in the unit of the axis, for example ``at=[12, 24]``.
         competing_curves: If ``True``, also draws the cumulative incidence of the
@@ -84,10 +84,11 @@ def cumulative_incidence(
         empty: Meaning of an empty cell in the columns of ``event`` and ``competing``.
             Such a subject is censored, and a note counts them. ``"no"`` confirms that
             no event occurred, and removes the note.
-        confidence: Confidence level, between 0 and 1. Default: 0.95.
+        confidence: Confidence level of all intervals, between 0 and 1. Default: 0.95.
+            It can also stand in a word: ``.add_stats("at 12 (90% ci)")``.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and panels.
-        pool: Adds a curve that combines groups.
+            One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a curve for all subjects.
         labels: Labels for your columns.
 
@@ -111,24 +112,28 @@ def cumulative_incidence(
     others, other = _condition(competing, "competing=", {"status": 2})
     said = {
         "time": time, "event": main[0], "by": by, "id": id, "where": where,
-        "within": panels, "empty": "no", "time_unit": time_unit, "show_in": show_in,
+        "panels": panels, "empty": "no", "time_unit": time_unit, "show_in": show_in,
         "at": at, "confidence": confidence, "out_of": out_of, "levels": levels,
-        "pool": pool, "total": total or None, "labels": labels,
+        "total": total or None, "labels": labels,
     }  # fmt: skip
-    result = _times.asked("cumulative_incidence", data, said)
-    ask = result._ask
+    ask = _times.asked("cumulative_incidence", data, said)
     kind, unclear = _kinds(ask, main, others, empty)
-    ref = None
-    if compare is not None and compare is not False:
-        if len(ask.groups) < 2:
-            raise InputError("compare=: there is only one group. Name groups with by=.")
-        first = ask.groups[0]
-        ref = first if compare is True else ask.people.group(compare, "compare=")
-    notes = _times.subject_notes(result)
+    notes = _times.subject_notes(ask)
     if unclear:
         who = many(unclear, "subject")
         notes.append(f"Counted as censored: {who} with missing event status.")
-    return Figure._of(_spec(ask, kind, (name, other), ref, competing_curves, notes))
+
+    def figure(ask: Ask, level: float | None) -> Figure:
+        return comparable(
+            lambda how: Figure._of(
+                _spec(ask, kind, (name, other), how, competing_curves, [*notes])
+            ),
+            ask.groups, statistics=("hazard ratio (ci)", P), tests=("gray",),
+            level=level,
+            at_level=lambda v: figure(replace(ask, confidence=v, memo={}), v),
+        )  # fmt: skip
+
+    return figure(ask, confidence)
 
 
 # ---- reading
@@ -185,7 +190,7 @@ def _kinds(
         return kind, 0
     used = np.zeros(data.count, bool)
     for block in ask.blocks():
-        for rows in _group_masks(ask, block).values():
+        for rows in group_masks(ask, block).values():
             used |= rows & times.known
     unknown = np.logical_or.reduce([_nothing(data, one) for one in (*main, *others)])
     return kind, int((used & (kind == 0) & unknown).sum())
@@ -219,7 +224,7 @@ def _lines(ask: Ask, kind: Any, other: bool) -> list[_Line]:
     times = tables.times_of(ask)
     out = []
     for block in ask.blocks():
-        masks = _group_masks(ask, block)
+        masks = group_masks(ask, block)
         for g in ask.groups:
             rows = masks[g.key] & times.known
             if not rows.any():
@@ -229,93 +234,66 @@ def _lines(ask: Ask, kind: Any, other: bool) -> list[_Line]:
                 estimate(t, k, cause=c, confidence=ask.confidence) if wanted else None
                 for c, wanted in ((1, True), (2, other))
             )
-            out.append(
-                _Line(", ".join(block.labels), g, ", ".join(g.names), t, k, one, two)
-            )
+            out.append(_Line(block.label, g, ", ".join(g.names), t, k, one, two))
     return out
 
 
-class _Statistics:
-    """All that is calculated: once as text for the legend, once as rows."""
-
-    def __init__(self) -> None:
-        self.texts: dict[tuple[str, str], dict[str, str]] = {}
-        self.whole: dict[str, dict[str, str]] = {}
-        self.rows: list[dict[str, Any]] = []
-
-    def add(
-        self, panel: str, group: str, name: str, value: float, text: str,
-        versus: str | None = None, method: str | None = None,
-    ) -> None:  # fmt: skip
-        self.rows.append(
-            {
-                "panel": panel, "group": group, "statistic": name,
-                "value": float(value), "text": text, "versus": versus,
-                "method": method,
-            }
-        )  # fmt: skip
-
-    def count(self, line: _Line) -> None:
-        events, others = line.curve.total_events, int(line.curve.competing.sum())
-        print_ = self.texts.setdefault((line.panel, line.name), {})
-        print_ |= {"events": f"{events} / {line.curve.n}", "competing": str(others)}
-        for name, many_ in (
-            ("subjects", line.curve.n), ("events", events), ("competing", others),
-            ("censored", line.curve.n - events - others),
-        ):  # fmt: skip
-            self.add(line.panel, line.name, name, many_, str(many_))
-
-    def ratio(
-        self, line: _Line, name: str, found: Any, decimals: int, sign: str,
-        versus: str | None, method: str,
-    ) -> None:  # fmt: skip
-        """An estimate with its limits: ``23.8% (11.6, 38.4)``."""
-        scale = 100 if sign else 1
-        parts = [scale * v for v in (found.estimate, found.conf_low, found.conf_high)]
-        words = [_text(v, decimals) for v in parts]
-        head = words[0] + sign * (parts[0] == parts[0])
-        both = ", ".join(words[1:])
-        limits = parts[1] == parts[1] or parts[2] == parts[2]
-        self.texts[line.panel, line.name][name] = f"{head} ({both})" if limits else head
-        at = (line.panel, line.name)
-        self.add(*at, name, parts[0], words[0], versus, method)
-        for end, value in zip(("ci low", "ci high"), parts[1:], strict=True):
-            self.add(*at, f"{name} {end}", value, both, versus, method)
+def _count(out: Statistics, line: _Line) -> None:
+    events, others = line.curve.total_events, int(line.curve.competing.sum())
+    at = (line.panel, line.name)
+    out.show(at, "events", f"{events} / {line.curve.n}")
+    out.show(at, "competing", str(others))
+    for name, many_ in (
+        ("subjects", line.curve.n), ("events", events), ("competing", others),
+        ("censored", line.curve.n - events - others),
+    ):  # fmt: skip
+        out.add(at, name, many_, str(many_))
 
 
-def _text(value: float, decimals: int) -> str:
-    if value != value:
-        return "NE"
-    return ">999.99" if value >= 1000 else _print.rounded(value, decimals)
-
-
-def _compare(out: _Statistics, lines: Sequence[_Line], ref: Group, level: float) -> int:
+def _compare(
+    out: Statistics, lines: Sequence[_Line], ref: Group, level: float,
+    said: Sequence[str],
+) -> int:  # fmt: skip
     """Each group with the reference. Gives the number of pairs."""
     from ..stat.competing import fine_gray, gray_test
 
     count = 0
     first = next((v for v in lines if v.group.key == ref.key), None)
     if first is None:
+        for line in lines:
+            if (line.group.members & ref.members).any():
+                continue
+            for word in said:
+                if word != P or line.group.kind == SINGLE:
+                    at = (line.panel, line.name)
+                    out.show(at, word, "NE")
+                    out.add(at, word, None, "NE", ", ".join(ref.names))
         return 0
-    out.texts[first.panel, first.name]["hazard ratio"] = "Reference"
+    ratio = "hazard ratio" in said
+    if ratio:
+        out.show((first.panel, first.name), "hazard ratio", "Reference")
     for line in lines:
         if (line.group.members & ref.members).any():
             continue
         time = np.concatenate([line.time, first.time])
         kind = np.concatenate([line.kind, first.kind])
         treated = np.repeat([1, 0], [len(line.time), len(first.time)])
-        found = fine_gray(time, kind, treated, confidence=level)
-        out.ratio(line, "hazard ratio", found, 2, "", first.name, "Fine-Gray model")
-        p = gray_test(time, kind, treated).p_value
-        text = "NE" if p is None or p != p else _print.p_value(p, ".3f")
-        out.texts[line.panel, line.name]["p"] = text
-        value = np.nan if p is None else p
-        out.add(line.panel, line.name, "p", value, text, first.name, "Gray's test")
         count += 1
+        at = (line.panel, line.name)
+        if ratio:
+            found = fine_gray(time, kind, treated, confidence=level)
+            out.estimate(
+                at, "hazard ratio", found, 2, most=HUGE, versus=first.name,
+                method="Fine-Gray model",
+            )  # fmt: skip
+        if P not in said or line.group.kind != SINGLE:
+            continue
+        p = gray_test(time, kind, treated).p_value
+        out.p_value(at, p, first.name, "Gray's test")
     return count
 
 
-def _overall(out: _Statistics, lines: Sequence[_Line]) -> None:
+def _overall(out: Statistics, lines: Sequence[_Line]) -> None:
     """One test of all groups. Added groups share subjects, so they are not in it."""
     from ..stat.competing import gray_test
 
@@ -327,39 +305,41 @@ def _overall(out: _Statistics, lines: Sequence[_Line]) -> None:
         np.concatenate([getattr(v, k) for v in single]) for k in ("time", "kind")
     )
     p = gray_test(time, kind, code).p_value
-    known = p is not None and p == p
-    text = _print.p_value(p, ".3f") if known and p is not None else "NE"
+    text = p_text(p)
     sign = "p " if text[0] in "<>" else "p = "
-    out.whole.setdefault("p", {})[single[0].panel] = sign + text
-    value = p if known and p is not None else np.nan
-    out.add(single[0].panel, "All", "p", value, text, None, "Gray's test")
+    out.whole.setdefault(P, {})[single[0].panel] = sign + text
+    out.add((single[0].panel, "All"), P, p, text, None, "Gray's test")
 
 
 # ---- the picture
 
 
 def _spec(
-    ask: Ask, kind: Any, names: tuple[str, str], ref: Group | None, both: bool,
+    ask: Ask, kind: Any, names: tuple[str, str], how: Comparison | None, both: bool,
     notes: list[str],
 ) -> Spec:  # fmt: skip
+    ref = ask.people.group(how.to) if how else None
+    said = how.statistics if how else ()
     times = tables.times_of(ask)
     lines = _lines(ask, kind, both)
     groups = tuple(dict.fromkeys(v.name for v in lines))
     panels = list(dict.fromkeys(v.panel for v in lines)) or [""]
     look = styles(groups, places=ask.people.places)
     level = ci(ask.confidence)
-    done, pairs = _Statistics(), 0
+    done, pairs = Statistics(), 0
     for panel in panels:
         here = [v for v in lines if v.panel == panel]
         for line in here:
-            done.count(line)
+            _count(done, line)
             for t in times.at:
-                done.ratio(line, f"at {t:g}", line.curve.at(t)[0], 1, "%", None,
-                           "Aalen-Johansen")  # fmt: skip
+                done.estimate(
+                    (panel, line.name), f"at {t:g}", line.curve.at(t)[0], 1,
+                    percent=True, sign="%", method="Aalen-Johansen",
+                )  # fmt: skip
         if ref is None:
             _overall(done, here)
         else:
-            pairs += _compare(done, here, ref, ask.confidence)
+            pairs += _compare(done, here, ref, ask.confidence, said)
     main, other = names
     estimates = "Aalen-Johansen estimates"
     about_ci = f"{estimates} with {level} (log-log method)."
@@ -372,18 +352,23 @@ def _spec(
         text = "subdistribution hazard, Fine-Gray model"
         text += "; separate model for each pair of groups" if pairs > 1 else ""
         about |= {f"Hazard ratio: {text}.": ("hazard ratio",),
-                  "p-value: Gray's test.": ("p",)}  # fmt: skip
+                  "p-value: Gray's test.": (P,)}  # fmt: skip
+        apart = [g for g in ask.groups if ref and not (g.members & ref.members).any()]
+        if note := not_tested(apart):
+            about[note] = (P,)
     if ref is not None and (note := _read.not_compared(ref, list(ask.groups))):
-        about[note] = ("hazard ratio", "p")
+        about[note] = ("hazard ratio", P)
     if done.whole:
-        about["Gray's test: overall comparison of all groups."] = ("p",)
+        about["Gray's test: overall comparison of all groups."] = (P,)
     heads = {"events": "Events / N", "competing": "Competing"}
     at, near = _times.at_times(times.at, times.unit, "Until", level)
     heads |= at
-    if pairs:
-        heads |= {"hazard ratio": f"Hazard ratio ({level})", "p": "p-value"}
+    if ref is not None:
+        both_heads = {"hazard ratio": f"Hazard ratio ({level})", P: "p-value"}
+        seen = {k for texts in done.texts.values() for k in texts}
+        heads |= {k: v for k, v in both_heads.items() if k in seen}
     elif done.whole:
-        heads["p"] = "Gray's test"
+        heads[P] = "Gray's test"
     curves = {(v.panel, v.name): v.curve for v in lines}
 
     def count(word: str, panel: str, group: str, at: Sequence[float]) -> list[str]:
@@ -426,7 +411,7 @@ def _spec(
             heads, done.texts,
             tuple(k for k in heads if k in near or k not in at) if lines else (),
             {k: v for k, v in _NEEDS.items() if k not in heads},
-            about, done.whole,
+            about, done.whole, tuple(k for k in said if k in heads),
         ),
         below=Below(
             {**_times.AT_RISK, "competing": "Cumulative competing events"},
@@ -440,8 +425,9 @@ def _spec(
 
 
 _NEEDS = {
-    "at": _times.NEEDS_TIME, "incidence": _times.NEEDS_TIME, "p": "groups, by=",
-    "hazard ratio": "a group to compare with, compare=",
+    "at": _times.NEEDS_TIME, "incidence": _times.NEEDS_TIME, P: "groups, by=",
+    "hazard ratio": "a comparison. Write "
+    '.add_comparison("hazard ratio (ci)", to="Placebo")',
 }  # fmt: skip
 """What a statistic needs that is not there."""
 

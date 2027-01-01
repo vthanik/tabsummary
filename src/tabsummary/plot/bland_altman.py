@@ -41,6 +41,7 @@ def bland_altman(
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
     panels: str | None = None,
+    pages: str | Sequence[str] | None = None,
     confidence: float = 0.95,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
@@ -73,6 +74,8 @@ def bland_altman(
         where: Selects rows, for example ``where={"AVISIT": "Week 8"}``.
         panels: Column that splits the figure, one plot with its own lines for each
             value.
+        pages: One picture for each value of this column, or for each combination of a
+            list of columns: ``pages=["SEX", "AGEGR1"]``.
         confidence: Confidence level of the bands, between 0 and 1. It does not affect
             the limits of agreement, which are always the mean difference plus and
             minus 1.96 SD.

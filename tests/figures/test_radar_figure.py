@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import polars as pl
 import pytest
-from looking import faults, plain, texts
+from looking import and_joined, faults, plain, texts
 
 import tabsummary as ts
 from tabsummary import InputError
@@ -168,8 +168,9 @@ def test_a_figure_without_groups() -> None:
     assert wrong(plot) == []
 
 
-def test_pool_and_total_add_a_line() -> None:
-    plot = draw(pool={"Any dose": ARMS[1:]}, total="All subjects", at_least="15%")
+def test_a_joined_group_and_total_add_a_line() -> None:
+    levels = {"group": and_joined(ARMS, "Any dose", ARMS[1:])}
+    plot = draw(levels=levels, total="All subjects", at_least="15%")
     rows = plot.numbers.drop_duplicates("group").set_index("group")["N"]
     size = PEOPLE["group"].value_counts()
     assert rows["Any dose"] == size[ARMS[1]] + size[ARMS[2]]
@@ -248,6 +249,7 @@ def test_what_has_no_meaning_says_what_to_write(change, said: str) -> None:
     [
         ({"at_least": "0.1%"}, "names have no room around the plot"),
         ({"at_least": "50%"}, "at least 3"),
+        ({"where": {"term": "PRURITUS"}}, "has 1 value to show"),
     ],
 )
 def test_errors_say_what_to_write(more, said: str) -> None:
@@ -300,7 +302,7 @@ def test_any_number_of_spokes(terms: int) -> None:
         lambda p: p.tick_labels(axis="x", fontsize=11),
         lambda p: p.legend("bottom"),
         lambda p: p.legend("right"),
-        lambda p: p.title("Symptoms").footnote("A note."),
+        lambda p: p.title("Symptoms").add_footnote("A note."),
     ],
 )
 def test_no_text_is_cut_or_covered(change) -> None:

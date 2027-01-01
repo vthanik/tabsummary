@@ -28,9 +28,8 @@ figure = efficacy.plot.ecdf(
     at={"4 points better": -4},
 )
 
-report = tr.figure(figure).title(
+tr.Report(figure).title(
     "Figure 14.2.6",
     "ADAS-Cog (11): change from baseline at week 24",
     "Efficacy population",
-)
-report.save("figure-ecdf.pdf", "figure-ecdf.docx", "figure-ecdf.rtf")
+).save("figure-ecdf.pdf", "figure-ecdf.docx", "figure-ecdf.rtf", "figure-ecdf.xlsx")

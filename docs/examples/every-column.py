@@ -1,19 +1,40 @@
 """A first look at new data
 
-Without a list of columns, the table describes all of them. This is a quick check before the analysis for
-missing values and implausible extremes.
+A quick check before the analysis, for missing values and implausible extremes. `add_summary` takes all
+numeric columns in one call.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
-lung = pd.read_csv("data/lung.csv").drop(columns="patient")
-
-table = ts.summary(lung, by="sex", total="Everybody").stats(
-    ["n (missing)", "median (min, max)"]
+lung = pd.read_csv("data/lung.csv")
+(
+    ts.table(
+        lung,
+        id="patient",
+        columns="sex",
+        total="Everybody",
+        labels={
+            "age": "Age (years)",
+            "days": "Follow-up (days)",
+            "died": "Died",
+            "ecog": "ECOG performance status",
+            "meal_calories": "Calories at meals",
+            "weight_loss": "Weight loss (pounds)",
+        },
+    )
+    .add_summary(
+        "age",
+        "ecog",
+        "weight_loss",
+        "meal_calories",
+        "days",
+        "died",
+        stats=["n (missing)", "median (min, max)"],
+    )
+    .title("Table 3", "Description of all variables")
+    .save(
+        "every-column.pdf", "every-column.docx", "every-column.rtf", "every-column.xlsx"
+    )
 )
-
-report = tr.Report(table).title("Table 3", "Description of all variables")
-report.save("every-column.pdf", "every-column.docx", "every-column.rtf")

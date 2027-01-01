@@ -16,9 +16,7 @@ patients = ts.subject_data(
     levels={"TRT01P": ["Chemotherapy", "New drug"]},
     labels={"SEX": "Sex", "STAGE": "Stage"},
 )
-overall = patients.survival(
-    adtte, time={"AVAL": "Months"}, event={"CNSR": 0}, where={"PARAMCD": "OS"}
-)
+death = {"time": "AVAL", "time_unit": "months", "event": {"CNSR": 0}}
 ```
 
 ## Beside and below each other
@@ -28,25 +26,30 @@ size stand beside each other, and the subgroups below them:
 
 ```python
 curves = (
-    overall.compare("Chemotherapy")
-    .plot()
+    patients.plot.survival(adtte, where={"PARAMCD": "OS"}, **death)
+    .add_comparison("hazard ratio (ci)", to="Chemotherapy")
     .x_axis(label="Months", ticks="every 6")
     .y_axis(label="Alive (%)")
 )
 change = patients.plot.waterfall("BESTCHG").y_axis(label="Best change (%)")
-effects = overall.compare("Chemotherapy", "hazard ratio (ci)").subgroups(["SEX", "STAGE"])
+subgroups = (
+    patients.table(adtte, where={"PARAMCD": "OS"}, subgroups=["SEX", "STAGE"])
+    .add_survival(**death)
+    .add_comparison("hazard ratio (ci)", to="Chemotherapy")
+)
+effects = ts.plot.forest(subgroups)
 
-ts.plot.combine([[curves, change], [effects.plot()]], letters=True)
+ts.plot.combine([[curves, change], [effects]], letters=True)
 ```
 
-- Each inner list is one row: `[[curves, change], [effects.plot()]]`.
+- Each inner list is one row: `[[curves, change], [effects]]`.
 - The axes of a row stand at the same height.
 - The notes stand together below. A note that belongs to one figure begins with its letter.
 
 ## One legend for all
 
-If all figures would show the same legend, there is only one, at the bottom. If the names already stand at the
-lines of every figure, there is none.
+If all figures would show the same legend, there is only one, at the bottom. With `.legend("lines")` in every
+figure, the names stand at the lines and there is no legend.
 
 ```python
 adpc = pd.read_csv("data/adpc.csv")
@@ -57,7 +60,7 @@ treated = ts.subject_data(
     where={"TRT01A": ["Low Dose", "High Dose"]},
     labels={"AVAL": "Concentration (ug/mL)", "HOUR": "Hours"},
 )
-linear = treated.plot.concentration(adpc, "AVAL", x="HOUR").legend("bottom")
+linear = treated.plot.concentration(adpc, "AVAL", x="HOUR")
 ts.plot.combine([linear, linear.y_axis(scale="log")])
 ```
 
@@ -82,7 +85,11 @@ which width is enough.
 ```{.python .skip}
 import tabreport as tr
 
-tr.figure(both).title("Figure 1", "Overall survival and tumor size").save("figure-1.docx")
+(
+    tr.Report(both)
+    .title("Figure 1", "Overall survival and tumor size")
+    .save("figure-1.pdf", "figure-1.docx", "figure-1.rtf", "figure-1.xlsx")
+)
 ```
 
 ## Which way to choose
@@ -91,6 +98,6 @@ tr.figure(both).title("Figure 1", "Overall survival and tumor size").save("figur
 |---|---|
 | The same figure for each sex, visit or test | [`panels="SEX"`](../../reference/plot/index.md#panels-one-panel-for-each-value) in the function |
 | Different figures in one picture | `ts.plot.combine([[a, b]])` |
-| Different figures, each on its own page | [`tr.save([...], "figures.pdf")`](../files.md#figures) |
+| Different figures, each on its own page | [`tr.Report([a, b]).save("figures.pdf")`](../files.md#figures) |
 
 All parameters: [`plot.combine`](../../reference/plot/combine.md).

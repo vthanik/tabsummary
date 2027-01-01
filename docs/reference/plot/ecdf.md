@@ -172,21 +172,20 @@ enrolled = ts.plot.ecdf(
 enrolled.y_axis(label="Patients randomized (%)")
 ```
 
-### `.stats()`: the numbers beside the names
+### `.add_stats()`: the numbers beside the names
 
 `"n"` is the number of subjects. `"at or below -7"` and `"at or below 0"` are the numbers at the values of
 `at`. Name only those that you want, and write your own heading if you like:
 
 ```python
-two.stats({"at or below -7": "Responders"})
+two.add_stats({"at or below -7": "Responders"})
 ```
 
-`.stats(visible=False)` leaves all of them out. `plot.results` always has them, not rounded.
+`.add_stats(visible=False)` leaves all of them out. `plot.results` always has them, not rounded.
 
 ### `.group()`: the look of the lines
 
-The names stand at the lines if there is room, otherwise in a legend. For a print without colors, each
-group can have its own kind of line:
+For a print without colors, each group can have its own kind of line:
 
 ```python
 (

@@ -1,7 +1,7 @@
 # Percentages
 
 These functions take counts: how many subjects have the event, and how many subjects there are. The result
-is a proportion between 0 and 1. For the same methods in a table, see [`.compare()`](../compare.md).
+is a proportion between 0 and 1. For the same methods in a table, see [`.add_comparison()`](../table/add_comparison.md).
 
 The examples on this page use these data:
 

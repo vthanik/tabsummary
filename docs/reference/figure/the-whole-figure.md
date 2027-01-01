@@ -56,44 +56,80 @@ plot.layout(width=1)
 
 **Examples**
 
-Write the look of your company or study once. `ts.plot.Theme()` takes the methods for the font, the axes, the grid, the legend, the texts around the data and the groups:
+The look of a journal, with Times New Roman. `"clinical"` is the default:
 
 ```python
-STUDY = (
-    ts.plot.Theme()
-    .font(fontsize=8)
-    .border(linewidth=0.7)
-    .grid(visible=False)
-    .group("Men", color="gray")
-)
-plot.theme(STUDY)
+plot.theme("journal")
 ```
 
-What the figure itself says lies on top:
+What the figure itself says lies on top, wherever `.theme()` stands:
 
 ```python
-plot.theme(STUDY).group("Men", color="#1D4E9E")
+plot.theme("journal").font(fontsize=10)
 ```
 
-A list for all groups. A figure with fewer groups takes the first values, and a group without a value keeps its look:
+A theme of your own comes from `tabreport`, so tables and figures of a report share it. A figure takes its
+font and the look of its title and footnotes:
 
 ```python
-plot.theme(ts.plot.Theme().groups(colors=["black", "gray", "firebrick"]))
+import tabreport as tr
+
+ours = tr.Theme("journal").font("Arial", fontsize=8)
+plot.theme(ours)
 ```
 
-The list follows the order of the groups, and this can differ from figure to figure. For a report,
-`.group("Men", color="gray")` is safer: the color stays with the name.
-
-For all figures of a study, give it once to the subjects:
+For all figures of a study, give the theme once to the subjects:
 
 ```python
 adsl = pd.read_csv("data/adsl.csv")
-safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A").plot_theme(STUDY)
+safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A").plot_theme("journal")
 safety.plot.boxplot(y="AGE")
 ```
 
-A theme is the look of figures. For the look of tables and pages, use
-[`.style()`](https://vthanik.github.io/tabreport/reference/style.html) of `tabreport`.
+A name that is no theme:
+
+```{.python .error}
+plot.theme("medical")
+```
+
+## `precision`
+
+{{method precision}}
+
+**Example**
+
+Four decimals, for a trial with a significance level of 0.025. The table beside the figure takes the same step:
+
+```python
+plot.add_comparison("p-value").precision(p=".4f")
+```
+
+A number of decimals is no format:
+
+```{.python .error}
+plot.precision(p=4)
+```
+
+## `pipe`
+
+{{method pipe}}
+
+**Example**
+
+Write the steps that all figures of your study share once, as a function:
+
+```python
+def our_look(plot):
+    return (
+        plot.font(fontsize=8)
+        .borders(linewidth=0.7)
+        .grid(visible=False)
+        .group("Men", color="gray")
+    )
+
+
+plot.pipe(our_look)
+```
 
 ## `customize`
 
@@ -122,8 +158,7 @@ plot.customize(arrow)
 PDF and SVG stay sharp at every size:
 
 ```python
-plot.save("curves.pdf")
-plot.save("curves.svg")
+plot.save("curves.pdf", "curves.svg")
 ```
 
 A PNG file with the resolution that a journal asks for:
@@ -132,13 +167,14 @@ A PNG file with the resolution that a journal asks for:
 plot.save("curves.png", dpi=600)
 ```
 
-In a report with a title and a page number, as PDF, Word and RTF:
+On a page with a title, as PDF, Word, RTF and Excel. `tr.Report` takes the figure:
 
 ```python
 import tabreport as tr
 
-report = tr.figure(plot).title("Figure 1", "Overall survival")
-report.save("figure-1.pdf", "figure-1.docx", "figure-1.rtf")
+tr.Report(plot).title("Figure 1", "Overall survival").save(
+    "figure-1.pdf", "figure-1.docx", "figure-1.rtf", "figure-1.xlsx"
+)
 ```
 
 An unknown format:

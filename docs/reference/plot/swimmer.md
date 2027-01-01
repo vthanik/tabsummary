@@ -421,18 +421,23 @@ many = older.plot.swimmer(
 many
 ```
 
-`.save()` writes a file for each picture. `{page}` is its number:
+One PDF holds all pictures, `many.save("swimmer.pdf")`. For a file each, write `{page}`, the number of the
+picture:
 
 ```python
 many.save("swimmer-{page}.png")
 ```
 
-In a report, each picture has its own page, with the same titles:
+In a report for PDF, Word, RTF or Excel, each picture has its own page, with the same titles:
 
 ```python
 import tabreport as tr
 
-tr.figure(many).title("Figure 14.2", "Time on treatment").save("swimmer.pdf")
+(
+    tr.Report(many)
+    .title("Figure 14.2", "Time on treatment")
+    .save("swimmer.pdf", "swimmer.docx", "swimmer.rtf", "swimmer.xlsx")
+)
 ```
 
 All subjects of the trial in one picture. Above 50 lanes, the ids have no room, and a note says so:

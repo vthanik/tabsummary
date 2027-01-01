@@ -13,7 +13,7 @@ import pytest
 from looking import faults, texts
 
 import tabsummary as ts
-from tabsummary import InputError, SummaryWarning
+from tabsummary import InputError
 
 ROOT = Path(__file__).parents[2] / "validation"
 ARMS = ["Placebo", "Low dose", "High dose"]
@@ -69,7 +69,7 @@ def in_order(frame: pd.DataFrame) -> np.ndarray:
     return out[np.lexsort((out[:, 1], out[:, 0]))]
 
 
-def said(plot, part="stats") -> str:
+def said(plot, part="add_stats") -> str:
     return " ".join(texts(plot._layout_of(), part))
 
 
@@ -215,7 +215,7 @@ def test_a_line_is_a_part_with_a_method():
         (lambda p: p.fit_lines(), 'fit="linear" or fit="loess"'),
         (lambda p: p.fit_lines(color="red"), 'fit="linear" or fit="loess"'),
         (lambda p: p.bands(), 'fit="linear"'),
-        (lambda p: p.stats("slope"), 'needs fit="linear"'),
+        (lambda p: p.add_stats("slope"), 'needs fit="linear"'),
     ],
 )
 def test_a_line_must_be_calculated_first(call, says):
@@ -283,7 +283,7 @@ def test_one_group_has_its_statistics_too():
     assert result(plot, "slope ci low") < slope < result(plot, "slope ci high")
     seen = said(plot)
     assert all(v in seen for v in ("n", "r (95% CI)", "p-value", "Slope (95% CI)"))
-    more = plot.stats("intercept", "r squared")
+    more = plot.add_stats("intercept", "r squared")
     assert "Intercept" in said(more) and "0.97" not in said(more)
     assert "correlation" not in " ".join(more.notes)
 
@@ -291,8 +291,8 @@ def test_one_group_has_its_statistics_too():
 def test_hidden_statistics_take_their_notes_along():
     plot = ts.plot.scatter(BODY, "height", "weight")
     assert any("Pearson" in n for n in plot.notes)
-    bare = plot.stats(visible=False)
-    assert bare.notes == () and not texts(bare._layout_of(), "stats")
+    bare = plot.add_stats(visible=False)
+    assert bare.notes == () and not texts(bare._layout_of(), "add_stats")
     assert "r" in set(bare.results["statistic"])
 
 
@@ -477,7 +477,7 @@ def test_points_of_the_user_get_a_name_in_the_legend():
         (lambda s: s(BODY, "height", "weight", confidence=95), "confidence"),
         (lambda s: s(BODY, "height", "weight", panels=["sex"]), "one column"),
         (lambda s: s(BODY, "height", "weight", panels="sax"), "Did you mean 'sex'"),
-        (lambda s: s(BODY, "height", "weight").stats("tau"), "is not known here"),
+        (lambda s: s(BODY, "height", "weight").add_stats("tau"), "is not known here"),
     ],
 )
 def test_errors_say_what_to_write(call, says):
@@ -486,11 +486,10 @@ def test_errors_say_what_to_write(call, says):
 
 
 def test_no_rows_left():
-    with (
-        pytest.warns(SummaryWarning, match="never holds"),
-        pytest.raises(InputError, match="no rows are left"),
-    ):
+    with pytest.raises(InputError, match="sex never holds 'X'"):
         ts.plot.scatter(BODY, "height", "weight", where={"sex": "X"})
+    with pytest.raises(InputError, match="no rows are left"):
+        ts.plot.scatter(BODY, "height", "weight", where={"height": ">900"})
 
 
 def test_a_group_gets_its_own_type_of_line():

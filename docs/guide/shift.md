@@ -1,19 +1,17 @@
 # Shift tables and cross tables
 
 A shift table compares the category at baseline with the category after baseline: how many subjects were
-normal at baseline and high later? `crosstab` counts the combinations of two categorical columns.
-
-The columns in this table are those of the example data: `AVISIT` is the visit, and `ANRIND` the
-category at the visit.
+normal at baseline and high later? The baseline category stands in the rows, and the later one in the
+columns. Each subject is counted in one cell.
 
 | You need | Use |
 |---|---|
 | [One visit](#baseline-against-one-visit) | `where={"AVISIT": "Week 8"}` |
-| [Each visit](#baseline-against-each-visit) | `within=["PARAM", "AVISIT"]` |
-| [The worst value of all visits](#baseline-against-the-worst-value) | `highest="ANRIND"` |
-| [The lowest and the highest value](#low-and-high-values) | Two tables in `ts.combine` |
+| [Each visit](#baseline-against-each-visit) | `sections=["PARAM", "AVISIT"]` |
+| [The worst value of all visits](#baseline-against-the-worst-value) | `per_subject={"ANRIND": [...]}` |
+| [The lowest and the highest value](#low-and-high-values) | Two parts with `add_part` |
 | [Toxicity grades](#toxicity-grades) | Numbers in `levels` |
-| [Only subjects who got worse](#only-subjects-who-got-worse) | `counts` |
+| [Only subjects who got worse](#only-subjects-who-got-worse) | A column with the worse grade |
 
 ```python
 import pandas as pd
@@ -21,183 +19,229 @@ import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 adlb = pd.read_csv("data/adlb.csv")
-safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
-
+safety = ts.subject_data(
+    adsl,
+    id="USUBJID",
+    by="TRT01A",
+    where={"SAFFL": "Y"},
+    levels={"TRT01A": ["Placebo", "Low Dose", "High Dose"]},
+    labels={"PARAM": "Test", "AVISIT": "Visit", "BNRIND": "Baseline", "TRT01A": "Treatment"},
+)
 order = {"Low": "LOW", "Normal": "NORMAL", "High": "HIGH"}
-later = adlb[adlb["AVISITN"] > 1]
 ```
 
-`later` contains the visits after baseline. In these data, `BNRIND` is the category at baseline and
-`ANRIND` the category at the visit. `PARAMCD` is the short name of the laboratory test and `PARAM` its
-full name.
+The laboratory data have one row for each subject, test and visit:
+
+| Column | Meaning |
+|---|---|
+| `PARAM`, `PARAMCD` | The laboratory test, with its full name and its short name |
+| `AVISIT`, `AVISITN` | The visit, as text and as a number. Baseline is 1 |
+| `BNRIND` | The category at baseline: `LOW`, `NORMAL` or `HIGH` |
+| `ANRIND` | The category at the visit |
+
+`order` gives the categories their text and their order.
 
 ## Baseline against one visit
 
-`within` names the column with the tests. Each test gets a block of its own:
+Put the category at the visit into `columns`, beside the treatment, and the tests into `sections`. Then count
+the category at baseline:
 
 ```python
-safety.crosstab(
-    later,
-    rows={"BNRIND": "Baseline"},
-    columns={"ANRIND": "Week 8"},
-    within="PARAM",
-    where={"AVISIT": "Week 8"},
-    levels={"BNRIND": order, "ANRIND": order},
+(
+    safety.table(
+        adlb,
+        where={"AVISIT": "Week 8", "PARAMCD": ["ALT", "BILI"]},
+        columns=["TRT01A", "ANRIND"],
+        sections="PARAM",
+        levels={"BNRIND": order, "ANRIND": order},
+        labels={"ANRIND": "Week 8"},
+    )
+    .add_count("BNRIND")
 )
 ```
 
-Each row shows the subjects in one baseline category, and the columns show their category at Week 8. For
-some of the tests, or a single one, add them to `where`, for example `"PARAMCD": ["ALT", "BILI"]`.
+100% is all subjects of the treatment, also those without a result at Week 8.
+
+## One page for each treatment
+
+Several treatments with three or more categories make a wide table. `pages` gives each treatment a page, and
+the columns only hold the categories:
+
+```python
+(
+    safety.table(
+        adlb,
+        where={"AVISIT": "Week 8", "PARAMCD": ["ALT", "BILI", "CREAT"]},
+        columns="ANRIND",
+        sections="PARAM",
+        pages="TRT01A",
+        levels={"BNRIND": order, "ANRIND": order},
+        labels={"ANRIND": "Week 8"},
+    )
+    .add_count("BNRIND")
+)
+```
 
 ## Baseline against each visit
 
-With the tests and the visits in `within`, each test has a block for each visit:
+With the tests and the visits in `sections`, each test has a block for each visit:
 
 ```python
-safety.crosstab(
-    later,
-    rows={"BNRIND": "Baseline"},
-    columns={"ANRIND": "After baseline"},
-    within=["PARAM", "AVISIT"],
-    percent_of=["PARAM", "AVISIT"],
-    where={"PARAMCD": ["ALT", "BILI"]},
-    levels={"BNRIND": order, "ANRIND": order},
-    labels={"PARAM": "test", "AVISIT": "visit"},
+(
+    safety.table(
+        adlb,
+        where={"AVISITN": ">1", "PARAMCD": "ALT"},
+        columns=["TRT01A", "ANRIND"],
+        sections=["PARAM", "AVISIT"],
+        levels={"BNRIND": order, "ANRIND": order, "AVISIT": "AVISITN"},
+        labels={"ANRIND": "After baseline"},
+        percent_of="AVISIT",
+    )
+    .add_count("BNRIND")
 )
 ```
 
-Fewer subjects attend the later visits. With the same columns in `percent_of`, the percentages are based on
-the subjects with a result of the same test at the same visit, not on the whole group. The
-note below the table says so, with the words from `labels`. Any other column works
-in the same way, for example `within="SEX"`.
+Fewer subjects attend the later visits. `percent_of="AVISIT"` takes the subjects with a result of the test at
+this visit as 100%. `levels={"AVISIT": "AVISITN"}` sorts the visits by their number.
 
 ## Baseline against the worst value
 
-Subjects have several visits after baseline. `highest` takes the highest category, so that each subject is
-counted once:
+Subjects have several visits after baseline. `per_subject` takes one of them, here the highest category. The
+categories are text, so list them from the lowest to the highest:
 
 ```python
-safety.crosstab(
-    later,
-    rows={"BNRIND": "Baseline"},
-    columns={"ANRIND": "Highest after baseline"},
-    within="PARAM",
-    highest="ANRIND",
-    levels={"BNRIND": order, "ANRIND": order},
+(
+    safety.table(
+        adlb,
+        where={"AVISITN": ">1", "PARAMCD": ["ALT", "BILI"], "ANRIND": "not missing"},
+        columns=["TRT01A", "ANRIND"],
+        sections="PARAM",
+        per_subject={"ANRIND": ["LOW", "NORMAL", "HIGH"]},
+        levels={"BNRIND": order, "ANRIND": order},
+        labels={"ANRIND": "Highest value after baseline"},
+    )
+    .add_count("BNRIND")
 )
 ```
 
-Unscheduled visits count too, as long as their rows are in the data. `total=True` adds a row and a column
-with the totals.
+`"ANRIND": "not missing"` leaves out the visits without a result. Otherwise a subject who has no result at any visit
+stands in a column `Missing`. Unscheduled visits count too, as long as their rows are in the data. Without
+`per_subject`, a subject could stand in two columns, and the table stops with a message.
 
 ## Low and high values
 
-For calcium and potassium, a low and a high value are both abnormal, so there is no single worst value. Create one
-table with `lowest` and one with `highest`, and combine them:
+For calcium and potassium, a low and a high value are both abnormal, so there is no single worst value. Make one
+part with the lowest value and one with the highest. `"lowest"` and `"highest"` need numbers, so give
+the categories a number first:
 
 ```python
-def shift(**worst):
-    return safety.crosstab(
-        later,
-        rows={"BNRIND": "Baseline"},
-        columns={"ANRIND": "After baseline"},
-        within="PARAM",
-        where={"PARAMCD": ["CA", "K"]},
-        levels={"BNRIND": order, "ANRIND": order},
-        **worst,
+adlb["RANGE"] = adlb["ANRIND"].map({"LOW": 1, "NORMAL": 2, "HIGH": 3})
+(
+    safety.table(
+        adlb,
+        where={"AVISITN": ">1", "PARAMCD": ["CA", "K"]},
+        columns=["TRT01A", "RANGE"],
+        sections="PARAM",
+        levels={"BNRIND": order, "RANGE": {"Low": 1, "Normal": 2, "High": 3}},
+        labels={"RANGE": "value after baseline"},
     )
-
-
-ts.combine({
-    "Lowest value": shift(lowest="ANRIND"),
-    "Highest value": shift(highest="ANRIND"),
-})
+    .add_part("Lowest value", per_subject={"RANGE": "lowest"})
+    .add_count("BNRIND")
+    .add_part("Highest value", per_subject={"RANGE": "highest"})
+    .add_count("BNRIND")
+)
 ```
 
-A subject with a low value at one visit and a high value at another is counted in both parts. If your
-data have one grade for low and one for high values, such as `ATOXGRL` and `ATOXGRH`, create one table for
-each column.
+A subject with a low value at one visit and a high value at another is counted in both parts. If your data
+have one grade for low and one for high values, such as `ATOXGRL` and `ATOXGRH`, use these columns in two
+tables.
 
 ## Toxicity grades
 
-Grades are numbers. List them in `levels`, and an unobserved grade is shown with 0. Here
-`BTOXGR` is the grade at baseline and `ATOXGR` the worst grade after baseline:
+Grades are numbers. List them in `levels`, and a grade that no subject has is shown with 0. Here `BTOXGR` is
+the grade at baseline and `ATOXGR` the worst grade after baseline:
 
 ```python
 adlbgr = pd.read_csv("data/adlbgr.csv")
-grades = [0, 1, 2, 3]
-
-safety.crosstab(
-    adlbgr,
-    rows={"BTOXGR": "Baseline grade"},
-    columns={"ATOXGR": "Worst grade after baseline"},
-    within="PARAM",
-    where={"PARAMCD": ["ALT", "WBC", "SODIUM"]},
-    levels={"BTOXGR": grades, "ATOXGR": grades},
-    percent_of="BTOXGR",
-    total={"first column": "N"},
-    labels={"PARAM": "test"},
-).precision(percent=".0f")
+grades = {"Grade 0": 0, "Grade 1": 1, "Grade 2": 2, "Grade 3": 3}
+(
+    safety.table(
+        adlbgr,
+        where={"PARAMCD": ["ALT", "WBC"]},
+        columns="ATOXGR",
+        sections="PARAM",
+        pages="TRT01A",
+        percent_of="BTOXGR",
+        levels={"BTOXGR": grades, "ATOXGR": grades},
+        labels={"BTOXGR": "Baseline grade", "ATOXGR": "Worst grade after baseline"},
+    )
+    .add_count("BTOXGR")
+    .precision(percent=".0f")
+)
 ```
 
-`total={"first column": "N"}` shows the number of subjects in each baseline grade first, which is also the
-denominator of the row. Three groups with five columns each make a wide table. `.precision(percent=".0f")`
-shows the percentages without decimals, which makes it narrower. The same table for several tests, with one page for each treatment: [Laboratory shift by
-grade](../examples/lab-shift-grade.md).
+`percent_of="BTOXGR"` takes the subjects with the same grade at baseline as 100%, so each row adds up to
+100%. `.precision(percent=".0f")` prints the percentages without decimals.
+
+The same table with more tests and its files: [Laboratory shift by grade](../examples/lab-shift-grade.md).
 
 ## Only subjects who got worse
 
-A shift table has many cells with 0. If only a worsening matters, count the subjects whose grade is
-higher than at baseline:
+A shift table has many cells with 0. If only a worsening matters, make a column that holds the grade if it is
+higher than at baseline, and 0 if it is not. Then count it:
 
 ```python
-worse = adlbgr[adlbgr["ATOXGR"] > adlbgr["BTOXGR"]]
-safety.counts(
-    worse,
-    {"PARAM": "Laboratory test", "ATOXGR": "Worst grade"},
-    levels={"ATOXGR": {"Grade 1": 1, "Grade 2": 2, "Grade 3": 3}},
+adlbgr["WORSE"] = adlbgr["ATOXGR"].where(adlbgr["ATOXGR"] > adlbgr["BTOXGR"], 0)
+(
+    safety.table(
+        adlbgr,
+        where={"PARAMCD": ["ALT", "WBC"]},
+        sections="PARAM",
+        percent_of="with a record",
+        per_subject={"WORSE": "highest"},
+        levels={"WORSE": {"Not worse": 0, "Grade 1": 1, "Grade 2": 2, "Grade 3": 3}},
+        labels={"WORSE": "Worst grade"},
+    )
+    .add_count("WORSE")
 )
 ```
 
 ## Set the denominator
 
-| Value | Denominator |
+| `percent_of` | 100% is |
 |---|---|
-| default | All subjects in the group, including those without a value |
-| `percent_of="known"` | All subjects of the group who are shown in the table |
-| The column in `rows`, for example `percent_of="BNRIND"` | Subjects in the same row, here the same baseline category of the same test |
-| A column in `within`, for example `percent_of="AVISIT"` | Subjects with a row in the same section |
+| `"N"` | All subjects of the treatment, including those without a value. The default |
+| `"row"`, or the column in the rows, such as `"BNRIND"` | The subjects with the same category at baseline. `"BNRIND"` prints their number in a column N, `"row"` in each cell |
+| The column beside the treatment, such as `"ANRIND"` | The subjects with the same category later |
+| The innermost column in `sections`, such as `"AVISIT"` | The subjects of the treatment with a row in this section |
 
-```python
-safety.crosstab(
-    later,
-    rows={"BNRIND": "Baseline"},
-    columns={"ANRIND": "Week 24"},
-    within="PARAM",
-    where={"AVISIT": "Week 24"},
-    percent_of="BNRIND",
-    levels={"BNRIND": order, "ANRIND": order},
-    labels={"PARAM": "test"},
-).precision(percent=".0f")
-```
+`"with a record"` and `"non-missing"` look at one column of the table. With the later category in the columns, that is the
+same as `"ANRIND"`, so in a shift table write the name of the section.
 
-A subject without any row after baseline is not in the table. To count these subjects as `Missing`, add a
-row for them to the data, with an empty category.
+A subject without any row after baseline is not in the cells of the table. To count these subjects as
+`Missing`, add a row for them to the data, with an empty category:
+[an example with missing values](../examples/lab-shift-missing.md).
 
 ## Use it for an article
 
-Any two categorical columns work, also without groups:
+Any two categorical columns work. Without two data sets, start with `ts.table` and name the column with the
+subjects in `id`. `percent_of="row"` makes each row add up to 100%:
 
 ```python
 births = pd.read_csv("data/births.csv")
-ts.crosstab(
-    births,
-    rows={"race": "Race"},
-    columns={"low_weight": "Low birth weight"},
-    percent_of="race",
+(
+    ts.table(
+        births,
+        id="mother",
+        columns="low_weight",
+        percent_of="row",
+        labels={"race": "Race", "low_weight": "Low birth weight"},
+    )
+    .add_count("race")
 )
 ```
 
-## Parameters
+## All arguments
 
-All parameters: [`ts.crosstab`](../reference/crosstab.md).
+- [`table`](../reference/table.md): `columns`, `sections`, `pages`, `percent_of` and `per_subject`
+- [`add_count`](../reference/table/add_count.md): the rows

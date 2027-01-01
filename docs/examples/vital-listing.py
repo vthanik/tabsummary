@@ -1,38 +1,32 @@
 """Vital signs with labels in separate columns
 
 Test, visit and statistic have their own columns on the left, and each label is printed once.
-`.blank_lines()` adds an empty line between the two tests.
+`.section_headings("column")` does this for the tests and the visits.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 advs = pd.read_csv("data/advs.csv")
-safety = ts.subject_data(
-    adsl,
-    id="USUBJID",
-    by="TRT01A",
-    where={"SAFFL": "Y"},
-    levels={"TRT01A": ["Placebo", "Low Dose", "High Dose"]},
-)
-
-table = (
-    safety.over_time(
+safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
+(
+    safety.table(
         advs,
-        {"AVAL": "Value"},
-        time="AVISIT",
-        within="PARAM",
+        sections=["PARAM", "AVISIT"],
         where={"PARAMCD": ["SYSBP", "DIABP"]},
+        labels={"AVAL": "Value", "PARAM": "Parameter", "AVISIT": "Visit"},
     )
-    .stats(["n", "mean (sd)", "median", "min, max"])
-    .headings("column", names=["Parameter", "Visit", "Statistic"])
-    .blank_lines()
+    .add_summary("AVAL", stats=["n", "mean (sd)", "median", "min, max"])
+    .section_headings("column")
+    .row_labels(heading="Statistic")
+    .page_breaks(keep_together="AVISIT")
+    .title("Table 14.3.5.4", "Vital signs by visit", "Safety population")
+    .save(
+        "vital-listing.pdf",
+        "vital-listing.docx",
+        "vital-listing.rtf",
+        "vital-listing.xlsx",
+    )
 )
-
-report = tr.Report(table).title(
-    "Table 14.3.5.4", "Vital signs by visit", "Safety population"
-)
-report.save("vital-listing.pdf", "vital-listing.docx", "vital-listing.rtf")

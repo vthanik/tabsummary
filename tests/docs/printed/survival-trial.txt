@@ -1,0 +1,27 @@
+                          Table 14.2.2
+                        Overall survival
+                        Full analysis set
+─────────────────────────────────────────────────────────────────
+                              Chemotherapy          New drug
+                                 (N=80)              (N=80)
+─────────────────────────────────────────────────────────────────
+Events, n (%)               40 (50.0)          24 (30.0)
+Censored, n (%)             40 (50.0)          56 (70.0)
+
+Survival (months)
+  Median (95% CI)           18.5 (14.8, 22.8)  29.7 (21.6, NE)
+  Q1, Q3                    10.7, NE           19.8, NE
+
+Event-free, % (95% CI)
+  At 12 months              67.9 (56.3, 77.1)  88.2 (78.5, 93.7)
+  At 24 months              36.3 (23.2, 49.5)  62.1 (47.0, 74.1)
+
+Compared with Chemotherapy
+  Hazard ratio (95% CI)                         0.39 (0.23, 0.66)
+  p-value                                      <0.001
+─────────────────────────────────────────────────────────────────
+Kaplan-Meier estimates with 95% CI (log-log method).
+Hazard ratio: Cox model, Efron method for ties, stratified by stage,
+Wald interval.
+p-value: log-rank test, stratified by stage.
+Abbreviation: NE, not estimable.

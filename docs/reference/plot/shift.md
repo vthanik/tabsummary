@@ -6,7 +6,7 @@
 |---|---|
 | [`plot.hys_law`](hys_law.md) | ALT or AST against bilirubin, to detect liver injury |
 | [`plot.scatter`](scatter.md) | Two numeric columns against each other |
-| [`crosstab`](../crosstab.md) | Table of two categories, such as a laboratory shift |
+| [Cross tables and shift tables](../../guide/shift.md) | Two categories as a table, such as a laboratory shift |
 | [Change a figure](../figure.md) | Legend, axes, colors, texts and size: a method for each part |
 | [Laboratory values](../../guide/figures/laboratory.md) | User guide |
 
@@ -294,7 +294,7 @@ safety.plot.shift(
 )
 ```
 
-### `.stats()`: which numbers are printed
+### `.add_stats()`: which numbers are printed
 
 `"n"` is the number of subjects, `"high"` the number who changed from normal to high, and
 `"low"` from normal to low. A dictionary sets your own heading:
@@ -303,7 +303,7 @@ safety.plot.shift(
 figure = safety.plot.shift(
     adlb, "AVAL", where=alt, baseline={"AVISIT": "Baseline"}, high="ANRHI"
 )
-figure.stats("n", {"high": "Normal to high"})
+figure.add_stats("n", {"high": "Normal to high"})
 ```
 
 ### `.x_axis()`, `.y_axis()`: axes

@@ -28,7 +28,17 @@ figure = safety.plot.shift(
     labels={"AVAL": "ALT (U/L)"},
 ).x_axis(scale="log")
 
-report = tr.figure(figure).title(
-    "Figure 14.3.4.1", "ALT: baseline against the highest value", "Safety population"
+(
+    tr.Report(figure)
+    .title(
+        "Figure 14.3.4.1",
+        "ALT: baseline against the highest value",
+        "Safety population",
+    )
+    .save(
+        "figure-shift.pdf",
+        "figure-shift.docx",
+        "figure-shift.rtf",
+        "figure-shift.xlsx",
+    )
 )
-report.save("figure-shift.pdf", "figure-shift.docx", "figure-shift.rtf")

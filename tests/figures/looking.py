@@ -40,7 +40,7 @@ def _through(page: Page) -> list[str]:
     """Texts around the plots that an axis or the plot itself would cover."""
     out = []
     for text in page.texts:
-        if text.part in ("data_labels", "legend", "stats", "censored"):
+        if text.part in ("data_labels", "legend", "add_stats", "censored"):
             continue
         box = text.corners
         for plot in page.plots:
@@ -54,3 +54,8 @@ def _through(page: Page) -> list[str]:
 
 def texts(page: Page, part: str = "") -> list[Any]:
     return [plain(t.line) for t in page.texts if part in ("", t.part)]
+
+
+def and_joined(groups, name, own):
+    """For ``levels=``: the groups, and one more that combines some of them."""
+    return {**{g: g for g in groups}, name: [*own]}

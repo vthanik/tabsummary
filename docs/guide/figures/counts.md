@@ -30,17 +30,17 @@ response = ts.plot.bars(
     cancer,
     "BOR",
     by="TRT01P",
-    levels={"TRT01P": ["Chemotherapy", "New drug"]},
     labels={"BOR": "Best response"},
-    compare="Chemotherapy",
 )
 response.intervals()
 ```
 
-`.intervals()` draws the confidence intervals. With `compare`, `.add_bracket()` prints a p-value:
+`.intervals()` draws the confidence intervals. `.add_comparison()` prints the p-values below the bars, and
+`.add_bracket()` puts one above two of them:
 
 ```python
-response.add_bracket("Chemotherapy", "New drug", x="PD", text="p = {p}")
+compared = response.add_comparison("p-value", to="Chemotherapy")
+compared.add_bracket("Chemotherapy", "New drug", x="PD", text="p = {p-value}")
 ```
 
 `stack=True` puts the categories of each group into one bar that adds up to 100%:
@@ -50,7 +50,6 @@ ts.plot.bars(
     cancer,
     "BOR",
     by="TRT01P",
-    levels={"TRT01P": ["Chemotherapy", "New drug"]},
     stack=True,
     labels={"BOR": "Best response"},
 )
@@ -59,7 +58,7 @@ ts.plot.bars(
 ### Adverse events by severity
 
 A column name in `stack` divides each bar by its categories. Each patient is counted once per event, at the
-maximum severity. `panels` with the column of the treatment draws one plot for each group:
+highest severity. `panels` with the column of the treatment draws one plot for each group:
 
 ```python
 safety.plot.bars(
@@ -114,7 +113,6 @@ alt = safety.plot.boxplot(
     "AVAL",
     x="AVISIT",
     where={"PARAMCD": "ALT"},
-    levels={"TRT01A": ["Placebo", "Low Dose", "High Dose"]},
     labels={"AVAL": "ALT (U/L)", "AVISIT": "Visit"},
 )
 alt.y_axis(scale="log")

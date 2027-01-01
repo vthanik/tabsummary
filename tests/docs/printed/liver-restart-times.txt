@@ -1,0 +1,28 @@
+                 Table 14.3.4.23
+         Restart of the treatment: times
+           Subjects who started again
+─────────────────────────────────────────────────
+                                        (N=11)
+─────────────────────────────────────────────────
+Days without treatment
+  n                                  11
+  Mean (SD)                          15.6 (3.96)
+  Median                             14.0
+  Min, Max                            9, 21
+
+Days on treatment after the restart
+  n                                  11
+  Mean (SD)                          58.0 (46.40)
+  Median                             25.0
+  Min, Max                           18, 124
+
+Days from the restart to a new rise
+  n                                   3
+  Mean (SD)                          19.7 (4.73)
+  Median                             18.0
+  Min, Max                           16, 25
+
+After the restart, n (%)
+  Restarted without a new rise        8 (72.7)
+  New rise, stopped again             3 (27.3)
+─────────────────────────────────────────────────

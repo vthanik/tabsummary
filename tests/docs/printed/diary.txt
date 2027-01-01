@@ -1,0 +1,22 @@
+                       Table 14.3.1.27
+               Completeness of the diary cards
+                     Vaccinated subjects
+──────────────────────────────────────────────────────────────
+                                      Vaccine       Placebo
+                                       (N=60)        (N=60)
+──────────────────────────────────────────────────────────────
+Dose 1
+  Card returned, n/N (%)            58/60 (96.7)  54/60 (90.0)
+  All entries on all days, n/N (%)  26/60 (43.3)  18/60 (30.0)
+
+Dose 2
+  Card returned, n/N (%)            53/56 (94.6)  47/53 (88.7)
+  All entries on all days, n/N (%)  21/56 (37.5)  22/53 (41.5)
+
+Planned entries that were made (%)
+  n                                 60            60
+  Mean (SD)                         93.2 (17.3)   87.9 (19.8)
+  Median                            97.6          97.6
+  Min, Max                           0.0, 100.0   47.6, 100.0
+──────────────────────────────────────────────────────────────
+Percentages: 100 % is the subjects with a record.

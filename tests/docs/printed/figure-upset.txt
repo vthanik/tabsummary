@@ -1,0 +1,60 @@
+<Report: 1 figure>
+  Figure 14.3.1.5
+  Combinations of adverse events
+  Safety population
+
+Combinations of 5 sets, the largest first. Only Itching and Redness: 44; Only Itching: 31; Only Itching and Rash: 13; Only Redness: 9; Only Dizziness: 8, 7.2 x 3.82 inches
+116 subjects are in none of these sets.
+Not shown: 6 more combinations with 7 subjects.
+part | sets | group | subjects
+combination | Only Itching and Redness | Placebo | 3
+combination | Only Itching | Placebo | 7
+combination | Only Itching and Rash | Placebo | 2
+combination | Only Redness | Placebo | 6
+combination | Only Dizziness | Placebo | 2
+combination | Only Itching and Dizziness | Placebo | 0
+combination | Only Rash | Placebo | 1
+combination | Only Nausea | Placebo | 2
+combination | Only Itching, Redness and Rash | Placebo | 1
+combination | Only Itching and Nausea | Placebo | 1
+combination | Only Redness and Rash | Placebo | 1
+combination | Only Dizziness and Nausea | Placebo | 0
+combination | Only Itching and Redness | Low Dose | 21
+combination | Only Itching | Low Dose | 13
+combination | Only Itching and Rash | Low Dose | 6
+combination | Only Redness | Low Dose | 2
+combination | Only Dizziness | Low Dose | 6
+combination | Only Itching and Dizziness | Low Dose | 2
+combination | Only Rash | Low Dose | 4
+combination | Only Nausea | Low Dose | 1
+combination | Only Itching, Redness and Rash | Low Dose | 2
+combination | Only Itching and Nausea | Low Dose | 0
+combination | Only Redness and Rash | Low Dose | 0
+combination | Only Dizziness and Nausea | Low Dose | 0
+combination | Only Itching and Redness | High Dose | 20
+combination | Only Itching | High Dose | 11
+combination | Only Itching and Rash | High Dose | 5
+combination | Only Redness | High Dose | 1
+combination | Only Dizziness | High Dose | 0
+combination | Only Itching and Dizziness | High Dose | 4
+combination | Only Rash | High Dose | 0
+combination | Only Nausea | High Dose | 2
+combination | Only Itching, Redness and Rash | High Dose | 1
+combination | Only Itching and Nausea | High Dose | 1
+combination | Only Redness and Rash | High Dose | 1
+combination | Only Dizziness and Nausea | High Dose | 2
+set | Itching | Placebo | 14
+set | Redness | Placebo | 11
+set | Rash | Placebo | 5
+set | Dizziness | Placebo | 2
+set | Nausea | Placebo | 3
+set | Itching | Low Dose | 44
+set | Redness | Low Dose | 26
+set | Rash | Low Dose | 13
+set | Dizziness | Low Dose | 9
+set | Nausea | Low Dose | 3
+set | Itching | High Dose | 46
+set | Redness | High Dose | 27
+set | Rash | High Dose | 8
+set | Dizziness | High Dose | 10
+set | Nausea | High Dose | 6

@@ -34,6 +34,7 @@ def states(
     id: str | None = None,
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
+    pages: str | Sequence[str] | None = None,
     time_unit: Literal["days", "weeks", "months", "years"] | None = None,
     show_in: Literal["days", "weeks", "months", "years"] | None = None,
     out_of: Any = None,
@@ -62,6 +63,8 @@ def states(
         id: Column that identifies the subject, for example ``"USUBJID"``.
         by: Column with the groups, for example ``"TRT01P"``. Each has a panel.
         where: Selects rows, for example ``where={"ITTFL": "Y"}``.
+        pages: One picture for each value of this column, or for each combination of a
+            list of columns: ``pages=["SEX", "AGEGR1"]``.
         time_unit: Unit of the time in the data: ``"days"``, ``"weeks"``, ``"months"``
             or ``"years"``. It labels the axis and sets suitable ticks. With ``"days"``,
             the period from day 5 to day 7 has three days, and the next one starts at

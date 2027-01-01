@@ -1,39 +1,29 @@
 """Response in several subgroups
 
-The response rate by sex, by stage and by ECOG score, one after the other. `ts.combine` puts the tables
-into one, and each subgroup has its own N.
+The response rate of all patients, and then by sex, by stage and by ECOG score. `subgroups` names the columns.
+Each subgroup has its own N, which is 100% in its row.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 adsl = pd.read_csv("data/cancer_adsl.csv")
-efficacy = ts.subject_data(
-    adsl,
-    id="USUBJID",
-    by="TRT01P",
-    where={"ITTFL": "Y"},
-    levels={
-        "TRT01P": ["Chemotherapy", "New drug"],
-        "SEX": {"Women": "F", "Men": "M"},
-    },
-)
-
-subgroups = {"SEX": "Sex", "STAGE": "Stage", "ECOG": "ECOG score"}
-table = ts.combine(
-    {
-        name: efficacy.summary(
-            flags={"Objective response": {"BOR": ["CR", "PR"]}}, within=column
-        ).stats(categories="n (%) (ci)")
-        for column, name in subgroups.items()
-    }
-)
-
-report = tr.Report(table).title(
-    "Table 14.2.6", "Objective response by subgroup", "Full analysis set"
-)
-report.save(
-    "response-subgroups.pdf", "response-subgroups.docx", "response-subgroups.rtf"
+efficacy = ts.subject_data(adsl, id="USUBJID", by="TRT01P", where={"ITTFL": "Y"})
+(
+    efficacy.table(
+        subgroups=["SEX", "STAGE", "ECOG"],
+        levels={"SEX": {"Women": "F", "Men": "M"}},
+        labels={"SEX": "Sex", "STAGE": "Stage", "ECOG": "ECOG score"},
+    )
+    .add_count(
+        label="Objective response", where={"BOR": ["CR", "PR"]}, stats="n (%) (ci)"
+    )
+    .title("Table 14.2.6", "Objective response by subgroup", "Full analysis set")
+    .save(
+        "response-subgroups.pdf",
+        "response-subgroups.docx",
+        "response-subgroups.rtf",
+        "response-subgroups.xlsx",
+    )
 )

@@ -1,4 +1,4 @@
-# Expected values for tests/tables (test_quick_checks.py, test_model.py, test_compare.py),
+# Expected values for tests/core (test_table_model.py and test_table_from_*.py),
 # tests/figures/test_heatmap_figure.py and tests/stat/test_multiple.py, from
 # the printed output of SAS and from R. It also writes the two data sets of SAS.
 # Run from the root of the repository: Rscript validation/derive/fuller.R

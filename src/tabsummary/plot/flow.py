@@ -40,6 +40,7 @@ def flow(
     left_out: str | Mapping[str, Any] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
+    pages: str | Sequence[str] | None = None,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
     labels: Mapping[str, str] | None = None,
@@ -83,6 +84,8 @@ def flow(
             analysis.
         id: Column that identifies the subject, for example ``id="patient"``.
         where: Selects rows, for example ``where={"country": "France"}``.
+        pages: One picture for each value of this column, or for each combination of a
+            list of columns: ``pages=["SEX", "AGEGR1"]``.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups, for example
             ``levels={"arm": ["Placebo", "Drug"]}``.
@@ -643,7 +646,7 @@ class _Picture:
     # ---- texts
 
     def font(self, one: Line, group: str) -> Font:
-        own = {**PLAIN, "fontweight": "bold" if one.bold else "normal"}
+        own = {**PLAIN, "bold": one.bold}
         font = self.layout.looks.font("data_labels", group, own=own)
         if not (look := self.look(group)):
             return font

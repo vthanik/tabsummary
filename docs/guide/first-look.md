@@ -139,8 +139,8 @@ ts.describe(births, "race").counts
 | You want to count | Use |
 |---|---|
 | Rows, missing values, different values | `ts.describe` |
-| Subjects, each counted once | [`ts.counts`](../reference/counts.md), statistic `n` |
-| Events, every row | [`ts.counts`](../reference/counts.md), statistic `events` |
+| Subjects, each counted once | [`.add_count`](../reference/table/add_count.md) in a table, statistic `n` |
+| Events, every row | [`.add_count`](../reference/table/add_count.md) in a table, statistic `events` |
 
 ## Next step
 

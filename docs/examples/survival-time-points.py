@@ -1,45 +1,53 @@
 """Progression-free survival at fixed time points
 
 The percentage of patients alive without progression at 6, 9 and 12 months, with the quartiles and the
-median follow-up. Each confidence interval has its own row. The last row compares the treatments at 12
-months.
+median follow-up. Each `"ci"` in `stats` belongs to the statistic before it and has its own row. The last row
+compares the treatments at 12 months.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 adsl = pd.read_csv("data/cancer_adsl.csv")
 adtte = pd.read_csv("data/cancer_adtte.csv")
-efficacy = ts.subject_data(
-    adsl,
-    id="USUBJID",
-    by="TRT01P",
-    where={"ITTFL": "Y"},
-    levels={"TRT01P": ["Chemotherapy", "New drug"]},
-)
-
-table = (
-    efficacy.survival(
+efficacy = ts.subject_data(adsl, id="USUBJID", by="TRT01P", where={"ITTFL": "Y"})
+(
+    efficacy.table(
         adtte,
-        time={"AVAL": "Progression-free survival (months)"},
-        event={"CNSR": 0},
         where={"PARAMCD": "PFS"},
+        labels={"AVAL": "Progression-free survival (months)"},
+    )
+    .add_survival(
+        time="AVAL",
+        time_unit="months",
+        event={"CNSR": 0},
         at=[6, 9, 12],
+        stats=[
+            "events (%)",
+            "censored (%)",
+            "q1",
+            "ci",
+            "median",
+            "ci",
+            "q3",
+            "ci",
+            "follow-up",
+            "ci",
+            "event-free",
+            "ci",
+        ],
     )
-    .stats(
-        [
-            "events (%)", "censored (%)", "q1", "ci", "median", "ci", "q3", "ci",
-            "follow-up", "ci", "event-free", "ci",
-        ]
+    .add_comparison("difference at 12 (ci)", to="Chemotherapy")
+    .title(
+        "Table 14.2.4",
+        "Progression-free survival at fixed time points",
+        "Full analysis set",
     )
-    .compare("Chemotherapy", "difference at 12 (ci)")  # New drug minus Chemotherapy
-)
-
-report = tr.Report(table).title(
-    "Table 14.2.4", "Progression-free survival at fixed time points", "Full analysis set"
-)
-report.save(
-    "survival-time-points.pdf", "survival-time-points.docx", "survival-time-points.rtf"
+    .save(
+        "survival-time-points.pdf",
+        "survival-time-points.docx",
+        "survival-time-points.rtf",
+        "survival-time-points.xlsx",
+    )
 )

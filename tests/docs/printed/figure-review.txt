@@ -1,0 +1,20 @@
+<Report: 1 figure>
+  Figure 7
+  Risk of tuberculosis with and without the vaccine
+
+Forest plot of Risk ratio, 13 estimates, 7.2 x 3.79 inches
+The size of the squares increases with the value of participants.
+panel | heading | label | estimate | low | high | weight
+ |  | Aronson, 1948 | 0.41094 | 0.1343 | 1.2574 | 262
+ |  | Ferguson and Simes, 1949 | 0.20487 | 0.086297 | 0.48635 | 609
+ |  | Stein and Aronson, 1953 | 0.45561 | 0.38713 | 0.5362 | 2992
+ |  | Rosenthal and others, 1960 | 0.25974 | 0.073443 | 0.91861 | 451
+ |  | Rosenthal and others, 1961 | 0.25377 | 0.14942 | 0.43098 | 3381
+ |  | Coetzee and Berjak, 1968 | 0.62537 | 0.39258 | 0.9962 | 14776
+ |  | Comstock and Webster, 1969 | 1.5619 | 0.37369 | 6.5284 | 4839
+ |  | Frimodt-Moller and others, 1973 | 0.80449 | 0.51629 | 1.2536 | 10877
+ |  | Vandiviere and others, 1973 | 0.19772 | 0.078357 | 0.49892 | 3174
+ |  | Comstock and others, 1974 | 0.71223 | 0.57251 | 0.88603 | 77972
+ |  | Comstock and others, 1976 | 0.98284 | 0.58214 | 1.6593 | 34767
+ |  | Hart and Sutherland, 1977 | 0.23656 | 0.17928 | 0.31214 | 26465
+ |  | TPT Madras, 1980 | 1.012 | 0.89457 | 1.1449 | 1.7678e+05

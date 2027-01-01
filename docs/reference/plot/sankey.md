@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| [`crosstab`](../crosstab.md) | Table of two categories, such as a laboratory shift |
+| [Cross tables and shift tables](../../guide/shift.md) | Two categories as a table, such as a laboratory shift |
 | [`plot.bars`](bars.md) | Percent of subjects in each category, as bars |
 | [`plot.flow`](flow.md) | Flow chart of the subjects in a trial |
 | [Change a figure](../figure.md) | Legend, colors, texts and size: a method for each part |
@@ -100,7 +100,7 @@ groups
 groups.layout(columns=1)
 ```
 
-### `total=` and `pool=`: a plot for all subjects
+### `total=`: a plot for all subjects
 
 ```python
 ts.plot.sankey(
@@ -114,7 +114,7 @@ ts.plot.sankey(
 )
 ```
 
-`pool` combines some of the groups, for example `pool={"Any dose": ["Low dose", "High dose"]}`.
+`levels` combines some of the groups, for example `"Any dose": ["Low dose", "High dose"]`.
 
 ### `levels=` and `labels=`: order, names and combined categories
 
@@ -158,10 +158,16 @@ A category is a group, also `Missing`. Its bars and bands change together:
 
 ### Change the legend
 
-The names stand beside the last bars if they have room there. `.legend()` puts them elsewhere:
+Without a setting, the legend stands below the plot. `.legend()` changes its place and its title:
 
 ```python
 response.legend("top", title="Best response so far")
+```
+
+Each name beside its last bar, if all have room there:
+
+```python
+response.legend("lines")
 ```
 
 ### Change the size

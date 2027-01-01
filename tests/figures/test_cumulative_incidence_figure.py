@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 import polars as pl
 import pytest
-from looking import faults, texts
+from looking import and_joined, faults, texts
 
 import tabsummary as ts
 from tabsummary import InputError, SummaryWarning
@@ -96,15 +96,15 @@ def test_the_test_of_gray_has_its_own_line():
     plot = draw()
     assert "Gray's test: p = 0.003" in texts(plot._layout_of())  # SAS: 0.0026
     assert "Gray's test: overall comparison of all groups." in plot.notes
-    (row,) = plot.results[plot.results["statistic"] == "p"].to_dict("records")
+    (row,) = plot.results[plot.results["statistic"] == "p-value"].to_dict("records")
     assert round(row["value"], 4) == 0.0026
     assert (row["group"], row["text"], row["method"]) == ("All", "0.003", "Gray's test")
-    for other in (draw().stats("events"), draw().stats(visible=False), alone()):
+    for other in (draw().add_stats("events"), draw().add_stats(visible=False), alone()):
         assert "Gray" not in " ".join([*texts(other._layout_of()), *other.notes])
 
 
 def test_the_test_of_gray_can_stand_in_the_plot_and_get_another_name():
-    page = draw().stats({"p": "Gray"}, loc="lower right")._layout_of()
+    page = draw().add_stats({"p-value": "Gray"}, loc="lower right")._layout_of()
     (seen,) = [t for t in page.texts if plain(t.line) == "Gray: p = 0.003"]
     x, y = seen.corners.mean(axis=0)
     plot = page.plots[0]
@@ -113,7 +113,7 @@ def test_the_test_of_gray_can_stand_in_the_plot_and_get_another_name():
 
 
 def test_the_statistics_count_the_events_and_say_the_share_at_a_time():
-    seen = rows(draw(at=1), "stats")
+    seen = rows(draw(at=1), "add_stats")
     assert seen[0] == ["Events / N", "Competing", "Until 1 year (95% CI)"]
     for (code, _), row in zip(NAMES.items(), seen[1:], strict=False):
         own = BMT[BMT["disease"] == code]
@@ -134,14 +134,14 @@ def test_the_statistics_count_the_events_and_say_the_share_at_a_time():
 def test_a_time_after_the_last_subject_is_not_estimable():
     plot = draw(at=6)  # nobody of the first group was followed for 6 years
     assert BMT[BMT["disease"] == 1]["days"].max() < 6 * 365.25
-    cells = [r[2] for r in rows(plot, "stats")[1:4]]
+    cells = [r[2] for r in rows(plot, "add_stats")[1:4]]
     assert cells[0] == "NE" and all("%" in c for c in cells[1:])
     assert plot.notes[-1] == "Abbreviation: NE, not estimable."
     assert not any("NE" in note for note in draw(at=1).notes)
 
 
 def test_a_comparison_gives_the_ratio_and_the_test_of_each_pair():
-    plot = draw(compare="ALL")
+    plot = draw().add_comparison("hazard ratio (ci)", "p-value", to="ALL")
     ref = BMT[BMT["kind"] == "ALL"]
     found = plot.results[plot.results["versus"] == "ALL"]
     assert {*found["group"]} == {*KINDS[1:]}
@@ -155,14 +155,14 @@ def test_a_comparison_gives_the_ratio_and_the_test_of_each_pair():
         assert here["hazard ratio ci low"] == pytest.approx(want.conf_low)
         assert here["hazard ratio ci high"] == pytest.approx(want.conf_high)
         p = ts.stat.gray_test(years, two["status"], treated).p_value
-        assert here["p"] == pytest.approx(p)
-    seen = rows(plot, "stats")
+        assert here["p-value"] == pytest.approx(p)
+    seen = rows(plot, "add_stats")
     assert seen[0][-2:] == ["Hazard ratio (95% CI)", "p-value"]
     assert seen[1][-1] == "Reference" and seen[2][-2:] == ["0.44 (0.19, 1.02)", "0.055"]
-    assert "Gray's test:" not in " ".join(texts(plot._layout_of(), "stats"))
+    assert "Gray's test:" not in " ".join(texts(plot._layout_of(), "add_stats"))
     assert any("Fine-Gray" in n for n in plot.notes)
-    assert not any("Fine-Gray" in n for n in plot.stats("events").notes)
-    assert rows(draw(compare=True), "stats") == seen
+    assert any("Fine-Gray" in n for n in plot.add_stats("events").notes)
+    assert not any("Fine-Gray" in n for n in plot.add_stats(visible=False).notes)
 
 
 def test_a_higher_ratio_belongs_to_the_higher_curve():
@@ -172,7 +172,11 @@ def test_a_higher_ratio_belongs_to_the_higher_curve():
          "s": [1, 2, 2, 2] * 5 + [1, 1, 1, 2] * 5}
     )  # fmt: skip
     said = {"time": "t", "event": {"s": 1}, "competing": {"s": 2}, "by": "g"}
-    results = ts.plot.cumulative_incidence(data, **said, compare="few").results
+    results = (
+        ts.plot.cumulative_incidence(data, **said)
+        .add_comparison("hazard ratio (ci)", "p-value", to="few")
+        .results
+    )
     ratio = results[results["statistic"] == "hazard ratio"]
     assert [*ratio["group"]] == ["many"] and ratio["value"].item() > 1
 
@@ -339,8 +343,6 @@ def test_names_of_the_events():
         ({"at": -1}, "a time is negative"),
         ({"at": 365}, "at= counts in years"),
         ({"show_in": "yeers"}, "must be one of 'days', 'weeks'"),
-        ({"compare": "All"}, "there is no group 'All'"),
-        ({"by": None, "levels": None, "compare": True}, "there is only one group"),
         ({"empty": "yes"}, "empty= must be one of 'no'"),
         ({"panels": "mal"}, "panels=: there is no column 'mal'"),
         ({"confidence": 95}, "confidence"),
@@ -355,14 +357,14 @@ def test_what_does_not_fit_stops_with_help(more, says):
     ("word", "more", "says"),
     [
         ("incidence", {}, "needs a time, at=12"),
-        ("hazard ratio", {}, "needs a group to compare with, compare="),
-        ("p", {"by": None, "levels": None}, "needs groups, by="),
+        ("hazard ratio", {}, r"needs a comparison\. Write \.add_comparison"),
+        ("p-value", {"by": None, "levels": None}, "needs groups, by="),
         ("median", {}, "is not known here"),
     ],
 )
 def test_a_statistic_says_what_it_needs(word, more, says):
     with pytest.raises(InputError, match=says):
-        draw(**more).stats(word)
+        draw(**more).add_stats(word).notes  # noqa: B018
 
 
 def test_two_rows_of_a_subject_and_negative_times():
@@ -374,19 +376,22 @@ def test_two_rows_of_a_subject_and_negative_times():
 
 def test_added_groups_have_a_curve_of_all_their_subjects():
     risk = KINDS[1:]
-    plot = draw(total="Everybody", pool={"Any AML": risk})
+    levels = {"kind": and_joined(KINDS, "Any AML", risk)}
+    plot = draw(total="Everybody", levels=levels)
     numbers = plot.numbers
     for name, own in [("Everybody", BMT), ("Any AML", BMT[BMT["kind"].isin(risk)])]:
         here = numbers[numbers["group"] == name]
         assert [*here["incidence"]] == [*alone(own).numbers["incidence"]]
     # Gray's test compares the groups of the data. An added group shares subjects.
     assert "Gray's test: p = 0.003" in texts(plot._layout_of())
-    pairs = draw(total="Everybody", pool={"Any AML": risk}, compare="ALL")
+    pairs = draw(total="Everybody", levels=levels).add_comparison(
+        "hazard ratio (ci)", "p-value", to="ALL"
+    )
     results = pairs.results
     ratios = results[results["statistic"] == "hazard ratio"]
     assert [*ratios["group"]] == [*KINDS[1:], "Any AML"]
     note = "Not compared with ALL, because of common subjects: Everybody."
-    assert note in pairs.notes and note not in pairs.stats("events").notes
+    assert note in pairs.notes and note not in pairs.add_stats(visible=False).notes
 
 
 def test_the_band_goes_on_to_the_end_of_the_curve():
@@ -414,7 +419,8 @@ def test_odd_data_can_be_read(groups, width):
             "s": rng.choice([0, 1, 2], 40 * groups),
         }
     )  # fmt: skip
-    said = {"time": "t", "event": {"s": 1}, "competing": {"s": 2}, "by": "g", "at": 10}
+    said = {"time": "t", "event": {"s": 1}, "competing": {"s": 2}, "by": "g"}
+    said |= {"at": 10, "time_unit": "months"}
     plot = ts.plot.cumulative_incidence(data, **said).layout(width=width)
     assert faults(plot._layout_of()) == []
 

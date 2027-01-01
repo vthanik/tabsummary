@@ -23,8 +23,13 @@ figure = safety.plot.cumulative_incidence(
     empty="no",  # no reason: completed the study
     time_unit="days",
 ).x_axis(label="Days", ticks="every 28", limits=(0, 196))
-
-report = tr.figure(figure).title(
-    "Figure 14.3.1.2", "Time to treatment discontinuation", "Safety population"
+(
+    tr.Report(figure)
+    .title("Figure 14.3.1.2", "Time to treatment discontinuation", "Safety population")
+    .save(
+        "figure-incidence.pdf",
+        "figure-incidence.docx",
+        "figure-incidence.rtf",
+        "figure-incidence.xlsx",
+    )
 )
-report.save("figure-incidence.pdf", "figure-incidence.docx", "figure-incidence.rtf")

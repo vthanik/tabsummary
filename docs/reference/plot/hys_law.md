@@ -6,7 +6,7 @@
 |---|---|
 | [`plot.shift`](shift.md) | Laboratory values after baseline against baseline |
 | [`plot.profile`](profile.md) | Values, doses and events of one subject |
-| [`counts`](../counts.md) | Number of subjects with an event |
+| [`Table.add_count`](../table/add_count.md) | Number of subjects with an event |
 | [Change a figure](../figure.md) | Legend, axes, colors, texts and size: a method for each part |
 | [Laboratory values](../../guide/figures/laboratory.md) | User guide |
 
@@ -287,7 +287,7 @@ safety.plot.hys_law(
 ### `.data_labels()`: the texts in the plot
 
 `.data_labels()` changes the names of the subjects and the numbers in the corners.
-`.stats(visible=False)` leaves out the numbers in the legend:
+`.add_stats(visible=False)` leaves out the numbers in the legend:
 
 ```python
 ts.plot.hys_law(
@@ -298,7 +298,7 @@ ts.plot.hys_law(
     liver="ALT",
     bilirubin="BILI",
     upper="limit",
-).data_labels(color="gray", fontsize=7).stats(visible=False)
+).data_labels(color="gray", fontsize=7).add_stats(visible=False)
 ```
 
 `plot.numbers` has a row for each subject with both values, and the column `possible`. `plot.results`

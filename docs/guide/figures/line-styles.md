@@ -1,5 +1,5 @@
 ---
-description: Pictures of all line styles, symbols and patterns of a figure, with the word for each one and its name in SAS.
+description: Pictures of all line styles, symbols and patterns of a figure, with the word for each one.
 ---
 
 # Line styles, symbols and patterns
@@ -52,7 +52,7 @@ for row, name in enumerate(names):
 symbols.x_axis(visible=False, limits=(-0.3, 6)).y_axis(visible=False).grid(visible=False)
 ```
 
-`"x"` and `"line"` are strokes. They have no inside, so there is no open one. At the end of a bar, there is also
+`"x"` and `"line"` are strokes. They have no inside, so there is no open one. `"+"` is a thin plus, `"plus"` a thick one. At the end of a bar, there is also
 `"arrow"`.
 
 ```python
@@ -98,28 +98,3 @@ weights.boxes(edgecolor="black", linewidth=1.2).group("yes", edgecolor="firebric
 
 A white or very light area has a dark outline by itself, so that you can see it on white paper. `edgecolor="none"`
 removes the outline.
-
-## If you know SAS
-
-| In SAS | Here |
-|---|---|
-| `LINEATTRS=(PATTERN=Solid)` | `linestyle="solid"` |
-| `PATTERN=ShortDash`, `MediumDash`, `Dash` | `linestyle="dashed"` |
-| `PATTERN=LongDash` | `linestyle=(8, 2)` |
-| `PATTERN=Dot`, `ThinDot` | `linestyle="dotted"` |
-| `PATTERN=ShortDashDot`, `MediumDashShortDash` | `linestyle="dashdot"` |
-| `LINEATTRS=(THICKNESS=2)` | `linewidth=2` |
-| `OUTLINEATTRS=(COLOR=Black)` | `edgecolor="black"` |
-| `STYLEATTRS DATACOLORS=(black gray)` | `.groups(colors=["black", "gray"])` |
-| `STYLEATTRS DATALINEPATTERNS=`, `DATASYMBOLS=` | `.groups(linestyles=[...])`, `.groups(markers=[...])` |
-| `NOOUTLINE` | `edgecolor="none"` |
-| `MARKERATTRS=(SYMBOL=CircleFilled)` | `marker="circle"` |
-| `SYMBOL=Circle` | `marker="open circle"` |
-| `SYMBOL=TriangleDownFilled` | `marker="triangle down"` |
-| `SYMBOL=X` | `marker="x"` |
-| `SYMBOL=Plus` | `marker="+"` |
-| `MARKERATTRS=(SIZE=8)` | `markersize=8` |
-| `FILLPATTERNATTRS=(PATTERN=X1)`, `L1` or `R1` | `hatch="xx"`, `"//"` or `"\\\\"` |
-| `TRANSPARENCY=0.7` | `alpha=0.3`, the other way round: 1 is solid |
-
-`SYMBOL=Plus` is a thin plus, `"+"`. The word `"plus"` is a thick one that can be open.

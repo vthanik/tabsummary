@@ -82,7 +82,7 @@ Where this package and a source disagree, or a source is wrong. By module.
 - **ptukey and qtukey of R.** `ptukey` was up to 6e-6 away from two numerical integrals, and `qtukey` stops at 1e-4. For 20 groups with 3 degrees of freedom the 5% critical value differs by 0.0005. Our numbers equal the integrals, and `scipy.stats.studentized_range`, to at least 7 digits. Printed tables do not change.
 - **Dunnett p-values of `multcomp`.** They come from random points and change a little from run to run. Ours are always the same.
 - **Dunnett for adjusted means.** Their correlations are in general not products of two loadings. PROC GLM and PROC MIXED then take the nearest correlations that are (Hsu 1992, printed as "Dunnett-Hsu"). We integrate over the correlations of the model. R `mvtnorm` with the algorithm of Miwa, averaged over the standard deviation, gives the same p-values to 1e-6 for 2, 3 and 5 comparisons, and its simulation to 2e-5 for 10. We have no SAS output of this case, so the size of the difference to SAS is not known.
-- **Tukey for adjusted means.** PROC GLM, `lsmeans drug / pdiff=all adjust=tukey`, equals ours to 1e-9 in our own run (two-way example of the manual).
+- **Tukey for adjusted means.** PROC GLM has it, `lsmeans drug / pdiff=all adjust=tukey`. This package has Tukey for plain groups only, `ts.stat.tukey`. The nine numbers of SAS in `run_models` are not compared.
 
 ## rates
 
@@ -174,7 +174,7 @@ Where this package and a source disagree, or a source is wrong. By module.
 
 ## From the SAS examples
 
-`validation/run.py` compares 6111 numbers of 138 examples. 4050 of them were also run in SAS 9.4 M9 on
+`validation/run.py` compares 6111 numbers of 138 examples. 4041 of them were also run in SAS 9.4 M9 on
 29 December 2026, with full digits. Two mistakes of this package came out, and both are corrected:
 
 - **Error of the cumulative incidence with ties.** If two kinds of event happen on the same day, our
@@ -215,7 +215,7 @@ What else it found:
 
 ## From random data
 
-About 180 random data sets for each kind of `ts.model` (200 for MMRM) went through R as well.
+About 180 random data sets for each kind of model in `ts.stat` (200 for MMRM) went through R as well.
 `derive/models_random.R` keeps those that showed a mistake here. What is left differs for a reason:
 
 - **Standard error of a Cox model with an infinite hazard ratio.** `coxph` (survival 3.8.13) stops at a large number,
@@ -224,7 +224,7 @@ About 180 random data sets for each kind of `ts.model` (200 for MMRM) went throu
 - **Between and within degrees of freedom, main effect with visits in an interaction.** The
   estimate at the reference visit changes over the visits, so we give it the degrees of freedom
   within subjects. By its manual SAS uses those of the effect, which are between subjects, and R takes the smaller number.
-  It stands in `.tables["estimates"]` only, never in the printed table.
+  It stands in `.estimates` of the model. The differences at each visit are equal.
 - **AIC and BIC of an OLS fit of statsmodels.** It does not count the variance as a parameter, so its
   AIC is 2 below that of R. We print what the fit says.
 - **Adjusted means with a product of two numbers.** SAS takes the mean of the product and so do we.

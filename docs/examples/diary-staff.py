@@ -1,63 +1,38 @@
 """Diary cards: entries made by the staff
 
-Here one entry is the unit, not one subject: `unit` counts the rows of the data. `.show_n(False)` hides the
-numbers of the headings, because the first row of each block shows them. The data are simulated.
+Here the entries are counted, not the subjects: `id="row"` says that each row of the data counts for
+itself. In the first block 100% is all entries, and in the second block the entries that the staff made.
+The data are simulated.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 adsl = pd.read_csv("data/vax_adsl.csv")
-diary = pd.read_csv(
-    "data/vax_diary.csv"
-)  # one row for each subject, dose, reaction and day
-entries = diary.merge(adsl[["USUBJID", "TRT01A"]]).drop(columns="USUBJID")
-
-arms = {"TRT01A": ["Vaccine", "Placebo"]}
-table = (
-    ts.combine(
-        {
-            "Entries made by": ts.counts(
-                entries,
-                {"ENTRYBY": "Entry"},
-                by="TRT01A",
-                levels=arms,
-                unit="entries",
-                top_rows={"All entries": "n"},
-            ),
-            "Reason for an entry by the staff (% of these entries)": ts.counts(
-                entries,
-                {"REASON": "Reason"},
-                by="TRT01A",
-                levels={
-                    **arms,
-                    "REASON": [
-                        "Forgot the entry",
-                        "Device problem",
-                        "Reaction became worse later",
-                        "Other",
-                    ],
-                },
-                where={"ENTRYBY": "Staff"},
-                percent_of="any event",
-                unit="entries",
-                top_rows={"All entries by the staff": "n"},
-            ),
-        }
+diary = pd.read_csv("data/vax_diary.csv")  # one row for each reaction and day
+entries = diary.merge(adsl[["USUBJID", "TRT01A"]])
+reasons = ["Forgot the entry", "Device problem", "Reaction became worse later", "Other"]
+(
+    ts.table(
+        entries,
+        id="row",
+        columns="TRT01A",
+        percent_of="with a record",
+        levels={"TRT01A": ["Vaccine", "Placebo"], "REASON": reasons},
     )
-    .show_n(False)
+    .add_part("Entries made by")
+    .add_count("ENTRYBY", label="", sort="frequency")
+    .add_part("Reason for an entry by the staff", where={"ENTRYBY": "Staff"})
+    .add_count("REASON", label="")
+    .column_headings(n_text="{n} entries")
     .texts(
-        {  # The first row and the heading of each block say it.
-            "n = number of entries.": "",
-            "Percentages are based on all entries in the group.": "",
+        {
+            "Percentages: 100 % is the records of this column and section.": (
+                "Percentages: 100 % is all entries, or all entries by the staff."
+            )
         }
     )
-    .blank_lines()
+    .title("Table 14.3.1.30", "Diary entries made by the staff", "Vaccinated subjects")
+    .save("diary-staff.pdf", "diary-staff.docx", "diary-staff.rtf", "diary-staff.xlsx")
 )
-
-report = tr.Report(table).title(
-    "Table 14.3.1.30", "Diary entries made by the staff", "Vaccinated subjects"
-)
-report.save("diary-staff.pdf", "diary-staff.docx", "diary-staff.rtf")

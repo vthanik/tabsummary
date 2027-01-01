@@ -5,13 +5,15 @@ from __future__ import annotations
 import copy
 import inspect
 import re
+from types import SimpleNamespace as Look
+from typing import Any, NamedTuple
 
 import pandas as pd
 import pytest
 from looking import faults, texts
 
 import tabsummary as ts
-from tabsummary import InputError, SummaryWarning
+from tabsummary import InputError
 from tabsummary.plot import _foreign
 from tabsummary.plot._parts import ADDED, FIGURES, PARTS, WORDS
 
@@ -65,9 +67,9 @@ def test_font_is_the_base_wherever_it_stands():
 
 def test_a_part_is_shown_as_soon_as_it_is_named():
     plot = curves()
-    assert not plot._looks().visible("bands") and not plot._looks().visible("border")
+    assert not plot._looks().visible("bands") and not plot._looks().visible("borders")
     assert plot.bands()._looks().visible("bands")
-    assert plot.border(color="gray")._looks().visible("border")
+    assert plot.borders(color="gray")._looks().visible("borders")
     hidden = plot.bands().bands(visible=False)
     assert not hidden._looks().visible("bands")
 
@@ -75,12 +77,16 @@ def test_a_part_is_shown_as_soon_as_it_is_named():
 @pytest.mark.parametrize("loc", [None, "upper right", "lines", "bottom", "right"])
 def test_results_stay_when_the_legend_goes(loc):
     """The hazard ratio and the p-value vanished with the legend."""
-    plot = curves(compare="Placebo").legend(loc, visible=False)
+    plot = (
+        curves()
+        .add_comparison("hazard ratio (ci)", "p-value", to="Placebo")
+        .legend(loc, visible=False)
+    )
     page = plot._layout_of()
     assert not page.keys
     said = " ".join(texts(page))
     assert "Hazard ratio" in said and "Reference" in said
-    bare = plot.stats(visible=False)
+    bare = plot.add_stats(visible=False)
     said = " ".join(texts(bare._layout_of()))
     assert "Hazard ratio" not in said and "p-value" not in said and "NE" not in said
     assert "hazard ratio" in set(bare.results["statistic"])
@@ -124,38 +130,60 @@ def test_one_axis_or_one_panel_only():
 
 
 def test_a_theme_lies_below_the_figure_wherever_it_stands():
-    theme = ts.plot.Theme().title(fontsize=20).font(fontsize=7).border()
+    theme = Look(fontsize=7, color="gray", colors=["black", "red"])
+    own = {"color": "green"}
     for plot in (
-        curves().title("T", fontsize=10).theme(theme),
-        curves().theme(theme).title("T", fontsize=10),
+        curves().legend(fontsize=10).group("Drug", color="blue").theme(theme),
+        curves().theme(theme).legend(fontsize=10).group("Drug", color="blue"),
     ):
-        assert plot._looks().font("title").size == 10
-        assert plot._looks().font("legend").size == 7
-        assert plot._looks().visible("border")
+        assert plot._looks().font("legend").size == 10
+        assert plot._looks().font("tick_labels").size == 7
+        assert plot._looks().font("tick_labels").color == "gray"
+        assert look(plot, "lines", "Drug", own=own)["color"] == "blue"
+        assert look(plot, "lines", "Placebo", own=own)["color"] in ("black", "red")
 
 
-def test_a_theme_never_shows_what_belongs_to_the_data():
-    look_only = ts.plot.Theme().bands(alpha=0.5)
-    plot = curves().theme(look_only)
-    assert not plot._looks().visible("bands")
-    assert look(plot.bands(), "bands")["alpha"] == 0.5
-    with pytest.raises(InputError, match="belong to the data"):
-        ts.plot.Theme().bands(visible=True)
+def test_the_clinical_theme_is_the_look_without_a_theme():
+    assert curves().theme("clinical")._bytes("png", 60) == curves()._bytes("png", 60)
+    back = curves().theme("journal").theme("clinical")
+    assert back._bytes("png", 60) == curves()._bytes("png", 60)
 
 
-def test_a_theme_can_be_built_on_another_and_skips_what_is_not_there():
-    company = ts.plot.Theme().font(fontsize=9).boxes(linewidth=2)
-    study = company.font(fontsize=6).group("Placebo", color="gray")
-    assert curves().theme(study)._looks().font("legend").size == 6
-    assert curves().theme(company)._looks().font("legend").size == 9
-    assert "boxes(linewidth=2)" in repr(study)
-    for word in ("save", "numbers", "add_refline", "x_axis"):
-        assert not hasattr(study, word)
+def test_the_journal_theme_is_times_new_roman():
+    plot = (
+        curves()
+        .add_comparison("hazard ratio (ci)", "p-value", to="Placebo")
+        .theme("journal")
+    )
+    assert plot._looks().base().names[0] == "Times New Roman"
+    assert plot._looks().font("legend").size == curves()._looks().font("legend").size
+    assert plot.results.equals(
+        curves().add_comparison("hazard ratio (ci)", "p-value", to="Placebo").results
+    )
 
 
-def test_a_theme_with_a_name_that_is_nearly_right_says_so():
-    with pytest.warns(SummaryWarning, match="Did you mean 'Placebo'"):
-        curves().theme(ts.plot.Theme().group("Placbo", color="gray"))
+class Step(NamedTuple):
+    """A step of a theme of tabreport: its name, and what is written in it."""
+
+    name: str
+    args: tuple[Any, ...]
+    words: dict[str, Any]
+
+
+def test_a_theme_of_a_report_has_steps():
+    ours = Look(base="journal", steps=(
+        Step("font", (), {"name": "Arial", "fontsize": 7, "color": "navy"}),
+        Step("title", (), {"italic": True, "color": "red", "align": "left"}),
+        Step("cells", (), {"color": "green"}),
+    ))  # fmt: skip
+    plot = curves().title("Figure 1").theme(ours)
+    assert plot._looks().base().names[0] == "Arial"
+    title = plot._looks().font("title")
+    assert title.italic and title.color == "red"
+    assert plot._looks().font("legend").size == 7
+    assert plot._looks().font("legend").color == "navy"
+    serif = curves().theme(Look(base="journal", steps=()))
+    assert serif._looks().base().names[0] == "Times New Roman"
 
 
 # ---- names of other tools
@@ -165,18 +193,18 @@ def test_the_name_of_another_tool_leads_to_ours():
     plot = curves()
     for word, says in {
         "risk_table": 'Write .axis_table("at risk")',
-        "inset": "Write .stats()",
+        "inset": "Write .add_stats()",
         "axvline": "Write .add_refline(x=12)",
         "ci": "Write .bands()",
         "censor": "Write .censored()",
-        "stats_table": "Write .stats()",
+        "stats_table": "Write .add_stats()",
         "band": "Did you mean .bands()?",
         "whatever": "plot.show(names=True)",
     }.items():
         with pytest.raises(AttributeError, match=re.escape(says)):
             getattr(plot, word)
     with pytest.raises(AttributeError, match=re.escape("Write .x_axis(label=")):
-        ts.plot.Theme().xlabel("Months")
+        plot.xlabel("Months")
 
 
 def test_every_name_that_we_offer_exists_and_no_foreign_one_does():
@@ -233,15 +261,17 @@ def test_a_figure_can_be_copied():
         (lambda p: p.add_refline(), "write x= or y="),
         (lambda p: p.add_shading(x=3), "a range is two values"),
         (lambda p: p.axis_table("at rsk"), "Did you mean 'at risk'"),
-        (lambda p: p.stats("hazard ratio"), "needs a comparison, compare="),
+        (
+            lambda p: p.add_stats("hazard ratio").notes,
+            r"needs a comparison\. Write \.add_comparison",
+        ),
         (lambda p: p.layout(width=89), 'Did you mean "89mm"'),
         (lambda p: p.layout(height="tall"), "is a number of inches"),
         (lambda p: p.layout(columns=0), "columns= is 1 or more"),
-        (lambda p: p.theme("big"), "no ready-made themes"),
+        (lambda p: p.theme("big"), "Themes are: 'clinical', 'journal'"),
         (lambda p: p.customize("big"), "give a function"),
         (lambda p: p.texts(decimal_mark=";"), "decimal_mark="),
         (lambda p: p.save("km.doc"), "must end in"),
-        (lambda p: p.title("A", "B"), "title"),
     ],
 )
 def test_a_wrong_word_is_an_error_at_its_method(wrong, says):
@@ -290,15 +320,19 @@ def test_every_method_and_every_word_is_explained():
 
 
 def test_other_words_and_a_decimal_comma():
-    plot = curves(compare="Placebo").texts(
-        {"Number at risk": "Patients at risk", "Censored": "Still alive"},
-        decimal_mark=",",
+    plot = (
+        curves()
+        .add_comparison("hazard ratio (ci)", "p-value", to="Placebo")
+        .texts(
+            {"Number at risk": "Patients at risk", "Censored": "Still alive"},
+            decimal_mark=",",
+        )
     )
     page = plot._layout_of()
     said = " ".join(texts(page))
     assert "Patients at risk" in said and "Still alive" in said
     assert "Number at risk" not in said
-    results = " ".join(texts(page, "legend") + texts(page, "stats"))
+    results = " ".join(texts(page, "legend") + texts(page, "add_stats"))
     assert "," in results and "." not in results.replace("vs.", "")
     assert faults(page) == []
 
@@ -315,35 +349,39 @@ def test_a_label_in_markdown():
 
 def test_a_theme_says_what_it_is_not():
     """People know theme(fontsize=8) and ready-made themes from other packages."""
-    for call in (
-        lambda p: p.theme("dark"), lambda p: p.theme(fontsize=8), lambda p: p.theme(),
-    ):  # fmt: skip
-        with pytest.raises(
-            InputError, match=r"ts\.plot\.Theme\(\)\.font\(fontsize=8\)"
-        ):
-            call(curves())
-    with pytest.raises(AttributeError, match=r"\.theme\(study\)"):
+    for wrong in ("dark", {"fontsize": 8}, None, Look, Look(size=8)):
+        with pytest.raises(InputError, match=r"theme\(\): .*\"?journal"):
+            curves().theme(wrong)
+    with pytest.raises(AttributeError, match=r'\.theme\("journal"\)'):
         curves().style  # noqa: B018
 
 
 def test_the_results_in_the_legend_have_their_own_letters():
-    """They took those of the legend, and stats(fontsize=10) did nothing."""
-    plot = curves(compare="Placebo").stats(fontsize=10, color="red")
+    """They took those of the legend, and add_stats(fontsize=10) did nothing."""
+    plot = (
+        curves()
+        .add_comparison("hazard ratio (ci)", "p-value", to="Placebo")
+        .add_stats(fontsize=10, color="red")
+    )
     page = plot._layout_of()
-    found = {(t.font.size, t.font.color) for t in page.texts if t.part == "stats"}
+    found = {(t.font.size, t.font.color) for t in page.texts if t.part == "add_stats"}
     assert found == {(10.0, "red")} and faults(page) == []
     names = {t.font.size for t in page.texts if t.part == "legend"}
     assert names == {8.0}
-    small = curves(compare="Placebo").legend(fontsize=6)._layout_of()
-    assert {t.font.size for t in small.texts if t.part == "stats"} == {6.0}
+    small = (
+        curves()
+        .add_comparison("hazard ratio (ci)", "p-value", to="Placebo")
+        .legend(fontsize=6)
+        ._layout_of()
+    )
+    assert {t.font.size for t in small.texts if t.part == "add_stats"} == {6.0}
 
 
 # ---- the help
 
 
-@pytest.mark.parametrize("home", [ts.plot.Figure, ts.plot.Theme])
-def test_the_help_of_every_method_explains_every_word(home):
-    seen = 0
+def test_the_help_of_every_method_explains_every_word():
+    seen, home = 0, ts.plot.Figure
     for name in dir(home):
         one = getattr(home, name)
         if name.startswith("_") or not inspect.isfunction(one):

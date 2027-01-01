@@ -9,10 +9,12 @@ from .._errors import InputError, nearest
 
 OURS = {
     '.axis_table("at risk")': "risk_table at_risk number_at_risk risktable",
-    '.axis_table("n", "p")': "p_values p_value pvalue pvalues add_pvalue "
+    '.axis_table("n", "p-value")': "p_values p_value pvalue pvalues add_pvalue "
                               "stat_compare_means",
     '.axis_table("n")': "counts n_table count_table xaxistable numbers_below",
-    ".stats()": "statistics table inset stats_table results_text annotate_stats",
+    '.add_comparison("p-value", to="Placebo")': "compare p_test test tests add_test",
+    ".add_stats()": "stats statistics table inset stats_table results_text "
+                    "annotate_stats",
     '.add_table(data, text="...")': "data_table",
     '.x_axis(label="...")': "xlabel x_label set_xlabel xlab x_title xaxis_title",
     '.y_axis(label="...")': "ylabel y_label set_ylabel ylab y_title yaxis_title",
@@ -47,16 +49,16 @@ OURS = {
     '.add_text("...", x=6, y=50, arrow_to=(9, 48))': "add_arrow arrow",
     '.add_text("...", loc="upper right", border=True)': "anchored_text text_box "
                                                          "textbox add_textbox",
-    '.footnote("...")': "caption source note notes_below",
+    '.add_footnote("...")': "footnote footnotes caption source note notes_below",
     '.title("...")': "suptitle set_title subtitle ggtitle labs heading",
     ".axis_lines()": "spine spines despine",
-    ".border()": "box_around frame wall walls",
+    ".borders()": "border box_around frame wall walls",
     ".grid()": "gridlines major_grid",
     ".layout(width=6)": "figsize size width height update_layout resize",
     ".panel_headings()": "strip facet_titles panel_titles",
     ".save(\"figure.pdf\")": "savefig write_image to_pdf write export",
     ".font(fontsize=9)": "fontsize fonts",
-    ".theme(study)": "style template plot_style set_theme stylesheet",
+    '.theme("journal")': "style template plot_style set_theme stylesheet",
 }  # fmt: skip
 _OF = {word: ours for ours, words in OURS.items() for word in words.split()}
 
@@ -69,19 +71,33 @@ CALLS = {
     "heights=": "height_ratios",
     "horizontal=True": "orientation orient coord_flip vert vertical flip",
     "correlation=": "method corr",
-    "compare=": "reference ref control test versus vs",
     "event=": "status censor cnsr",
     "at=": "times timepoints time_points landmark landmarks milestones survival_at",
     "sort=": "order order_by sort_by arrange fct_reorder",
     "ascending=False": "descending decreasing",
+    'levels={"ARM": {"Low": "Low", "Any": ["Low", "High"]}}': "pool pooled combine",
     "named=": "name names point_labels label_points highlight label_outliers",
     "confidence=0.95": "alpha conf_level level ci_level",
 }
 """Words of a call that other tools use, and ours."""
+LEVEL = ("confidence", "alpha", "conf_level", "level", "ci_level")
 _ASKED = {word: ours for ours, words in CALLS.items() for word in words.split()}
+COMPARED = (
+    "compare", "test", "tests", "to", "reference", "ref", "control", "versus", "vs",
+    "favors", "measure", "p_value",
+)  # fmt: skip
+"""Words that belong to a comparison."""
+_CURVES = '"hazard ratio (ci)", "p-value", to="Placebo"'
+COMPARABLE = {
+    **dict.fromkeys(("bars", "boxplot", "means"), '"p-value", to="Placebo"'),
+    **dict.fromkeys(("survival", "cumulative_incidence"), _CURVES),
+    "dots": '"difference (ci)", to="Placebo"',
+}
+"""By figure: what to write in ``.add_comparison()``."""
 STRATA = (
-    "A stratified comparison comes from the table: ts.survival(...).compare("
-    '"Placebo", strata=["stage"]).p_values().plot().'
+    "Strata belong to the comparison. Write "
+    '.add_comparison("hazard ratio (ci)", "p-value", to="Placebo", strata=["stage"]) '
+    "after survival(...)."
 )
 
 LYING = {
@@ -100,7 +116,13 @@ def not_asked(
 ) -> InputError:
     """Say what to write for a word that the function of this figure does not have."""
     ours = _ASKED.get(word, "")
-    if name == "survival" and word in ("strata", "stratify", "strat"):
+    if word in COMPARED and name in COMPARABLE:
+        says = f"Write .add_comparison({COMPARABLE[name]}) after {name}(...)."
+    elif word in COMPARED and "to" in known:
+        says = 'Write to="Placebo".' if "test" not in word else 'Write tests="fisher".'
+    elif word in LEVEL and name in ("means", "concentration"):
+        says = 'The level stands in the word: stats="mean (90% ci)".'
+    elif name == "survival" and word in ("strata", "stratify", "strat"):
         says = STRATA
     elif name in LYING and "horizontal" in (word, ours.partition("=")[0]):
         says = LYING[name]
@@ -121,15 +143,13 @@ def not_asked(
     return InputError(f"{name}(): {word}= is not known. {says}")
 
 
-def unknown(name: str, there: list[str], what: str = "A figure") -> AttributeError:
+def unknown(name: str, there: list[str]) -> AttributeError:
     """Say which method the user means. ``there``: the methods of this figure."""
     word = name.lower()
-    if what != "A figure":
-        says = "Write it at the figure, because it depends on the data."
-    elif word in _OF:  # exactly this word is known, so it goes first
+    if word in _OF:  # exactly this word is known, so it goes first
         says = f"Write {_OF[word]}."
     elif near := difflib.get_close_matches(word, there, 1, 0.75):
         says = f"Did you mean .{near[0]}()?"
     else:
         says = "plot.show(names=True) draws the figure with the names of its parts."
-    return AttributeError(f"{what} has no .{name}(). {says}")
+    return AttributeError(f"A figure has no .{name}(). {says}")

@@ -26,7 +26,8 @@ There are two ways to create a figure:
 - `ts.plot.waterfall(data, ...)` uses any data frame. [This is shorter for an
   article](#use-it-for-an-article).
 
-Tables of survival, comparisons and models also have a `.plot()` method.
+A table with a comparison in subgroups, or with a model, is a forest plot with one more line:
+[`ts.plot.forest(table)`](../reference/plot/forest.md).
 
 ## Choose a figure
 
@@ -77,6 +78,8 @@ A method that begins with `add_` puts something new into the figure.
 | A line at a value | `.add_refline(x=12, label="End of dosing")` |
 | [Legend](#position-of-the-legend) | `.legend("upper right", title="Treatment")`, `.legend(visible=False)` |
 | Numbers below the axis | `.axis_table("at risk", "events")` |
+| Compare the groups | `.add_comparison("p-value", to="Placebo")` |
+| A line below the notes | `.add_footnote("Source: ADSL.")` |
 | Letters | `.font("Arial", fontsize=8)` |
 | Size | `.layout(width="89mm")` |
 | Other words, decimal comma | `.texts({"Number at risk": "Patients at risk"}, decimal_mark=",")` |
@@ -85,29 +88,36 @@ A method that begins with `add_` puts something new into the figure.
 name. The [API reference](../reference/plot/index.md) shows every method with examples.
 
 Order and labels of the groups, and one panel for each category, belong to the call of the figure:
-`levels={"BOR": ["CR", "PR", "SD", "PD"]}` and `panels="SEX"`.
+`levels={"BOR": ["CR", "PR", "SD", "PD"]}` and `panels="SEX"`. With `pages="SEX"`, each category has a
+picture of its own, and in a PDF, Word, RTF or Excel file a page or sheet of its own:
+
+```python
+patients.plot.waterfall("BESTCHG", pages="SEX", labels={"SEX": "Sex"})
+```
 
 For the few things without a method,
 [`customize`](../reference/figure/the-whole-figure.md#customize) gives your function the Matplotlib axes.
 
 ## One look for all figures
 
-A company or a journal often has rules for letters, colors and lines. Write them once as a theme:
+`.theme("journal")` gives a figure the look of a journal, with Times New Roman. `.theme("clinical")` is the
+default. For your own rules for letters, colors and lines, write a function once:
 
 ```python
-STUDY = (
-    ts.plot.Theme()
-    .font("Arial", fontsize=8)
-    .border(linewidth=0.7)
-    .grid(visible=False)
-    .group("Chemotherapy", color="gray")
-)
-study = patients.plot_theme(STUDY)
-study.plot.waterfall("BESTCHG")
+def our_look(plot):
+    return (
+        plot.font("Arial", fontsize=8)
+        .borders(linewidth=0.7)
+        .grid(visible=False)
+        .group("Chemotherapy", color="gray")
+    )
+
+
+patients.plot.waterfall("BESTCHG").pipe(our_look)
 ```
 
-Every figure of `study` now has this look. What you write behind a single figure lies on top of the theme. For one
-figure only, write `plot.theme(STUDY)`. [More on themes](../reference/figure/the-whole-figure.md#theme).
+For one theme in all figures of a study, write `patients.plot_theme("journal")`.
+[More on themes](../reference/figure/the-whole-figure.md#theme).
 
 A theme changes the look and never the numbers. It cannot add an interval or a mean that the figure does not have.
 
@@ -117,12 +127,12 @@ The notes below a figure name the methods. Without a setting, these are:
 
 | Figure | Method | To change it |
 |---|---|---|
-| `survival` | Kaplan-Meier, 95% confidence interval with the log-log method. Hazard ratio: Cox model, Efron method for ties | [`compare()`](survival.md) on the survival table: strata, covariates, ties |
+| `survival` | Kaplan-Meier, 95% confidence interval with the log-log method. Hazard ratio: Cox model, Efron method for ties | `.add_comparison("hazard ratio (ci)", to="Placebo", strata="STAGE")`. For covariates, take a [table](survival.md) |
 | `cumulative_incidence` | Aalen-Johansen, Gray's test, Fine and Gray model | |
 | `boxplot` | Quartiles as SAS calculates them. Whiskers end at the last value within 1.5 times the interquartile range | `whiskers="min, max"`, `whiskers="p5, p95"` |
 | `means` | Mean with the 95% t interval | `stats="mean (sd)"`, `stats="median (q1, q3)"` |
 | `bars` | Percent of each group, Wilson interval | `percent_of=`, `percent_ci=` |
-| `dots` | Difference between two percentages | `measure="risk ratio"` |
+| `dots` | Percent of each group. The interval of a difference: Newcombe | `.add_comparison("difference (wald ci)", to="Placebo")` |
 | `scatter` | Pearson correlation | `correlation="spearman"` |
 
 Where SAS and R disagree, [this table](proof.md#where-we-differ-from-sas-or-r) shows which one we
@@ -135,8 +145,7 @@ follow.
 
 ## Position of the legend
 
-Without a setting, each name stands at its line if there is room for all of them. Otherwise the legend is
-below the plot. `.legend()` puts it somewhere else:
+Without a setting, the legend stands below the plot, centered. `.legend()` puts it somewhere else:
 
 | You write | Place |
 |---|---|
@@ -146,7 +155,7 @@ below the plot. `.legend()` puts it somewhere else:
 | `.legend("center left")`, `"center"`, `"center right"` | In the plot, at half its height |
 | `.legend("lower left")`, `"lower center"`, `"lower right"` | In the plot, at the bottom |
 | `.legend((0.98, 0.6))` | In the plot, at a place between |
-| `.legend("lines")` | Each name at its line |
+| `.legend("lines")` | No legend: each name at its line, if all have room there |
 | `.legend("upper right", border=True)` | With a line around it |
 | `.legend(visible=False)` | No legend |
 

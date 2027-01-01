@@ -1,0 +1,22 @@
+               Table 14.1.1
+        Screening and randomization
+           All screened patients
+───────────────────────────────────────────
+Status                            Screened
+  End of study                    (N=306)
+    Reason                         n (%)
+───────────────────────────────────────────
+Not randomized                    52 (17.0)
+
+Randomized                       254 (83.0)
+  Completed the study            110 (35.9)
+  Discontinued                   144 (47.1)
+    Adverse event                 92 (30.1)
+    Withdrawal by subject         27 ( 8.8)
+    Study terminated by sponsor    7 ( 2.3)
+    Protocol violation             6 ( 2.0)
+    Lack of efficacy               4 ( 1.3)
+    Death                          3 ( 1.0)
+    Physician decision             3 ( 1.0)
+    Lost to follow-up              2 ( 0.7)
+───────────────────────────────────────────

@@ -1,0 +1,35 @@
+                                                   Table 14.3.4.11
+                                          Laboratory: increase of the grade
+                                                  Safety population
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                       Increase of the grade
+                                             ─────────────────────────────────────────────────────────────────────────
+                                                 No increase  Any increase  To grade 2 or higher  To grade 3 or higher
+Test                              Treatment  N      n (%)        n (%)             n (%)                 n (%)
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Alanine Aminotransferase (U/L)    Placebo    86   77 (89.5)     7 ( 8.1)          2 (2.3)               0
+                                  Low Dose   96   83 (86.5)     8 ( 8.3)          0                     0
+                                  High Dose  72   65 (90.3)     7 ( 9.7)          1 (1.4)               0
+
+Aspartate Aminotransferase (U/L)  Placebo    86   75 (87.2)     9 (10.5)          2 (2.3)               0
+                                  Low Dose   96   81 (84.4)    10 (10.4)          1 (1.0)               0
+                                  High Dose  72   67 (93.1)     5 ( 6.9)          1 (1.4)               0
+
+Bilirubin (umol/L)                Placebo    86   79 (91.9)     5 ( 5.8)          1 (1.2)               1 (1.2)
+                                  Low Dose   96   88 (91.7)     2 ( 2.1)          1 (1.0)               0
+                                  High Dose  72   68 (94.4)     4 ( 5.6)          2 (2.8)               0
+
+Leukocytes (10^9/L)               Placebo    86   77 (89.5)     7 ( 8.1)          0                     0
+                                  Low Dose   96   84 (87.5)     7 ( 7.3)          2 (2.1)               0
+                                  High Dose  72   70 (97.2)     2 ( 2.8)          1 (1.4)               0
+
+Lymphocytes Abs (10^9/L)          Placebo    86   76 (88.4)     6 ( 7.0)          1 (1.2)               0
+                                  Low Dose   96   86 (89.6)     4 ( 4.2)          1 (1.0)               0
+                                  High Dose  72   66 (91.7)     4 ( 5.6)          0                     0
+
+Platelet (10^9/L)                 Placebo    86   84 (97.7)     0                 0                     0
+                                  Low Dose   96   90 (93.8)     0                 0                     0
+                                  High Dose  72   71 (98.6)     1 ( 1.4)          0                     0
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Treatment: only the subjects with a record are counted, 247 of 254.
+Percentages: 100 % is the subjects with the same Treatment.

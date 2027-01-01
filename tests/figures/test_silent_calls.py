@@ -175,9 +175,11 @@ def test_an_unknown_word_is_our_error_everywhere(make) -> None:
 
 def test_small_words() -> None:
     with pytest.raises(InputError, match="an upset plot"):
-        EVERY["upset"]().stats()
-    plot = ts.plot.boxplot(PEOPLE, "y", by="arm", id="id", compare="Arm A")
-    with pytest.raises(InputError, match=r"\{stars\} is not known.*\{p\}"):
+        EVERY["upset"]().add_stats()
+    plot = ts.plot.boxplot(PEOPLE, "y", by="arm", id="id").add_comparison(
+        "p-value", to="Arm A"
+    )
+    with pytest.raises(InputError, match=r"\{stars\} is not known.*\{p-value\}"):
         plot.add_bracket("Arm A", "Arm B", text="{stars}")
 
 
@@ -201,10 +203,9 @@ def test_a_group_that_is_not_in_a_panel_has_no_row_of_zeros_there(name: str) -> 
 
 
 def test_volcano_with_a_panel_that_has_one_group_only() -> None:
-    """There is nothing to compare: no error of Python, and the figure says so."""
-    plot = FIGURES["volcano"](panels="arm")
-    assert set(plot.numbers["panel"]) == {"Arm A", "Arm B", "Arm C"}
-    assert plot.numbers["estimate"].isna().all()
+    """There is nothing to compare, so it stops and says what to leave out."""
+    with pytest.raises(InputError, match="nothing stands side by side"):
+        FIGURES["volcano"](panels="arm")
 
 
 def test_roc_explains_ne_only_where_it_is_printed() -> None:

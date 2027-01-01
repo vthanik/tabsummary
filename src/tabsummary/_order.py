@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping
 from typing import Any, Protocol
 
 import numpy as np
 
 from ._ask import Ask
-from ._board import Board
-from ._data import Mask
+from ._data import Codes, Mask
 from ._errors import InputError, nearest
 from ._groups import SINGLE, many, natural
 
@@ -24,7 +23,7 @@ class Counted(Protocol):
     @property
     def label(self) -> str: ...
     @property
-    def rows(self) -> Mask:
+    def rows(self) -> Mask | Codes:
         """Its rows of the data."""
 
     @property
@@ -36,7 +35,7 @@ class Counted(Protocol):
 
 
 def single_groups(ask: Ask) -> list[str]:
-    """The groups of the data, without those that ``pool=`` and ``total=`` add."""
+    """The groups of the data, without the one that ``total=`` adds."""
     return [g.key for g in ask.groups if g.kind == SINGLE] or [
         g.key for g in ask.groups
     ]
@@ -106,13 +105,8 @@ def not_a_direction(word: str) -> None:
         )
 
 
-def words_of(
-    ask: Ask, name: str, more: Sequence[str] = ()
-) -> list[tuple[str, bool | None]]:
-    """What ``sort=`` and ``ascending=`` say for this column.
-
-    ``more``: other words that work here.
-    """
+def words_of(ask: Ask, name: str) -> list[tuple[str, bool | None]]:
+    """What ``sort=`` and ``ascending=`` say for this column."""
     sort, ascending = ask.options["sort"], ask.options["ascending"]
     if isinstance(ascending, Mapping):
         ascending = ascending.get(name)
@@ -121,15 +115,10 @@ def words_of(
     words = ["subjects"] if sort is None else sort
     words = [*words] if isinstance(words, list | tuple) and words else [words]
     groups = {g.key for g in ask.groups} | {g.names[-1] for g in ask.groups}
-    known = ["subjects", "events", "alphabet", *more, *sorted(groups)]
+    known = ["subjects", "events", "alphabet", *sorted(groups)]
     for one in words:
         if one not in known and one not in ask.data.names:
             not_a_direction(one)
-            if one == "missing" and "missing_first" in ask.options:
-                raise InputError(
-                    "sort=: to put the row of missing values at the top, write "
-                    "missing_first=True."
-                )
             raise InputError(
                 f"sort=: {one!r} is not known. Write a group, 'subjects', 'events', "
                 "'alphabet', or a column with numbers. "
@@ -196,48 +185,19 @@ def frequent(
     return False
 
 
-def others_of(ask: Ask) -> str | None:
-    """The name of the line for all that is too rare to stand alone."""
-    others = ask.options.get("others")
-    if others is None:
-        return None
-    if not isinstance(others, str) or not others.strip():
-        raise InputError(
-            f'others=: write the label of the row, others="Other", not {others!r}.'
-        )
-    if ask.options.get("at_least") is None and ask.options.get("keep") is None:
-        raise InputError(
-            'others=: say which rows go into it, for example at_least="5%".'
-        )
-    return others
-
-
-def least_text(value: Any, unit: str | None = None) -> str:
+def least_text(value: Any) -> str:
     """``"5%"``, ``"10 subjects"``."""
-    if isinstance(value, str):
-        return value.strip()
-    return many(value, "subject") if unit is None else f"{value} {unit}"
+    return value.strip() if isinstance(value, str) else many(value, "subject")
 
 
-def note_least(
-    board: Board,
-    ask: Ask,
-    joined: bool,
-    unit: str | None = None,
-    terms: str | None = None,
-) -> None:
-    """What ``at_least=`` left out, or put into the line of ``others=``.
+def least_note(ask: Ask, terms: str | None) -> str:
+    """What ``at_least=`` left out.
 
     ``terms`` is the column that the limit looks at, if there are classes above it.
     """
     least = ask.options["at_least"]
     if least is None:
-        return
-    text, grouped = least_text(least, unit), bool(ask.people.by)
-    if (others := others_of(ask)) is None:
-        where = " in any group" if grouped else ""
-        rows = "Rows" if terms is None else f"{terms}: rows"
-        board.note(f"{rows} with at least {text}{where} are shown.")
-    elif joined:
-        where = " in every group" if grouped else ""
-        board.note(f"{others} includes all rows below {text}{where}.")
+        return ""
+    where = " in any group" if ask.people.by else ""
+    rows = "Rows" if terms is None else f"{terms}: rows"
+    return f"{rows} with at least {least_text(least)}{where} are shown."

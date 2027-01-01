@@ -1,0 +1,30 @@
+                           Table 13
+          Predictors of a birth weight below 2,500 g
+───────────────────────────────────────────────────────────────
+                       n   Events  Odds ratio (95% CI)  p-value
+───────────────────────────────────────────────────────────────
+Alone
+  Age (years), per 5  189    59    0.77 (0.57, 1.05)     0.105
+
+  Smokes
+    no                115    29    reference
+    yes                74    30    2.02 (1.08, 3.78)     0.028
+
+  Race
+    Black              26    11    2.33 (0.94, 5.77)     0.068
+    Other              67    25    1.89 (0.96, 3.74)     0.067
+    White              96    23    reference
+
+Together
+  Age (years), per 5  189    59    0.84 (0.61, 1.17)     0.296
+
+  Smokes
+    no                115    29    reference
+    yes                74    30    3.01 (1.45, 6.23)     0.003
+
+  Race
+    Black              26    11    2.75 (1.05, 7.23)     0.040
+    Other              67    25    2.88 (1.30, 6.38)     0.009
+    White              96    23    reference
+───────────────────────────────────────────────────────────────
+Logistic regression, Wald confidence limits, Wald tests, type 3.

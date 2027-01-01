@@ -344,8 +344,9 @@ CATALOGUE = (
         name="Cox model with several predictors (hazard ratios)",
         question="Which predictors are associated with the time to the event?",
         direct='ts.stat.cox(days, event, {"group": arm, "age": age}, strata=sex)',
-        in_table='ts.model(df, kind="cox", time="months", event={"died": 1}, '
-        'predictors=["group", "age"])',
+        in_table='.add_model("cox", time="months", event={"died": 1}, '
+        'predictors=["group", "age"], classes=["group"], '
+        'reference={"group": "Placebo"})',
         sas="PROC PHREG; MODEL t*c(1) = ... / TIES=EFRON RL; STRATA",
         r="survival::coxph()",
         words=("hazard ratio", "proportional hazards", "survival regression"),

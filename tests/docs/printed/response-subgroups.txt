@@ -1,0 +1,32 @@
+                             Table 14.2.6
+                    Objective response by subgroup
+                          Full analysis set
+──────────────────────────────────────────────────────────────────────
+                             Chemotherapy              New drug
+                                (N=80)                  (N=80)
+                            n (%) (95% CI)          n (%) (95% CI)
+──────────────────────────────────────────────────────────────────────
+All subjects
+  Objective response    19 (23.8) (15.8, 34.1)  34 (42.5) (32.3, 53.4)
+
+Sex
+  Women                         (N=41)                  (N=43)
+    Objective response  10 (24.4) (13.8, 39.3)  12 (27.9) (16.7, 42.7)
+  Men                           (N=39)                  (N=37)
+    Objective response   9 (23.1) (12.6, 38.3)  22 (59.5) (43.5, 73.7)
+
+Stage
+  III                           (N=32)                  (N=28)
+    Objective response   9 (28.1) (15.6, 45.4)  12 (42.9) (26.5, 60.9)
+  IV                            (N=48)                  (N=52)
+    Objective response  10 (20.8) (11.7, 34.3)  22 (42.3) (29.9, 55.8)
+
+ECOG score
+  0                             (N=38)                  (N=40)
+    Objective response   6 (15.8) ( 7.4, 30.4)  20 (50.0) (35.2, 64.8)
+  1                             (N=34)                  (N=31)
+    Objective response  11 (32.4) (19.1, 49.2)  11 (35.5) (21.1, 53.1)
+  2                             (N=8)                   (N=9)
+    Objective response   2 (25.0) ( 7.1, 59.1)   3 (33.3) (12.1, 64.6)
+──────────────────────────────────────────────────────────────────────
+95% CI for percentages: Wilson.

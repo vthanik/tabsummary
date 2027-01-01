@@ -1,146 +1,180 @@
-# Combine tables and use existing results
+# Several parts in one table, several tables in one file
 
-## Stack two tables
+Three needs look alike and have different answers:
 
-`ts.combine` takes a dictionary with a heading for each table:
+| You want | Use |
+|---|---|
+| One table with several parts, for example baseline data and adverse events under the same columns | `add_part` |
+| One file with several tables, each on its own page | `tr.Report([...])` |
+| Several tables or figures together on one page | `tr.one_page([...])` |
 
 ```python
 import pandas as pd
+import tabreport as tr
 import tabsummary as ts
 
-adsl = pd.read_csv("data/cancer_adsl.csv")
-patients = ts.subject_data(
-    adsl, id="USUBJID", by="TRT01P", levels={"TRT01P": ["Chemotherapy", "New drug"]}
-)
+adsl = pd.read_csv("data/adsl.csv")
+adae = pd.read_csv("data/adae.csv")
+advs = pd.read_csv("data/advs.csv")
 
-start = patients.summary({"AGE": "Age (years)", "SEX": "Sex"}).stats("mean (sd)")
-response = patients.summary(
-    {"BOR": "Response"}, levels={"BOR": ["CR", "PR", "SD", "PD", "NE"]}
+safety = ts.subject_data(
+    adsl,
+    id="USUBJID",
+    by="TRT01A",
+    where={"SAFFL": "Y"},
+    levels={
+        "TRT01A": ["Placebo", "Low Dose", "High Dose"],
+        "SEX": {"Women": "F", "Men": "M"},
+    },
+    labels={
+        "AGE": "Age (years)",
+        "SEX": "Sex",
+        "AVAL": "Value",
+        "AEDECOD": "Preferred term",
+    },
 )
+```
 
-both = ts.combine({"Baseline": start, "Response": response})
+## Divide a table into parts
+
+`add_part` starts a part and prints its heading. All rows that you add after it belong to this part, until
+the next `add_part`:
+
+```python
+(
+    safety.table()
+    .add_part("Baseline")
+    .add_summary("AGE", stats="mean (sd)")
+    .add_count("SEX")
+    .add_part("End of study")
+    .add_count("EOSSTT", label="")
+)
+```
+
+`label=""` leaves out the heading of the column, because the heading of the part already says it.
+
+## Give a part its own data
+
+A part can take its rows from another data set. Name the data in `data`, and in `where` which rows count. The
+columns of the table and N stay the same, because both come from `safety`:
+
+```python
+both = (
+    safety.table()
+    .add_part("Baseline")
+    .add_summary("AGE", stats="mean (sd)")
+    .add_count("SEX")
+    .add_part(
+        "Systolic blood pressure at week 24",
+        data=advs,
+        where={"PARAMCD": "SYSBP", "AVISIT": "Week 24"},
+    )
+    .add_summary("AVAL", stats=["n", "mean (sd)"])
+    .add_part("Adverse events", data=adae, where={"TRTEMFL": "Y"})
+    .add_count(label="Any adverse event")
+    .add_count("AEDECOD", at_least="15%", sort="frequency")
+)
 both
 ```
 
-Both tables must have the same groups.
+A part with its own data starts without the `where` of the table, so write its condition in the part itself. If the
+table has a filter and the data of the part have this column too, the part needs a `where`, or the table stops.
+`where={}` counts all rows.
 
-## Change all tables or only one
+## Give a part its own sections
 
-A method called after `ts.combine` applies to every table. To change a single table, call the method
-before you combine. Above, `.stats("mean (sd)")` applies only to the first table. Here `.precision()`
-applies to both:
-
-```python
-both.precision(percent=".0%", mean=".0f", sd=".1f")
-```
-
-## Place tables side by side
-
-With `beside=True` the groups can differ. Rows with the same label share one line:
+`sections` of a part makes a block for each value of a column. Here only the vital signs have blocks:
 
 ```python
-rows = {"AGE": "Age (years)", "ECOG": "ECOG score"}
-
-ts.combine(
-    {
-        "By treatment": patients.summary(rows).stats("mean (sd)"),
-        "By sex": patients.summary(
-            rows, by="SEX", levels={"SEX": {"Women": "F", "Men": "M"}}
-        ).stats("mean (sd)"),
-    },
-    beside=True,
+(
+    safety.table()
+    .add_part("Baseline")
+    .add_summary("AGE", stats="mean (sd)")
+    .add_part(
+        "Vital signs at week 24",
+        data=advs,
+        where={"AVISIT": "Week 24"},
+        sections="PARAM",
+    )
+    .add_summary("AVAL", stats=["n", "mean (sd)"])
 )
 ```
+
+`per_subject` works in the same way. It lets one part count the lowest value of each subject and the next
+part the highest: see [Low and high values](shift.md#low-and-high-values).
+
+## Change all parts or one
+
+Steps for the look and the decimals hold for the whole table, wherever you write them. `rows` limits a step
+to some rows, by their printed text. You can leave out the statistic behind it, here `, n (%)`:
+
+```python
+both.precision(percent=".0f").cells(rows="Any adverse event", bold=True)
+```
+
+## Put several tables into one file
+
+Give a list to `tr.Report`. Each table starts on a new page, and the page numbers continue:
+
+```{.python .pages}
+people = (
+    safety.table()
+    .add_summary("AGE")
+    .add_count("SEX")
+    .title("Table 1", "Age and sex", "Safety population")
+)
+events = (
+    safety.table(adae, where={"TRTEMFL": "Y"})
+    .add_count("AEDECOD", at_least="10%", sort="frequency")
+    .title("Table 2", "Frequent adverse events", "Safety population")
+)
+
+report = tr.Report([people, events]).page_header(right="Page {page} of {pages}")
+report.save("tables.pdf", "tables.docx", "tables.rtf", "tables.xlsx")
+report
+```
+
+Each table keeps its own title and footnotes. The steps that you write on the report, such as
+`page_header`, hold for all of them. In Excel, each table has a sheet.
+
+The list also takes figures and your own data frames. [The complete example](../examples/several-outputs.md)
+has two tables and a figure.
+
+To print the same table once for each value of a column, for example for women and for men, you do not need a
+list. Use `pages="SEX"`: [one page for each value](files.md#one-page-for-each-value-in-one-document).
+
+## Put tables beside each other
+
+`tr.one_page` puts everything on one page, from top to bottom. A list inside the list stands side by side:
+
+```{.python .pages}
+by_treatment = safety.table().add_summary("AGE", stats="mean (sd)").add_count("SEX")
+by_sex = (
+    ts.table(
+        adsl,
+        id="USUBJID",
+        where={"SAFFL": "Y"},
+        columns="SEX",
+        levels={"SEX": {"Women": "F", "Men": "M"}},
+        labels={"AGE": "Age (years)", "WEIGHTBL": "Weight (kg)"},
+    )
+    .add_summary("AGE", "WEIGHTBL", stats="mean (sd)")
+)
+(
+    tr.one_page([[by_treatment.title("By treatment"), by_sex.title("By sex")]])
+    .title("Table 3", "Two views of the same people")
+)
+```
+
+More often it is used for [a figure with the table below it](../examples/figure-with-table.md). If the parts do
+not fit on one page, `tr.one_page` stops with a message.
 
 ## Create a table from existing results
 
-Results can come from SAS, from R or from a published article. Put them in a data frame with one row per
-cell, and `ts.from_numbers` creates the table. It does not calculate anything.
+Results of another program can stand in a part or in a table of their own. `add_numbers` prints them and
+calculates nothing: see [Numbers that you calculated elsewhere](numbers.md#print-numbers-that-you-calculated-elsewhere).
 
-```python
-numbers = pd.DataFrame({
-    "quartile": ["Q1", "Median", "Q3"] * 2,
-    "arm": ["Drug"] * 3 + ["Placebo"] * 3,
-    "estimate": [4.1, 9.8, 17.2, 2.9, 6.4, 11.8],
-    "low": [3.2, 8.1, 14.0, 2.2, 5.1, 9.9],
-    "high": [5.3, 11.6, 21.5, 3.6, 7.9, 14.4],
-})
+## All arguments
 
-ts.from_numbers(numbers, rows="quartile", columns="arm").stats(
-    "{estimate:.1f} ({low:.1f}, {high:.1f})"
-)
-```
-
-The names in curly brackets are the columns of the data frame. `:.1f` shows one decimal place.
-
-### Add group sizes and nested rows
-
-`group_n` adds the number of subjects to the column headings.
-
-`rows` names two columns here, and the second is nested below the first. Rows in which the second is
-empty hold the results of the upper level:
-
-```python
-people = pd.DataFrame({
-    "set": ["Randomized", "Treated", "Not treated", "Not treated", "Not treated"] * 2,
-    "why": ["", "", "", "Withdrew", "Other reason"] * 2,
-    "arm": ["Placebo"] * 5 + ["Drug"] * 5,
-    "n": [88, 86, 2, 2, 0, 99, 96, 3, 2, 1],
-    "percent": [100, 97.7, 2.3, 2.3, 0, 100, 97.0, 3.0, 2.0, 1.0],
-})
-
-ts.from_numbers(
-    people,
-    rows=["set", "why"],
-    columns="arm",
-    group_n={"Placebo": 88, "Drug": 99},
-).stats("{n} ({percent:.1f})")
-```
-
-A count of zero is shown as `0`, as in all tables of the package. `.stats(..., zero="0 (0.0)")` changes
-this.
-
-### Different statistics for each row
-
-Pharmacokinetic tables often have a mean for one parameter and a median for the next. Use a nested
-dictionary: the column with the row labels, then the row.
-
-```python
-drug = pd.DataFrame({
-    "Parameter": ["Cmax (ug/mL)", "tmax (h)"] * 2,
-    "arm": ["Low"] * 2 + ["High"] * 2,
-    "n": [40, 40, 38, 38],
-    "mean": [51.2, None, 103.4, None],
-    "sd": [12.1, None, 20.3, None],
-    "median": [None, 2.0, None, 1.5],
-    "min": [None, 0.5, None, 0.5],
-    "max": [None, 6.0, None, 4.0],
-})
-
-ts.from_numbers(drug, rows="Parameter", columns="arm").stats({
-    "Parameter": {
-        "Cmax (ug/mL)": ["n: {n}", "Mean (SD): {mean:.1f} ({sd:.1f})"],
-        "tmax (h)": ["n: {n}", "Median (min, max): {median:.1f} ({min:.1f}, {max:.1f})"],
-    }
-})
-```
-
-### Leave missing cells blank
-
-A missing value is shown as `NE` (not estimable). `no_value=""` leaves the cell blank:
-
-```python
-quartiles = pd.DataFrame({
-    "quartile": ["Q1", "Median", "Q3"] * 2,
-    "arm": ["Drug"] * 3 + ["Placebo"] * 3,
-    "months": [4.1, 9.8, None, 2.9, 6.4, 11.8],
-})
-
-ts.from_numbers(quartiles, rows="quartile", columns="arm").stats(
-    "{months:.1f}", no_value=""
-)
-```
-
-## Parameters
-
-[`ts.combine`](../reference/combine.md) and [`ts.from_numbers`](../reference/from_numbers.md).
+- [`add_part`](../reference/table/add_part.md)
+- [`add_numbers`](../reference/table/add_numbers.md)

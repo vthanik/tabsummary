@@ -11,7 +11,7 @@ from typing import Any
 import pandas as pd
 import pytest
 from matplotlib.colors import to_hex
-from test_group_words import EVERY, FIGURES, PEOPLE
+from test_group_words import EVERY, FIGURES
 
 import tabsummary as ts
 from tabsummary import InputError
@@ -176,9 +176,3 @@ def test_an_outline_needs_areas():
 def test_no_outline_is_asked_for_twice():
     plot = FIGURES["boxplot"]().boxes(edgecolor="none", linewidth=0)
     assert {e for _, e, _ in fills(plot, "boxes")} == {"none"}
-
-
-def test_a_theme_has_outlines():
-    theme = ts.plot.Theme().bars(edgecolor="red").group("Arm A", edgecolor="blue")
-    plot = ts.plot.waterfall(PEOPLE, "change", id="id", by="arm").theme(theme)
-    assert {e for _, e, _ in fills(plot, "bars")} == {"#ff0000", "#0000ff"}

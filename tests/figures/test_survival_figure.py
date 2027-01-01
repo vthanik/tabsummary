@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import polars as pl
 import pytest
-from looking import faults, texts
+from looking import and_joined, faults, texts
 from pilot import pilot
 from scipy.stats import CensoredData, ecdf
 
@@ -155,15 +155,22 @@ def test_intervals_stand_at_the_ticks_and_beside_each_other():
 
 
 def test_printed_results_are_those_of_the_table():
-    table = ts.survival(
-        PEOPLE, time="days", event={"died": 1}, by="arm", levels={"arm": ARMS}
-    ).compare("Placebo").p_values()  # fmt: skip
-    plot = draw(compare="Placebo")
-    said = " ".join(texts(plot._layout_of()))
-    board = pd.DataFrame(table._board.numbers)
-    for word in ("hazard ratio", "p"):
-        printed = board[(board["statistic"] == word) & board["text"].notna()]["text"]
-        assert len(printed) == 1 and str(printed.iloc[0]) in said
+    asked = "hazard ratio (ci)", "p-value"
+    table = (
+        ts.table(PEOPLE, id="row", columns="arm", levels={"arm": ARMS})
+        .add_survival(time="days", time_unit="days", event={"died": 1})
+        .add_comparison(*asked, to="Placebo")
+    )
+    cells = {name: [" ".join(c.split()) for c in row] for name, row in
+             table.pages[0].rows}  # fmt: skip
+    plot = draw().add_comparison(*asked, to="Placebo")
+    found = plot._spec.results.texts
+    here = [found["", arm] for arm in ARMS]
+    assert [c["median"] for c in here] == cells["Median (95% CI)"]
+    assert here[1]["hazard ratio"] == cells["Hazard ratio (95% CI)"][1]
+    assert here[1]["p-value"] == cells["p-value"][1]
+    shown = texts(plot._layout_of())
+    assert {*here[1].values()} <= {*shown}
     results = plot.results.set_index(["group", "statistic"])["value"]
     own = PEOPLE[PEOPLE["arm"] == "Drug"]
     curve = outside(own)
@@ -171,23 +178,24 @@ def test_printed_results_are_those_of_the_table():
     assert {"method", "versus", "panel"} <= {*plot.results.columns}
 
 
-def test_a_table_can_be_drawn():
-    table = ts.survival(
-        PEOPLE, time="days", event={"died": 1}, by="arm", levels={"arm": ARMS}
+def test_a_finished_table_is_not_the_data_of_a_figure():
+    table = ts.table(PEOPLE, id="row", columns="arm").add_survival(
+        time="days", time_unit="days", event={"died": 1}
     )
-    assert ts.plot.survival(table)._bytes("png", 50) == draw()._bytes("png", 50)
-    with pytest.raises(InputError, match="knows its data already"):
-        ts.plot.survival(table, by="arm")
+    says = r"survival\(\): a figure needs your data.*ts\.plot\.survival\(data"
+    for more in ({}, {"time": "days", "event": {"died": 1}, "by": "arm"}):
+        with pytest.raises(InputError, match=says):
+            ts.plot.survival(table, **more)
+    with pytest.raises(InputError, match=r"study\.plot\.boxplot"):
+        ts.plot.boxplot(table, "days")
 
 
-def test_a_table_with_a_decimal_comma_gives_it_to_the_figure_once():
+def test_a_decimal_comma_is_in_the_numbers_and_not_in_the_names():
     data = PEOPLE.assign(arm=PEOPLE["arm"].replace("Drug", "Drug 0.5 mg"))
-    table = ts.survival(data, time="days", event={"died": 1}, by="arm")
-    table = table.compare("Placebo").p_values()
-    point = ts.plot.survival(table)
-    comma = ts.plot.survival(table.texts(decimal_mark=","))
-    assert point.texts(decimal_mark=",")._bytes("svg") == comma._bytes("svg")
-    legend = " ".join(texts(comma._layout_of(), "stats"))
+    point = draw(data, levels=None)
+    point = point.add_comparison("hazard ratio (ci)", "p-value", to="Placebo")
+    comma = point.texts(decimal_mark=",")
+    legend = " ".join(texts(comma._layout_of(), "add_stats"))
     assert re.search(r"0,\d\d \(0,\d\d; 0,\d\d\)", legend) and "." not in legend
     assert "Drug 0.5 mg" in texts(comma._layout_of(), "legend")
     back = comma.texts(decimal_mark=".")
@@ -195,7 +203,7 @@ def test_a_table_with_a_decimal_comma_gives_it_to_the_figure_once():
 
 
 def test_no_look_changes_an_estimate():
-    plot = draw(compare="Placebo")
+    plot = draw().add_comparison("hazard ratio (ci)", "p-value", to="Placebo")
     other = (
         plot.x_axis(limits=(0, 200), scale="linear").bands().font(fontsize=6)
         .layout(width=4).group("Drug", visible=False).axis_table("events")
@@ -236,7 +244,6 @@ def test_a_group_that_is_not_in_a_panel_has_zeros():
     [
         ({"time": "day"}, "Did you mean 'days'"),
         ({"by": "arms"}, "Did you mean 'arm'"),
-        ({"compare": "Placbo"}, "Did you mean 'Placebo'"),
         ({"show_in": "months"}, "time_unit"),
     ],
 )
@@ -269,9 +276,10 @@ def test_the_key_of_the_censored_shows_the_symbol_that_is_drawn():
 def test_the_curves_of_a_real_trial():
     a = pilot("adtte")
     plot = ts.plot.survival(
-        a, time="AVAL", event={"CNSR": 0}, by="TRTA", compare="Placebo",
+        a, time="AVAL", event={"CNSR": 0}, by="TRTA",
         time_unit="days",
     ).layout(width=9).axis_table(at=[0, 50, 100, 150])  # fmt: skip
+    plot = plot.add_comparison("hazard ratio (ci)", "p-value", to="Placebo")
     for m in marks(plot, "lines"):
         own = a[a["TRTA"] == m.group]
         own = pd.DataFrame({"days": own["AVAL"], "died": (own["CNSR"] == 0) * 1})
@@ -338,14 +346,16 @@ def test_the_band_goes_on_to_the_end_of_the_curve():
 
 
 def test_the_statistics_can_be_chosen_ordered_renamed_and_left_out():
-    plot = draw(compare="Placebo")
-    some = plot.stats("p", "events")
+    plot = draw().add_comparison("hazard ratio (ci)", "p-value", to="Placebo")
+    some = plot.add_stats("p-value", "events")
     said = " ".join(texts(some._layout_of()))
-    assert said.index("p-value") < said.index("Events / N")
-    assert "Hazard ratio" not in said and "Median" not in said
-    assert not [n for n in some.notes if n.startswith("Hazard ratio")]
+    assert said.index("p-value") < said.index("Events / N") < said.index("Hazard ratio")
+    assert "Median" not in said
     assert [n for n in some.notes if n.startswith("p-value")]
-    none = plot.stats(visible=False)
+    less = draw().add_comparison("p-value", to="Placebo").add_stats("events")
+    assert "Hazard ratio" not in " ".join(texts(less._layout_of()))
+    assert not [n for n in less.notes if n.startswith("Hazard ratio")]
+    none = plot.add_stats(visible=False)
     assert "Events / N" not in " ".join(texts(none._layout_of()))
     assert not [n for n in none.notes if n.startswith(("Hazard ratio", "p-value"))]
     other = " ".join(texts(plot.texts({"Events / N": "Deaths / N"})._layout_of()))
@@ -355,40 +365,40 @@ def test_the_statistics_can_be_chosen_ordered_renamed_and_left_out():
 def test_no_note_about_an_interval_that_is_not_drawn():
     said = "Kaplan-Meier estimates with 95% CI (log-log method)."
     assert said in draw().notes  # the median has one
-    assert said in draw().stats("events").bands().notes
-    plain_ = draw().stats("events").notes
+    assert said in draw().add_stats("events").bands().notes
+    plain_ = draw().add_stats("events").notes
     assert said not in plain_ and "Kaplan-Meier estimates." in plain_
 
 
-def test_what_a_statistic_of_a_table_needs():
+def test_curves_are_compared_with_one_group():
     three = PEOPLE.assign(arm=["Placebo", "Low", "High"] * 40)
-    table = ts.survival(three, time="days", event={"died": 1}, by="arm")
-    with pytest.raises(InputError, match=r"a table: \.compare\(\)"):
-        table.plot().stats("p")
-    pairs = table.compare("all pairs").p_values()
-    with pytest.raises(InputError, match="one group to compare with"):
-        pairs.plot().stats("p")
+    plot = draw(three, levels=None)
+    with pytest.raises(InputError, match=r"Write \.add_comparison"):
+        plot.add_stats("p-value").notes  # noqa: B018
+    with pytest.raises(InputError, match="there is no group 'all pairs'"):
+        plot.add_comparison("p-value", to="all pairs")
 
 
-def test_words_that_the_table_has_already():
-    table = ts.survival(PEOPLE, time="days", event={"died": 1}, by="arm")
-    for more in ({"method": "log"}, {"confidence": 0.9}, {"empty": "no"}):
-        with pytest.raises(InputError, match=f"Write {next(iter(more))}= in"):
-            ts.plot.survival(table, **more)
-    with pytest.raises(InputError, match="no times"):
-        ts.plot.survival(ts.summary(PEOPLE, ["sex"]))
+def test_a_figure_without_its_event_asks_for_it():
     with pytest.raises(InputError, match="name the columns"):
         ts.plot.survival(PEOPLE, time="days")
 
 
 def test_a_group_with_subjects_of_the_reference_is_not_compared():
-    plot = draw(compare="Placebo", total="Everybody", pool={"Any": ["Placebo", "Drug"]})
+    plot = draw(
+        total="Everybody", levels={"arm": and_joined(ARMS, "Any", ARMS)}
+    ).add_comparison("hazard ratio (ci)", "p-value", to="Placebo")
     known = plot.results[plot.results["statistic"] == "hazard ratio"]
     assert {*known["group"]} == {"Drug"}
     said = "Not compared with Placebo, because of common subjects: Any, Everybody."
     assert said in plot.notes
-    assert not any("common subjects" in n for n in draw(compare="Placebo").notes)
-    assert said not in plot.stats(visible=False).notes
+    assert not any(
+        "common subjects" in n
+        for n in draw()
+        .add_comparison("hazard ratio (ci)", "p-value", to="Placebo")
+        .notes
+    )
+    assert said not in plot.add_stats(visible=False).notes
 
 
 def test_the_symbol_of_the_censored_and_its_word():
@@ -446,7 +456,7 @@ def test_the_key_of_the_censored_stands_at_the_beginning_of_the_axes():
 def test_the_key_beside_the_axes_belongs_to_its_symbols():
     """`.legend()` does not move it, so it does not have that name."""
     page = draw()._layout_of()
-    (key,) = page.keys
+    (key,) = (k for k in page.keys if k.entry.part == "censored")
     assert key.part == "censored" and "Censored" in texts(page, "censored")
     assert "Censored" not in texts(page, "legend")
 
@@ -455,7 +465,7 @@ def test_the_key_of_the_censored_covers_nothing():
     """If a corner is taken, the legend explains the symbol."""
     y = corner_of_the_key(draw().add_refline(y=5))[1]
     assert not 0 < y < 0.15, "a line lies there"
-    page = draw().legend("lower left").stats(visible=False)._layout_of()
+    page = draw().legend("lower left").add_stats(visible=False)._layout_of()
     keys = [k for k in page.keys if k.entry.part == "censored"]
     assert len(keys) == 1 and not faults(page)
     assert "Censored" not in texts(draw().legend(visible=False)._layout_of())

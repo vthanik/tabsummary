@@ -7,7 +7,7 @@
 | [`plot.dots`](dots.md) | Percents of the groups, with the difference between them |
 | [`plot.volcano`](volcano.md) | Effect and p-value of each event |
 | [`plot.bars`](bars.md) | Percent of subjects in each category, as bars |
-| [`counts`](../counts.md) | Number of subjects with an event |
+| [`Table.add_count`](../table/add_count.md) | Number of subjects with an event |
 | [Change a figure](../figure.md) | Names, numbers, axes, colors and size: a method for each part |
 | [Size of an effect](../../guide/figures/effects.md) | User guide |
 
@@ -256,7 +256,8 @@ By default, one picture has at most 20 rows. More events give more pictures with
 safety.plot.butterfly(adae, "AEDECOD", where=began, at_least="10%", per_page=6)
 ```
 
-In a report, each picture has its own page. To save the pictures, write `save("events-{page}.png")`.
+In a report, each picture has its own page. To save the pictures, write `save("events.pdf")` or
+`save("events-{page}.png")`.
 
 ### Three groups: combine or choose
 
@@ -271,7 +272,7 @@ safety.plot.butterfly(
 ```
 
 To compare two of the three groups, name only these: `levels={"TRT01A": ["Placebo", "High Dose"]}`.
-`pool` and `total` add a group, so they are not possible here.
+`total` adds a group, so it is not possible here.
 
 ### Data with one row for each subject
 

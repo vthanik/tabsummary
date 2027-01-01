@@ -37,6 +37,7 @@ def lines(
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
     panels: str | None = None,
+    pages: str | Sequence[str] | None = None,
     highlight: str | float | Sequence[str | float] | None = None,
     stats: str | None = None,
     apart: str | Sequence[str] | Mapping[str, str] | None = None,
@@ -61,6 +62,8 @@ def lines(
         where: Selects rows, for example ``where={"PARAMCD": "ALT"}``.
         panels: Column that splits the figure, one plot for each value. With the column
             of ``id``, each subject gets its own plot.
+        pages: One picture for each value of this column, or for each combination of a
+            list of columns: ``pages=["SEX", "AGEGR1"]``.
         highlight: Subjects whose lines stand out, for example ``highlight=[24, 35]``.
             They are thicker and have their name, all others are gray.
         stats: Adds a thick line for each group: ``"mean"``, ``"median"`` or
@@ -320,7 +323,7 @@ class _Lines(Visited):
             out.append(signs)
         if strong and not self.alone:
             name = Mark("data_labels", "text", t.at[-1:], t.value[-1:], group=group,
-                        own={"color": own["color"], "fontweight": "bold"},
+                        own={"color": own["color"], "bold": True},
                         texts=(t.name,), free=True)  # fmt: skip
             out.append(name)
         return out

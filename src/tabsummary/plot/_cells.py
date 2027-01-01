@@ -7,25 +7,40 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 from itertools import pairwise
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
 
 from .._ask import Ask
 from .._data import Data, Floats, text_of
-from .._errors import InputError, one_of
-from .._print import p_value
-from .._summary import METHODS
-from .._words import MEASURED, kind_of, read_all
+from .._errors import InputError
+from .._groups import SINGLE, Group
+from .._statistics import METHODS
+from .._words import MEASURED, kind_of, read
+from .._words import read_cells as read_words
 from ..stat._input import confidence_level
 from . import _dates, _read, _visits
 from ._base import Draft
-from ._bracket import pairs_of
 from ._colors import INK
+from ._comparison import (
+    NEEDS_COMPARISON,
+    NO_ROWS,
+    NOT_ESTIMABLE,
+    PAIRS,
+    Comparison,
+    P,
+    comparable,
+    not_tested,
+    p_notes,
+)
 from ._own import Source
+from ._p_value import p_printed
 from ._spec import Axis, Below, Ref
 from ._times import NE
 from ._visits import Cell, Visits, group_name
+
+if TYPE_CHECKING:
+    from .figure import Figure
 
 STATISTICS = ("n", "missing", "mean", "sd", "median", "q1", "q3", "min", "max")
 ROWS = (
@@ -59,12 +74,7 @@ def read_cells(
     y = asked.data.need(y, word)
     if x is not None:
         asked.data.need(x, "x=")
-    if panels is not None:
-        if not isinstance(panels, str):
-            raise InputError("panels=: write one column.")
-        if panels not in asked.people.table.names:
-            asked.data.need(panels, "panels=")
-        asked.within = [panels]
+    _read.split(asked, panels)
     known = asked.data
     named = (
         steps
@@ -97,8 +107,8 @@ def read_cells(
 class Cells:
     """All groups at all places, and what is known about them."""
 
-    compares = ""
-    """The function to write ``compare=`` in, if it has this word."""
+    compares = False
+    """Has the figure ``.add_comparison()``?"""
     place: Mapping[str, float]
     """By the name of a visit."""
     scaled: bool
@@ -116,19 +126,16 @@ class Cells:
         """The p-values as they are printed below the axis, by their place."""
         self.versus = ""
         """The group that the others are compared with."""
+        self.asked_p = False
+        """Did ``.add_comparison()`` ask for them?"""
         self.methods: list[str] = []
         """The notes on the p-values."""
-        self.no_p = (
+        self.no_p = NEEDS_COMPARISON if self.compares else (
             'is not calculated here. Print your own with .add_table(data, text="p").'
-        )
+        )  # fmt: skip
         """Why there are none."""
-        if self.compares and self.names == ["All"]:
-            self.no_p = "compares groups. Name them with by=, and one in compare=."
-        elif self.compares:
-            self.no_p = (
-                "needs the group to compare with, such as "
-                f"compare={self.names[0]!r} in {self.compares}()."
-            )
+        if self.compares and len(self.names) < 2 and seen.true_scale:
+            self.no_p = "needs groups, by=."
 
     def note(self, text: str) -> None:
         if text and text not in self.notes:
@@ -151,7 +158,7 @@ class Cells:
         of = self.seen.asked.people.by
         by = of[0] if len(of) == 1 else None
         by, x = (by, self.x) if self.x else (None, by)
-        return Source(known, x, by, next(iter(self.seen.asked.within), None))
+        return Source(known, x, by, self.seen.asked.panels)
 
     def _kind(self) -> Literal["number", "date", "names"]:
         if not self.scaled:
@@ -174,40 +181,41 @@ class Cells:
         """Panels of groups are there to be compared. Panels of tests have units."""
         ends = [self._y_axis([p]) for p in self.seen.panels if self.cells(p)]
         asked = self.seen.asked
-        if len(ends) < 2 or asked.of_subject(asked.within[0]):
+        if len(ends) < 2 or asked.of_subject(str(asked.panels)):
             return False
         whole = max(a.high for a in ends) - min(a.low for a in ends)
         return min(a.high - a.low for a in ends) < 0.5 * whole
 
     def _text(self, cell: Cell, word: str) -> str:
-        (pattern,) = read_all(word, "mean", "axis_table()")
+        (pattern,) = read_words(word, "axis_table()")
         return self.writer._one(pattern, cell.panel, cell.group, cell.visit)
 
     def _below(self) -> Below:
         subjects = self.seen.asked.people.id is not None or self.x is None
-        heads = {w: self.writer._head(p) for w in ROWS for p in read_all(w, "mean", "")}
+        heads = {w: self.writer._head(p) for w in ROWS for p in [read(w, "mean", "")]}
         many = "Number of subjects" if subjects else "Number of values"
         heads["n"] = many if self.grouped and not self.horizontal else "n"
         cells = {self._key(c): c for c in self.seen.cells.values()}
         tested = {g for _, g, _ in self.tested}
         if tested:
-            heads["p"] = f"p-value vs {self.versus}"
+            heads[P] = f"p-value vs {self.versus}"
         few = any(len(c.values) < 2 for c in cells.values())
         if few or "NE" in self.tested.values():
             self.note(NE)  # printed only if "NE" is
 
         def count(word: str, panel: str, group: str, at: Sequence[float]) -> list[str]:
-            if word == "p":
+            if word == P:
                 return [self.tested.get((panel, group, round(v, 9)), "") for v in at]
             found = [cells.get((panel, group, round(v, 9))) for v in at]
             return [self._text(c, word) if c and c.whole else "" for c in found]
 
         groups = tuple(self.names) if self.x is not None else ("",)
         return Below(
-            _Heads(heads, self.writer._head), count, groups, ("n",),
+            _Heads(heads, self.writer._head), count, groups,
+            ("n", P) if tested and self.asked_p else ("n",),
             many.removeprefix("Number of "),
-            only={"p": [g for g in groups if g in tested]},
-            needs={} if tested else {"p": self.no_p}, notes={"p": self.methods},
+            only={P: [g for g in groups if g in tested]},
+            needs={} if tested else {P: self.no_p}, notes={P: self.methods},
         )  # fmt: skip
 
     def _key(self, cell: Cell) -> tuple[str, str, float]:
@@ -217,13 +225,9 @@ class Cells:
 
     # ---- comparisons
 
-    def _tests(self, compare: Any, test: str) -> list[dict[str, Any]]:
+    def _tests(self, how: Comparison, test: str) -> list[dict[str, Any]]:
         """A p-value for two groups at each place, or for two places."""
-        across = len(self.names) < 2
-        names = [*self.place] if across else self.names
-        if len(names) < 2 or (across and (self.x is None or self.scaled)):
-            raise InputError("compare=: name the column with the groups, by=.")
-        pairs = pairs_of(compare, names)
+        across, self.asked_p = len(self.names) < 2, True
         out = []
         for panel in self.seen.panels:
             for place in ("",) if across else self.place:
@@ -231,26 +235,23 @@ class Cells:
                     c.visit.label if across else group_name(c.group): c
                     for c in self.seen.of(panel) if across or c.visit.label == place
                 }  # fmt: skip
-                for first, second in pairs:
+                for first, second in how.pairs:
                     a, b = here[first], here[second]
                     if self._common(a, b, first, second):
                         continue
-                    found = p_of(test, b.values, a.values)
-                    if a.whole and b.whole:
-                        self.tested[self._key(b)] = found.get("text", "NE")
-                    if found:
-                        where = self._where(b) | {"group": second, "versus": first}
-                        out.append({**where, **found})
-        self._say_tests(out, pairs[0][0])
-        if not self.tested:
-            self.no_p = f"is not there: nothing could be compared with {pairs[0][0]!r}."
-        if len({first for first, _ in pairs}) > 1:
-            self.tested = {}
-            self.no_p = (
-                "has one row for each group, and compare='all pairs' gives several "
-                f"p-values for a group. Name one group, such as compare={names[0]!r}, "
-                "or print one pair with .add_bracket() in a box plot."
-            )
+                    if not b.whole:
+                        continue
+                    found = p_of(test, b.values, a.values) or NOT_ESTIMABLE
+                    if how.to != PAIRS:
+                        self.tested[self._key(b)] = found["text"]
+                    where = self._where(b) | {"group": second, "versus": first}
+                    out.append({**where, **found})
+        self._say_tests(out, how.to)
+        self.no_p = f"is not there: nothing could be compared with {how.to!r}."
+        if how.to == PAIRS:
+            self.no_p = NO_ROWS
+        if not across and (note := not_tested(self.seen.groups)):
+            self.methods.append(note)
         return out
 
     def _common(self, a: Cell, b: Cell, first: str, second: str) -> bool:
@@ -260,21 +261,15 @@ class Cells:
         by_place = not self.grouped and self.x is not None
         if by_place and self.seen.asked.people.id is not None:
             raise InputError(
-                f"compare=: the same subjects are at {first} and at {second}. This "
-                "test is for different subjects. Name the groups with by=."
+                f"add_comparison(): the same subjects are at {first} and at {second}. "
+                "This test is for different subjects. Name the groups with by=."
             )
         self.note(f"Not compared, because of common subjects: {first} and {second}.")
         return True
 
     def _say_tests(self, tests: Sequence[Mapping[str, Any]], versus: str) -> None:
         self.versus = versus
-        self.methods = [
-            f"p-value: {m}." for m in dict.fromkeys(r["method"] for r in tests)
-        ]
-        if len(tests) > 1:
-            self.methods.append(
-                "The p-values are not adjusted for multiple comparisons."
-            )
+        self.methods = p_notes(tests)
 
     def _where(self, cell: Cell) -> dict[str, Any]:
         out: dict[str, Any] = {"panel": cell.panel, "group": group_name(cell.group)}
@@ -313,21 +308,21 @@ def p_of(test: str, a: Floats, b: Floats) -> dict[str, Any]:
     if answer.p_value is None or answer.p_value != answer.p_value:
         return {}
     return {
-        "statistic": "p", "value": float(answer.p_value),
-        "text": p_value(answer.p_value, ".3f"), "method": answer.method,
+        "statistic": P, "value": float(answer.p_value),
+        "text": p_printed(answer.p_value), "method": answer.method,
     }  # fmt: skip
 
 
-def read_test(compare: Any, test: Any, usual: str) -> str:
-    """The word of ``test=``, or the test that fits what is drawn."""
-    if test is None:
-        return usual
-    if compare in (None, False):
-        raise InputError(
-            "test=: this is the test for compare=. Name the group to compare with, or "
-            "write compare=True for the first group."
-        )
-    return one_of(test, ("wilcoxon", "t test"), "test")
+def comparable_cells(
+    draw: Callable[[Comparison | None], Figure], seen: Visits, x: str | None,
+    tests: tuple[str, ...], no: str = "",
+) -> Figure:  # fmt: skip
+    """The figure with ``.add_comparison()``, for its groups or for its places."""
+    groups: Sequence[Group] = seen.groups
+    if not no and len(groups) < 2 and x is not None and not seen.true_scale:
+        everybody = groups[0].members
+        groups = [Group((v.label,), SINGLE, everybody) for v in seen.visits]
+    return comparable(draw, groups, statistics=(P,), tests=tests, pairs=True, no=no)
 
 
 class Visited(Cells):
@@ -390,7 +385,7 @@ class Visited(Cells):
         missing = ~np.isfinite(asked.data.finite(self.seen.value, "y="))
         rows = np.logical_or.reduce(asked.rows.groups) & missing & (codes >= 0)
         for block in asked.blocks():
-            if ", ".join(block.labels) == panel:
+            if block.label == panel:
                 rows = rows & block.mask
         return [(int(asked.rows.subject[i]), names[codes[i]])
                 for i in np.flatnonzero(rows)]  # fmt: skip
@@ -437,7 +432,7 @@ class _Heads(dict[str, str]):
             return False
 
     def __missing__(self, word: str) -> str:
-        (pattern,) = read_all(word, "mean", "axis_table()")
+        (pattern,) = read_words(word, "axis_table()")
         for one in pattern.slots:
             if one.name not in ("n", "missing") and kind_of(one.name) not in MEASURED:
                 raise InputError(f"axis_table(): {word!r} is no statistic of values.")

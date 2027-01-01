@@ -1,7 +1,7 @@
 # Descriptive statistics
 
 Each function takes one column and gives one number. The table calls the same functions: write the
-name of a statistic in [`.stats()`](../stats.md) to see it for each group.
+name of a statistic in `stats` of [`.add_summary()`](../table/add_summary.md) to see it for each group.
 
 The examples on this page use these data:
 

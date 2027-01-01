@@ -23,16 +23,13 @@ import pandas as pd
 import tabsummary as ts
 
 lung = pd.read_csv("data/lung.csv")
+names = {"age": "Age (years)", "weight_loss": "Weight loss (pounds)"}
 (
-    ts.summary(
-        lung,
-        {"age": "Age (years)", "weight_loss": "Weight loss (pounds)"},
-        by="sex",
-        flags={"ECOG 2 or more": {"ecog": ">=2"}},
-    )
-    .stats({"age": "mean (sd)", "weight_loss": "median (q1, q3)"})
-    .precision(sd="data+1", percent=".0%", p=".2f")
-    .p_values()
+    ts.table(lung, id="patient", columns="sex", labels=names)
+    .add_summary("age", stats="mean (sd)")
+    .add_summary("weight_loss", stats="median (q1, q3)")
+    .add_count(label="ECOG 2 or more", where={"ecog": ">=2"})
+    .add_comparison("p-value")
 )
 ```
 
@@ -41,8 +38,8 @@ lung = pd.read_csv("data/lung.csv")
 
 ## Try it now
 
-Anybody can run this: the example data are on this website, so there is nothing to download. Install the
-package, copy the program and run it. [Installation](install.md) helps if the first command does not work.
+Anybody can run this program: it reads two small files from this website. Install the package first.
+[Installation](install.md) helps if the command does not work.
 
 ```bash
 pip install git+https://github.com/vthanik/tabsummary pandas
@@ -53,230 +50,57 @@ import pandas as pd
 import tabsummary as ts
 
 data = "https://vthanik.github.io/tabsummary/examples/data/"
-adsl = pd.read_csv(data + "adsl.csv")
+adsl = pd.read_csv(data + "adsl.csv")  # one row for each patient
+adae = pd.read_csv(data + "adae.csv")  # one row for each adverse event
 
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
-safety.summary({"AGE": "Age (years)", "SEX": "Sex"}).stats({"AGE": "mean (sd)"})
+(
+    safety.table(adae, where={"TRTEMFL": "Y"}, labels={"AEDECOD": "Preferred term"})
+    .add_count(label="Any adverse event")
+    .add_count("AEDECOD", at_least="15%", sort="frequency")
+    .title("Table 1", "Frequent adverse events")
+    .add_footnote("Safety population.")
+    .save("table-1.docx", "table-1.pdf", "table-1.rtf", "table-1.xlsx")
+)
 ```
+
+1. `ts.subject_data` says who is counted: the patients of the safety population, by treatment.
+2. `.table` takes the events. Each step that begins with `add_` adds rows, columns or a note.
+3. `.save` writes the files: Word, PDF, RTF and Excel.
+
+A patient with three headaches is counted once. A patient without an event still counts in N.
 
 The other examples read the same files from a folder: `pd.read_csv("data/lung.csv")`. To run one of them,
 write the address of the website in place of `data/`, or [download the folder](data.md).
 
-## Build a table one step at a time
-
-Start with one call and refine the table step by step. The highlighted lines are new.
-
-=== "1. Data"
-
-    <div class="pair" markdown>
-    <div markdown>
-
-    ```{.python .skip hl_lines="5"}
-    import pandas as pd
-    import tabsummary as ts
-
-    lung = pd.read_csv("data/lung.csv")
-    ts.summary(lung, ["age", "weight_loss"], by="sex")
-    ```
-
-    Name the columns to describe and the grouping column. Statistics and decimal places have
-    sensible defaults.
-
-    </div>
-    <div markdown>
-
-    ```{.python .quiet}
-    ts.summary(lung, ["age", "weight_loss"], by="sex")
-    ```
-
-    </div>
-    </div>
-
-=== "2. Labels"
-
-    <div class="pair" markdown>
-    <div markdown>
-
-    ```{.python .skip hl_lines="3 4 5 6 8"}
-    ts.summary(
-        lung,
-        {
-            "age": "Age (years)",
-            "weight_loss": "Weight loss (pounds)",
-        },
-        by="sex",
-        flags={"ECOG 2 or more": {"ecog": ">=2"}},
-    )
-    ```
-
-    Give each row a label. `flags` adds a row that counts the patients who meet a condition.
-
-    </div>
-    <div markdown>
-
-    ```{.python .quiet}
-    step = ts.summary(
-        lung,
-        {"age": "Age (years)", "weight_loss": "Weight loss (pounds)"},
-        by="sex",
-        flags={"ECOG 2 or more": {"ecog": ">=2"}},
-    )
-    step
-    ```
-
-    </div>
-    </div>
-
-=== "3. Statistics"
-
-    <div class="pair" markdown>
-    <div markdown>
-
-    ```{.python .skip hl_lines="3 4 5 6"}
-    (
-        ts.summary(lung, {...}, by="sex", flags={...})
-        .stats({
-            "age": "mean (sd)",
-            "weight_loss": "median (q1, q3)",
-        })
-    )
-    ```
-
-    Write each cell as it should appear in the table.
-
-    </div>
-    <div markdown>
-
-    ```{.python .quiet}
-    step = step.stats({"age": "mean (sd)", "weight_loss": "median (q1, q3)"})
-    step
-    ```
-
-    </div>
-    </div>
-
-=== "4. Precision"
-
-    <div class="pair" markdown>
-    <div markdown>
-
-    ```{.python .skip hl_lines="4"}
-    (
-        ts.summary(lung, {...}, by="sex", flags={...})
-        .stats({...})
-        .precision(sd="data+1", percent=".0%")
-    )
-    ```
-
-    Set the decimal places. `"data+1"` is one more than the data have.
-
-    </div>
-    <div markdown>
-
-    ```{.python .quiet}
-    step = step.precision(sd="data+1", percent=".0%")
-    step
-    ```
-
-    </div>
-    </div>
-
-=== "5. Compare"
-
-    <div class="pair" markdown>
-    <div markdown>
-
-    ```{.python .skip hl_lines="5"}
-    (
-        ts.summary(lung, {...}, by="sex", flags={...})
-        .stats({...})
-        .precision(sd="data+1", percent=".0%", p=".2f")
-        .p_values()
-    )
-    ```
-
-    The default test matches the statistic: a t test for a mean, a rank sum test for a median and
-    a chi-square test for a percentage. The footnotes name the tests.
-
-    </div>
-    <div markdown>
-
-    ```{.python .quiet}
-    step.precision(p=".2f").p_values()
-    ```
-
-    </div>
-    </div>
-
-=== "6. Files"
-
-    ```{.python .skip hl_lines="3 4 5"}
-    import tabreport as tr
-
-    table = ts.summary(lung, {...}, by="sex", flags={...}).stats({...}).p_values()
-    report = tr.Report(table).title("Table 1", "Patients at baseline")
-    report.save("table-1.pdf", "table-1.docx", "table-1.rtf")
-    ```
-
-    The companion package `tabreport` lays out the table on pages for PDF, Word and RTF.
-
-    [More about output files](guide/files.md)
-
-## Define the analysis population once
-
-Every table then uses the same subjects and the same treatment groups. A subject with three
-headaches is counted once, and a subject without an event still counts in the denominator.
-
-```python
-import pandas as pd
-import tabsummary as ts
-
-adsl = pd.read_csv("data/adsl.csv")
-adae = pd.read_csv("data/adae.csv")
-safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
-
-safety.counts(
-    adae,
-    {"AEBODSYS": "System organ class", "AEDECOD": "Preferred term"},
-    where={"TRTEMFL": "Y"},
-    at_least="12%",
-    top_rows={"Any adverse event": "any"},
-)
-```
-
-The treatment comes from `adsl` and the events from `adae`. To use other columns, other groups or
-another subject identifier, see [Change the columns, the groups or the
-names](guide/subjects.md#change-the-columns-the-groups-or-the-names).
-
-[Adverse events: all standard tables](guide/events.md)
-
-## Get to know your data first
-
-`ts.describe` shows what each column contains, what is missing and what looks wrong:
-
-```python
-ts.describe(adsl[["AGE", "TRTDURD", "SEX"]])
-```
-
-[Get to know your data](guide/first-look.md)
-
-## Plot the same results
+## Draw a figure of the same subjects
 
 ```python
 cancer = pd.read_csv("data/cancer_adsl.csv")
 adtte = pd.read_csv("data/cancer_adtte.csv")
-patients = ts.subject_data(
-    cancer, id="USUBJID", by="TRT01P", levels={"TRT01P": ["Chemotherapy", "New drug"]}
-)
 
-overall = patients.survival(
-    adtte, time={"AVAL": "Months"}, event={"CNSR": 0}, where={"PARAMCD": "OS"}
+patients = ts.subject_data(cancer, id="USUBJID", by="TRT01P")
+(
+    patients.plot.survival(adtte, time="AVAL", event={"CNSR": 0}, where={"PARAMCD": "OS"})
+    .add_comparison("hazard ratio (ci)", "p-value", to="Chemotherapy")
+    .x_axis(label="Months")
+    .y_axis(label="Alive (%)")
 )
-# New drug against Chemotherapy
-overall.compare("Chemotherapy").plot().y_axis(label="Alive (%)")
 ```
 
 [All figures](guide/figures.md)
+
+## Where to go next
+
+| You want to | Read |
+|---|---|
+| Learn the ten words that most tables need | [Your first table](start.md) |
+| Find the table that you need | [Which table do I need?](guide/which-table.md) |
+| Start from a finished program | [Examples](examples/index.md) |
+| Make the Table 1 of an article | [Table 1 in Python](guide/table-1.md) |
+| Understand N, populations and pages | [Subject data and N](guide/subjects.md) |
+| Look at new data first | [Get to know your data](guide/first-look.md) |
+| Let an AI assistant write the program | [Use with an AI assistant](skill.md) |
 
 ## Validated against independent sources
 

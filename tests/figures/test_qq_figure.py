@@ -95,7 +95,7 @@ def test_points_lines_and_band_as_r():
 def test_groups_and_who_is_missing():
     plot = SUBJECTS.plot.qq(LABS, "change")
     n = LABS.groupby("group")["change"].count()
-    printed = texts(plot._layout_of(), "stats")
+    printed = texts(plot._layout_of(), "add_stats")
     assert [str(n[a]) for a in ARMS] == [t for t in printed if t.isdigit()]
     people = len(read("plot_people"))
     assert plot.notes[0].startswith(f"{people - n.sum()} of {people} subjects")
@@ -157,9 +157,9 @@ def test_the_number_of_values_stands_once():
     plot = figure(made(60), "y", panels="arm")
     assert "Group 1 (n = 29)" in texts(plot._layout_of(), "panel_headings")
     assert "n = " not in " ".join(plot.notes)
-    page = figure(made(60), "y").stats("n", "mean", "sd")._layout_of()
+    page = figure(made(60), "y").add_stats("n", "mean", "sd")._layout_of()
     y = made(60)["y"]
-    assert f"{y.mean():.1f}" in texts(page, "stats")
+    assert f"{y.mean():.1f}" in texts(page, "add_stats")
 
 
 def test_groups_differ_in_color_symbol_and_name():

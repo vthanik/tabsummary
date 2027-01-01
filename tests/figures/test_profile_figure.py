@@ -459,15 +459,17 @@ def test_the_legend_has_only_what_is_seen() -> None:
 
 def test_a_file_for_each_subject(tmp_path: Path) -> None:
     both = draw(["S1", "S2"])
-    paths = both.save(tmp_path / "profile-{id}.png", dpi=60)
-    assert [p.name for p in paths] == ["profile-S1.png", "profile-S2.png"]
+    both.save(tmp_path / "profile-{id}.png", dpi=60)
+    paths = [*tmp_path.iterdir()]
+    assert {p.name for p in paths} == {"profile-S1.png", "profile-S2.png"}
     assert all(p.stat().st_size > 1000 for p in paths)
     assert set(both.numbers["subject"]) == {"S1", "S2"}
     with pytest.raises(InputError, match="this figure has 2 pictures"):
         both.save(tmp_path / "x.png")
     with pytest.raises(InputError, match="Did you mean 'id'"):
         both.save(tmp_path / "{idd}.png")
-    assert draw("S1").save(tmp_path / "{id}.pdf") == tmp_path / "S1.pdf"
+    draw("S1").save(tmp_path / "{id}.pdf")
+    assert (tmp_path / "S1.pdf").exists()
     # What is said of the figure holds for each picture.
     for one in both.x_axis(limits=(0, 28)).title("Study 1")._pages():
         page = one._layout_of()
@@ -488,10 +490,10 @@ def test_a_text_of_one_subject_can_be_changed_among_several() -> None:
 def test_a_report_gets_a_page_for_each_subject() -> None:
     from tabsummary.plot._report import told
 
-    assert told(draw())[1]["footnotes"] == [*draw().notes]
-    pages = told(draw(["S1", "S2"]))
+    assert told(draw())["add_footnote"] == [*draw().notes]
+    pages = told(draw(["S1", "S2"]))["data"]
     assert [p._spec.file for p in pages] == [{"id": "S1"}, {"id": "S2"}]
-    assert "S1" in told(pages[0])[1]["alt"] and "S2" in told(pages[1])[1]["alt"]
+    assert "S1" in told(pages[0])["alt"] and "S2" in told(pages[1])["alt"]
 
 
 def test_the_names_of_its_parts() -> None:

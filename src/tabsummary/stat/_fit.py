@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, fields, replace
 from typing import Any
 
@@ -299,8 +299,34 @@ def wald(rows: Floats, beta: Floats, cov: Floats) -> tuple[float, int]:
     good = w > 1e-10 * max(float(w[-1]), 1e-300)
     z = (v.T @ (value / size))[good]
     if not np.isfinite(size).all() or float(np.diag(middle).max()) <= 0:
-        return NAN, int(good.sum())
+        return NAN, int(np.linalg.matrix_rank(rows))
     return float((z**2 / w[good]).sum()), int(good.sum())
+
+
+class More(Mapping[str, Any]):
+    """Numbers by name, read as a dictionary.
+
+    Those in ``later`` take time. Each is calculated when somebody first asks for it.
+    """
+
+    def __init__(
+        self, known: Mapping[str, Any], later: Mapping[str, Callable[[], Any]]
+    ) -> None:
+        self._known, self._later = {**known}, {**later}
+
+    def __getitem__(self, name: str) -> Any:
+        if name not in self._known and name in self._later:
+            self._known[name] = self._later[name]()
+        return self._known[name]
+
+    def __iter__(self) -> Iterator[str]:
+        return iter({**self._known, **self._later})
+
+    def __len__(self) -> int:
+        return len({**self._known, **self._later})
+
+    def __repr__(self) -> str:
+        return repr(dict(self))
 
 
 @dataclass(frozen=True)
@@ -371,15 +397,13 @@ class Fit(Shown):
     """Differences of the adjusted means (or ratios), each pair of levels."""
     notes: tuple[str, ...] = ()
     """What the reader should know, in sentences."""
-    more: dict[str, Any] = field(default_factory=dict, repr=False)
+    more: Mapping[str, Any] = field(default_factory=dict, repr=False)
     """Other numbers of this kind, by name."""
     _design: Design | None = field(default=None, repr=False, compare=False)
     _solution: Solution | None = field(default=None, repr=False, compare=False)
     _scale: Scale = field(default=LINEAR, repr=False, compare=False)
     _time: str | None = field(default=None, repr=False, compare=False)
     _weights: str = field(default="equal", repr=False, compare=False)
-    _event: Floats | None = field(default=None, repr=False, compare=False)
-    """Yes (1) or no (0) of each row that was used, of a logistic model."""
     _predict: Callable[[Mapping[str, Any]], list[Row]] | None = field(
         default=None, repr=False, compare=False
     )

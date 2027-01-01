@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 import polars as pl
 import pytest
-from looking import faults, texts
+from looking import and_joined, faults, texts
 from matplotlib.colors import to_hex
 from random_two import faults_of, random_bars
 from scipy.stats import chi2_contingency, fisher_exact
@@ -143,6 +143,20 @@ def test_the_method_of_the_interval(method):
                                                100 * right.conf_high])  # fmt: skip
     name = shares.SHARE_INTERVALS[method][0]
     assert f"Error bars = 90% CI for the percentage ({name})." in plot.notes
+
+
+@pytest.mark.parametrize("method", ["", "exact ", "wald "])
+def test_the_level_and_the_method_stand_in_the_word_as_in_a_table(method):
+    more = {"percent_ci": method.strip()} if method else {}
+    want = ages(confidence=0.9, **more).intervals()
+    for word in ("percent", "%"):
+        plot = ages(stats=f"{word} (90% {method}ci)")
+        assert plot._bytes("svg") == want._bytes("svg")
+        pd.testing.assert_frame_equal(plot.results, want.results)
+        pd.testing.assert_frame_equal(plot.numbers, want.numbers)
+    plain = ages(stats="percent (ci)")
+    assert plain._bytes("svg") == ages().intervals()._bytes("svg")
+    assert not of_part(plain.intervals(visible=False), "intervals")
 
 
 def test_an_interval_without_length_is_left_out():
@@ -378,7 +392,12 @@ def test_the_number_stands_on_its_bar():
 
 
 def test_the_number_stands_beyond_the_interval_and_below_a_bracket():
-    plot = ages(compare=True).intervals().add_bracket("Placebo", "High dose")
+    plot = (
+        ages()
+        .add_comparison("p-value", to=ARMS[0])
+        .intervals()
+        .add_bracket("Placebo", "High dose")
+    )
     page = plot._layout_of()
     first = page.plots[0]
     ends = [first.at(x, y) for m in of_part(plot, "intervals")
@@ -488,18 +507,19 @@ def test_a_panel_without_any_event_has_zeros():
 
 
 def test_a_panel_for_each_group_also_for_a_whole():
-    plot = ages(panels="group", total="All", pool={"Any dose": ARMS[1:]})
+    levels = {"group": and_joined(ARMS, "Any dose", ARMS[1:]), "ages": AGES}
+    plot = ages(panels="group", total="All", levels=levels)
     page = plot._layout_of()
     names = [p.panel.name for p in page.plots]
     assert sorted(names) == sorted([*ARMS, "Any dose", "All"])
     assert "N = 254" in texts(page, "panel_headings")
     assert texts(page, "legend") == []
     with pytest.raises(InputError, match="Leave out panels="):
-        ages(panels="group", compare=True)
+        ages(panels="group").add_comparison("p-value", to=ARMS[0])
 
 
 def test_the_legend_shows_the_number_that_is_100_percent():
-    plot = effects(percent_of="any event")
+    plot = effects(percent_of="with a record")
     whole = plot.numbers.groupby("group")["N"].max()
     assert whole["Placebo"] < 86
     legend = texts(plot._layout_of(), "legend")
@@ -549,8 +569,8 @@ def test_p_values_are_those_of_scipy():
         ("chi-square", lambda t: chi2_contingency(t, correction=False)[1]),
         ("fisher", lambda t: fisher_exact(t)[1]),
     ):
-        plot = ages(compare="Placebo", test=test)
-        rows = plot.results.query("statistic == 'p'")
+        plot = ages().add_comparison("p-value", to="Placebo", tests=test)
+        rows = plot.results.query("statistic == 'p-value'")
         assert len(rows) == 6 and {*rows["versus"]} == {"Placebo"}
         for row in rows.itertuples():
             table = [
@@ -564,24 +584,31 @@ def test_p_values_are_those_of_scipy():
         (p,) = rows.query(f"group == 'High dose' and name == '{AGES[1]}'")["text"]
         assert f"p = {p}" in texts(shown._layout_of())
         assert any("p-value: " in note for note in shown.notes)
-    pairs = ages(compare="all pairs").results.query("statistic == 'p'")
+    pairs = (
+        ages()
+        .add_comparison("p-value", to="all pairs")
+        .results.query("statistic == 'p-value'")
+    )
     assert len(pairs) == 9
 
 
 def test_few_expected_events_are_told_at_the_p_value():
     few = pd.DataFrame({"g": [*"AB"] * 8, "x": ["yes"] * 3 + ["no"] * 13})
     said = "Expected counts below 5, so the chi-square test is only approximate."
-    plot = ts.plot.bars(few, "x", by="g", compare=True)
-    assert said not in plot.notes
+    plot = ts.plot.bars(few, "x", by="g").add_comparison("p-value", to="A")
+    assert said in plot.notes  # the p-values stand below the axis
+    assert said not in plot.axis_table(visible=False).notes
     assert said in plot.add_bracket("A", "B", x="yes").notes
-    exact = ts.plot.bars(few, "x", by="g", compare=True, test="fisher")
+    exact = ts.plot.bars(few, "x", by="g").add_comparison(
+        "p-value", to="A", tests="fisher"
+    )
     assert said not in exact.add_bracket("A", "B", x="yes").notes
 
 
 def test_groups_that_share_subjects_are_not_compared():
-    plot = ages(compare="Placebo", total="All")
-    assert "Not compared, because of common subjects: Placebo and All." in plot.notes
-    assert len(plot.results.query("statistic == 'p'")) == 6
+    plot = ages(total="All").add_comparison("p-value", to="Placebo")
+    assert "No p-value for All: it combines other groups." in plot.notes
+    assert len(plot.results.query("statistic == 'p-value'")) == 6
 
 
 # ---- 100% is not the same for all bars
@@ -631,20 +658,20 @@ def test_the_n_above_a_panel_is_the_group_also_with_at_risk():
     assert (plot.numbers["N"] == (who["sex"] == "M").sum()).all()
 
 
-@pytest.mark.parametrize("base", ["arm", "any event"])
+@pytest.mark.parametrize("base", ["arm", "with a record"])
 def test_subjects_with_a_row_are_100_percent_without_out_of(base):
     table, who, more = doses(percent_of=base)
     alone = ts.plot.bars(table, "arm", **more).numbers
     pd.testing.assert_frame_equal(
         alone, ts.plot.bars(table, "arm", out_of=who, **more).numbers
     )
-    if base == "any event":
+    if base == "with a record":
         assert set(alone["N"]) == {18, 15}
 
 
 def test_out_of_is_still_asked_for_where_100_percent_is_not_known():
     table, _, more = doses()
-    with pytest.raises(InputError, match='write percent_of="any event"'):
+    with pytest.raises(InputError, match='write percent_of="with a record"'):
         ts.plot.bars(table, "arm", **more)
     twice = table.assign(period=table["event"])  # a subject in both groups
     with pytest.raises(InputError, match="out_of="):
@@ -678,12 +705,13 @@ def test_no_highest_level_if_every_subject_has_one():
         ({"stack": 3}, "write True, or one column"),
         ({"stack": True, "at_least": "5%"}, "all parts"),
         ({"stats": "mean"}, "stats"),
-        ({"stats": "percent (ci)"}, r"call \.intervals\(\)"),
+        ({"stats": "percent (ci)", "stack": True}, "stats=: .*Leave out stack="),
+        ({"stats": "percent (90% ci)", "confidence": 0.95}, "90% and 95% in one"),
+        ({"stats": "percent (ci)", "confidence": 0.9}, r'stats="percent \(90% ci\)"'),
+        ({"stats": "percent (exact ci)", "percent_ci": "wald"}, "'exact' and 'wald'"),
+        ({"stats": "percent (90% byar ci)"}, "is a method for rates"),
+        ({"stats": "n (%)"}, "stats= must be one of"),
         ({"horizontal": "yes"}, "write True or False"),
-        ({"test": "t test"}, "test"),
-        ({"compare": "Plcebo"}, "there is no group 'Plcebo'.*Placebo"),
-        ({"compare": True, "by": None}, "by="),
-        ({"compare": True, "stack": True}, "Leave out stack=True"),
         ({"percent_ci": "exat"}, "percent_ci"),
         ({"confidence": 0.9, "stack": True}, "confidence=: .*Leave out stack="),
         ({"percent_ci": "exact", "stats": "n"}, 'percent_ci=: .*stats="percent"'),
@@ -692,6 +720,20 @@ def test_no_highest_level_if_every_subject_has_one():
 def test_a_wrong_word_is_an_error(more, says):
     with pytest.raises(InputError, match=says):
         ages(**more)
+
+
+@pytest.mark.parametrize(
+    ("figure", "words", "says"),
+    [
+        ({}, {"to": "Placebo", "tests": "t test"}, "tests"),
+        ({}, {"to": "Plcebo"}, "there is no group 'Plcebo'.*Placebo"),
+        ({"by": None}, {}, "by="),
+        ({"stack": True}, {"to": "Placebo"}, "Leave out stack="),
+    ],
+)
+def test_a_wrong_comparison_is_an_error(figure, words, says):
+    with pytest.raises(InputError, match=says):
+        ages(**figure).add_comparison("p-value", **words)
 
 
 def test_a_part_that_this_figure_cannot_have_says_what_to_write():
@@ -705,8 +747,8 @@ def test_a_part_that_this_figure_cannot_have_says_what_to_write():
         (lambda: ages().y_axis(scale="log"), "start at 0"),
         (lambda: ages(horizontal=True).x_axis(scale="log"), "start at 0"),
         (lambda: ages().x_axis(limits=(0, 1)), "shows names"),
-        (lambda: ages(compare=True, horizontal=True).add_bracket(*ARMS[:2], x=1),
-         "Write y=1, not x="),
+        (lambda: ages(horizontal=True).add_comparison("p-value", to=ARMS[0])
+         .add_bracket(*ARMS[:2], x=1), "Write y=1, not x="),
         (lambda: ages().add_bracket(*ARMS[:2]), "were not compared"),
         (lambda: ages(horizontal=True).add_points(people(), y="age"),
          "horizontal=False"),

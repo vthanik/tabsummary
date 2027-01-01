@@ -47,20 +47,11 @@
     - The same with your own name, for example `competing={"Transplant": {"outcome": "transplant"}}`. A
       note then names the competing event. Give each event its own name if they are in different columns.
 
-`compare`
-:   Reference group for the comparison, for example `compare="Placebo"`. `True` uses the first group.
-    The figure then prints, for each other group, the subdistribution hazard ratio of the
-    [Fine-Gray model](../stat/survival.md#fine_gray) with its interval, and the p-value of Gray's test
-    for these two groups. Requires `by`. With `panels`, each panel is analyzed separately.
-
-    Left out: one [Gray's test](../stat/survival.md#gray_test) of all groups together. Groups of `total`
-    and `pool` are not in this test, because they share subjects with the others.
-
 `at`
 :   Time, or list of times, at which the figure prints the cumulative incidence with its interval, for
     example `at=12` or `at=[12, 24]`. The times are in the unit of the axis, so in months with
-    `show_in="months"`. Where no subject was followed for that long, it prints `NE`. More than four times
-    have no room beside the names: a warning says how to choose some of them.
+    `show_in="months"`. `at` needs `time_unit`. Where no subject was followed for that long, it prints
+    `NE`. More than four times have no room beside the names: a warning says how to choose some of them.
 
 `competing_curves`
 :   If `True`, also draws the cumulative incidence of the competing events, as thin dashed lines in
@@ -82,7 +73,9 @@
 
 `confidence`
 :   Confidence level, between 0 and 1: `confidence=0.90` gives 90% intervals. It applies to `at`, to
-    `compare`, and to the methods `.bands()` and `.intervals()`. Default: 0.95.
+    `.add_comparison()`, and to the methods `.bands()` and `.intervals()`. Default: 0.95. The level can also
+    stand in a word: `.add_stats("at 12 (90% ci)")`. A figure has one level, so two different ones raise an
+    error.
 
 ## Examples
 
@@ -150,14 +143,19 @@ The percent of subjects with the event until 2 and 5 years:
 ts.plot.cumulative_incidence(liver, by="treatment", at=[2, 5], **waiting)
 ```
 
-### `compare=`: hazard ratio and p-value
+### `.add_comparison()`: hazard ratio and p-value
 
-Set the reference group. A ratio above 1 means that the curve of the other group rises higher:
+Without it, the figure prints one [Gray's test](../stat/survival.md#gray_test) of all groups together. A
+group that contains others, and that of `total`, are not in this test.
+
+`to` is the reference group. The figure then prints the subdistribution hazard ratio of the
+[Fine-Gray model](../stat/survival.md#fine_gray). A ratio above 1 means that the curve of the other group
+rises higher:
 
 ```python
 stages = ts.plot.cumulative_incidence(
-    liver, by="stage", where={"stage": [2, 3, 4]}, compare="2", **waiting
-)
+    liver, by="stage", where={"stage": [2, 3, 4]}, **waiting
+).add_comparison("hazard ratio (ci)", "p-value", to="2")
 stages
 ```
 
@@ -246,22 +244,22 @@ In one row for each group:
 arms.axis_table("at risk (events)")
 ```
 
-### `.stats()`: which results are printed
+### `.add_stats()`: which results are printed
 
-Possible names are `"events"`, `"competing"` and `"p"`, with `compare` also `"hazard ratio"`, and with
+Possible names are `"events"`, `"competing"` and `"p-value"`, after a comparison also `"hazard ratio"`, and with
 `at=[2, 5]` also `"at 2"` and `"at 5"`, in the order that you want. A dictionary sets your own headings:
 
 ```python
-stopped.stats({"events": "Adverse event / N", "competing": "Other reason"})
+stopped.add_stats({"events": "Adverse event / N", "competing": "Other reason"})
 ```
 
-In the plot, with the names at the curves:
+In the plot, with the legend below it:
 
 ```python
-arms.stats("p", loc="upper left")
+arms.add_stats("p-value", loc="upper left")
 ```
 
-`.stats(visible=False)` prints none of them. `plot.results` always has all, not rounded:
+`.add_stats(visible=False)` prints none of them. `plot.results` always has all, not rounded:
 
 ```python
 stages.results
@@ -269,7 +267,7 @@ stages.results
 
 ### `.censored()`: mark the censored subjects
 
-The curve shows no marks for the censored subjects by default:
+The curve shows no marks for the censored subjects by default. `.censored()` shows each as a plus:
 
 ```python
 arms.censored()
@@ -294,5 +292,5 @@ ts.plot.cumulative_incidence(liver, time="days", event={"outcome": "died"})
 A percent at a certain time requires the time:
 
 ```{.python .error}
-arms.stats("events", "at 5")
+arms.add_stats("events", "at 5")
 ```

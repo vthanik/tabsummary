@@ -54,7 +54,7 @@ NOUNS: Mapping[str, Noun] = {
         "Minor grid lines",
         "Finer lines between the grid lines. They help most on a log axis.",
     ),
-    "border": Noun("Border", "A line around the plot area."),
+    "borders": Noun("Border", "A line around the plot area."),
     "stripes": Noun(
         "Stripes",
         "A light ground behind every second row, so that the eye stays in its row.",
@@ -63,7 +63,7 @@ NOUNS: Mapping[str, Noun] = {
         "Color bar",
         "Which color belongs to which number, as a strip with ticks.",
     ),
-    "footnote": Noun(
+    "add_footnote": Noun(
         "Footnote",
         "Methods, abbreviations and remarks, in small letters below everything.",
     ),
@@ -149,7 +149,7 @@ NOUNS: Mapping[str, Noun] = {
         "Names, counts and estimates in the rows of the plot.",
     ),
     "data_labels": Noun("Data labels", "A text at a value."),
-    "stats": Noun(
+    "add_stats": Noun(
         "Statistics",
         "What the figure calculates and prints: median, hazard ratio, p-value.",
     ),
@@ -188,7 +188,7 @@ SAYS: Mapping[str, Mapping[str, str]] = {
     "cumulative_incidence": {
         "lines": "The percent of subjects with the event over time, for each group.",
         "censored": "A mark where a subject was last seen without an event.",
-        "stats": "The events, the competing events and the p-value of Gray's test.",
+        "add_stats": "The events, the competing events and the p-value of Gray's test.",
     },
     "hazard": {
         "lines": "The hazard of each group. It has one height in each interval.",
@@ -266,7 +266,7 @@ SAYS: Mapping[str, Mapping[str, str]] = {
         "at the next visit.",
         "data_labels": "The number of subjects of each bar and band.",
         "tick_labels": "The names of the visits.",
-        "legend": "The names of the categories, beside the last bars if they fit.",
+        "legend": "The names of the categories.",
         "panel_headings": "The name of the group, and how many subjects it has.",
     },
     "sunburst": {
@@ -300,7 +300,7 @@ SAYS: Mapping[str, Mapping[str, str]] = {
     "ecdf": {
         "lines": "One curve for each group: the percent of subjects at or below each "
         "value.",
-        "stats": "The number of subjects, and how many reach a value of at=.",
+        "add_stats": "The number of subjects, and how many reach a value of at=.",
         "reflines": "A value that matters, from at=.",
     },
     "histogram": {
@@ -330,7 +330,7 @@ SAYS: Mapping[str, Mapping[str, str]] = {
         "reflines": "The two thresholds, limits=.",
         "data_labels": "The number of subjects in each corner, and the name of each "
         "subject in the upper right one.",
-        "stats": "The subjects of each group, and those in the upper right corner.",
+        "add_stats": "The subjects of each group, and those in the upper right corner.",
     },
     "shift": {
         "points": "A subject. Above the thin line, the later value is higher. A larger "
@@ -338,7 +338,7 @@ SAYS: Mapping[str, Mapping[str, str]] = {
         "reflines": "No change, the same change with changes=, and a limit that is the "
         "same for all subjects.",
         "shading": "The range of the limits, if they differ between subjects.",
-        "stats": "The subjects of each group, and those who became high or low.",
+        "add_stats": "The subjects of each group, and those who became high or low.",
     },
     "bland_altman": {
         "points": "A pair of measurements: the difference against the mean of both. A "
@@ -346,15 +346,15 @@ SAYS: Mapping[str, Mapping[str, str]] = {
         "lines": "The mean difference, and the limits of agreement above and below it.",
         "bands": "The confidence interval of each line.",
         "reflines": "No difference, and the lines that you add.",
-        "stats": "The number of points. The mean difference, the limits and the SD can "
-        "be added.",
+        "add_stats": "The number of points. The mean difference, the limits and the SD "
+        "can be added.",
     },
     "qq": {
         "points": "One value: its height is the value, its place across is what a "
         "normal distribution gives for its rank.",
         "fit_lines": "The normal distribution with the mean and SD of a group.",
         "bands": "Where single values of a normal distribution lie, with .bands().",
-        "stats": "The number of values. The mean and the SD can be added.",
+        "add_stats": "The number of values. The mean and the SD can be added.",
     },
     "dose_response": {
         "lines": "Connects the means or percentages of one group. With fit=, only if "
@@ -365,14 +365,15 @@ SAYS: Mapping[str, Mapping[str, str]] = {
         "bands": "The confidence interval of the curve.",
         "reflines": "The line before the group in apart=, 0 for a change, and the "
         "lines that you add.",
-        "stats": "The ED50 of each curve. E0, Emax and the Hill exponent can be added.",
+        "add_stats": "The ED50 of each curve. E0, Emax and the Hill exponent can be "
+        "added.",
     },
     "roc": {
         "lines": "One curve for each group or score. Each point of it is a cutoff.",
         "points": "The best cutoff of each curve, with best_cut=True.",
         "reflines": "The line of a score that is no better than chance.",
-        "stats": "The number of subjects and events, the area under each curve, and "
-        "the difference between two scores.",
+        "add_stats": "The number of subjects and events, the area under each curve, "
+        "and the difference between two scores.",
     },
     "profile": {
         "lines": "Connects the values of a panel.",
@@ -389,7 +390,6 @@ SAYS: Mapping[str, Mapping[str, str]] = {
     },
 }
 """What a part is in one figure, if the general sentence does not fit it."""
-AREAS = ("graph_area", "layout_area", "cell", "plot_area", "data_area", "gutter")
 
 
 def says_of(figure: str, part: str) -> str:

@@ -1,71 +1,59 @@
 {{signature}}
 
+The correlation of A with B is also that of B with A, so the table shows each pair once. Column 1 is the first row,
+column 2 the second.
+
+| Word in `stats` | Meaning |
+|---|---|
+| `"r"` | The correlation, from -1 to 1. 0 means no relation |
+| `"r (ci)"` | With its 95% confidence interval. `"r (90% ci)"` gives another level |
+| `"p-value"` | The p-value of the test that the correlation is 0 |
+| `"n"` | The number of rows with both values |
+
 ## See also
 
 | | |
 |---|---|
 | [`plot.heatmap`](plot/heatmap.md) | The same correlations as colors |
 | [`plot.scatter`](plot/scatter.md) | Two numeric columns against each other, with their correlation |
-| [`summary`](summary.md) | Descriptive statistics of the subjects |
-| [`Result.stats`](stats.md) | Choose what the cells show |
+| [`Table.numbers`](table/numbers.md) | The numbers of the table, not rounded |
 | [Describe groups of subjects](../guide/describe.md#correlations-between-measurements) | User guide |
 
 ## Parameters
 
 `data`
-:   Data frame with one row for each subject and one column for each measurement. Every row counts,
-    even if a subject has several.
+:   Data frame with one row for each subject and one column for each measurement. Every row counts, even if a subject
+    has several.
 
 `columns`
-:   Two or more numeric columns, in the order of the table.
+:   Two or more numeric columns, in the order of the table, for example `["AGE", "WEIGHTBL"]`.
 
-    - A list of columns, for example `["AGE", "WEIGHTBL"]`. The row label is the label of the column,
-      or its name.
-    - A dictionary with your own labels, for example `{"AGE": "Age (years)"}`.
+`stats`
+:   What the cells show, one of the words in the table above. A list gives each its own row, for example
+    `stats=["r (ci)", "p-value"]`.
 
 `method`
 :   Correlation coefficient.
 
     - `"pearson"`: how close the points are to a straight line.
     - `"spearman"`: Pearson correlation of the ranks. Extreme values have less effect on it.
-    - `"kendall"`: Kendall tau-b, which compares all pairs of subjects. It is usually closer to 0 than
-      Spearman, so do not compare the two.
+    - `"kendall"`: Kendall tau-b, which compares all pairs of subjects. It is usually closer to 0 than Spearman, so do
+      not compare the two.
 
 `triangle`
-:   Half of the table that is shown. The correlation of A with B is also that of B with A.
+:   Half of the table that is shown.
 
     - `"lower"`: each pair once, below the diagonal.
     - `"upper"`: each pair once, above the diagonal.
     - `"both"`: each pair twice.
 
-`stars`
-:   If `True`, marks small p-values with stars: \* p < 0.05, \*\* p < 0.01, \*\*\* p < 0.001. A note explains
-    them.
-
 `where`
-:   Selects rows of the data, for example `where={"SEX": "F"}`. Default: all rows. [All
-    conditions](../guide/order.md#select-rows-with-where).
+:   Selects rows of the data, for example `where={"SEX": "F"}`. Default: all rows.
+    [All conditions](../guide/order.md#select-rows-with-where).
 
 `labels`
-:   Labels for your columns, for example `labels={"AGE": "Age (years)"}`. Not needed if the data frame
-    has labels already.
-
-`confidence`
-:   Confidence level of the intervals, between 0 and 1: `confidence=0.90` gives 90% intervals. It has
-    an effect only if the table shows an interval, for example with `.stats("r (ci)")`.
-
-## What the cells can show
-
-| Statistic | Meaning |
-|---|---|
-| `r` | The correlation, from -1 to 1. 0 means no relation |
-| `ci`, after `r` | Its confidence interval |
-| `p` | The p-value of the test that the correlation is 0 |
-| `n` | The number of rows with both values |
-
-The correlation of a column with itself is always 1, so the diagonal shows `1.00`. The note below the
-table gives the number of rows. If values are missing in different rows, the number differs between the
-pairs, and the note gives the lowest and the highest.
+:   Labels for your columns, for example `labels={"AGE": "Age (years)"}`. Default: the labels of the data frame, or
+    the names of the columns.
 
 ## Examples
 
@@ -76,60 +64,49 @@ import pandas as pd
 import tabsummary as ts
 
 penguins = pd.read_csv("data/penguins.csv")
-body = {
+body = ["bill_length", "bill_depth", "flipper_length", "body_mass"]
+names = {
     "bill_length": "Bill length",
     "bill_depth": "Bill depth",
     "flipper_length": "Flipper length",
     "body_mass": "Body mass",
 }
-ts.correlations(penguins, body)
+ts.correlations(penguins, body, labels=names)
 ```
 
-Column 1 is the first row, here the bill length. The `0.87` in the last row is the correlation of body
-mass with column 3, the flipper length.
+The `0.87` in the last row is the correlation of body mass with column 3, the flipper length. The correlation of a
+column with itself is always 1.
 
-### `stars=`: mark small p-values
+### `stats=`: the interval, the p-value and n
 
 ```python
-ts.correlations(penguins, body, stars=True)
+ts.correlations(penguins, body, stats="r (90% ci)", labels=names)
 ```
 
-Stars show that the test found a difference from 0. They do not show that the correlation is strong: in
-these 342 penguins, even `-0.24` has three stars. The SAMPL guidelines for statistical reporting prefer the
-exact p-value.
-
-### `.stats()`: add the interval and the p-value
+A list gives each word its own row:
 
 ```python
-ts.correlations(penguins, body).stats("r (ci)")
+table = ts.correlations(penguins, body, stats=["r", "p-value", "n"], labels=names)
+table
 ```
 
-A list gives each statistic its own row:
-
-```python
-ts.correlations(penguins, body).stats(["r", "p", "n"]).precision(r=".3f", p=".4f")
-```
+A small p-value shows that the correlation is not 0. It does not show that the correlation is strong: with 342
+penguins, even `-0.24` has a p-value below 0.001.
 
 ### `method=`: the correlation method
 
 ```python
-ts.correlations(penguins, body, method="spearman")
-```
-
-Kendall, with its interval and p-value:
-
-```python
-ts.correlations(penguins, body, method="kendall").stats(["r (ci)", "p"])
+ts.correlations(penguins, body, method="spearman", labels=names)
 ```
 
 ### `triangle=`: the other half, or both
 
 ```python
-ts.correlations(penguins, body, triangle="upper")
+ts.correlations(penguins, body, triangle="upper", labels=names)
 ```
 
 ```python
-ts.correlations(penguins, body, triangle="both")
+ts.correlations(penguins, body, triangle="both", labels=names)
 ```
 
 ### `where=`: one group
@@ -137,47 +114,24 @@ ts.correlations(penguins, body, triangle="both")
 In all penguins together, a longer bill is less deep. Within one species, it is deeper:
 
 ```python
-ts.correlations(
-    penguins,
-    ["bill_length", "bill_depth"],
-    where={"species": "Adelie"},
-    labels=body,
-)
+ts.correlations(penguins, body[:2], where={"species": "Adelie"}, labels=names)
 ```
 
-[`ts.combine`](combine.md) puts the tables of several groups below each other:
+For several groups, make one table for each.
+
+### Decimals, titles and the numbers
+
+The result is a table with all steps for the [look](table/look.md) and the [decimals](table/precision.md):
 
 ```python
-ts.combine({
-    species: ts.correlations(penguins, body, where={"species": species})
-    for species in ["Adelie", "Gentoo"]
-})
+table.precision(r=".3f", p=".4f").title("Table 1", "Correlations of the measurements")
 ```
 
-### `confidence=`: the level of the intervals
+`.numbers` has a row for each number, not rounded:
 
 ```python
-ts.correlations(penguins, body, confidence=0.90).stats("r (ci)")
-```
-
-### `.tables`: the numbers of each pair
-
-`.tables["correlations"]` has one row for each pair, not rounded. A heat map of the same columns has the
-same numbers.
-
-```python
-ts.correlations(penguins, body).tables["correlations"]
-```
-
-### The subjects of a study
-
-After `ts.subject_data`, the subjects and labels are already defined. All groups count together. For
-one group, use `where`.
-
-```python
-adsl = pd.read_csv("data/adsl.csv")
-safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A")
-safety.correlations({"AGE": "Age", "WEIGHTBL": "Weight", "HEIGHTBL": "Height"})
+numbers = table.numbers
+numbers.loc[numbers["statistic"] == "r", ["column", "versus", "value", "text"]].head(4)
 ```
 
 ### Errors
@@ -188,13 +142,20 @@ A column with text has no correlation:
 ts.correlations(penguins, ["bill_length", "species"])
 ```
 
+One column alone has no pair:
+
+```{.python .error}
+ts.correlations(penguins, ["bill_length"])
+```
+
 ## Calculation
 
-- Each pair uses all rows with both values, as `PROC CORR` in SAS does.
+- Each pair uses all rows with both values, as `PROC CORR` in SAS does. If values are missing in different rows, the
+  number of rows differs between the pairs, and the note gives the lowest and the highest.
 - The p-value of Pearson and Spearman comes from the t distribution. That of Kendall comes from the normal
   distribution.
-- The confidence interval of Pearson and Spearman uses Fisher's z with the bias adjustment of SAS
-  (`FISHER`). `cor.test` in R does not adjust, so its limits differ a little. The interval of Kendall comes
-  from its asymptotic standard error.
-- `NE`, not estimable, stands for the correlation of a column with a single value, for an interval with fewer
-  than 4 rows, and for a p-value with fewer than 3.
+- The confidence interval of Pearson and Spearman uses Fisher's z with the bias adjustment of SAS (`FISHER`).
+  `cor.test` in R does not adjust, so its limits differ a little. The interval of Kendall comes from its asymptotic
+  standard error.
+- `NE`, not estimable, stands for the correlation of a column with a single value, for an interval with fewer than 4
+  rows, and for a p-value with fewer than 3.

@@ -1,0 +1,24 @@
+                                         Table 14.3.1.5
+                          Adverse events by relationship to study drug
+                                        Safety population
+─────────────────────────────────────────────────────────────────────────────────────────────────
+                                   Placebo                Low Dose               High Dose
+                                    (N=86)                 (N=96)                  (N=72)
+                             ────────────────────  ──────────────────────  ──────────────────────
+                             Not related  Related  Not related   Related   Not related   Related
+Preferred term                  n (%)      n (%)      n (%)       n (%)       n (%)       n (%)
+─────────────────────────────────────────────────────────────────────────────────────────────────
+Pruritus                       1 (1.2)    7 (8.1)    1 (1.0)    20 (20.8)   0           25 (34.7)
+Application site pruritus      0          6 (7.0)    0          23 (24.0)   0           21 (29.2)
+Erythema                       0          8 (9.3)    1 (1.0)    13 (13.5)   0           14 (19.4)
+Application site erythema      0          3 (3.5)    0          13 (13.5)   0           14 (19.4)
+Rash                           2 (2.3)    3 (3.5)    1 (1.0)    12 (12.5)   2 ( 2.8)     6 ( 8.3)
+Application site irritation    0          3 (3.5)    0           9 ( 9.4)   0            9 (12.5)
+Dizziness                      0          2 (2.3)    2 (2.1)     7 ( 7.3)   5 ( 6.9)     5 ( 6.9)
+Diarrhoea                      6 (7.0)    3 (3.5)    2 (2.1)     3 ( 3.1)   2 ( 2.8)     1 ( 1.4)
+Sinus bradycardia              0          2 (2.3)    5 (5.2)     2 ( 2.1)   8 (11.1)     0
+Hyperhidrosis                  1 (1.2)    1 (1.2)    0           4 ( 4.2)   0            8 (11.1)
+─────────────────────────────────────────────────────────────────────────────────────────────────
+Rows with at least 10% in any group are shown.
+Each subject is counted once in each row and can be in more than one row.
+Each subject is counted once, at the last value in this order: Not related, Related.

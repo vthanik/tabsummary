@@ -40,9 +40,9 @@ def sankey(
     id: str | None = None,
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
+    pages: str | Sequence[str] | None = None,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
-    pool: Mapping[str, Sequence[str]] | None = None,
     total: bool | str | None = None,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
@@ -67,12 +67,13 @@ def sankey(
         by: Column with the groups, for example ``by="arm"``. Each group has its own
             plot.
         where: Selects rows, for example ``where={"country": "France"}``.
+        pages: One picture for each value of this column, or for each combination of a
+            list of columns: ``pages=["SEX", "AGEGR1"]``.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``. Those without
             any row are then shown as "Missing".
         levels: Selection, order and names of the visits, categories and groups, for
             example ``levels={"month": {"Month 2": 2, "Month 6": 6}}``.
-        pool: Adds a plot that combines groups, for example
-            ``{"Any dose": ["Low dose", "High dose"]}``.
+            One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a plot for all subjects, for example ``"All patients"``.
         labels: Labels for your columns, for example ``{"response": "Best response"}``.
 
@@ -96,7 +97,7 @@ def sankey(
     data, value = _read.split_first(data, value)
     words = {
         "id": id, "by": by, "where": where, "out_of": out_of, "levels": levels,
-        "pool": pool, "total": total, "labels": labels,
+        "total": total, "labels": labels,
     }  # fmt: skip
     asked = _read.question("sankey", data, words)
     notes = [*asked.people.notes]
@@ -455,7 +456,7 @@ class _Picture:
 
         A category without a bar at the last visit has no place for its name.
         """
-        self.name = self.looks.font("legend", own={"fontweight": "bold"})
+        self.name = self.looks.font("legend", own={"bold": True})
         self.head = self.layout.lines(self.title, replace(self.name, bold=False))
         last = self.steps.visits[-1]
         if len(self.groups) > 1 or not all(

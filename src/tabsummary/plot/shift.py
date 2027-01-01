@@ -36,6 +36,7 @@ def shift(
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
     panels: str | None = None,
+    pages: str | Sequence[str] | None = None,
     low: str | float | None = None,
     high: str | float | None = None,
     multiples: bool = False,
@@ -52,7 +53,7 @@ def shift(
     ``.x_axis(scale="log")`` says holds for both.
 
     To change a part, call the method with its name: ``.reflines(visible=False)``,
-    ``.stats("high")``, ``.points(markersize=4)``.
+    ``.add_stats("high")``, ``.points(markersize=4)``.
 
     Args:
         data: Data frame with one row for each subject, test and visit. Select a test
@@ -69,6 +70,8 @@ def shift(
         id: Column that identifies the subject. Without it, each row counts as one.
         where: Selects rows, for example ``where={"PARAMCD": "ALT"}``.
         panels: Column that splits the figure, one plot for each value.
+        pages: One picture for each value of this column, or for each combination of a
+            list of columns: ``pages=["SEX", "AGEGR1"]``.
         low: Lower limit of normal, a number or a column, for example ``low=2.1``. The
             figure then shows how many of those who were not low became low.
         high: Upper limit of normal, for example ``high="ANRHI"``. If a limit differs

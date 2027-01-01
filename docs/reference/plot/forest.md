@@ -4,9 +4,9 @@
 
 | | |
 |---|---|
-| [`Result.subgroups`](../subgroups.md) | Repeat a comparison in subgroups |
-| [`Result.compare`](../compare.md) | Compare the groups: differences and ratios |
-| [`model`](../model.md) | Regression models, with odds ratios, hazard ratios or adjusted means |
+| [`.add_comparison()`](../table/add_comparison.md) | Compare the groups of a table: differences and ratios |
+| [`.add_model()`](../table/add_model.md) | Regression models, with odds ratios, hazard ratios or adjusted means |
+| [`ts.table(subgroups=)`](../table.md) | Repeat a table for each sex, stage or age class |
 | [`plot.survival`](survival.md) | The curves behind a hazard ratio |
 | [Change a figure](../figure.md) | Columns of text, axes, colors and size: a method for each part |
 | [Size of an effect](../../guide/figures/effects.md) | User guide |
@@ -22,10 +22,10 @@
 
     - A data frame with one row for each estimate. Name its columns in `label`, `estimate`, `low`
       and `high`.
-    - A table of this package with estimates: after [`.compare()`](../compare.md) or
-      [`.subgroups()`](../subgroups.md), or from [`ts.model`](../model.md). `table.plot()` is a
-      shorter way to write it. The table knows its rows and columns, so only `measure`, `line` and
-      `favors` go with it.
+    - A table of this package with an estimate and its interval, from
+      [`.add_comparison("hazard ratio (ci)", to="Placebo")`](../table/add_comparison.md) or from
+      [`.add_model(...)`](../table/add_model.md). The table knows its rows and columns, so only `measure`,
+      `line` and `favors` go with it.
 
 `label`
 :   Column with the names of the rows, such as `Women`. Default: the column `label`, `level` or
@@ -56,7 +56,7 @@
 
 `overall`
 :   Name of the row with the overall estimate, for example `overall="All patients"`, or a list of
-    names. It gets a diamond and a bold name; other rows get squares. A table with `.subgroups()`
+    names. It gets a diamond and a bold name; other rows get squares. A table with `subgroups=`
     has its diamond already. With `by`, only the name is bold, because the symbols show the results.
 
 `columns`
@@ -76,7 +76,7 @@
 `weight`
 :   Column that sets the size of the squares, such as the number of subjects or events:
     `weight="patients"`. A larger number gives a larger square, and a note says so. Default: squares of
-    equal size. A table with `.subgroups()` uses the number of subjects.
+    equal size. A table with `subgroups=` uses the number of subjects.
 
 `levels`
 :   Order and names of the results of `by`, for example `{"model": ["Crude", "Adjusted"]}`, or with your own names
@@ -85,9 +85,11 @@
 
 `measure`
 :   Name of the estimate: `measure="Hazard ratio"`. It labels the axis and the printed numbers.
-    Default: the measure of the table, or `Estimate`. The name also sets the axis: with `difference`
+    Default: the measure of the table, or `Estimate`. If a table has several, such as a difference and a
+    risk ratio, the name chooses one of them. The name also sets the axis: with `difference`
     in it, the reference line is at 0. Any other name gives a log axis with the line at 1, so a
-    change or a slope also needs `line=0`.
+    change or a slope also needs `line=0`. The level of your limits can stand here too:
+    `measure="Hazard ratio (90% ci)"`.
 
 `line`
 :   Position of the reference line for no effect: 1 for a ratio, 0 for a difference. Default: 0 if
@@ -100,11 +102,13 @@
 
 `decimals`
 :   Number of decimals of the printed estimates and limits. Default: 2. A table of this package
-    keeps its own format, set with [`.precision()`](../precision.md).
+    keeps its own format, set with [`.precision()`](../table/precision.md).
 
 `confidence`
-:   Confidence level of your limits, for the heading only: `confidence=0.90` prints `90% CI`.
-    Nothing is calculated. For a table of this package, set it when you make the table.
+:   Confidence level of your limits, for the heading only, if `measure` does not name it: `confidence=0.90`
+    prints `90% CI`.
+    Nothing is calculated. For a table of this package, write the level in the table:
+    `.add_comparison("hazard ratio (90% ci)", to="Placebo")`.
 
 ## Examples
 
@@ -183,12 +187,12 @@ plot
 
 ### `.text_columns()`: move, rename and leave out columns
 
-The names are `"estimate"`, `"p"` and the columns of your data. This puts all three at the right, in
+The names are `"estimate"`, `"p-value"` and the columns of your data. This puts all three at the right, in
 the order given, with other headings:
 
 ```python
 plot.text_columns(
-    {"patients": "No. of patients", "estimate": "HR (95% CI)", "p": "p"},
+    {"patients": "No. of patients", "estimate": "HR (95% CI)", "p-value": "p"},
     loc="right",
 )
 ```
@@ -304,22 +308,30 @@ compared
 compared.group("Alone", color="gray", marker="open circle").legend("right", title="Model")
 ```
 
-Results of two tables or models come into one figure the same way. `.plot().numbers` has the numbers of each, and a
-new column says which is which:
+Results of two models come into one figure the same way. Each model is a table. `.numbers` of its forest plot has the
+estimates and limits, and a further column says which model they are from:
 
 ```python
 births = pd.read_csv("data/births.csv")
-factors = {"age": "Age (years)", "smokes": "Smokes"}
-settings = {
-    "kind": "logistic",
-    "event": {"low_weight": "yes"},
-    "reference": {"smokes": "no"},
-}
-first = ts.model(births, predictors=factors, **settings).plot()
-second = ts.model(births, predictors={**factors, "race": "Race"}, **settings).plot()
+factors = {"age": "Age (years)", "smokes": "Smokes", "race": "Race"}
+data = ts.table(births, id="mother", labels=factors)
+first = data.add_model(
+    "logistic",
+    event={"low_weight": "yes"},
+    predictors=["age", "smokes"],
+    classes=["smokes"],
+    reference={"smokes": "no"},
+)
+second = data.add_model(
+    "logistic",
+    event={"low_weight": "yes"},
+    predictors=["age", "smokes", "race"],
+    classes=["smokes", "race"],
+    reference={"smokes": "no", "race": "White"},
+)
 both_models = pd.concat([
-    first.numbers.assign(model="Without race"),
-    second.numbers.assign(model="With race"),
+    ts.plot.forest(first).numbers.assign(model="Without race"),
+    ts.plot.forest(second).numbers.assign(model="With race"),
 ])
 ts.plot.forest(
     both_models,
@@ -334,10 +346,10 @@ ts.plot.forest(
 
 Race is only in the second model, so the other line of these rows is empty and the note names them.
 
-### From a subgroup table: `.plot()`
+### From a table with subgroups
 
-A table with `.compare()` and `.subgroups()` has the method `.plot()`, so table and figure show the
-same numbers. `adsl` and `adtte` come from a simulated cancer trial with two treatments:
+`ts.plot.forest(table)` draws the estimates of a table, so table and figure show the same numbers.
+`adsl` and `adtte` come from a simulated cancer trial with two treatments:
 
 ```python
 adsl = pd.read_csv("data/cancer_adsl.csv")
@@ -350,48 +362,44 @@ efficacy = ts.subject_data(
     levels={"TRT01P": ["Chemotherapy", "New drug"]},
     labels={"SEX": "Sex", "STAGE": "Stage", "ECOG": "ECOG score"},
 )
-overall = efficacy.survival(
-    adtte,
-    time={"AVAL": "Overall survival"},
-    event={"CNSR": 0},
-    where={"PARAMCD": "OS"},
+survival = {"time": "AVAL", "time_unit": "months", "event": {"CNSR": 0}}
+groups = (
+    efficacy.table(adtte, where={"PARAMCD": "OS"}, subgroups=["SEX", "STAGE"])
+    .add_survival(**survival)
+    .add_comparison("hazard ratio (ci)", to="Chemotherapy")
 )
-effect = overall.compare("Chemotherapy", "hazard ratio (ci)")
-groups = effect.subgroups(["SEX", "STAGE"])
-groups.plot(favors=("New drug better", "Chemotherapy better"))
+ts.plot.forest(groups, favors=("New drug better", "Chemotherapy better"))
 ```
 
-`ts.plot.forest` creates the same figure from the table:
-
-```python
-ts.plot.forest(groups)
-```
+The left columns show the first row of the table for each subgroup, here the number of deaths.
 
 ### p-values and the test for interaction
 
 The p-value for interaction tests whether the effect differs between the groups of one column.
-[`.subgroups(interaction=True)`](../subgroups.md) calculates it, and the figure prints it:
+`"interaction p-value"` in [`.add_comparison()`](../table/add_comparison.md) calculates it, and the figure
+prints it beside the name of the column:
 
 ```python
-effect.subgroups(["SEX", "STAGE"], interaction=True).plot()
+tested = (
+    efficacy.table(adtte, where={"PARAMCD": "OS"}, subgroups=["SEX", "STAGE"])
+    .add_survival(**survival)
+    .add_comparison("hazard ratio (ci)", "interaction p-value", to="Chemotherapy")
+)
+ts.plot.forest(tested)
 ```
 
 ### From a model
 
+`second` is the table of the logistic model above. The figure shows its odds ratios, with the number of births and
+events of each row:
+
 ```python
-ts.model(
-    births,
-    kind="logistic",
-    event={"low_weight": "yes"},
-    predictors={"age": "Age (years)", "smokes": "Smokes", "race": "Race"},
-    reference={"smokes": "no", "race": "White"},
-    per={"age": 5},
-).plot()
+ts.plot.forest(second)
 ```
 
-### From a comparison
+### One panel for each comparison
 
-Each comparison has its own panel. The effects here are differences, so the line is at 0:
+Two doses are compared with placebo, so there are two panels. The effects are differences, so the line is at 0:
 
 ```python
 trial = ts.subject_data(
@@ -401,14 +409,17 @@ trial = ts.subject_data(
     where={"EFFFL": "Y"},
     levels={"TRT01P": ["Placebo", "Low Dose", "High Dose"]},
 )
-memory = trial.summary(
-    pd.read_csv("data/adqs.csv"),
-    {"CHG": "Change in cognitive score"},
-    within="AVISIT",
-    levels={"AVISIT": ["Week 8", "Week 16", "Week 24"]},
-    labels={"AVISIT": "Visit"},
-).stats("mean (sd)")
-memory.compare("Placebo").plot()
+memory = (
+    trial.table(
+        pd.read_csv("data/adqs.csv"),
+        sections="AVISIT",
+        levels={"AVISIT": ["Week 8", "Week 16", "Week 24"]},
+        labels={"CHG": "Change in cognitive score", "AVISIT": "Visit"},
+    )
+    .add_summary("CHG", stats="mean (sd)")
+    .add_comparison("difference (ci)", to="Placebo")
+)
+ts.plot.forest(memory)
 ```
 
 ### `.x_axis()`: cut long intervals
@@ -417,8 +428,12 @@ A small group has a wide interval that takes the space of the others. Limit the 
 that an interval goes on, and the printed numbers stay complete:
 
 ```python
-every = effect.subgroups(["SEX", "STAGE", "ECOG"]).plot()
-every.x_axis(limits=(0.2, 1.5), ticks=[0.25, 0.5, 1])
+every = (
+    efficacy.table(adtte, where={"PARAMCD": "OS"}, subgroups=["SEX", "STAGE", "ECOG"])
+    .add_survival(**survival)
+    .add_comparison("hazard ratio (ci)", to="Chemotherapy")
+)
+ts.plot.forest(every).x_axis(limits=(0.2, 1.5), ticks=[0.25, 0.5, 1])
 ```
 
 ### Missing and infinite numbers
@@ -484,13 +499,13 @@ ts.plot.forest(models, **words)
 A table without a comparison:
 
 ```{.python .error}
-ts.plot.forest(efficacy.summary("AGE"))
+ts.plot.forest(efficacy.table().add_summary("AGE"))
 ```
 
 A table has its texts already:
 
 ```{.python .error}
-groups.plot(decimals=1)
+ts.plot.forest(groups, decimals=1)
 ```
 
 The rows are names, so there is no `y` axis to change:

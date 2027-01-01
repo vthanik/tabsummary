@@ -12,12 +12,12 @@ from narwhals.stable.v2.typing import IntoDataFrame
 from .._ask import Ask
 from .._data import Codes, Floats
 from .._errors import InputError, one_of
-from .._print import p_value
 from ..stat._input import confidence_level
 from . import _dates, _points, _read
 from ._base import Draft
 from ._colors import Style, styles
 from ._layout import EVERYBODY
+from ._p_value import p_printed
 from ._parts import parts_of
 from ._spec import Axis, Entry, Mark, Panel, PartNote, Results, Spec, no_values
 from .figure import Figure, of_study
@@ -43,6 +43,7 @@ def scatter(
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
     panels: str | None = None,
+    pages: str | Sequence[str] | None = None,
     fit: Literal["linear", "loess"] | None = None,
     correlation: Literal["pearson", "spearman", "kendall"] = "pearson",
     log: Literal["x", "y", "xy"] | None = None,
@@ -57,7 +58,7 @@ def scatter(
     The number of points, the correlation and its p-value stand below the plot, and
     with ``fit="linear"`` also the slope. To change a part, call the method with its
     name: ``.fit_lines(color="black")``, ``.bands(visible=False)``,
-    ``.stats("n", "r")``.
+    ``.add_stats("n", "r")``.
 
     Several points at one place become one larger symbol. If both labels end with the
     same unit, such as "Scale A (kg)" and "Scale B (kg)", the plot is a square and a
@@ -74,6 +75,8 @@ def scatter(
             says that the intervals treat them as independent.
         where: Selects rows, for example ``where={"AVISIT": "Week 8"}``.
         panels: Column that splits the figure, one plot for each value.
+        pages: One picture for each value of this column, or for each combination of a
+            list of columns: ``pages=["SEX", "AGEGR1"]``.
         fit: Line through the points of each group. ``"linear"``: least-squares
             regression, with its confidence interval as a band. ``"loess"``: a smooth
             curve that follows the points.
@@ -203,12 +206,15 @@ class _Scatter:
             for w in "xy"
         )
         found: dict[str, tuple[Any, ...]] = {"n": (len(rows),)}
-        found |= dict.fromkeys(("r", "p", *(STRAIGHT if self.fit == "linear" else ())),
-                               (None,))  # fmt: skip
+        straight = STRAIGHT if self.fit == "linear" else ()
+        found |= dict.fromkeys(("r", "p-value", *straight), (None,))
         enough = len(rows) >= FEWEST and np.ptp(x) > 0
         if enough and np.ptp(y) > 0:
             r = correlation(x, y, self.method, confidence=self.level)
-            found |= {"r": (r.estimate, r.conf_low, r.conf_high), "p": (r.p_value,)}
+            found |= {
+                "r": (r.estimate, r.conf_low, r.conf_high),
+                "p-value": (r.p_value,),
+            }
         line = own = None
         if enough and self.fit:
             at = np.union1d(self._places(x), x)
@@ -427,7 +433,7 @@ class _Scatter:
             per = " per day" if "x" in self.dates else " in days"
         sign = "tau-b" if self.method == "kendall" else "r"
         heads = {
-            "n": "n", "r": f"{sign} ({self.ci})", "p": "p-value",
+            "n": "n", "r": f"{sign} ({self.ci})", "p-value": "p-value",
             "slope": f"Slope{per} ({self.ci})", "intercept": f"Intercept ({self.ci})",
             "r squared": "R\N{SUPERSCRIPT TWO}",
         }  # fmt: skip
@@ -442,14 +448,14 @@ class _Scatter:
             about[
                 "Some subjects have more than one point. Confidence intervals and "
                 "p-values treat all points as independent."
-            ] = ("r", "p", "slope", "intercept")
+            ] = ("r", "p-value", "slope", "intercept")
         for note in about:
             self.draft.note(note)
         return Results(
             {k: v for k, v in heads.items() if fitted or k not in STRAIGHT},
             {(c.panel, c.group): self._texts(c, clouds) for c in clouds
              if len(c.rows) or alone},
-            ("n", "r", "p", *(["slope"] if fitted else [])) if len(self.shown) else (),
+            ("n", "r", "p-value", *["slope"] * fitted) if len(self.shown) else (),
             {} if fitted else dict.fromkeys(STRAIGHT, 'fit="linear"'),
             about,
         )  # fmt: skip
@@ -461,8 +467,8 @@ class _Scatter:
             value = found[0]
             if value is None or not np.isfinite(value):
                 out[name] = "NE"
-            elif name == "p":
-                out[name] = p_value(value, ".3f")
+            elif name == "p-value":
+                out[name] = p_printed(value)
             elif len(found) == 1 and name != "n":
                 out[name] = self.draft.number(value, 2)
             elif name != "n":
@@ -479,7 +485,10 @@ class _Scatter:
     def _statistics(self, clouds: Sequence[Cloud]) -> list[dict[str, Any]]:
         """The rows of ``.results``, not rounded, with the text that is printed."""
         ways = {"r": f"{self.method.capitalize()} correlation"}
-        ways |= {"p": ways["r"], **dict.fromkeys(STRAIGHT, "Least-squares regression")}
+        ways |= {
+            "p-value": ways["r"],
+            **dict.fromkeys(STRAIGHT, "Least-squares regression"),
+        }
         out = []
         for c in clouds:
             texts = self._texts(c, clouds)

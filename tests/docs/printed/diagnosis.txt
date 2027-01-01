@@ -1,0 +1,11 @@
+                                                Table 16
+                      Diagnostic accuracy of blood values for cirrhosis, % (95% CI)
+─────────────────────────────────────────────────────────────────────────────────────────────────────────
+                           Sensitivity  Specificity  Positive predictive value  Negative predictive value
+─────────────────────────────────────────────────────────────────────────────────────────────────────────
+Bilirubin above 1.2 mg/dL  75 (66, 82)  57 (50, 63)         48 (41, 56)                81 (74, 87)
+Albumin below 3.5 g/dL     64 (55, 73)  68 (62, 74)         52 (44, 61)                78 (71, 84)
+Platelets below 150        25 (18, 34)  93 (89, 96)         68 (52, 80)                69 (64, 75)
+─────────────────────────────────────────────────────────────────────────────────────────────────────────
+All numbers were calculated outside this table.
+Cirrhosis = histologic stage 4. 95% CI: Wilson interval.

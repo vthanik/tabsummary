@@ -66,25 +66,23 @@ def test_every_example_makes_its_files(site: Any, name: str) -> None:
 def test_the_simple_version_makes_the_same_table(
     monkeypatch: pytest.MonkeyPatch, name: str
 ) -> None:
+    """Of a file with several tables, it can make the first one only."""
     import tabreport as tr
 
-    made: list[str] = []
+    made: list[tuple[str, int]] = []
 
-    def keep(self: tr.Report, *_: str) -> None:
-        made.append(str(self))
-
-    def keep_all(reports: list[tr.Report], *_: str) -> None:
-        made.extend(map(str, reports))
+    def keep(self: tr.Report, *_: str, **__: Any) -> None:
+        made.append((str(self), len(self._ready())))
 
     monkeypatch.setattr(tr.Report, "save", keep)
-    monkeypatch.setattr(tr, "save", keep_all)
     monkeypatch.chdir(DOCS / "examples")
     runpy.run_path(f"{name}.py")
-    short = made[:]
+    full, tables = made[0]
     made.clear()
     runpy.run_path(f"simple/{name}.py")
-    assert len(made) == 1
-    assert made[0] == short[0]
+    ((text, count),) = made
+    assert count in (1, tables)
+    assert full.startswith(f"{text}\n\n") if count < tables else full == text
 
 
 def test_a_table_made_smaller_keeps_the_thickness_of_its_lines(site: Any) -> None:
@@ -160,6 +158,21 @@ def test_every_page_is_in_the_menu(site: Any) -> None:
     assert set(listed) == {str(path) for path in PAGES} | made
 
 
+def test_a_sentence_with_a_colon_is_no_parameter(site: Any) -> None:
+    """A line of the text, ``Another interval stands in the word: ...``, is no name."""
+    args = "    to, by: The first.\n\n        A second line: more.\n    **words: Rest."
+    assert list(site._says(args)) == ["to", "by", "words"]
+
+
+def test_a_draft_has_no_group_without_a_page_in_the_menu(site: Any) -> None:
+    """Zensical stops at such a group."""
+    lines = site.menu({"table-one": ("Table 1",)}).splitlines()
+    for line, after in zip(lines, [*lines[1:], ""], strict=True):
+        if line.endswith(":"):
+            depth = len(line) - len(line.lstrip())
+            assert len(after) - len(after.lstrip()) > depth, line
+
+
 def test_the_menu_of_the_examples_is_short(site: Any) -> None:
     """Each name is short, stands once in its group, and does not repeat the group."""
     assert set(site.MENU) <= set(EXAMPLES)
@@ -210,21 +223,24 @@ def test_every_setting_of_a_function_has_an_example(site: Any, path: Path) -> No
     settings = re.findall(r"^`(\w+)`.*\n:   ", site.signature(path), re.M)
     block = r"```(?:python|\{\.python[^}]*\})\n(.*?)```"
     code = "".join(re.findall(block, examples, re.S))
-    first = {
+    first = {  # The examples give them without their name.
         "data",
         "columns",
-        "what",
-        "tables",
         "figures",
-        "rows",
-        "to",
-        "measure",
-        "function",
-        "display",
-        "texts",
-        "meanings",
-        "show",
+        "frame",
         "value",
+        "variables",
+        "heading",
+        "kind",
+        "comparisons",
+        "headings",
+        "values",
+        "row",
+        "format",
+        "statistics",
+        "function",
+        "args",
+        "words",
     }
     plots = path.parent.name == "plot" and path.stem in ts.plot.__all__
     if plots and path.stem != "combine":
@@ -238,14 +254,15 @@ def test_every_setting_of_a_function_has_an_example(site: Any, path: Path) -> No
     told = site.own_words(path).keys() | (first & site.data_words())
     short = [word for word in settings if word not in told]
     assert not short, "explain them in the part ## Parameters"
-    assert ".error" in examples, "show one mistake and its message"
+    if settings:
+        assert ".error" in examples, "show one mistake and its message"
 
 
 def test_every_method_of_a_figure_has_its_place_and_an_example(site: Any) -> None:
     """Colors, sizes and the like mean the same everywhere. All other words of a method
     stand in one of its programs."""
     looks = "color|linewidth|linestyle|alpha|marker|markersize|hatch|edgecolor|"
-    looks += "fontsize|fontweight|group|panel|axis|visible|words|data"
+    looks += "fontsize|bold|italic|underline|group|panel|axis|visible|words|data"
     block = r"```(?:python|\{\.python.*?)\n(.*?)```"
     site.methods(Path())  # It ends with an error if a method has no page.
     for group, names in site.METHODS.items():
@@ -279,6 +296,7 @@ def test_every_statistic_has_its_place_and_an_example(site: Any) -> None:
 
 
 def test_every_word_of_a_cell_is_explained() -> None:
+    from tabsummary import _comparison_words as compared
     from tabsummary._words import NAMES
 
     sys.path.insert(0, str(ROOT / "tools"))
@@ -288,12 +306,44 @@ def test_every_word_of_a_cell_is_explained() -> None:
         sys.path.remove(str(ROOT / "tools"))
     told = {word for some in words.NUMBERS.values() for word, *_ in some}
     told |= {word for word, *_ in words.OTHERS}
-    told |= {
-        "ratio",
-        "mean time",
-    }  # Never written alone: "risk ratio", "mean time to 24".
-    missing = {name for name in NAMES if name not in told and f"{name} ci" not in told}
+    told |= {re.sub(r" (?:to|at) \d+$", "", word) for word in told}
+    # Written as "n/N", "p-value" and "risk ratio", or by no step of a table.
+    told |= {"N", "p", "ratio", "event rate"}
+    names = {*NAMES, *(re.sub(r" (?:to|at)$", "", one) for one in compared._NAMES)}
+    missing = {name for name in names if name not in told and f"{name} ci" not in told}
     assert not missing
+
+
+def test_every_method_of_a_table_is_on_the_page_of_its_step() -> None:
+    from tabsummary import _add_comparison, _words
+    from tabsummary import _comparison_words as compared
+
+    known = {
+        "add_count": _words.SHARE_METHODS,
+        "add_rate": _words.RATE_METHODS,
+        "add_comparison": {
+            *(m for own in compared.METHODS.values() for m in own),
+            *(m for own in compared.INSIDE_STRATA.values() for m in own),
+            *compared.OF_MEANS, *compared.PAIRED, *compared._TESTS.values(),
+            *_add_comparison.CORRECTIONS,
+        },
+    }  # fmt: skip
+    for step, names in known.items():
+        text = (DOCS / f"reference/table/{step}.md").read_text("utf-8")
+        assert not [n for n in names if f"`{n}`" not in text and f'"{n}"' not in text]
+
+
+def test_every_step_of_the_look_has_its_place_and_an_example(site: Any) -> None:
+    """The page is short: an example, and a link to the page with all details."""
+    text = (DOCS / "reference/table/look.md").read_text("utf-8")
+    elsewhere = {"pipe", "precision", "to_great_tables"}
+    steps = {n for n in dir(ts.Table.__mro__[1]) if n[0] != "_"} - elsewhere
+    assert steps == {*site.REFERENCE["Tables"]["table/look"][2].split()}
+    for name in steps:
+        part = text.partition(f"### `{name}`\n")[2].split("\n### ")[0]
+        code = "".join(re.findall(r"```(?:python|\{\.python.*?)\n(.*?)```", part, re.S))
+        assert f".{name}(" in code, f"{name} has no example"
+        assert f"tabreport/reference/{name}.html" in part, f"{name} has no link"
 
 
 @pytest.mark.parametrize("page, least", [("index", 8), ("subject_data", 6)])
@@ -303,11 +353,9 @@ def test_the_table_of_calls_in_the_reference_runs(page: str, least: int) -> None
     import tabsummary as ts
 
     data = DOCS / "examples/data"
-    files = ("adsl", "adae", "adcm", "adlb", "advs")
+    files = ("adsl", "adae", "adlb", "advs")
     said = {f: pd.read_csv(data / f"{f}.csv") for f in files}
     said["safety"] = ts.subject_data(said["adsl"], id="USUBJID", by="TRT01A")
-    said["terms"] = {"AEBODSYS": "Class", "AEDECOD": "Term"}
-    said["severity"] = {"AESEV": ["MILD", "MODERATE", "SEVERE"]}
     text = (DOCS / f"reference/{page}.md").read_text("utf-8")
     calls = re.findall(r"^\| .* \| `(safety\.[^`]*)` \|$", text, re.M)
     assert len(calls) >= least
@@ -317,7 +365,7 @@ def test_the_table_of_calls_in_the_reference_runs(page: str, least: int) -> None
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore", ts.SummaryWarning)
                 made = eval(call, dict(said))
-            assert made if isinstance(made, dict | int) else len(made.frame)
+                assert made if isinstance(made, dict | int) else made.pages[0].rows
 
 
 def test_the_page_of_line_styles_shows_every_name() -> None:

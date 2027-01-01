@@ -166,7 +166,10 @@ def test_a_p_value_is_never_0_and_never_1(value, precision, text):
         ([math.nan, math.inf], 0, 1, 2, 0),
         ([0.0, 0.0], 0, 1, 2, 0),
         ([0, 0, 0, 0.123], 3, 3, 4, 3),  # the middle of those that are not zero
-        ([10.0] * 99 + [10.123], 0, 1, 2, 0),  # one odd value does not decide
+        ([10.0] * 99 + [10.123], 0, 1, 2, 3),  # one odd value: only the maximum
+        ([70.0] * 19 + [82.0] * 19 + [59.5, 91.5], 0, 1, 2, 1),  # 59.5, not 60
+        ([2.295, 2.105, 2.445], 3, 2, 3, 3),  # 2.105 stands in the data, 2.11 does not
+        ([70.1] * 99 + [70.30000001], 1, 1, 2, 1),
     ],
 )
 def test_decimals_follow_the_data(values, data, mean, sd, least):
@@ -207,16 +210,16 @@ def test_other_texts_are_no_precision(text):
      ("data+2", (3, "")), (".0%", (0, "%"))],
 )  # fmt: skip
 def test_decimals_and_sign(precision, want):
-    assert fixed(precision, Places(1, 2)) == want
+    assert fixed(precision, Places(1, 2, 1)) == want
 
 
 def test_a_wrong_precision_does_not_get_through():
     with pytest.raises(ValueError, match="bad"):
-        fixed("bad", Places(0, 1))
+        fixed("bad", Places(0, 1, 0))
 
 
 def test_number_takes_all_kinds():
-    own = Places(1, 2)
+    own = Places(1, 2, 1)
     assert number(4.176, "data+1", own) == "4.18"
     assert number(4.176, ".3g", own) == "4.18"
     assert number(41.76, ".1%", own) == "41.8%"

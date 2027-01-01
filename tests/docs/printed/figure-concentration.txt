@@ -1,0 +1,39 @@
+<Report: 1 figure>
+  Figure 14.4.1
+  Drug concentration over two days
+  All subjects
+
+LEVEL, mean (SD) by HOUR, 24 subjects, by group: Capsule, Tablet, 7.2 x 4.8 inches
+Error bars = mean ± SD.
+Number of subjects not shown at 10 places.
+panel | group | x | n | statistic | value | low | high
+ | Capsule | 0 | 12 | mean | 0 | 0 | 0
+ | Capsule | 0.5 | 12 | mean | 11.162 | 8.9475 | 13.376
+ | Capsule | 1 | 12 | mean | 19.425 | 15.301 | 23.549
+ | Capsule | 2 | 12 | mean | 28.5 | 23.305 | 33.695
+ | Capsule | 4 | 12 | mean | 33.267 | 27.525 | 39.008
+ | Capsule | 8 | 12 | mean | 23.225 | 19.36 | 27.09
+ | Capsule | 12 | 12 | mean | 15.142 | 11.888 | 18.396
+ | Capsule | 24 | 12 | mean | 3.1242 | 2.6271 | 3.6212
+ | Capsule | 24.5 | 12 | mean | 14.642 | 11.034 | 18.25
+ | Capsule | 25 | 12 | mean | 21.825 | 17.022 | 26.628
+ | Capsule | 26 | 12 | mean | 30.375 | 25.315 | 35.435
+ | Capsule | 28 | 12 | mean | 34.567 | 28.247 | 40.886
+ | Capsule | 32 | 12 | mean | 25.783 | 21.165 | 30.402
+ | Capsule | 36 | 12 | mean | 14.983 | 12.423 | 17.544
+ | Capsule | 48 | 12 | mean | 3.34 | 2.5388 | 4.1412
+ | Tablet | 0 | 12 | mean | 0 | 0 | 0
+ | Tablet | 0.5 | 12 | mean | 31.6 | 24.254 | 38.946
+ | Tablet | 1 | 12 | mean | 44.825 | 35.745 | 53.905
+ | Tablet | 2 | 12 | mean | 51.817 | 40.628 | 63.005
+ | Tablet | 4 | 12 | mean | 42.008 | 31.862 | 52.155
+ | Tablet | 8 | 12 | mean | 24.825 | 20.224 | 29.426
+ | Tablet | 12 | 12 | mean | 15.167 | 12.124 | 18.209
+ | Tablet | 24 | 12 | mean | 3.1408 | 2.3888 | 3.8929
+ | Tablet | 24.5 | 12 | mean | 33.708 | 26.529 | 40.888
+ | Tablet | 25 | 12 | mean | 47.533 | 39.683 | 55.384
+ | Tablet | 26 | 12 | mean | 52.433 | 42.557 | 62.309
+ | Tablet | 28 | 12 | mean | 45.142 | 35.695 | 54.589
+ | Tablet | 32 | 12 | mean | 26.733 | 21.272 | 32.195
+ | Tablet | 36 | 12 | mean | 15.517 | 11.954 | 19.08
+ | Tablet | 48 | 12 | mean | 3.2242 | 2.6844 | 3.764

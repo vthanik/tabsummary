@@ -1,17 +1,17 @@
-# Your first table in five minutes
+# Your first table in ten words
 
-A summary table describes the groups in a study: how many participants there are, the average of each
-measurement, and the number in each category. This page builds one from a data frame, step by step.
+Most tables need only ten words of this package. This page teaches them with a small made-up trial: ten patients
+and six side effects, so you can check every number by counting.
 
 ## Terms on this page
 
 | Term | Meaning |
 |---|---|
 | Data frame | A table in Python, from pandas or Polars |
-| Group | Participants who are analyzed together, for example all who received the same treatment |
+| Subject | One person who is counted, here a patient |
+| Record | One row of a data frame. A patient can have several records, for example several headaches |
+| N | The number of subjects in a column of the table. It stands below the heading and is the 100% |
 | Mean (SD) | The average and the standard deviation, which measures the spread around it |
-| Median | The middle value: half of the values lie below it |
-| p-value | The probability of a difference at least this large if the groups did not really differ |
 
 ## 1. Install the package
 
@@ -21,134 +21,194 @@ Type this in a terminal. [Installation](install.md) explains each step, also for
 pip install git+https://github.com/vthanik/tabsummary pandas
 ```
 
-### Check that it works
+## 2. Prepare two data frames
 
-Copy this program and run it. It reads two files from this website, so you do not have to download
-anything. In a script, write `print(table)` in the last line.
-
-```python
-import pandas as pd
-import tabsummary as ts
-
-data = "https://vthanik.github.io/tabsummary/examples/data/"
-adsl = pd.read_csv(data + "adsl.csv")
-adae = pd.read_csv(data + "adae.csv")
-
-safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
-table = safety.counts(adae, {"AEDECOD": "Adverse event"}, at_least="15%")
-table
-```
-
-`adsl` has one row for each patient of a clinical trial, and `adae` one row for each adverse event. The other
-pages read such files from a folder: `pd.read_csv("data/adsl.csv")`. To run them, write the address of the
-website in place of `data/`, or [download the folder](data.md).
-
-## 2. Prepare data with one row per person
-
-Copy this block into a script or a notebook cell. It creates a small data set with twelve people:
+Copy this block into a script or a notebook cell. `patients` has one row for each patient, and `effects` one row
+for each side effect:
 
 ```python
 import pandas as pd
 import tabsummary as ts
 
-people = pd.DataFrame({
-    "group":  ["Exercise"] * 6 + ["No exercise"] * 6,
-    "age":    [61, 54, 47, 66, 58, 52, 63, 49, 55, 60, 57, 68],
-    "weight": [71.2, 80.5, 64.0, 77.3, 69.8, 90.1, 82.4, 75.0, 88.6, 93.2, 70.7, None],
-    "smokes": ["no", "no", "yes", "no", "no", "yes"] + ["yes", "no", "yes"] * 2,
+patients = pd.DataFrame({
+    "patient":   [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    "treatment": ["Placebo", "Drug"] * 5,
+    "treated":   ["yes"] * 9 + ["no"],
+    "age":       [61, 54, 47, 66, 58, 52, 63, 49, 55, 60],
+    "sex":       ["F", "M", "F", "F", "M", "F", "M", "F", "F", "M"],
 })
-people.head(3)
+effects = pd.DataFrame({
+    "patient": [1, 2, 2, 4, 6, 6],
+    "effect":  ["Headache", "Headache", "Headache", "Rash", "Headache", "Rash"],
+    "serious": ["no", "no", "no", "yes", "no", "no"],
+})
+patients
 ```
 
-One weight is missing on purpose.
+Patient 10 never took a treatment. Patient 2 had two headaches.
 
-## 3. Create the table
-
-List the columns to describe. `by` names the column that defines the groups:
+## 3. Say who is counted: `subject_data` and `where`
 
 ```python
-ts.summary(people, ["age", "weight", "smokes"], by="group")
+treated = ts.subject_data(
+    patients, id="patient", by="treatment", where={"treated": "yes"}
+)
+treated
 ```
 
-You did not choose any statistics, so the table shows the defaults. A numeric column gets four rows,
-and a text column gets a count and a percentage for each category. For weight, `n` is 5 in one group
-because of the missing value.
+- `id` names the column with the subject.
+- `by` names the column with the groups to compare.
+- `where` chooses the subjects. Write the column, then its value. Patient 10 is not counted, so N is 4 and 5.
 
-## 4. Add labels
+Write this once. Every table that you make from `treated` counts the same patients.
 
-Use a dictionary: the column name, then the label to print.
+## 4. Make a table: `table`, `add_summary` and `add_count`
+
+Start with `.table()`, then add the rows. `add_summary` describes a column of numbers. `add_count` counts the
+subjects with each value of a column:
 
 ```python
-ts.summary(
-    people,
-    {"age": "Age (years)", "weight": "Weight (kg)", "smokes": "Smokes"},
-    by="group",
+treated.table().add_summary("age").add_count("sex")
+```
+
+In a script, write `print(...)` around the line to see the table.
+
+## 5. Choose the numbers: `stats`
+
+Write a cell as it should look. A list gives one row for each text:
+
+```python
+treated.table().add_summary("age", stats=["n", "mean (sd)"]).add_count("sex")
+```
+
+Other texts are `"median (q1, q3)"` and `"min, max"`. [All statistics](guide/stats.md)
+
+## 6. Set the order and the names: `levels`
+
+The columns stood in alphabetical order, and the sexes had the codes of the data. A list in `levels` sets the order
+of the values. A dictionary also gives them names: first the name to print, then the value in the data.
+
+```python
+treated = ts.subject_data(
+    patients,
+    id="patient",
+    by="treatment",
+    where={"treated": "yes"},
+    levels={
+        "treatment": ["Placebo", "Drug"],
+        "sex": {"Women": "F", "Men": "M"},
+    },
+)
+treated.table().add_summary("age", stats=["n", "mean (sd)"]).add_count("sex")
+```
+
+A long line is easier to read with brackets around it and one step on each line, as in the next example.
+
+## 7. Add a title and a note, and save it: `title`, `add_footnote` and `save`
+
+```python
+(
+    treated.table()
+    .add_summary("age", stats=["n", "mean (sd)"])
+    .add_count("sex")
+    .title("Table 1", "Patients at baseline")
+    .add_footnote("All patients who took the treatment.")
+    .save("table-1.docx", "table-1.pdf", "table-1.rtf", "table-1.xlsx")
 )
 ```
 
-## 5. Choose the statistics
+The end of each name chooses the kind of file: Word, PDF, RTF or Excel. [More about files](guide/files.md)
 
-Write the cell as it should appear. Each string makes one row:
+## 8. Count side effects
 
-```python
-table = ts.summary(
-    people,
-    {"age": "Age (years)", "weight": "Weight (kg)", "smokes": "Smokes"},
-    by="group",
-).stats("mean (sd)")
-table
-```
-
-The table shows only the statistics that you choose. One weight is missing, so a note counts it. If you
-want this number in a row of the table, add `missing=True` to `ts.summary()`. If you want the number of
-values, add `"n"`: `.stats(["n", "mean (sd)"])`.
-
-Other examples are `"median (q1, q3)"` and `"n/N (%)"`. [See all statistics](guide/stats.md).
-
-## 6. Set the decimal places
+Give the second data frame to `.table()`. A row that counts everybody with a record needs a text of its own, the
+`label`:
 
 ```python
-table = table.precision(sd="data+1", percent=".0%")
-table
+(
+    treated.table(effects)
+    .add_count(label="Any side effect")
+    .add_count("effect")
+    .add_count(label="Serious side effect", where={"serious": "yes"})
+)
 ```
 
-`"data+1"` is one decimal place more than the data have. `".0%"` is no decimal places and a percent
-sign.
+Check it by hand:
 
-## 7. Compare the groups
+- Patients 2 and 6 had a headache, so Drug has 2 of 4. Patient 2 had two headaches and counts once.
+- Patient 8 had no side effect and has no row in `effects`, but still counts in N.
+- `effects` does not say who got which treatment. The package finds it through `id`.
+
+The heading "effect" at the left is the name of the column. The step `.row_labels(heading="Side effect")` prints
+another text there.
+
+## Three rules
+
+1. **`table()` says what stands where. `add_` adds a row, a column or a note.** All other steps change the look. If
+   you write such a step twice, the second one changes only what it names.
+2. **Where you write `where` decides what it does.** In `subject_data()` it chooses the subjects and changes N. In
+   `table()` it only filters the records. In a step such as `add_count()` it chooses who is counted in this row.
+3. **N counts the subjects in each column.** A split by sex changes N, because each person has one sex. A split by
+   visit or by grade does not change it.
+
+Rule 2 in one table: women with a side effect, out of all patients.
 
 ```python
-table.p_values()
+(
+    treated.table(effects)
+    .add_count(label="Any side effect")
+    .add_count(label="Any side effect, women", where={"sex": "F"})
+)
 ```
 
-The footnotes name the test for each row. With only twelve people these p-values have little
-meaning. They only show how the step works.
+To make N count only women, write `where={"treated": "yes", "sex": "F"}` in `subject_data()`.
 
-## 8. Save the table
+## The ten words
 
-The package `tabreport` was installed together with this one. It writes the files:
+| Word | What it does |
+|---|---|
+| `subject_data` | Says who is counted, with `id` and `by` |
+| `table` | Starts a table |
+| `where` | Chooses subjects or records |
+| `levels` | Sets the order and the names of values |
+| `add_summary` | Adds rows with means, medians and other statistics |
+| `add_count` | Adds rows with numbers of subjects. `label` is the text of a single row |
+| `stats` | Chooses the numbers in the cells |
+| `title` | Sets the lines above the table |
+| `add_footnote` | Adds a note below the table |
+| `save` | Writes the files |
 
-```{.python .skip}
-import tabreport as tr
+## If something goes wrong
 
-report = tr.Report(table.p_values()).title("Table 1", "People at baseline")
-report.save("table-1.docx", "table-1.pdf")
+The message says what is wrong and what to write. Here the side effects are missing:
+
+```{.python .error}
+treated.table().add_count("effect")
 ```
+
+[Common questions and errors](guide/questions.md)
 
 ## Use your own data
 
-Copy this block and replace the parts in `<angle brackets>`:
+Copy this block and replace the parts in `<angle brackets>`. If your data have no column that identifies the person
+and each row is one person, write `id="row"`:
 
 ```{.python .skip}
 import pandas as pd
 import tabsummary as ts
 
 data = pd.read_csv("<your file>.csv")
-ts.summary(data, ["<a column>", "<another column>"], by="<the column with the groups>")
+people = ts.subject_data(
+    data, id="<the column with the person>", by="<the column with the groups>"
+)
+(
+    people.table()
+    .add_summary("<a column of numbers>")
+    .add_count("<a column of texts>")
+    .title("<your title>")
+    .save("<your table>.docx")
+)
 ```
-
-Without the list, the table describes every column. If an input does not fit, the call raises an
-error that explains how to correct it. [Common errors and what to do](guide/questions.md).
 
 ## Where to go next
 
@@ -156,10 +216,11 @@ error that explains how to correct it. [Common errors and what to do](guide/ques
 |---|---|
 | New data that you do not know yet | [Get to know your data](guide/first-look.md) |
 | No specific table in mind | [Which table do I need?](guide/which-table.md) |
-| An article with a baseline table | [Choose the statistics](guide/stats.md), then [Compare groups](guide/compare.md) |
-| A clinical trial with several data sets | [Define the study population](guide/subjects.md) |
+| An article with a baseline table | [Table 1 in Python](guide/table-1.md) |
+| Groups that you want to compare | [Compare groups](guide/compare.md) |
+| A clinical trial with several populations | [Subject data and N](guide/subjects.md) |
 | Data in the ADaM or SDTM standard | [ADaM and SDTM data](guide/cdisc.md) |
-| Adverse events, medications or injuries, with several rows per person | [Adverse events and other events](guide/events.md) |
+| Adverse events, medications or injuries | [Adverse events and other events](guide/events.md) |
 | Measurements at several visits | [Values over time](guide/over-time.md) |
 | The time until an event | [Time to event](guide/survival.md) |
 | An AI assistant that writes your programs | [Use with an AI assistant](skill.md) |

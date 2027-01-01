@@ -1,39 +1,42 @@
 """Overview of adverse events, all and severe
 
-Each group has two columns: all events and severe events. `across="levels"` shows them side by side, and
-`All` includes every severity.
+Each treatment has two columns: the subjects with any event, and those with a severe one. A subject with
+a mild and a severe event counts in both columns. `per_subject={"AESEV": "each"}` allows this. An event
+with a missing relationship counts as related. 100% is N.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 adae = pd.read_csv("data/adae.csv")
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
-
-table = safety.counts(
-    adae,
-    {"AESEV": "Severity"},
-    where={"TRTEMFL": "Y"},
-    highest="AESEV",
-    across="levels",
-    levels={"AESEV": {"All": ["MILD", "MODERATE", "SEVERE"], "Severe": "SEVERE"}},
-    flags={
-        "Any adverse event": {},
-        "Related to study drug": {"AEREL": ["PROBABLE", "POSSIBLE", None]},
-        "Serious": {"AESER": "Y"},
-        "Serious and related": {"AESER": "Y", "AEREL": ["PROBABLE", "POSSIBLE", None]},
-        "Fatal": {"AEOUT": "FATAL"},
-    },
-)
-
-report = tr.Report(table).title(
-    "Table 14.3.1.2", "Overview of adverse events by severity", "Safety population"
-)
-report.save(
-    "adverse-events-overview-severe.pdf",
-    "adverse-events-overview-severe.docx",
-    "adverse-events-overview-severe.rtf",
+related = {"AEREL": ["PROBABLE", "POSSIBLE", None]}
+(
+    safety.table(
+        adae,
+        columns=["TRT01A", "AESEV"],
+        where={"TRTEMFL": "Y"},
+        per_subject={"AESEV": "each"},
+        levels={"AESEV": {"All": ["MILD", "MODERATE", "SEVERE"], "Severe": "SEVERE"}},
+    )
+    .add_count(
+        rows={
+            "Any adverse event": {},
+            "Related to study drug": related,
+            "Serious": {"AESER": "Y"},
+            "Serious and related": {"AESER": "Y", **related},
+            "Fatal": {"AEOUT": "FATAL"},
+        }
+    )
+    .title(
+        "Table 14.3.1.2", "Overview of adverse events by severity", "Safety population"
+    )
+    .save(
+        "adverse-events-overview-severe.pdf",
+        "adverse-events-overview-severe.docx",
+        "adverse-events-overview-severe.rtf",
+        "adverse-events-overview-severe.xlsx",
+    )
 )

@@ -94,8 +94,8 @@ def test_the_percent_is_rounded_half_up(form, want):
 @pytest.mark.parametrize("form", [".1f", ".0f"])
 def test_the_same_text_as_in_the_table(form):
     people = ts.subject_data(PEOPLE.iloc[1:-6], id="id", by="arm")
-    table = people.summary(["stage"]).stats(categories="n (%)").precision(percent=form)
-    cells = sorted(v for v in table.frame.iloc[1:, 2:].to_numpy().ravel())
+    table = people.table().add_count("stage", stats="n (%)").precision(percent=form)
+    cells = sorted(cell for _, row in table.pages[0].rows for cell in row if cell)
     plot = people.plot.bars("stage").data_labels("n (%)", format=form)
     assert sorted(labels(plot)) == cells
 
@@ -228,12 +228,6 @@ def test_errors(name, call, says):
         call(EVERY[name]())
 
 
-@pytest.mark.parametrize("words", [{"stats": "n (%)"}, {"format": ".0f"}])
-def test_a_theme_has_no_words_for_the_data(words):
-    with pytest.raises(InputError, match="belongs to one figure"):
-        ts.plot.Theme().data_labels(**words)
-
-
 # ---- unusual cases
 
 
@@ -266,7 +260,7 @@ def test_stacked_bars_and_panels():
 
 def test_polars_a_study_a_table_and_a_page_of_several():
     study = ts.subject_data(pl.from_pandas(PEOPLE), id="id", by="arm")
-    study = study.plot_theme(ts.plot.Theme().data_labels(color="red"))
+    study = study.plot_theme("journal")
     plot = study.plot.bars("stage").data_labels("n (%)")
     both = ts.plot.combine([plot, EVERY["upset"]().data_labels("n (%)")])
     assert both._bytes("svg") and plot.show(names=True)

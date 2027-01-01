@@ -18,12 +18,10 @@ figure = safety.plot.dots(
     "AEDECOD",
     where={"TRTEMFL": "Y"},
     levels={"TRT01A": ["Placebo", "High Dose"]},
-    compare="Placebo",
     at_least="8%",
     labels={"AEDECOD": "Adverse event"},
-)
+).add_comparison("difference (ci)", to="Placebo")
 
-report = tr.figure(figure).title(
+tr.Report(figure).title(
     "Figure 14.3.1.1", "Adverse events compared with placebo", "Safety population"
-)
-report.save("figure-dots.pdf", "figure-dots.docx", "figure-dots.rtf")
+).save("figure-dots.pdf", "figure-dots.docx", "figure-dots.rtf", "figure-dots.xlsx")

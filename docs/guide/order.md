@@ -1,155 +1,140 @@
-# Order, labels and combined groups
+# Order, names and combined groups
 
-Three parameters change the rows and columns of a table without changes to your data: `levels`, `pool`
-and `total`. They are available in `ts.subject_data` and in the functions that create a table.
+`levels` changes the rows and the columns of a table, and your data stay as they are. It sets the order of the
+values, gives them names, combines them, and makes categories of a number. Write it in `ts.subject_data` for all
+tables, or in `.table()` for one table.
 
 ```python
 import pandas as pd
 import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
+adae = pd.read_csv("data/adae.csv")
+patients = ts.subject_data(adsl, id="USUBJID", by="TRT01A")
 ```
 
 ## Set the order of the values
 
-Pass a list. The table shows these values, in this order:
+Write a list. The table prints these values, in this order:
 
 ```python
-ts.summary(adsl, ["SEX"], by="TRT01A", levels={
-    "TRT01A": ["High Dose", "Low Dose", "Placebo"],
-    "SEX": ["M", "F"],
-})
+patients.table(
+    levels={"TRT01A": ["High Dose", "Low Dose", "Placebo"], "SEX": ["M", "F"]}
+).add_count("SEX")
 ```
 
 Without `levels`, the order is the first of these that applies:
 
 1. The order stored in the column, such as a pandas `Categorical`.
-2. A numeric column for the same variable. Its name has the suffix N, or NUM: `TRT01A` follows `TRT01AN`,
-   and `VISIT` follows `VISITNUM`. A long name is shortened: `AVALCAT1` follows `AVALCA1N`. If a value
-   has several numbers, the most frequent one is used.
+2. A column with numbers for the same variable. Its name has the ending N or NUM: `TRT01A` follows `TRT01AN`, and
+   `VISIT` follows `VISITNUM`. A long name is shortened: `AVALCAT1` follows `AVALCA1N`. If a value has several
+   numbers, the most frequent one is used.
 3. Alphabetical order, with numbers sorted by size: Week 2 comes before Week 10.
 
-## Change the labels of the values
+If the numbers are in a column with another name, write that name: `levels={"VISIT": "DAY"}` sorts the visits by the
+column `DAY`. This works in `.table()` and in `ts.subject_data`.
 
-Use a dictionary: the label first, then the value in the data.
+**The most frequent value first.** This belongs to one step, so it is written there. `"frequency"` counts the
+subjects of all treatments together. A heading, such as `sort="High Dose"`, sorts by that column only:
 
 ```python
-ts.summary(adsl, ["SEX"], by="TRT01A", levels={
-    "SEX": {"Women": "F", "Men": "M"},
-})
+patients.table(adae).add_count("AEDECOD", sort="frequency", at_least="15%")
+```
+
+## Change the names of the values
+
+Use a dictionary: the name to print first, then the value in the data.
+
+```python
+patients.table(levels={"SEX": {"Women": "F", "Men": "M"}}).add_count("SEX")
 ```
 
 ## Combine two values
 
-A list of values combines them under one label:
+A list of values combines them under one name:
 
 ```python
-ts.summary(adsl, {"RACE": "Race"}, by="TRT01A", levels={
-    "RACE": {"White": "White", "Another": ["Black", "American Indian"]},
-})
+patients.table(
+    levels={"RACE": {"White": "White", "Another": ["Black", "American Indian"]}},
+    labels={"RACE": "Race"},
+).add_count("RACE")
 ```
+
+The same works for the columns of the table. Name a value twice to keep its own column beside the combined one:
+
+```python
+patients.table(
+    levels={
+        "TRT01A": {
+            "Placebo": "Placebo",
+            "Low dose": "Low Dose",
+            "High dose": "High Dose",
+            "Any dose": ["Low Dose", "High Dose"],
+        }
+    },
+    total=True,
+).add_summary("AGE", stats="mean (sd)")
+```
+
+`total=True` adds a column with all subjects of the groups in the table. A subject in two columns counts once in it.
 
 ## Make categories of a number
 
-A comparison on the right turns a number into categories. `range(65, 75)` means from 65 to below 75, so
-74.5 belongs to it:
+A comparison turns a number into a category. `range(65, 75)` means from 65 to below 75, so 74.5 belongs to it:
 
 ```python
-ts.summary(adsl, {"AGE": "Age group"}, by="TRT01A", levels={
-    "AGE": {"Below 65": "<65", "65 to 74": range(65, 75), "75 or older": ">=75"},
-})
+ages = {"Below 65": "<65", "65 to 74": range(65, 75), "75 or older": ">=75"}
+patients.table(levels={"AGE": ages}, labels={"AGE": "Age (years)"}).add_count("AGE")
 ```
 
-- A subject counts in every category that it meets. Write comparisons that do not overlap, so that the
-  percentages add up to 100%.
-- A footnote gives the number of subjects with a value that fits no category.
-- `None` stands for an empty cell: `{"Unknown": None, "Below 65": "<65"}`.
-- The same rules make groups in `by`, blocks in `within`, and the rows and columns of a cross table.
-
-## Combine two groups
-
-`pool` adds a column for the combined groups. The separate columns stay:
-
-```python
-ts.summary(
-    adsl,
-    {"AGE": "Age (years)"},
-    by="TRT01A",
-    pool={"Any dose": ["Low Dose", "High Dose"]},
-    total=True,
-).stats("mean (sd)")
-```
-
-- A subject who belongs to both groups, for example in a crossover study, is counted once in the combined
-  column.
-- Two combined groups may share a group, for example `{"Any dose": ["Low Dose", "High Dose"], "Low or
-  none": ["Placebo", "Low Dose"]}`. A combined group cannot contain another combined group.
-- With two columns in `by`, `pool` combines groups of the first. The new column is divided by the second.
-- If `levels` renames the groups, use the new names.
-
-`total=True` adds a column with all subjects of the groups in the table. If `levels` leaves out a group, its
-subjects are not in the total. A string sets another heading: `total="All patients"`. With two columns in
-`by`, the total is divided by the second. Without `by`, `total` has no effect.
-
-## Two levels of column headings
-
-Pass two columns to `by`, the upper level first:
-
-```python
-ts.summary(adsl, {"AGE": "Age (years)"}, by=["TRT01A", "SEX"]).stats("mean (sd)")
-```
+- A subject may fit only one category. If two overlap, such as `<=65` and `>=65`, the table stops with an error.
+- A note below the table counts the subjects who fit no category.
+- `None` stands for a missing value: `{"Unknown": None, "Below 65": "<65"}`.
+- Texts have conditions too: `{"White": "White", "Another race": "!=White"}`, or `{"Died": "not missing"}`.
+  [All conditions](#select-rows-with-where)
+- The same categories work in `columns`, `sections`, `subgroups` and `pages`.
+- `add_summary("AGE")` in the same table still uses the numbers.
 
 ## Show a category without subjects
 
-Every value in `levels` is shown, with a count of 0 if no subject has it. An expected but empty
-category then remains visible. In a table with a section for each laboratory test (`within="PARAM"`), a test
-shows only the values that it has, because the tests often have different categories:
+Every value in `levels` is printed, with 0 if no subject has it:
 
 ```python
-ts.summary(adsl, {"RACE": "Race"}, by="TRT01A", levels={
-    "RACE": ["White", "Black", "American Indian", "Asian"],
-})
+patients.table(
+    levels={"RACE": ["White", "Black", "American Indian", "Asian"]}
+).add_count("RACE")
 ```
 
-Values that are not in the list are not dropped silently. A footnote gives the number of subjects with
-such a value.
+A value that is in the data and not in the list is left out, and a note below the table says how many subjects have
+one.
 
 ## Put the missing values first or last
 
-The row for missing values stands at the bottom, below all other rows. This is the default in every
-table, whatever `sort` says about the other rows.
-
-In `counts()`, `missing_first=True` puts it at the top. Here, the subjects without a reason did not leave
-the study:
+The row "Missing" stands at the bottom, whatever `sort` says about the other rows. To give it another place, write
+`None` in `levels`, for example `["Y", None]`. In a dictionary it also gets a name:
 
 ```python
-ts.counts(
-    adsl,
-    {"DCSREAS": "Reason for leaving"},
-    id="USUBJID",
-    by="TRT01A",
-    out_of=adsl,
-    missing_first=True,
-    missing="Stayed to the end",
+patients.table(
+    levels={"DTHFL": {"Alive": None, "Died": "Y"}},
+    labels={"DTHFL": "Status at the end"},
+).add_count("DTHFL")
+```
+
+Here, an empty cell means that the patient did not die.
+
+Missing values have a percent, because 100% is N. With `percent_of="non-missing"` in `add_count`, 100% is the number
+of subjects with a value. The cells then show this number, and the row "Missing" is not printed:
+
+```python
+patients.table(labels={"DCSREAS": "Reason for leaving the study"}).add_count(
+    "DCSREAS", sort="frequency", percent_of="non-missing"
 )
 ```
 
-In all other tables, name the missing values in `levels`. `None` stands for an empty cell, and the
-position in the dictionary is the position in the table:
-
-```python
-ts.summary(adsl, {"DTHFL": "Status at the end"}, by="TRT01A", levels={
-    "DTHFL": {"Alive": None, "Died": "Y"},
-})
-```
-
-The missing values are then a category like the others, so they have a percent and count in the
-denominator. `missing=False` leaves the row out, and a footnote gives the number of missing values.
-
 ## Select rows with `where`
 
-The same type of condition is used by `where`, `flags` and `at_risk`, by `event` in `ts.survival`, and by
-`marks` and `exclude` in `ts.listing`.
+The same conditions work in `ts.subject_data`, in `.table()` and in every step with `where`.
+[What `where` does in each place](subjects.md#what-changes-n)
 
 | Condition | Meaning |
 |---|---|
@@ -162,29 +147,28 @@ The same type of condition is used by `where`, `flags` and `at_risk`, by `event`
 | `{"SEX": "F", "AGE": ">=65"}` | Both columns meet their condition |
 | `{"DTHFL": None}` | The value is missing |
 | `{"DCSREAS": ["Death", None]}` | This value, or missing |
-| `{"DTHFL": "!="}` | The value is not missing |
-| `{"RACE": "!=White"}` | Any other value, including a missing one |
+| `{"DTHFL": "not missing"}` | There is a value |
+| `{"RACE": "!=White"}` | Any other value, also a missing one. A note says how many of them are counted |
 | `{"RACE": ["!=White", "!=Black"]}` | None of these values |
 | `{"TRTSDT": ">=2013-01-01"}` | On or after this date. [More on dates and times](#select-dates-and-times) |
 | `{"CLOCK": ">=2024-03-04 08:30"}` | From this date and time |
 | `{"TIME": ">=08:30"}` | From this time of the day |
-| `{}` | Everybody. Only in `flags` |
 
-- In one text, a comma means "and". In a list, the parts mean "or", except for `!=`: a list of `!=` leaves
-  out all of the values. A list cannot mix `!=` with values to select.
+- In one text, a comma means "and". In a list, the parts mean "or". A list of `!=` leaves out all of its values, and
+  it cannot also hold values to select.
 - The comparisons are `>`, `>=`, `<` and `<=`. For an equal number, write the number: `{"AGE": 65}`.
-- `where` reads the values of the data, not the new names from `levels`. Upper and lower case differ.
-- An empty cell does not meet a comparison. A partial date in the data, such as `2013`, does not meet a limit
-  with a month or a day, and a warning says so. The same applies to a text that is no date, such as `2013-02-30`.
-- If a value does not occur in the data, a warning says so and the count is 0. If nobody is left, N is 0. A
-  table with `by` then needs its groups in `levels`, or it raises an error.
-- In `event`, an empty cell cannot be the event.
+- `where` reads the values of the data, and the names from `levels` do not matter. Upper and lower case differ.
+- A missing value does not meet a comparison. A partial date in the data, such as `2013`, does not meet a limit with
+  a month or a day, and a warning says so.
 
-A value that is not in the data raises an error if it looks like a typing error:
+A value that the column never holds stops the table, because it is usually a typing error:
 
 ```{.python .error}
-ts.summary(adsl, ["AGE"], where={"RACE": "white"})
+patients.table().add_count("SEX", where={"RACE": "white"})
 ```
+
+If the value is right and nobody has it yet, name it in `levels`, for example
+`levels={"RACE": ["White", "Black", "American Indian", "Asian"]}`. The count is then 0.
 
 ### Select dates and times
 
@@ -202,20 +186,35 @@ Write the year first, and the time with 24 hours:
 | `{"TIME": ">=08:30"}` | From 08:30 on any day. The column holds only the time |
 | `{"TIME": ["<08:00", ">=20:00"]}` | At night: before 08:00, or from 20:00 |
 
-This table shows the drug levels from 08:30 until noon on the first day:
+This table shows the drug levels between 08:30 and 09:30 on the first day:
 
 ```python
 levels = pd.read_csv("data/twodoses.csv")
-morning = {"CLOCK": ">=2024-03-04 08:30, <2024-03-04 12:00"}
-ts.summary(levels, {"LEVEL": "Drug level"}, by="FORM", where=morning)
+drug = ts.table(
+    levels,
+    id="SUBJECT",
+    columns="FORM",
+    sections="HOUR",
+    where={"CLOCK": ">=2024-03-04 08:30, <=2024-03-04 09:30"},
+    labels={"HOUR": "Hours after the dose", "LEVEL": "Drug level"},
+)
+drug.add_summary("LEVEL", stats="mean (sd)")
 ```
 
-For the same hours on every day, you need a column with only the time. In this file, `CLOCK` is text, and
-the time starts at the 12th character:
+For the same hours on every day, you need a column with only the time. In this file, `CLOCK` is text, and the time
+starts at the 12th character:
 
 ```python
 levels["TIME"] = levels["CLOCK"].str[11:]
-ts.summary(levels, {"LEVEL": "Drug level"}, by="FORM", where={"TIME": ">=08:30, <12:00"})
+morning = ts.table(
+    levels,
+    id="SUBJECT",
+    columns="FORM",
+    sections="HOUR",
+    where={"TIME": ">=08:30, <=09:30"},
+    labels={"HOUR": "Hours after the first dose", "LEVEL": "Drug level"},
+)
+morning.add_summary("LEVEL", stats="mean (sd)")
 ```
 
 If `CLOCK` holds real dates and times, write `levels["CLOCK"].dt.time` instead.

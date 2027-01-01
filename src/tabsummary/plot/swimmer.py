@@ -72,6 +72,7 @@ def swimmer(
     ongoing: Mapping[str, Any] | None = None,
     columns: str | Sequence[str] | Mapping[str, str] | None = None,
     panels: str | None = None,
+    pages: str | Sequence[str] | None = None,
     per_page: int | None = None,
     sort: str | Sequence[str] | None = None,
     ascending: bool | Sequence[bool] | None = None,
@@ -116,6 +117,8 @@ def swimmer(
             them.
         panels: Column that splits the figure, one plot for each value, for example
             ``panels="arm"``.
+        pages: One picture for each value of this column, or for each combination of a
+            list of columns: ``pages=["SEX", "AGEGR1"]``.
         per_page: Number of lanes in one picture. Default: up to 20, divided evenly. A
             report gets a page for each picture.
         sort: Order of the lanes: a column of the subjects, for example

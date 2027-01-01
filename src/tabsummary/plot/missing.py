@@ -39,12 +39,12 @@ def missing(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
+    pages: str | Sequence[str] | None = None,
     most: int = 15,
     sort: str | Sequence[str] | None = None,
     ascending: bool | Sequence[bool] | None = None,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
-    pool: Mapping[str, Sequence[str]] | None = None,
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
@@ -68,6 +68,8 @@ def missing(
         by: Column with the groups, for example ``"TRT01A"``. Each has its own counts.
         id: Column that identifies the subject, for example ``"USUBJID"``.
         where: Selects rows, for example ``where={"SAFFL": "Y"}``.
+        pages: One picture for each value of this column, or for each combination of a
+            list of columns: ``pages=["SEX", "AGEGR1"]``.
         most: Number of patterns with a row of their own, the most common first. The
             others share the last row.
         sort: Order of the patterns from top to bottom: ``"subjects"``, the most common
@@ -78,7 +80,7 @@ def missing(
             change which patterns ``most`` chooses.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups or of the visits.
-        pool: Adds groups made of several groups.
+            One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: ``True`` adds a group with all subjects.
         labels: Labels for your columns, for example ``{"AVISIT": "Visit"}``.
 
@@ -106,7 +108,7 @@ def missing(
     order = _rows.rules(sort, ascending, "subjects", ("subjects", "missing"))
     words = {
         "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
-        "pool": pool, "total": total, "labels": labels,
+        "total": total, "labels": labels,
     }  # fmt: skip
     asked = _read.question("missing", data, words)
     draft = Draft(asked.people.notes)

@@ -1,0 +1,55 @@
+                        Table 14.3.1.33
+            Size of erythema at the injection site
+                       Safety population
+───────────────────────────────────────────────────────────────
+                                      Drug          Placebo
+                                    39 events       9 events
+───────────────────────────────────────────────────────────────
+Largest area (cm²)
+  n                               39              9
+  Mean (SD)                        9.84 (7.055)  10.13 (11.004)
+  Median                           7.20           6.50
+  Min, Max                         2.2, 31.4      3.2, 38.1
+
+Area over time (cm² x days)
+  n                               36              7
+  Mean (SD)                       59.2 (78.68)   53.8 (65.27)
+  Median                          32.4           17.6
+  Min, Max                         4.5, 389.4     3.6, 167.6
+
+Duration (days)
+  n                               36              7
+  Mean (SD)                       10.2 (7.07)     8.3 (5.82)
+  Median                           8.0            8.0
+  Min, Max                         2, 30          1, 17
+
+Effect on activities, n (%)
+  No interference                 32 (82.1)       7 (77.8)
+  Minimal interference             6 (15.4)       1 (11.1)
+  More than minimal interference   1 ( 2.6)       1 (11.1)
+  Unable to perform activities     0              0
+───────────────────────────────────────────────────────────────
+
+                    Table 14.3.1.34
+         Size of nodules at the injection site
+                   Safety population
+───────────────────────────────────────────────────────
+                                Drug         Placebo
+                              32 events      5 events
+───────────────────────────────────────────────────────
+Largest diameter (cm)
+  n                         32             5
+  Mean (SD)                  1.49 (0.534)  1.34 (0.439)
+  Median                     1.40          1.50
+  Min, Max                   0.7, 3.1      0.6, 1.7
+
+Duration (days)
+  n                         28             5
+  Mean (SD)                 11.9 (10.67)   4.6 (4.04)
+  Median                     8.5           3.0
+  Min, Max                   2, 54         1, 11
+
+Visible at any time, n (%)
+  Yes                       14 (43.8)      2 (40.0)
+  No                        18 (56.3)      3 (60.0)
+───────────────────────────────────────────────────────

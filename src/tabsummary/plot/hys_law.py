@@ -39,6 +39,16 @@ BILE = re.compile(r"\b(?:ALP|AP|ALKPH?|GGTP?|\w*alkaline\w*|\w*gamma\w*)\b", re.
 HY, BOTH = "Possible Hy's law", "Both high"
 WITHIN = 30.0
 UPPER = "(times the upper limit of normal)"
+NEEDED = {
+    "y": 'y="result" for the column with the values',
+    "id": 'id="subject" for the column with the subject',
+    "test": 'test="test" for the column with the names of the tests',
+    "liver": 'liver=["ALT", "AST"] for the liver enzymes in it',
+    "bilirubin": 'bilirubin="BILI" for the total bilirubin in it',
+    "upper": 'upper="upper_limit" for the column with the upper limit of normal, or '
+    "upper=1 if the values are multiples of it already",
+}
+"""What to write for each argument that has no default."""
 
 
 @of_study
@@ -54,6 +64,7 @@ def hys_law(
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
     panels: str | None = None,
+    pages: str | Sequence[str] | None = None,
     time: str | None = None,
     within_days: float | None = None,
     limits: tuple[float, float] = (3, 2),
@@ -73,7 +84,7 @@ def hys_law(
 
     To change a part, call the method with its name: ``.data_labels(visible=False)``
     removes the texts in the plot, ``.data_labels("n (%)")`` adds the percent to the
-    numbers in the corners, ``.stats(visible=False)`` the numbers in the legend.
+    numbers in the corners, ``.add_stats(visible=False)`` the numbers in the legend.
 
     Args:
         data: Data frame with one row for each subject, test and visit. It may contain
@@ -93,6 +104,8 @@ def hys_law(
         id: Column that identifies the subject.
         where: Selects rows, for example ``where={"AVISITN": ">1"}``.
         panels: Column that splits the figure, one plot for each value.
+        pages: One picture for each value of this column, or for each combination of a
+            list of columns: ``pages=["SEX", "AGEGR1"]``.
         time: Column with the day, for example ``time="ADY"``. The two elevations must
             then occur within ``within_days``. A subject with both, but further apart,
             is drawn as a cross and counted with a plus sign, such as "(+1)".
@@ -138,16 +151,13 @@ def hys_law(
         "labels": labels,
     }  # fmt: skip
     asked = _read.question("hys_law", data, words)
+    given = {
+        "y": y, "id": asked.people.id, "test": test, "liver": liver,
+        "bilirubin": bilirubin, "upper": upper,
+    }  # fmt: skip
+    _check_needed(given)
+    assert test is not None and liver is not None  # for mypy
     y = _read.column(asked, y, 'y, such as "result".')
-    if asked.people.id is None:
-        raise InputError("hys_law(): id=: name the column with the subject.")
-    if test is None or liver is None or bilirubin is None or upper is None:
-        raise InputError(
-            'hys_law(): write test="test", liver=["ALT", "AST"], bilirubin="BILI" '
-            'and upper="upper_limit": the column that names the test, the names in it, '
-            "and the column with the upper limit (1 if the values are multiples "
-            "already)."
-        )
     if time is None and within_days is not None:
         raise InputError(
             'within_days= needs time=, the column with the day, such as time="day".'
@@ -171,6 +181,13 @@ def hys_law(
     chart.read(_multiples(asked, y, upper, tests[0] | tests[1]), day, tests)
     chart.name(named)
     return Figure._of(chart.spec())
+
+
+def _check_needed(given: Mapping[str, Any]) -> None:
+    """Names everything that is missing at once, and not one after the other."""
+    missing = [NEEDED[word] for word, said in given.items() if said is None]
+    if missing:
+        raise InputError(f"hys_law(): write {'; '.join(missing)}.")
 
 
 def _known(asked: Ask, test: str, names: Sequence[str], word: str) -> None:
@@ -396,7 +413,7 @@ class _HysLaw:
                      np.array([np.inf if top else -np.inf]),
                      texts=(f"{head}{n}{tail}",),
                      raw=((n, len(here)),), around=(head, tail),
-                     own={"fontweight": "bold"} if right and top else {})
+                     own={"bold": True} if right and top else {})
             )  # fmt: skip
         return out
 

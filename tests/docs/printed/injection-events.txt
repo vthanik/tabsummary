@@ -1,0 +1,105 @@
+                           Table 14.3.1.31
+            Injection site events: injections and events
+                          Safety population
+─────────────────────────────────────────────────────────────────────
+                                                Drug        Placebo
+                                              (N=340)       (N=368)
+─────────────────────────────────────────────────────────────────────
+Injections and highest grade
+  Any event, n (%)                          147 (43.2)    41 (11.1)
+  Grade 1, n (%)                             88 (25.9)    33 ( 9.0)
+  Grade 2, n (%)                             53 (15.6)     6 ( 1.6)
+  Grade 3, n (%)                              6 ( 1.8)     2 ( 0.5)
+
+Events                                        (N=192)       (N=43)
+  Related to treatment, n (%)               163 (84.9)    36 (83.7)
+  Leading to discontinuation, n (%)           5 ( 2.6)     0
+
+  Outcome, n (%)
+    Recovered                               168 (87.5)    40 (93.0)
+    Recovering                                7 ( 3.6)     2 ( 4.7)
+    Not recovered                            17 ( 8.9)     1 ( 2.3)
+
+  Grade, n (%)
+    Grade 1                                 130 (67.7)    34 (79.1)
+    Grade 2                                  56 (29.2)     7 (16.3)
+    Grade 3                                   6 ( 3.1)     2 ( 4.7)
+
+  Start after the injection, class (days),
+  n (%)
+    1 to 7                                  186 (96.9)    40 (93.0)
+    8 to 14                                   5 ( 2.6)     3 ( 7.0)
+    More than 14                              1 ( 0.5)     0
+
+  Start after the injection (days)
+    n                                       192           43
+    Mean (SD)                                 2.9 (2.18)   2.9 (2.52)
+    Median                                    2.0          2.0
+    Min, Max                                  1, 17        1, 12
+
+  Duration, class (days), n (%)
+    1 to 7                                   89 (46.4)    27 (62.8)
+    8 to 30                                  74 (38.5)    13 (30.2)
+    More than 30                              5 ( 2.6)     0
+    Not known                                24 (12.5)     3 ( 7.0)
+
+  Duration (days)
+    n                                       168           40
+    Mean (SD)                                10.1 (9.14)   6.8 (4.73)
+    Median                                    7.0          6.0
+    Min, Max                                  1, 54        1, 17
+─────────────────────────────────────────────────────────────────────
+Each injection is counted at the highest level.
+
+                          Table 14.3.1.32
+          Injection site erythema: injections and events
+                         Safety population
+───────────────────────────────────────────────────────────────────
+                                               Drug       Placebo
+                                              (N=340)     (N=368)
+───────────────────────────────────────────────────────────────────
+Injections and highest grade
+  Any event, n (%)                          34 ( 10.0)   9 ( 2.4)
+  Grade 1, n (%)                            22 (  6.5)   7 ( 1.9)
+  Grade 2, n (%)                            10 (  2.9)   1 ( 0.3)
+  Grade 3, n (%)                             2 (  0.6)   1 ( 0.3)
+
+Events                                        (N=39)       (N=9)
+  Related to treatment, n (%)               30 ( 76.9)   8 (88.9)
+  Leading to discontinuation, n (%)          1 (  2.6)   0
+
+  Outcome, n (%)
+    Recovered                               36 ( 92.3)   7 (77.8)
+    Recovering                               2 (  5.1)   1 (11.1)
+    Not recovered                            1 (  2.6)   1 (11.1)
+
+  Grade, n (%)
+    Grade 1                                 27 ( 69.2)   7 (77.8)
+    Grade 2                                 10 ( 25.6)   1 (11.1)
+    Grade 3                                  2 (  5.1)   1 (11.1)
+
+  Start after the injection, class (days),
+  n (%)
+    1 to 7                                  39 (100)     8 (88.9)
+    8 to 14                                  0           1 (11.1)
+    More than 14                             0           0
+
+  Start after the injection (days)
+    n                                       39           9
+    Mean (SD)                                2.7 (1.78)  2.8 (2.33)
+    Median                                   2.0         2.0
+    Min, Max                                 1, 7        1, 8
+
+  Duration, class (days), n (%)
+    1 to 7                                  15 ( 38.5)   3 (33.3)
+    8 to 30                                 21 ( 53.8)   4 (44.4)
+    More than 30                             0           0
+    Not known                                3 (  7.7)   2 (22.2)
+
+  Duration (days)
+    n                                       36           7
+    Mean (SD)                               10.2 (7.07)  8.3 (5.82)
+    Median                                   8.0         8.0
+    Min, Max                                 2, 30       1, 17
+───────────────────────────────────────────────────────────────────
+Each injection is counted at the highest level.

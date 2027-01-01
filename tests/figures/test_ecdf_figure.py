@@ -103,7 +103,7 @@ def test_at_prints_how_many_reach_a_value(count):
     plot = draw(count=count, at=[5, -5])
     page = plot._layout_of()
     sign = "≤" if count == "at or below" else "≥"
-    seen = texts(page, "stats")
+    seen = texts(page, "add_stats")
     assert seen[:3] == ["n", f"{sign} −5", f"{sign} 5"]  # the lower one first
     table = plot.results.set_index(["group", "statistic"])
     want = []
@@ -124,7 +124,7 @@ def test_at_prints_how_many_reach_a_value(count):
 def test_at_with_a_name_writes_it_at_the_line():
     page = draw(at={"5 points better": -5})._layout_of()
     assert "5 points better" in texts(page, "reflines")
-    assert "≤ −5" in texts(page, "stats")
+    assert "≤ −5" in texts(page, "add_stats")
 
 
 def test_at_counts_in_each_panel():
@@ -135,23 +135,23 @@ def test_at_counts_in_each_panel():
         own = data[data["week"] == int(row["panel"])]
         y = of(row["group"], own)
         assert row["text"] == f"{(y <= 0).sum()} ({100 * (y <= 0).mean():.1f}%)"
-        assert row["text"] in texts(plot._layout_of(), "stats")
+        assert row["text"] in texts(plot._layout_of(), "add_stats")
     assert len(table) == 9 and faults(plot._layout_of()) == []
 
 
 def test_what_stands_beside_the_names_is_chosen_with_stats():
     plot = draw(at=-5)
-    assert texts(plot._layout_of(), "stats")[:2] == ["n", "≤ −5"]
-    new = plot.stats({"at or below -5": "Responders"})
-    assert texts(new._layout_of(), "stats")[0] == "Responders"
-    assert "n" not in texts(new._layout_of(), "stats")
-    assert texts(plot.stats(visible=False)._layout_of(), "stats") == []
-    blank = plot.stats({"at or below -5": ""})
-    assert "≤ −5" not in texts(blank._layout_of(), "stats")
+    assert texts(plot._layout_of(), "add_stats")[:2] == ["n", "≤ −5"]
+    new = plot.add_stats({"at or below -5": "Responders"})
+    assert texts(new._layout_of(), "add_stats")[0] == "Responders"
+    assert "n" not in texts(new._layout_of(), "add_stats")
+    assert texts(plot.add_stats(visible=False)._layout_of(), "add_stats") == []
+    blank = plot.add_stats({"at or below -5": ""})
+    assert "≤ −5" not in texts(blank._layout_of(), "add_stats")
     comma = draw(at=2.5).texts(decimal_mark=",")._layout_of()
-    assert "≤ 2,5" in texts(comma, "stats")
+    assert "≤ 2,5" in texts(comma, "add_stats")
     with pytest.raises(InputError, match="at="):
-        draw().stats("at or below")
+        draw().add_stats("at or below")
 
 
 def test_a_date_can_be_counted_too():
@@ -159,27 +159,29 @@ def test_a_date_can_be_counted_too():
     assert plot.results.set_index("statistic")["text"]["at or below 2024-03-15"] == (
         "3 (30.0%)"
     )
-    assert "≤ 2024-03-15" in texts(plot._layout_of(), "stats")
+    assert "≤ 2024-03-15" in texts(plot._layout_of(), "add_stats")
     assert plot.numbers["value"].tolist() == DAYS["day"].tolist()
 
 
 # ---- names, panels, one group
 
 
-def test_the_names_stand_at_the_lines_until_somebody_says_where():
+def test_the_names_stand_at_the_lines_on_request():
     apart = WEEK.assign(change=WEEK["change"] + 60 * WEEK["group"].map(ARMS.index))
-    page = draw(apart)._layout_of()
+    page = draw(apart).legend("lines")._layout_of()
     assert not page.keys and {*ARMS} <= {*texts(page, "legend")}
-    assert draw(apart).legend("right")._layout_of().keys
-    assert draw()._layout_of().keys  # three curves on each other: a legend tells them
+    assert draw(apart)._layout_of().keys
+    assert (
+        draw().legend("lines")._layout_of().keys
+    )  # three curves on each other: a legend tells them
 
 
 def test_without_groups_a_note_says_how_many():
     plot = one(np.arange(20.0))
-    assert "n = 20." in plot.notes and not texts(plot._layout_of(), "stats")
+    assert "n = 20." in plot.notes and not texts(plot._layout_of(), "add_stats")
     assert "All" not in texts(plot._layout_of())
     both = one(np.arange(20.0), at=4)
-    assert texts(both._layout_of(), "stats") == ["≤ 4", "5 (25.0%)"]
+    assert texts(both._layout_of(), "add_stats") == ["≤ 4", "5 (25.0%)"]
 
 
 def test_panels_say_how_many_in_their_heading_or_beside_the_names():
@@ -190,7 +192,7 @@ def test_panels_say_how_many_in_their_heading_or_beside_the_names():
     assert texts(plot._layout_of(), "panel_headings") == want
     grouped = draw(data, panels="week")
     n = data.dropna(subset="change").groupby(["week", "group"]).size()
-    assert texts(grouped._layout_of(), "stats") == [
+    assert texts(grouped._layout_of(), "add_stats") == [
         "n", *(str(n[w, a]) for w in (2, 8) for a in ARMS)
     ]  # fmt: skip
 

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import math
 from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from functools import partial
 from typing import Any
 
 import numpy as np
@@ -20,9 +22,12 @@ from ._fit import (
     Fit,
     FitRow,
     Likelihood,
+    More,
     Row,
     Scale,
+    Solution,
     TestRow,
+    _Record,
     coefficient_rows,
     estimate_row,
     flat_direction,
@@ -39,6 +44,7 @@ from ._fit import (
     with_means,
 )
 from ._input import confidence_level
+from ._show import Rows
 
 __all__ = ["logistic", "ordinal"]
 
@@ -80,6 +86,7 @@ def logistic(
 
     As PROC LOGISTIC: ``class trt01a / param=glm; model y(event='1') = trt01a age;``.
     ``ci="profile"`` is ``clodds=pl``, ``method="firth"`` is ``/ firth``.
+    ``.more["roc_area"]`` is ``c``, and ``.more["hosmer_lemeshow"]`` is ``/ lackfit``.
 
     If a level has no event at all, or only events, its odds ratio has no value
     (separation). Then it is ``nan`` with a note. ``method="firth"`` gives a number.
@@ -161,6 +168,7 @@ def logistic(
     if 0 < share < 1:
         u = design.x.T @ (y - share)
         score = float(u @ u) / (n * share * (1 - share))
+    of_rows = (shown, solution, y)
     fit = Fit(
         kind="logistic",
         method=(
@@ -193,28 +201,44 @@ def logistic(
         ),
         levels=level_rows(design, y),
         notes=tuple(notes),
-        more={
-            "score_statistic": score,
-            "log_likelihood_without_predictors": zero,
-            # Cox and Snell: "R-Square" of PROC LOGISTIC / RSQUARE
-            "r_squared": -math.expm1(2 * (zero - loglik) / n),
-        },
+        more=More(
+            {
+                "score_statistic": score,
+                "log_likelihood_without_predictors": zero,
+                # Cox and Snell: "R-Square" of PROC LOGISTIC / RSQUARE
+                "r_squared": -math.expm1(2 * (zero - loglik) / n),
+            },
+            {
+                "roc_area": partial(roc_area, *of_rows),
+                "hosmer_lemeshow": partial(hosmer_lemeshow, *of_rows),
+                "hosmer_lemeshow_groups": partial(hosmer_lemeshow_groups, *of_rows),
+            },
+        ),
         _design=shown,
         _solution=solution,
         _scale=_ODDS,
         _weights=weights,
-        _event=y,
     )
     return with_means(fit, means)
 
 
-def _log_odds(fit: Fit) -> Floats:
+@dataclass(frozen=True, slots=True, repr=False)
+class GroupRow(_Record):
+    """Rows of alike probability: how many events they have and should have."""
+
+    group: int
+    rows: int
+    events: int
+    expected_events: float
+    no_events: int
+    expected_no_events: float
+
+
+def _log_odds(design: Design, solution: Solution, y: Floats) -> Floats:
     """The expected log odds of each row. Equal rows have exactly the same.
 
     A row whose predictors tell the event has -inf or inf (see separation).
     """
-    design, solution, y = fit._design, fit._solution, fit._event
-    assert design is not None and solution is not None and y is not None
     inside = np.round(design.x @ solution.beta, 10)
     if design.keep is None:
         return np.asarray(inside, dtype=np.float64)
@@ -223,28 +247,44 @@ def _log_odds(fit: Fit) -> Floats:
     return out
 
 
-def roc_area(fit: Fit) -> float:
+def roc_area(design: Design, solution: Solution, y: Floats) -> float:
     """The area under the ROC curve of the model: c of PROC LOGISTIC."""
-    y = fit._event
-    assert y is not None
     yes, size = y.sum(), len(y)
     if yes in (0, size):
         return NAN
-    ranks = stats.rankdata(_log_odds(fit))
+    ranks = stats.rankdata(_log_odds(design, solution, y))
     above = ranks[y > 0].sum() - yes * (yes + 1) / 2
     return float(above / (yes * (size - yes)))
 
 
-def hosmer_lemeshow(fit: Fit, most: int = 10) -> tuple[TestRow, list[dict[str, Any]]]:
-    """Test the fit in groups of alike probability, and return these groups.
+def hosmer_lemeshow(design: Design, solution: Solution, y: Floats) -> TestRow:
+    """Do the groups have as many events as the model expects? LACKFIT of SAS."""
+    groups = hosmer_lemeshow_groups(design, solution, y)
+    df, chi = max(len(groups) - 2, 0), NAN
+    if df > 0:
+        chi = math.fsum(
+            (g.events - g.expected_events) ** 2 * g.rows / spread
+            for g in groups
+            if (spread := g.expected_events * g.expected_no_events) > 0
+        )
+    return TestRow(
+        "all predictors",
+        df,
+        None,
+        chi,
+        float(stats.chi2.sf(chi, df)) if df > 0 else NAN,
+        "Hosmer-Lemeshow test",
+    )
+
+
+def hosmer_lemeshow_groups(design: Design, solution: Solution, y: Floats) -> Rows:
+    """At most 10 groups of alike probability.
 
     The groups are those of PROC LOGISTIC / LACKFIT, which are not always equal parts:
     rows of one probability stay together. SAS/STAT 15.1, "The Hosmer-Lemeshow
     Goodness-of-Fit Test".
     """
-    y, p = fit._event, _log_odds(fit)
-    assert y is not None
-    size = len(y)
+    p, size, most = _log_odds(design, solution, y), len(y), 10
     values, place, many = np.unique(p, return_inverse=True, return_counts=True)
     target = int(size / most + 0.5)
     group = np.zeros(len(values), dtype=np.intp)
@@ -263,27 +303,17 @@ def hosmer_lemeshow(fit: Fit, most: int = 10) -> tuple[TestRow, list[dict[str, A
     rows, events = np.bincount(of), np.bincount(of, y)
     expected = np.bincount(of, special.expit(p))
     against = np.bincount(of, special.expit(-p))
-    df, chi = len(rows) - 2, NAN
-    if df > 0:
-        spread = expected * against / rows
-        away = (events - expected) ** 2
-        chi = float(
-            np.divide(away, spread, np.zeros(len(rows)), where=spread > 0).sum()
+    return Rows(
+        GroupRow(
+            group=i + 1,
+            rows=int(rows[i]),
+            events=int(events[i]),
+            expected_events=float(expected[i]),
+            no_events=int(rows[i] - events[i]),
+            expected_no_events=float(against[i]),
         )
-    test = TestRow(
-        "all predictors", max(df, 0), None, chi,
-        float(stats.chi2.sf(chi, df)) if df > 0 else NAN,
-        "Hosmer-Lemeshow test",
-    )  # fmt: skip
-    return test, [
-        {
-            "group": i + 1, "rows": int(rows[i]), "events": int(events[i]),
-            "expected_events": float(expected[i]),
-            "no_events": int(rows[i] - events[i]),
-            "expected_no_events": float(against[i]),
-        }
         for i in range(len(rows))
-    ]  # fmt: skip
+    )
 
 
 class _Binary:
@@ -716,18 +746,28 @@ CATALOGUE = (
         name="Logistic regression (odds ratios)",
         question="Which predictors are associated with a binary outcome?",
         direct='ts.stat.logistic(responder, {"group": arm, "age": age})',
-        in_table='ts.model(df, kind="logistic", event={"died": 1}, '
-        'predictors=["group", "age"])',
+        in_table='.add_model("logistic", event={"died": 1}, '
+        'predictors=["group", "age"], classes=["group"], '
+        'reference={"group": "Placebo"})',
         sas="PROC LOGISTIC; MODEL y(EVENT='1') = ... / CLODDS=WALD, CLODDS=PL",
         r="glm(family = binomial)",
-        words=("odds ratio", "binary", "logit", "separation"),
+        words=(
+            "odds ratio",
+            "binary",
+            "logit",
+            "separation",
+            "LACKFIT",
+            "Hosmer-Lemeshow",
+            "goodness of fit",
+        ),
     ),
     Entry(
         name="Logistic regression with rare events (Firth)",
         question="Which predictors are associated with a rare event?",
         direct='ts.stat.logistic(event, {"group": arm}, method="firth")',
-        in_table='ts.model(df, kind=ts.logistic(method="firth"), '
-        'event={"died": 1}, predictors=["group"])',
+        in_table='.add_model("logistic", event={"died": 1}, '
+        'predictors=["group"], classes=["group"], '
+        'reference={"group": "Placebo"}, options={"method": "firth"})',
         sas="PROC LOGISTIC; MODEL / FIRTH",
         r="logistf::logistf()",
         words=("penalized likelihood", "separation", "zero events"),
@@ -737,7 +777,9 @@ CATALOGUE = (
         question="Which predictors are associated with an ordinal outcome, such as "
         "severity?",
         direct='ts.stat.ordinal(severity, {"group": arm}, order=["Mild", "Severe"])',
-        in_table='ts.model(df, kind="ordinal", value="severity", predictors=["group"])',
+        in_table='.add_model("ordinal", value="severity", '
+        'predictors=["group"], classes=["group"], '
+        'reference={"group": "Placebo"})',
         sas="PROC LOGISTIC DESCENDING; MODEL with an ordered outcome",
         r="MASS::polr()",
         words=("ordinal", "cumulative logit", "ordered categories"),

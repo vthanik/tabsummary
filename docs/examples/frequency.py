@@ -1,27 +1,39 @@
 """Frequencies with cumulative percentages
 
-The frequency of each category, the most frequent first. The last two columns are cumulative. The table
-has the same four statistics as PROC FREQ in SAS.
+The frequency of each category, the most frequent first, with the same four statistics as PROC FREQ in SAS.
+`columns="statistics"` puts them beside each other. 100% is the subjects with a value, and `levels` sets the
+order and combines the rare reasons.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 safety = ts.subject_data(adsl, id="USUBJID", where={"SAFFL": "Y"})
-
-table = safety.summary(
-    {"RACE": "Race", "DCSREAS": "Reason for discontinuation"},
-    across="stats",
-    sort="subjects",
-    at_least="3%",
-    others="Other",
-    missing=False,
-).stats(categories=["n", "%", "cumulative n", "cumulative %"])
-
-report = tr.Report(table).title(
-    "Table 14.1.11", "Race and reason for discontinuation", "Safety population"
+stats = ["n", "%", "cumulative n", "cumulative %"]
+(
+    safety.table(
+        columns="statistics",
+        percent_of="non-missing",
+        levels={
+            "RACE": {"White": "White", "Black": "Black", "Other": "American Indian"},
+            "DCSREAS": {
+                "Adverse event": "Adverse event",
+                "Withdrawal by subject": "Withdrawal by subject",
+                "Study terminated by sponsor": "Study terminated by sponsor",
+                "Protocol violation": "Protocol violation",
+                "Other": [
+                    "Lack of efficacy",
+                    "Death",
+                    "Physician decision",
+                    "Lost to follow-up",
+                ],
+            },
+        },
+        labels={"RACE": "Race", "DCSREAS": "Reason for discontinuation"},
+    )
+    .add_count("RACE", "DCSREAS", stats=stats)
+    .title("Table 14.1.11", "Race and reason for discontinuation", "Safety population")
+    .save("frequency.pdf", "frequency.docx", "frequency.rtf", "frequency.xlsx")
 )
-report.save("frequency.pdf", "frequency.docx", "frequency.rtf")

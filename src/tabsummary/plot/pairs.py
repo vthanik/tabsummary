@@ -11,11 +11,11 @@ from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._data import Floats
 from .._errors import InputError, one_of
-from .._print import p_value
 from . import _axes, _points, _read
 from ._base import Draft
 from ._colors import styles
 from ._layout import EVERYBODY
+from ._p_value import p_printed
 from ._parts import parts_of
 from ._spec import Axis, Entry, Mark, Panel, PartNote, Results, Spec, no_values
 from ._times import NE
@@ -37,6 +37,7 @@ def pairs(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
+    pages: str | Sequence[str] | None = None,
     correlation: Literal["pearson", "spearman", "kendall"] = "pearson",
     log: bool | Sequence[str] = False,
     out_of: Any = None,
@@ -48,7 +49,7 @@ def pairs(
     Each column of the data has a row and a column of plots. Where they meet, a
     histogram shows its values. Below stand the scatter plots, above the correlations.
     To change a part, call the method with its name: ``.points(markersize=2)``,
-    ``.bars(visible=False)``, ``.stats("r", "p")``.
+    ``.bars(visible=False)``, ``.add_stats("r", "p-value")``.
 
     Args:
         data: Data frame with one row for each subject and one column for each
@@ -59,6 +60,8 @@ def pairs(
             symbol and its own correlations.
         id: Column that identifies the subject, for example ``"USUBJID"``.
         where: Selects rows, for example ``where={"AVISIT": "Week 8"}``.
+        pages: One picture for each value of this column, or for each combination of a
+            list of columns: ``pages=["SEX", "AGEGR1"]``.
         correlation: ``"pearson"`` measures how close the points are to a straight line.
             ``"spearman"`` and ``"kendall"`` use only the order of the values.
         log: ``True`` for log axes, or a list with the columns that need one,
@@ -182,7 +185,7 @@ class _Pairs:
         alt = f"Scatter plots and correlations of each two of {', '.join(self.label)}"
         if grouped:
             alt += f", by group: {', '.join(self.groups)}"
-        heads = {"r": self.sign, "n": "n", "r ci": "95% CI", "p": "p-value"}
+        heads = {"r": self.sign, "n": "n", "r ci": "95% CI", "p-value": "p-value"}
         return Spec(
             "pairs", parts_of("pairs"), tuple(panels), groups=tuple(self.groups),
             entries=tuple(self._entry(g) for g in self.groups) if grouped else (),
@@ -223,10 +226,12 @@ class _Pairs:
             )  # fmt: skip
             what += f", calculated from the base 10 logarithms{some}"
         self.about: dict[str, Sequence[str]] = {
-            f"{what}. n = subjects with both values.": ("r", "r ci", "n", "p")
+            f"{what}. n = subjects with both values.": ("r", "r ci", "n", "p-value")
         }
         every = [*self.texts.values()]
-        if none := [k for k in ("r", "r ci", "p") if "NE" in {t[k] for t in every}]:
+        if none := [
+            k for k in ("r", "r ci", "p-value") if "NE" in {t[k] for t in every}
+        ]:
             self.about[NE] = none
         for note in self.about:
             self.draft.note(note)
@@ -314,15 +319,17 @@ class _Pairs:
         panel = self._both(j, i)
         for group, some in rows.items():
             a, b = x[some], y[some]
-            found: dict[str, Any] = dict.fromkeys(("r", "p", "r ci low", "r ci high"))
+            found: dict[str, Any] = dict.fromkeys(
+                ("r", "p-value", "r ci low", "r ci high")
+            )
             if len(a) >= FEWEST and np.ptp(a) > 0 and np.ptp(b) > 0:
                 r = correlation(a, b, self.method)
-                every = {"r": r.estimate, "p": r.p_value, "r ci low": r.conf_low,
+                every = {"r": r.estimate, "p-value": r.p_value, "r ci low": r.conf_low,
                          "r ci high": r.conf_high}  # fmt: skip
                 # A perfect correlation has no interval.
                 found |= {k: v for k, v in every.items() if v is not None and v == v}
             texts = {
-                k: "NE" if v is None else p_value(v, ".3f") if k == "p"
+                k: "NE" if v is None else p_printed(v) if k == "p-value"
                 else self.draft.number(v, 2) for k, v in found.items()
             }  # fmt: skip
             texts["n"] = str(len(a))

@@ -1,7 +1,7 @@
 # Models
 
 These functions fit one model and give the result as a `Fit`, with all its numbers.
-[`ts.model`](../model.md) fits the same models from a data frame and shows a table.
+[`.add_model()`](../table/add_model.md) fits the same models from a data frame and shows a table.
 
 The examples on this page use these data:
 
@@ -47,6 +47,22 @@ What the options change:
 | `scale` | `poisson` | Limits and p-values, not the ratios |
 | `robust=True` | `cox` | Limits and p-values, not the ratios |
 | `weights="observed"` | `linear`, `logistic`, `poisson`, `negative_binomial`, `mmrm` | The adjusted means |
+
+How well the model fits stands in `more`, by name:
+
+| Name in `more` | Models | Meaning |
+|---|---|---|
+| `r_squared` | `linear`, `logistic` | R squared. Of a logistic model the one of Cox and Snell |
+| `adjusted_r_squared` | `linear` | R squared, corrected for the number of predictors, `Adj R-Sq` in SAS |
+| `residual_sd` | `linear` | The residual standard deviation, `Root MSE` in SAS |
+| `sums_of_squares` | `linear` | The type 3 sum of squares of each predictor |
+| `variance_inflation` | `linear` | The variance inflation factor (VIF) of each predictor. A category has one for all its levels |
+| `roc_area` | `logistic` | The area under the ROC curve, `c` in SAS |
+| `hosmer_lemeshow` | `logistic` | The goodness-of-fit test of Hosmer and Lemeshow |
+| `hosmer_lemeshow_groups` | `logistic` | The groups of this test, with the observed and expected events |
+| `proportional_odds` | `ordinal` | The test that one odds ratio is enough for all cuts |
+
+`fit.more.keys()` lists all names. A number that cannot be calculated is `nan`.
 
 ## `linear`
 
@@ -104,6 +120,13 @@ pd.DataFrame(
 )
 ```
 
+The sum of squares and the variance inflation factor of each predictor. A factor near 1 means that the other predictors
+say little about this one:
+
+```python
+pd.DataFrame({name: fit.more[name] for name in ["sums_of_squares", "variance_inflation"]})
+```
+
 `log=True` gives ratios of geometric means:
 
 ```python
@@ -153,6 +176,24 @@ fits[0].tests
 
 ```python
 fits[2].tests
+```
+
+Does the model describe the data? The test of Hosmer and Lemeshow puts subjects with a similar probability in groups.
+A small p-value says that the events in these groups are not as the model expects:
+
+```python
+fits[0].more["hosmer_lemeshow"]
+```
+
+```python
+fits[0].more["hosmer_lemeshow_groups"]
+```
+
+The area under the ROC curve is 1 if the model separates the subjects with and without the event, and 0.5 if it says
+nothing about them:
+
+```python
+fits[0].more["roc_area"]
 ```
 
 ## `ordinal`

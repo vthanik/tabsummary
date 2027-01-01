@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| [`counts`](../counts.md) | Number of subjects with an event |
+| [`Table.add_count`](../table/add_count.md) | Number of subjects with an event |
 | [`plot.volcano`](volcano.md) | Effect and p-value of every event |
 | [`plot.butterfly`](butterfly.md) | Bars of two groups back to back |
 | [`plot.forest`](forest.md) | Forest plot: estimates with their intervals |
@@ -26,21 +26,6 @@
 :   Column with the name of the event, for example `"AEDECOD"`. Each value becomes a row of the figure.
     Empty cells have the row [`Missing`](bars.md#missing-values).
 
-`compare`
-:   Name of the reference group, for example `compare="Placebo"`. The figure then has a second part at
-    the right with the comparison of each other group and its interval. `measure`, `favors`, `method` and
-    `confidence` apply only to this part.
-
-`measure`
-:   How two groups are compared.
-
-    - `"difference"`: difference of the percentages. 30% against 10% is 20 percentage points.
-    - `"risk ratio"`: ratio of the percentages. 30% against 10% is 3.
-    - `"odds ratio"`: ratio of the odds. 30% against 10% is 3.9. For rare events it is close to the
-      risk ratio.
-
-    Ratios are drawn on a log axis. If nobody in a group had the event, there is no ratio.
-
 `heading`
 :   Column with the class of the event: `heading="AEBODSYS"`. Each class is shown as a bold heading
     with its events below it, and `sort` applies within each class. Default: one list.
@@ -52,15 +37,14 @@
 `sort`
 :   Order of the events, from top to bottom.
 
-    - `"effect"`: the largest difference or ratio first. Default with `compare`.
-    - `"subjects"`: most subjects first. Default without `compare`.
+    - `"subjects"`: most subjects first. Default. After `.add_comparison()`, the default is the largest
+      difference or ratio first.
     - `"events"`: most rows first. A subject can count several times.
     - `"alphabet"`: alphabetical.
     - The name of one of your groups, for example `"High Dose"`: the highest percent in this group
       first.
     - The name of a numeric column of your data: the smallest value first.
     - A list of these, for example `["High Dose", "alphabet"]`: the second rule breaks ties of the first.
-      `"effect"` cannot be part of a list.
     - With `heading`, a dictionary with a rule for the classes and one for the events within them, for
       example `{"AEBODSYS": "alphabet", "AEDECOD": "subjects"}`.
 
@@ -84,24 +68,6 @@
     percent of this event is then calculated only for the men. If another subject has the event, it is
     not counted, and a warning says so. Write the condition as in `where`, with a column of the
     subjects. All other events do not change.
-
-`favors`
-:   Two texts below the axis of the comparison, at the left and at the right of the line of no effect. For
-    example `favors=("More with placebo", "More with the drug")`. Default: none.
-
-`method`
-:   Method for the confidence interval of the comparison. The first one of each line is the default.
-
-    - `"difference"`: `"newcombe"`, `"newcombe corrected"`, `"miettinen-nurminen"`, `"mee"`,
-      `"wald"`, `"wald corrected"`, `"agresti-caffo"`, `"hauck-anderson"`, `"exact"`, `"exact
-      plain"`.
-    - `"risk ratio"`: `"log"`, `"miettinen-nurminen"`, `"koopman"`.
-    - `"odds ratio"`: `"log"`, `"exact"`, `"mid-p"`, `"miettinen-nurminen"`.
-
-    [About these methods](../compare.md#method-the-method-of-the-interval).
-
-`confidence`
-:   Confidence level, between 0 and 1: `confidence=0.90` gives 90% intervals. Requires `compare`.
 
 `per_page`
 :   Number of rows in one picture, with the headings, for example `per_page=15`. The other events are in further
@@ -166,38 +132,62 @@ safety.plot.dots(adcm, "CMCLAS", labels={"CMCLAS": "Medication class"})
 safety.plot.dots(admh, "MHDECOD", at_least="15%", labels={"MHDECOD": "Disease"})
 ```
 
-### `compare=`: the difference from a reference group
+### `.add_comparison()`: the difference from a reference group
 
 The right panel shows the percent of each group minus the percent with placebo, with the 95%
 confidence interval. The largest difference is at the top:
 
 ```python
 frequent = {"where": {"TRTEMFL": "Y"}, "at_least": "12%"}
-safety.plot.dots(adae, "AEDECOD", compare="Placebo", **frequent)
+events = safety.plot.dots(adae, "AEDECOD", **frequent)
+events.add_comparison("difference (ci)", to="Placebo")
 ```
 
 A figure of two groups is easier to read. `levels` selects them:
 
 ```python
 two = {**frequent, "levels": {"TRT01A": ["Placebo", "High Dose"]}}
-safety.plot.dots(adae, "AEDECOD", compare="Placebo", **two)
+events = safety.plot.dots(adae, "AEDECOD", **two)
+events.add_comparison("difference (ci)", to="Placebo")
 ```
 
-### `measure=`: choose the measure
-
-The default is `"difference"`. The risk ratio is one percent divided by the other, so 2 means
-twice as many subjects:
+The risk ratio is one percent divided by the other, so 2 means twice as many subjects:
 
 ```python
-safety.plot.dots(adae, "AEDECOD", compare="Placebo", measure="risk ratio", **two)
+events.add_comparison("risk ratio (ci)", to="Placebo")
 ```
 
 The odds ratio is the ratio of the odds, the number of subjects with the event divided by the
-number without it:
+number without it. Ratios are drawn on a log axis. If nobody in a group had the event, there is no ratio:
 
 ```python
-safety.plot.dots(adae, "AEDECOD", compare="Placebo", measure="odds ratio", **two)
+events.add_comparison("odds ratio (ci)", to="Placebo")
 ```
+
+`favors` writes below the axis what each side means:
+
+```python
+events.add_comparison(
+    "difference (ci)",
+    to="Placebo",
+    favors=("More with placebo", "More with high dose"),
+)
+```
+
+The level and the method stand inside the brackets. The default is 95%, with the method of Newcombe for a
+difference:
+
+```python
+events.add_comparison("difference (90% wald ci)", to="Placebo")
+```
+
+| Statistic | Methods, the default first |
+|---|---|
+| `"difference"` | `newcombe`, `newcombe corrected`, `miettinen-nurminen`, `mee`, `wald`, `wald corrected`, `agresti-caffo`, `hauck-anderson`, `exact`, `exact plain` |
+| `"risk ratio"` | `log`, `miettinen-nurminen`, `koopman` |
+| `"odds ratio"` | `log`, `exact`, `mid-p`, `miettinen-nurminen` |
+
+[About these methods](../table/add_comparison.md#methods-of-the-interval).
 
 ### `at_least=`: frequent events only
 
@@ -209,7 +199,6 @@ safety.plot.dots(
     "MHDECOD",
     labels={"MHDECOD": "Disease"},
     levels={"TRT01A": ["Placebo", "High Dose"]},
-    compare="Placebo",
     at_least=10,
 )
 ```
@@ -217,7 +206,7 @@ safety.plot.dots(
 ### `heading=`: the events below their class
 
 ```python
-safety.plot.dots(adae, "AEDECOD", heading="AEBODSYS", compare="Placebo", **two)
+safety.plot.dots(adae, "AEDECOD", heading="AEBODSYS", **two)
 ```
 
 Medications below their class:
@@ -234,31 +223,29 @@ safety.plot.dots(
 
 ### `sort=`: sort the rows
 
-`"effect"` places the largest difference at the top. It is the default with `compare`.
-`"subjects"` sorts by the number of subjects:
+`"subjects"` places the most frequent event at the top. It is the default without a comparison:
 
 ```python
-safety.plot.dots(adae, "AEDECOD", compare="Placebo", sort="subjects", **two)
+by_number = safety.plot.dots(adae, "AEDECOD", sort="subjects", **two)
+by_number.add_comparison("difference (ci)", to="Placebo")
 ```
 
 `"events"` counts all events, including several of one subject:
 
 ```python
-safety.plot.dots(adae, "AEDECOD", compare="Placebo", sort="events", **two)
+safety.plot.dots(adae, "AEDECOD", sort="events", **two)
 ```
 
 `"alphabet"` sorts by name:
 
 ```python
-safety.plot.dots(
-    addv, "DVTERM", compare="Placebo", sort="alphabet", labels={"DVTERM": "Deviation"}
-)
+safety.plot.dots(addv, "DVTERM", sort="alphabet", labels={"DVTERM": "Deviation"})
 ```
 
 The name of a group sorts by the percent of this group:
 
 ```python
-safety.plot.dots(adae, "AEDECOD", compare="Placebo", sort="High Dose", **two)
+safety.plot.dots(adae, "AEDECOD", sort="High Dose", **two)
 ```
 
 The second value of a list is used for ties. A dictionary sets the order for each column, here
@@ -269,18 +256,15 @@ safety.plot.dots(
     adae,
     "AEDECOD",
     heading="AEBODSYS",
-    compare="Placebo",
     sort={"AEBODSYS": "alphabet", "AEDECOD": ["subjects", "alphabet"]},
     **two,
 )
 ```
 
-`ascending=True` puts the smallest difference at the top:
+`ascending=True` puts the rarest event at the top:
 
 ```python
-safety.plot.dots(
-    adae, "AEDECOD", compare="Placebo", sort="effect", ascending=True, **two
-)
+safety.plot.dots(adae, "AEDECOD", sort="subjects", ascending=True, **two)
 ```
 
 With `levels`, you set the order and select the events:
@@ -294,8 +278,7 @@ safety.plot.dots(
         "TRT01A": ["Placebo", "High Dose"],
         "AEDECOD": ["Nausea", "Vomiting", "Diarrhoea"],
     },
-    compare="Placebo",
-)
+).add_comparison("difference (ci)", to="Placebo")
 ```
 
 ### `at_risk=`: events that only some subjects can have
@@ -317,39 +300,12 @@ safety.plot.dots(
 )
 ```
 
-### `favors=`: say what each side means
-
-```python
-safety.plot.dots(
-    adae,
-    "AEDECOD",
-    compare="Placebo",
-    favors=("More with placebo", "More with high dose"),
-    **two,
-)
-```
-
-### `method=`: the interval method
-
-The default for a difference is the method of Newcombe. The names are the same as in
-[`.compare()`](../compare.md):
-
-```python
-safety.plot.dots(adae, "AEDECOD", compare="Placebo", method="wald", **two)
-```
-
-### `confidence=`: the confidence level
-
-```python
-safety.plot.dots(adae, "AEDECOD", compare="Placebo", confidence=0.90, **two)
-```
-
 ### Print the percentages
 
 [`data_labels`](../figure/legend-and-texts.md#data_labels) prints each percent beside its dot, in the color of the group:
 
 ```python
-plot = safety.plot.dots(adae, "AEDECOD", compare="Placebo", **two)
+plot = events.add_comparison("difference (ci)", to="Placebo")
 plot.data_labels()
 ```
 
@@ -393,7 +349,7 @@ plot.group("Placebo", color="gray", marker="diamond").group("High Dose", color="
 Each picture has the same axes and the same legend:
 
 ```python
-safety.plot.dots(adae, "AEDECOD", compare="Placebo", per_page=3, **two)
+safety.plot.dots(adae, "AEDECOD", per_page=3, **two)
 ```
 
 ### Without `ts.subject_data`
@@ -415,10 +371,10 @@ ts.plot.dots(
 
 ### Errors
 
-A parameter that requires a comparison:
+A method that does not exist:
 
 ```{.python .error}
-safety.plot.dots(adae, "AEDECOD", method="wald", **two)
+events.add_comparison("difference (newcomb ci)", to="Placebo")
 ```
 
 Without `out_of`, the denominator is unknown:
@@ -427,10 +383,10 @@ Without `out_of`, the denominator is unknown:
 ts.plot.dots(adae.merge(adsl), "AEDECOD", id="USUBJID", by="TRT01A")
 ```
 
-The value of `compare` must be one of your groups:
+`to` must be one of your groups:
 
 ```{.python .error}
-safety.plot.dots(adae, "AEDECOD", compare="placebo", **two)
+events.add_comparison("difference (ci)", to="placebo")
 ```
 
 An axis without its name, because there are two:

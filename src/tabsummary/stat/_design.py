@@ -25,6 +25,7 @@ from numpy.typing import NDArray
 
 from .._errors import InputError, nearest, one_of
 from ._answer import AS_NUMBER
+from ._input import without_sas_zeros
 
 Floats = NDArray[np.float64]
 Ints = NDArray[np.intp]
@@ -683,7 +684,7 @@ def make_design(
             x = np.array([float(v) for v in column])
             if not np.isfinite(x).all():
                 raise InputError(f"{name} holds a number that is not finite.")
-            x = np.where(np.abs(x) < 1e-70, 0.0, x)
+            x = without_sas_zeros(x)
             size = float(np.abs(x).max()) or 1.0
             scale[name], values[name] = size, x / size
             distinct = len(np.unique(x))

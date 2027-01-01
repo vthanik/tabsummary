@@ -5,26 +5,26 @@ data and data from any other source work in the same way.
 
 | Term | Meaning |
 |---|---|
-| SDTM | The CDISC standard for the collected data. `dm` has one row per subject |
-| ADaM | The CDISC standard for the analysis data. `adsl` has one row per subject |
-| Arm | The planned treatment, or the planned sequence of treatments in a crossover study |
+| SDTM | The CDISC standard for the collected data. `dm` has one row for each subject |
+| ADaM | The CDISC standard for the analysis data. `adsl` has one row for each subject |
+| Arm | The planned treatment, or the planned sequence of treatments in a crossover trial |
 
 ## Which column goes where
 
 | Table | With ADaM | With SDTM |
 |---|---|---|
-| Subject data set | `adsl` | `dm` |
-| Subject identifier | `id="USUBJID"` | `id="USUBJID"` |
+| Subject data | `adsl` | `dm` |
+| The subject | `id="USUBJID"` | `id="USUBJID"` |
 | Planned treatment | `by="TRT01P"` | `by="ARMCD"` or `by="ARM"` |
 | Actual treatment | `by="TRT01A"` | `by="ACTARMCD"` or `by="ACTARM"` |
-| Treated subjects | `where={"SAFFL": "Y"}` | `where={"RFXSTDTC": "!="}`, which means not empty |
-| Adverse events | `{"AEBODSYS": "…", "AEDECOD": "…"}` | The same names |
+| Treated subjects | `where={"SAFFL": "Y"}` | `where={"RFXSTDTC": "not missing"}` |
+| Adverse events | `.add_count("AEDECOD", inside="AEBODSYS")` | The same names |
 | Treatment-emergent | `where={"TRTEMFL": "Y"}` | Often in `suppae`, see [below](#treatment-emergent-adverse-events) |
-| Results at each visit | `"AVAL"`, `time="AVISIT"` | `"VSSTRESN"`, `time="VISIT"` |
-| One block for each test | `within="PARAM"` | `within="VSTEST"` |
+| Results at each visit | `sections="AVISIT"`, `.add_summary("AVAL")` | `sections="VISIT"`, `.add_summary("VSSTRESN")` |
+| One page for each test | `pages="PARAM"` | `pages="VSTEST"` |
 | Select a test, for example systolic blood pressure | `where={"PARAMCD": "SYSBP"}` | `where={"VSTESTCD": "SYSBP"}` |
 | Laboratory range | `"BNRIND"` and `"ANRIND"` | `"LBNRIND"`, one value for each visit |
-| Reason for discontinuation | `"DCSREAS"` in `adsl` | `"DSDECOD"` in `ds` |
+| Reason for discontinuation | `"DCSREAS"` in `adsl` | `"DSDECOD"` in `ds`, see [below](#disposition) |
 
 !!! note
 
@@ -39,36 +39,41 @@ import pandas as pd
 import tabsummary as ts
 
 dm = pd.read_csv("data/dm.csv")
+arms = {"Placebo": "Pbo", "Low dose": "Xan_Lo", "High dose": "Xan_Hi"}
 
 randomized = ts.subject_data(
     dm,
     id="USUBJID",
     by="ARMCD",
-    levels={"ARMCD": {"Placebo": "Pbo", "Low dose": "Xan_Lo", "High dose": "Xan_Hi"}},
+    levels={"ARMCD": arms},
+    labels={"AGE": "Age (years)", "SEX": "Sex", "RACE": "Race"},
 )
-randomized.summary({"AGE": "Age (years)", "SEX": "Sex", "RACE": "Race"})
+(
+    randomized.table()
+    .add_summary("AGE", stats=["mean (sd)", "min, max"])
+    .add_count("SEX", "RACE")
+)
 ```
 
-`levels` sets the order of the arms and their names: first the name in the table, then the code in the
-data. It also excludes the subjects without a treatment arm. In `dm` they are screen failures, with a
-code such as `Scrnfail`, or without any code. The footnote gives their number.
+`levels` sets the order of the arms and their names: first the name to print, then the code in the data. Subjects
+with another code are not in the table. Here they are the screen failures with the code `Scrnfail`, and the note below
+the table gives their number. If `ARMCD` is missing for these subjects in your data, leave them out with
+`where={"ARMCD": "not missing"}`.
 
-The number of subjects always comes from `dm`, never from `ae` or `vs`: a subject without an adverse event has
-no row there.
+N always comes from `dm`, never from `ae` or `vs`: a subject without an adverse event has no row there.
 
-Use `by="ARMCD"` for the planned arm and `by="ACTARMCD"` for the arm that the subject really had. For
-safety tables, use the actual arm and only the treated subjects, who have a date of first treatment in
-`RFXSTDTC`. `"!="` selects the rows in which a column is not empty:
+Use `by="ARMCD"` for the planned arm and `by="ACTARMCD"` for the arm that the subject really had. For safety tables,
+use the actual arm and only the treated subjects, who have a date of first treatment in `RFXSTDTC`:
 
 ```python
-arms = {"Placebo": "Pbo", "Low dose": "Xan_Lo", "High dose": "Xan_Hi"}
 treated = ts.subject_data(
     dm,
     id="USUBJID",
     by="ACTARMCD",
-    where={"RFXSTDTC": "!="},
+    where={"RFXSTDTC": "not missing"},
     levels={"ACTARMCD": arms},
 )
+treated
 ```
 
 ## Treatment-emergent adverse events
@@ -92,12 +97,14 @@ ae = ae.merge(flag[["USUBJID", "AESEQ", "AETRTEM"]], on=["USUBJID", "AESEQ"], ho
 After this step, `AETRTEM` is used like `TRTEMFL` in ADaM:
 
 ```python
-treated.counts(
-    ae,
-    {"AEBODSYS": "System organ class", "AEDECOD": "Preferred term"},
-    where={"AETRTEM": "Y"},
-    top_rows={"Any adverse event": "any"},
-    at_least="15%",
+(
+    treated.table(
+        ae,
+        where={"AETRTEM": "Y"},
+        labels={"AEBODSYS": "System organ class", "AEDECOD": "Preferred term"},
+    )
+    .add_count(label="Any adverse event")
+    .add_count("AEDECOD", inside="AEBODSYS", at_least="15%")
 )
 ```
 
@@ -113,45 +120,43 @@ answer is no: the column `CEOCCUR` is `N`, or the column `CESTAT` is `NOT DONE`.
 that occurred:
 
 ```{.python .skip}
-treated.counts(
-    ce, {"CEDECOD": "Event"}, where={"CEOCCUR": ["Y", None], "CESTAT": None}
-)
+treated.table(ce, where={"CEOCCUR": ["Y", None], "CESTAT": None}).add_count("CEDECOD")
 ```
 
-`None` stands for an empty cell. An event that was reported without a question has no value in
-`CEOCCUR`.
+`None` stands for a missing value. An event that was reported without a question has no value in `CEOCCUR`.
 
 ## Results at each visit
 
 ```python
 vs = pd.read_csv("data/vs.csv")
 
-treated.over_time(
+treated.table(
     vs,
-    {"VSSTRESN": "Blood pressure (mmHg)"},
-    time="VISIT",
-    within="VSTEST",
+    pages="VSTEST",
+    sections="VISIT",
     where={"VISIT": ["BASELINE", "WEEK 8", "WEEK 16", "WEEK 24"]},
-).stats(["n", "mean (sd)"])
+    labels={"VSTEST": "Test", "VISIT": "Visit", "VSSTRESN": "Result (mmHg)"},
+).add_summary("VSSTRESN", stats=["n", "mean (sd)"])
 ```
 
-The column `VSSTRESN` contains the result as a number in the standard unit. The column `VSORRES`
-contains the result as it was collected, which can be text or have another unit in another country. A
-result such as `<0.1` is only text, so it has no number. The footnote gives the number of these rows.
+`VSSTRESN` contains the result as a number in the standard unit. `VSORRES` contains the result as it was collected,
+which can be text or have another unit in another country. A result such as `<0.1` is only text, so it has no number
+in `VSSTRESN` and is missing in the mean.
 
-If two people assess the same scan, the subject has two rows at a visit. Select one of them, for example
-`where={"RSEVAL": "INDEPENDENT ASSESSOR"}`. Otherwise the package raises an error and names a column that
-separates the rows.
+If two people assess the same scan, the subject has two rows at a visit, and the table stops with an error. Select one
+of them, for example `where={"RSEVAL": "INDEPENDENT ASSESSOR"}`.
 
 ## Disposition
 
 The data set `ds` contains milestones, such as the randomization, and the disposition events. Select the
-disposition events, otherwise most subjects have several rows:
+disposition events:
 
 ```python
 ds = pd.read_csv("data/ds.csv")
 
-treated.counts(ds, {"DSDECOD": "Disposition"}, where={"DSCAT": "DISPOSITION EVENT"})
+treated.table(
+    ds, where={"DSCAT": "DISPOSITION EVENT"}, labels={"DSDECOD": "Disposition"}
+).add_count("DSDECOD", sort="frequency")
 ```
 
 ## The order of visits and other categories
@@ -169,7 +174,7 @@ the package sorts by it, and you do not have to write anything:
 
 An unscheduled visit often has several numbers. It is then placed at the number that most of its rows have.
 
-`levels` always has priority, see [Order, labels and combined groups](order.md).
+`levels` is used first, see [Order, names and combined groups](order.md).
 
 ## What you derive before the table
 

@@ -16,35 +16,40 @@ patients = ts.subject_data(
 
 ## Forest plots
 
-Hazard ratios in subgroups:
+Make a table with subgroups and a comparison, and give it to `ts.plot.forest`. These are hazard ratios of death:
 
 ```python
 adtte = pd.read_csv("data/cancer_adtte.csv")
-overall = patients.survival(
-    adtte, time={"AVAL": "Survival"}, event={"CNSR": 0}, where={"PARAMCD": "OS"}
+table = (
+    patients.table(
+        adtte, where={"PARAMCD": "OS"}, subgroups=["SEX", "STAGE", "ECOG"]
+    )
+    .add_survival(time="AVAL", time_unit="months", event={"CNSR": 0})
+    .add_comparison("hazard ratio (ci)", to="Chemotherapy")
 )
-# New drug against Chemotherapy
-effect = overall.compare("Chemotherapy", "hazard ratio (ci)")
-effect.subgroups(["SEX", "STAGE", "ECOG"]).plot(
-    favors=("New drug better", "Chemotherapy better")
-)
+ts.plot.forest(table, favors=("New drug better", "Chemotherapy better"))
 ```
 
 Each square is a hazard ratio, and the line its 95% confidence interval. The diamond is the result of all
 patients. An interval that crosses the line at 1 is also compatible with no effect.
 
-Results of a regression model:
+The results of a [regression model](../models.md) become a figure the same way:
 
 ```python
 births = pd.read_csv("data/births.csv")
-ts.model(
+births["age"] /= 5  # the odds ratio for 5 years
+risks = ts.table(
     births,
-    kind="logistic",
+    id="mother",
+    labels={"age": "Age (years), per 5", "smokes": "Smokes", "race": "Race"},
+).add_model(
+    "logistic",
     event={"low_weight": "yes"},
-    predictors={"age": "Age (years)", "smokes": "Smokes", "race": "Race"},
+    predictors=["age", "smokes", "race"],
+    classes=["smokes", "race"],
     reference={"smokes": "no", "race": "White"},
-    per={"age": 5},
-).plot()
+)
+ts.plot.forest(risks)
 ```
 
 `ts.plot.forest` draws existing results from a data frame. Name the columns with the row name, the
@@ -101,13 +106,12 @@ safety.plot.dots(
     "AEDECOD",
     where={"TRTEMFL": "Y"},
     levels={"TRT01A": ["Placebo", "High Dose"]},
-    compare="Placebo",
     at_least="8%",
     labels={"AEDECOD": "Adverse event"},
-)
+).add_comparison("difference (ci)", to="Placebo")
 ```
 
-`measure="risk ratio"` shows the ratio instead of the difference. `heading` groups the events by a
+`"risk ratio (ci)"` shows the ratio instead of the difference. `heading` groups the events by a
 column, for example the preferred terms by system organ class with `heading="AEBODSYS"`.
 
 ## Volcano plot of all adverse events
@@ -122,7 +126,7 @@ safety.plot.volcano(
     "AEDECOD",
     where={"TRTEMFL": "Y"},
     levels=two_groups,
-    compare="Placebo",
+    to="Placebo",
     named=6,
     labels={"AEDECOD": "Adverse event"},
 )

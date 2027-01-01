@@ -6,7 +6,7 @@
 |---|---|
 | [`plot.profile`](profile.md) | Values, doses and events of one subject |
 | [`plot.swimmer`](swimmer.md) | One lane for each subject, with treatment and events |
-| [`counts`](../counts.md) | Number of subjects with an event |
+| [`Table.add_count`](../table/add_count.md) | Number of subjects with an event |
 | [Change a figure](../figure.md) | Colors, symbols, axes and size: a method for each part |
 | [Individual patients](../../guide/figures/one-subject.md) | User guide |
 

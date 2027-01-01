@@ -1,0 +1,36 @@
+                                                          Table 14.3.1.4
+                                                   Adverse events by grade group
+                                                         Safety population
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                   Placebo                       Low Dose                       High Dose
+                                                   (N=86)                         (N=96)                         (N=72)
+                                        ─────────────────────────────  ─────────────────────────────  ─────────────────────────────
+System organ class                      Any grade  Grade 3-4  Grade 5  Any grade  Grade 3-4  Grade 5  Any grade  Grade 3-4  Grade 5
+  Preferred term                          n (%)      n (%)     n (%)     n (%)      n (%)     n (%)     n (%)      n (%)     n (%)
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Total subjects with an event            65 (75.6)   3 (3.5)   2 (2.3)  84 (87.5)  15 (15.6)  1 (1.0)  68 (94.4)  8 (11.1)      0
+
+General disorders and administration    21 (24.4)   0         0        51 (53.1)   6 ( 6.3)  1 (1.0)  36 (50.0)  0             0
+site conditions
+  Application site pruritus              6 ( 7.0)   0         0        23 (24.0)   1 ( 1.0)  0        21 (29.2)  0             0
+  Application site erythema              3 ( 3.5)   0         0        13 (13.5)   2 ( 2.1)  0        14 (19.4)  0             0
+  Application site irritation            3 ( 3.5)   0         0         9 ( 9.4)   3 ( 3.1)  0         9 (12.5)  0             0
+
+Skin and subcutaneous tissue disorders  20 (23.3)   0         0        39 (40.6)   4 ( 4.2)  0        39 (54.2)  1 ( 1.4)      0
+  Pruritus                               8 ( 9.3)   0         0        21 (21.9)   1 ( 1.0)  0        25 (34.7)  0             0
+  Erythema                               8 ( 9.3)   0         0        14 (14.6)   0         0        14 (19.4)  0             0
+  Rash                                   5 ( 5.8)   0         0        13 (13.5)   1 ( 1.0)  0         8 (11.1)  1 ( 1.4)      0
+  Hyperhidrosis                          2 ( 2.3)   0         0         4 ( 4.2)   0         0         8 (11.1)  0             0
+
+Nervous system disorders                 8 ( 9.3)   0         0        22 (22.9)   3 ( 3.1)  0        23 (31.9)  4 ( 5.6)      0
+  Dizziness                              2 ( 2.3)   0         0         9 ( 9.4)   0         0        10 (13.9)  1 ( 1.4)      0
+
+Gastrointestinal disorders              17 (19.8)   0         0        15 (15.6)   0         0        19 (26.4)  2 ( 2.8)      0
+  Diarrhoea                              9 (10.5)   0         0         5 ( 5.2)   0         0         3 ( 4.2)  0             0
+
+Cardiac disorders                       12 (14.0)   1 (1.2)   1 (1.2)  14 (14.6)   0         0        14 (19.4)  1 ( 1.4)      0
+  Sinus bradycardia                      2 ( 2.3)   0         0         7 ( 7.3)   0         0         8 (11.1)  0             0
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Each subject is counted at the highest level.
+Preferred term: rows with at least 10% in any group are shown.
+Each subject is counted once in each row and can be in more than one row.

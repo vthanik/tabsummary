@@ -116,7 +116,7 @@ def test_the_curve_is_the_model_of_r(log):
     three = [value(plot, f"ed50{end}") for end in ("", " ci low", " ci high")]
     np.testing.assert_allclose(three, want("ed50"), rtol=1e-4)
     shown = "{:.1f} ({:.1f}, {:.1f})".format(*want("ed50"))
-    assert shown in " ".join(texts(plot._layout_of(), "stats"))
+    assert shown in " ".join(texts(plot._layout_of(), "add_stats"))
     assert "Curve = Emax model." in note(plot)
     assert "Band = 95% CI of the curve." in note(plot)
     assert "ED50 = dose with 50% of the maximum effect." in note(plot)
@@ -129,9 +129,9 @@ def test_all_estimates_of_the_model_can_be_printed():
     found = {r.columns[0].lower(): r.estimate for r in fit.estimates}
     for name in ("e0", "emax", "ed50", "hill"):
         assert value(plot, name) == pytest.approx(found[name])
-    assert "Hill (95% CI)" not in " ".join(texts(plot._layout_of(), "stats"))
-    page = plot.stats("e0", "emax", "ed50", "hill")._layout_of()
-    said = " ".join(texts(page, "stats"))
+    assert "Hill (95% CI)" not in " ".join(texts(plot._layout_of(), "add_stats"))
+    page = plot.add_stats("e0", "emax", "ed50", "hill")._layout_of()
+    said = " ".join(texts(page, "add_stats"))
     assert "E0 (95% CI)" in said and "Hill (95% CI)" in said
     assert "E0 = effect at dose 0" in " ".join(page.notes)
     assert faults(page) == []
@@ -252,9 +252,9 @@ def test_the_line_joins_the_means_only_without_a_curve():
     with pytest.raises(InputError, match='fit="emax"'):
         figure(CURVE, "resp", x="dose").fit_lines()
     with pytest.raises(InputError, match='fit="emax"'):
-        figure(CURVE, "resp", x="dose").stats("ed50")
+        figure(CURVE, "resp", x="dose").add_stats("ed50")
     with pytest.raises(InputError, match="sigmoid emax"):
-        figure(CURVE, "resp", x="dose", fit="emax").stats("hill")
+        figure(CURVE, "resp", x="dose", fit="emax").add_stats("hill")
 
 
 def test_a_hidden_band_leaves_the_note_and_the_axis():

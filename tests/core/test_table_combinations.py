@@ -1,0 +1,52 @@
+"""Many combinations of the words of a table: no count is larger than its 100 %.
+
+This test knows no right numbers. It sees a number that cannot be right, for example
+a percentage above 100, in a combination that no other test names.
+"""
+
+from __future__ import annotations
+
+from itertools import product
+
+import pytest
+from table_data import EVENTS, InputError, safety
+
+PLACES = [
+    {},
+    {"columns": ["arm", "sev"]},
+    {"columns": ["arm", "sex"]},
+    {"columns": ["sex", "arm"]},
+    {"sections": "sex"},
+    {"sections": "sev"},
+    {"sections": ["class", "sev"]},
+    {"pages": "arm", "columns": "sex"},
+    {"pages": "sex", "sections": "class"},
+    {"subgroups": "sex"},
+    {"total": True, "columns": ["arm", "sev"]},
+]
+BASES = ["N", "non-missing", "with a record", "row", "sex", "arm", "sev", "class"]
+ROWS = [
+    ((), None), (("term",), None), (("term",), "class"), (("sev",), None),
+    (("class",), "sev"), (("sex",), None),
+]  # fmt: skip
+"""The variable of the rows, and the one in which it stands."""
+RISKS = [None, {"Headache": {"sex": "F"}}]
+ORDER = ["MILD", "MODERATE", "SEVERE"]
+
+
+@pytest.mark.parametrize("pick", [ORDER, "each"], ids=["highest", "each"])
+def test_no_count_is_larger_than_its_100_percent(pick: object) -> None:
+    made = 0
+    for place, of, (names, outer), risk in product(PLACES, BASES, ROWS, RISKS):
+        words = {"percent_of": of, "stats": "n/N (%)", "at_risk": risk}
+        try:
+            table = safety().table(EVENTS, per_subject={"sev": pick}, **place)
+            numbers = table.add_count(*names, inside=outer, label="Any", **words)
+            numbers = numbers.numbers
+        except InputError:
+            continue
+        made += 1
+        percent = numbers[numbers["statistic"] == "percent"]
+        wrong = percent[percent["count"] > percent["out_of"]]
+        assert wrong.empty, (place, of, names, risk, wrong.to_dict("records")[:2])
+    assert made > 500, made

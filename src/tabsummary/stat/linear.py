@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Iterable, Mapping, Sequence
+from functools import partial
 from typing import Any
 
 import numpy as np
@@ -18,6 +19,8 @@ from ._fit import (
     NAN,
     Fit,
     FitRow,
+    More,
+    Row,
     Solution,
     TestRow,
     coefficient_rows,
@@ -29,6 +32,7 @@ from ._fit import (
     with_means,
 )
 from ._input import confidence_level
+from ._show import Named
 
 __all__ = ["linear"]
 
@@ -58,6 +62,8 @@ def linear(
 
     As PROC GLM: ``class trt01a; model chg = trt01a base / ss3 solution;
     lsmeans trt01a / pdiff cl;``. ``weights="observed"`` is ``lsmeans / om``.
+    ``.more["sums_of_squares"]`` and ``.more["variance_inflation"]`` have a number for
+    each predictor.
 
     Parameters
     ----------
@@ -161,16 +167,22 @@ def linear(
         ),
         levels=level_rows(design),
         notes=tuple(notes),
-        more={
-            "residual_sd": math.sqrt(variance) if variance == variance else NAN,
-            "residual_df": df,
-            "r_squared": 1 - rest / total if total > 0 else NAN,
-            "adjusted_r_squared": (
-                1 - variance / (total / (n - 1)) if total > 0 else NAN
-            ),
-            "residual_sum_of_squares": rest,
-            "total_sum_of_squares": total,
-        },
+        more=More(
+            {
+                "residual_sd": math.sqrt(variance) if variance == variance else NAN,
+                "residual_df": df,
+                "r_squared": 1 - rest / total if total > 0 else NAN,
+                "adjusted_r_squared": (
+                    1 - variance / (total / (n - 1)) if total > 0 else NAN
+                ),
+                "residual_sum_of_squares": rest,
+                "total_sum_of_squares": total,
+            },
+            {
+                "sums_of_squares": partial(sums_of_squares, design, solution),
+                "variance_inflation": partial(inflation, design, estimates),
+            },
+        ),
         _design=design,
         _solution=solution,
         _scale=scale,
@@ -179,27 +191,31 @@ def linear(
     return with_means(fit, means)
 
 
-def sums_of_squares(fit: Fit) -> dict[str, tuple[float, int]]:
-    """Type 3 sum of squares and degrees of freedom of each term: SS3 of PROC GLM."""
-    design, solution = fit._design, fit._solution
-    assert design is not None and solution is not None
+def sums_of_squares(design: Design, solution: Solution) -> Named:
+    """The type 3 sum of squares of each term: SS3 of PROC GLM."""
     unit = np.eye(design.rank) / design.n
-    return {
-        "*".join(t): wald(design.type3(t), solution.beta, unit) for t in design.terms
-    }
+    return Named(
+        {
+            "*".join(t): wald(design.type3(t), solution.beta, unit)[0]
+            for t in design.terms
+        }
+    )
 
 
-def inflation(design: Design) -> dict[str, float]:
+def inflation(design: Design, estimates: Iterable[Row]) -> Named:
     """The variance inflation of each term.
 
     One column: 1 / (1 - R squared) of the regression on all others, as VIF of PROC
     REG. Several columns: the generalized one of Fox and Monette (1992), Journal of
     the American Statistical Association 87:178, one number for the whole term.
+    ``nan`` for a term without an effect that can be estimated.
     """
+    out = Named({"*".join(term): NAN for term in design.terms})
+    found = {row.column for row in estimates if not math.isnan(row.estimate)}
     kept, x = design.independent()
     kept = [j for j in kept if j]  # without the intercept
     if not kept:
-        return {}
+        return out
     apart = x[:, kept] - x[:, kept].mean(0)
     apart = apart / np.linalg.norm(apart, axis=0)
     r = apart.T @ apart
@@ -207,11 +223,12 @@ def inflation(design: Design) -> dict[str, float]:
     def size(which: np.ndarray[Any, np.dtype[np.bool_]]) -> float:
         return float(np.linalg.slogdet(r[np.ix_(which, which)])[1])
 
-    whole, out = size(np.ones(len(kept), bool)), {}
+    whole = size(np.ones(len(kept), bool))
     for term, place in design.places.items():
+        name = "*".join(term)
         own = np.array([place.start <= j < place.stop for j in kept])
-        if own.any():
-            out["*".join(term)] = math.exp(size(own) + size(~own) - whole)
+        if own.any() and name in found:
+            out[name] = math.exp(size(own) + size(~own) - whole)
     return out
 
 
@@ -221,8 +238,9 @@ CATALOGUE = (
         question="Do the means differ between groups, after adjustment for covariates?",
         direct='ts.stat.linear(change, {"group": arm, "baseline": base}, '
         'means="group")',
-        in_table='ts.model(df, kind="linear", value="change", '
-        'predictors=["group", "baseline"], means="group")',
+        in_table='.add_model("linear", value="change", '
+        'predictors=["group", "baseline"], classes=["group"], '
+        'reference={"group": "Placebo"}, stats=["mean (ci)", "estimate (ci)"])',
         sas="PROC GLM; MODEL / SS3 SOLUTION; LSMEANS / PDIFF CL",
         r="lm(), emmeans(), car::Anova(type = 3)",
         words=(
@@ -232,6 +250,9 @@ CATALOGUE = (
             "least squares means",
             "LSMEANS",
             "adjusted mean",
+            "VIF",
+            "variance inflation",
+            "sums of squares",
         ),
     ),
 )

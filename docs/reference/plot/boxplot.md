@@ -6,7 +6,7 @@
 |---|---|
 | [`plot.means`](means.md) | Mean of each group over time |
 | [`plot.histogram`](histogram.md) | Distribution of a numeric column |
-| [`over_time`](../over_time.md) | Statistics at each visit |
+| [`Table.add_summary`](../table/add_summary.md) | Statistics at each visit |
 | [Change a figure](../figure.md) | Legend, axes, colors, texts and size: a method for each part |
 | [Counts and distributions](../../guide/figures/counts.md) | User guide |
 
@@ -29,27 +29,11 @@
     - Names, such as `"Week 8"`: at equal distances, in the order of the data or of `levels`.
     - Numbers and dates: drawn to scale. For equal distances, put the column in `levels` too.
 
-`compare`
-:   Reference group for a test, for example `compare="Placebo"`. `True` uses the first group,
-    `"all pairs"` compares every two groups. With `x`, the test is done at each place, and with
-    `panels` in each panel. The p-values are not adjusted for the number of tests.
-
-    The figure prints a p-value only where you ask for it: `.axis_table("n", "p")` prints a row for each
-    other group below the axis, and
-    [`.add_bracket()`](../figure/put-something-in.md#add_bracket) one above two boxes. `plot.results` has
-    all of them. With `"all pairs"` of three or more groups, there are no rows below the axis.
-
-`test`
-:   Test for `compare`.
-
-    - `"wilcoxon"`: the default. The Wilcoxon rank-sum test compares the ranks, as a box plot does.
-    - `"t test"`: compares the means, without equal variances (Welch).
-
 `whiskers`
 :   End of the whiskers.
 
     - `"1.5 iqr"`: the last value within 1.5 times the interquartile range from the box. This is the
-      default, as in R and in PROC SGPLOT. Values beyond are drawn as circles.
+      default. Values beyond are drawn as circles.
     - `"min, max"`: the smallest and the largest value.
     - `"p5, p95"`: the 5th and the 95th percentile, for large groups with many values beyond.
 
@@ -178,37 +162,46 @@ safety.plot.boxplot("AGE").points(marker="open circle", markersize=4, color="gra
 safety.plot.boxplot("AGE").means()
 ```
 
-### `compare=` and `.add_bracket()`: p-values
+### `.add_comparison()`: p-values
 
-`compare` is the reference group. `.add_bracket()` prints the p-value of two groups above their boxes:
+`to` is the reference group. Each other group has its p-value below the axis:
 
 ```python
-tested = safety.plot.boxplot("AGE", compare="Placebo")
+ages = safety.plot.boxplot("AGE")
+tested = ages.add_comparison("p-value", to="Placebo")
+tested
+```
+
+The default is the Wilcoxon rank-sum test, which compares the ranks, as a box plot does. `tests="t test"`
+compares the means, without equal variances (Welch). The p-values are not adjusted for the number of tests.
+
+`.add_bracket()` prints the p-value above two boxes instead:
+
+```python
 tested.add_bracket("Placebo", "Low Dose").add_bracket("Placebo", "High Dose")
 ```
 
-`"all pairs"` compares every two groups. `plot.results` has all p-values, not rounded:
+`"all pairs"` compares every two groups. With three or more groups there is no row below the axis, so use
+brackets. `plot.results` has all p-values, not rounded:
 
 ```python
-pairs = ts.plot.boxplot(liver, "albumin", by="stage", compare="all pairs")
-results = pairs.results
-results.loc[results["statistic"] == "p", ["versus", "group", "value", "text"]]
+stages = ts.plot.boxplot(liver, "albumin", by="stage")
+results = stages.add_comparison("p-value", to="all pairs").results
+results.loc[results["statistic"] == "p-value", ["versus", "group", "value", "text"]]
 ```
 
-With `test="t test"`, and with groups side by side, `x` says at which place the bracket stands:
+With groups side by side, the test is done at each place, and with `panels` in each panel:
 
 ```python
-ts.plot.boxplot(
-    liver, "albumin", x="stage", by="treatment", compare="Placebo", test="t test"
-).add_bracket("Placebo", "Drug", x=3)
+beside = ts.plot.boxplot(liver, "albumin", x="stage", by="treatment")
+compared = beside.add_comparison("p-value", to="Placebo", tests="t test")
+compared.axis_table("n", "p-value")
 ```
 
-### `compare=` and `.axis_table("p")`: p-values below each place
+For a bracket, `x` says at which place it stands:
 
 ```python
-ts.plot.boxplot(
-    liver, "albumin", x="stage", by="treatment", compare="Placebo"
-).axis_table("n", "p")
+compared.add_bracket("Placebo", "Drug", x=3)
 ```
 
 ### `levels=`: order and names
@@ -300,9 +293,8 @@ lying.x_axis(scale="log").add_refline(x=30, label="Upper limit")
 The brackets stand at the right of the boxes. With groups side by side, `y` says at which place:
 
 ```python
-ts.plot.boxplot(
-    liver, "albumin", x="stage", by="treatment", compare="Placebo", horizontal=True
-).add_bracket("Placebo", "Drug", y=3)
+stages = ts.plot.boxplot(liver, "albumin", x="stage", by="treatment", horizontal=True)
+stages.add_comparison("p-value", to="Placebo").add_bracket("Placebo", "Drug", y=3)
 ```
 
 ### `whiskers=`: where the whiskers end
@@ -406,11 +398,20 @@ Tests with different units get their own scales. Here: every vital sign at one v
 safety.plot.boxplot(advs, "AVAL", where={"AVISIT": "Week 24"}, panels="PARAM")
 ```
 
-### `total=` and `pool=`: a box for several groups
+### `total=` and `levels=`: a box for several groups
 
 ```python
 safety.plot.boxplot(
-    "AGE", pool={"Any dose": ["Low Dose", "High Dose"]}, total="All subjects"
+    "AGE",
+    levels={
+        "TRT01A": {
+            "Placebo": "Placebo",
+            "Low Dose": "Low Dose",
+            "High Dose": "High Dose",
+            "Any dose": ["Low Dose", "High Dose"],
+        }
+    },
+    total="All subjects",
 )
 ```
 
@@ -464,7 +465,7 @@ safety.plot.boxplot("AGE", whiskers="2 iqr")
 P-values without a group to compare with:
 
 ```{.python .error}
-safety.plot.boxplot("AGE").axis_table("n", "p")
+safety.plot.boxplot("AGE").axis_table("n", "p-value")
 ```
 
 Names need the column with the ids:

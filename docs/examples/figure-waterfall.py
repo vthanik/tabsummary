@@ -15,7 +15,6 @@ efficacy = ts.subject_data(
     id="USUBJID",
     by="TRT01P",
     where={"ITTFL": "Y"},
-    levels={"TRT01P": ["Chemotherapy", "New drug"]},
     labels={"BESTCHG": "Best change in tumor size (%)", "BOR": "Best response"},
 )
 
@@ -23,11 +22,27 @@ figure = (
     efficacy.plot.waterfall("BESTCHG", color="BOR")
     .add_refline(y=20, label="+20%")
     .add_refline(y=-30, label="-30%")
+    .add_footnote(
+        {
+            "CR": "complete response",
+            "PR": "partial response",
+            "SD": "stable disease",
+            "PD": "progressive disease",
+        }
+    )
 )
 
-report = tr.figure(figure).title(
-    "Figure 14.2.3",
-    "Best change from baseline in tumor size",
-    "Full analysis set",
+(
+    tr.Report(figure)
+    .title(
+        "Figure 14.2.3",
+        "Best change from baseline in tumor size",
+        "Full analysis set",
+    )
+    .save(
+        "figure-waterfall.pdf",
+        "figure-waterfall.docx",
+        "figure-waterfall.rtf",
+        "figure-waterfall.xlsx",
+    )
 )
-report.save("figure-waterfall.pdf", "figure-waterfall.docx", "figure-waterfall.rtf")

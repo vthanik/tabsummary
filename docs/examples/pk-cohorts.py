@@ -1,41 +1,41 @@
 """Pharmacokinetic parameters: groups compared with a ratio
 
-Does the drug behave in the same way in Japanese, Chinese and European subjects? The groups stand below each
-other. The ratio of the geometric means has a 90% confidence interval, as usual for such comparisons. The
-data are simulated.
+Does the drug behave in the same way in Japanese, Chinese and European subjects? Each dose has its own block, with
+a column for each group. The ratio of the geometric means has a 90% confidence interval, as usual for such
+comparisons. The data are simulated.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 pk = pd.read_csv("data/pk_dose.csv")
-cohorts = ["European", "Japanese", "Chinese"]
-
-table = (
-    ts.summary(
+(
+    ts.table(
         pk,
-        {"AUCINF": "AUC to infinity (h*ng/mL)", "CMAX": "Cmax (ng/mL)"},
-        by="COHORT",
         id="SUBJECT",
-        within={"DOSE": "Dose"},
+        columns="COHORT",
+        sections="DOSE",
         levels={
-            "COHORT": cohorts,
+            "COHORT": ["European", "Japanese", "Chinese"],
             "DOSE": {f"{dose} mg": dose for dose in (25, 50, 100, 200)},
         },
-        across="stats",
-        confidence=0.90,
+        labels={
+            "DOSE": "Dose",
+            "AUCINF": "AUC (h*ng/mL)",
+            "CMAX": "Cmax (ng/mL)",
+        },
     )
-    .stats(["n", "geometric mean", "geometric mean ci"])
+    .add_summary("AUCINF", "CMAX", stats="geometric mean (90% ci)")
+    .add_comparison("mean ratio (90% ci)", to="European")
     .precision(".3g")
-    .compare("European", "mean ratio (ci)", confidence=0.90)
-    .headings("column", groups="rows", names=["Dose", "Parameter", "Cohort"])
-    .show_n(False)
-    .blank_lines(every=3)
+    .texts({"Geometric mean (90% CI)": "GM (90% CI)"})
+    .add_footnote({"AUC": "area under the curve to infinity", "GM": "geometric mean"})
+    .page(fontsize=8)
+    .title(
+        "Table 14.4.4",
+        "Pharmacokinetic parameters by cohort",
+        "Pharmacokinetic population",
+    )
+    .save("pk-cohorts.pdf", "pk-cohorts.docx", "pk-cohorts.rtf", "pk-cohorts.xlsx")
 )
-
-report = tr.Report(table).title(
-    "Table 14.4.4", "Pharmacokinetic parameters by cohort", "Pharmacokinetic population"
-)
-report.save("pk-cohorts.pdf", "pk-cohorts.docx", "pk-cohorts.rtf")

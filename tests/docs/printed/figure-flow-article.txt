@@ -1,0 +1,16 @@
+<Report: 1 figure>
+  Figure 1
+  Participants of the liver trial
+
+Flow of 424 subjects: 112 excluded, 312 randomized (Placebo 154, Drug 158), 7.2 x 2.9 inches
+step | group | reason | subjects
+Assessed for eligibility |  |  | 424
+Excluded |  |  | 112
+Excluded |  | Did not take part | 112
+Randomized |  |  | 312
+Allocated | Placebo |  | 154
+Allocated | Drug |  | 158
+Stopped treatment | Placebo |  | 9
+Stopped treatment | Placebo | Liver transplant | 9
+Stopped treatment | Drug |  | 10
+Stopped treatment | Drug | Liver transplant | 10

@@ -11,13 +11,7 @@ import tabsummary as ts
 
 adsl = pd.read_csv("data/cancer_adsl.csv")
 adrs = pd.read_csv("data/cancer_adrs.csv")
-efficacy = ts.subject_data(
-    adsl,
-    id="USUBJID",
-    by="TRT01P",
-    where={"ITTFL": "Y"},
-    levels={"TRT01P": ["Chemotherapy", "New drug"]},
-)
+efficacy = ts.subject_data(adsl, id="USUBJID", by="TRT01P", where={"ITTFL": "Y"})
 
 figure = efficacy.plot.swimmer(
     "TRTDURM",
@@ -26,14 +20,30 @@ figure = efficacy.plot.swimmer(
     marks={"Response": {"data": adrs, "day": "STARTM"}, "Death": "DTHMONTH"},
     ongoing={"EOTSTT": "ONGOING"},
     time_unit="months",
-    levels={"BOR": ["CR", "PR", "SD", "PD", "NE"]},
-    labels={"USUBJID": "Patient", "BOR": "Best response"},
+    labels={"USUBJID": "Patient", "TRTDURM": "Months", "BOR": "Best response"},
     per_page=30,
-).x_axis(label="Months")
-
-report = tr.figure(figure).title(
-    "Figure 14.2.4",
-    "Time on treatment, new drug, stage III",
-    "Full analysis set",
+).add_footnote(
+    {
+        "CR": "complete response",
+        "PR": "partial response",
+        "SD": "stable disease",
+        "PD": "progressive disease",
+        "NE": "not evaluable",
+    }
 )
-report.save("figure-swimmer.pdf", "figure-swimmer.docx", "figure-swimmer.rtf")
+
+(
+    tr.Report(figure)
+    .page(orientation="portrait")
+    .title(
+        "Figure 14.2.4",
+        "Time on treatment, new drug, stage III",
+        "Full analysis set",
+    )
+    .save(
+        "figure-swimmer.pdf",
+        "figure-swimmer.docx",
+        "figure-swimmer.rtf",
+        "figure-swimmer.xlsx",
+    )
+)

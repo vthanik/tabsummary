@@ -1,5 +1,4 @@
-# Expected values for tests/tables/test_survival.py, test_compare.py and
-# test_subgroups.py, from R.
+# Expected values for the tests of tables in tests/core, from R.
 # Run from the root of the repository: Rscript validation/derive/tables.R
 # Data: validation/data/lung.csv (R package survival) and models_adas_*.csv.
 .libPaths(c(Sys.getenv("TS_RLIB"), .libPaths()))

@@ -34,6 +34,7 @@ def qq(
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
     panels: str | None = None,
+    pages: str | Sequence[str] | None = None,
     log: bool = False,
     confidence: float = 0.95,
     out_of: Any = None,
@@ -45,7 +46,7 @@ def qq(
     If the values follow a normal distribution, the points lie close to the line. A bend
     at one end indicates a long tail. Each group has its own line, from its mean and SD.
     To change a part, call the method with its name: ``.bands()`` adds a confidence
-    band, ``.stats("n", "mean", "sd")`` prints the numbers behind the line.
+    band, ``.add_stats("n", "mean", "sd")`` prints the numbers behind the line.
 
     Args:
         data: Data frame with one row for each value.
@@ -57,6 +58,8 @@ def qq(
         id: Column that identifies the subject.
         where: Selects rows, for example ``where={"AVISIT": "Week 8"}``.
         panels: Column that splits the figure, one plot for each value.
+        pages: One picture for each value of this column, or for each combination of a
+            list of columns: ``pages=["SEX", "AGEGR1"]``.
         log: If ``True``, uses the logarithms, to check for a log-normal distribution.
             ``.y_axis(scale="log")`` changes only the axis.
         confidence: Confidence level of the band, between 0 and 1.

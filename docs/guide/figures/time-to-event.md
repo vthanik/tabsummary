@@ -18,20 +18,23 @@ patients = ts.subject_data(
 
 ```python
 adtte = pd.read_csv("data/cancer_adtte.csv")
-overall = patients.survival(
-    adtte, time={"AVAL": "Survival"}, event={"CNSR": 0}, where={"PARAMCD": "OS"}
-)
 plot = (
-    overall.compare("Chemotherapy")  # New drug against Chemotherapy
-    .plot()
+    patients.plot.survival(
+        adtte,
+        time="AVAL",
+        time_unit="months",
+        event={"CNSR": 0},
+        where={"PARAMCD": "OS"},
+    )
+    .add_comparison("hazard ratio (ci)", "p-value", to="Chemotherapy")
     .x_axis(label="Months", ticks="every 6")
     .y_axis(label="Alive (%)")
 )
 plot
 ```
 
-The numbers below the curves are the patients at risk. The small marks on the curves are censored
-patients, at the time they were last observed.
+The numbers below the curves are the patients at risk. Each plus on a curve is a censored
+patient, at the time of the last observation.
 
 ### Change the figure
 
@@ -51,13 +54,15 @@ chemotherapy group in gray, shades the confidence intervals and marks the first 
 |---|---|
 | Set the [tick marks](../figures.md#tick-marks-on-an-axis) | `.x_axis(ticks="every 6")`, `"0 to 24 by 6"`, `[0, 3, 12, 24]` or `{"Start": 0, "1 year": 12}` |
 | Show the confidence intervals | `.bands()`, or `.intervals(at=[6, 12, 24])` for bars at these times |
-| Choose the statistics | `.stats("median", "hazard ratio")`. Also `"events"` and `"p"` |
-| Print the percent alive after 1 and 2 years | `at=[12, 24]` where the table or the figure is made |
-| Print the statistics in the plot | `.stats("hazard ratio", "p", loc="lower left")` |
-| Show only the names of the groups | `.stats(visible=False)` |
+| Choose the statistics | `.add_stats("median", "hazard ratio")`. Also `"events"` and `"p-value"` |
+| Print the percent alive after 1 and 2 years | `at=[12, 24]` in `plot.survival(...)`, in the unit of the axis |
+| Print 90% intervals | `.add_stats("median (90% ci)")`, or `confidence=0.9` in `plot.survival(...)` |
+| Compare the groups within strata | `.add_comparison("hazard ratio (ci)", to="Chemotherapy", strata="STAGE")` |
+| Print the statistics in the plot | `.add_stats("hazard ratio", "p-value", loc="lower left")` |
+| Show only the names of the groups | `.add_stats(visible=False)` |
 | Remove the legend | `.legend(visible=False)` |
 | Change the rows below the curves | `.axis_table("at risk", "events")`, or `.axis_table(visible=False)` for none |
-| Change the marks of the censored patients | `.censored(marker="plus")`, or `.censored(visible=False)` for none |
+| Change the marks of the censored patients | `.censored(marker="open circle")`, or `.censored(visible=False)` for none |
 | Remove the dotted lines at the median | `.medians(visible=False)` |
 | Write another word | `.texts({"Censored": "Lost to follow-up"})` |
 
@@ -93,12 +98,12 @@ stopped
 patients who completed the study, and `empty="no"` says that this means no event. They are censored at their
 last observation. `at=84` prints the incidence at day 84. Gray's test compares all groups.
 
-To compare each dose with placebo, add `compare="Placebo"`: the figure then prints a hazard ratio and a
-p-value for each dose. The parts are changed as in a survival figure:
+To compare each dose with placebo, add a step:
+`.add_comparison("hazard ratio (ci)", "p-value", to="Placebo")`. The parts are changed as in a survival figure:
 
 ```python
 (
-    stopped.stats("at 84", "p")
+    stopped.add_stats("at 84", "p-value")
     .intervals(at=[56, 112, 168])
     .axis_table("at risk", "events")
 )

@@ -40,11 +40,11 @@ def ages(safety):
 @pytest.fixture(scope="module")
 def curves():
     trial = ts.subject_data(read("cancer_adsl"), id="USUBJID", by="TRT01P")
-    overall = trial.survival(
+    overall = trial.plot.survival(
         read("cancer_adtte"), time={"AVAL": "Months"}, event={"CNSR": 0},
         where={"PARAMCD": "OS"},
     )  # fmt: skip
-    return overall.compare("Chemotherapy").plot()
+    return overall.add_comparison("hazard ratio (ci)", "p-value", to="Chemotherapy")
 
 
 def ends(placed):
@@ -84,7 +84,7 @@ def test_letters_and_the_notes_of_each_figure(means, ages):
 
 
 def foot(whole) -> str:
-    return " ".join(texts(whole._sheet()[0], "footnote"))
+    return " ".join(texts(whole._sheet()[0], "add_footnote"))
 
 
 def test_the_notes_are_drawn_below_the_figures(means, ages):
@@ -96,7 +96,8 @@ def test_the_notes_are_drawn_below_the_figures(means, ages):
 
 def test_the_own_note_of_each_figure_is_kept(means, ages):
     both = ts.plot.combine(
-        [[means.footnote("Interim data."), ages.footnote("Final data.")]], letters=True
+        [[means.add_footnote("Interim data."), ages.add_footnote("Final data.")]],
+        letters=True,
     )
     assert "A: Interim data." in both.notes
     assert "B: Final data." in both.notes
@@ -106,7 +107,7 @@ def test_the_own_note_of_each_figure_is_kept(means, ages):
 
 
 def test_a_hidden_note_stays_hidden(means, ages):
-    both = ts.plot.combine([[means, ages.footnote(visible=False)]], letters=True)
+    both = ts.plot.combine([[means, ages.add_footnote(visible=False)]], letters=True)
     assert "A: Error bars" in foot(both)
     assert "Box = " not in foot(both)
     assert any(n.startswith("B: Box = ") for n in both.notes)
@@ -132,7 +133,8 @@ def test_different_legends_stay_with_their_figures(means):
 
 
 def test_names_at_the_lines_need_no_legend(means):
-    page, placed = ts.plot.combine([means, means]).layout(width=11)._sheet()
+    named = means.legend("lines")
+    page, placed = ts.plot.combine([named, named]).layout(width=11)._sheet()
     assert not page.keys
     assert not any(one.page.keys for one in placed)
 
@@ -169,12 +171,14 @@ def test_too_small_says_a_size_that_is_enough(curves, means):
 
 @pytest.mark.parametrize("kind", ["png", "svg", "pdf", "tiff", "html"])
 def test_files(tmp_path, means, ages, kind):
-    path = ts.plot.combine([means, ages]).save(tmp_path / f"both.{kind}")
+    ts.plot.combine([means, ages]).save(path := tmp_path / f"both.{kind}")
     assert path.stat().st_size > 5000
 
 
 def test_the_plots_of_both_figures_are_drawn(tmp_path, means, ages):
-    path = ts.plot.combine([means, ages]).save(tmp_path / "both.svg")
+    both, path = ts.plot.combine([means, ages]), tmp_path / "both.svg"
+    assert both.save(path) is both
+    assert both.save(path, tmp_path / "both.html") is both
     text = path.read_text()
     assert 'data-part="intervals"' in text
     assert 'data-part="boxes"' in text
@@ -199,12 +203,13 @@ def test_in_a_notebook(means, ages):
 def test_on_a_page_of_a_report(tmp_path, means, ages):
     tr = pytest.importorskip("tabreport")
     both = ts.plot.combine([[means, ages]], letters=True)
-    drawing, said = both.__tabreport__()
-    assert any(n.startswith("A: Error bars") for n in said["footnotes"])
+    said = both.__tabreport__()
+    drawing = said["data"]
+    assert any(n.startswith("A: Error bars") for n in said["add_footnote"])
     wide, high = drawing.fit(9, 5)
     assert wide == 9
     assert drawing.draw(wide, high).get_size_inches() == pytest.approx((wide, high))
-    report = tr.figure(both).title("Figure 1", "Two figures")
+    report = tr.Report(both).title("Figure 1", "Two figures")
     report.save(tmp_path / "both.pdf")
     assert (tmp_path / "both.pdf").stat().st_size > 5000
 
@@ -215,6 +220,11 @@ def test_on_a_page_of_a_report(tmp_path, means, ages):
         ([], {}, "give rows of figures"),
         ([[]], {}, "give rows of figures"),
         (["a.png"], {}, "must be a figure of ts.plot, not a str"),
+        (
+            [ts.table(read("adsl"), id="USUBJID").add_summary("AGE")],
+            {},
+            r"a table is not a figure.*ts\.plot\.forest\(table\)",
+        ),
         ("two", {"widths": [1]}, "a number above 0 for each figure of a row"),
         ("two", {"widths": [1, 0]}, "a number above 0"),
     ],

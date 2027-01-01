@@ -1,0 +1,13 @@
+                                 Table 10
+                     Injuries per 1,000 hours of sport
+───────────────────────────────────────────────────────────────────────────
+                     Basketball           Football            Handball
+                       (N=80)              (N=80)              (N=80)
+───────────────────────────────────────────────────────────────────────────
+Injuries
+  Events         51                  80                  89
+  Rate (95% CI)   3.14 (2.34, 4.13)   4.69 (3.72, 5.84)   5.47 (4.39, 6.73)
+───────────────────────────────────────────────────────────────────────────
+Rate = all events, including repeated events, per 1000 subject-hours at
+risk.
+95% CI for rates: Exact Poisson.

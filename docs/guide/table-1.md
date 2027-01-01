@@ -1,84 +1,114 @@
 ---
-description: Create the Table 1 of a journal article in Python, with means, percentages, missing values and p-values, from a pandas or Polars data frame, and save it as a Word file.
+description: Create the Table 1 of a journal article in Python, with means, percentages, missing values and p-values, from a pandas or Polars data frame, and save it as a Word, PDF, RTF or Excel file.
 ---
 
 # Table 1 in Python
 
-Table 1 of an article describes the people in a study: their age, sex and other characteristics, with one
-column for each group. This page makes one from start to finish.
+Table 1 of an article describes the people in a study: their age, sex and other characteristics, with one column for
+each group. This page makes one from start to finish.
 
 Your data need one row for each person. The example has 228 patients with lung cancer.
 
-## Start with the columns
+## Start with the groups and the rows
 
-Name the columns to describe, with the labels to print, and the column with the groups:
+`ts.table` starts a table from one data frame. `id` names the column with the person, and `columns` the column with
+the groups. Then add the rows:
 
 ```python
 import pandas as pd
 import tabsummary as ts
 
 lung = pd.read_csv("data/lung.csv")
-rows = {
-    "age": "Age (years)",
-    "ecog": "ECOG score",
-    "weight_loss": "Weight loss (pounds)",
-}
-
-ts.summary(lung, rows, by="sex", levels={"ecog": [0, 1, 2, 3]})
+patients = ts.table(
+    lung,
+    id="patient",
+    columns="sex",
+    labels={
+        "age": "Age (years)",
+        "ecog": "ECOG score",
+        "weight_loss": "Weight loss (pounds)",
+    },
+)
+patients.add_summary("age", "weight_loss").add_count("ecog")
 ```
 
-`levels` is there because the ECOG score is a grade that is stored as a number. With it, the table counts
-the patients with each score. Without it, you would get a mean of the scores.
+- `add_summary` describes numbers. `add_count` counts the persons with each value. The ECOG score is a grade that is
+  stored as a number, so it is counted here.
+- `labels` holds the text to print for each column name.
+- If no column names the person, write `id="row"`: each row is then one person.
 
 ## Choose the statistics
 
-Most journals want one line for each number: the mean with its standard deviation, or the median with the
-quartiles if the values are skewed. `total=True` adds a column for all patients.
+Most journals want one line for each number: the mean with its standard deviation, or the median with the quartiles
+if the values are skewed. `total=True` adds a column for all patients:
 
 ```python
 table = (
-    ts.summary(lung, rows, by="sex", levels={"ecog": [0, 1, 2, 3]}, total=True)
-    .stats({"age": "mean (sd)", "weight_loss": "median (q1, q3)", "ecog": "n (%)"})
+    ts.table(
+        lung,
+        id="patient",
+        columns="sex",
+        total=True,
+        labels={
+            "age": "Age (years)",
+            "ecog": "ECOG score",
+            "weight_loss": "Weight loss (pounds)",
+        },
+    )
+    .add_summary("age", stats="mean (sd)")
+    .add_summary("weight_loss", stats="median (q1, q3)")
+    .add_count("ecog")
     .precision(percent=".0%")
 )
 table
 ```
 
-The notes below the table say how many values are missing and what 100% is. They change with the table.
+In a count such as the ECOG score, the patients without a value get a row "Missing". For a number, such as the weight
+loss, the table says nothing about them unless you ask: `stats=["median (q1, q3)", "missing"]`. The STROBE guideline for
+observational studies wants the number of missing values for each characteristic.
 
 ## P-values
 
 ```python
-table.p_values()
+table.add_comparison("p-value")
 ```
 
-The test follows the statistic: means get a t test, medians a Wilcoxon test, and counts a chi-square test. The
-note names each one. To choose another test for one column, name it. `False` leaves the p-value out:
+The test follows the statistic: means get a t test, medians a Wilcoxon test, and counts a chi-square test. With three
+or more groups, means get an analysis of variance and medians a Kruskal-Wallis test. A note names each test. To choose
+another test for one row, name the column:
 
 ```python
-table.p_values({"ecog": "fisher", "age": False})
+table.add_comparison("p-value", tests={"ecog": "fisher"})
 ```
 
-In a randomized trial, leave the p-values out. The groups differ by chance alone, so there is nothing to
-test, and the CONSORT guideline advises against it. A
-[standardized mean difference](compare.md) shows the size of a difference without a test.
+In a randomized trial, leave the p-values out. The groups differ by chance alone, so there is nothing to test, and
+the CONSORT guideline advises against it. A standardized difference shows the size of a difference without a test:
 
-## Save it for Word
-
-```{.python .skip}
-import tabreport as tr
-
-report = tr.Report(table).title("Table 1. Characteristics of the patients")
-report.save("table-1.docx")
+```python
+table.add_comparison("standardized difference", to="Women")
 ```
 
-The Word file holds a real table that you and the journal can edit. A name that ends in `.pdf` or `.rtf` gives
-the other files.
+[Compare groups](compare.md) has all comparisons and tests.
+
+## Give it a title, a look and a file
+
+`.theme("journal")` sets the lines and the font of a journal article:
+
+```python
+(
+    table.add_comparison("p-value")
+    .theme("journal")
+    .title("Table 1. Characteristics of the patients")
+    .save("table-1.docx", "table-1.pdf", "table-1.rtf", "table-1.xlsx")
+)
+```
+
+The Word file holds a real table that you and the journal can edit.
 
 ## Next steps
 
-- [Describe groups of subjects](describe.md): conditions such as "65 or older", another denominator, statistics
-  in columns
-- [Compare two groups](compare.md): differences with confidence intervals
-- [Combine tables](combine.md): several tables below or beside each other
-- [A finished example](../examples/demographics.md) from a clinical trial, as PDF, Word and RTF
+- [Describe groups of subjects](describe.md): conditions such as "65 or older", another 100%, statistics in columns
+- [Compare groups](compare.md): differences with confidence intervals
+- [Change the look](style.md): lines, fonts, headings and pages
+- [A finished example](../examples/table-one-journal.md) for an article, and [one from a clinical
+  trial](../examples/demographics.md)

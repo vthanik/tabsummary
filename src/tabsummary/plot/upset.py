@@ -43,6 +43,7 @@ def upset(
     id: str | None = None,
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
+    pages: str | Sequence[str] | None = None,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
     labels: Mapping[str, str] | None = None,
@@ -72,6 +73,8 @@ def upset(
         id: Column that identifies the subject, for example ``id="patient"``.
         by: Column with the groups, for example ``by="arm"``.
         where: Selects rows, for example ``where={"country": "France"}``.
+        pages: One picture for each value of this column, or for each combination of a
+            list of columns: ``pages=["SEX", "AGEGR1"]``.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Selection, order and names of the sets and groups, for example
             ``levels={"symptom": ["Rash", "Cough"]}``.

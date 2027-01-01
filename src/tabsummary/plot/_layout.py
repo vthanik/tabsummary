@@ -30,11 +30,14 @@ from . import _axes, _dates, _labels, _measure, _parts
 from ._base import spread
 from ._colors import INK, SCALE, SOFT, brightness
 from ._measure import DOWN, UP, Font, Line, plain, width
-from ._parts import PARTS, Looks
+from ._pages import heading, title_lines
+from ._parts import LETTERS, PARTS, Looks
 from ._read import in_text
 from ._shades import Shade, letters_on, shade_of
 from ._spec import Axis, Below, Entry, Mark, Panel, Ref, Spec, TextColumn
 
+_SHORT = re.compile(r"(?:: |; )([^,;]+), ([^;]+?)(?=; |\.$)")
+"""In a line of abbreviations: the short form and its meaning."""
 _TEX = re.compile(r"\$[^$]*[\\^_][^$]*\$")
 _NUMBERS = re.compile(r"(NE|NA|[\d\s.,;()/%<>\N{INFINITY}\N{MINUS SIGN}-])*")
 _ONE_NUMBER = re.compile(r"-?[\d,]*\.?\d+")
@@ -394,6 +397,9 @@ class Layout:
         """By panel: the room that numbers and symbols at bars need below the plot."""
         self.aside: dict[str, float] = {}
         """By panel: the room that brackets need at the right of a horizontal plot."""
+        self.margin = 0.0
+        """The free space at the ends of the x axes, as a share, for groups that stand
+        beside each other. Only a drawn plot shows how much they need."""
         self.narrow = 0
         self.upright = False
         """Are the numbers below the axis turned, as the names of narrow columns?"""
@@ -463,10 +469,10 @@ class Layout:
             return self._sheet()
         for _ in range(ROUNDS):
             before = ([*self.notes], {**self.heights}, {**self.above},
-                      {**self.beneath}, {**self.aside})  # fmt: skip
+                      {**self.beneath}, {**self.aside}, self.margin)  # fmt: skip
             page = self._round()
             if before == (self.notes, self.heights, self.above, self.beneath,
-                          self.aside):  # fmt: skip
+                          self.aside, self.margin):  # fmt: skip
                 break
         page.warnings = tuple(dict.fromkeys(self.warnings))
         return page
@@ -559,6 +565,7 @@ class Layout:
         self.cut_bars = 0
         for plot in plots:
             plot.marks = self._marks(plot)
+            self.margin = max(self.margin, self._margin(plot))
         self._meanings(plots)
         self._tell_places(plots, below)
         self._tell_outside(plots)
@@ -721,11 +728,13 @@ class Layout:
 
     def _explain(self, page: Page) -> None:
         """The abbreviations that are printed, as the last note."""
-        texts = [plain(t.line) for t in page.texts if t.part != "footnote"]
+        texts = [plain(t.line) for t in page.texts if t.part != "add_footnote"]
         heads = _abbreviations.HEADS
         meanings = [n for n in self.spec.notes if n.startswith(heads)]
         notes = [*meanings, *self._own_notes(), *self.notes]
         last = _abbreviations.of_figure(texts, notes)
+        if short := self.looks.short():
+            last = _abbreviations.line(dict(_SHORT.findall(last)) | short)
         self.notes = [n for n in self.notes if n == last or not n.startswith(heads)]
         self.note(last)
 
@@ -733,16 +742,21 @@ class Layout:
 
     def _title(self) -> _Block:
         out = _Block()
-        words = self.looks.words("title")
-        if self.looks.visible("title") and (text := words.get("label")):
+        said = self.looks.words("title").get("lines", ())
+        title = title_lines(said, self.spec)
+        if title and self.looks.visible("title"):
             font = self.looks.font("title")
-            for line in self.lines(text, font, self.wide - 2 * PAD):
-                out.text(0, out.high + font.line / 2, line, font, "title")
-                out.high += font.line
+            for text in title:
+                for line in self.lines(text, font, self.wide - 2 * PAD):
+                    out.text(0, out.high + font.line / 2, line, font, "title")
+                    out.high += font.line
             out.high += 6
-        if self.spec.heading and self.looks.visible("panel_headings"):
+        above = heading(said, self.spec)
+        hidden = self.looks.words("panel_headings").get("visible") is False
+        shown = self.looks.visible("panel_headings") or self.spec.page
+        if above and shown and not hidden:
             font = self.looks.font("panel_headings")
-            for line in self.lines(self.spec.heading, font, self.wide - 2 * PAD):
+            for line in self.lines(above, font, self.wide - 2 * PAD):
                 out.text(0, out.high + font.line / 2, line, font, "panel_headings")
                 out.high += font.line
             out.high += 4
@@ -750,16 +764,14 @@ class Layout:
 
     def _foot(self, notes: Sequence[str]) -> _Block:
         out = _Block()
-        if not self.looks.visible("footnote"):
+        if not self.looks.visible("add_footnote"):
             return out
-        font = self.looks.font("footnote")
-        own = self.looks.words("footnote").get("label")
-        texts = [*map(self.number, notes), *([own] if own else [])]
-        for text in filter(None, texts):
+        font = self.looks.font("add_footnote")
+        for text in filter(None, [*map(self.number, notes), *self.looks.notes()]):
             for line in self.lines(text, font, self.wide - 2 * PAD):
                 if not out.high:
                     out.high = 7
-                out.text(0, out.high + font.line / 2, line, font, "footnote")
+                out.text(0, out.high + font.line / 2, line, font, "add_footnote")
                 out.high += font.line
         return out
 
@@ -845,9 +857,9 @@ class Layout:
             near = min(np.diff(places), default=np.inf) / (axis.high - axis.low or 1.0)
             aside = min(aside, 0.31 / len(places) if self._equal(axis, said)
                         else self._share_of(axis, said) * near / 2)  # fmt: skip
-        more = 0.04 + (aside if which == "x" else 0.0)
+        more = max(0.04 + aside, self.margin) if which == "x" else 0.04
         scale = self._scale(which, axis, said, refs, more)
-        framed = self.looks.visible("border", panel=panel.name) and not panel.rows
+        framed = self.looks.visible("borders", panel=panel.name) and not panel.rows
         framed = framed or bool(self.looks.words("x2_axis").get("visible"))
         free = (said.get("limits") or (None, None))[1] is None
         if framed and which == "y" and axis.exact and free:
@@ -1132,6 +1144,33 @@ class Layout:
             replace(m, aside=2 * m.aside + (-3.5 if id(m) in added else 3.5))
             for m in marks
         ]
+
+    def _margin(self, plot: Plot) -> float:
+        """The share that the ends of the x axis need, if a symbol touches them.
+
+        An end that the user wrote stays.
+        """
+        side, need = plot.x, 0.0
+        if side.axis.kind == "names":
+            return 0.0
+        own = [v is not None for v in side.said.get("limits") or (None, None)]
+        if side.scale.reverse:
+            own.reverse()
+        for m in plot.marks:
+            if not m.aside or m.part not in ("points", "intervals"):
+                continue
+            look = self.looks.look(
+                m.part, m.group, plot.panel.name, key=m.key, own=m.own
+            )
+            half = (m.caps if m.shape == "segments" else look["markersize"]) / 2
+            at = side.scale(m.x) * plot.wide
+            at = at[(at >= 0) & (at <= plot.wide)] + m.aside
+            ends = (at, plot.wide - at)
+            if any(
+                not o and (e < half + 1).any() for o, e in zip(own, ends, strict=True)
+            ):
+                need = max(need, abs(m.aside) + half + 1)
+        return need / (plot.wide - 2 * need) if plot.wide > 3 * need else 0.0
 
     def _tell_places(self, plots: Sequence[Plot], below: Mapping[str, str]) -> None:
         """What the reader could not see from the axis or from a line."""
@@ -2451,14 +2490,14 @@ class Layout:
                         y = bottom + float(v) * plot.high
                         line = Stroke(left, y, right, y, look, True, part, "y")
                     page.strokes.append(line)
-        bordered = looks.visible("border", panel=name)
+        bordered = looks.visible("borders", panel=name)
         if bordered:
-            look = looks.look("border", panel=name)
+            look = looks.look("borders", panel=name)
             for a, b, c, d in (
                 (left, bottom, right, bottom), (left, top, right, top),
                 (left, bottom, left, top), (right, bottom, right, top),
             ):  # fmt: skip
-                page.strokes.append(Stroke(a, b, c, d, look, part="border"))
+                page.strokes.append(Stroke(a, b, c, d, look, part="borders"))
         for which, side in (("x", plot.x), ("y", plot.y)):
             if not looks.visible("axis_lines", axis=which):
                 continue
@@ -3185,8 +3224,8 @@ class Layout:
         if not found or not shown or not plots:
             return
         names = [g for g in dict.fromkeys(g for _, g in found.texts)
-                 if g == EVERYBODY or self.looks.visible("stats", g)]  # fmt: skip
-        fixed = "fontsize" in self.looks.words("stats")
+                 if g == EVERYBODY or self.looks.visible("add_stats", g)]  # fmt: skip
+        fixed = "fontsize" in self.looks.words("add_stats")
         sizes = [1.0] if fixed else [1.0, 0.875, 0.75]
         for some, size in product(dict.fromkeys([(*names,), (EVERYBODY,)]), sizes):
             blocks = [self._small_table(p.panel.name, some, shown, size) for p in plots]
@@ -3209,8 +3248,8 @@ class Layout:
         """With several groups a column for each statistic, else a row."""
         found, out = self.spec.results, _Block()
         assert found is not None
-        said = self.looks.words("stats").get("heads") or {}
-        font = self.looks.font("stats")
+        said = self.looks.words("add_stats").get("heads") or {}
+        font = self.looks.font("add_stats")
         font = replace(font, size=size * font.size)
         bold = replace(font, bold=True)
         heads = [self.lines(said.get(s, found.heads[s]), bold)[0] for s in shown]
@@ -3220,9 +3259,9 @@ class Layout:
             lead = max(width(h, bold) for h in heads) + 0.75 * font.size
             for head, text in zip(heads, texts[0], strict=True):
                 y = out.high + font.line / 2
-                out.text(0, y, head, bold, "stats")
+                out.text(0, y, head, bold, "add_stats")
                 for line in text:
-                    out.text(lead, y, line, font, "stats")
+                    out.text(lead, y, line, font, "add_stats")
                 out.high += font.line
             return out
         color = {e.group: self.looks.look(e.part, e.group, own=e.own)["color"]
@@ -3231,16 +3270,16 @@ class Layout:
         x = max(width(v, font) for v in own)
         for i, (g, name) in enumerate(zip(names, own, strict=True)):
             ink = replace(font, color=color.get(g, font.color))
-            out.text(0, font.line * (i + 1.5), name, ink, "stats")
+            out.text(0, font.line * (i + 1.5), name, ink, "add_stats")
         for j, head in enumerate(heads):
             column = [line for row in texts for line in row[j]]
             wide = max(width(head, bold), *(width(v, font) for v in column))
             x += 0.9 * font.size + wide
-            out.text(x - wide / 2, font.line / 2, head, bold, "stats", "center")
+            out.text(x - wide / 2, font.line / 2, head, bold, "add_stats", "center")
             for i, row in enumerate(texts):
                 for line in row[j]:
                     at = x - width(line, font)
-                    out.text(at, font.line * (i + 1.5), line, font, "stats")
+                    out.text(at, font.line * (i + 1.5), line, font, "add_stats")
         out.high = font.line * (len(names) + 1)
         return out
 
@@ -3793,15 +3832,16 @@ class Layout:
         said = self.looks.words("legend")
         results = self._results()
         shown = self.looks.visible("legend")
-        # Without a wish the names stand at their lines. If they do not fit there,
-        # `arrange` asks again with a legend.
-        loc = said.get("loc") or ("lines" if self._lines_alone(plots) else "bottom")
+        # If names at the lines do not fit there, `arrange` asks again with a legend.
+        loc = said.get("loc") or "bottom"
         if self.spec.sheet is not None and loc not in (*SIDES, "lines"):
             loc = "bottom"  # a corner that a theme names is one of axes
-        at_results = self.looks.words("stats").get("loc")
+        at_results = self.looks.words("add_stats").get("loc")
         if at_results or any(p.panel.stats for p in plots):  # they stand in a plot
             results = ()
         entries = self._entries()
+        if said.get("shared"):  # one legend for several figures names the groups
+            entries = [e for e in entries if e.part == "censored"]
         self.censored_key = None
         if self.corner and shown:
             for e in [e for e in entries if e.part == "censored"]:
@@ -3815,6 +3855,16 @@ class Layout:
                 "legend, without a border of its own."
             )
         self.lines_named = shown and loc == "lines"
+        if self.lines_named and said.get("title") and not results:
+            self.warnings.append(
+                "legend(): names at the lines have no title. Choose another place: "
+                'legend("upper right", title="Treatment").'
+            )
+        if self.lines_named and said.get("ncols"):
+            self.warnings.append(
+                "legend(): names at the lines have no columns. Choose another place: "
+                'legend("bottom", ncols=2).'
+            )
         if self.lines_named and said.get("border"):
             self.warnings.append(
                 "legend(): names at the lines have no border. Choose another place: "
@@ -3962,16 +4012,17 @@ class Layout:
     def _censor_signs(self) -> set[str]:
         """The symbols of the censored subjects, of all groups that are shown."""
         return {
-            self.looks.look("censored", g, own={"marker": "|"})["marker"]
+            self.looks.look("censored", g, own={"marker": "P"})["marker"]
             for g in self.spec.groups if self.looks.visible("censored", g)
         }  # fmt: skip
 
     def _results(self) -> tuple[str, ...]:
         found = self.spec.results
-        if found is None or not self.looks.visible("stats"):
+        if found is None or not self.looks.visible("add_stats"):
             return ()
-        said = self.looks.words("stats").get("statistics")
-        return tuple(said) if said else found.shown
+        said = self.looks.words("add_stats").get("statistics") or found.shown
+        every = dict.fromkeys((*said, *found.added))
+        return tuple(k for k in every if k in found.heads)
 
     def _legend_block(
         self, entries: Sequence[Entry], results: Sequence[str],
@@ -3990,8 +4041,8 @@ class Layout:
             if said.get("ncols", 1) > 1:
                 raise InputError(
                     "legend(): ncols= is for names alone, and here the statistics "
-                    "stand beside them. Add .stats(visible=False), or .stats(loc="
-                    '"upper right").'
+                    "stand beside them. Add .add_stats(visible=False), or "
+                    '.add_stats(loc="upper right").'
                 )
             self._table(out, entries, every, plots, font, title, keys, room)
             known = self._with_results([p.panel.name for p in plots])
@@ -4012,11 +4063,11 @@ class Layout:
         return tuple(s for s in results if not (found and s in found.whole))
 
     def _stats_font(self, font: Font) -> Font:
-        """The letters of the legend, and what ``.stats()`` says about its own."""
-        said = self.looks.words("stats")
-        bold = said.get("fontweight", "bold" if font.bold else "normal") == "bold"
-        return replace(font, size=float(said.get("fontsize", font.size)), bold=bold,
-                       color=said.get("color", font.color))  # fmt: skip
+        """The letters of the legend, and what ``.add_stats()`` says about its own."""
+        said = self.looks.words("add_stats")
+        letters = {w: said.get(w, getattr(font, w)) for w in LETTERS}
+        return replace(font, size=float(said.get("fontsize", font.size)),
+                       color=said.get("color", font.color), **letters)  # fmt: skip
 
     def _whole(
         self, out: _Block, results: Sequence[str], panel: str, x: float, room: float,
@@ -4025,17 +4076,18 @@ class Layout:
         """The statistics of all groups together: ``Gray's test: p = 0.003``."""
         found = self.spec.results
         assert found is not None or not results
-        look = self.looks.words("stats")
+        look = self.looks.words("add_stats")
         font = self._stats_font(self.looks.font("legend"))
         for s in results:
             text = found.whole.get(s, {}).get(panel) if found else None
             if not text:
                 continue
             words = [self.own(before)] if before else []
-            words += [self.own((look.get("heads") or found.heads)[s])]  # type: ignore[union-attr]
+            head = (look.get("heads") or {}).get(s, found.heads[s])  # type: ignore[union-attr]
+            words += [self.own(head)]
             line = ": ".join([*filter(None, words), self.number(text)])
             for one in _measure.lines(line, font, room - x):
-                out.text(x, out.high + font.line / 2, one, font, "stats")
+                out.text(x, out.high + font.line / 2, one, font, "add_stats")
                 out.high += font.line
 
     def _sections(
@@ -4128,7 +4180,7 @@ class Layout:
         """A small table: a row for each group, a column for each statistic."""
         found = self.spec.results
         assert found is not None
-        said = self.looks.words("stats").get("heads") or {}
+        said = self.looks.words("add_stats").get("heads") or {}
         bold = replace(font, bold=True)
         cell = self._stats_font(font)
         top, deep_line = replace(cell, bold=True), max(font.line, cell.line)
@@ -4178,7 +4230,7 @@ class Layout:
         for at, head in zip(places, heads, strict=True):
             for k, line in enumerate(head):
                 y = out.high + deep_line * (many - len(head) + k + 0.5)
-                out.text(at, y, line, top, "stats", "center")
+                out.text(at, y, line, top, "add_stats", "center")
         for line in self.lines(title, bold):
             out.text(0, out.high + deep_line * (many - 0.5), line, bold)
         out.high += deep_line * many
@@ -4201,7 +4253,7 @@ class Layout:
                 for at, s in zip(places, results, strict=True):
                     for k, line in enumerate(texts[b, g, s]):
                         y = out.high + deep_line * (skip + k + 0.5)
-                        out.text(at, y, line, cell, "stats", "center")
+                        out.text(at, y, line, cell, "add_stats", "center")
                 out.high += high
             self._whole(out, every, b, lead, room)
         out.high += 1.5
@@ -4212,15 +4264,15 @@ class Layout:
         """Without groups: one statistic below the other, as in an inset of SAS."""
         found = self.spec.results
         assert found is not None
-        said = self.looks.words("stats").get("heads") or {}
+        said = self.looks.words("add_stats").get("heads") or {}
         bold = replace(font, bold=True)
         heads = [self.lines(said.get(s, found.heads[s]), bold)[0] for s in results]
         lead = max(width(head, bold) for head in heads) + 8
         for s, head in zip(results, heads, strict=True):
             text = self.lines(self.number(found.texts[panel, EVERYBODY][s]), font)[0]
             y = out.high + font.line / 2
-            out.text(0, y, head, bold, "stats")
-            out.text(lead, y, text, font, "stats")
+            out.text(0, y, head, bold, "add_stats")
+            out.text(lead, y, text, font, "add_stats")
             out.high += font.line
 
     def _with_results(self, blocks: Sequence[str]) -> list[str]:
@@ -4232,7 +4284,7 @@ class Layout:
         assert found is not None
         names = dict.fromkeys(e.group for e in self.spec.entries if e.group)
         return [
-            g for g in names if self.looks.visible("stats", g)
+            g for g in names if self.looks.visible("add_stats", g)
             and any((b, g) in found.texts for b in blocks)
         ]  # fmt: skip
 
@@ -4258,11 +4310,11 @@ class Layout:
 
     def _inside(self, page: Page, plots: Sequence[Plot]) -> None:
         """The legend in the first plot, and the results and texts in corners."""
-        said, words = self.looks.words("legend"), self.looks.words("stats")
+        said, words = self.looks.words("legend"), self.looks.words("add_stats")
         for p in plots:
             held: dict[Any, str] = {}
             there = [("legend()", said.get("loc"))] * bool(self.inner and p is plots[0])
-            there += [("stats()", words.get("loc"))] * bool(self._results())
+            there += [("add_stats()", words.get("loc"))] * bool(self._results())
             there += [(f"add_text({m.texts[0]!r})", m.loc) for m in p.marks if m.loc]
             for what, loc in there:
                 loc = tuple(loc) if isinstance(loc, list) else loc
@@ -4277,13 +4329,13 @@ class Layout:
         if (loc := words.get("loc")) and (results := self._results()):
             if any(p.panel.stats for p in plots):
                 raise InputError(
-                    "stats(): loc= is not for this figure, where the statistics have "
-                    "plots of their own."
+                    "add_stats(): loc= is not for this figure, where the statistics "
+                    "have plots of their own."
                 )
             for p in plots:
                 block = _Block(border=bool(words.get("border")))
                 inset = INSET * block.border
-                font, room = self.looks.font("stats"), p.wide - 9 - 2 * inset
+                font, room = self.looks.font("add_stats"), p.wide - 9 - 2 * inset
                 by_group = self._by_group(results)
                 if not by_group:
                     self._whole(block, results, p.panel.name, 0.0, room)
@@ -4292,7 +4344,7 @@ class Layout:
                 else:
                     self._table(block, (), results, [p], font, "", False, room)
                 block.wide, block.high = block.wide + 2 * inset, block.high + 2 * inset
-                self._place_inside(page, p, block, {"loc": loc}, "stats")
+                self._place_inside(page, p, block, {"loc": loc}, "add_stats")
         for p in plots:
             for m in p.marks:
                 if m.loc:
@@ -4381,12 +4433,19 @@ class Layout:
     # ---- the names at the lines
 
     def _can_name_lines(self, plots: Sequence[Plot]) -> bool:
-        """With a line for each subject, no line has the name of its group alone."""
+        """With a line for each subject, no line has the name of its group alone.
+
+        A group whose line is hidden would have no name at all.
+        """
         if self.spec.sheet is not None:  # it raises `NoRoom` if they do not fit
             return self.looks.visible(self.spec.named)
         lines = [self._named(p.panel.marks) for p in plots]
         subjects = [[m.group for m in own if m.tip != m.group] for own in lines]
-        return any(lines) and all(len({*own}) == len(own) for own in subjects)
+        part, groups = self.spec.named, {e.group for e in self._entries() if e.group}
+        seen = all(
+            self.looks.visible(part, g, p.panel.name) for g in groups for p in plots
+        )
+        return seen and any(lines) and all(len({*own}) == len(own) for own in subjects)
 
     def _named(self, marks: Sequence[Mark]) -> list[Mark]:
         part = self.spec.named
@@ -4396,28 +4455,9 @@ class Layout:
             if m.part == part and m.shape == "line" and m.group in groups
         ]  # fmt: skip
 
-    def _lines_alone(self, plots: Sequence[Plot]) -> bool:
-        """Would names at the lines say all that the legend says?"""
-        said = self.looks.words("legend")
-        if {"title", "ncols"} & {*said} or said.get("border"):
-            return False
-        if any(e.part == "lines" and not e.group for e in self.spec.entries):
-            return False  # a group has two kinds of lines
-        groups = {e.group for e in self.spec.entries if e.group}
-        part = self.spec.named
-        # One line among others without a name needs its own.
-        mixed = any(
-            m.part == part and not m.group for p in plots for m in p.panel.marks
-        )
-        return len(groups) > 1 - (bool(groups) and mixed) and all(
-            groups <= {m.group for m in self._named(p.panel.marks)}
-            and all(self.looks.visible(part, g, p.panel.name) for g in groups)
-            for p in plots
-        )
-
     def _names_at_lines(self, page: Page) -> None:
         """Each name stands at its line, where the other lines are far away."""
-        font = self.looks.font("legend", own={"fontweight": "bold"})
+        font = self.looks.font("legend", own={"bold": True})
         ink = self.looks.words("legend").get("color")
         for plot in page.plots:
             # The first line of a group has its name.

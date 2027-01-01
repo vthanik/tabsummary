@@ -5,31 +5,25 @@ comparison is stratified by disease stage, so patients are compared within the s
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 adsl = pd.read_csv("data/cancer_adsl.csv")
 adtte = pd.read_csv("data/cancer_adtte.csv")
-efficacy = ts.subject_data(
-    adsl,
-    id="USUBJID",
-    by="TRT01P",
-    where={"ITTFL": "Y"},
-    levels={"TRT01P": ["Chemotherapy", "New drug"]},
-)
-
-table = (
-    efficacy.survival(
+efficacy = ts.subject_data(adsl, id="USUBJID", by="TRT01P", where={"ITTFL": "Y"})
+(
+    efficacy.table(
         adtte,
-        time={"AVAL": "Survival (months)"},
-        event={"CNSR": 0},
         where={"PARAMCD": "OS"},
-        at=[12, 24],
+        labels={"AVAL": "Survival (months)", "STAGE": "stage"},
     )
-    .compare("Chemotherapy", strata=["STAGE"])  # New drug against Chemotherapy
-    .p_values()
+    .add_survival(time="AVAL", time_unit="months", event={"CNSR": 0}, at=[12, 24])
+    .add_comparison("hazard ratio (ci)", "p-value", to="Chemotherapy", strata=["STAGE"])
+    .title("Table 14.2.2", "Overall survival", "Full analysis set")
+    .save(
+        "survival-trial.pdf",
+        "survival-trial.docx",
+        "survival-trial.rtf",
+        "survival-trial.xlsx",
+    )
 )
-
-report = tr.Report(table).title("Table 14.2.2", "Overall survival", "Full analysis set")
-report.save("survival-trial.pdf", "survival-trial.docx", "survival-trial.rtf")

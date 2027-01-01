@@ -7,7 +7,7 @@ from itertools import pairwise
 import numpy as np
 import pandas as pd
 import pytest
-from looking import faults, texts
+from looking import and_joined, faults, texts
 from random_figures import SIZES, WIDTHS
 from random_two import faults_of, random_boxes
 from scipy.stats import mannwhitneyu, ttest_ind
@@ -115,7 +115,11 @@ def test_numbers_and_dates_stand_to_scale_and_names_do_not():
 
 
 def test_panels_and_groups_and_a_whole():
-    plot = one(panels="sex", total="All", pool={"Any dose": ARMS[1:]})
+    plot = one(
+        panels="sex",
+        total="All",
+        levels={"arm": and_joined(ARMS, "Any dose", ARMS[1:])},
+    )
     page = plot._layout_of()
     assert [p.panel.name for p in page.plots] == ["Men", "Women"] or [
         p.panel.name for p in page.plots] == ["Women", "Men"]  # fmt: skip
@@ -210,8 +214,8 @@ def test_panels_with_other_units_have_their_own_scale():
     ],
 )
 def test_the_p_values_equal_scipy(test, outside):
-    found = one(compare="Placebo", test=test).results
-    found = found[found["statistic"] == "p"].set_index("group")
+    found = one().add_comparison("p-value", to="Placebo", tests=test).results
+    found = found[found["statistic"] == "p-value"].set_index("group")
     assert [*found.index] == ARMS[1:] and {*found["versus"]} == {"Placebo"}
     by = {g: v["alt"] for g, v in FIRST.groupby("arm")}
     for g in ARMS[1:]:
@@ -224,27 +228,34 @@ def test_the_p_values_equal_scipy(test, outside):
 def test_who_is_compared():
     def pairs(plot):
         found = plot.results
-        found = found[found["statistic"] == "p"]
+        found = found[found["statistic"] == "p-value"]
         return [*zip(found["versus"], found["group"], strict=True)]
 
     assert pairs(one()) == []
-    assert pairs(one(compare=True)) == pairs(one(compare="Placebo"))
-    assert len(pairs(one(compare="all pairs"))) == 3
-    assert len(pairs(visits(compare="Placebo"))) == 6
-    across = ts.plot.boxplot(FIRST, "alt", x="arm", compare="Placebo")
+    assert len(pairs(one().add_comparison("p-value", to="all pairs"))) == 3
+    assert len(pairs(visits().add_comparison("p-value", to="Placebo"))) == 6
+    across = ts.plot.boxplot(FIRST, "alt", x="arm").add_comparison(
+        "p-value", to="Placebo"
+    )
     assert {b for _, b in pairs(across)} == {"Low Dose", "High Dose"}
-    pooled = one(compare="all pairs", pool={"Any dose": ARMS[1:]}, id="id")
-    assert ("Low Dose", "Any dose") not in pairs(pooled)
-    assert any("because of common subjects" in n for n in pooled.notes)
+    pooled = one(levels={"arm": and_joined(ARMS, "Any dose", ARMS[1:])}, id="id")
+    pooled = pooled.add_comparison("p-value", to="all pairs")
+    assert len(pairs(pooled)) == 3 and "Any dose" in pooled.numbers["group"].tolist()
+    assert "Any dose" not in {g for pair in pairs(pooled) for g in pair}
     with pytest.raises(InputError, match="the same subjects are at Baseline"):
-        visits(by=None, compare="Baseline", levels={"visit": VISITS})
+        visits(by=None, levels={"visit": VISITS}).add_comparison(
+            "p-value", to="Baseline"
+        )
 
 
 # ---- brackets
 
 
 def test_a_bracket_is_above_every_whisker_and_value_between_its_ends():
-    for plot in (one(compare="all pairs"), one(compare="all pairs").points()):
+    for plot in (
+        one().add_comparison("p-value", to="all pairs"),
+        one().add_comparison("p-value", to="all pairs").points(),
+    ):
         page = plot.add_bracket("Placebo", "High Dose")._layout_of()
         (line,) = [s for s in page.strokes if s.part == "brackets" and s.y == s.y2]
         (box,) = page.plots
@@ -255,7 +266,11 @@ def test_a_bracket_is_above_every_whisker_and_value_between_its_ends():
 
 
 def test_brackets_lie_above_each_other():
-    plot = one(compare="all pairs").add_bracket("Placebo", "High Dose")
+    plot = (
+        one()
+        .add_comparison("p-value", to="all pairs")
+        .add_bracket("Placebo", "High Dose")
+    )
     plot = plot.add_bracket("Placebo", "Low Dose").add_bracket("Low Dose", "High Dose")
     found = brackets(plot)
     wide = max(found, key=lambda v: v[1] - v[0])
@@ -272,24 +287,28 @@ def test_brackets_lie_above_each_other():
 
 
 def test_what_a_bracket_says():
-    plot = one(compare="Placebo")
-    p = plot.results.set_index(["group", "statistic"])["text"]["High Dose", "p"]
+    plot = one().add_comparison("p-value", to="Placebo")
+    p = plot.results.set_index(["group", "statistic"])["text"]["High Dose", "p-value"]
     assert f"p = {p}" in texts(plot.add_bracket("High Dose", "Placebo")._layout_of())
     own = one().add_bracket("Placebo", "High Dose", text="n.s.")
     assert "n.s." in texts(own._layout_of()) and own.notes == one().notes
     far = FIRST.assign(alt=FIRST["alt"] + 500 * (FIRST["arm"] == "High Dose"))
-    small = one(far, compare="Placebo").add_bracket("Placebo", "High Dose")
+    small = (
+        one(far)
+        .add_comparison("p-value", to="Placebo")
+        .add_bracket("Placebo", "High Dose")
+    )
     assert "p < 0.001" in texts(small._layout_of())
 
 
 def test_a_bracket_at_each_visit_or_at_one():
-    plot = visits(compare="Placebo")
+    plot = visits().add_comparison("p-value", to="Placebo")
     assert len(brackets(plot.add_bracket("Placebo", "High Dose"))) == 3
     (line,) = brackets(plot.add_bracket("Placebo", "High Dose", x="Week 8"))
     box = plot._layout_of().plots[0]
     middle = box.left + float(box.x.scale(1.0)) * box.wide
     assert line[0] < middle < line[1]
-    two = one(compare="Placebo", panels="sex")
+    two = one(panels="sex").add_comparison("p-value", to="Placebo")
     assert len(brackets(two.add_bracket("Placebo", "High Dose"))) == 2
     assert len(brackets(two.add_bracket("Placebo", "High Dose", panel="Men"))) == 1
 
@@ -297,7 +316,9 @@ def test_a_bracket_at_each_visit_or_at_one():
 def test_a_place_can_be_a_number_of_the_data():
     data = LAB[LAB["week"] != 8]
     for levels in ({"arm": ARMS}, {"arm": ARMS, "week": [0, 16]}):
-        plot = visits(data, x="week", compare="Placebo", levels=levels)
+        plot = visits(data, x="week", levels=levels).add_comparison(
+            "p-value", to="Placebo"
+        )
         for x in (16, data["week"].max()):
             (line,) = brackets(plot.add_bracket("Placebo", "High Dose", x=x))
             box = plot._layout_of().plots[0]
@@ -306,15 +327,22 @@ def test_a_place_can_be_a_number_of_the_data():
 
 def test_headings_of_a_line_of_panels_stand_at_one_height():
     data = FIRST.assign(alt=FIRST["alt"] * np.where(FIRST["sex"] == "Men", 1, 0.6))
-    plot = one(data, compare="Placebo", panels="sex").add_bracket(
-        "Placebo", "High Dose"
+    plot = (
+        one(data, panels="sex")
+        .add_comparison("p-value", to="Placebo")
+        .add_bracket("Placebo", "High Dose")
     )
     at = {round(t.y, 3) for t in plot._layout_of().texts if t.part == "panel_headings"}
     assert len(at) == 1
 
 
 def test_a_bracket_in_a_figure_with_chosen_limits_stays_near_the_axis():
-    plot = one(compare="Placebo").y_axis(limits=(0, 15)).layout(height=4)
+    plot = (
+        one()
+        .add_comparison("p-value", to="Placebo")
+        .y_axis(limits=(0, 15))
+        .layout(height=4)
+    )
     page = plot.add_bracket("Placebo", "High Dose")._layout_of()
     (line,) = [s for s in page.strokes if s.part == "brackets" and s.y == s.y2]
     (box,) = page.plots
@@ -334,7 +362,7 @@ def test_a_bracket_in_a_figure_with_chosen_limits_stays_near_the_axis():
 )
 def test_errors_of_a_bracket(said, message):
     with pytest.raises(InputError, match=message):
-        one(compare="Placebo").add_bracket(*said)
+        one().add_comparison("p-value", to="Placebo").add_bracket(*said)
 
 
 def test_a_figure_without_groups_side_by_side_has_no_brackets():
@@ -342,7 +370,9 @@ def test_a_figure_without_groups_side_by_side_has_no_brackets():
     with pytest.raises(InputError):
         curves.add_bracket("Placebo", "High Dose")
     with pytest.raises(InputError, match="x= is for a figure with by= and x="):
-        one(compare="Placebo").add_bracket("Placebo", "High Dose", x=1)
+        one().add_comparison("p-value", to="Placebo").add_bracket(
+            "Placebo", "High Dose", x=1
+        )
 
 
 @pytest.mark.parametrize(
@@ -350,10 +380,7 @@ def test_a_figure_without_groups_side_by_side_has_no_brackets():
     [
         ({"x": "visitt"}, "x=.*'visit'"),
         ({"by": "armm"}, "'arm'"),
-        ({"compare": "Plac"}, "compare=: there is no group 'Plac'"),
         ({"whiskers": "iqr"}, "whiskers"),
-        ({"test": "anova"}, "test"),
-        ({"by": None, "compare": True}, "by="),
         ({"x": "alt"}, "too many to show each"),
         ({"panels": ["sex"]}, "panels=: write one column"),
     ],
@@ -369,7 +396,7 @@ def test_errors_say_what_to_write(more, message):
 @pytest.mark.parametrize("fontsize", SIZES)
 @pytest.mark.parametrize("width", WIDTHS)
 def test_the_usual_figure_fits_every_size(width, fontsize):
-    plot = visits(compare="Placebo").means().points()
+    plot = visits().add_comparison("p-value", to="Placebo").means().points()
     plot = plot.add_bracket("Placebo", "High Dose", x="Week 16")
     page = plot.font(fontsize=fontsize).layout(width=width)._layout_of()
     assert faults(page) == []
@@ -391,7 +418,12 @@ def test_the_name_of_the_numbers_below_stands_left_of_the_axis():
 
 def test_texts_of_brackets_moved_from_the_edge_do_not_meet():
     """Found by random figures: both were pushed in from the right edge."""
-    plot = one(compare="all pairs").layout(width=3.5).font(fontsize=12)
+    plot = (
+        one()
+        .add_comparison("p-value", to="all pairs")
+        .layout(width=3.5)
+        .font(fontsize=12)
+    )
     plot = plot.add_bracket("Placebo", "Low Dose", text="A text of several words")
     plot = plot.add_bracket("Low Dose", "High Dose", text="Another one of several")
     assert faults(plot._layout_of()) == []

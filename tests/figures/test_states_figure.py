@@ -180,7 +180,8 @@ def test_a_method_changes_a_state(tmp_path):
     found = {m.group: looks.look("areas", m.group, own=m.own) for m in areas(plot)}
     assert to_hex(found["Dead"]["color"]) == "#000000"
     assert found["Stopped"]["hatch"] == "/" and not found["Dead"]["hatch"]
-    assert "<pattern" in plot.save(tmp_path / "a.svg").read_text()
+    plot.save(path := tmp_path / "a.svg")
+    assert "<pattern" in path.read_text()
     hidden = draw().group("Dead", visible=False)._layout_of()
     assert "Dead" not in texts(hidden, "legend")
 

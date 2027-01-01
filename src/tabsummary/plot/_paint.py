@@ -17,7 +17,7 @@ from typing import Any
 
 import numpy as np
 
-from .._errors import SummaryWarning
+from .._errors import warn
 from ._colors import INK, SCALE, brightness, hatch_color
 from ._layout import Key, Page, Plot, Text, some
 from ._measure import RAISED, SCRIPT, families, settings, width
@@ -123,6 +123,11 @@ class Painter:
             )  # fmt: skip
             self._is(letters, text)
             x += width((run,), font)
+        if font.underline and x:  # matplotlib has no underlined letters
+            start = np.array([text.x, text.y]) - across * 0.14 * font.size
+            xs, ys = np.column_stack([start, start + along * x]).tolist()
+            look = {"color": font.color, "linewidth": 0.07 * font.size}
+            self._line(text, xs, ys, look, 4.0)
 
     def _key(self, key: Key) -> None:
         entry = key.entry
@@ -495,6 +500,8 @@ def as_bytes(
     with settings(looks.base().names):
         painter = drawn(page, looks, change, placed)
         extra: dict[str, Any] = {"metadata": when} if when else {}
+        if kind == "eps":
+            _solid(painter.figure)
         if kind == "tiff":
             extra = {"pil_kwargs": {"compression": "tiff_lzw"}}
         if says:
@@ -513,6 +520,44 @@ def as_bytes(
     return re.sub(r'<g id="(piece-\d+)">', named, text).encode()
 
 
+def as_one_pdf(
+    sheets: Sequence[tuple[Page, Looks]], dpi: float, about: str,
+    change: Sequence[Callable[..., Any]] = (),
+) -> bytes:  # fmt: skip
+    """All pictures of a figure, each on a page of its own size."""
+    from matplotlib.backends.backend_pdf import PdfPages
+
+    out, known = io.BytesIO(), {"CreationDate": None, "Title": about}
+    with (
+        settings(sheets[0][1].base().names), _letters_there(),
+        PdfPages(out, metadata=known) as pdf,
+    ):  # fmt: skip
+        for page, looks in sheets:
+            pdf.savefig(drawn(page, looks, change).figure, dpi=dpi)
+    return out.getvalue()
+
+
+def _solid(figure: Any) -> None:
+    """An EPS file knows no clear colors, so they are mixed with the white paper."""
+    from matplotlib.colors import to_rgba_array
+
+    for one in figure.findobj(lambda a: a.get_alpha() is not None):
+        share = one.get_alpha()
+        one.set_alpha(None)
+        for word in ("facecolor", "edgecolor", "color", "markerfacecolor",
+                     "markeredgecolor"):  # fmt: skip
+            line = hasattr(one, "get_markerfacecolor")
+            if not hasattr(one, f"get_{word}") or (word == "color" and not line):
+                continue
+            color = to_rgba_array(getattr(one, f"get_{word}")())
+            seen = color[:, 3] > 0
+            color[seen, :3] = 1 - share * (1 - color[seen, :3])
+            color[seen, 3] = 1
+            if len(color):
+                new = color if len(color) > 1 else tuple(color[0])
+                getattr(one, f"set_{word}")(new)
+
+
 @contextlib.contextmanager
 def _letters_there() -> Iterator[None]:
     """One warning for all letters that no font of the figure has."""
@@ -526,10 +571,10 @@ def _letters_there() -> Iterator[None]:
         else:
             warnings.warn_explicit(one.message, one.category, one.filename, one.lineno)
     if lost:
-        warnings.warn(
+        warn(
             f"The font has no {', '.join(map(repr, lost))}, so a box stands there. "
             'Write a font of this computer that has them, for example .font("Arial '
-            'Unicode MS").', SummaryWarning, stacklevel=2,
+            'Unicode MS").',
         )  # fmt: skip
 
 

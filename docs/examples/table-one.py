@@ -8,23 +8,22 @@ chi-square test for the percentages.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 lung = pd.read_csv("data/lung.csv")
-
-table = (
-    ts.summary(
+(
+    ts.table(
         lung,
-        {"age": "Age (years)", "weight_loss": "Weight loss (pounds)"},
-        by="sex",
-        flags={"ECOG 2 or more": {"ecog": ">=2"}},
+        id="row",
+        columns="sex",
+        labels={"age": "Age (years)", "weight_loss": "Weight loss (pounds)"},
     )
-    .stats({"age": "mean (sd)", "weight_loss": "median (q1, q3)"})
+    .add_summary("age", stats="mean (sd)")
+    .add_summary("weight_loss", stats="median (q1, q3)")
+    .add_count(label="ECOG 2 or more", where={"ecog": ">=2"})
+    .add_comparison("p-value")
     .precision(sd="data+1", percent=".0%", p=".2f")
-    .p_values()
+    .title("Table 1", "Baseline characteristics, by sex")
+    .save("table-one.pdf", "table-one.docx", "table-one.rtf", "table-one.xlsx")
 )
-
-report = tr.Report(table).title("Table 1", "Baseline characteristics, by sex")
-report.save("table-one.pdf", "table-one.docx", "table-one.rtf")

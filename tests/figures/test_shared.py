@@ -36,8 +36,10 @@ def sample():
 
 def test_same_figure_gives_same_file(tmp_path):
     for kind in ("svg", "pdf", "png"):
-        a = sample().save(tmp_path / f"a.{kind}").read_bytes()
-        assert a == sample().save(tmp_path / f"b.{kind}").read_bytes()
+        one, two = (tmp_path / f"{name}.{kind}" for name in "ab")
+        sample().save(one)
+        sample().save(two)
+        assert one.read_bytes() == two.read_bytes()
 
 
 def test_shows_itself_in_a_notebook():
@@ -77,7 +79,7 @@ def test_first_colors_differ_in_grey():
 
 def test_groups_differ_without_color():
     looks = _colors.styles([str(i) for i in range(8)]).values()
-    assert len({(s.dash, s.point) for s in looks}) == 8
+    assert len({s.point for s in looks}) == 8
 
 
 def test_numbers_come_back_in_the_library_of_the_user():

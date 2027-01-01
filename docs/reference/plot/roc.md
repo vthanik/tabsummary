@@ -6,7 +6,7 @@
 |---|---|
 | [`plot.bland_altman`](bland_altman.md) | Agreement of two methods |
 | [`stat.roc`](../stat/diagnostic-tests.md#roc) | The area, its interval and every cutoff as numbers |
-| [`model`](../model.md) | Regression models, with odds ratios, hazard ratios or adjusted means |
+| [`Table.add_model`](../table/add_model.md) | Regression models as a table, with odds ratios, hazard ratios or adjusted means |
 | [Change a figure](../figure.md) | Legend, axes, colors, texts and size: a method for each part |
 | [Relationship between two variables](../../guide/figures/two-numbers.md) | User guide |
 
@@ -97,14 +97,14 @@ both
 For two scores, the line below the areas is the first area minus the second, with the p-value of the DeLong
 test. With three or more scores, there is no test.
 
-### `.stats()`: which results are printed
+### `.add_stats()`: which results are printed
 
 Possible names are `"n"`, `"events"` and `"area"`, with two scores also `"difference"`, and with
 `best_cut=True` also `"best cut"`, `"sensitivity"` and `"specificity"`. A dictionary sets your own heading,
 and `loc` puts the results into a corner of the plot:
 
 ```python
-both.stats({"area": "AUC (95% CI)"}, loc="lower right")
+both.add_stats({"area": "AUC (95% CI)"}, loc="lower right")
 ```
 
 `plot.results` has all of them, not rounded:
@@ -192,10 +192,10 @@ both.group("Bilirubin", color="black").group(
 )
 ```
 
-### `.legend()`: a legend instead of the names at the curves
+### `.legend()`: the names at the curves instead of a legend
 
 ```python
-both.legend("bottom").lines(linewidth=2.5).reflines(linestyle="dotted")
+both.legend("lines").lines(linewidth=2.5).reflines(linestyle="dotted")
 ```
 
 ### An event column that is only filled for some subjects
@@ -233,5 +233,5 @@ ts.plot.roc(liver, ["bilirubin", "copper"], event=died, by="sex")
 The best cutoff must be asked for:
 
 ```{.python .error}
-ts.plot.roc(liver, "bilirubin", event=died).stats("best cut")
+ts.plot.roc(liver, "bilirubin", event=died).add_stats("best cut")
 ```

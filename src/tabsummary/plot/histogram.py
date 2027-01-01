@@ -40,12 +40,12 @@ def histogram(
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
     panels: str | None = None,
+    pages: str | Sequence[str] | None = None,
     binwidth: float | str | None = None,
     curve: Literal["normal", "kernel"] | None = None,
     stats: Literal["percent", "n"] = "percent",
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
-    pool: Mapping[str, Sequence[str]] | None = None,
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
@@ -66,6 +66,8 @@ def histogram(
         where: Selects rows, for example ``where={"AVISIT": "Week 24"}``.
         panels: Column that splits the figure once more, for example ``"SEX"``. Its
             values stand side by side.
+        pages: One picture for each value of this column, or for each combination of a
+            list of columns: ``pages=["SEX", "AGEGR1"]``.
         binwidth: Width of a bar in the unit of the data. With ``10``, the ages 60 to 69
             are one bar: a value at an edge belongs to the bar at its right. For dates
             ``"month"``, ``"2 weeks"`` or a number of days. Default: a round number that
@@ -76,8 +78,7 @@ def histogram(
             ``"n"``, the number of subjects.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and panels.
-        pool: Adds a plot that combines groups, for example
-            ``{"Any dose": ["Low Dose", "High Dose"]}``.
+            One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a plot for all subjects, for example ``"All patients"``.
         labels: Labels for your columns, for example ``{"AGE": "Age (years)"}``.
 
@@ -100,7 +101,7 @@ def histogram(
         one_of(curve, tuple(CURVES), "curve")
     words = {
         "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
-        "pool": pool, "total": total, "labels": labels,
+        "total": total, "labels": labels,
     }  # fmt: skip
     seen, notes = read_cells("histogram", data, x, None, panels, words, on_x=True)
     return _Bars(seen, notes, binwidth, curve, stats).figure()
@@ -195,7 +196,8 @@ class _Bars(Cells):
     def _rows(self) -> Source:
         """Where ``add_points`` finds the plot of a row."""
         asked, several = self.seen.asked, len(self.names) > 1
-        split = [*(asked.people.by if several else ()), *asked.within]
+        split = [*(asked.people.by if several else ())]
+        split += [asked.panels] if asked.panels else []
         known = [c for c in split if c in asked.data.names]
         return Source(asked.data, None, None, known[0] if len(split) == 1 and known
                       else None)  # fmt: skip

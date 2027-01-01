@@ -2,7 +2,7 @@
 
 This folder shows that the package calculates right. It takes examples whose results other people have
 already published, calculates each one again, and puts the numbers side by side: SAS, R, Python
-packages, and this package. We also ran 4050 of the numbers in SAS ourselves, to see all their digits.
+packages, and this package. We also ran 4041 of the numbers in SAS ourselves, to see all their digits.
 You need no SAS and no R to run the check.
 
 On 29 December 2026 it compared 6111 numbers from 138 examples. We know the reason of every
@@ -92,8 +92,8 @@ that is listed twice.
 | Published SAS output | 88 | 2107 equal, 108 different | 1855 equal, 281 different | 2214 equal | 1472 equal, 31 different |
 | Help pages of R | 26 | SAS did not publish these | 181 equal, 34 different | 229 equal | 212 equal |
 | Report of the CDISC pilot study | 9 | 1826 equal, 19 different | 12 equal, 59 different | 1845 equal | 1709 equal |
-| Our own examples, for what no manual prints | 15 | none | 1603 equal, 25 different | 1114 equal, 7 different | none |
-| Together | 138 | 3933 equal, 127 different | 3651 equal, 399 different | 5402 equal, 7 different | 3393 equal, 31 different |
+| Our own examples, for what no manual prints | 15 | none | 1594 equal, 25 different | 1105 equal, 7 different | none |
+| Together | 138 | 3933 equal, 127 different | 3642 equal, 399 different | 5393 equal, 7 different | 3393 equal, 31 different |
 
 Of the 399 numbers that differ from our SAS run, 383 are equal as soon as SAS gets stricter limits for
 the end of its steps.
@@ -128,10 +128,11 @@ are the ones to know:
 
 `run_models` puts one data set, the public pilot study with three groups, through every kind of model:
 analysis of covariance, MMRM, logistic, ordinal, Cox, Poisson and negative binomial, with adjusted means,
-all differences, Dunnett and Tukey. `run_crossover` is a crossover study. SAS and this package agree on
-all 1232 numbers. Change of the score at week 24, analysis of covariance:
+all differences and Dunnett, and plain groups with Tukey. `run_crossover` is a crossover study. SAS and this
+package agree on all 1223 numbers. Nine p-values of SAS are not compared, because this package has no Tukey
+correction for adjusted means. Change of the score at week 24, analysis of covariance:
 
-| | SAS | R | `ts.over_time(...).compare(..., adjust=...)` |
+| | SAS | R | `.add_comparison("adjusted mean (ci)", "difference (ci)", "p-value", to="Placebo", covariates=["base", "site"])` |
 |---|---|---|---|
 | Adjusted mean, placebo | 2.473676 | 2.473676 | 2.473676 |
 | Adjusted mean, low dose | 2.006893 | 2.006893 | 2.006893 |

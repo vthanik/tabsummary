@@ -823,8 +823,9 @@ CATALOGUE = (
             'ts.stat.mmrm(change, data, ["group*visit", "baseline*visit"], '
             'id="subject", time="visit", means="group")'
         ),
-        in_table='ts.model(df, kind="mmrm", value="change", time="visit", '
-        'id="subject", predictors=["group*visit", "baseline*visit"], means="group")',
+        in_table='.add_model("mmrm", value="change", time="visit", '
+        'predictors=["group*visit", "baseline*visit"], classes=["group", "visit"], '
+        'reference={"group": "Placebo"}, stats=["mean (ci)", "estimate (ci)"])',
         sas="PROC MIXED; REPEATED / TYPE=UN; MODEL / DDFM=KR; LSMEANS / DIFF CL",
         r="mmrm::mmrm(), emmeans()",
         words=(

@@ -1,28 +1,38 @@
-"""Three linear models side by side
+"""Three linear models in one table
 
-Each model adds one predictor. The cells show the mean difference in grams with its standard error in
-parentheses, and stars for a small p-value. The estimated effect of smoking is larger after adjustment for
-race.
+Each model adds one predictor. The cells show the difference in mean birth weight in grams, with its standard
+error in parentheses. The estimated effect of smoking is larger after adjustment for race.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 births = pd.read_csv("data/births.csv")
-predictors = {"smokes": "Smokes", "race": "Race", "age": "Age (years)"}
-
-models = {}
-for count in (1, 2, 3):
-    models[f"Model {count}"] = ts.model(
+outcome = {"value": "birth_weight", "stats": "estimate (se)"}
+smoking = {"classes": ["smokes"], "reference": {"smokes": "no"}}
+both = {
+    "classes": ["smokes", "race"],
+    "reference": {"smokes": "no", "race": "White"},
+}
+(
+    ts.table(
         births,
-        kind="linear",
-        value="birth_weight",
-        predictors=dict(list(predictors.items())[:count]),
-        levels={"smokes": ["no", "yes"], "race": ["White", "Black", "Other"]},
-    ).stats("difference (se){stars}")
-table = ts.combine(models, beside=True)
-
-report = tr.Report(table).title("Table 12", "Predictors of birth weight (g)")
-report.save("models-beside.pdf", "models-beside.docx", "models-beside.rtf")
+        id="mother",
+        levels={"race": ["White", "Black", "Other"]},
+        labels={"smokes": "Smokes", "race": "Race", "age": "Age (years)"},
+    )
+    .add_part("Model 1")
+    .add_model("linear", predictors=["smokes"], **smoking, **outcome)
+    .add_part("Model 2")
+    .add_model("linear", predictors=["smokes", "race"], **both, **outcome)
+    .add_part("Model 3")
+    .add_model("linear", predictors=["smokes", "race", "age"], **both, **outcome)
+    .title("Table 12", "Predictors of birth weight (g)")
+    .save(
+        "models-beside.pdf",
+        "models-beside.docx",
+        "models-beside.rtf",
+        "models-beside.xlsx",
+    )
+)

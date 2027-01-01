@@ -1,5 +1,3 @@
-"""The first of the two tables, dose 1, step by step."""
-
 import pandas as pd
 import tabreport as tr
 
@@ -9,40 +7,72 @@ adsl = pd.read_csv("data/vax_adsl.csv")
 doses = pd.read_csv("data/vax_doses.csv")  # one row for each dose of a subject
 diary = pd.read_csv("data/vax_diary.csv")  # one row for each reaction and day
 
-# Only the first dose
-doses = doses[doses["DOSE"] == "Dose 1"]
-diary = diary[diary["DOSE"] == "Dose 1"]
-
 # Is there an entry on all seven days?
-days = diary.groupby(["USUBJID", "REACTION"])["DAY"].transform("nunique")
-diary = diary.assign(ALLDAYS=days == 7)
+days = diary.groupby(["USUBJID", "DOSE", "REACTION"])["DAY"].transform("nunique")
+diary["ALLDAYS"] = days == 7
 
-subjects = ts.subject_data(
-    adsl.merge(doses),
+arms = {"TRT01A": ["Vaccine", "Placebo"]}
+rows = {
+    "REACTION": ["Pain", "Redness", "Swelling", "Fatigue", "Headache", "Fever"],
+    "DAY": {
+        "Day 1": 1,
+        "Day 2": 2,
+        "Day 3": 3,
+        "Day 4": 4,
+        "Day 5": 5,
+        "Day 6": 6,
+        "Day 7": 7,
+    },
+}
+labels = {"REACTION": "Reaction", "DAY": "Day"}
+
+# The subjects who got dose 1
+subjects_1 = ts.subject_data(
+    adsl.merge(doses[doses["DOSE"] == "Dose 1"]),
     id="USUBJID",
     by="TRT01A",
-    levels={"TRT01A": ["Vaccine", "Placebo"]},
+    levels=arms,
 )
-table = subjects.counts(
-    diary,
-    flags={
-        "Day 1": {"DAY": 1},
-        "Day 2": {"DAY": 2},
-        "Day 3": {"DAY": 3},
-        "Day 4": {"DAY": 4},
-        "Day 5": {"DAY": 5},
-        "Day 6": {"DAY": 6},
-        "Day 7": {"DAY": 7},
-        "All 7 days": {"ALLDAYS": True},
-    },
-    within="REACTION",
-    levels={
-        "REACTION": ["Pain", "Redness", "Swelling", "Fatigue", "Headache", "Fever"]
-    },
+# A block for each reaction, and in it a row for each day
+table_1 = (
+    subjects_1.table(
+        diary[diary["DOSE"] == "Dose 1"],
+        sections="REACTION",
+        per_subject={"DAY": "each"},
+        levels=rows,
+        labels=labels,
+    )
+    .add_count("DAY")
+    .add_count(label="All 7 days", where={"ALLDAYS": True})
+    .section_headings("column")  # the reactions in a column of their own
+    .page_breaks(keep_together="REACTION")
+    .title("Table 14.3.1.28", "Diary entries after dose 1", "Vaccinated subjects")
 )
-table = table.headings("column", names=["Reaction", "Day"]).blank_lines()
 
-report = tr.Report(table).title(
-    "Table 14.3.1.28", "Diary entries after dose 1", "Vaccinated subjects"
+# The subjects who got dose 2
+subjects_2 = ts.subject_data(
+    adsl.merge(doses[doses["DOSE"] == "Dose 2"]),
+    id="USUBJID",
+    by="TRT01A",
+    levels=arms,
 )
-report.save("diary-dose-1.pdf")
+# A block for each reaction, and in it a row for each day
+table_2 = (
+    subjects_2.table(
+        diary[diary["DOSE"] == "Dose 2"],
+        sections="REACTION",
+        per_subject={"DAY": "each"},
+        levels=rows,
+        labels=labels,
+    )
+    .add_count("DAY")
+    .add_count(label="All 7 days", where={"ALLDAYS": True})
+    .section_headings("column")  # the reactions in a column of their own
+    .page_breaks(keep_together="REACTION")
+    .title("Table 14.3.1.29", "Diary entries after dose 2", "Vaccinated subjects")
+)
+
+# Both tables in one file
+tr.Report([table_1, table_2]).save(
+    "diary-days.pdf", "diary-days.docx", "diary-days.rtf", "diary-days.xlsx"
+)

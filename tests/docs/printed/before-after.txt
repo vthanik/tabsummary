@@ -1,0 +1,19 @@
+                                                            Table 6
+                                            Weight (pounds) before and after therapy
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                               Cognitive                    Family
+                          Usual care        Cognitive          Family       minus Usual care           minus Usual care
+                            (N=26)           (N=29)            (N=17)           (95% CI)      p-value      (95% CI)      p-value
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Before, mean (SD)      81.6 (5.7)        82.7 (4.8)       83.2 (5.0)
+
+After, mean (SD)       81.1 (4.7)        85.7 (8.4)       90.5 (8.5)
+  Adjusted mean (SE)   81.5 (1.4)        85.6 (1.3)       90.1 (1.7)         4.1 (0.3, 7.9)    0.034   8.7 (4.3, 13.0)   <0.001
+
+Change, mean (95% CI)  -0.5 (-3.7, 2.8)   3.0 (0.2, 5.8)   7.3 (3.6, 10.9)
+  Adjusted mean (SE)   -0.9 (1.4)         3.2 (1.3)        7.7 (1.7)         4.1 (0.3, 7.9)    0.034   8.7 (4.3, 13.0)   <0.001
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+95% CI for means: t interval.
+Before: not compared, because it is a covariate.
+Difference in means: analysis of covariance with Before, all groups in one model.
+p-value: analysis of covariance, adjusted for Before.

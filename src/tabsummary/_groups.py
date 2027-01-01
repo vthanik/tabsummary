@@ -18,13 +18,13 @@ import numpy as np
 from ._data import Codes, Data, Mask, plain, same_value, text_of
 from ._errors import InputError, nearest
 from ._names import in_text, is_code
-from ._weights import Words
-from ._weights import survey as read_survey
 
 if TYPE_CHECKING:
     from ._ask import Ask
 
 SINGLE, JOINED, TOTAL = "single", "joined", "total"
+NO_VALUE = "Missing"
+"""The name of the empty values."""
 
 
 @dataclass(frozen=True)
@@ -40,6 +40,11 @@ class Level:
     def mask(self) -> Mask:
         """The rows of the data."""
         out: Mask = self.hits[self.codes]
+        return out
+
+    def __getitem__(self, rows: Any) -> Mask:
+        """Do these rows have it? ``mask`` holds all rows, and this only those."""
+        out: Mask = self.hits[self.codes[rows]]
         return out
 
 
@@ -67,24 +72,17 @@ def levels_of(
     """
     codes, values = data.codes(name, "levels=")
     want = (levels or {}).get(name)
+    if isinstance(want, str):
+        want = order_from([data], name, want)
     turned: Mapping[Any, Any] = {}
     spots = {v: i for i, v in enumerate(values)} if want is None else None
     if want is None:
-        order = _order(data, name, values)
-        labels = [text_of(v) for v in order]
-        if data.is_yes_no(name):
-            order, labels = [True, False], ["Yes", "No"]
-        want = [*zip(labels, order, strict=True)]
-        if len(set(labels)) < len(labels):  # "1" and 1, or "A" and "A "
-            joined: dict[str, list[Any]] = {}
-            for label, value in want:
-                joined.setdefault(label, []).append(value)
-            want = [*joined.items()]
+        want = [*_own_levels(data, name, values).items()]
     elif isinstance(want, Mapping):
         turned = want
         want = [(str(k), v) for k, v in want.items()]
     elif isinstance(want, list | tuple):
-        want = [(text_of(v), v) for v in want]
+        want = _with_names(want)
     else:
         raise InputError(
             f"levels=: write a list for {name}, or a dictionary with your text first: "
@@ -99,9 +97,14 @@ def levels_of(
             own = isinstance(meant, list | tuple | set | frozenset)
             listed |= {text_of(one) for one in (meant if own else [meant])}
     for label, meant in want:
-        many = meant if isinstance(meant, list | tuple | set | frozenset) else [meant]
+        several = isinstance(meant, list | tuple | set | frozenset)
         hits = np.zeros(len(values) + 1, bool)
-        for one in many:
+        if spots is None:
+            keep = data.without(name, meant, "levels=")
+            hits = hits if keep is None else keep
+            meant = meant if keep is None else []
+            several |= keep is not None
+        for one in meant if several else [meant]:
             if spots is None:
                 hits |= data._hits(
                     name, plain(one), values, "levels=", quiet=True,
@@ -120,6 +123,68 @@ def levels_of(
             f"{{{twice!r}: [first, second]}}."
         )
     return out
+
+
+def _own_levels(data: Data, name: str, values: list[Any]) -> dict[str, list[Any]]:
+    """By name of a level the values of the data, in order, without ``levels=``."""
+    if data.is_yes_no(name):
+        return {"Yes": [True], "No": [False]}
+    out: dict[str, list[Any]] = {}
+    for value in _order(data, name, values):  # "1" and 1, or "A" and "A ", are one
+        out.setdefault(text_of(value), []).append(value)
+    return out
+
+
+def values_by_level(data: Data, name: str) -> dict[str, list[Any]]:
+    """The values of the data that each level of a column stands for."""
+    values = data.codes(name, "levels=")[1]
+    spots = {v: i for i, v in enumerate(values)}
+    return {
+        label: sorted((v for v in many if v in spots), key=spots.__getitem__)
+        for label, many in _own_levels(data, name, values).items()
+    }
+
+
+def _with_names(values: Sequence[Any]) -> list[tuple[str, Any]]:
+    """The values of a list with their own texts. ``None`` is called "Missing"."""
+    texts = {text_of(v) for v in values if plain(v) is not None}
+    empty = NO_VALUE if NO_VALUE not in texts else f"{NO_VALUE} value"
+    return [(empty if plain(v) is None else text_of(v), v) for v in values]
+
+
+def order_from(frames: Sequence[Data], name: str, said: str) -> list[Any]:
+    """``levels={"AVISIT": "AVISITN"}``: the values, sorted by another column."""
+    for column in (name, said):
+        if not any(column in data.names for data in frames):
+            known = dict.fromkeys(n for data in frames for n in data.names)
+            raise InputError(
+                f"levels=: write a list for {name}, or a dictionary with your text "
+                f'first: {{"{name}": {{"Women": "F", "Men": "M"}}}}. Another column '
+                f"can sort it too, but there is no column {column!r}. "
+                f"{nearest(column, known)}"
+            )
+    data = next((d for d in frames if {name, said} <= {*d.names}), None)
+    if data is None:
+        raise InputError(
+            f"levels=: {name} and {said} must stand in the same data frame."
+        )
+    codes, values = data.codes(name)
+    order, numbers = data.codes(said)
+    found: dict[Any, set[Any]] = {}
+    for i, j in {*zip(codes.tolist(), order.tolist(), strict=True)}:
+        if i >= 0:
+            found.setdefault(values[i], set()).add(numbers[j] if j >= 0 else None)
+    for value, own in found.items():
+        if len(own) != 1 or own == {None}:
+            what = "no value" if own == {None} else f"{len(own)} values"
+            raise InputError(
+                f"levels=: {value!r} of {name} has {what} in {said}, so its place "
+                f"is not clear. Write a list: levels={{{name!r}: [...]}}."
+            )
+    places = {value: next(iter(own)) for value, own in found.items()}
+    if all(isinstance(place, int | float) for place in places.values()):
+        return sorted(places, key=lambda v: (places[v], natural(v)))
+    return sorted(places, key=lambda v: natural(places[v]))
 
 
 def _check_not_turned(name: str, want: Mapping[Any, Any], values: list[Any]) -> None:
@@ -143,10 +208,7 @@ def _order(data: Data, name: str, values: list[Any]) -> list[Any]:
     if pairs is not None:
         known = sorted(pairs, key=lambda v: (pairs[v], natural(v)))
         return known + [v for v in values if v not in pairs]
-    try:
-        return sorted(values, key=natural)
-    except TypeError:
-        return sorted(values, key=str)
+    return sorted(values, key=natural)
 
 
 def unnamed(data: Data, name: str, levels: Sequence[Level]) -> Mask:
@@ -156,6 +218,36 @@ def unnamed(data: Data, name: str, levels: Sequence[Level]) -> Mask:
     for one in levels:
         known |= one.hits
     out: Mask = (codes >= 0) & ~known[codes]
+    return out
+
+
+def contains(a: Mask, b: Mask) -> bool:
+    return not (b & ~a).any()
+
+
+def are_apart(levels: Sequence[Level]) -> bool:
+    """Does each value belong to one level? So it is without classes."""
+    often = np.zeros(len(levels[0].hits) if levels else 0, int)
+    for one in levels:
+        often += one.hits
+    return not (often > 1).any()
+
+
+def kinds_of(levels: Sequence[Level]) -> list[tuple[str, tuple[str, ...]]]:
+    """A class that contains other ones, such as "Any dose", is no group of its own."""
+    if are_apart(levels):
+        return [(SINGLE, (one.label,)) for one in levels]
+    out = []
+    for one in levels:
+        inside = tuple(
+            other.label
+            for other in levels
+            if other is not one
+            and other.hits.any()
+            and contains(one.hits, other.hits)
+            and one.hits.sum() > other.hits.sum()
+        )
+        out.append((JOINED, inside) if inside else (SINGLE, (one.label,)))
     return out
 
 
@@ -190,11 +282,9 @@ def not_shown(
     return f"Not shown{where}: {count} with another value of {in_text(label)}{what}."
 
 
-def _check_words(levels: Any, pool: Any, total: Any) -> None:
+def _check_words(levels: Any, total: Any) -> None:
     if levels is not None and not isinstance(levels, Mapping):
         raise InputError('levels=: write {"sex": ["female", "male"]}.')
-    if pool is not None and not isinstance(pool, Mapping):
-        raise InputError('pool=: write {"Any dose": ["Low", "High"]}.')
     if not isinstance(total, bool | str) or total == "":
         raise InputError(f"total=: write True, or the heading as text, not {total!r}.")
 
@@ -223,6 +313,9 @@ class Group:
 class People:
     """The subjects: their number, their groups, and how other tables find them."""
 
+    single = False
+    """Do they come from ``ts.table(data)``, without ``ts.subject_data``?"""
+
     def __init__(
         self,
         table: Data,
@@ -232,10 +325,7 @@ class People:
         where: Mapping[str, Any] | None = None,
         also: Mapping[str, Any] | None = None,
         levels: Mapping[str, Any] | None = None,
-        pool: Mapping[str, Sequence[str]] | None = None,
         total: bool | str = False,
-        survey: Words | None = None,
-        among: Mapping[Any, Any] | None = None,
     ) -> None:
         self.id = id
         self.by = [by] if isinstance(by, str) else [*(by or ())]
@@ -243,23 +333,21 @@ class People:
             raise InputError("by=: at most two columns, the outer heading first.")
         if len(set(self.by)) < len(self.by):
             raise InputError(f"by=: {self.by[0]} is listed twice.")
-        _check_words(levels, pool, total)
+        _check_words(levels, total)
         for one in self.by:
             table.need(one, "by=")
         if id is not None:
             table.need(id, "id=")
         self.everybody = table
+        self.where = where or {}
         keep = table.where(where) & table.where(also)
-        if among is not None and id is not None:  # only these ids
-            codes, values = table.codes(id, "id=")
-            keep &= np.array([v in among for v in values] + [False])[codes]
-        self.weights, keep, self.notes = read_survey(table, survey, keep)
+        self.notes: list[str] = []
         self.table = table.keep(keep)
         if where and self.table is not table:
             self.table.before = (table, where)
         self.levels = dict(levels or {})
         self._index(id)
-        self.groups = self._make_groups(pool, total)
+        self.groups = self._make_groups(total)
 
     # ---- subjects
 
@@ -293,16 +381,16 @@ class People:
         raise InputError(
             f"The data must have one row for each subject, but {len(more)} "
             f"{'has' if len(more) == 1 else 'have'} more: {', '.join(more[:3])}"
-            f"{', ...' if len(more) > 3 else ''}. Keep one row for each {self.id}."
+            f"{', ...' if len(more) > 3 else ''}. Keep one row for each {self.id}. "
+            "If each subject had several treatments one after the other, write "
+            "crossover=True."
         )
 
     # ---- groups
 
-    def _make_groups(self, pool: Any, total: bool | str) -> list[Group]:
+    def _make_groups(self, total: bool | str) -> list[Group]:
         everybody = np.ones(self.count, bool)
         if not self.by:
-            if pool:
-                raise InputError("pool= joins groups, so it needs by=.")
             return [Group(("All",), TOTAL, everybody)]
         self.by_levels = [levels_of(self.table, b, self.levels) for b in self.by]
         for name, levels in zip(self.by, self.by_levels, strict=True):
@@ -320,8 +408,10 @@ class People:
             for lost, what in zip((other, none & ~other), words, strict=True):
                 if gone := int((lost & ~shown).sum()):
                     self.notes.append(f"Excluded: {many(gone, 'subject')} {what}.")
+        kinds = [kinds_of(levels) for levels in self.by_levels]
         outer: list[tuple[str, str, Mask, tuple[str, ...]]] = [
-            (one.label, SINGLE, one.mask, (one.label,)) for one in self.by_levels[0]
+            (one.label, kind, one.mask, inside)
+            for one, (kind, inside) in zip(self.by_levels[0], kinds[0], strict=True)
         ]
         if self.twice:
             self.moving = [
@@ -330,21 +420,6 @@ class People:
                 if self._in_two(unnamed(self.table, name, own), own).any()
             ]
         known = {label: mask for label, _, mask, _ in outer}
-        for label, parts in (pool or {}).items():
-            if label in known:
-                raise InputError(f"pool=: there is already a group {label!r}.")
-            joined = np.zeros(self.table.count, bool)
-            own = (parts,) if isinstance(parts, str) else tuple(map(text_of, parts))
-            if not own:
-                raise InputError(f"pool=: {label!r} joins no groups.")
-            for part in own:
-                if part not in known:
-                    raise InputError(
-                        f"pool=: there is no group {part!r}. "
-                        + nearest(part, known, "The groups are")
-                    )
-                joined |= known[part]
-            outer.append((label, JOINED, joined, own))
         if total:
             label = total if isinstance(total, str) else "Total"
             if label in known:
@@ -369,10 +444,11 @@ class People:
         # Both values stand in one row: period 1 with 50 mg, not period 1 and, in
         # another period, 50 mg
         return [
-            Group((label, one.label), kind, self._members(mask & one.mask), parts)
+            Group((label, one.label), kind if own == SINGLE else own,
+                  self._members(mask & one.mask), parts)
             for label, kind, mask, parts in outer
-            for one in self.by_levels[1]
-        ]
+            for one, (own, _) in zip(self.by_levels[1], kinds[1], strict=True)
+        ]  # fmt: skip
 
     def _in_two(self, other: Mask, levels: Sequence[Level]) -> Mask:
         """The subjects with two values. ``other``: rows whose value is not named."""
@@ -436,20 +512,15 @@ class People:
         new.table.labels = {**self.table.labels, **labels}
         return new
 
-    def group(self, key: str, word: str) -> Group:
-        found = [g for g in self.groups if g.key == key]
-        found = found or [g for g in self.groups if g.names[-1] == key]
-        if len(found) == 1:
-            return found[0]
-        if found:
+    def group(self, heading: str) -> Group:
+        """The group that ``to=`` of a figure names, as the figure writes it."""
+        known = {", ".join(g.names): g for g in self.groups}
+        if heading not in known:
             raise InputError(
-                f"{word}: there are {len(found)} groups {key!r}. Write one of "
-                f"{', '.join(repr(g.key) for g in found)}."
+                f"to=: there is no group {heading!r}. "
+                + nearest(heading, known, "The groups are")
             )
-        raise InputError(
-            f"{word}: there is no group {key!r}. "
-            + nearest(key, [g.key for g in self.groups], "The groups are")
-        )
+        return known[heading]
 
     # ---- rows of another table
 
@@ -457,12 +528,19 @@ class People:
         """Find the subject and the groups of every row of ``data``."""
         if data is self.table:
             return Rows(self, data, self.subject, self._row_groups(data, self.subject))
+        subject = self.find(data, id)
+        return Rows(self, data, subject, self._row_groups(data, subject))
+
+    def find(self, data: Data, id: str | None = None) -> Codes:
+        """The number of the subject of every row. -1: ``where=`` leaves it out."""
         id = id or self.id
         if id is None or self.id is None:
             raise InputError(
                 "id=: name the column with the subject. "
                 "Both tables must have it, so that they fit together."
             )
+        if id == self.id and id not in data.names:
+            raise InputError(self._other_id(data))
         codes, values = data.codes(id, "id=")
         position = np.array([self.position.get(v, -1) for v in values] + [-1])
         subject = position[codes]
@@ -472,7 +550,19 @@ class People:
                 "data. Write whose rows they are, or leave them out."
             )
         self._check_unknown(values, position[:-1], id)
-        return Rows(self, data, subject, self._row_groups(data, subject))
+        return subject
+
+    def _other_id(self, data: Data) -> str:
+        """The records name the subject in another way: find the column with the ids."""
+        known = {*self.everybody.codes(str(self.id))[1]}
+        shared = {n: len(known.intersection(data.codes(n)[1])) for n in data.names}
+        best = max(shared, key=lambda n: shared[n], default="...")
+        new = f'{{"{best if shared.get(best) else "..."}": "{self.id}"}}'
+        return (
+            f"id=: the subjects are in {self.id}, and these data have no column of "
+            "this name. Give the column with the subject the same name: "
+            f"data.rename({'columns=' if data.is_pandas else ''}{new})."
+        )
 
     def _check_unknown(self, values: list[Any], position: Any, id: str) -> None:
         lost = [v for v, p in zip(values, position, strict=True) if p < 0]
@@ -483,7 +573,7 @@ class People:
         if not strange:
             return
         if len(strange) == len(values) and known:
-            here = next(iter(known))
+            here = self.everybody.codes(str(self.id))[1][0]
             there = next(v for v in lost if v not in known)
             if isinstance(here, str) != isinstance(there, str):
                 text, number = "text", "numbers"
@@ -499,9 +589,10 @@ class People:
                 "differently?"
             )
         raise InputError(
-            f"id=: {len(strange)} of the data are not among the subjects: "
+            f"id=: {many(len(strange), 'subject')} of the data "
+            f"{'is' if len(strange) == 1 else 'are'} not in the table of all subjects: "
             f"{', '.join(strange[:3])}{', ...' if len(strange) > 3 else ''}. "
-            "Add them to the subjects, or leave their rows out. To leave out subjects "
+            "Add them there, or leave their rows out. To leave out subjects "
             "in all tables, use where= of ts.subject_data."
         )
 

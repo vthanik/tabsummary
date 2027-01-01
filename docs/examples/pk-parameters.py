@@ -1,12 +1,11 @@
 """Pharmacokinetic parameters: all statistics
 
 The full list of statistics for each parameter: the usual ones, the geometric ones, and the SD of the
-logarithms.
+logarithms. The last one is a function of your own. It gets the values of a treatment and returns a number.
 """
 
 import numpy as np
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
@@ -18,42 +17,42 @@ treated = ts.subject_data(
 
 
 def sd_of_logs(values):
-    return np.log(np.asarray(values, dtype=float)).std(ddof=1)
+    return np.log(values).std(ddof=1)
 
 
-table = (
-    treated.summary(
+(
+    treated.table(
         adpp,
-        {"AVAL": "Parameter"},
-        within="PARAM",
+        sections="PARAM",
         where={"PARAMCD": ["AUCLST", "CMAX", "LAMZHL"]},
+        labels={"AVAL": "", "PARAM": "Parameter"},
     )
-    .stats(
-        [
-            "n",
-            "mean",
-            "mean ci",
-            "sd",
-            "median",
-            "min, max",
-            "geometric mean",
-            "geometric mean ci",
-            "geometric cv",
-            sd_of_logs,
-        ]
+    .add_summary(
+        "AVAL",
+        stats={
+            "n": "n",
+            "Mean": "mean",
+            "Mean 95% CI": "mean ci",
+            "SD": "sd",
+            "Median": "median",
+            "Min, Max": "min, max",
+            "Geometric mean": "geometric mean",
+            "Geometric mean 95% CI": "geometric mean ci",
+            "Geometric CV %": "geometric cv",
+            "SD of logs": sd_of_logs,
+        },
     )
     .precision(".3g")
-    .texts({"Sd of logs": "SD of logs"})
-    .blank_lines()
-)
-
-report = (
-    tr.Report(table)
+    .page_breaks(keep_together="PARAM")
     .title(
         "Table 14.4.3",
         "Pharmacokinetic parameters: all statistics",
         "Pharmacokinetic population",
     )
-    .page(keep_together=True)
+    .save(
+        "pk-parameters.pdf",
+        "pk-parameters.docx",
+        "pk-parameters.rtf",
+        "pk-parameters.xlsx",
+    )
 )
-report.save("pk-parameters.pdf", "pk-parameters.docx", "pk-parameters.rtf")

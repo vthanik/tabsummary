@@ -7,7 +7,7 @@
 | [`plot.means`](means.md) | Mean of each group over time, for any other value |
 | [`plot.lines`](lines.md) | One line for each subject |
 | [`plot.dose_response`](dose_response.md) | Mean or percent at each dose, with a fitted curve |
-| [`over_time`](../over_time.md) | Table of statistics at each time |
+| [`Table.add_summary`](../table/add_summary.md) | Table of statistics at each time |
 | [Change a figure](../figure.md) | Legend, axes, colors, texts and size: a method for each part |
 | [Values over time](../../guide/figures/over-time.md) | User guide |
 
@@ -33,7 +33,8 @@
 :   Estimate, and in parentheses what the error bar shows. A note below the figure says it too.
 
     - `"mean (sd)"`: mean, and one standard deviation in each direction. This is the default.
-    - `"mean (se)"`, `"mean (ci)"`: one standard error, or the confidence interval.
+    - `"mean (se)"`, `"mean (ci)"`: one standard error, or the confidence interval. Its level can stand in
+      the word: `"mean (90% ci)"`.
     - `"geometric mean (ci)"`: the usual summary of a concentration. All values of a group at a time must
       be above 0. If not, there is no point at this time, and a note says so. See `below`.
     - `"median (q1, q3)"`: median and quartiles.
@@ -59,10 +60,6 @@
 
 `intervals`
 :   `"both"` is the default. `"upper"` draws only the upper half of the error bars.
-
-`confidence`
-:   Confidence level, between 0 and 1: `confidence=0.90` gives 90% intervals. It applies to `(ci)` in
-    `stats`.
 
 ## Examples
 
@@ -215,12 +212,10 @@ ts.plot.concentration(twodoses, **tablets, **first_day).bands()
 
 On a log axis, an area with a lower limit of 0 or below goes down to the edge of the plot, and a note says so.
 
-### `confidence=`: the confidence level
+### The confidence level
 
 ```python
-ts.plot.concentration(
-    twodoses, **tablets, **after, stats="geometric mean (ci)", confidence=0.9
-)
+ts.plot.concentration(twodoses, **tablets, **after, stats="geometric mean (90% ci)")
 ```
 
 ### `panels=`: a plot for each group

@@ -35,15 +35,14 @@ def concentration(
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
     panels: str | None = None,
+    pages: str | Sequence[str] | None = None,
     stats: str = "mean (sd)",
     limit: float | None = None,
     below: Literal["zero", "half", "limit", "exclude"] | None = None,
     below_where: Mapping[str, Any] | None = None,
     intervals: Literal["both", "upper"] = "both",
-    confidence: float = 0.95,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
-    pool: Mapping[str, Sequence[str]] | None = None,
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
@@ -67,6 +66,8 @@ def concentration(
             counts as one.
         where: Selects rows, for example ``where={"PARAMCD": "XAN"}``.
         panels: Column that splits the figure, one plot for each value.
+        pages: One picture for each value of this column, or for each combination of a
+            list of columns: ``pages=["SEX", "AGEGR1"]``.
         stats: Estimate and error bar: ``"mean (sd)"``, ``"mean (se)"``,
             ``"mean (ci)"``, ``"geometric mean (ci)"``, ``"median (q1, q3)"``, or
             without a bar ``"mean"``, ``"median"`` or ``"geometric mean"``.
@@ -78,12 +79,10 @@ def concentration(
         below_where: Rows that are below the limit, if a text says so, for example
             ``below_where={"AVALC": "<BLQ"}``. It can be combined with ``limit``.
         intervals: ``"upper"`` draws only the upper half of each error bar.
-        confidence: Confidence level, between 0 and 1, for ``(ci)``.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and panels, for example
             ``{"TRT01A": ["Low Dose", "High Dose"]}``.
-        pool: Adds a group that combines others, for example
-            ``{"Any dose": ["Low Dose", "High Dose"]}``.
+            One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a group of all subjects, for example ``"All patients"``.
         labels: Labels for your columns, for example ``{"AVAL": "Drug (ng/mL)"}``.
 
@@ -115,11 +114,12 @@ def concentration(
     rule = _Rule(limit, below, below_where)
     words = {
         "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
-        "pool": pool, "total": total, "labels": labels,
+        "total": total, "labels": labels,
     }  # fmt: skip
     seen, notes = read_cells(
-        "concentration", data, y, x, panels, words, confidence=confidence, change=rule
-    )
+        "concentration", data, y, x, panels, words, change=rule,
+        confidence=show.pattern.level or 0.95,
+    )  # fmt: skip
     out = _Concentration(seen, notes, x, show, None)
     out.limit = limit
     out.note(rule.note())
@@ -173,7 +173,7 @@ class _Rule:
 
 
 class _Concentration(_Means):
-    name, compares = "concentration", ""
+    name, compares = "concentration", False
     limit: float | None = None
 
     def _y_axis(self, panels: Sequence[str]) -> Axis:

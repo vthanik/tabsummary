@@ -21,11 +21,11 @@ import numpy as np
 from narwhals.stable.v2.typing import IntoDataFrame
 
 from . import _print
+from ._ask import names_people
 from ._data import Data, native_frame, text_of
 from ._date_texts import COMPLETE, FORMS, INCOMPLETE, TIME, WRONG, Form, forms_of
 from ._errors import InputError
 from ._groups import _order, natural
-from ._summary import _numbers_the_rows
 
 FEW = 10
 """Up to so many different values are all shown."""
@@ -46,7 +46,7 @@ def describe(
     """Get to know a data frame: every column, one column in full, or by group.
 
     Every row counts, even if a subject has several. For a table for a report, use
-    `ts.summary`.
+    `ts.table`.
 
     Args:
         data: Data frame to describe, of pandas or Polars.
@@ -89,6 +89,22 @@ def describe(
 
 
 # ---- one column
+
+
+def _numbers_the_rows(data: Data, name: str) -> bool:
+    """Is it the number of a patient, and not a measurement?
+
+    Every row has another whole number, and the name says it, or they are 1, 2, 3 and so
+    on.
+    """
+    values = data.codes(name)[1]
+    if not data.is_number(name) or not len(values) == data.count > 2:
+        return False
+    if any(v != v // 1 for v in values):
+        return False
+    if names_people(name):
+        return True
+    return len(values) >= 10 and max(values) - min(values) == len(values) - 1
 
 
 class Column:

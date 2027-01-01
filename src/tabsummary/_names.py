@@ -25,14 +25,3 @@ def in_text(label: str) -> str:
 def is_code(data: Data, name: str) -> bool:
     """Has the column a name such as ``TRT01A``, and no label?"""
     return name.isupper() and data.label(name) == name
-
-
-def with_missing(data: Data, name: str) -> str:
-    """``"with missing causality"``: the label of the column.
-
-    A code such as ``AEREL`` says nothing to a reader. Without a label it is not
-    named; the note stands beside the text of the user anyway.
-    """
-    if is_code(data, name):
-        return "with a missing value"
-    return f"with missing {in_text(data.label(name))}"

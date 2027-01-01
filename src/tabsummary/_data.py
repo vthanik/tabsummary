@@ -17,18 +17,23 @@ from numpy.typing import NDArray
 
 from ._date_texts import WRONG, form_of
 from ._errors import InputError, nearest, warn
+from .stat._input import without_sas_zeros
 
 Mask = NDArray[np.bool_]
 Codes = NDArray[np.int64]
 Floats = NDArray[np.float64]
 
-TINY = 1e-70
-"""pandas reads the zero of a SAS transport file as 5.4e-79."""
+_SAS_ZERO = 16.0**-65
+"""pandas reads each zero of a SAS transport file as this number, 5.4e-79."""
 
 _NUMBER = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
 _RULE = re.compile(rf"\s*(>=|<=|>|<)\s*({_NUMBER})\s*")
+_RANGE = re.compile(
+    rf"\s*({_NUMBER})\s*(?:-|\u2013|\u2014|to|through)\s*({_NUMBER})\s*"
+)
+_AND_MORE = re.compile(rf"\s*({_NUMBER})\s*\+\s*")
 _DAY = r"\d{4}(?:-\d\d(?:-\d\d(?:[T ]\d\d(?::\d\d(?::\d\d)?)?)?)?)?"
-_CLOCK = r"\d?\d:\d\d(?::\d\d)?"
+_CLOCK = r"(?:(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?|24:00(?::00)?)"
 _DATE_RULE = re.compile(rf"\s*(>=|<=|>|<)\s*({_DAY}|{_CLOCK})\s*")
 _TIME = re.compile(rf"{_CLOCK}(?:[.,]\d+)?")
 _ISO = re.compile(rf"{_DAY}(?:[.,]\d+)?(?:Z|[-+]\d\d:?\d\d)?")
@@ -53,8 +58,12 @@ def is_frame(value: Any) -> bool:
     return True
 
 
-def plain(value: Any) -> Any:
-    """A plain Python value. Everything that means "no value" is ``None``."""
+def plain(value: Any, finished: bool = False) -> Any:
+    """A plain Python value. Everything that means "no value" is ``None``.
+
+    ``finished``: a number that somebody calculated, such as a p-value of 1e-75. There
+    only the exact zero of a SAS transport file is 0.
+    """
     if value is None:
         return None
     if isinstance(value, range):  # 65 to 74 also holds 74.5
@@ -74,7 +83,9 @@ def plain(value: Any) -> Any:
     if isinstance(value, float):
         if math.isnan(value):
             return None
-        return 0.0 if abs(value) < TINY else value
+        if finished:
+            return 0.0 if abs(value) == _SAS_ZERO else value
+        return 0.0 if 1e-82 < abs(value) < 1e-70 else value
     if isinstance(value, str):
         return value if value.strip() else None
     return None if type(value).__name__ in ("NAType", "NaTType") else value
@@ -91,6 +102,13 @@ def text_of(value: Any) -> str:
     return str(value).strip()
 
 
+def _number(value: Any) -> float | None:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
 class Data:
     """A data frame of any kind, read once."""
 
@@ -105,7 +123,8 @@ class Data:
             kind = type(native).__name__
             hint = " Write .collect() behind it." if kind == "LazyFrame" else ""
             raise InputError(
-                f"This needs a data frame of pandas or Polars, not {kind!r}.{hint}"
+                "This needs a data frame of pandas, Polars or PyArrow, not "
+                f"{kind!r}.{hint}"
             ) from None
         self.native: Any = native
         self.names: list[str] = [str(c) for c in self.frame.columns]
@@ -121,6 +140,11 @@ class Data:
         """The data before ``where=``, and what it said."""
         self.other: Data | None = None
         """The table of the subjects. A value that stands there is no typing mistake."""
+        self.strict: Mapping[str, Collection[str]] | None = None
+        """In a table, a value that nobody has stops, and does not only warn. These are
+        the values that ``levels=`` names: they may be missing."""
+        self.finished = False
+        """Are these calculated numbers, and no measured values? See ``plain``."""
         self._lists: dict[str, list[Any]] = {}
         self._endless: set[str] = set()
         self._codes: dict[str, tuple[Codes, list[Any]]] = {}
@@ -136,11 +160,15 @@ class Data:
             + nearest(name, self.names, "The columns are")
         )
 
+    @property
+    def is_pandas(self) -> bool:
+        return nw.dependencies.is_pandas_dataframe(self.native)
+
     def values(self, name: str, word: str = "columns") -> list[Any]:
         """The values, with ``None`` where there is none."""
         if name not in self._lists:
             self.need(name, word)
-            values = [plain(v) for v in self.frame[name].to_list()]
+            values = [plain(v, self.finished) for v in self.frame[name].to_list()]
             if self.frame[name].dtype == nw.Float32():  # 5.1 comes as 5.0999999
                 values = [None if v is None else float(f"{v:.7g}") for v in values]
             self._lists[name] = values
@@ -183,7 +211,7 @@ class Data:
         if x.dtype.kind not in "iuf":
             return None
         if not whole:
-            x = np.where(np.abs(x) < TINY, 0.0, x)
+            x = without_sas_zeros(x)
         known = np.flatnonzero(x == x)
         found, first, codes = np.unique(
             x[known], return_index=True, return_inverse=True
@@ -212,6 +240,19 @@ class Data:
                 ) from None
         return np.asarray(out, np.float64)
 
+    def no_text(self, name: str, word: str, hint: str = "") -> None:
+        """Stop at a column of text: "0.125" gets no decimals, and "12" no mean."""
+        if self.is_number(name) or not (found := self.codes(name)[1]):
+            return
+        for value in found:
+            if isinstance(value, bool) or _number(value) is None:
+                raise InputError(
+                    f"{word}: {name} must be numeric, but it holds {value!r}.{hint}"
+                )
+        raise InputError(
+            f"{word}: {name} holds numbers as text. Convert the column first."
+        )
+
     def finite(self, name: str, word: str = "columns") -> Floats:
         """The numbers for a figure. An infinite one has no place on an axis."""
         out = self.floats(name, word)
@@ -235,10 +276,6 @@ class Data:
                 f"({np.nanmin(out):g}). Times start at 0."
             )
         return out
-
-    def may_hold(self, name: str, text: str) -> bool:
-        """Is this one of the values?"""
-        return any(same_value(v, text) for v in self.codes(name)[1])
 
     def is_number(self, name: str) -> bool:
         if self.frame[name].dtype.is_numeric():
@@ -283,11 +320,11 @@ class Data:
                 return [plain(v) for v in own.categories]
         return None
 
-    def number_column(self, name: str, values: bool = True) -> str | None:
+    def number_column(self, name: str) -> str | None:
         """``AVISITN`` for ``AVISIT`` (ADaM), or ``VISITNUM`` for ``VISIT`` (SDTM).
 
         A name in ADaM has at most 8 characters, so ``AVALCAT1`` goes with ``AVALCA1N``.
-        ``values``: also ``AVAL`` for ``AVALC``, a number that is more than an order.
+        ``AVAL`` goes with ``AVALC``.
         """
         others = [f"{name}N", f"{name}NUM"]
         if re.fullmatch(r"\w{6}[A-Z]\d", name):
@@ -296,18 +333,12 @@ class Data:
             others.append(f"{name[:-2]}N")
         if len(name) == 8 and name[-1].isupper():
             others.append(f"{name[:-1]}N")
-        if name.endswith("C") and values:
+        if name.endswith("C"):
             others.append(name[:-1])
         for other in others:
             if other in self.names and self.is_number(other):
                 return other
         return None
-
-    def beside(self, name: str, letter: str) -> str | None:
-        """The text beside a number: its value as written (C), or its unit (U)."""
-        others = [f"{name}{letter}", f"{name[:-1]}{letter}" if name[-1:] == "N" else ""]
-        found = (o for o in others if o in self.names and not self.is_number(o))
-        return next(found, None)
 
     def partner(self, name: str, strict: bool = False) -> dict[Any, Any] | None:
         """The numbers of ``AVISITN`` for the texts of ``AVISIT``.
@@ -334,7 +365,7 @@ class Data:
         }
 
     def label(self, name: str) -> str:
-        return self.labels.get(name) or name
+        return self.labels.get(name, name)
 
     # ---- rows
 
@@ -358,8 +389,8 @@ class Data:
             return out
         if not isinstance(rows, Mapping):
             raise InputError(
-                f'{word} is a dictionary, for example {{"sex": "female"}}, '
-                f"not {rows!r}."
+                f"{word} is a dictionary: write {word}{_as_dictionary(rows)}, not "
+                f"{rows!r}."
             )
         for name, want in rows.items():
             out &= self._matches(self.need(name, word), want, word)
@@ -370,27 +401,71 @@ class Data:
             raise InputError(
                 f"{word}: write a value or a list for {name}, not a dictionary."
             )
-        wants = (
-            list(want) if isinstance(want, list | tuple | set | frozenset) else [want]
-        )
         codes, values = self.codes(name, word)
-        unwanted = [_not_equal(one, values) for one in wants]
-        if any(one is not None for one in unwanted):
-            if None in unwanted:
+        wants = self._wants(want, values)
+        if self.strict is not None and isinstance(want, tuple) and len(want) == 2:
+            if all(isinstance(one, int | float) for one in want):
+                low, high = want
                 raise InputError(
-                    f"{word}: the list for {name} holds either the values that you "
-                    'want, or the ones that you do not want: ["!=A", "!=B"].'
+                    f"{word}: {want!r} for {name} can mean two values or a range. "
+                    f'Write [{low}, {high}] for the two values, or ">={low}, <={high}" '
+                    "for all from the first to the second."
                 )
-            keep = np.ones(len(values) + 1, bool)
-            for text in unwanted:
-                keep &= ~self._unwanted(name, str(text), values, word)
+        if (keep := self.without(name, want, word)) is not None:
             return keep[codes]
         warn_every_number(name, wants, word)
         hit = np.zeros(len(values) + 1, bool)  # the last one is for "no value"
         so = "the count is 0" if len(wants) == 1 else "it adds nothing"
+        exact = False
+        if self.strict is not None and _as_numbers(values) is None:
+            self._check_signs(name, want, values, word)
+            exact = isinstance(want, list | tuple | set | frozenset)
         for one in wants:
+            if exact and one is not None:  # ["<5"] is this text, and no limit
+                same = [same_value(v, plain(one)) for v in values]
+                if not any(same):
+                    self._never(name, plain(one), values, word, False, so)
+                hit[:-1] |= same
+                continue
             hit |= self._hits(name, plain(one), values, word, so=so)
         return hit[codes]
+
+    @staticmethod
+    def _wants(want: Any, values: list[Any]) -> list[Any]:
+        """One value, or several. ``"not missing"`` is ``"!="``, if nobody has it."""
+        return [
+            "!=" if one == "not missing" and one not in values else one
+            for one in as_list(want)
+        ]
+
+    def without(self, name: str, want: Any, word: str) -> Mask | None:
+        """The values that ``"!=N"`` or ``"not missing"`` leaves, the last one is empty.
+
+        ``None``: the condition names the values that count.
+        """
+        values = self.codes(name, word)[1]
+        unwanted = [_not_equal(one, values) for one in self._wants(want, values)]
+        if all(one is None for one in unwanted):
+            return None
+        if None in unwanted:
+            raise InputError(
+                f"{word}: the list for {name} holds either the values that you "
+                'want, or the ones that you do not want: ["!=A", "!=B"].'
+            )
+        keep = np.ones(len(values) + 1, bool)
+        for text in unwanted:
+            keep &= ~self._unwanted(name, str(text), values, word)
+        return keep
+
+    def _check_signs(
+        self, name: str, want: Any, values: list[Any], word: str
+    ) -> None:
+        """Is ``"<5"`` in a text column a limit, or the text? The user must say it."""
+        if isinstance(want, str) and _rules(want) and want in map(text_of, values):
+            raise InputError(
+                f"{word}: {want!r} is a rule for numbers, but {name} is text and also "
+                f"holds exactly this text. For the text write [{want!r}]."
+            )
 
     def _unwanted(self, name: str, text: str, values: list[Any], word: str) -> Mask:
         """The rows that ``"!=N"`` leaves out. ``"!="`` leaves out the empty cells."""
@@ -410,6 +485,12 @@ class Data:
         out = np.zeros(len(values) + 1, bool)
         clock = all(_TIME.fullmatch(limit) for _, limit in rules)
         kind, form = ("time", "08:30") if clock else ("date", "2024-01-31")
+        for sign, limit in rules:
+            if not clock and form_of(limit).state == WRONG:
+                raise InputError(
+                    f"{word}: there is no date {limit!r}. Write a real date, for "
+                    f'example "{sign}{form}".'
+                )
         parts: list[str] = []
         wrong: list[str] = []
         for i, value in enumerate(values):
@@ -468,11 +549,14 @@ class Data:
         if rules and numbers is None and _date_rules(str(want)):
             if values and all(_ISO.fullmatch(str(v).strip()) for v in values):
                 rules = None
-        if rules and (numbers is not None or not quiet):
+        # "<65" beside "65-80" is a class that nobody has yet, beside "Y" a mistake.
+        planned = quiet and any(text_of(v)[:1] in _FIRST for v in values)
+        if rules and (numbers is not None or not planned):
             if numbers is None:
                 raise InputError(
                     f"{word}: {want!r} needs a numeric column, "
-                    f"but {name} holds {values[0]!r}."
+                    f"but {name} is text and holds {values[0]!r}. For exactly this "
+                    f"text write [{want!r}]."
                 )
             ok = np.ones(len(values), bool)
             for sign, limit in rules:
@@ -493,6 +577,12 @@ class Data:
                     f"{word}: {want!r} is no rule for {name}. Write for example "
                     "'>=65', or '>=18, <65'. A rule needs a number."
                 )
+        if not any(same) and isinstance(want, str) and self.is_number(name):
+            if rule := _as_rule(want):
+                raise InputError(
+                    f"{word}: {name} holds numbers, and {want!r} is a text. Write "
+                    f"{rule!r}."
+                )
         out[:-1] = same
         if not any(same):
             self._never(name, want, values, word, quiet, so, listed)
@@ -510,6 +600,17 @@ class Data:
             )
             raise InputError(f"{word}: {name} holds {some}, not {want!r}.")
         texts = [text_of(v) for v in values]
+        if self.strict is not None and not quiet:
+            if text_of(want) in self.strict.get(name, ()):
+                return
+            there = sorted(zip(texts, values, strict=True), key=lambda pair: pair[0])
+            shown = [as_code(value) for _, value in there[:12]]
+            raise InputError(
+                f"{word}: {name} never holds {want!r}. It holds "
+                f"{', '.join(shown) or 'nothing'}{', ...' * (len(texts) > 12)}. If "
+                f"nobody has it yet, name it: levels={{{name!r}: "
+                f"[{', '.join([*shown[:4], repr(want)])}]}}."
+            )
         other = self.other
         if other is not None and name in other.names:
             if any(same_value(v, want) for v in other.codes(name)[1]):
@@ -534,6 +635,16 @@ class Data:
                 f"{word}: {name} never holds {want!r}, so {so}. "
                 f"It holds {', '.join(map(repr, texts[:12])) or 'nothing'}{more}."
             )
+
+
+def as_code(value: Any) -> str:
+    """The value as a program writes it: ``'Y'``, but ``3`` for a number."""
+    return repr(value) if isinstance(value, str | bool) else _plain(value)
+
+
+def _plain(value: Any) -> str:
+    text = text_of(value)
+    return text if isinstance(value, int | float | np.number) else repr(text)
 
 
 _FIRST = ("<", ">", "=", "!", "≤", "≥")
@@ -602,6 +713,41 @@ def same_value(value: Any, want: Any) -> bool:
     if isinstance(value, str) != isinstance(want, str):
         return text_of(value) == text_of(want)
     return isinstance(value, str) and value.strip() == want.strip()
+
+
+def as_list(value: Any) -> list[Any]:
+    """One value, or several of them."""
+    many = isinstance(value, list | tuple | set | frozenset)
+    return [*value] if many else [value]
+
+
+def can_meet(value: Any, want: Any) -> bool:
+    """Would a record with this value meet ``want``? Nobody has the value yet.
+
+    A value that is a condition itself, such as ``">=3"``, may meet it.
+    """
+    wants, value = as_list(want), plain(value)
+    if isinstance(value, str) and value[:1] in _FIRST and value not in wants:
+        return True
+    unwanted = [_not_equal(one, [value]) for one in wants]
+    if None not in unwanted:
+        return not any(same_value(value, one) for one in unwanted)
+    number = _number(value)
+    for one in map(plain, wants):
+        rules = _rules(one) if isinstance(one, str) else None
+        if same_value(value, one) or (rules and number is not None and all(
+            _SIGNS[sign](number, limit) for sign, limit in rules
+        )):  # fmt: skip
+            return True
+    return False
+
+
+def _as_rule(text: str) -> str | None:
+    """What to write for ``"65 to 80"`` and ``"65+"``."""
+    if found := _RANGE.fullmatch(text):
+        return f">={found[1]}, <={found[2]}"
+    found = _AND_MORE.fullmatch(text)
+    return f">={found[1]}" if found else None
 
 
 def _rules(text: str) -> list[tuple[str, float]] | None:
@@ -684,3 +830,14 @@ def _as_numbers(values: Iterable[Any]) -> Floats | None:
         return np.asarray([float(v) for v in values], np.float64)
     except (TypeError, ValueError):
         return None
+
+
+def _as_dictionary(text: Any) -> str:
+    """``sex == 'F'`` as this package reads it."""
+    found = re.fullmatch(
+        r"\s*(\w+)\s*(==|=|>=|<=|>|<|!=)\s*['\"]?([^'\"]+?)['\"]?\s*", str(text)
+    )
+    if found is None:
+        return '{"sex": "F"}'
+    sign = "" if found[2] in ("=", "==") else found[2]
+    return f'{{"{found[1]}": "{sign}{found[3]}"}}'

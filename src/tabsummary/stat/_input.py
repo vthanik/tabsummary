@@ -32,9 +32,18 @@ def numbers(values: Any, name: str = "x", keep_missing: bool = False) -> Floats:
         raise InputError(f"{name} holds something that is not a number.") from None
     if out.ndim != 1:
         raise InputError(f"{name} must be one column of numbers.")
-    # pandas reads the zero of a SAS transport file as 5.4e-79.
-    out = np.where(np.abs(out) < 1e-70, 0.0, out)
+    out = without_sas_zeros(out)
     return out if keep_missing else out[~np.isnan(out)]
+
+
+def without_sas_zeros(x: NDArray[np.float64]) -> NDArray[np.float64]:
+    """0 for the zeros that pandas reads from a SAS transport file.
+
+    It reads each one as 16**-65, which is 5.4e-79. The limits leave room for a zero
+    that was changed to another unit. A smaller number, such as 1e-100, stays.
+    """
+    size = np.abs(x)
+    return np.where((size > 1e-82) & (size < 1e-70), 0.0, x)
 
 
 def _missing(value: Any) -> bool:

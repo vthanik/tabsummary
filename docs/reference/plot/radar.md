@@ -6,7 +6,7 @@
 |---|---|
 | [`plot.bars`](bars.md) | The same percents as bars, easier to compare one by one |
 | [`plot.dots`](dots.md) | Percents of two groups, with their difference |
-| [`counts`](../counts.md) | The same percents as a table |
+| [`Table.add_count`](../table/add_count.md) | The same percents as a table |
 | [Change a figure](../figure.md) | Rings, areas, legend, colors and size: a method for each part |
 | [Counts and distributions](../../guide/figures/counts.md) | User guide |
 
@@ -69,14 +69,11 @@
 `percent_of`
 :   Denominator of the percentages.
 
-    - `"group"`: the subjects of the group. The default.
-    - `"any event"`: the subjects of the group with at least one event.
+    - `"N"`: the subjects of the group. The default.
+    - `"with a record"`: the subjects of the group with at least one event.
     - A column of the subjects: the subjects of the group with the same value in it. All subjects of a
       spoke must have the same value, for example `percent_of="STAGE"` if each spoke is a stage. For
       men and women separately, use `panels="SEX"`.
-
-`pool`
-:   Adds groups made of several groups, for example `pool={"Any dose": ["Low Dose", "High Dose"]}`.
 
 `total`
 :   `True` adds a group with all subjects. A text gives it a name, for example `total="All subjects"`.
@@ -172,7 +169,7 @@ safety.plot.radar(
 )
 ```
 
-### `pool` and `total`: combined groups
+### `levels` and `total`: combined groups
 
 The two doses together and all subjects, each as one more line:
 
@@ -181,7 +178,14 @@ safety.plot.radar(
     adae,
     "AEDECOD",
     at_least="15%",
-    pool={"Any dose": ["Low Dose", "High Dose"]},
+    levels={
+        "TRT01A": {
+            "Placebo": "Placebo",
+            "Low Dose": "Low Dose",
+            "High Dose": "High Dose",
+            "Any dose": ["Low Dose", "High Dose"],
+        }
+    },
     total="All subjects",
 )
 ```
@@ -200,7 +204,7 @@ safety.plot.radar(adae, "AEDECOD", at_least="15%", panels="SEX")
 The percent of the subjects who had any adverse event:
 
 ```python
-safety.plot.radar(adae, "AEDECOD", at_least="10%", percent_of="any event")
+safety.plot.radar(adae, "AEDECOD", at_least="10%", percent_of="with a record")
 ```
 
 ### `at_risk` and `labels`: events that only some subjects can have

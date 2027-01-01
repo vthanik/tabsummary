@@ -1,0 +1,22 @@
+                                Table 14.3.1.1
+                          Overview of adverse events
+                              Safety population
+──────────────────────────────────────────────────────────────────────────────
+                                           Chemotherapy  New drug     Total
+                                              (N=80)      (N=80)     (N=160)
+                                              n (%)        n (%)      n (%)
+──────────────────────────────────────────────────────────────────────────────
+Adverse events
+  Any adverse event                         71 (88.8)    75 (93.8)  146 (91.3)
+  Related to study treatment                59 (73.8)    67 (83.8)  126 (78.8)
+  Leading to discontinuation of treatment   12 (15.0)     6 ( 7.5)   18 (11.3)
+  Leading to dose reduction                 14 (17.5)    16 (20.0)   30 (18.8)
+  Leading to dose interruption              20 (25.0)    15 (18.8)   35 (21.9)
+  Medically attended                        39 (48.8)    40 (50.0)   79 (49.4)
+
+Serious adverse events
+  Any serious adverse event                 25 (31.3)    16 (20.0)   41 (25.6)
+  Related to study treatment                16 (20.0)    11 (13.8)   27 (16.9)
+  Fatal                                      3 ( 3.8)     1 ( 1.3)    4 ( 2.5)
+  Fatal and related to study treatment       2 ( 2.5)     1 ( 1.3)    3 ( 1.9)
+──────────────────────────────────────────────────────────────────────────────

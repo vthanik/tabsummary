@@ -315,6 +315,8 @@ class Results:
     whole: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
     """A statistic of all groups together, by panel: ``p = 0.003``. It has a line of its
     own below the groups."""
+    added: tuple[str, ...] = ()
+    """Those of ``.add_comparison()``. They stay if ``.add_stats()`` names others."""
 
 
 @dataclass(frozen=True)
@@ -435,6 +437,8 @@ class Spec:
     names there."""
     others: tuple[Spec, ...] = ()
     """The same figure of the next subjects. Each is a picture of its own."""
+    page: Mapping[str, tuple[str, str]] = field(default_factory=dict)
+    """With ``pages=``, by column: its label, and its value on this page."""
     file: Mapping[str, str] = field(default_factory=dict)
     """What ``save("{id}.png")`` writes into the name of the file."""
 

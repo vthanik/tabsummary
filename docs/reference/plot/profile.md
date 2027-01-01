@@ -324,25 +324,21 @@ two = safety.plot.profile(
 two
 ```
 
-Every method changes all pictures. Put the name of the id column in braces, and `.save()` writes a file for
-each subject, such as `profile-01-714-1195.png`:
+Every method changes all pictures. `.save("profiles.pdf")` puts them into one PDF, each on a page. Put the name
+of the id column in braces, and `.save()` writes a file for each subject, such as `profile-01-714-1195.png`:
 
 ```python
 two.title("Study 101").save("profile-{USUBJID}.png")
 ```
 
-One report with a page for each subject:
+In a report, each subject has a page, and the title stands on each of them:
 
 ```python
 import tabreport as tr
 
-pages = []
-for subject in ["01-714-1195", "01-709-1102"]:
-    plot = safety.plot.profile(
-        subject=subject, panels={"ALT (U/L)": alt, "Adverse events": events}
-    )
-    pages.append(tr.figure(plot).title("Listing 16.2", f"Patient {subject}"))
-tr.save(pages, "profiles.pdf")
+tr.Report(two).title("Figure 16.2", "Patient profiles").save(
+    "profiles.pdf", "profiles.docx", "profiles.rtf", "profiles.xlsx"
+)
 ```
 
 ### `time_unit=` and `show_in=`: weeks instead of days

@@ -2,7 +2,7 @@
 
 Each point is one patient: the highest ALT on the horizontal axis and the highest bilirubin on the
 vertical axis, as multiples of the upper limit of normal. Patients in the upper right area need a clinical
-review.
+review. `"AVISITN": ">1"` leaves out the values from before the treatment.
 """
 
 import pandas as pd
@@ -28,10 +28,9 @@ figure = safety.plot.hys_law(
     bilirubin="BILI",
     upper="ANRHI",
     time="ADY",
-    where={"PARAMCD": ["ALT", "BILI"], "AVISITN": ">1"},
+    where={"AVISITN": ">1"},
 )
 
-report = tr.figure(figure).title(
+tr.Report(figure).title(
     "Figure 14.3.4.2", "Highest ALT and bilirubin", "Safety population"
-)
-report.save("figure-liver.pdf", "figure-liver.docx", "figure-liver.rtf")
+).save("figure-liver.pdf", "figure-liver.docx", "figure-liver.rtf", "figure-liver.xlsx")

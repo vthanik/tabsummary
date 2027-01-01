@@ -11,10 +11,11 @@ from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._data import Floats
 from .._errors import one_of
-from .._summary import METHODS, describe
+from .._statistics import METHODS, describe
 from . import _points, _read
-from ._cells import Cells, read_cells, read_test
+from ._cells import Cells, comparable_cells, read_cells
 from ._colors import INK, styles
+from ._comparison import Comparison
 from ._parts import Say, parts_of
 from ._spec import Axis, Entry, Mark, Panel, PartNote, Spec
 from ._visits import Cell, Visits, group_name
@@ -47,15 +48,13 @@ def boxplot(
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
     panels: str | None = None,
-    compare: str | bool | None = None,
-    test: Literal["wilcoxon", "t test"] | None = None,
+    pages: str | Sequence[str] | None = None,
     whiskers: Literal["1.5 iqr", "min, max", "p5, p95"] = "1.5 iqr",
     notches: bool = False,
     horizontal: bool = False,
     named: str | Sequence[str] | None = None,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
-    pool: Mapping[str, Sequence[str]] | None = None,
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
@@ -81,12 +80,8 @@ def boxplot(
         where: Selects rows, for example ``where={"PARAMCD": "ALT"}``.
         panels: Column that splits the figure, one plot for each value, for example
             ``"SEX"``.
-        compare: Reference group for p-values, for example ``"Placebo"``. ``True`` uses
-            the first group, ``"all pairs"`` compares every two. The p-values are in
-            ``plot.results``. ``.axis_table("n", "p")`` prints them below the axis, and
-            ``.add_bracket("Placebo", "High Dose")`` prints one above the boxes.
-        test: Test for ``compare``: ``"wilcoxon"``, the default, compares the ranks,
-            ``"t test"`` the means without equal variances.
+        pages: One picture for each value of this column, or for each combination of a
+            list of columns: ``pages=["SEX", "AGEGR1"]``.
         whiskers: End of the whiskers: ``"1.5 iqr"``, ``"min, max"`` or ``"p5, p95"``.
         notches: If ``True``, the box gets a notch around the median. If the notches of
             two boxes do not overlap, the medians probably differ. This is no test.
@@ -101,8 +96,7 @@ def boxplot(
         levels: Order and names of the groups, places and panels, for example
             ``{"AVISIT": ["Baseline", "Week 8"]}``. A column of numbers that stands here
             becomes names at equal distances.
-        pool: Adds a box that combines groups, for example
-            ``{"Any dose": ["Low Dose", "High Dose"]}``.
+            One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a box for all subjects, for example ``"All patients"``.
         labels: Labels for your columns, for example ``{"AVAL": "ALT (U/L)"}``.
 
@@ -116,20 +110,25 @@ def boxplot(
     Examples:
         >>> import pandas as pd, tabsummary as ts
         >>> lab = pd.DataFrame({"arm": ["A"] * 5 + ["B"] * 5, "alt": range(10)})
-        >>> plot = ts.plot.boxplot(lab, "alt", by="arm", compare="A")
-        >>> [float(v) for v in plot.add_bracket("A", "B").numbers["median"]]
+        >>> plot = ts.plot.boxplot(lab, "alt", by="arm")
+        >>> [float(v) for v in plot.numbers["median"]]
         [2.0, 7.0]
+        >>> plot = plot.add_comparison("p-value", to="A", tests="wilcoxon")
+        >>> plot = plot.add_bracket("A", "B", text="p = {p-value}")
     """
     one_of(whiskers, tuple(WHISKERS), "whiskers")
-    test_ = read_test(compare, test, "wilcoxon")
     words = {
         "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
-        "pool": pool, "total": total, "labels": labels,
+        "total": total, "labels": labels,
     }  # fmt: skip
     seen, notes = read_cells("boxplot", data, y, x, panels, words, steps=True)
-    chart = _Boxes(seen, notes, x, whiskers, notches, horizontal)
-    chart.name(named)
-    return chart.figure(compare, test_)
+
+    def draw(how: Comparison | None) -> Figure:
+        chart = _Boxes(seen, [*notes], x, whiskers, notches, horizontal)
+        chart.name(named)
+        return chart.figure(how)
+
+    return comparable_cells(draw, seen, x, ("wilcoxon", "t test"))
 
 
 @dataclass(frozen=True)
@@ -166,7 +165,7 @@ def box_of(values: Floats, rule: str) -> Box:
 class _Boxes(Cells):
     """All boxes, where they stand, and what is known about them."""
 
-    compares = "boxplot"
+    compares = True
     named: Sequence[str] | None = None
     """The subjects with their names, or `OUTLIERS`: all values beyond the whiskers."""
 
@@ -222,9 +221,9 @@ class _Boxes(Cells):
 
     # ---- the figure
 
-    def figure(self, compare: Any, test: str) -> Figure:
+    def figure(self, how: Comparison | None) -> Figure:
         seen, known = self.seen, self.seen.asked.data
-        tests = self._tests(compare, test) if compare not in (None, False) else []
+        tests = self._tests(how, how.test) if how else []
         out = [
             Panel(name, tuple(self._marks(name)), self._x_axis(), self._y_axis([name]),
                   widest=(self.wide, THICK if self.horizontal else self.most),

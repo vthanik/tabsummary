@@ -123,10 +123,11 @@ def test_relative_to_a_group_is_the_welch_interval():
     assert "Placebo" in shown(plot, "axis_table")
     assert plot._layout_of().plots[0].y.scale.low < 0
     result = plot.results
-    p = result[(result["statistic"] == "p") & (result["x"] == 8)]
+    p = result[(result["statistic"] == "p-value") & (result["x"] == 8)]
     assert set(p["versus"]) == {"Placebo"} and set(p["method"]) == {"Welch t test"}
-    table = ts.summary(alt()[lambda d: d.week == 8], "change", by="group", id="id")
-    said = str(table.stats("mean").compare("Placebo").p_values())
+    week = alt()[lambda d: d.week == 8]
+    table = ts.table(week, id="id", columns="group").add_summary("change", stats="mean")
+    said = str(table.add_comparison("p-value", to="Placebo"))
     for text in p["text"]:
         assert text in said
 
@@ -145,7 +146,7 @@ def test_compare_words_and_unknown_groups_are_errors():
         draw(relative_to="Placbo")
     with pytest.raises(InputError, match=r"relative_to=.*by="):
         draw(by=None, levels=None, relative_to="Placebo")
-    first = draw(value="change", relative_to=True)
+    first = draw(value="change", relative_to=ARMS[0])
     assert found(first) == found(draw(value="change", relative_to="Placebo"))
 
 
@@ -491,6 +492,38 @@ def test_groups_stand_beside_each_other_only_for_their_intervals():
     assert np.subtract(at["B"], at["A"]) == pytest.approx([7, 7, 7])
 
 
+def beyond_the_ends(plot):
+    """By panel: the least free space between the symbols or bars and the ends."""
+    out = []
+    for p in plot._layout_of().plots:
+        near = []
+        for m in p.marks:
+            if m.part in ("points", "intervals"):
+                half = m.caps / 2 if m.part == "intervals" else 4.5 / 2
+                at = p.x.scale(m.x) * p.wide + m.aside
+                near += [at.min() - half, p.wide - at.max() - half]
+        out.append(min(near))
+    return out
+
+
+@pytest.mark.parametrize("more", [{}, {"levels": {"week": [0, 12, 24]}}])
+def test_symbols_in_narrow_panels_do_not_touch_the_ends_of_the_axis(more):
+    some = alt()[alt()["week"].isin([0, 12, 24])]
+    table = pd.concat([some.assign(test=f"Test {k}") for k in "ABCD"])
+    plot = draw(table, panels="test", **more).layout(columns=4, width=6.5)
+    assert min(beyond_the_ends(plot)) > 0.5
+    wide = draw(some)
+    assert min(beyond_the_ends(wide)) > 0.5
+
+
+def test_the_ends_that_the_user_writes_stay():
+    some = alt()[alt()["week"].isin([0, 12, 24])]
+    table = pd.concat([some.assign(test=f"Test {k}") for k in "ABCD"])
+    plot = draw(table, panels="test").layout(columns=4, width=6.5)
+    scale = plot.x_axis(limits=(0, 24))._layout_of().plots[0].x.scale
+    assert (scale.low, scale.high) == (0, 24)
+
+
 def test_a_group_never_stands_at_the_time_of_another_day():
     hours = [1, 5, 10, 18, 36]
     table = pd.DataFrame(
@@ -549,7 +582,7 @@ def test_an_interval_beyond_the_limits_goes_on_with_an_arrow():
 
 def test_notes_say_what_the_intervals_are():
     assert "Error bars = 95% CI for the mean" in notes(draw())
-    assert "Error bars = 90% CI for the mean" in notes(draw(confidence=0.9))
+    assert "Error bars = 90% CI for the mean" in notes(draw(stats="mean (90% ci)"))
     assert "Error bars" not in notes(draw().intervals(visible=False))
     assert "Error bars" not in notes(draw(stats="mean"))
     said = notes(draw(relative_to="Placebo"))
@@ -559,6 +592,55 @@ def test_notes_say_what_the_intervals_are():
     note = "2 points have no error bar because of too few distinct values."
     assert note in plot.notes
     assert not marks(plot, "intervals")
+
+
+@pytest.mark.parametrize("centre", ["mean", "median", "geometric mean"])
+def test_the_level_stands_in_the_word_as_in_a_table(centre):
+    plot = draw(stats=f"{centre} (90% ci)")
+    want = alt().groupby(["group", "week"])["value"]
+    for (group, week), three in found(plot).items():
+        values = want.get_group((group, week)).dropna().to_numpy()
+        right = ts.stat.describe(values, confidence=0.9)[f"{centre} ci"]
+        assert three[1:] == pytest.approx([*right])
+    (label,) = {p.panel.y.label for p in plot._layout_of().plots}
+    assert label.endswith("(90% CI)")
+    usual = draw(stats=f"{centre} (ci)")
+    assert found(usual) != found(plot)
+
+
+def test_the_level_of_a_difference_that_no_word_names():
+    plot = draw(stats="mean", relative_to="Placebo", confidence=0.9)
+    assert "Error bars = 90% CI for the comparison (" in notes(plot)
+    same = draw(stats="mean (90% ci)", relative_to="Placebo")
+    assert found(plot) == found(same)
+    assert found(draw(relative_to="Placebo", confidence=0.9)) == found(same)
+
+
+@pytest.mark.parametrize(
+    ("more", "says"),
+    [
+        ({"confidence": 0.9}, r'the level stands in the word, stats="mean \(90% ci\)"'),
+        ({"confidence": 0.9, "stats": "mean (sd)"}, r'stats="mean \(90% ci\)"'),
+        ({"confidence": 0.9, "stats": "mean (95% ci)"}, "95% and 90% in one figure"),
+        ({"confidence": 90, "stats": "mean (90% ci)"}, "proportion such as 0.95"),
+        ({"stats": "mean (90% exact ci)"}, "leave 'exact' out: .mean .90% ci"),
+        ({"stats": "mean (40% ci)"}, "is no level of an interval"),
+    ],
+)
+def test_a_level_that_does_not_fit_stops(more, says):
+    with pytest.raises(InputError, match=says):
+        draw(**more)
+
+
+def test_a_row_below_the_axis_has_the_level_of_its_word():
+    few = alt()[lambda d: d["week"] <= 2]
+    plot = draw(few).axis_table("mean (90% ci)")
+    page = plot._layout_of()
+    assert "Mean (90% CI)" in texts(page)
+    row = texts(page, "axis_table")
+    want = draw(few, stats="mean (90% ci)").axis_table("mean (ci)")
+    assert row == texts(want._layout_of(), "axis_table")
+    assert row != texts(draw(few).axis_table("mean (ci)")._layout_of(), "axis_table")
 
 
 def test_panels_with_far_scales_have_their_own_axis():

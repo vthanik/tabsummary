@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| [`counts`](../counts.md) | Number of subjects with an event |
+| [`Table.add_count`](../table/add_count.md) | Number of subjects with an event |
 | [`plot.bars`](bars.md) | Percent of subjects in each category, as bars |
 | [Change a figure](../figure.md) | Legend, colors, texts and size: a method for each part |
 | [Patient flow, overlap and missing data](../../guide/figures/flow.md) | User guide |
@@ -134,7 +134,8 @@ pictures = safety.plot.sunburst(
 pictures
 ```
 
-`.save()` writes a file for each picture. `{TRT01A}` is its group:
+One PDF holds all pictures, `pictures.save("events.pdf")`. For a file each, write `{TRT01A}`, the group of the
+picture:
 
 ```python
 pictures.save("events-{TRT01A}.png")

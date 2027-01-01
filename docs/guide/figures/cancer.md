@@ -11,13 +11,11 @@ patients = ts.subject_data(
     adsl,
     id="USUBJID",
     by="TRT01P",
-    levels={"TRT01P": ["Chemotherapy", "New drug"]},
     labels={
         "BESTCHG": "Best change in tumor size (%)",
         "BOR": "Best response",
-        "SEX": "Sex",
-        "STAGE": "Stage",
-        "ECOG": "ECOG score",
+        "TRTDURM": "Months",
+        "USUBJID": "Patient",
     },
 )
 ```
@@ -28,14 +26,24 @@ patients = ts.subject_data(
 investigator recorded:
 
 ```python
-patients.plot.waterfall("BESTCHG", color="BOR").add_refline(
-    y=20, label="+20%"
-).add_refline(y=-30, label="-30%")
+(
+    patients.plot.waterfall("BESTCHG", color="BOR")
+    .add_refline(y=20, label="+20%")
+    .add_refline(y=-30, label="-30%")
+    .add_footnote(
+        {
+            "CR": "complete response",
+            "PR": "partial response",
+            "SD": "stable disease",
+            "PD": "progressive disease",
+        }
+    )
+)
 ```
 
 The color shows the recorded response, not the height of the bar. A patient with a new lesion has
 progressive disease (PD) even if the tumors measured at baseline shrink. The note gives the number of
-patients who are not shown.
+patients who are not shown. `.add_footnote()` with a dictionary explains the abbreviations.
 
 `marks` puts a symbol at the end of a bar, here for a subset of the patients:
 
@@ -65,10 +73,8 @@ patients.plot.swimmer(
     marks={"Response": {"data": adrs, "day": "STARTM"}, "Death": "DTHMONTH"},
     ongoing={"EOTSTT": "ONGOING"},
     time_unit="months",
-    levels={"BOR": ["CR", "PR", "SD", "PD", "NE"]},
-    labels={"USUBJID": "Patient", "BOR": "Best response"},
     per_page=30,
-).x_axis(label="Months")
+)
 ```
 
 | Key in `marks` | Value | Default |
@@ -82,8 +88,8 @@ patients.plot.swimmer(
 To change a symbol or its color, call `.marks()` with the name of the event:
 `.marks(group="Response", marker="star", color="green")`.
 
-The arrow marks patients whose treatment is ongoing. With more than 25 patients per page, the figure
-continues on another page. `per_page` changes this number.
+A picture shows up to 20 patients. The others are in further pictures, divided evenly. `per_page` sets
+another number, here 30, so all 28 patients are in one picture.
 
 ## Spider plot: change over time
 

@@ -28,18 +28,6 @@ ROWS = pd.DataFrame(
     }
 )
 FAVORS = ("Drug better", "Placebo better")
-rng = np.random.default_rng(5)
-PEOPLE = pd.DataFrame(
-    {
-        "id": range(200),
-        "arm": ["Placebo", "Drug"] * 100,
-        "sex": rng.choice(["Women", "Men"], 200),
-        "stage": rng.choice(["III", "IV"], 200),
-        "days": rng.exponential(300, 200).round() + 1,
-        "died": rng.integers(0, 2, 200),
-        "x": rng.normal(60, 9, 200).round(1),
-    }
-)
 
 
 def draw(data=ROWS, **more):
@@ -48,11 +36,6 @@ def draw(data=ROWS, **more):
         "heading": "part", "measure": "Hazard ratio",
     }  # fmt: skip
     return ts.plot.forest(data, **{**said, **more})
-
-
-def survival(**more):
-    table = ts.survival(PEOPLE, time="days", event={"died": 1}, by="arm")
-    return table.compare("Placebo").subgroups(["sex", "stage"], **more)
 
 
 def marks(plot, part, panel=0, **page):
@@ -93,36 +76,6 @@ def test_the_estimates_of_a_frame_are_drawn_as_they_are(engine):
     ]  # fmt: skip
 
 
-@pytest.mark.parametrize("kind", ["subgroups", "model", "comparison", "levels"])
-def test_the_results_of_a_table_are_its_numbers(kind):
-    table, name = {
-        "subgroups": lambda: (survival(interaction=True), "subgroups"),
-        "model": lambda: (ts.model(PEOPLE, kind="logistic", event={"died": 1},
-                                   predictors=["x", "sex"]), "odds ratios"),
-        "comparison": lambda: (ts.summary(PEOPLE, ["x", "days"], by="arm")
-                               .compare("Placebo", "difference"), "comparisons"),
-        "levels": lambda: (ts.summary(PEOPLE, ["sex", "stage"], by="arm")
-                           .compare("Placebo", "difference"), "comparisons"),
-    }[kind]()  # fmt: skip
-    plot, want = ts.plot.forest(table), table.tables[name]
-    want = want.rename(columns={"conf_low": "low", "conf_high": "high"})
-    same(plot.numbers, want)
-    found = plot.results
-    values = found[~found["statistic"].str.contains(" ci |^p", regex=True)]["value"]
-    np.testing.assert_allclose(values, want["estimate"])
-    assert faults(plot._layout_of(7.2)) == []
-
-
-def test_results_name_the_measure_the_method_and_the_reference():
-    found = ts.plot.forest(survival()).results
-    first = found[found["label"] == "All subjects"].set_index("statistic")
-    assert [*first.index] == ["hazard ratio", "hazard ratio ci low",
-                              "hazard ratio ci high", "p"]  # fmt: skip
-    assert {*first["versus"]} == {"Placebo"} and {*first["group"]} == {"Drug"}
-    assert "Wald" in first.loc["hazard ratio", "method"]
-    assert first.loc["hazard ratio", "text"].count("(") == 1
-
-
 # ---- rows and columns
 
 
@@ -140,7 +93,7 @@ def test_every_row_has_its_line_and_headings_are_bold():
     assert by_text["Sex"].line[0] is not None and by_text["Sex"].font.bold
     assert by_text["All patients"].font.bold and not by_text["Women"].font.bold
     assert by_text["Women"].x > by_text["Sex"].x
-    assert "Abbreviation: NE, not estimable." in texts(page, "footnote")
+    assert "Abbreviation: NE, not estimable." in texts(page, "add_footnote")
 
 
 def test_a_mark_stands_beside_its_row():
@@ -159,9 +112,9 @@ def test_text_columns_choose_order_rename_move_and_hide():
         w for r in rows(plot.text_columns("estimate")._layout_of(7.2)) for w in r
     )
     assert "p-value" not in head and "190" not in head and "0.65 (0.45" in head
-    women = rows(plot.text_columns("p", "estimate", "n")._layout_of(7.2))
+    women = rows(plot.text_columns("p-value", "estimate", "n")._layout_of(7.2))
     assert ["Women", "190", "0.020", "0.65 (0.45, 0.94)"] in women
-    named = plot.text_columns({"estimate": "HR", "p": "P"})._layout_of(7.2)
+    named = plot.text_columns({"estimate": "HR", "p-value": "P"})._layout_of(7.2)
     assert ["HR", "P"] in rows(named)
 
     def places(p):
@@ -300,32 +253,33 @@ def test_words_of_a_frame():
     assert len(ts.plot.forest(short).numbers) == 5
 
 
-def test_a_decimal_comma_is_put_in_once():
-    table = survival(interaction=True)  # "0,985" would be read as 985
-    plain = texts(ts.plot.forest(table)._layout_of(7.2))
-    comma = texts(ts.plot.forest(table.texts(decimal_mark=","))._layout_of(7.2))
-    asked = texts(ts.plot.forest(table).texts(decimal_mark=",")._layout_of(7.2))
-    assert comma == asked != plain
-    assert not [t for t in comma if re.search(r"\d\.\d", t)]
+def test_the_level_of_the_limits_stands_in_the_measure():
+    want = draw(confidence=0.9)
+    for word in ("Hazard ratio (90% ci)", "Hazard ratio (90% CI)"):
+        plot = draw(measure=word)
+        assert plot._bytes("svg") == want._bytes("svg") and plot.alt == want.alt
+    assert draw(measure="Hazard ratio (ci)")._bytes("svg") == draw()._bytes("svg")
+    with pytest.raises(InputError, match="90% and 95% in one figure"):
+        draw(measure="Hazard ratio (90% ci)", confidence=0.95)
+    with pytest.raises(InputError, match=r'measure="Hazard ratio \(90% ci\)"'):
+        draw(measure="Hazard ratio (ci)", confidence=0.9)
+    people = pd.DataFrame({"id": range(40), "arm": ["A", "B"] * 20, "x": range(40)})
+    table = ts.table(people, id="id", columns="arm").add_count(
+        where={"x": ">9"}, label="Old"
+    )
+    table = table.add_comparison("risk ratio (ci)", to="A")
+    same = ts.plot.forest(table, measure="HR (95% ci)")
+    assert same._bytes("svg") == ts.plot.forest(table, measure="HR")._bytes("svg")
+    with pytest.raises(InputError, match="of this table are no 90% CI"):
+        ts.plot.forest(table, measure="HR (90% ci)")
+
+
+def test_a_decimal_comma_leaves_other_texts_alone():
     data = ROWS.assign(dose=["v1.2", "2.5 mg", "1.5", "", ""])
     said = texts(draw(data, columns="dose", p="p", confidence=0.975)
                  .texts(decimal_mark=",")._layout_of(7.2))  # fmt: skip
     assert {"v1.2", "2.5 mg", "1,5", "0,020", "<0,001", "(97,5% CI)",
             "0,65 (0,45; 0,94)"} <= {*said}  # fmt: skip
-
-
-def test_the_words_that_a_table_passes_on():
-    plot = ts.plot.forest(survival(), favors=FAVORS, measure="HR", line=1)
-    assert {"HR"} <= {t.split(" (")[0] for t in texts(plot._layout_of(7.2))}
-    for word in ({"label": "sex"}, {"where": {"sex": "Men"}}, {"panels": "sex"}):
-        with pytest.raises(InputError, match="knows its rows and columns already"):
-            ts.plot.forest(survival(), **word)
-    with pytest.raises(InputError, match=r"\.compare\(\.\.\., confidence=0\.9\)"):
-        ts.plot.forest(survival(), confidence=0.9)
-    with pytest.raises(InputError, match=r"\.precision\(ratio="):
-        ts.plot.forest(survival(), decimals=3)
-    with pytest.raises(InputError, match="no estimate with an interval"):
-        ts.plot.forest(ts.summary(PEOPLE, "x", by="arm"))
 
 
 @pytest.mark.parametrize(

@@ -1,247 +1,92 @@
-"""Forest plots of tables: each square is a number of the table, in the row it names."""
+"""Forest plots of tables: each square is where the data say, and all fits the paper."""
 
 from __future__ import annotations
 
-import re
 from typing import Any
 
 import numpy as np
 import pandas as pd
 import pytest
 from looking import faults, texts
-from pilot import pilot
 
 import tabsummary as ts
-from tabsummary import InputError
 from tabsummary.plot._report import Drawing
 
-A: dict[str, Any] = {
-    "time": "AVAL",
-    "event": {"CNSR": 0},
-    "by": "TRTA",
-    "id": "USUBJID",
-}
 R = np.random.default_rng(3)
 N = 200
 DATA = pd.DataFrame(
     {
+        "id": range(N),
         "arm": R.choice(["Drug", "Placebo"], N),
         "x": R.normal(60, 9, N).round(1),
         "c": R.choice(["Yes", "No"], N),
-        "time": R.exponential(10, N).round(1),
+        "time": R.exponential(10, N).round(1) + 0.1,
         "e": R.integers(0, 2, N),
     }
 )
-MODEL: dict[str, Any] = {
-    "kind": "logistic", "event": {"e": 1}, "predictors": ["x", "c"],
-}  # fmt: skip
-POINT = re.compile(r"\d\.\d")
+STUDY = ts.subject_data(DATA, id="id", by="arm")
 
 
-def seen(plot, number=0):
+def seen(plot):
     """By row: the estimate and both limits, read back from their places in the plot."""
-    page = plot._layout_of()
-    box = page.plots[number]
-    out: dict[str, dict[str, tuple[float, ...]]] = {}
-    for m in box.marks:
+    out: dict[str, list[float]] = {}
+    for m in plot._layout_of().plots[0].marks:
         if m.part == "points":
-            out.setdefault(m.group, {})["estimate"] = (float(m.x[0]),)
+            out.setdefault(m.group, [0, 0, 0])[0] = float(m.x[0])
         if m.part == "intervals":
-            out.setdefault(m.group, {})["limits"] = (float(m.x[0]), float(m.x2[0]))
+            out.setdefault(m.group, [0, 0, 0])[1:] = float(m.x[0]), float(m.x2[0])
     return out
 
 
-# ---- the numbers of the table
+# ---- the numbers of the data
 
 
-def test_subgroups_draw_the_numbers_of_the_table():
-    data = pilot("adtte")
-    table = ts.survival(data, **A).compare("Placebo").subgroups(["SEX", "AGEGR1"])
-    plot = table.plot()
-    want = table.tables["subgroups"]
-    assert "Subgroup" in texts(plot._layout_of())
-    assert "The size of the symbols increases with the number of subjects." in (
-        plot.notes
+def test_hazard_ratios_in_subgroups_are_those_of_their_subjects():
+    table = STUDY.table(subgroups="c").add_survival(
+        time="time", time_unit="months", event={"e": 1}
     )
-    assert len(plot._layout_of().plots) == want["group"].nunique() == 2
-    for i, (_, own) in enumerate(want.groupby("group", sort=False)):
-        marks = seen(plot, i)
-        rows = own[(own["column"] != "") & own["estimate"].notna()]
-        assert len(rows) >= 5
-        for _, r in rows.iterrows():
-            assert marks[r["label"]] == {
-                "estimate": (r["estimate"],),
-                "limits": (r["conf_low"], r["conf_high"]),
-            }
-    # One of them again, from the subjects of this row alone.
-    women = data[(data["SEX"] == "F") & data["TRTA"].isin(["Placebo",
-                 "Xanomeline High Dose"])]  # fmt: skip
-    alone = ts.stat.cox(
-        women["AVAL"], women["CNSR"] == 0,
-        {"drug": (women["TRTA"] != "Placebo").astype(float)},
-    ).ratios[0]  # fmt: skip
-    found = seen(plot, 1)["F"]
-    assert [*found["estimate"], *found["limits"]] == pytest.approx(
-        [alone.estimate, alone.conf_low, alone.conf_high], rel=1e-6
-    )
+    plot = ts.plot.forest(table.add_comparison("hazard ratio (ci)", to="Placebo"))
+    note = "The size of the symbols increases with the number of subjects."
+    assert note in plot.notes
+    marks = seen(plot)
+    for name, own in {"All subjects": DATA, **dict([*DATA.groupby("c")])}.items():
+        alone = ts.stat.cox(
+            own["time"], own["e"] == 1, {"drug": (own["arm"] == "Drug").astype(float)}
+        ).ratios[0]
+        want = [alone.estimate, alone.conf_low, alone.conf_high]
+        assert marks[name] == pytest.approx(want, rel=1e-6)
     assert faults(plot._layout_of()) == []
 
 
-def test_every_estimate_of_a_model_is_drawn():
-    data = pilot("adsl").assign(old=lambda d: (d["AGE"] >= 75).astype(int))
-    said: dict[str, Any] = {"kind": "logistic", "event": {"old": 1}}
-    table = ts.model(data, **said, predictors=["SEX", "HEIGHTBL"], alone=True)
-    drawn = table.plot().numbers
-    assert [*drawn["panel"]] == ["Alone", "Alone", "Together", "Together"]
-    for panel, name in [("Alone", "alone"), ("Together", "odds ratios")]:
-        ours = drawn[drawn["panel"] == panel]["estimate"]
-        assert [*ours] == pytest.approx([*table.tables[name]["estimate"]])
-    crossed = ts.model(data, **said, predictors=["SEX*TRT01A"])
-    assert len(crossed.plot().numbers) == len(crossed.tables["odds ratios"])
+def test_risk_ratios_of_events_are_those_of_the_subjects_with_them():
+    subject = R.integers(0, N, 300)
+    events = pd.DataFrame({"id": subject, "term": R.choice(["Rash", "Ache"], 300)})
+    table = STUDY.table(events).add_count("term")
+    plot = ts.plot.forest(table.add_comparison("risk ratio (ci)", to="Placebo"))
+    size = DATA["arm"].value_counts()
+    arms = events.merge(DATA[["id", "arm"]], on="id")
+    for term, own in arms.groupby("term"):
+        share = own.groupby("arm")["id"].nunique() / size
+        assert seen(plot)[term][0] == pytest.approx(share["Drug"] / share["Placebo"])
 
 
-@pytest.mark.parametrize("kind", ["one comparison", "levels"])
-def test_a_comparison_draws_its_table(kind):
-    columns = {"one comparison": ["x", "time"], "levels": ["c"]}[kind]
-    table = ts.summary(DATA, columns, by="arm").compare("Placebo", "difference")
-    drawn, want = table.plot().numbers, table.tables["comparisons"]
-    for word, name in [("estimate",) * 2, ("low", "conf_low"), ("high", "conf_high")]:
-        np.testing.assert_allclose(drawn[word], want[name], rtol=1e-12)
+def test_every_odds_ratio_of_a_model_with_an_interaction_is_drawn():
+    said: dict[str, Any] = {"event": {"e": 1}, "classes": ["c", "arm"]}
+    said["reference"] = {"c": "No", "arm": "Placebo"}
+    table = ts.table(DATA, id="id").add_model("logistic", predictors="c*arm", **said)
+    n = table.numbers
+    want = n[n["statistic"] == "odds ratio"]["value"]
+    assert len(want) >= 2
+    assert [*ts.plot.forest(table).numbers["estimate"]] == [*want]
 
 
-def test_risk_ratios_of_counts():
-    people, events = pilot("adsl"), pilot("adae")
-    people = people[people["TRT01A"] != "Xanomeline Low Dose"]
-    events = events[events["USUBJID"].isin(people["USUBJID"])]
-    study = ts.subject_data(people, id="USUBJID", by="TRT01A")
-    table = study.counts(events, {"AEBODSYS": "Class"}).compare(
-        "Placebo", measure="risk ratio (ci)"
+def test_own_texts_of_a_table_keep_their_points():
+    table = ts.table(DATA, id="id").add_model(
+        "logistic", event={"e": 1}, predictors=["x"]
     )
-    rows = table.plot().numbers.set_index("label")
-    n = people["TRT01A"].value_counts()
-    arm = events.merge(people[["USUBJID", "TRT01A"]], on="USUBJID")
-    skin = next(v for v in events["AEBODSYS"].unique() if v.startswith("SKIN"))
-    who = arm[arm["AEBODSYS"] == skin].groupby("TRT01A")["USUBJID"].nunique()
-    share = who / n
-    label = next(v for v in rows.index if v.casefold() == skin.casefold())
-    assert rows.loc[label, "estimate"] == pytest.approx(
-        share["Xanomeline High Dose"] / share["Placebo"]
-    )
-
-
-def test_means_and_percentages_do_not_mix():
-    data = pilot("adsl")
-    table = ts.summary(data, ["AGE", "SEX"], by="TRT01A").compare("Placebo")
-    with pytest.raises(InputError, match=r"\.compare\(of="):
-        table.plot()
-
-
-# ---- the names of the rows
-
-
-def test_the_parts_of_a_table_have_short_names():
-    rng = np.random.default_rng(5)
-    data = pd.DataFrame(
-        {
-            "id": np.repeat(range(40), 2), "arm": np.repeat(["A", "B"] * 20, 2),
-            "visit": ["Week 8", "Week 16"] * 40, "score": rng.normal(20, 4, 80),
-            "pain": rng.normal(5, 2, 80),
-        }
-    )  # fmt: skip
-    said: dict[str, Any] = {
-        "by": "arm", "within": "visit", "levels": {"visit": ["Week 8", "Week 16"]},
-    }  # fmt: skip
-    one = ts.summary(data, ["score"], **said).stats("mean (sd)").compare("A").plot()
-    assert [*one.numbers["label"]] == ["Week 8", "Week 16"]
-    assert [w for w in texts(one._layout_of(), "text_columns") if "=" in w] == []
-    names = {"score": "Score", "pain": "Pain"}
-    table = ts.summary(data, names, **said).stats("mean (sd)").compare("A")
-    both = table.plot().numbers
-    assert [*zip(both["heading"], both["label"], strict=True)] == [
-        ("Score", "Week 8"), ("Score", "Week 16"),
-        ("Pain", "Week 8"), ("Pain", "Week 16"),
-    ]  # fmt: skip
-    want = table.tables["comparisons"]
-    for i, (column, visit) in enumerate(
-        (c, v) for c in names for v in ("Week 8", "Week 16")
-    ):
-        own = want[(want["column"] == column) & want["within"].str.endswith(visit)]
-        assert both["estimate"][i] == own["estimate"].item()
-
-
-def test_the_rows_are_named_as_in_a_table_over_time():
-    people = pd.DataFrame(
-        {"id": range(8), "arm": ["A", "B"] * 4, "x": [1.0, 3, 2, 5, 3, 4, 4, 8]}
-    )
-    visits = pd.concat([people.assign(hour=h, y=people.x + h) for h in (1, 2)])
-    said: dict[str, Any] = {"id": "id", "by": "arm", "time": "hour"}
-    table = ts.over_time(visits, "y", labels={"hour": "Time (h)"}, **said)
-    plot = table.stats("mean").compare("A").plot()
-    assert plot.numbers["label"].tolist() == ["1", "2"]
-    assert "Time (h)" in texts(plot._layout_of(), "text_columns")
-
-    both = pd.concat([visits.assign(test=t) for t in ("K, serum", "Na")])
-    table = ts.over_time(both, "y", within={"test": "Test"}, **said)
-    plot = table.stats("mean").compare("A").plot()
-    want = ["K, serum, 1", "K, serum, 2", "Na, 1", "Na, 2"]
-    assert plot.numbers["label"].tolist() == want
-    assert "Test, hour" in texts(plot._layout_of(), "text_columns")
-
-
-# ---- a decimal comma
-
-
-def comma(table):
-    return table.texts(decimal_mark=",")
-
-
-def printed(figure):
-    return texts(figure._layout_of())
-
-
-def tables():
-    subgroups = (
-        ts.summary(DATA, ["x"], by="arm")
-        .stats("mean (sd)")
-        .precision(mean=".3f", sd=".3f")
-        .compare("Placebo", "difference (ci)")
-        .subgroups(["c"])
-    )
-    survival = ts.survival(DATA, time="time", event={"e": 1}, by="arm")
-    return {
-        "model": ts.model(DATA, **MODEL),
-        "subgroups": subgroups,
-        "comparison": ts.summary(DATA, "x", by="arm").compare("Placebo", "difference"),
-        "survival": survival.compare("Placebo").p_values(),
-        "survival in subgroups": survival.compare("Placebo").subgroups(["c"]),
-    }
-
-
-@pytest.mark.parametrize("name", [*tables()])
-def test_a_figure_of_a_table_converts_its_numbers_once(name):
-    table = tables()[name]
-    plain, made = printed(table.plot()), printed(comma(table).plot())
-    assert any(POINT.search(t) for t in plain)
-    assert not [t for t in made if POINT.search(t)]
-    assert made == printed(comma(table.plot()))
-
-
-@pytest.mark.parametrize("name", [*tables()])
-def test_the_mark_of_the_figure_wins(name):
-    table = tables()[name]
-    point = comma(table).plot().texts(decimal_mark=".")
-    assert printed(point) == printed(table.plot())
-
-
-def test_own_texts_of_a_table_stay_in_a_figure_with_a_point():
-    table = ts.model(DATA, **MODEL).texts({"x": "Weight (v1.2)"}, decimal_mark=",")
-    assert "Weight (v1.2)" in printed(table.plot())
-    assert "Weight (v1.2)" in printed(table.plot().texts(decimal_mark="."))
-
-
-def test_the_p_value_of_a_model_in_its_figure():
-    table = comma(ts.model(DATA, **MODEL))
-    assert table.cell("x", "p") in printed(table.plot())
+    plot = ts.plot.forest(table.texts({"x": "Weight (v1.2)"}))
+    for one in (plot, plot.texts(decimal_mark=",")):
+        assert "Weight (v1.2)" in texts(one._layout_of())
 
 
 # ---- on paper

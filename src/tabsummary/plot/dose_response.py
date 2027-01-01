@@ -57,10 +57,10 @@ def dose_response(
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
     panels: str | None = None,
+    pages: str | Sequence[str] | None = None,
     confidence: float = 0.95,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
-    pool: Mapping[str, Sequence[str]] | None = None,
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
@@ -95,11 +95,13 @@ def dose_response(
             one row.
         where: Selects rows, for example ``where={"AVISIT": "Week 24"}``.
         panels: Column that splits the figure, one plot for each value.
+        pages: One picture for each value of this column, or for each combination of a
+            list of columns: ``pages=["SEX", "AGEGR1"]``.
         confidence: Confidence level, between 0 and 1. Means use the t distribution,
             percentages the Wilson method.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and panels.
-        pool: Adds a group that combines others.
+            One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a group of all subjects, for example ``"All patients"``.
         labels: Labels for your columns, for example ``{"DOSE": "Dose (mg)"}``.
 
@@ -121,7 +123,7 @@ def dose_response(
     data, y = _read.split_first(data, y)
     words = {
         "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
-        "pool": pool, "total": total, "labels": labels,
+        "total": total, "labels": labels,
     }  # fmt: skip
     asked = _read.question("dose_response", data, words)
     if y is None and event is None:

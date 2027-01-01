@@ -32,7 +32,8 @@ NAMES = {"SAS": "SAS manual"} | {s: s for s in SOURCES[1:]}
 PDF = HERE / "how-we-validate.pdf"
 PACKAGES = ("scipy", "statsmodels", "lifelines", "pandas", "numpy")
 ANY = " ".join(f"{p}:" for p in PACKAGES)
-GREY, RED, LIGHT = "#595959", "#b3261e", "0.25pt solid #c8c8c8"
+GREY, RED = "#595959", "#b3261e"
+LIGHT: dict[str, Any] = {"linewidth": 0.25, "color": "#c8c8c8"}
 Calls = dict[str, Any]
 Lines = dict[tuple[str, str], Line]
 
@@ -169,7 +170,7 @@ WIDE = {c: w for w, letters in WIDTHS.items() for c in letters}
 def wrapped(text: str, inches: float, size: float = 7) -> list[str]:
     """The text in lines. A long name is cut after a sign, not a letter."""
 
-    room = (inches * 72 - 7) / size * 1000  # 3 points of padding on each side.
+    room = (inches * 72 - 12.5) / size * 1000  # About 6 points of space on each side.
 
     def width(s: str) -> int:
         return sum(WIDE.get(c, 1015) for c in s)
@@ -192,18 +193,18 @@ def wrapped(text: str, inches: float, size: float = 7) -> list[str]:
 
 
 COLUMNS = {
-    "method": ("Method", 0.85),
+    "method": ("Method", 0.70),
     "test": ("Test, and name of the example", 0.96),
-    "statistic": ("Statistic", 0.94),
-    "sas": ("SAS call", 1.02),
-    "r": ("R call", 1.02),
-    "python": ("Python call", 1.02),
-    "ours": ("Our call", 1.02),
-    "SAS": ("SAS manual", 0.69),
-    "SAS run": ("SAS run", 0.69),
-    "R": ("R", 0.69),
-    "Python": ("Python", 0.69),
-    "us": ("Ours", 0.69),
+    "statistic": ("Statistic", 0.90),
+    "sas": ("SAS call", 0.98),
+    "r": ("R call", 0.98),
+    "python": ("Python call", 0.98),
+    "ours": ("Our call", 0.98),
+    "SAS": ("SAS manual", 0.76),
+    "SAS run": ("SAS run", 0.76),
+    "R": ("R", 0.76),
+    "Python": ("Python", 0.76),
+    "us": ("Ours", 0.76),
     "same": ("Same?", 0.58),
 }
 
@@ -240,35 +241,35 @@ def rows_of(
     return pd.DataFrame(out)
 
 
-def paper(report: tr.Report, size: float = 7, **more: Any) -> tr.Report:
+def paper(report: tr.Report, size: float = 7, width: str | None = "100%") -> tr.Report:
     packages = ("tabsummary", "scipy", "statsmodels", "lifelines")
     made = ", ".join(f"{p} {version(p)}" for p in packages)
     of_r = {r["from"] for r in run.rows(HERE / "sas" / "r_results.csv")}
     made += "".join(f", {w[:-6]}" for w in of_r if re.fullmatch(r"R [\d.]+ stats", w))
+    small: dict[str, Any] = {"fontsize": 7, "color": GREY}
     return (
-        report.page(
-            size="a4", orientation="landscape", margins=[0.4, 0.4, 0.4, 0.4],
-            font="Arial", font_size=size,
-            page_header={"left": "How we validate tabsummary"},
-            page_footer={
-                "left": f"Made on {date.today():%d %B %Y} with {made}",
-                "right": "Page {page} of {npages}",
-            },
-            spacing={"footnote": (0, 1)}, **more,
+        report.theme(tr.Theme().font("Arial"))
+        .page(
+            size="a4", orientation="landscape", margins=0.4, fontsize=size, width=width
         )
-        .style(part="title", align="left")
-        .style(part="page_header", font_size=7, color=GREY)
-        .style(part="page_footer", font_size=7, color=GREY)
+        .page_header(left="How we validate tabsummary", **small)
+        .page_footer(
+            left=f"Made on {date.today():%d %B %Y} with {made}",
+            right="Page {page} of {pages}", **small,
+        )
     )  # fmt: skip
 
 
-def page(report: tr.Report, size: float = 7, **more: Any) -> tr.Report:
-    sides = {"left": 3, "right": 3}
-    return (
-        paper(report, size, full_width=True, **more)
-        .style(part="header", valign="bottom", padding=sides | {"top": 2, "bottom": 2})
-        .style(padding=sides)
-    )
+def titled(report: tr.Report, *lines: str) -> tr.Report:
+    """The first line is the title, in bold letters. The others explain the page."""
+    return report.title(bold_line(lines[0]), *map(said, lines[1:]), **PLAIN)
+
+
+PLAIN: dict[str, Any] = {"bold": False, "align": "left"}
+
+
+def bold_line(text: str) -> Any:
+    return tr.markdown(f"**{said(text)}**")
 
 
 def said(text: str) -> str:
@@ -276,18 +277,22 @@ def said(text: str) -> str:
     return text.replace("{", "{{").replace("}", "}}")
 
 
+def table_of(d: pd.DataFrame, size: float = 7, **words: Any) -> tr.Report:
+    """A page with a table. A column for each source says where its number is red."""
+    if "wrong" in d:
+        wrong = d.wrong.str.split("|")
+        red = {f"red {s}": [s in w for w in wrong] for s in SOURCES}
+        d = d.assign(**red, red=d.wrong != "")
+    return paper(tr.Report(d, **words), size).column_headings(valign="bottom")
+
+
 def red(report: tr.Report, d: pd.DataFrame) -> tr.Report:
     """Who differs, and the "no" behind it, in red."""
     if d.wrong.any():
-        report = report.style(rows=lambda d: d.wrong != "", columns="same", color=RED)
+        report = report.cells(rows={"red": True}, columns="same", color=RED)
     for s in SOURCES:
-        theirs = d.wrong.str.split("|").map(lambda w, s=s: s in w)
-        if theirs.any():
-            report = report.style(
-                rows=lambda d, s=s: d.wrong.str.split("|").map(lambda w: s in w),
-                columns=s,
-                color=RED,
-            )
+        if d.wrong.str.split("|").map(lambda w, s=s: s in w).any():
+            report = report.cells(rows={f"red {s}": True}, columns=s, color=RED)
     return report
 
 
@@ -365,14 +370,11 @@ def first_page(lines: Lines) -> tr.Report:
         "ours": "tabsummary",
         "same": "Same?",
     }
-    r = page(tr.Report(pd.DataFrame([call, *body]), columns=labels), 9.5)
-    r = r.title(*map(said, title)).footnote(*map(said, notes))
-    heads = [i for i, w in enumerate(title, 1) if i == 1 or title[i - 2] == ""]
-    r = r.style(part="title", bold=False).style(part="title", rows=heads, bold=True)
-    r = r.style(part="footnote", rows=1, bold=True)
-    r = r.style(part="title", rows=1, font_size=14)
-    r = r.style(columns="what", width=2.4).style(columns="same", width=0.7)
-    return r.page(spacing={"title": (0, 1), "footnote": (1, 1)})
+    r = table_of(pd.DataFrame([call, *body]), 9.5).column_headings(labels)
+    heads = {w for i, w in enumerate(title) if i == 0 or title[i - 1] == ""}
+    r = r.title(*(bold_line(w) if w in heads else said(w) for w in title), **PLAIN)
+    r = r.add_footnote(bold_line(notes[0]), *map(said, notes[1:]))
+    return r.cells(columns="what", width=2.4).cells(columns="same", width=0.7)
 
 
 def totals_page(groups: dict[str, list[Line]], calls: Calls) -> tr.Report:
@@ -398,26 +400,25 @@ def totals_page(groups: dict[str, list[Line]], calls: Calls) -> tr.Report:
     differs = [x for x in everything if x.result("SAS run") == DIFFERENT]
     gone, early = len(differs), sum(x.why["SAS run"] == run.EARLY for x in differs)
     d = pd.DataFrame(body)
-    labels = {"topic": "Topic", "examples": "Examples", "all": "Numbers"}
+    labels: dict[str, Any] = {"examples": "Examples", "all": "Numbers"}
+    numbers = [*labels]
     for s in SOURCES:
-        labels |= {f"{s} {EQUAL}": "equal", f"{s} {DIFFERENT}": "different"}
-        labels |= {f"{s} {SKIPPED}": "not compared"}
-    r = page(tr.Report(d, columns=labels), 7.5)
-    r = r.title(
+        labels[NAMES[s]] = {f"{s} {k}": k for k in (EQUAL, DIFFERENT, SKIPPED)}
+        numbers += labels[NAMES[s]]
+    r = table_of(d, 7.5, row_labels="topic", sections="group")
+    r = r.row_labels("Topic", width=3.0).column_headings(labels)
+    r = titled(
+        r,
         "Table 1. How many numbers we compared",
         "Each number of tabsummary against the same number of SAS, R and Python. "
         f"SAS manual: printed by somebody else. SAS run: SAS {SAS_RUN}.",
-    ).style(part="title", rows=2, bold=False)
-    r = r.groups("group", display="row", blank_line=False)
-    r = r.spanners(
-        {NAMES[s]: [f"{s} {k}" for k in (EQUAL, DIFFERENT, SKIPPED)] for s in SOURCES}
     )
-    r = r.style(spanner=[*NAMES.values()], align="center")
-    r = r.style(rows={"topic": "Together"}, bold=True, border_top=LIGHT)
-    r = r.style(columns="topic", width=3.0)
-    r = r.style(columns=[*labels][1:], align="right")
-    r = r.style(columns=[*labels][1:], part="header", align="right")
-    return r.footnote(
+    r = r.section_headings("row").blank_lines(visible=False)
+    r = r.cells(rows={"topic": "Together"}, bold=True)
+    r = r.borders("above", rows={"topic": "Together"}, **LIGHT)
+    r = r.cells(columns=numbers, align="right")
+    r = r.column_headings(columns=numbers, align="right")
+    return r.add_footnote(
         "Different: we know the reason, wholly or in part. Table 4 gives every "
         "reason with its count. If a number differs without a reason, this paper "
         "cannot be made.",
@@ -434,22 +435,23 @@ def tests_pages(
     calls: Calls, lines: Lines, numbers: dict[tuple[str, str], int]
 ) -> tr.Report:
     d = rows_of(calls, lines, numbers)
-    r = tr.Report(d, columns={k: v[0] for k, v in COLUMNS.items()})
-    r = page(r, 7, keep_together="block").groups("method", display="column")
-    r = r.title(
+    r = table_of(d, sections="method").section_headings("column")
+    r = r.column_headings({k: v[0] for k, v in COLUMNS.items()})
+    r = titled(
+        r.page_breaks(keep_together="block"),
         "Table 2. Test by test: the call and the number in SAS, R, Python and "
         "tabsummary",
         f"{len(calls['test'])} tests with the numbers that a reader looks for first. "
         f"All {len(lines)} numbers stand in validation/report.html and report.csv.",
-    ).style(part="title", rows=2, bold=False)
+    )
     for k, (_, width) in COLUMNS.items():
-        r = r.style(columns=k, width=width)
+        r = r.cells(columns=k, width=width)
     values = [*SOURCES, "us"]
-    r = r.style(columns=values, align="right")
-    r = r.style(columns=values, part="header", align="right")
-    r = r.style(rows={"grey": True}, columns="test", color=GREY)
-    r = r.style(rows={"first": True}, border_top=LIGHT)
-    return red(r, d).footnote(
+    r = r.cells(columns=values, align="right")
+    r = r.column_headings(columns=values, align="right")
+    r = r.cells(rows={"grey": True}, columns="test", color=GREY)
+    r = r.borders("above", rows={"first": True}, **LIGHT).blank_lines(visible=False)
+    return red(r, d).add_footnote(
         "SAS manual: as printed. SAS run, R, Python and ours: with more "
         "digits, so that you can round them yourself. none: this program did "
         "not print or does not have the number.",
@@ -472,11 +474,11 @@ def weighted_page(lines: Lines) -> tr.Report:
     plot = (
         plot.x_axis(label="Months after the heart attack", ticks="every 12")
         .y_axis(label="Alive (%)")
-        .stats("events")
+        .add_stats("events")
         .medians(visible=False)
         .layout(width=9.5, height=4.2)
     )
-    r = paper(tr.figure(plot), 9)
+    r = paper(tr.Report(plot), 9, width=None)
     texts = [
         "Figure 1. What the weighted log-rank tests of Table 2 compare",
         f"{len(data)} people after a heart attack (study WHAS500), with and without "
@@ -492,8 +494,8 @@ def weighted_page(lines: Lines) -> tr.Report:
         f'method="fleming-harrington" with rho=1 and gamma=0: '
         f"{number(first.ours, first, 0)}.",
     ]
-    r = r.title(*map(said, texts)).style(part="title", rows=[2, 4], bold=False)
-    return r.footnote(
+    heads = (bold_line(texts[0]), said(texts[1]), bold_line(texts[2]), said(texts[3]))
+    return r.title(*heads, **PLAIN).add_footnote(
         "Why they differ: both weigh a death by the share of people still alive. Peto "
         "counts the deaths of that day in this share, Fleming and Harrington take the "
         "share just before.",
@@ -530,22 +532,22 @@ def pilot_page(
     c = Counter(x.result("SAS") for x in total)
     tables = len({x.place for x in total})
     d = pd.DataFrame(body)
-    r = page(tr.Report(d, columns=labels), 7.5)
-    r = r.title(
+    r = titled(
+        table_of(d, 7.5).column_headings(labels),
         "Table 3. The public CDISC pilot study: the printed report against ours",
         "A clinical study that was made public to show how a submission looks. Its "
         f"report was made with SAS. We took {len(total)} numbers from {tables} tables "
         f"of the report: {c[EQUAL]} are equal and {c[DIFFERENT]} differ, with a "
         "reason. This page shows some of them, with a difference of each kind.",
-    ).style(part="title", rows=2, bold=False)
+    )
     widths = (0.65, 2.15, 2.6, 1.2, 0.72, 0.72, 0.72, 0.72, 0.72, 0.65)
     for k, w in zip(labels, widths, strict=True):
-        r = r.style(columns=k, width=w)
+        r = r.cells(columns=k, width=w)
     values = [*SOURCES, "ours"]
-    r = r.style(columns=values, align="right")
-    r = r.style(columns=values, part="header", align="right")
-    r = r.style(rows={"first": True}, border_top=LIGHT)
-    return red(r, d).footnote(
+    r = r.cells(columns=values, align="right")
+    r = r.column_headings(columns=values, align="right")
+    r = r.borders("above", rows={"first": True}, **LIGHT)
+    return red(r, d).add_footnote(
         "Same? no (1): the red number differs from ours, and Table 4 gives reason 1. "
         "ADAS-Cog, CIBIC+ and NPI-X are scores for memory, for the general state and "
         "for behaviour.",
@@ -592,19 +594,19 @@ def reasons_page(lines: list[Line], numbers: dict[tuple[str, str], int]) -> tr.R
         "far": "The largest difference", "examples": "Examples (numbers)",
     }  # fmt: skip
     c = {s: sum(len(m) for (w, _), m in found.items() if w == s) for s in SOURCES}
-    r = page(tr.Report(pd.DataFrame(body), columns=labels), 8)
-    r = r.title(
+    r = titled(
+        table_of(pd.DataFrame(body), 8).column_headings(labels),
         "Table 4. Every kind of difference, and why",
         f"A SAS manual differs from us in {c['SAS']} numbers, our SAS run in "
         f"{c['SAS run']}, R in {c['R']}, a Python package in {c['Python']}. A reason "
         "counts only if we checked it: another program gives our number, SAS itself "
         "gives it with stricter limits, or our formula, changed as the reason says, "
         "gives the number of SAS.",
-    ).style(part="title", rows=2, bold=False)
-    for k, w in zip(labels, (0.55, 0.7, 0.65, 3.9, 2.4, 2.6), strict=True):
-        r = r.style(columns=k, width=w, valign="top")
-    r = r.style(rows=lambda d: d.no > 1, border_top=LIGHT)
-    return r.footnote(
+    )
+    for k, w in zip(labels, (0.65, 0.85, 0.72, 3.8, 2.3, 2.5), strict=True):
+        r = r.cells(columns=k, width=w)
+    r = r.borders("above", rows={"no": ">1"}, **LIGHT)
+    return r.add_footnote(
         "The largest difference is measured as a share of our number. The columns "
         "'ours and SAS', 'ours and SAS run', 'ours and R' and 'ours and Python' of "
         "validation/report.csv say 'different' for each single number.",
@@ -645,16 +647,15 @@ def left_out_page(lines: list[Line]) -> tr.Report:
                 {"kind": title, "why": reason, "count": len(mine), "where": text}
             )
     labels = {"why": "Why", "count": "Numbers", "where": "Examples"}
-    r = page(tr.Report(pd.DataFrame(body), columns=labels), 7)
-    r = r.title(
+    r = titled(
+        table_of(pd.DataFrame(body), sections="kind").column_headings(labels),
         "Table 5. What we did not compare",
         "An empty place is not a pass. Each one has its reason here.",
-    ).style(part="title", rows=2, bold=False)
-    r = r.groups("kind", display="row", blank_line=False)
-    r = r.style(columns="why", width=6.8).style(columns="count", width=0.8)
-    r = r.style(columns="where", width=3.2)
-    r = r.style(columns="count", align="right")
-    return r.style(columns="count", part="header", align="right")
+    )
+    r = r.section_headings("row").blank_lines(visible=False)
+    r = r.cells(columns="why", width=6.8).cells(columns="where", width=3.2)
+    r = r.cells(columns="count", width=0.8, align="right")
+    return r.column_headings(columns="count", align="right")
 
 
 def limits_page() -> tr.Report:
@@ -696,18 +697,12 @@ def limits_page() -> tr.Report:
          "do step 4 again. You get FAIL and the name of the number. Then change the "
          "digit back."),
     ]  # fmt: skip
-    r = page(
-        tr.Report(
-            pd.DataFrame(body, columns=["head", "text"]),
-            columns={"head": "", "text": ""},
-        ),
-        9,
-    )
-    r = r.title("What is not proven, and how you run it yourself")
-    r = r.page(lines={"header": None})
-    r = r.style(columns="head", width=1.7, bold=True, valign="top")
-    r = r.style(columns="text", width=9.1, padding={"top": 2, "bottom": 2})
-    return r.style(rows=lambda d: d["head"] != "", border_top=LIGHT)
+    d = pd.DataFrame(body, columns=["head", "text"])
+    r = table_of(d.assign(first=(d["head"] != "") & (d.index > 0)), 9)
+    r = r.column_headings({"head": "", "text": ""}).column_headings(visible=False)
+    r = titled(r, "What is not proven, and how you run it yourself")
+    r = r.cells(columns="head", width=1.7, bold=True).cells(columns="text", width=9.1)
+    return r.borders("above", rows={"first": True}, **LIGHT)
 
 
 def sources_page(lines: list[Line], calls: Calls) -> tr.Report:
@@ -761,14 +756,14 @@ def sources_page(lines: list[Line], calls: Calls) -> tr.Report:
             }
         )
     labels = {"address": "Address (https://)", "examples": "Examples"}
-    r = page(tr.Report(pd.DataFrame(body), columns=labels), 7)
-    r = r.title(
+    r = titled(
+        table_of(pd.DataFrame(body), sections="who").column_headings(labels),
         "Table 6. Where the published numbers and the data come from",
         "Only data and results were taken, no text and no programs. An example with a "
         "star stands in Table 2 or Table 3.",
-    ).style(part="title", rows=2, bold=False)
-    r = r.groups("who", display="row", blank_line=False)
-    return r.style(columns="address", width=5.0).style(columns="examples", width=5.8)
+    )
+    r = r.section_headings("row").blank_lines(visible=False)
+    return r.cells(columns="address", width=5.0).cells(columns="examples", width=5.8)
 
 
 def read_calls() -> Calls:
@@ -807,7 +802,7 @@ def main() -> int:
         limits_page(),
         sources_page(everything, calls),
     ]
-    tr.save(reports, PDF)
+    tr.Report(reports).save(PDF)
     print(f"{len(calls['test'])} tests, {len(everything)} numbers compared: {PDF}")
     return 0
 

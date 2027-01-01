@@ -13,13 +13,14 @@ from .._data import text_of
 from .._errors import InputError, nearest, one_of
 from .._groups import Group
 from .._print import rounded
-from .._summary import METHODS
+from .._statistics import METHODS
 from .._words import interval
 from ..stat._answer import Answer
 from . import _read
 from ._axes import signed
-from ._cells import STATISTICS, Visited, p_of, read_cells, read_test
+from ._cells import STATISTICS, Visited, comparable_cells, p_of, read_cells
 from ._colors import INK, styles
+from ._comparison import Comparison
 from ._parts import Say, parts_of
 from ._spec import Axis, Entry, Mark, Panel, PartNote, Ref, Spec, no_values
 from ._visits import (
@@ -47,16 +48,14 @@ def means(
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
     panels: str | None = None,
+    pages: str | Sequence[str] | None = None,
     stats: str = "mean (ci)",
     relative_to: str | bool | None = None,
-    compare: str | bool | None = None,
-    test: Literal["wilcoxon", "t test"] | None = None,
     intervals: Literal["both", "upper"] = "both",
     apart: str | Sequence[str] | Mapping[str, str] | None = None,
-    confidence: float = 0.95,
+    confidence: float | None = None,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
-    pool: Mapping[str, Sequence[str]] | None = None,
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
@@ -84,31 +83,27 @@ def means(
         where: Selects rows, for example ``where={"PARAMCD": "ALT"}``.
         panels: Column that splits the figure, one plot for each value, for example
             ``"PARAM"``.
+        pages: One picture for each value of this column, or for each combination of a
+            list of columns: ``pages=["SEX", "AGEGR1"]``.
         stats: Estimate and interval: ``"mean (ci)"``, ``"mean (se)"``, ``"mean (sd)"``,
             ``"median (q1, q3)"``, ``"median (ci)"``, ``"geometric mean (ci)"``, or
-            without an interval ``"mean"``. A note says what the error bars are.
+            without an interval ``"mean"``. A note says what the error bars are. The
+            level stands in the word: ``"mean (90% ci)"``.
         relative_to: Reference group, for example ``"Placebo"``. The figure then shows
             how much each other group differs from it: the difference of the means, the
             Hodges-Lehmann estimate for medians, or the ratio of the geometric means.
             ``True`` uses the first group. P-values are in ``plot.results``, and
-            ``.axis_table("n", "p")`` prints them below the axis.
-        compare: Reference group for p-values, for example ``"Placebo"``. ``True`` uses
-            the first group. All groups stay in the figure. The p-values are in
-            ``plot.results``, and ``.axis_table("n", "p")`` prints a row for each other
-            group below the axis.
-        test: Test for ``compare``: ``"t test"`` compares the means without equal
-            variances, ``"wilcoxon"`` the ranks. Default: the test that fits ``stats``,
-            Wilcoxon for medians, and for geometric means the t test of the logarithms.
+            ``.axis_table("n", "p-value")`` prints them below the axis.
         intervals: ``"upper"`` draws only the upper half of each error bar.
         apart: Visits that are no point in time, such as the last value of each subject.
             They stand at the right, behind a dotted line, for example
             ``apart="End of treatment"``. ``{"Last value": "99"}`` gives a new name.
-        confidence: Confidence level, between 0 and 1.
+        confidence: Confidence level of the comparison with ``relative_to``, between 0
+            and 1, if ``stats`` names no interval. Default: 0.95.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups, places and panels, for example
             ``{"AVISIT": ["Baseline", "Week 8"]}``.
-        pool: Adds a group that combines others, for example
-            ``{"Any dose": ["Low Dose", "High Dose"]}``.
+            One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a group of all subjects, for example ``"All patients"``.
         labels: Labels for your columns, for example ``{"AVAL": "ALT (U/L)"}``.
 
@@ -134,25 +129,28 @@ def means(
         raise InputError("apart=: name the column with the visits, x=.")
     words = {
         "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
-        "pool": pool, "total": total, "labels": labels,
+        "total": total, "labels": labels,
     }  # fmt: skip
     seen, notes = read_cells(
-        "means", data, y, x, panels, words, apart=apart, confidence=confidence
-    )
+        "means", data, y, x, panels, words, apart=apart,
+        confidence=_read.level_of(
+            "means", f'stats="{show.centre} ({{}}% ci)"', show.pattern.level,
+            confidence, named=relative_to in (None, False),
+        ),
+    )  # fmt: skip
     ref = None
     if relative_to not in (None, False):
-        if word := "compare" if compare else "test" if test else "":
-            raise InputError(
-                f"{word}=: relative_to= compares with a group already. "
-                '.axis_table("n", "p") prints its p-values.'
-            )
         ref = _reference(seen, relative_to)
-    usual = {"median": "wilcoxon", "geometric mean": "t test of logarithms"}
-    fits = usual.get(show.centre, "t test")
-    how = read_test(compare, test, fits)
-    if show.centre == "geometric mean" and how == "t test":
-        how = fits
-    return _Means(seen, notes, x, show, ref).figure(compare, how)
+    # The first test fits what is drawn.
+    tests = (
+        ("wilcoxon", "t test") if show.centre == "median" else ("t test", "wilcoxon")
+    )
+    no = "relative_to= compares with a group already. "
+    no += '.axis_table("n", "p-value") prints its p-values.'
+    return comparable_cells(
+        lambda how: _Means(seen, [*notes], x, show, ref).figure(how),
+        seen, x, tests, "" if ref is None else no,
+    )  # fmt: skip
 
 
 def _reference(seen: Visits, said: Any) -> Group:
@@ -184,7 +182,7 @@ class Point:
 
 
 class _Means(Visited):
-    name = compares = "means"
+    name, compares = "means", True
 
     def __init__(
         self, seen: Visits, notes: list[str], x: str | None, show: Show,
@@ -264,12 +262,18 @@ class _Means(Visited):
 
     # ---- the figure
 
-    def figure(self, compare: Any = None, test: str = "t test") -> Figure:
+    def _test(self, said: str = "") -> str:
+        """The test that fits what is drawn: of geometric means, of the logarithms."""
+        said = said or ("wilcoxon" if self.show.centre == "median" else "t test")
+        logs = said == "t test" and self.show.centre == "geometric mean"
+        return "t test of logarithms" if logs else said
+
+    def figure(self, how: Comparison | None = None) -> Figure:
         seen = self.seen
         if self.ref is not None:
-            tests = self._comparisons(self.ref, test)
+            tests = self._comparisons(self.ref, self._test())
         else:
-            tests = self._tests(compare, test) if compare not in (None, False) else []
+            tests = self._tests(how, self._test(how.test)) if how else []
         parts = parts_of(self.name)
         if self.x is None:
             del parts["lines"], parts["legend"]
@@ -418,7 +422,7 @@ class _Means(Visited):
         names = np.array([*map(text_of, values), ""], object)[codes]
         rows = asked.rows.groups[self.names.index(group)]
         for block in asked.blocks():
-            if ", ".join(block.labels) == panel:
+            if block.label == panel:
                 rows = rows & block.mask
         return [v for k, v in lost.items() if (rows & (names == k)).any()]
 
@@ -477,8 +481,7 @@ class _Means(Visited):
     def _comparisons(self, ref: Group, test: str) -> list[dict[str, Any]]:
         """The differences and their p-values, as the rows of the tables."""
         for cell in self.seen.cells.values():
-            other = self.seen.cell(cell.panel, ref, cell.visit)
-            if group_name(cell.group) in self.drawn and cell.whole and other.whole:
+            if group_name(cell.group) in self.drawn and cell.whole:
                 self.tested[self._key(cell)] = "NE"
         out, tests = [], []
         for p in self.points:
@@ -505,7 +508,7 @@ class _Means(Visited):
 
 
 def _difference(show: Show, a: Any, b: Any, confidence: float) -> Answer:
-    """The comparison of the tables: ``.compare()`` uses the same functions."""
+    """The comparison of the tables: ``.add_comparison()`` uses the same functions."""
     from ..stat import numbers, ranks
 
     if show.centre == "median":

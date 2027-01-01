@@ -195,8 +195,10 @@ def test_each_group_has_a_picture_with_its_own_rows(tmp_path: Any) -> None:
     trial = ts.subject_data(PEOPLE, id="id", by="arm")
     same = trial.plot.sunburst(ROWS, ["system", "term"])
     pd.testing.assert_frame_equal(same.numbers, plot.numbers)
-    files = plot.save(tmp_path / "rings-{arm}.png", dpi=40)
-    assert [f.name for f in files] == ["rings-Drug.png", "rings-Placebo.png"]
+    plot.save(tmp_path / "rings-{arm}.png", dpi=40)
+    assert {f.name for f in tmp_path.iterdir()} == {
+        "rings-Drug.png", "rings-Placebo.png",
+    }  # fmt: skip
 
 
 def test_a_missing_value_is_a_segment_of_its_own_and_is_last() -> None:
@@ -442,6 +444,7 @@ def test_a_pattern_can_be_seen_on_its_color_also_in_dark_mode() -> None:
 def test_the_names_of_files_hold_each_column_of_the_group(tmp_path: Any) -> None:
     data = ROWS.assign(arm=["Drug", "Placebo"] * 150, sex=["F", "F", "M", "M"] * 75)
     plot = sunburst(data, ["system", "term"], by=["arm", "sex"], total="All")
-    files = plot.save(tmp_path / "{sex}-{arm}.png", dpi=30)
-    assert [f.stem for f in files] == ["F-Drug", "M-Drug", "F-Placebo", "M-Placebo",
-                                       "F-All", "M-All"]  # fmt: skip
+    plot.save(tmp_path / "{sex}-{arm}.png", dpi=30)
+    assert {f.stem for f in tmp_path.iterdir()} == {
+        "F-Drug", "M-Drug", "F-Placebo", "M-Placebo", "F-All", "M-All",
+    }  # fmt: skip

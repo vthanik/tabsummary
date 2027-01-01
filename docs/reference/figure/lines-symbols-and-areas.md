@@ -119,7 +119,7 @@ plot.intervals(at=[6, 12, 18, 24])
 
 **Examples**
 
-Circles instead of short lines:
+Circles instead of plus signs:
 
 ```python
 plot.censored(marker="open circle", markersize=4)
@@ -295,7 +295,11 @@ treated = pd.DataFrame(
     {"patient": ["A", "B", "C"], "months": [14, 9, 5], "from": [2, 3, 1], "to": [11, 9, 4]}
 )
 lanes = ts.plot.swimmer(
-    treated, "months", id="patient", inner_bars={"start": "from", "end": "to"}
+    treated,
+    "months",
+    id="patient",
+    inner_bars={"start": "from", "end": "to"},
+    labels={"patient": "Patient", "months": "Months on treatment", "to": "In response"},
 )
 lanes.inner_bars(color="firebrick")
 ```
@@ -398,9 +402,8 @@ plot.add_shading(x=(0, 6)).shading(color="#FCE8D5")
 **Example**
 
 ```python
-compared = ts.plot.boxplot(
-    liver, "albumin", by="treatment", compare="Placebo"
-)
+groups = ts.plot.boxplot(liver, "albumin", by="treatment")
+compared = groups.add_comparison("p-value", to="Placebo")
 compared.add_bracket("Placebo", "Drug").brackets(linewidth=1.5, color="gray")
 ```
 

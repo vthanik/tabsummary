@@ -19,7 +19,7 @@ HERE = Path(__file__).parent
 CODE = {
     "title": 'title("Overall survival")',
     "legend": 'legend("top")',
-    "panel_headings": 'panel_headings(fontweight="bold")',
+    "panel_headings": 'panel_headings(bold=True)',
     "axis_labels": "axis_labels(fontsize=9)",
     "tick_labels": "tick_labels(fontsize=8)",
     "axis_lines": "axis_lines(linewidth=1)",
@@ -27,8 +27,8 @@ CODE = {
     "y_axis": 'y_axis(label="Survival (%)")',
     "grid": 'grid(color="lightgray")',
     "minor_grid": "minor_grid()",
-    "border": "border(linewidth=0.6)",
-    "footnote": 'footnote("Hazard ratio: Cox model.")',
+    "borders": "borders(linewidth=0.6)",
+    "add_footnote": 'add_footnote("Hazard ratio: Cox model.")',
     "lines": "lines(linewidth=2)",
     "bands": "bands(alpha=0.3)",
     "fit_lines": "fit_lines(linewidth=2)",
@@ -45,7 +45,7 @@ CODE = {
     "outliers": 'outliers(marker="open circle")',
     "brackets": 'add_bracket("Placebo", "Drug", text="p = 0.03")',
     "axis_table": 'axis_table("at risk")',
-    "stats": 'stats(loc="lower left")',
+    "add_stats": 'add_stats(loc="lower left")',
     "bars": "bars(alpha=0.8)",
     "cells": "cells(linewidth=2)",
     "color_bar": 'color_bar(label="Mean change", limits=(-20, 20))',
@@ -53,7 +53,7 @@ CODE = {
     "inner_bars": 'inner_bars(color="navy")',
     "arrows": "arrows(linewidth=1)",
     "marks": 'marks(marker="triangle")',
-    "censored": 'censored(marker="plus")',
+    "censored": "censored(markersize=8)",
     "text_columns": "text_columns(fontsize=8)",
     "group": 'group("Placebo", color="gray")',
     "stripes": 'stripes(color="lavender")',
@@ -62,7 +62,7 @@ CODE = {
 SAYS = {
     "graph_area": "Everything: the whole picture, with its title and notes. Its size is "
     "the size of the file.",
-    "stats": "The numbers that belong to the figure: median, hazard ratio, p-value.",
+    "add_stats": "The numbers that belong to the figure: median, hazard ratio, p-value.",
 }
 """Shorter than in the package, where it is about one figure."""
 STEPS = (
@@ -196,7 +196,7 @@ def drawings() -> tuple[list[str], list[str]]:
         hit(f"M{X} {sy(v)}H{right}") + ln(f"M{X} {sy(v)}H{right}", "l thin")
         for v in (0, 25, 50, 75, 100)), sy(75), (right - 8, sy(75)))  # fmt: skip
     top = f"M{X} {Y}H{right}V{Y + H}"
-    named("border", "axis", hit(top) + ln(top), Y + 4, (right, Y + 4))
+    named("borders", "axis", hit(top) + ln(top), Y + 4, (right, Y + 4))
     line = f"M{X} {Y}V{Y + H}H{right}"
     ticks = "".join(f"M{mx(m)} {Y + H}v6" for m in TIMES)
     ticks += "".join(f"M{X} {sy(v)}h-6" for v in (0, 25, 50, 75, 100))
@@ -253,10 +253,10 @@ def drawings() -> tuple[list[str], list[str]]:
         for m, s in zip(TIMES, map(str, row)))  # fmt: skip
     rows += t(5, 260, "Drug", "start") + t(5, 278, "Placebo", "start")
     named("axis_table", "text", wash(0, 248, 224, 42) + rows, 269, (224, 269))
-    named("stats", "text", wash(0, 295, 224, 21)
+    named("add_stats", "text", wash(0, 295, 224, 21)
           + t(5, 305.5, "Hazard ratio 0.62 (0.45, 0.85)", "start"),
           300, (224, 305))  # fmt: skip
-    named("footnote", "text", wash(0, 321, 224, 21)
+    named("add_footnote", "text", wash(0, 321, 224, 21)
           + t(5, 331.5, "Hazard ratio: Cox model.", "start"),
           331, (224, 331))  # fmt: skip
     steps.append(svg(out, 376, 346, "Text"))
@@ -410,7 +410,7 @@ def drawings() -> tuple[list[str], list[str]]:
         "".join(f'<circle class="dot" cx="{a}" cy="{b}" r="4.5"/>' for a, b in spots)
         + t(108, 172, "Marker", "start"),
     )
-    g("stats", "text", r(40, 18, 96, 26) + t(88, 31, "Statistics"))
+    g("add_stats", "text", r(40, 18, 96, 26) + t(88, 31, "Statistics"))
     sc = svg(out, 310, 200, "Scatter plot")
     g("tick_labels", "axis", "".join(
         t(98 + 72 * k, 14, one) for k, one in enumerate(("Week 2", "Week 4", "Week 8"))

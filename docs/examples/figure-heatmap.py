@@ -20,9 +20,13 @@ figure = safety.plot.heatmap(
     labels={"AEBODSYS": "System organ class"},
 )
 
-report = tr.figure(figure).title(
+tr.Report(figure).title(
     "Figure 14.3.1.3",
     "Adverse events by system organ class, percentage of patients",
     "Safety population",
+).save(
+    "figure-heatmap.pdf",
+    "figure-heatmap.docx",
+    "figure-heatmap.rtf",
+    "figure-heatmap.xlsx",
 )
-report.save("figure-heatmap.pdf", "figure-heatmap.docx", "figure-heatmap.rtf")

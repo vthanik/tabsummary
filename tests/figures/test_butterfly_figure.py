@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 import polars as pl
 import pytest
-from looking import faults, texts
+from looking import and_joined, faults, texts
 from matplotlib.colors import to_hex
 
 import tabsummary as ts
@@ -245,7 +245,7 @@ def test_pages_go_to_several_pictures_or_into_a_report(tmp_path):
     plot.save(tmp_path / "a_{page}.png", dpi=50)
     assert sorted(p.name for p in tmp_path.iterdir()) == ["a_1.png", "a_2.png"]
     tr = pytest.importorskip("tabreport")
-    tr.figure(plot).title("Side effects").save(tmp_path / "b.pdf")
+    tr.Report(plot).title("Side effects").save(tmp_path / "b.pdf")
     text = (tmp_path / "b.pdf").read_bytes()
     assert len(re.findall(rb"/Type /Page\b", text)) == 2
 
@@ -320,12 +320,11 @@ def test_there_are_two_sides():
 
 @pytest.mark.parametrize(
     "more",
-    [{}, {"total": True}, {"pool": {"Any": ["Low dose", "High dose"]}}],
+    [{}, {"levels": {"group": and_joined(ARMS, "Any", ARMS[1:])}}],
 )
 def test_help_for_more_than_two_groups_works(more):
-    study = ts.subject_data(
-        data("people"), id="id", by="group", levels={"group": ARMS}, **more
-    )
+    said = {"levels": {"group": ARMS}, **more}
+    study = ts.subject_data(data("people"), id="id", by="group", **said)
     with pytest.raises(InputError, match="there are two sides") as error:
         study.plot.butterfly(data("effects"), "term", at_least="8%")
     says = str(error.value)

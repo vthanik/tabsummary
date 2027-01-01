@@ -88,6 +88,9 @@ def test_time_is_shown_in_another_unit():
     plot = draw(time_unit="days", show_in="weeks", marks={"End": {}})
     assert sorted(m[-1][0] for m in lines(plot)) == pytest.approx([30 / 7, 90 / 7])
     assert "Time (weeks)" in texts(plot._layout_of(), "axis_labels")
+    assert draw(time_unit="Day", show_in="week", marks={"End": {}}).numbers.equals(
+        plot.numbers
+    )
     named = draw(time_unit="days", show_in="weeks", labels={"day": "Survival"})
     assert "Survival (weeks)" in texts(named._layout_of(), "axis_labels")
     (m,) = marks(plot, "marks")
@@ -139,14 +142,6 @@ def test_panels_have_the_same_axes_and_colors():
         own = ADTR[(ADTR["TRT01P"] == p.panel.name) & ADTR["PCHG"].notna()]
         assert len(marks(plot, "lines", i, "line")) == own["USUBJID"].nunique()
         assert all(m.own["color"] == RESPONSES[m.group] for m in marks(plot, panel=i))
-
-
-def test_a_total_of_the_study_does_not_draw_a_subject_twice():
-    people = ts.subject_data(ADSL, id="USUBJID", by="TRT01P", total=True)
-    plot = people.plot.spider(ADTR, "PCHG", x="MONTH")
-    want = ADTR.dropna(subset=["PCHG"])["USUBJID"].nunique()
-    assert len(marks(plot, "lines", shape="line")) == want
-    assert not any("Total" in t for t in legend(plot))
 
 
 def test_highlight_names_a_few_and_makes_the_rest_gray():

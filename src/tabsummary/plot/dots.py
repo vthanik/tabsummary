@@ -2,21 +2,23 @@
 
 from __future__ import annotations
 
+import functools
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from typing import Any, Literal
+from typing import Any
 
 import numpy as np
 from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._compare import _interval
 from .._data import Floats
-from .._errors import InputError, one_of
+from .._errors import InputError
 from .._groups import Group, many
 from .._order import directions
 from .._print import rounded
 from .._words import ci
 from ._colors import INK, styles
+from ._comparison import Comparison, comparable
 from ._parts import parts_of
 from ._read import people_text
 from ._spec import (
@@ -62,8 +64,7 @@ def dots(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
-    compare: str | None = None,
-    measure: Literal["difference", "risk ratio", "odds ratio"] = "difference",
+    pages: str | Sequence[str] | None = None,
     heading: str | None = None,
     at_least: int | str | None = None,
     sort: str | Sequence[str] | Mapping[str, str | Sequence[str]] | None = None,
@@ -72,20 +73,18 @@ def dots(
     | Mapping[str, bool | Sequence[bool]]
     | None = None,
     at_risk: Mapping[str, Mapping[str, Any]] | None = None,
-    favors: Sequence[str] | None = None,
-    method: str | None = None,
-    confidence: float = 0.95,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
-    pool: Mapping[str, Sequence[str]] | None = None,
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
     per_page: int | None = None,
 ) -> Figure:
     """Draw the percent of subjects with each event as dots, one row for each event.
 
-    With ``compare``, a second plot at the right shows how much each group differs from
-    the reference group, with the confidence interval and the printed numbers.
+    ``.add_comparison("difference (ci)", to="Placebo")`` adds a second plot at the
+    right. It shows how much each group differs from that one, with the confidence
+    interval and the printed numbers. The events with the largest effect then stand
+    first, unless ``sort`` or ``levels`` say another order.
 
     To change a part, call the method with its name: ``.data_labels()`` prints each
     percent beside its dot, ``.text_columns("estimate", visible=False)`` leaves the
@@ -101,32 +100,23 @@ def dots(
         by: Column with the groups, for example ``"TRT01A"``.
         id: Column that identifies the subject, for example ``"USUBJID"``.
         where: Selects rows, for example ``where={"TRTEMFL": "Y"}``.
-        compare: Reference group, for example ``"Placebo"``. It adds the second plot.
-            ``measure``, ``favors``, ``method`` and ``confidence`` belong to it.
-        measure: How two groups are compared: ``"difference"`` of the percentages,
-            ``"risk ratio"`` or ``"odds ratio"``.
+        pages: One picture for each value of this column, or for each combination of a
+            list of columns: ``pages=["SEX", "AGEGR1"]``.
         heading: Column with the class of the event, for example ``"AEBODSYS"``. Each
             class is a bold heading with its events below it, and ``sort`` applies
             within each class.
         at_least: Shows only events that reach this frequency in at least one group:
             ``at_least="5%"``, or a number of subjects, ``at_least=10``.
-        sort: Order of the events: ``"effect"``, ``"subjects"``, ``"events"``,
-            ``"alphabet"``, the name of a group or a list of these. Default: the order
-            of ``levels``, or the largest effect first, or without ``compare`` most
-            subjects first.
+        sort: Order of the events: ``"subjects"``, ``"events"``, ``"alphabet"``, the
+            name of a group or a list of these. Default: the order of ``levels``, or
+            most subjects first, or with a comparison the largest effect first.
         ascending: Direction of ``sort``. ``True``: smallest number first, or A to Z.
         at_risk: For events that only some subjects can have, for example
             ``{"Prostate cancer": {"SEX": "M"}}``.
-        favors: Texts below the axis of the comparison, at the left and at the right of
-            the line, for example ``("More with placebo", "More with the drug")``.
-        method: Method of the confidence interval, as in ``.compare()``. Default:
-            ``"newcombe"`` for a difference, ``"log"`` for a ratio.
-        confidence: Confidence level, between 0 and 1.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and events, for example
             ``{"TRT01A": ["Placebo", "High Dose"]}``.
-        pool: Adds a group that combines others, for example
-            ``{"Any dose": ["Low Dose", "High Dose"]}``.
+            One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a group with all subjects, for example ``"All patients"``.
         labels: Labels for your columns, for example ``{"AEDECOD": "Adverse event"}``.
         per_page: Number of rows in one picture, with the headings. Default: up to 20,
@@ -143,48 +133,46 @@ def dots(
         >>> import pandas as pd, tabsummary as ts
         >>> people = pd.DataFrame({"id": range(8), "arm": ["A", "B"] * 4})
         >>> events = pd.DataFrame({"id": [1, 3, 5, 0], "term": ["Rash"] * 4})
-        >>> plot = ts.plot.dots(
-        ...     events, "term", id="id", by="arm", out_of=people, compare="A"
-        ... )
+        >>> plot = ts.plot.dots(events, "term", id="id", by="arm", out_of=people)
+        >>> plot = plot.add_comparison("difference (ci)", to="A")
         >>> plot.numbers["percent"].tolist()
         [25.0, 75.0]
     """
-    one_of(measure, tuple(MEASURES), "measure")
-    if isinstance(sort, list | tuple) and "effect" in sort:
-        if len(sort) > 1:
-            raise InputError('sort=: "effect" stands alone, without a list.')
-        sort = "effect"
-    asked = {
-        'sort="effect"': sort == "effect", "measure=": measure != "difference",
-        "favors=": favors is not None, "method=": method is not None,
-        "confidence=": confidence != 0.95,
-    }  # fmt: skip
-    if compare is None and (
-        said := [word for word, is_said in asked.items() if is_said]
-    ):
-        raise InputError(f"{said[0]} needs compare=, the group to compare with.")
-    if favors is not None and (isinstance(favors, str) or len(favors) != 2):
+    if sort == "effect" or (isinstance(sort, list | tuple) and "effect" in sort):
         raise InputError(
-            'favors=: write two texts, ("More with placebo", "More with the drug").'
+            'dots(): sort="effect" is not needed. After .add_comparison() the largest '
+            "effect stands first. Leave out sort=."
         )
     if per_page is not None and (not isinstance(per_page, int) or per_page < 1):
         raise InputError(f"per_page=: write a number of rows, 15, not {per_page!r}.")
     words = {
         "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
-        "pool": pool, "total": total, "labels": labels,
+        "total": total, "labels": labels,
     }  # fmt: skip
-    by_effect = compare is not None and (
-        sort == "effect" or (sort is None and column not in (levels or {}))
-    )
-    terms, draft = read_terms(
-        "dots", data, column, words, heading=heading, at_least=at_least,
-        sort=None if sort == "effect" else sort, at_risk=at_risk,
-        ascending=None if by_effect else ascending, confidence=confidence, line="row",
+
+    @functools.cache
+    def read(by_effect: bool, level: float) -> tuple[Terms, list[str]]:
+        terms, draft = read_terms(
+            "dots", data, column, words, heading=heading, at_least=at_least,
+            sort=sort, at_risk=at_risk, ascending=None if by_effect else ascending,
+            confidence=level, line="row",
+        )  # fmt: skip
+        return terms, draft.notes
+
+    def draw(how: Comparison | None) -> Figure:
+        by_effect = how is not None and sort is None and column not in (levels or {})
+        level = (how.level if how else None) or 0.95
+        terms, notes = read(by_effect, level)
+        chart = _Dots(terms, [*notes], how)
+        if by_effect:
+            chart.sort(directions(ascending, 1)[0] is True)
+        return Figure._of(chart.pages(how.favors if how else None, per_page))
+
+    terms, _ = read(False, 0.95)
+    return comparable(
+        draw, terms.groups, sides=True,
+        statistics=tuple(f"{word} (ci)" for word in MEASURES),
     )  # fmt: skip
-    chart = _Dots(terms, [*draft.notes], measure, compare, method)
-    if by_effect:
-        chart.sort(directions(ascending, 1)[0] is True)
-    return Figure._of(chart.pages(favors, per_page))
 
 
 @dataclass
@@ -197,25 +185,22 @@ class _Row:
 class _Dots:
     """All rows with their percents and comparisons."""
 
-    def __init__(
-        self, terms: Terms, notes: list[str], measure: str, compare: str | None,
-        method: str | None,
-    ) -> None:  # fmt: skip
-        self.terms, self.notes, self.measure = terms, notes, measure
+    def __init__(self, terms: Terms, notes: list[str], how: Comparison | None) -> None:
+        self.terms, self.notes = terms, notes
+        self.measure = how.statistics[0] if how else "difference"
         self.rows = [_Row(t) for t in terms.lines]
         self.names = {g.key: group_name(g) for g in terms.groups}
         self.look = styles([*self.names.values()], places=terms.asked.people.places)
         self.ref: Group | None = None
         self.others: list[Group] = []
         self.methods: dict[str, None] = {}
-        self._compare(compare, method)
+        if how:
+            self._compare(how.to, how.method)
         self._explain()
 
-    def _compare(self, compare: str | None, method: str | None) -> None:
-        if compare is None:
-            return
+    def _compare(self, to: str, method: str | None) -> None:
         terms, measure = self.terms, self.measure
-        self.ref, self.others = reference_group(terms, compare)
+        self.ref, self.others = reference_group(terms, to)
         self.notes += not_compared(terms, self.ref, self.others)
         for row in self.rows:
             for g in self.others if not row.term.is_heading else ():
@@ -317,8 +302,8 @@ class _Dots:
                       middle=self.null)
             )  # fmt: skip
         needs = {} if compared else {
-            "intervals": "an interval belongs to a comparison. Write compare=, the "
-            "reference group."
+            "intervals": "an interval belongs to a comparison. Write "
+            '.add_comparison("difference (ci)", to="Placebo") before.'
         }  # fmt: skip
         parts = parts_of("dots")
         if not compared:

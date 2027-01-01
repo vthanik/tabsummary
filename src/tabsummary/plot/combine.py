@@ -3,23 +3,32 @@
 from __future__ import annotations
 
 import base64
-import contextlib
 import html
 import math
 import os
 import string
-import warnings
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Self
 
 import numpy as np
 
-from .._errors import InputError, SummaryWarning
+from .._abbreviations import HEADS, read_line
+from .._errors import InputError, warn
+from .._table import Table
 from ._layout import PAD, Layout, Page, Text, TooSmall, arrange, middle
 from ._paint import Placed
-from .figure import WIDE, Figure, Saved, known_words, length
+from ._spec import Entry
+from .figure import (
+    WIDE,
+    Figure,
+    Saved,
+    _files,
+    _folders,
+    called,
+    known_words,
+    length,
+)
 
 GAP = 10.0
 """Between two figures, in points."""
@@ -73,6 +82,11 @@ def combine(
     if not rows or not all(rows):
         raise InputError("combine(): give rows of figures, for example [[a, b], [c]].")
     for one in (f for row in rows for f in row):
+        if isinstance(one, Table):
+            raise InputError(
+                "combine(): a table is not a figure. A table with a comparison or a "
+                "model becomes one with ts.plot.forest(table)."
+            )
         if not isinstance(one, Figure):
             raise InputError(
                 f"combine(): each one must be a figure of ts.plot, not a "
@@ -89,11 +103,10 @@ def combine(
     if letters not in (True, False, "A", "a"):
         raise InputError(f'combine(): letters= is True or "a", not {letters!r}.')
     if any(one._size != (None, None) for row in rows for one in row):
-        warnings.warn(
+        warn(
             "combine(): the .layout(width=, height=) of a single figure is not used. "
             "widths= and heights= share the room between the figures, and .layout() of "
             "the combined figure sets the size of the whole.",
-            SummaryWarning, stacklevel=3,
         )  # fmt: skip
     return Combined(rows, letters, wide, high)
 
@@ -203,7 +216,7 @@ class Combined(Saved):
                 ) from None
             out = self._arranged(*enough)
         for text in {t: 0 for p in out[1] for t in p.page.warnings}:
-            warnings.warn(text, SummaryWarning, stacklevel=4)
+            warn(text)
         return out
 
     def _enough(
@@ -248,7 +261,7 @@ class Combined(Saved):
         rows, legend = self._bare(wide)
         lead = rows[0][0]
         # The notes of all figures come from `_notes`, with the look of the first one.
-        looks = lead._say("footnote", {"visible": True, "label": ""})._looks()
+        looks = lead._say("add_footnote", {"visible": True})._looks().without_notes()
         base = looks.base()
         sheet = Layout(replace(lead._spec, notes=()), looks, wide, None)
         mark = replace(base, size=base.size + 2, bold=True)
@@ -257,7 +270,7 @@ class Combined(Saved):
         if legend:
             said = {**looks.words("legend"), "border": False}
             block = sheet._legend_block(
-                sheet._entries(), (), (), wide - 2 * PAD, said, True
+                _shared(sheet), (), (), wide - 2 * PAD, said, True
             )
         fixed = strip * len(rows) + GAP * (len(rows) - 1)
         fixed += block.high + 8 + PAD if block else 0.0
@@ -299,18 +312,14 @@ class Combined(Saved):
     def _bare(self, wide: float) -> tuple[tuple[tuple[Figure, ...], ...], bool]:
         """Without notes. With one legend for all, if all would show the same one."""
         rows = tuple(
-            tuple(f._say("footnote", {"visible": False}) for f in row)
+            tuple(f._say("add_footnote", {"visible": False}) for f in row)
             for row in self._rows
         )
         every = [_legend_of(f) for row in rows for f in row]
         if len(every) < 2 or not every[0] or len({*every}) > 1:
             return rows, False
-        with contextlib.suppress(TooSmall):  # names that stand at the lines are better
-            made = [p for row in rows for p in self._row(row, wide, None)[0]]
-            if not any(p.page.keys for p in made):
-                return rows, False
         return tuple(
-            tuple(f._say("legend", {"visible": False}) for f in row) for row in rows
+            tuple(f._say("legend", {"shared": True}) for f in row) for row in rows
         ), True
 
     def _shares(self, rows: Any, wide: float) -> tuple[list[float], float]:
@@ -364,10 +373,9 @@ class Combined(Saved):
         of: dict[str, list[str]] = {}
         for (name, figure), one in zip(self._each(), placed, strict=True):
             looks = figure._looks()
-            if drawn and not looks.visible("footnote"):
+            if drawn and not looks.visible("add_footnote"):
                 continue
-            own = looks.words("footnote").get("label")
-            for note in (*one.page.notes, *([own] if own else [])):
+            for note in filter(None, (*one.page.notes, *looks.notes())):
                 of.setdefault(note, []).append(name)
         return tuple(
             f"{', '.join(names)}: {note}"
@@ -382,24 +390,40 @@ class Combined(Saved):
         looks = self._rows[0][0]._looks()
         return as_bytes(page, looks, kind, dpi, self.alt, placed=placed)
 
-    def save(self, path: str | os.PathLike[str], *, dpi: float = 300) -> Path:
-        """Save the figure as a PDF, PNG, SVG, TIFF or HTML file.
+    def pipe(self, function: Callable[..., Any], /, *args: Any, **words: Any) -> Any:
+        """Apply your own function to the figure, within the chain.
 
         Args:
-            path: Path of the file. The extension sets the format.
-            dpi: Resolution of a PNG or TIFF file, in dots per inch.
+            function: It gets the figure first. What it returns goes on.
+            *args: What else it gets.
+            **words: The same, by name.
         """
-        return self._save(os.fspath(path), dpi)
+        return called(function)(self, *args, **words)
 
-    def __tabreport__(self) -> Any:  # noqa: D105
-        from .._abbreviations import HEADS
+    def save(self, *files: str | os.PathLike[str], dpi: float = 300) -> Self:
+        """Save the figure as PDF, PNG, SVG, TIFF, EPS or HTML files.
 
-        last = [n for n in self.notes if n.startswith(HEADS)]
-        said = {
-            "footnotes": [n for n in self.notes if n not in last],
-            "last_footnotes": last, "alt": self.alt,
-        }  # fmt: skip
-        return Sheet(replace(self, _foot=False)), said
+        Args:
+            *files: One or more paths, for example ``"both.pdf", "both.png"``. The
+                extension sets the format.
+            dpi: Resolution of a PNG or TIFF file, in dots per inch.
+
+        Returns:
+            The figure itself.
+        """
+        names = _files(files, dpi)
+        _folders(names)
+        for name in names:
+            self._save(name, dpi)
+        return self
+
+    def __tabreport__(self) -> dict[str, Any]:
+        """The figures for `tabreport`: ``tr.Report(figure)``."""
+        lines = [n for n in self.notes if not n.startswith(HEADS)]
+        short = [read_line(n) for n in self.notes if n.startswith(HEADS)]
+        drawing = Sheet(replace(self, _foot=False))
+        said: dict[str, Any] = {"data": drawing, "alt": self.alt}
+        return said | {"add_footnote": [*lines, *short]}
 
     def _layout_of(self) -> Page:
         return self._sheet()[0]
@@ -470,18 +494,22 @@ def _below(page: Page) -> float:
     return min((p.bottom for p in page.plots), default=0.0)
 
 
+def _shared(sheet: Layout) -> list[Entry]:
+    """The names for all figures. What a censored mark means stays in its own."""
+    return [e for e in sheet._entries() if e.part != "censored"]
+
+
 def _legend_of(f: Figure) -> str:
     """What the legend shows. Empty: it belongs to this figure alone."""
     looks = f._looks()
-    said, entries = looks.words("legend"), f._spec.entries
+    said = looks.words("legend")
     if (
         f._spec.sheet is not None or not looks.visible("legend")
         or said.get("loc", "bottom") != "bottom"
-        or any(e.part == "censored" for e in entries)
     ):  # fmt: skip
         return ""
     layout = Layout(f._spec, looks, WIDE * 72, None)
-    entries = tuple(layout._entries())
+    entries = _shared(layout)
     if len(entries) < 2 or layout._results():
         return ""
     colors = [looks.look(e.part, e.group, key=e.key, own=e.own).get("color")

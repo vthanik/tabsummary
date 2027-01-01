@@ -222,15 +222,16 @@ def run_heart_tables(d: Any) -> dict[str, float]:
             f"{level}: {word}": v
             for level, v in zip(counts.index, found[word], strict=True)
         }
-    table = ts.crosstab(
-        d, "sex", "status", percent_of="known", missing=False, total=True
-    )
-    for x in table.tables["cells"].itertuples():
-        cell = f"{x.sex or 'all'}, {x.status or 'all'}"
-        out |= {f"{cell}: n": x.n, f"{cell}: percent": x.percent}
-        if x.sex and x.status:
-            out |= {f"{cell}: row percent": x.row_percent}
-            out |= {f"{cell}: column percent": x.column_percent}
+    d = d.dropna(subset=["status"])
+    table = ts.table(d, id="row").add_count("sex", inside="status")
+    for x in table.add_count("sex").add_count(label="all").numbers.itertuples():
+        row = (x.level, x.within.removeprefix("status = ") or "all")
+        cell = ", ".join(row if x.column == "sex" else ("all", x.level))
+        out[f"{cell}: {x.statistic}"] = x.value
+    table = ts.table(d, id="row", columns="status")
+    for word, of in (("row percent", "row"), ("column percent", "N")):
+        for x in table.add_count("sex", stats="%", percent_of=of).numbers.itertuples():
+            out[f"{x.level}, {x.group}: {word}"] = x.value
     return out
 
 

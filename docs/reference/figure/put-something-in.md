@@ -23,6 +23,59 @@ own = own.x_axis(label="Days since hatching").y_axis(label="Weight (g)")
 own.add_line(y="mean")
 ```
 
+## `add_comparison`
+
+{{method add_comparison}}
+
+**Examples**
+
+The hazard ratio and the p-value of women against men:
+
+```python
+plot.add_comparison("hazard ratio (ci)", "p-value", to="Men")
+```
+
+The same comparison within each ECOG score. `strata` is for survival curves. The notes name the columns, and count
+the subjects without a value in them:
+
+```python
+plot.add_comparison("hazard ratio (ci)", "p-value", to="Men", strata="ecog")
+```
+
+One test of all groups at once needs no `to`:
+
+```python
+plot.add_comparison("p-value")
+```
+
+The p-values of a box plot stand below it, one for each group:
+
+```python
+adsl = pd.read_csv("data/adsl.csv")
+adae = pd.read_csv("data/adae.csv")
+safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
+ages = safety.plot.boxplot("AGE")
+ages.add_comparison("p-value", to="Placebo", tests="t test")
+```
+
+`dots` gets a second plot with the difference, here with the method of Miettinen and Nurminen and a 90%
+interval:
+
+```python
+events = safety.plot.dots(adae, "AEDECOD", at_least="15%")
+events.add_comparison(
+    "difference (90% miettinen-nurminen ci)",
+    to="Placebo",
+    favors=("More with placebo", "More with the drug"),
+)
+```
+
+A group that does not exist:
+
+```{.python .error}
+ages.add_comparison("p-value", to="placebo")
+```
+
 ## `add_line`
 
 {{method add_line}}
@@ -178,7 +231,7 @@ the text stays, the arrow is left out, and a note says so.
 
 If the figure has several panels, a text in a corner stands in each of them. `panel="..."` chooses one.
 
-A hazard ratio or a p-value does not need to be typed. [`.stats()`](legend-and-texts.md#stats) prints the calculated
+A hazard ratio or a p-value does not need to be typed. [`.add_stats()`](legend-and-texts.md#add_stats) prints the calculated
 one, which stays right when the data change:
 
 ```python
@@ -187,11 +240,10 @@ compared = ts.plot.survival(
     time="days",
     event={"died": 1},
     by="sex",
-    compare="Men",
     time_unit="days",
     show_in="months",
-)
-compared.stats("hazard ratio", "p", loc="upper right", border=True)
+).add_comparison("hazard ratio (ci)", "p-value", to="Men")
+compared.add_stats("hazard ratio", "p-value", loc="upper right", border=True)
 ```
 
 A place outside the plot:
@@ -208,18 +260,16 @@ plot.add_text("Data of a published trial", loc="bottom")
 
 ```python
 liver = pd.read_csv("data/liver.csv")
-compared = ts.plot.boxplot(
-    liver, "albumin", x="stage", by="treatment", compare="Placebo"
-)
+stages = ts.plot.boxplot(liver, "albumin", x="stage", by="treatment")
+compared = stages.add_comparison("p-value", to="Placebo")
 compared.add_bracket("Placebo", "Drug", x=4)
 ```
 
 In a horizontal figure the brackets stand at the right, and the place is `y`:
 
 ```python
-ts.plot.boxplot(
-    liver, "albumin", x="stage", by="treatment", compare="Placebo", horizontal=True
-).add_bracket("Placebo", "Drug", y=4)
+lying = ts.plot.boxplot(liver, "albumin", x="stage", by="treatment", horizontal=True)
+lying.add_comparison("p-value", to="Placebo").add_bracket("Placebo", "Drug", y=4)
 ```
 
 Your own text:

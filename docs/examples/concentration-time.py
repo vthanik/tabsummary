@@ -1,43 +1,53 @@
 """Drug concentration by time after the dose
 
-Each row is a planned sampling time, and the statistics are shown in columns. Values below the limit of
-quantification count as 0. The geometric mean requires values above 0. The concentrations of the high
-dose are partly simulated: 1.5 times those in the public file.
+Each row is a planned sampling time, and the statistics stand in columns. Values below the limit of
+quantification count as 0. The geometric mean needs values above 0, so it is not estimable (NE) before
+the dose. The concentrations of the high dose are partly simulated: 1.5 times those in the public file.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
-adpc = pd.read_csv("data/adpc.csv").merge(adsl[["USUBJID", "TRT01A"]])
-
-table = (
-    ts.over_time(
+adpc = pd.read_csv("data/adpc.csv")
+treated = ts.subject_data(
+    adsl,
+    id="USUBJID",
+    by="TRT01A",
+    where={"TRT01A": ["Low Dose", "High Dose"]},
+)
+(
+    treated.table(
         adpc,
-        {"AVAL": "Concentration"},
-        id="USUBJID",
-        time="HOUR",
-        within="TRT01A",
-        across="stats",
-        levels={"TRT01A": ["Low Dose", "High Dose"]},
-        labels={"HOUR": "Hours"},
+        columns="statistics",
+        sections=["TRT01A", "HOUR"],
+        labels={"TRT01A": "Treatment", "AVAL": "Concentration", "HOUR": "Hours"},
     )
-    .stats(
-        ["n", "mean", "sd", "median", "min", "max", "geometric mean", "geometric cv"]
+    .add_summary(
+        "AVAL",
+        stats=[
+            "n",
+            "mean",
+            "sd",
+            "median",
+            "min",
+            "max",
+            "geometric mean",
+            "geometric cv",
+        ],
     )
     .precision(".3g")
-)
-
-report = (
-    tr.Report(table)
+    .row_labels(heading="Hours after the dose")
     .title(
         "Table 14.4.2",
         "Plasma concentration (ug/mL) by time after the dose",
         "Treated patients",
     )
-)
-report.save(
-    "concentration-time.pdf", "concentration-time.docx", "concentration-time.rtf"
+    .save(
+        "concentration-time.pdf",
+        "concentration-time.docx",
+        "concentration-time.rtf",
+        "concentration-time.xlsx",
+    )
 )

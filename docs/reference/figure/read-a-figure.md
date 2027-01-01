@@ -12,10 +12,9 @@ plot = ts.plot.survival(
     time="days",
     event={"died": 1},
     by="sex",
-    compare="Men",
     time_unit="days",
     show_in="months",
-)
+).add_comparison("hazard ratio (ci)", "p-value", to="Men")
 plot
 ```
 

@@ -9,7 +9,6 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Iterable, Sequence
 from functools import cache
-from string import ascii_letters
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -318,24 +317,6 @@ def of_model(
     return dict(zip(found, tails, strict=True))
 
 
-def pairs_of_model(
-    fit: Fit, of: str, levels: Sequence[Any] | None = None
-) -> dict[frozenset[Any], float]:
-    """Tukey and Kramer for each pair of adjusted means of a linear model."""
-    rows = [
-        r for r in fit.compare_means(of)
-        if (levels is None or {r.level, r.reference} <= {*levels})
-        and r.statistic == r.statistic
-    ]  # fmt: skip
-    count = len({k for r in rows for k in (r.level, r.reference)})
-    return {
-        frozenset((r.level, r.reference)): range_tail(
-            abs(r.statistic or 0.0) * math.sqrt(2), count, r.df or NAN
-        )
-        for r in rows
-    }
-
-
 def range_tail(q: float, count: int, df: float) -> float:
     """P(the studentized range of ``count`` means is above ``q``).
 
@@ -484,73 +465,23 @@ def tukey(groups: Groups, confidence: float = 0.95) -> list[Answer]:
     )  # fmt: skip
 
 
-def pooled_pairs(groups: Groups, how: str) -> list[Answer]:
-    """All pairs of groups with one common variance, for letters behind the means.
-
-    ``how``: ``"tukey"``, or a method of `adjust_p` for the p-values of the t tests, as
-    ``pairwise.t.test`` of R.
-    """
-    found = tukey(groups)
-    if how == "tukey":
-        return found
-    alone = [
-        NAN if a.statistic is None or a.df is None
-        else 2 * float(special.stdtr(a.df, -abs(a.statistic)))
-        for a in found
-    ]  # fmt: skip
-    fixed = adjust_p(alone, how)
-    return [a.with_(p_value=p) for a, p in zip(found, fixed, strict=True)]
-
-
-def shared_letters(
-    order: Sequence[str], differ: Iterable[frozenset[str]]
-) -> dict[str, str]:
-    """Letters for groups: two share one exactly if they do not differ.
-
-    ``order``: the groups, the one with "a" first. ``differ``: the pairs that differ.
-
-    "Insert and absorb" of Piepho (2004), J Comput Graph Stat 13:456. At first one
-    letter belongs to all groups. For each pair that differs, a letter that both have is
-    replaced by two, each without one of the pair. A letter whose groups all have
-    another letter in common is left out.
-    """
-    sets = [frozenset(order)]
-    for pair in differ:
-        kept = [one for one in sets if not pair <= one]
-        for one in sets:
-            for name in pair if pair <= one else ():
-                rest = one - {name}
-                if not any(rest <= other for other in kept):
-                    kept.append(rest)
-        sets = kept
-    place = {name: i for i, name in enumerate(order)}
-    sets.sort(key=lambda one: sorted(place[name] for name in one))
-    if len(sets) > len(ascii_letters):
-        raise InputError(f"These groups need {len(sets)} letters, too many to read.")
-    return {
-        name: "".join(
-            x for x, one in zip(ascii_letters, sets, strict=False) if name in one
-        )
-        for name in order
-    }
-
-
 # ---- Catalogue --------------------------------------------------------------
 
 CATALOGUE: tuple[Entry, ...] = (
     Entry("Adjusted p-values",
           "What are the p-values after adjustment for multiple testing?",
           'ts.stat.adjust_p([0.01, 0.03, 0.2], "holm")',
-          '.p_values(correct_for="holm", family="rows")',
+          '.add_comparison("p-value", to="Placebo", correct_for="holm")',
           "PROC MULTTEST INPVALUES=", "p.adjust",
           ("Bonferroni", "Holm", "Hochberg", "Hommel", "false discovery rate", "FDR",
            "Benjamini", "Sidak", "multiplicity")),
     Entry("Dunnett test", "Which doses differ from placebo?",
-          'ts.stat.dunnett(groups, "Placebo")', '.p_values(correct_for="dunnett")',
+          'ts.stat.dunnett(groups, "Placebo")',
+          '.add_comparison("p-value", to="Placebo", correct_for="dunnett")',
           "PROC GLM MEANS / DUNNETT", "multcomp::glht",
           ("control", "many to one", "multiplicity")),
     Entry("Tukey test", "Which groups differ from each other?",
-          "ts.stat.tukey(groups)", '.p_values(correct_for="tukey")',
+          "ts.stat.tukey(groups)", "",
           "PROC GLM MEANS / TUKEY",
           "TukeyHSD", ("HSD", "Tukey-Kramer", "studentized range", "all pairs")),
 )  # fmt: skip

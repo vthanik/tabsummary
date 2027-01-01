@@ -14,7 +14,7 @@ adsl = pd.read_csv(data + "adsl.csv")
 adae = pd.read_csv(data + "adae.csv")
 ```
 
-The rest of an example stays as it is. This needs access to the internet. If your company blocks the
+The rest of an example stays as it is. This needs access to the internet. If your organization blocks the
 website, or Python reports an error with `CERTIFICATE_VERIFY_FAILED`, use the download below.
 
 ## With a download
@@ -44,6 +44,10 @@ website, or Python reports an error with `CERTIFICATE_VERIFY_FAILED`, use the do
 - The high dose in **`adpc`** and **`adpp`** is partly simulated. The public files have the same drug
   concentrations for both doses, so the concentrations of the high dose (81 mg instead of 54 mg) were
   multiplied by 1.5. The sampling times are unchanged.
+- **`adcoa`**: the visits of the same study with a cognitive score.
+- **`adds`, `adexcl`, `adice`, `adie`, `adliver`, `adsu`, `adur`**: simulated, for the patients of the same
+  study: periods of the study, reasons for exclusion, intercurrent events, criteria not met, liver events,
+  tobacco and alcohol, and urine tests.
 - **`addv`, `adeg`, `adegint`**: simulated, for the patients of the same study. `addv` has protocol deviations,
   because the public files have none. `adeg` has a QTcF value for each visit, because in the public
   files nearly every value is longer than 500 ms. `adegint` has the assessment of the ECG by a doctor at
@@ -67,6 +71,7 @@ website, or Python reports an error with `CERTIFICATE_VERIFY_FAILED`, use the do
   Handbook of Small Data Sets, 1993. In R: `MASS::anorexia`.
 - **`vaccine`**: 13 trials of a vaccine against tuberculosis, one row per trial. Colditz and
   others, JAMA 1994, 271(9): 698-702. In R: `metadat::dat.bcg`.
-- **`cancer_...`, `players`, `injuries`**: simulated. They contain no real patients or players.
+- **`cancer_...`, `crossover`, `dose_adsl`, `inj_...`, `pk_...`, `twodoses`, `vax_...`, `players`, `injuries`**:
+  simulated. They contain no real patients, volunteers or players.
 
 The script `tools/make_data.R` in the repository creates all files.

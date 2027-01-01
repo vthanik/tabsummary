@@ -2854,11 +2854,12 @@ wheels = [
 [[package]]
 name = "tabreport"
 version = "0.1.0.dev0"
-source = { git = "https://github.com/vthanik/tabreport#44948b2aa7467ed4994553973e0847f04a5e9a0f" }
+source = { git = "https://github.com/vthanik/tabreport#a935aa6b88278c5c6444b8b7d814a5180b08ac6d" }
 dependencies = [
     { name = "markdown-it-py" },
     { name = "narwhals" },
     { name = "reportlab" },
+    { name = "xlsxwriter" },
 ]
 
 [[package]]

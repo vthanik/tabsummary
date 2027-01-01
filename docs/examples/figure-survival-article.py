@@ -11,24 +11,26 @@ import tabsummary as ts
 
 lung = pd.read_csv("data/lung.csv")
 
-table = ts.survival(
-    lung,
-    time={"days": "Survival"},
-    event={"died": 1},
-    by="sex",
-    time_unit="days",
-    show_in="months",
-)
 figure = (
-    table.compare("Men")
-    .plot()
+    ts.plot.survival(
+        lung,
+        time="days",
+        event={"died": 1},
+        by="sex",
+        time_unit="days",
+        show_in="months",
+    )
+    .add_comparison("hazard ratio (ci)", "p-value", to="Men")
     .x_axis(label="Months", ticks="every 6")
     .y_axis(label="Alive (%)")
 )
-
-report = tr.figure(figure).title("Figure 4", "Survival with advanced lung cancer")
-report.save(
-    "figure-survival-article.pdf",
-    "figure-survival-article.docx",
-    "figure-survival-article.rtf",
+(
+    tr.Report(figure)
+    .title("Figure 4", "Survival with advanced lung cancer")
+    .save(
+        "figure-survival-article.pdf",
+        "figure-survival-article.docx",
+        "figure-survival-article.rtf",
+        "figure-survival-article.xlsx",
+    )
 )

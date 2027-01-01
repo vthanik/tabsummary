@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Container, Mapping, Sequence
 from dataclasses import dataclass
+from itertools import combinations
 from typing import Any
 
 import numpy as np
@@ -13,11 +14,23 @@ from numpy.typing import NDArray
 from .._ask import Ask, ask, one_table
 from .._data import Codes, Data, Floats, is_frame, text_of
 from .._errors import InputError, nearest
-from .._groups import SINGLE, Group, Level, levels_of, unnamed
+from .._groups import JOINED, SINGLE, TOTAL, Group, Level, levels_of, unnamed
 from .._names import in_text as in_text
+from ..stat._input import confidence_level
 from ._colors import RESPONSES
 
 DAYS = {"days": 1.0, "weeks": 7.0, "months": 30.4375, "years": 365.25}
+
+
+def no_table(name: str, data: Any) -> None:
+    """Stop if the user gives a finished table. Only ``forest`` draws one."""
+    if name == "forest" or not callable(getattr(data, "__tabreport__", None)):
+        return
+    raise InputError(
+        f"{name}(): a figure needs your data, not a finished table. Write "
+        f"ts.plot.{name}(data, ...) with your data frame, or study.plot.{name}(...) "
+        "after study = ts.subject_data(...)."
+    )
 
 
 def question(
@@ -31,9 +44,28 @@ def question(
     counts events, so no row for any of the subjects is a result, and not a mistake.
     """
     asked = _with_parts(name, data, words, parts)
+    people = asked.people
+    for by, levels in zip(
+        people.by, people.by_levels if people.by else (), strict=True
+    ):
+        _check_overlap(by, levels, people.table.codes(by)[1])
     if not events or asked.same_table:
         some_rows(asked, words)
     return asked
+
+
+def _check_overlap(name: str, levels: Sequence[Level], values: Sequence[Any]) -> None:
+    """Two groups may share values only if one contains the other."""
+    for one, other in combinations(levels, 2):
+        both = one.hits & other.hits
+        if not both.any() or (both == one.hits).all() or (both == other.hits).all():
+            continue
+        shared = [text_of(v) for v, hit in zip(values, both, strict=False) if hit]
+        raise InputError(
+            f"levels=: {one.label!r} and {other.label!r} of {name} both hold "
+            f"{', '.join(shared[:3])}, so these subjects would count twice. Change one "
+            "of the two. A class may contain a whole other one."
+        )
 
 
 def some_rows(asked: Ask, words: Mapping[str, Any]) -> None:
@@ -71,19 +103,29 @@ def _names(table: Any) -> Sequence[str]:
 def _question(name: str, data: Any, words: Mapping[str, Any]) -> Ask:
     from .._subject_data import SubjectData
 
-    keys = ("id", "by", "where", "levels", "pool", "total", "labels")
+    keys = ("id", "by", "where", "levels", "total", "labels")
     said = {k: words[k] for k in keys if words.get(k) is not None}
     out_of = words.get("out_of")
     if isinstance(out_of, SubjectData):
-        what = () if data is None else (data,)
-        return out_of._question(name, what, {}, said)
+        return out_of._question(name, data, said)
     if data is None:
         raise InputError(f"{name}(): give your data first.")
-    rest = {k: said.get(k) for k in ("id", "by", "where", "levels", "pool", "labels")}
+    rest = {k: said.get(k) for k in ("id", "by", "where", "levels", "labels")}
     table, people = one_table(
         data, out_of=out_of, total=said.get("total", False), **rest
     )
     return ask(name, table, people, levels=said.get("levels"))
+
+
+def split(asked: Ask, panels: Any) -> None:
+    """``panels=``: one plot for each value of this column."""
+    if panels is None:
+        return
+    if not isinstance(panels, str):
+        raise InputError("panels=: write one column.")
+    if panels not in asked.people.table.names:
+        asked.data.need(panels, "panels=")
+    asked.panels = panels
 
 
 def split_first(data: Any, first: Any) -> tuple[Any, Any]:
@@ -233,12 +275,16 @@ def other_table(
 
 def values_in_order(asked: Ask, table: Data, name: str) -> list[Level]:
     """The levels of a column. Responses stand in the order CR, PR, SD, PD, NE."""
-    if name not in asked.levels:
+    return in_order(table, name, asked.levels)
+
+
+def in_order(table: Data, name: str, levels: Mapping[str, Any]) -> list[Level]:
+    if name not in levels:
         texts = {text_of(v) for v in table.codes(name)[1]}
         if texts and texts <= set(RESPONSES):
             here = [r for r in RESPONSES if r in texts]
             return levels_of(table, name, {name: here})
-    return levels_of(table, name, asked.levels)
+    return levels_of(table, name, levels)
 
 
 def _split(asked: Ask, table: Data, subject: Codes, name: str, word: str) -> Split:
@@ -274,6 +320,13 @@ def group_split(asked: Ask) -> Split | None:
     if not asked.people.by:
         return None
     single = [g for g in asked.groups if g.kind == SINGLE]
+    for g in asked.groups:
+        if g.kind == JOINED and (g.members & ~_in_any(asked, single)).any():
+            raise InputError(
+                f"levels=: {g.names[0]!r} combines groups that are not in the figure "
+                "themselves, and this figure shows each subject once. Name every group "
+                "of the data."
+            )
     code = np.full(asked.people.count, -1, np.int64)
     for i, g in enumerate(single):
         code[g.members] = i
@@ -300,8 +353,16 @@ def not_compared(ref: Group, groups: Sequence[Group]) -> str:
 
 def in_groups(asked: Ask) -> NDArray[np.bool_]:
     """Subjects that belong to a group. All of them if there is no ``by=``."""
-    split = group_split(asked)
-    return np.ones(asked.people.count, bool) if split is None else split.code >= 0
+    if not asked.people.by:
+        return np.ones(asked.people.count, bool)
+    return _in_any(asked, [g for g in asked.groups if g.kind != TOTAL])
+
+
+def _in_any(asked: Ask, groups: Sequence[Group]) -> NDArray[np.bool_]:
+    out = np.zeros(asked.people.count, bool)
+    for g in groups:
+        out |= g.members
+    return out
 
 
 def panels_of(
@@ -332,8 +393,15 @@ class Time:
     """Are the values days of a study, where the first day is 1?"""
 
 
+def unit_of(said: Any) -> Any:
+    """``"Day"`` and ``"Days"`` are ``"days"``. Another word stays: ``"cycles"``."""
+    text = said.strip().lower() if isinstance(said, str) else said
+    return next((unit for unit in DAYS if text in (unit, unit[:-1])), said)
+
+
 def time_of(time_unit: str | None, show_in: str | None) -> Time:
     """``time_unit="days", show_in="months"``: a month has 30.4375 days."""
+    time_unit, show_in = unit_of(time_unit), unit_of(show_in)
     for word, unit in (("time_unit", time_unit), ("show_in", show_in)):
         if unit is not None and unit not in DAYS:
             raise InputError(
@@ -412,3 +480,35 @@ def highlighted(asked: Ask, said: Any, shown: Any) -> list[int] | None:
             )
         out += [int(i) for i in found]
     return out
+
+
+# ---- the level of an interval
+
+
+def two_levels(where: str, one: float, other: float) -> str:
+    return (
+        f"{where}: {100 * one:.10g}% and {100 * other:.10g}% in one figure. Its "
+        "intervals have one level. Write the same one everywhere."
+    )
+
+
+def level_of(
+    name: str, word: str, level: float | None, confidence: float | None,
+    named: bool = True,
+) -> float:  # fmt: skip
+    """The level of the intervals: of the word, as in the tables, or of ``confidence=``.
+
+    ``word``: how the word is written with a level, ``stats="mean ({}% ci)"``.
+    ``named``: a word names the interval that is drawn, or none is drawn.
+    """
+    if confidence is None:
+        return 0.95 if level is None else level
+    said = confidence_level(confidence)
+    if level is not None and level != said:
+        raise InputError(two_levels(f"{name}()", level, said))
+    if named and level is None:
+        raise InputError(
+            f"{name}(): the level stands in the word, "
+            f"{word.format(f'{100 * said:.10g}')}. Leave out confidence=."
+        )
+    return said

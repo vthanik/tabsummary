@@ -38,6 +38,7 @@ def spider(
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
     panels: str | None = None,
+    pages: str | Sequence[str] | None = None,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
     labels: Mapping[str, str] | None = None,
@@ -72,6 +73,8 @@ def spider(
         by: Column with the groups, for example ``"TRT01A"``. Each has its own color.
         where: Selects rows, for example ``where={"PARAMCD": "SUMDIAM"}``.
         panels: Column that splits the figure, one plot for each value.
+        pages: One picture for each value of this column, or for each combination of a
+            list of columns: ``pages=["SEX", "AGEGR1"]``.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups, colors and panels, for example
             ``{"BOR": ["CR", "PR", "SD", "PD"]}``.
@@ -159,7 +162,7 @@ class _Spider(_Lines):
         groups = {self._group(s) for s in subjects}
         self.names = [*split.in_legend(groups), *([LOST] if LOST in groups else [])]
         look = styles(split.levels, number=split.number, places=split.places)
-        look[LOST] = Style(EDGE, "#FFFFFF", "-", "x")
+        look[LOST] = Style(EDGE, "#FFFFFF", "x")
         return {name: look[name] for name in self.names}
 
     def _threads(self, panel: str) -> list[Thread]:

@@ -44,13 +44,17 @@ def from_r(group, term, stat):
     return r_numbers()["effects", group, term, stat]
 
 
-def draw(events=None, column="term", groups=TWO, **more):
-    more = {"compare": "Placebo", "at_least": "5%", "per_page": 500, **more}
-    return ts.plot.dots(
+def draw(
+    events=None, column="term", groups=TWO, *,
+    compare="difference (ci)", to="Placebo", favors=None, **more,
+):  # fmt: skip
+    more = {"at_least": "5%", "per_page": 500, **more}
+    plot = ts.plot.dots(
         data("effects") if events is None else events, column, id="id", by="group",
         out_of=data("people"), levels={"group": groups, **more.pop("levels", {})},
         **more,
     )  # fmt: skip
+    return plot.add_comparison(compare, to=to, favors=favors) if to else plot
 
 
 def names(plot):
@@ -98,7 +102,7 @@ def test_percents_are_those_of_r():
 
 @pytest.mark.parametrize("measure", ["difference", "risk ratio", "odds ratio"])
 def test_effects_and_intervals_are_those_of_r(measure):
-    plot = draw(measure=measure, groups=ARMS)
+    plot = draw(compare=f"{measure} (ci)", groups=ARMS)
     if measure != "difference":
         plot = plot.x_axis(limits=(0.001, 1000), panel="effect")
     points, lines = (at_rows(plot, "effect", k) for k in ("points", "intervals"))
@@ -113,18 +117,20 @@ def test_effects_and_intervals_are_those_of_r(measure):
 
 @pytest.mark.parametrize("measure", ["difference", "risk ratio", "odds ratio"])
 def test_the_printed_effects_are_those_of_the_table(measure):
-    said = {"id": "id", "by": "group", "out_of": data("people"),
-            "levels": {"group": ARMS}, "at_least": "5%"}  # fmt: skip
-    word = {"difference": "difference (ci)"}.get(measure, f"{measure} (ci)")
-    table = ts.counts(data("effects"), "term", **said).compare("Placebo", word)
+    study = ts.subject_data(data("people"), id="id", by="group",
+                            levels={"group": ARMS})  # fmt: skip
+    table = study.table(data("effects")).add_count("term", at_least="5%")
+    table = table.add_comparison(f"{measure} (ci)", to="Placebo")
     shown = re.sub(r"(?<=[(,]) +", " ", str(table)).replace("( ", "(")
-    beside = [t for _, t in column(draw(measure=measure, groups=ARMS), "estimate")]
+    beside = [
+        t for _, t in column(draw(compare=f"{measure} (ci)", groups=ARMS), "estimate")
+    ]
     beside = [t for t in beside if "(" in t]
     assert len(beside) > 40 and all(t in shown for t in beside)
 
 
 def test_numbers_and_results_hold_all_that_is_drawn():
-    plot = draw(measure="risk ratio")
+    plot = draw(compare="risk ratio (ci)")
     rows = plot.numbers.set_index(["name", "group"])
     high = rows.xs("High dose", level="group")
     seen = at_rows(plot, "effect")
@@ -143,7 +149,7 @@ def test_numbers_and_results_hold_all_that_is_drawn():
 
 
 def test_the_method_and_the_level_of_the_interval():
-    plot = draw(method="wald", confidence=0.9)
+    plot = draw(compare="difference (90% wald ci)")
     row = plot.numbers.query("group == 'High dose'").iloc[0]
     want = ts.stat.risk_difference(
         [row["n"], from_r("Placebo", row["name"], "n")], [72, 86],
@@ -153,7 +159,7 @@ def test_the_method_and_the_level_of_the_interval():
     assert row["conf_high"] == pytest.approx(100 * want.conf_high)
     assert "90% CI for the difference: Wald interval." in plot.notes
     assert "(90% CI)" in texts(plot._layout_of(), "text_columns")
-    ratio = draw(measure="risk ratio")
+    ratio = draw(compare="risk ratio (ci)")
     assert "95% CI for the risk ratio: Wald interval on the log scale." in ratio.notes
 
 
@@ -174,8 +180,8 @@ def test_polars_and_subject_data_give_the_same():
         pl.from_pandas(data("people")), id="id", by="group", levels={"group": TWO}
     )
     events = pl.from_pandas(data("effects").drop(columns="group"))
-    plot = people.plot.dots(events, "term", compare="Placebo", at_least="5%",
-                            per_page=500)  # fmt: skip
+    plot = people.plot.dots(events, "term", at_least="5%", per_page=500)
+    plot = plot.add_comparison("difference (ci)", to="Placebo")
     assert percents(plot) == percents(draw())
     assert isinstance(plot.numbers, pl.DataFrame)
 
@@ -197,9 +203,8 @@ def test_own_order_wins():
     mine = ["NAUSEA", "PRURITUS", "COUGH"]
     plot = draw(levels={"term": mine}, at_least=None)
     assert [n for n in names(plot) if n in mine] == mine
-    assert names(draw(sort=["effect"])) == names(draw(sort="effect")) == names(draw())
-    alone = draw(compare=None, sort=["Placebo"])
-    assert percents(alone) == percents(draw(compare=None, sort="Placebo"))
+    alone = draw(to=None, sort=["Placebo"])
+    assert percents(alone) == percents(draw(to=None, sort="Placebo"))
 
 
 def test_events_stand_below_their_class():
@@ -225,7 +230,7 @@ def test_events_stand_below_their_class():
 
 
 def test_an_event_of_one_group_has_no_ratio():
-    plot = draw(measure="risk ratio", at_least=1)
+    plot = draw(compare="risk ratio (ci)", at_least=1)
     said = [t for _, t in column(plot, "estimate")]
     events = data("effects")[lambda d: d.group.isin(TWO)]
     who = events.groupby("term")["group"].agg(set)
@@ -241,7 +246,7 @@ def test_an_event_of_one_group_has_no_ratio():
     note = "Open triangle = event in only one of the two groups, so there is no ratio."
     assert (
         note in plot.notes
-        and note not in draw(measure="risk ratio", at_least="12%").notes
+        and note not in draw(compare="risk ratio (ci)", at_least="12%").notes
     )
     assert not any("Outside" in n for n in plot.notes)
 
@@ -261,8 +266,8 @@ def test_a_long_interval_ends_in_an_arrow():
 
 
 def test_no_events_at_all():
-    for compare in ("Placebo", None):
-        plot = draw(data("effects").iloc[:0], at_least=None, compare=compare)
+    for to in ("Placebo", None):
+        plot = draw(data("effects").iloc[:0], at_least=None, to=to)
         assert "No values" in texts(plot._layout_of(), "data_labels")
         assert faults(plot._layout_of()) == [] and len(plot.numbers) == 0
 
@@ -278,7 +283,7 @@ def test_groups_that_share_subjects_are_not_compared():
 
 
 def test_without_a_comparison_there_is_one_plot():
-    plot = draw(compare=None, groups=ARMS)
+    plot = draw(to=None, groups=ARMS)
     page = plot._layout_of()
     assert len(page.plots) == 1 and "Difference" not in " ".join(texts(page))
     assert "estimate" not in plot.numbers.columns
@@ -338,7 +343,7 @@ def test_the_groups_of_the_figure_in_the_legend():
     assert texts(draw()._layout_of(), "legend") == [
         "Placebo (N = 86)", "High dose (N = 72)"
     ]  # fmt: skip
-    alone = draw(compare=None).legend(visible=False)
+    alone = draw(to=None).legend(visible=False)
     assert texts(alone._layout_of(), "legend") == []
     nobody = ts.plot.dots(FEW, "term", id="id", out_of=SMALL["out_of"])
     assert texts(nobody._layout_of(), "legend") == []
@@ -369,8 +374,11 @@ def test_the_axes_say_what_they_show():
         return " ".join(texts(page, "axis_labels"))
 
     assert label() == "Subjects (%) Difference to Placebo (percentage points)"
-    assert label(measure="risk ratio") == "Subjects (%) Risk ratio, High dose / Placebo"
-    many = label(measure="odds ratio", groups=ARMS)
+    assert (
+        label(compare="risk ratio (ci)")
+        == "Subjects (%) Risk ratio, High dose / Placebo"
+    )
+    many = label(compare="odds ratio (ci)", groups=ARMS)
     assert many == "Subjects (%) Odds ratio to Placebo"
     favors = label(favors=("Less with the drug", "More with the drug"))
     assert "Less with the drug" in favors and "More with the drug" in favors
@@ -387,11 +395,11 @@ def test_the_line_of_no_effect():
     assert line(draw())["color"] == INK and line(draw())["linestyle"] == "solid"
     mine = line(draw().reflines(color="red", linestyle="dashed"))
     assert mine["color"] == "red" and mine["linestyle"] == "dashed"
-    ratio = draw(measure="risk ratio")._layout_of()
+    ratio = draw(compare="risk ratio (ci)")._layout_of()
     (one,) = [s for s in ratio.strokes if s.part == "reflines"]
     assert one.x == pytest.approx(float(ratio.plots[1].at(1, 0)[0]))
     with pytest.raises(InputError, match="reflines"):
-        draw(compare=None).reflines(color="red")
+        draw(to=None).reflines(color="red")
 
 
 @pytest.mark.parametrize("groups", [TWO, ARMS])
@@ -420,7 +428,9 @@ def test_a_percent_near_zero_has_room_for_its_number():
     people = pd.DataFrame({"id": range(200), "arm": ["A", "B"] * 100})
     ids = [0, *range(1, 160, 2)]
     events = pd.DataFrame({"id": ids, "term": ["Rash"] * len(ids)})
-    plot = ts.plot.dots(events, "term", id="id", by="arm", out_of=people, compare="A")
+    plot = ts.plot.dots(
+        events, "term", id="id", by="arm", out_of=people
+    ).add_comparison("difference (ci)", to="A")
     page = plot.data_labels()._layout_of()
     assert faults(page) == []
     area = page.plots[0]
@@ -465,7 +475,7 @@ def test_each_of_the_two_axes_is_named():
             call(draw())
     both = draw().x_axis(visible=False)._layout_of()
     assert texts(both, "tick_labels") == []
-    alone = draw(compare=None).x_axis(limits=(0, 60))
+    alone = draw(to=None).x_axis(limits=(0, 60))
     assert alone._layout_of().plots[0].x.scale.high == 60
 
 
@@ -490,8 +500,9 @@ def test_long_names(groups, more):
          for s in people["id"] for k in range(4) if rng.random() < 0.2],
         columns=["id", "term"],
     )  # fmt: skip
-    said = {"compare": f"{long} 0", "measure": "risk ratio"} if groups > 1 else {}
-    plot = ts.plot.dots(events, "term", id="id", by="arm", out_of=people, **said)
+    plot = ts.plot.dots(events, "term", id="id", by="arm", out_of=people)
+    if groups > 1:
+        plot = plot.add_comparison("risk ratio (ci)", to=f"{long} 0")
     plot = plot.font(fontsize=more.get("size", 8))
     plot = plot.texts(decimal_mark=",") if "comma" in more else plot
     assert faults(plot._layout_of()) == []
@@ -553,10 +564,10 @@ def test_every_page_fits_into_a_report(tmp_path):
          if rng.random() < 0.3], columns=["id", "term"],
     )  # fmt: skip
     plot = ts.plot.dots(events, "term", id="id", by="arm", out_of=people)
-    report = tr.figure(plot).title("Figure 14.3.1", "A title", "Safety")
+    report = tr.Report(plot).title("Figure 14.3.1", "A title", "Safety")
     for i in range(5):
-        report = report.footnote(f"Note {i}: how the numbers were made.")
-    report.page(orientation="landscape", font_size=9).save(tmp_path / "one.pdf")
+        report = report.add_footnote(f"Note {i}: how the numbers were made.")
+    report.page(orientation="landscape", fontsize=9).save(tmp_path / "one.pdf")
 
 
 # ---- what is wrong is said
@@ -565,17 +576,14 @@ def test_every_page_fits_into_a_report(tmp_path):
 @pytest.mark.parametrize(
     ("more", "says"),
     [
-        ({"measure": "hazard ratio"}, "measure"),
-        ({"compare": "Nobody"}, "Nobody"),
-        ({"compare": None, "sort": "effect"}, 'sort="effect" needs compare='),
-        ({"compare": None, "method": "wald"}, "method= needs compare="),
-        ({"compare": None, "measure": "risk ratio"}, "measure= needs compare="),
-        ({"compare": None, "confidence": 0.9}, "confidence= needs compare="),
-        ({"compare": None, "favors": ("a", "b")}, "favors= needs compare="),
+        ({"compare": "hazard ratio (ci)"}, "'hazard ratio .ci.' is no comparison"),
+        ({"to": "Nobody"}, "there is no group 'Nobody'"),
+        ({"sort": "effect"}, "the largest effect stands first"),
+        ({"sort": ["effect", "alphabet"]}, "the largest effect stands first"),
         ({"favors": "better"}, "two texts"),
-        ({"method": "wold"}, "method"),
-        ({"confidence": 95}, "confidence"),
-        ({"sort": ["effect", "alphabet"]}, '"effect" stands alone'),
+        ({"compare": "difference (wold ci)"}, "method"),
+        ({"compare": "difference (120% ci)"}, "confidence"),
+        ({"compare": "difference"}, r'write "difference \(ci\)"'),
         ({"heading": "term"}, "twice"),
         ({"at_least": 0.05}, "at_least"),
     ],
@@ -591,8 +599,8 @@ def test_without_all_subjects_there_is_no_percent():
 
 
 def test_a_part_of_the_comparison_needs_one():
-    alone = draw(compare=None)
-    with pytest.raises(InputError, match=r"intervals\(\): .*compare="):
+    alone = draw(to=None)
+    with pytest.raises(InputError, match=r"intervals\(\): .*add_comparison"):
         alone.intervals(color="red")
     with pytest.raises(InputError, match="no y axis"):
         alone.y_axis(label="x")

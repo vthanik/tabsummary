@@ -6,13 +6,13 @@
 |---|---|
 | [Several figures in one](../../guide/figures/combine.md) | User guide |
 | [`panels=`](index.md#panels-one-panel-for-each-value) | The same figure once for each value of a column |
-| [Figures on a page](../../guide/files.md#figures) | Titles and footnotes in PDF, Word and RTF |
+| [Figures on a page](../../guide/files.md#figures) | Titles and footnotes in PDF, Word, RTF and Excel |
 
 ## Parameters
 
 `figures`
 :   A list of rows, and each row is a list of figures. Each one comes from a function of `ts.plot`, or from
-    `table.plot()`.
+    the same function of a population, such as `study.plot.means(...)`.
 
     - `[[a, b], [c]]` puts `a` and `b` beside each other and `c` below them, over the full width.
     - `[a, b]` is one row. `[[a], [b]]` is one column.
@@ -42,7 +42,7 @@ A combined figure with these members:
 
 | | |
 |---|---|
-| `.save("figure.pdf")` | Saves it as PDF, PNG, SVG, TIFF or HTML. `dpi=600` sets the resolution of a PNG or TIFF |
+| `.save("figure.pdf")` | Saves it as PDF, PNG, SVG, TIFF, EPS or HTML. `dpi=600` sets the resolution of a PNG or TIFF |
 | `.layout(width="183mm", height="auto")` | Sets the size of the whole figure. Default: 7.2 inches wide, or more if the figures need it |
 | `.notes` | The notes below the figure |
 
@@ -104,10 +104,10 @@ ts.plot.combine([[spread], [points]], letters=True).layout(width="89mm")
 
 ### Errors
 
-A table is not a figure. `table.plot()` gives its figure, if it has one:
+A table is not a figure. The message says how a table with comparisons or a model becomes one:
 
 ```{.python .error}
-table = ts.summary(births, ["mother_weight"], by="smokes")
+table = ts.table(births, id="mother", columns="smokes").add_summary("mother_weight")
 ts.plot.combine([spread, table])
 ```
 

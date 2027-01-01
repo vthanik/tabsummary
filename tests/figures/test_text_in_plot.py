@@ -111,8 +111,10 @@ def test_a_text_in_a_corner_needs_no_axis_of_its_own() -> None:
 
 
 def test_a_corner_holds_one_thing() -> None:
-    plot = curves().stats(loc="upper right")
-    with pytest.raises(InputError, match=r"stats\(\) and add_text\('a'\) both stand"):
+    plot = curves().add_stats(loc="upper right")
+    with pytest.raises(
+        InputError, match=r"add_stats\(\) and add_text\('a'\) both stand"
+    ):
         plot.add_text("a", loc="upper right")._layout_of()
     with pytest.raises(InputError, match=r"legend\(\) and add_text\('a'\) both stand"):
         curves().legend("lower left").add_text("a", loc="lower left")._layout_of()
@@ -120,7 +122,7 @@ def test_a_corner_holds_one_thing() -> None:
     with pytest.raises(InputError, match=r"add_text\('a'\) and add_text\('b'\)"):
         two._layout_of()
     # Hidden, or in another panel, it takes no corner.
-    curves().stats(loc="upper right", visible=False).add_text(
+    curves().add_stats(loc="upper right", visible=False).add_text(
         "a", loc="upper right"
     )._layout_of()
     plot = curves(panels="ill").add_text("a", loc="lower left", panel="yes")
@@ -231,12 +233,12 @@ def test_a_text_on_its_own_point_has_no_arrow_and_says_so() -> None:
 def test_statistics_in_the_plot_can_have_a_border() -> None:
     lung = pd.read_csv(DATA / "lung.csv")
     plot = ts.plot.survival(lung, time="days", event={"died": 1}, by="sex")
-    page = plot.stats(loc="upper right", border=True)._layout_of()
+    page = plot.add_stats(loc="upper right", border=True)._layout_of()
     assert len(frames(page)) == 1
     assert not faults(page)
     with pytest.raises(InputError, match=r"border= .*loc="):
-        plot.stats(border=True)
-    assert frames(plot.stats(loc="upper right").stats(border=True)._layout_of())
+        plot.add_stats(border=True)
+    assert frames(plot.add_stats(loc="upper right").add_stats(border=True)._layout_of())
 
 
 # ---- errors
@@ -249,9 +251,9 @@ def test_statistics_in_the_plot_can_have_a_border() -> None:
         ({"x": 1}, "x= and y="),
         ({"loc": "upper left", "x": 1, "y": 2}, "not both"),
         ({"loc": "upper left", "y": 2}, "not both"),
-        ({"loc": "top"}, r"\.title\(.*\.footnote\("),
-        ({"loc": "bottom"}, r"\.title\(.*\.footnote\("),
-        ({"loc": "lines"}, r"\.title\(.*\.footnote\("),
+        ({"loc": "top"}, r"\.title\(.*\.add_footnote\("),
+        ({"loc": "bottom"}, r"\.title\(.*\.add_footnote\("),
+        ({"loc": "lines"}, r"\.title\(.*\.add_footnote\("),
         ({"loc": "top right"}, "upper right"),
         ({"loc": (3, 4)}, "from 0 to 1"),
         ({"x": 1, "y": 2, "arrow_to": 5}, r"arrow_to=\(9, 48\)"),

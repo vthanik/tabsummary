@@ -312,7 +312,7 @@ def looks(sections: Sequence[Section]) -> dict[str, Style]:
         first = ["\0"] if kind == "name" else []
         look = _levels.styles_of(kind, [*first, *names])
         out |= {k: v for k, v in look.items() if k != "\0"}
-    return out | {k: Style(EDGE, PLAIN, "-", "circle") for k in plain}
+    return out | {k: Style(EDGE, PLAIN, "circle") for k in plain}
 
 
 def time_label(time: _read.Time) -> str:

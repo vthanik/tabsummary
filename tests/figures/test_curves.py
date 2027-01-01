@@ -106,8 +106,8 @@ def test_the_curve_at_100_does_not_lie_on_the_border():
         return plot.y.scale.high
 
     assert top(draw()) == 100
-    assert 100 < top(draw().border()) < 106
-    assert top(draw().border().y_axis(limits=(0, 100))) == 100
+    assert 100 < top(draw().borders()) < 106
+    assert top(draw().borders().y_axis(limits=(0, 100))) == 100
 
 
 @pytest.mark.parametrize(
@@ -156,9 +156,9 @@ def test_the_title_of_the_legend_heads_the_names():
 
 
 def test_a_legend_with_results_has_one_row_for_each_group():
-    with pytest.raises(InputError, match=r"stats\(visible=False\)"):
+    with pytest.raises(InputError, match=r"add_stats\(visible=False\)"):
         draw().legend(ncols=2)._layout_of()
-    draw().stats(visible=False).legend("bottom", ncols=2)._layout_of()
+    draw().add_stats(visible=False).legend("bottom", ncols=2)._layout_of()
 
 
 # ---- texts and notes
@@ -168,7 +168,7 @@ def test_only_what_is_printed_is_explained():
     months = pd.DataFrame({"m": range(1, 13), "died": [1, 0, 0] * 4, "g": [*"ab"] * 6})
     plot = ts.plot.survival(months, time="m", event={"died": 1}, by="g")
     assert "NE" in said(plot) and plot.notes[-1] == "Abbreviation: NE, not estimable."
-    assert not any("Abbreviation" in n for n in plot.stats("events").notes)
+    assert not any("Abbreviation" in n for n in plot.add_stats("events").notes)
     own = plot.texts({plot.notes[-1]: "NE = not reached."})
     assert own.notes[-1] == "NE = not reached."
     for nothing in ("", None):
@@ -180,7 +180,7 @@ def test_a_report_prints_the_abbreviations_below_the_footnotes_of_the_user(tmp_p
     months = pd.DataFrame({"m": range(1, 13), "died": [1, 0, 0] * 4, "g": [*"ab"] * 6})
     plot = ts.plot.survival(months, time="m", event={"died": 1}, by="g")
     path = tmp_path / "one.rtf"
-    tr.figure(plot).footnote("Source: registry").save(str(path))
+    tr.Report(plot).add_footnote("Source: registry").save(str(path))
     text = path.read_text()
     assert text.index("Source: registry") < text.index("Abbreviation:")
 

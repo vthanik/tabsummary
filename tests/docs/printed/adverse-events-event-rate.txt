@@ -1,0 +1,27 @@
+                                            Table 14.3.1.11
+                                All adverse events per 100 patient-years
+                            Treated patients with a known time on treatment
+────────────────────────────────────────────────────────────────────────────────────────────────────────
+                                              Placebo               Low Dose             High Dose
+                                               (N=85)                (N=95)                (N=72)
+                                        ────────────────────  ────────────────────  ────────────────────
+System organ class
+  Preferred term                        Events  Years  Rate   Events  Years  Rate   Events  Years  Rate
+────────────────────────────────────────────────────────────────────────────────────────────────────────
+General disorders and administration      46    34.8   132.2   124    22.6   549.2   118    22.1   533.4
+site conditions
+  Application site pruritus               10    34.8    28.7    33    22.6   146.2    34    22.1   153.7
+  Application site erythema                3    34.8     8.6    21    22.6    93.0    22    22.1    99.4
+  Application site irritation              7    34.8    20.1    18    22.6    79.7    16    22.1    72.3
+
+Skin and subcutaneous tissue disorders    45    34.8   129.3   111    22.6   491.6   100    22.1   452.0
+  Pruritus                                11    34.8    31.6    31    22.6   137.3    36    22.1   162.7
+  Erythema                                12    34.8    34.5    22    22.6    97.4    22    22.1    99.4
+  Rash                                     9    34.8    25.9    18    22.6    79.7    13    22.1    58.8
+
+Nervous system disorders                  11    34.8    31.6    42    22.6   186.0    39    22.1   176.3
+  Dizziness                                3    34.8     8.6    14    22.6    62.0    14    22.1    63.3
+────────────────────────────────────────────────────────────────────────────────────────────────────────
+Rate = all events, including repeated events, per 100 subject-years at risk.
+1 year = 365.25 days.
+Preferred term: rows with at least 12% in any group are shown.

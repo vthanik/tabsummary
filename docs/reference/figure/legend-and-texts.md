@@ -13,10 +13,9 @@ plot = ts.plot.survival(
     time="days",
     event={"died": 1},
     by="sex",
-    compare="Men",
     time_unit="days",
     show_in="months",
-)
+).add_comparison("hazard ratio (ci)", "p-value", to="Men")
 plot
 ```
 
@@ -35,23 +34,23 @@ plot.legend("upper right")
 Above the plot, with a title. In one row the title stands before the names, with `ncols=1` above them:
 
 ```python
-plot.stats(visible=False).legend("top", title="Sex")
+plot.add_stats(visible=False).legend("top", title="Sex")
 ```
 
 ```python
-plot.stats(visible=False).legend("top", title="Sex", ncols=1)
+plot.add_stats(visible=False).legend("top", title="Sex", ncols=1)
 ```
 
 With a line around it, here or outside the plot:
 
 ```python
-plot.stats(visible=False).legend("upper right", border=True)
+plot.add_stats(visible=False).legend("upper right", border=True)
 ```
 
-The name of each group at its line:
+The name of each group at its line, if all have room there. Otherwise the legend stays:
 
 ```python
-plot.stats(visible=False).legend("lines")
+plot.add_stats(visible=False).legend("lines")
 ```
 
 At a place of your own, from `(0, 0)` at the lower left to `(1, 1)`:
@@ -63,7 +62,7 @@ plot.legend((0.45, 0.8))
 Without a legend. The results stay, in a corner:
 
 ```python
-plot.stats(loc="upper right").legend(visible=False)
+plot.add_stats(loc="upper right").legend(visible=False)
 ```
 
 ## `color_bar`
@@ -166,28 +165,42 @@ plot.groups(colors=["black"])
 
 {{method title}}
 
-**Example**
+**Examples**
+
+Each text is a line:
 
 ```python
-plot.title("Survival of women and men", fontsize=12)
+plot.title("Figure 1", "Survival of women and men")
 ```
 
-## `footnote`
+Larger letters that are not bold:
 
-{{method footnote}}
+```python
+plot.title("Survival of women and men", fontsize=12, bold=False)
+```
+
+## `add_footnote`
+
+{{method add_footnote}}
 
 **Examples**
 
 Below the notes that the figure writes by itself:
 
 ```python
-plot.footnote("Source: North Central Cancer Treatment Group.")
+plot.add_footnote("Source: North Central Cancer Treatment Group.")
+```
+
+A dictionary explains abbreviations. They stand in one line:
+
+```python
+plot.add_footnote({"CI": "confidence interval"})
 ```
 
 Without any notes. `plot.notes` still has them:
 
 ```python
-plot.footnote(visible=False)
+plot.add_footnote(visible=False)
 ```
 
 ## `panel_headings`
@@ -199,43 +212,49 @@ plot.footnote(visible=False)
 ```python
 ts.plot.survival(
     lung, time="days", event={"died": 1}, by="sex", panels="ecog"
-).panel_headings(color="#1D4E9E", fontweight="normal")
+).panel_headings(color="#1D4E9E", bold=False)
 ```
 
-## `stats`
+## `add_stats`
 
-{{method stats}}
+{{method add_stats}}
 
 **Examples**
 
-Which results, in this order:
+Which results, in this order. Those of `.add_comparison()` always stay:
 
 ```python
-plot.stats("hazard ratio", "p")
+plot.add_stats("hazard ratio", "p-value")
 ```
 
 With your own heading, in a corner of the plot:
 
 ```python
-plot.stats({"events": "Deaths / N"}, "median", loc="upper right")
+plot.add_stats({"events": "Deaths / N"}, "median", loc="upper right")
 ```
 
 With a border around it:
 
 ```python
-plot.stats("events", "median", loc="upper right", border=True)
+plot.add_stats("events", "median", loc="upper right", border=True)
+```
+
+A second call adds to the first:
+
+```python
+plot.add_stats("median").add_stats("p-value")
 ```
 
 Only the names of the groups:
 
 ```python
-plot.stats(visible=False)
+plot.add_stats(visible=False)
 ```
 
 A result that needs a comparison:
 
 ```{.python .error}
-ts.plot.survival(lung, time="days", event={"died": 1}).stats("p")
+ts.plot.survival(lung, time="days", event={"died": 1}).add_stats("p-value")
 ```
 
 ## `axis_table`
@@ -272,13 +291,12 @@ ts.plot.boxplot(
 ).axis_table("n", "mean (sd)")
 ```
 
-P-values below each place, with `compare` in the box plot or in the [means](../plot/means.md):
+P-values below each place, after [`.add_comparison()`](put-something-in.md#add_comparison), here with your
+own heading:
 
 ```python
-compared = ts.plot.boxplot(
-    liver, "albumin", x="stage", by="treatment", compare="Placebo"
-)
-compared.axis_table("n", {"p": "p-value, drug against placebo"})
+compared = box.add_comparison("p-value", to="Placebo")
+compared.axis_table("n", {"p-value": "p-value, drug against placebo"})
 ```
 
 No numbers below the axis:

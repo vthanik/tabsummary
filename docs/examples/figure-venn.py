@@ -22,7 +22,8 @@ figure = safety.plot.venn(
     where={"TRTEMFL": "Y"},
 )
 
-report = tr.figure(figure).title(
-    "Figure 14.3.1.4", "Patients with itching and redness", "Safety population"
+(
+    tr.Report(figure)
+    .title("Figure 14.3.1.4", "Patients with itching and redness", "Safety population")
+    .save("figure-venn.pdf", "figure-venn.docx", "figure-venn.rtf", "figure-venn.xlsx")
 )
-report.save("figure-venn.pdf", "figure-venn.docx", "figure-venn.rtf")

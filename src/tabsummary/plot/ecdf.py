@@ -33,11 +33,11 @@ def ecdf(
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
     panels: str | None = None,
+    pages: str | Sequence[str] | None = None,
     at: Any = None,
     count: Literal["at or below", "at or above"] = "at or below",
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
-    pool: Mapping[str, Sequence[str]] | None = None,
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
@@ -46,7 +46,7 @@ def ecdf(
     The height of the curve is the percent of subjects at or below each value, so every
     possible cutoff can be read from it. ``at`` marks a value and prints how many reach
     it. To change a part, call the method with its name: ``.legend("right")``,
-    ``.group("Placebo", linestyle="dashed")``, ``.stats("n")``.
+    ``.group("Placebo", linestyle="dashed")``, ``.add_stats("n")``.
 
     Args:
         data: Data frame with one row for each subject. If a subject has several rows,
@@ -59,6 +59,8 @@ def ecdf(
         where: Selects rows, for example ``where={"AVISIT": "Week 24"}``.
         panels: Column that splits the figure, one plot for each value, for example
             ``"AVISIT"``.
+        pages: One picture for each value of this column, or for each combination of a
+            list of columns: ``pages=["SEX", "AGEGR1"]``.
         at: A value that matters, for example ``-4``. A line marks it, and beside the
             names stands how many subjects of each group reach it. With a text at the
             line: ``{"4 points better": -4}``. Several: ``[-7, -4]``.
@@ -66,8 +68,7 @@ def ecdf(
             rises, or ``"at or above"``, the curve falls.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and panels.
-        pool: Adds a curve that combines groups, for example
-            ``{"Any dose": ["Low Dose", "High Dose"]}``.
+            One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a curve for all subjects, for example ``"All patients"``.
         labels: Labels for your columns, for example ``{"CHG": "Change in score"}``.
 
@@ -88,7 +89,7 @@ def ecdf(
     one_of(count, tuple(SIGNS), "count")
     words = {
         "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
-        "pool": pool, "total": total, "labels": labels,
+        "total": total, "labels": labels,
     }  # fmt: skip
     seen, notes = read_cells("ecdf", data, x, None, panels, words, on_x=True)
     return _Curves(seen, notes, count, at).figure()
@@ -160,8 +161,8 @@ class _Curves(Cells):
     def _rows(self) -> Source:
         """Where ``add_points`` finds the plot of a row."""
         asked = self.seen.asked
-        panels = [p for p in asked.within if p in asked.data.names]
-        return Source(asked.data, None, None, panels[0] if panels else None)
+        panels = asked.panels if asked.panels in asked.data.names else None
+        return Source(asked.data, None, None, panels)
 
     def _own_look(self, group: str) -> dict[str, Any]:
         look = self.look[group]
@@ -179,7 +180,7 @@ class _Curves(Cells):
     # ---- numbers
 
     def _word(self, value: float) -> str:
-        """How ``.stats()`` calls it: ``"at or below -4"``."""
+        """How ``.add_stats()`` calls it: ``"at or below -4"``."""
         return f"{self.count} {self._place(value)}"
 
     def _place(self, value: float) -> str:

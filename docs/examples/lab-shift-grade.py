@@ -1,17 +1,16 @@
 """Laboratory shift from baseline to the worst grade
 
-Each line starts at one baseline grade. N is the number of patients with this grade at baseline, and
-100% of the line. The columns show the worst grade after baseline. Each treatment has its own page.
+Each row starts at one baseline grade. N is the number of patients with this grade at baseline, and 100% of
+the row. The columns show the worst grade after baseline. Each treatment has its own page.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 adlbgr = pd.read_csv("data/adlbgr.csv")
-
+safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 panels = {
     "WBC": "Hematology",
     "LYMPH": "Hematology",
@@ -22,30 +21,35 @@ panels = {
 }
 adlbgr["PANEL"] = adlbgr["PARAMCD"].map(panels)
 grades = {"Grade 0": 0, "Grade 1": 1, "Grade 2": 2, "Grade 3": 3}
-
-reports = []
-for arm in ["Placebo", "Low Dose", "High Dose"]:
-    safety = ts.subject_data(
-        adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y", "TRT01A": arm}
-    )
-    table = safety.crosstab(
+(
+    safety.table(
         adlbgr,
-        rows={"BTOXGR": "Baseline grade"},
-        columns={"ATOXGR": "Worst grade after baseline, n (%)"},
-        within=["PANEL", "PARAM"],
-        where={"PARAMCD": list(panels)},
-        levels={"BTOXGR": grades, "ATOXGR": grades},
+        columns="ATOXGR",
+        sections=["PANEL", "PARAM"],
+        pages="TRT01A",
+        where={"PARAMCD": [*panels]},
         percent_of="BTOXGR",
-        total={"first column": "N"},
-    ).blank_lines(after="PARAM")
-    reports.append(
-        tr.Report(table)
-        .title(
-            "Table 14.3.4.6",
-            "Laboratory shift from baseline to the worst grade",
-            "Safety population",
-        )
-        .page(orientation="portrait", page_header={"right": "Page {page} of {npages}"})
+        levels={"BTOXGR": grades, "ATOXGR": grades},
+        labels={
+            "PANEL": "Panel",
+            "PARAM": "Parameter",
+            "TRT01A": "Treatment",
+            "BTOXGR": "Baseline grade",
+            "ATOXGR": "Worst grade after baseline",
+        },
     )
-
-tr.save(reports, "lab-shift-grade.pdf", "lab-shift-grade.docx", "lab-shift-grade.rtf")
+    .add_count("BTOXGR")
+    .page(orientation="portrait")
+    .page_header(right="Page {page} of {pages}")
+    .title(
+        "Table 14.3.4.6",
+        "Laboratory shift from baseline to the worst grade",
+        "Safety population",
+    )
+    .save(
+        "lab-shift-grade.pdf",
+        "lab-shift-grade.docx",
+        "lab-shift-grade.rtf",
+        "lab-shift-grade.xlsx",
+    )
+)

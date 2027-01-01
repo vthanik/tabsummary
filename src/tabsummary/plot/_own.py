@@ -39,8 +39,14 @@ class Source:
         return Spec(
             "figure", {k: v for k, v in parts_of("figure").items() if k not in DATA},
             tuple(Panel(p, x=axis, y=Axis(grid=True)) for p in panels),
-            groups=groups, data=self.data, legend_title=self.label(self.by),
+            groups=groups, data=self.data,
+            legend_title=self.title(self.by),
         )  # fmt: skip
+
+    def title(self, by: str | None) -> str:
+        """Of the legend: a label. The name of a column alone is none."""
+        label = self.label(by)
+        return "" if label == by else label
 
     def label(self, name: str | None) -> str:
         if name is None:
@@ -358,6 +364,7 @@ def add(figure: Any, part: str, words: Mapping[str, Any]) -> Any:
             spec, parts=parts, panels=tuple(new), groups=groups,
             entries=tuple(entries), numbers=tuple(rows), data=spec.data or table,
             dates=frozenset({"x"}) if axis.kind == "date" else frozenset(),
+            legend_title=spec.legend_title or source.title(by),
         ),
         _own=source,
     )  # fmt: skip

@@ -6,7 +6,7 @@
 |---|---|
 | [`plot.dots`](dots.md) | Percents of the groups, with the difference between them |
 | [`plot.butterfly`](butterfly.md) | Bars of two groups back to back |
-| [`counts`](../counts.md) | The same numbers as a table |
+| [`Table.add_count`](../table/add_count.md) | The same numbers as a table |
 | [Change a figure](../figure.md) | Legend, axes, colors, texts and size: a method for each part |
 | [Counts and distributions](../../guide/figures/counts.md) | User guide |
 
@@ -42,25 +42,12 @@
 
 `stats`
 :   What the bars and their numbers show: `"percent"` of subjects, or `"n"`, the number of subjects.
+    `"percent (ci)"` also draws the confidence intervals. Their level and method can stand in the word, as in
+    the tables: `"percent (90% exact ci)"`.
 
 `horizontal`
 :   Direction of the bars. `True`: horizontal. `False`: upright. Default: upright if all names have
     room below the bars, otherwise horizontal.
-
-`compare`
-:   Reference group for a test, for example `compare="Placebo"`. `True` uses the first group,
-    `"all pairs"` compares every two groups. Each category has its own p-value, not adjusted for the
-    number of tests. The groups must stand side by side.
-
-    The figure prints a p-value only where you ask for it with
-    [`.add_bracket()`](../figure/put-something-in.md#add_bracket). `plot.results` has all of them.
-
-`test`
-:   Test for `compare`.
-
-    - `"chi-square"`: the default, without continuity correction. If an expected count is below 5, a
-      note says that the test is only approximate.
-    - `"fisher"`: Fisher's exact test, also for small counts.
 
 `at_least`
 :   Shows only categories that reach this frequency in at least one group: a percent,
@@ -94,8 +81,8 @@
 `percent_of`
 :   What 100% is.
 
-    - `"group"`: all subjects of the group, also those without an event. This is the default.
-    - `"any event"`: the subjects of the group with at least one row in the data.
+    - `"N"`: all subjects of the group, also those without an event. This is the default.
+    - `"with a record"`: the subjects of the group with at least one row in the data.
     - A column of the subjects, for example `"STAGE"`, the stage of the disease: the subjects of the
       group with the same value in it, so that each bar has its own 100%. All subjects of a bar must
       have the same value. Otherwise use `panels`.
@@ -104,10 +91,11 @@
 :   Method of the confidence interval that [`.intervals()`](#intervals-confidence-intervals) draws, with
     the same choices as in the tables: `"wilson"` (default), `"wilson corrected"`, `"exact"`,
     `"jeffreys"`, `"agresti-coull"`, `"wald"`, `"wald corrected"`, `"mid-p"` or `"blaker"`.
-    [About these methods](../stats.md#percent_ci-the-interval-method-for-a-percent).
+    [About these methods](../table/add_count.md#an-interval-for-the-percentage).
 
 `confidence`
-:   Confidence level of these intervals, between 0 and 1. Default: 0.95.
+:   Confidence level of [`.intervals()`](#intervals-confidence-intervals), between 0 and 1, if `stats` names no
+    interval. Default: 0.95.
 
 ## Examples
 
@@ -256,27 +244,40 @@ level of 90%:
 trial.plot.bars("BOR", percent_ci="exact", confidence=0.9).intervals()
 ```
 
-### `compare=` and `.add_bracket()`: p-values
+`stats="percent (90% exact ci)"` gives the same figure.
 
-`compare` is the reference group. `.add_bracket()` prints the p-value of two groups. `x` is the category
-where it stands:
+### `.add_comparison()`: p-values
+
+`to` is the reference group. Each category has its own p-value, not adjusted for the number of tests. They
+stand below the axis:
 
 ```python
-tested = trial.plot.bars("BOR", compare="Chemotherapy", test="fisher")
+bars = trial.plot.bars("BOR")
+bars.add_comparison("p-value", to="Chemotherapy")
+```
+
+`tests` chooses the test: `"chi-square"`, the default, without continuity correction, or `"fisher"`, Fisher's
+exact test, also for small counts. If an expected count is below 5, a note says that the chi-square test is
+only approximate.
+
+`.add_bracket()` prints the p-value above two bars instead. `x` is the category where it stands:
+
+```python
+tested = bars.add_comparison("p-value", to="Chemotherapy", tests="fisher")
 tested.add_bracket("Chemotherapy", "New drug", x="Complete response")
 ```
 
 Without `x`, there is a bracket at each category. `text` changes what it says:
 
 ```python
-tested.add_bracket("Chemotherapy", "New drug", text="p = {p}")
+tested.add_bracket("Chemotherapy", "New drug", text="p = {p-value}")
 ```
 
 `plot.results` has all p-values, not rounded:
 
 ```python
 results = tested.results
-results.loc[results["statistic"] == "p", ["name", "versus", "group", "value", "text"]]
+results.loc[results["statistic"] == "p-value", ["name", "versus", "group", "value", "text"]]
 ```
 
 ### `stats="n"`: the number of subjects
@@ -299,7 +300,7 @@ ts.plot.bars(
 Bold, and in another size:
 
 ```python
-trial.plot.bars("BOR").data_labels(fontsize=10, fontweight="bold")
+trial.plot.bars("BOR").data_labels(fontsize=10, bold=True)
 ```
 
 The percent beside the number, without decimals. The bars keep their length:
@@ -343,8 +344,10 @@ safety.plot.bars(adae, "AEDECOD", at_least="10%", horizontal=False)
 With horizontal bars, the category of a bracket stands at the y axis, so its place is `y`:
 
 ```python
-trial.plot.bars("BOR", compare="Chemotherapy", horizontal=True).add_bracket(
-    "Chemotherapy", "New drug", y="Complete response"
+(
+    trial.plot.bars("BOR", horizontal=True)
+    .add_comparison("p-value", to="Chemotherapy")
+    .add_bracket("Chemotherapy", "New drug", y="Complete response")
 )
 ```
 
@@ -441,7 +444,7 @@ safety.plot.bars(
 
 ### `percent_of=`: what 100% is
 
-With `"any event"`, 100% are the subjects with at least one row in the data frame of events. Here: which
+With `"with a record"`, 100% are the subjects with at least one row in the data frame of events. Here: which
 medications were taken by those who took any.
 
 ```python
@@ -449,7 +452,7 @@ adcm = pd.read_csv("data/adcm.csv")
 safety.plot.bars(
     adcm,
     "CMCLAS",
-    percent_of="any event",
+    percent_of="with a record",
     at_least="10%",
     labels={"CMCLAS": "Type of medication"},
 )
@@ -489,12 +492,19 @@ ts.plot.bars(penguins, "sex", by="species", where={"sex": ["Male", "Female"]})
 
 A value that you leave out of `levels` has no bar, but it stays in the 100%. A note counts it.
 
-### `total=` and `pool=`: a bar for several groups
+### `total=` and `levels=`: a bar for several groups
 
 ```python
 safety.plot.bars(
     "AGEGR1",
-    pool={"Any dose": ["Low Dose", "High Dose"]},
+    levels={
+        "TRT01A": {
+            "Placebo": "Placebo",
+            "Low Dose": "Low Dose",
+            "High Dose": "High Dose",
+            "Any dose": ["Low Dose", "High Dose"],
+        }
+    },
     total="All subjects",
     labels={"AGEGR1": "Age group"},
 )

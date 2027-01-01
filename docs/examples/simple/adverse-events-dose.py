@@ -1,5 +1,4 @@
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
@@ -7,60 +6,49 @@ adsl = pd.read_csv("data/vax_adsl.csv")
 doses = pd.read_csv("data/vax_doses.csv")  # one row for each dose of a subject
 doses["ANY"] = doses[["SITEFL", "SYSTFL"]].max(axis=1)  # "Y" if one of them is "Y"
 
-events = {
-    "Any adverse event": {"ANY": "Y"},
-    "Administration site event": {"SITEFL": "Y"},
-    "Systemic event": {"SYSTFL": "Y"},
-}
-arms = {"TRT01A": ["Vaccine", "Placebo"]}
+vaccinated = ts.subject_data(
+    adsl, id="USUBJID", by="TRT01A", levels={"TRT01A": ["Vaccine", "Placebo"]}
+)
+stats = ["n (%)", "exact ci"]
 
 # Subjects after each dose
-each_dose = ts.counts(
-    doses,
-    flags=events,
-    id="USUBJID",
-    out_of=adsl,
-    by="TRT01A",
-    levels=arms,
-    total=True,
-    within="DOSE",
-    percent_of="DOSE",
-    across="stats",
-    top_rows={"Number of subjects": "n"},
+table = (
+    vaccinated.table(
+        doses,
+        columns=["TRT01A", "statistics"],
+        sections="DOSE",
+        total=True,
+        percent_of="with a record",  # the subjects who got this dose
+    )
+    .add_count(label="Any adverse event", where={"ANY": "Y"}, stats=stats)
+    .add_count(label="Administration site event", where={"SITEFL": "Y"}, stats=stats)
+    .add_count(label="Systemic event", where={"SYSTFL": "Y"}, stats=stats)
 )
+
 # Each subject once, over both doses
-per_subject = ts.counts(
-    doses,
-    flags=events,
-    id="USUBJID",
-    out_of=adsl,
-    by="TRT01A",
-    levels=arms,
-    total=True,
-    across="stats",
-    top_rows={"Number of subjects": "n"},
+table = (
+    table.add_part("Per subject", sections=[])
+    .add_count(label="Any adverse event", where={"ANY": "Y"}, stats=stats)
+    .add_count(label="Administration site event", where={"SITEFL": "Y"}, stats=stats)
+    .add_count(label="Systemic event", where={"SYSTFL": "Y"}, stats=stats)
 )
+
 # Doses: the number of the dose takes the place of the subject
-of_doses = doses.merge(adsl).drop(columns="USUBJID")
-per_dose = ts.counts(
-    of_doses,
-    flags=events,
-    id="DOSEID",
-    out_of=of_doses,
-    by="TRT01A",
-    levels=arms,
-    total=True,
-    across="stats",
-    top_rows={"Number of doses": "n"},
+table = (
+    table.add_part("Per dose", id="DOSEID", sections=[])
+    .add_count(label="Any adverse event", where={"ANY": "Y"}, stats=stats)
+    .add_count(label="Administration site event", where={"SITEFL": "Y"}, stats=stats)
+    .add_count(label="Systemic event", where={"SYSTFL": "Y"}, stats=stats)
 )
 
-table = ts.combine({"": each_dose, "Per subject": per_subject, "Per dose": per_dose})
-table = table.stats(categories=["n (%)", "percent ci"], percent_ci="exact")
-table = table.show_n(False).blank_lines()
-
-report = tr.Report(table).title(
+table = table.title(
     "Table 14.3.1.13",
     "Adverse events within 7 days after each dose",
     "Vaccinated subjects",
 )
-report.save("adverse-events-dose.pdf")
+table.save(
+    "adverse-events-dose.pdf",
+    "adverse-events-dose.docx",
+    "adverse-events-dose.rtf",
+    "adverse-events-dose.xlsx",
+)

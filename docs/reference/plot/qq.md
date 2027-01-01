@@ -6,7 +6,7 @@
 |---|---|
 | [`plot.histogram`](histogram.md) | Distribution of a numeric column, also with a normal curve |
 | [`stat.normal_plot`](../stat/curves.md#normal_plot) | The points, the line and the band as numbers |
-| [`model`](../model.md) | Regression models, with the residuals of each subject |
+| [`Table.add_model`](../table/add_model.md) | Regression models as a table |
 | [Change a figure](../figure.md) | Legend, axes, colors, texts and size: a method for each part |
 | [Relationship between two variables](../../guide/figures/two-numbers.md) | User guide |
 
@@ -104,12 +104,12 @@ groups = ts.plot.qq(births, "birth_weight", by="smokes", levels=smokers, labels=
 groups
 ```
 
-### `.stats()`: the numbers behind the lines
+### `.add_stats()`: the numbers behind the lines
 
 Possible names are `"n"`, `"mean"` and `"sd"`:
 
 ```python
-groups.stats("n", "mean", "sd")
+groups.add_stats("n", "mean", "sd")
 ```
 
 `plot.results` has them not rounded, and `plot.numbers` has a row for each point:
@@ -149,17 +149,16 @@ weights.points(color="black", markersize=3).fit_lines(color="gray", linewidth=3)
 ### The residuals of a model
 
 A residual is the observed value minus the value predicted by the model. A linear model assumes that the
-residuals are normally distributed, not the values. `fitted=True` keeps the residuals:
+residuals are normally distributed, not the values. Take the residuals from the package that fits your model,
+or calculate them. Here, the birth weight depends on smoking and on the weight of the mother:
 
 ```python
-model = ts.model(
-    births,
-    kind="linear",
-    value="birth_weight",
-    predictors=["smokes", "mother_weight"],
-    fitted=True,
-)
-residuals = model.tables["fitted"]
+import numpy as np
+
+smokes = births["smokes"] == "yes"
+known = np.column_stack([np.ones(len(births)), smokes, births["mother_weight"]])
+estimates = np.linalg.lstsq(known, births["birth_weight"])[0]
+residuals = births.assign(residual=births["birth_weight"] - known @ estimates)
 ts.plot.qq(residuals, "residual", labels={"residual": "Residual (g)"}).bands()
 ```
 

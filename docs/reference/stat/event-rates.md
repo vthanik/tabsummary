@@ -1,7 +1,7 @@
 # Event rates
 
 Events per time at risk, for example per 100 subject-years. For rates in a table, see
-[`ts.counts`](../counts.md).
+[`.add_rate()`](../table/add_rate.md).
 
 The examples on this page use these data:
 

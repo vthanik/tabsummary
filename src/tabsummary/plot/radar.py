@@ -9,6 +9,7 @@ import numpy as np
 from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._errors import InputError
+from .._groups import many
 from . import _axes
 from ._colors import styles
 from ._layout import EVERYBODY
@@ -32,6 +33,7 @@ def radar(
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
     panels: str | None = None,
+    pages: str | Sequence[str] | None = None,
     at_least: int | str | None = None,
     sort: str | Sequence[str] | Mapping[str, str | Sequence[str]] | None = None,
     ascending: bool
@@ -39,10 +41,9 @@ def radar(
     | Mapping[str, bool | Sequence[bool]]
     | None = None,
     at_risk: Mapping[str, Mapping[str, Any]] | None = None,
-    percent_of: str = "group",
+    percent_of: str = "N",
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
-    pool: Mapping[str, Sequence[str]] | None = None,
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
@@ -68,6 +69,8 @@ def radar(
         where: Selects rows, for example ``where={"TRTEMFL": "Y"}``.
         panels: Column that splits the figure, one plot for each value, for example
             ``"SEX"``.
+        pages: One picture for each value of this column, or for each combination of a
+            list of columns: ``pages=["SEX", "AGEGR1"]``.
         at_least: Shows only events that reach this frequency in at least one group: a
             percent, ``at_least="5%"``, or a number of subjects, ``at_least=10``.
         sort: Order of the spokes, as in ``bars``: ``"subjects"``, ``"events"``,
@@ -76,12 +79,11 @@ def radar(
         ascending: Direction of ``sort``. ``True``: smallest number first, or A to Z.
         at_risk: For events that only some subjects can have, for example
             ``{"Prostate cancer": {"SEX": "M"}}``.
-        percent_of: What 100% is: ``"group"``, ``"any event"``, or a column of the
+        percent_of: What 100% is: ``"N"``, ``"with a record"``, or a column of the
             subjects.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the spokes, groups and panels.
-        pool: Adds a group that combines others, for example
-            ``{"Any dose": ["Low Dose", "High Dose"]}``.
+            One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a group with all subjects, for example ``"All patients"``.
         labels: Labels for your columns, for example ``{"AEDECOD": "Adverse event"}``.
 
@@ -104,7 +106,7 @@ def radar(
     """
     words = {
         "by": by, "id": id, "where": where, "panels": panels, "out_of": out_of,
-        "levels": levels, "pool": pool, "total": total, "labels": labels,
+        "levels": levels, "total": total, "labels": labels,
     }  # fmt: skip
     said: dict[str, Any] = {
         "line": "spoke", "sort": sort, "ascending": ascending, "at_risk": at_risk,
@@ -117,8 +119,8 @@ def radar(
         terms, _ = read_terms("radar", data, column, words, **said)
     if len(names) < 3:
         raise InputError(
-            f"radar(): {terms.label} has {len(names)} values to show, and a radar plot "
-            "needs at least 3. Write ts.plot.bars(...) instead."
+            f"radar(): {terms.label} has {many(len(names), 'value')} to show, and a "
+            "radar plot needs at least 3. Write ts.plot.bars(...) instead."
         )
     return Figure._of(_Web(terms, draft, names).spec())
 

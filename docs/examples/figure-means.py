@@ -22,9 +22,8 @@ figure = safety.plot.means(
     labels={"AVISIT": "Visit", "CHG": "Change from baseline"},
 )
 
-report = tr.figure(figure).title(
+tr.Report(figure).title(
     "Figure 14.3.5.1",
     "Vital signs: mean change from baseline",
     "Safety population",
-)
-report.save("figure-means.pdf", "figure-means.docx", "figure-means.rtf")
+).save("figure-means.pdf", "figure-means.docx", "figure-means.rtf", "figure-means.xlsx")

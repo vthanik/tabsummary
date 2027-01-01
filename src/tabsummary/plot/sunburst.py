@@ -54,9 +54,9 @@ def sunburst(
     id: str | None = None,
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
+    pages: str | Sequence[str] | None = None,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
-    pool: Mapping[str, Sequence[str]] | None = None,
     total: bool | str | None = None,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
@@ -85,11 +85,12 @@ def sunburst(
         by: Column with the groups, for example ``by="arm"``. Each group has its own
             picture, with the same colors.
         where: Selects rows, for example ``where={"country": "France"}``.
+        pages: One picture for each value of this column, or for each combination of a
+            list of columns: ``pages=["SEX", "AGEGR1"]``.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Selection, order and names of the categories and groups, for example
             ``levels={"system": ["Heart", "Skin"]}``. Without it, the largest is first.
-        pool: Adds a picture that combines groups, for example
-            ``{"Any dose": ["Low dose", "High dose"]}``.
+            One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a picture for all subjects, for example ``"All patients"``.
         labels: Labels for your columns, for example ``{"system": "Organ"}``. That of
             the first ring is the title of the legend.
@@ -114,7 +115,7 @@ def sunburst(
     data, rings = _read.split_first(data, rings)
     words = {
         "id": id, "by": by, "where": where, "out_of": out_of, "levels": levels,
-        "pool": pool, "total": total, "labels": labels,
+        "total": total, "labels": labels,
     }  # fmt: skip
     asked = _read.question("sunburst", data, words)
     if not isinstance(rings, list | tuple) or not 2 <= len(rings) <= 3:

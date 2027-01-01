@@ -1,8 +1,9 @@
-"""What is said once for a study, and the figure of a table."""
+"""What is said once for a study."""
 
 from __future__ import annotations
 
 import warnings
+from types import SimpleNamespace as Look
 
 import numpy as np
 import pandas as pd
@@ -25,7 +26,7 @@ PEOPLE = pd.DataFrame(
     }
 )
 TIMES = {"time": "months", "event": {"died": 1}}
-THEME = ts.plot.Theme().font(fontsize=7).group("Placebo", color="#777777").border()
+THEME = Look(fontsize=7, colors=["black", "#777777"])
 
 
 def study():
@@ -49,16 +50,13 @@ def colors(plot):
     [
         lambda s: s.plot.survival(**TIMES),
         lambda s: s.plot.boxplot("age"),
-        lambda s: s.survival(**TIMES).plot(),
-        lambda s: s.survival(**TIMES).compare("Placebo").plot(),
-        lambda s: s.split_by("sex")["Men"].plot.boxplot("age"),
+        lambda s: s.plot.boxplot("age", pages="sex")._pages()[0],
     ],
-    ids=["survival", "boxplot", "table", "compared", "split"],
+    ids=["survival", "boxplot", "page"],
 )
 def test_a_study_gives_its_theme_to_each_figure(draw):
     plot = draw(study().plot_theme(THEME))
     assert plot._looks().base().size == 7
-    assert plot._looks().visible("border")
     assert colors(plot)["Placebo"] == "#777777"
     assert colors(draw(study()))["Placebo"] != "#777777"
     assert colors(plot.group("Placebo", color="#ff0000"))["Placebo"] == "#ff0000"
@@ -66,54 +64,36 @@ def test_a_study_gives_its_theme_to_each_figure(draw):
 
 def test_the_theme_of_a_study_gives_way_to_that_of_a_figure():
     plot = study().plot_theme(THEME).plot.boxplot("age")
-    plot = plot.theme(ts.plot.Theme().font(fontsize=10))
+    plot = plot.theme(Look(fontsize=10))
     assert plot._looks().base().size == 10
-    assert not plot._looks().visible("border")
+    assert colors(plot)["Placebo"] == colors(study().plot.boxplot("age"))["Placebo"]
 
 
 def test_a_table_of_the_study_does_not_mind_its_theme():
     themed = study().plot_theme(THEME)
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        for make in (lambda s: s.summary("age"), lambda s: s.survival(**TIMES)):
-            assert make(themed).frame.equals(make(study()).frame)
-        model = themed.model(kind="logistic", event={"died": 1}, predictors=["age"])
-        assert model.plot()._looks().base().size == 7
+        for make in (
+            lambda s: s.table().add_summary("age"),
+            lambda s: s.table().add_survival(**TIMES, time_unit="months"),
+        ):
+            assert str(make(themed)) == str(make(study()))
 
 
-@pytest.mark.parametrize("wrong", ["dark", None, {"fontsize": 8}, ts.plot.Theme])
+def test_the_forest_figure_of_a_table_has_the_theme_of_the_study():
+    def forest(of):
+        table = of.table(subgroups="sex").add_survival(**TIMES, time_unit="months")
+        table = table.add_comparison("hazard ratio (ci)", to="Placebo")
+        return ts.plot.forest(table)
+
+    assert forest(study().plot_theme(THEME))._looks().base().size == 7
+    assert forest(study())._looks().base().size != 7
+
+
+@pytest.mark.parametrize("wrong", ["dark", None, {"fontsize": 8}, Look])
 def test_only_a_theme_is_a_theme(wrong):
-    with pytest.raises(InputError, match=r"plot_theme\(\): .*ts\.plot\.Theme\(\)"):
+    with pytest.raises(InputError, match=r"plot_theme\(\): .*\"?journal"):
         study().plot_theme(wrong)
-
-
-# ---- numbers and words of a study
-
-
-@pytest.mark.parametrize(
-    "draw",
-    [
-        lambda s: s.plot.survival(**TIMES, compare="Placebo").stats("hazard ratio"),
-        lambda s: s.plot.boxplot("age").axis_table("mean"),
-        lambda s: s.summary("age").compare("Placebo", "difference").plot(),
-    ],
-    ids=["survival", "boxplot", "forest"],
-)
-def test_the_decimal_mark_of_a_study_is_that_of_its_figures(draw):
-    point, comma = study(), study().texts(decimal_mark=",")
-    asked = texts(draw(point).texts(decimal_mark=",")._layout_of())
-    assert texts(draw(comma)._layout_of()) == asked != texts(draw(point)._layout_of())
-    back = draw(comma).texts(decimal_mark=".")
-    assert texts(back._layout_of()) == texts(draw(point)._layout_of())
-
-
-def test_the_words_of_a_study_are_those_of_its_figures():
-    said = study().texts({"Number at risk": "Patients at risk", "Total": "All"})
-    page = said.plot.survival(**TIMES).axis_table("at risk")._layout_of()
-    assert "Patients at risk" in texts(page) and "Number at risk" not in texts(page)
-    said.plot.boxplot("age")._layout_of()  # has no such text, and that is fine
-    plot = said.plot.survival(**TIMES).texts({"Number at risk": "Still in the study"})
-    assert "Still in the study" in texts(plot._layout_of())
 
 
 def test_a_text_that_is_not_there_is_an_error():
@@ -127,18 +107,7 @@ def test_a_text_that_is_not_there_is_an_error():
     assert "Patients" in texts(late.axis_table("at risk")._layout_of())
 
 
-# ---- the figure of a table
-
-
-def test_a_table_draws_the_new_figures():
-    curves = study().survival(**TIMES)
-    model = ts.model(PEOPLE, kind="logistic", event={"died": 1}, predictors=["age"])
-    for table, name in (
-        (curves, "survival"), (curves.compare("Placebo"), "survival"),
-        (curves.compare("Placebo").subgroups(["sex"]), "forest"), (model, "forest"),
-    ):  # fmt: skip
-        plot = table.plot()
-        assert isinstance(plot, ts.plot.Figure) and plot._spec.name == name
+# ---- the names of the figures
 
 
 def test_the_figures_of_a_study_have_the_names_of_the_functions():

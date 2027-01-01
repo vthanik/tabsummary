@@ -1,0 +1,17 @@
+                                  Table 14.4.1
+                            Relative bioavailability
+                           Pharmacokinetic population
+─────────────────────────────────────────────────────────────────────────────────
+               n   Adjusted geometric mean (90% CI)  Mean ratio (90% CI)  p-value
+─────────────────────────────────────────────────────────────────────────────────
+AUC (h*ng/mL)
+  Reference    24        818.7 (784.6, 854.3)        reference
+  Test         24        879.7 (843.0, 917.9)        1.07 (1.01, 1.14)     0.052
+
+Cmax (ng/mL)
+  Reference    24         94.6 ( 88.3, 101.3)        reference
+  Test         24         98.1 ( 91.6, 105.0)        1.04 (0.94, 1.14)     0.523
+─────────────────────────────────────────────────────────────────────────────────
+48 records from 24 subjects.
+Linear model of the logarithms, type 3 F tests, t confidence limits.
+Other terms in the model: subject, period.

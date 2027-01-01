@@ -1,0 +1,21 @@
+<Report: 1 figure>
+  Figure 14.2.1.4
+  Hazard of death in intervals of 6 months
+  All randomized subjects
+
+Hazard of AVAL, months, 2 groups, 7.2 x 4.43 inches
+Hazard = events per subject and unit of time in intervals of 6 months (life table).
+Error bars = 95% CI for the hazard (normal approximation).
+panel | group | start | end | at_risk | events | censored | hazard | std_error | conf_low | conf_high
+ | Chemotherapy | 0 | 6 | 80 | 5 | 0 | 0.010753 | 0.0048062 | 0.0013326 | 0.020173
+ | Chemotherapy | 6 | 12 | 75 | 20 | 8 | 0.054645 | 0.012054 | 0.03102 | 0.07827
+ | Chemotherapy | 12 | 18 | 47 | 9 | 15 | 0.042857 | 0.014167 | 0.01509 | 0.070624
+ | Chemotherapy | 18 | 24 | 23 | 6 | 4 | 0.055556 | 0.022363 | 0.011724 | 0.099387
+ | Chemotherapy | 24 | 30 | 13 | 0 | 12 | 0 | nan | nan | nan
+ | Chemotherapy | 30 | 36 | 1 | 0 | 1 | 0 | nan | nan | nan
+ | New drug | 0 | 6 | 80 | 2 | 0 | 0.0042194 | 0.0029833 | 0 | 0.010067
+ | New drug | 6 | 12 | 78 | 7 | 10 | 0.016787 | 0.0063367 | 0.0043669 | 0.029206
+ | New drug | 12 | 18 | 61 | 5 | 19 | 0.017007 | 0.0075958 | 0.0021194 | 0.031894
+ | New drug | 18 | 24 | 37 | 7 | 6 | 0.038251 | 0.014362 | 0.010102 | 0.066401
+ | New drug | 24 | 30 | 24 | 3 | 15 | 0.033333 | 0.019149 | 0 | 0.070864
+ | New drug | 30 | 36 | 6 | 0 | 6 | 0 | nan | nan | nan

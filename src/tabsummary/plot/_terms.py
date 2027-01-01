@@ -1,26 +1,29 @@
 """Adverse events and other events: how many subjects of each group have which one.
 
-They are counted by the code of `ts.counts`, so a figure shows what the table prints.
+`_counted` counts them. Here stand the words of the figures, and the notes.
 """
 
 from __future__ import annotations
 
+import re
+import warnings
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
-from functools import partial
+from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
 
-from .. import _counts
-from .._ask import Ask
+from .._ask import Ask, condition, listed
 from .._data import Data, is_frame
 from .._errors import InputError, one_of
-from .._groups import Group
-from .._steps import Look
+from .._groups import Group, levels_of, not_shown
+from .._order import least_note
 from ..stat._answer import Answer
 from . import _levels, _read
 from ._base import Draft
+from ._counted import ANY, GROUP, NO_ROWS, Counter, Rules
+from ._counted import Count as Count
+from ._counted import Term as Term
 
 Triple = tuple[float, float, float]
 
@@ -31,38 +34,11 @@ MEASURES = {
 }
 
 
-@dataclass(frozen=True)
-class Count:
-    """So many subjects of so many."""
-
-    n: int
-    out_of: int
-
-    @property
-    def percent(self) -> float:
-        return 100 * self.n / self.out_of if self.out_of else float("nan")
-
-
-@dataclass
-class Term:
-    """One line of the table: an adverse event, or a class of them."""
-
-    name: str
-    heading: str = ""
-    """The class that it belongs to."""
-    panel: str = ""
-    is_heading: bool = False
-    counts: dict[str, Count] = field(default_factory=dict)
-    """By key of the group."""
-    parts: dict[str, dict[str, int]] = field(default_factory=dict)
-    """For ``stack=``: level, then key of the group."""
-
-
 @dataclass
 class Terms:
     """All lines, in the order of the table."""
 
-    asked: Ask
+    counter: Counter
     label: str
     panels: list[str]
     lines: list[Term]
@@ -70,6 +46,10 @@ class Terms:
     """The levels of ``stack=``."""
     title: str = ""
     """What stands above the names. The bare name of a column tells a reader nothing."""
+
+    @property
+    def asked(self) -> Ask:
+        return self.counter.asked
 
     @property
     def groups(self) -> list[Group]:
@@ -81,21 +61,15 @@ class Terms:
         return int(_read.in_groups(self.asked).sum())
 
     def out_of(self, panel: str, group: Group, name: str) -> int:
-        """What 100% is in a line, also if nobody has it. As in the table."""
-        asked = self.asked
+        """What 100% is in a line, also if nobody has it."""
         for term in self.lines:
             if (term.panel, term.name) == (panel, name):
                 return term.counts[group.key].out_of
-        block = asked.blocks()[self.panels.index(panel)]
-        counter = asked.once(
-            ("counter", block.text), partial(_counts.Counter, asked, block)
+        block = self.asked.blocks()[self.panels.index(panel)]
+        found: dict[str, int] = self.asked.once(
+            ("out of", panel, name), lambda: self.counter.out_of(block, [name], NO_ROWS)
         )
-        column = next(iter(asked.options["columns"]))
-        levels = _counts._path_levels(asked, column)
-        rows = np.any([v.mask for v in levels if v.label == name], axis=0)
-        risk = _counts._risk(asked, (name,))
-        line = _counts.Line(name, column, name, 0, "level", rows, {}, {}, risk=risk)
-        return _counts._out_of(asked, counter, line, group.key)
+        return found[group.key]
 
     def whole(self, panel: str, group: Group) -> int | None:
         """The number that is 100% of a group, for the legend and the headings.
@@ -103,13 +77,11 @@ class Terms:
         ``None`` if it differs between the lines. The subjects of ``at_risk=`` do not
         count here: a note tells how many can have such an event.
         """
-        if self.asked.options["percent_of"] == "group":
+        if self.counter.base == GROUP:
             block = self.asked.blocks()[self.panels.index(panel)]
             return next(g.count for g in block.people.groups if g.key == group.key)
-        risk = self.asked.memo["risk"]
-        some = {
-            self.out_of(panel, group, t.name) for t in self.lines if t.name not in risk
-        }
+        names = {t.name for t in self.lines if t.name not in self.counter.risk}
+        some = {self.out_of(panel, group, name) for name in names}
         return some.pop() if len(some) == 1 else None
 
 
@@ -117,8 +89,7 @@ def read_terms(
     name: str, data: Any, column: Any, words: Mapping[str, Any], *,
     heading: str | None = None, stack: str | None = None, at_least: Any = None,
     sort: Any = None, ascending: Any = None, at_risk: Any = None,
-    percent_of: str = "group",
-    missing: bool | str = "Missing", confidence: float = 0.95, line: str = "line",
+    percent_of: str = GROUP, confidence: float = 0.95, line: str = "line",
     known_order: bool = False,
 ) -> tuple[Terms, Draft]:  # fmt: skip
     """Count the subjects.
@@ -130,7 +101,7 @@ def read_terms(
     from ..stat._input import confidence_level
 
     data, column = _read.split_first(data, column)
-    if percent_of != "group":
+    if percent_of != GROUP:
         words = _with_people(data, words)
     asked = _read.question(name, data, words, events=True)
     asked.confidence = confidence_level(confidence)
@@ -155,39 +126,180 @@ def read_terms(
             asked.levels = {**asked.levels, column: order}
     if len(set(columns)) < len(columns):
         raise InputError(f"{name}(): {column} is listed twice.")
-    if (panels := words.get("panels")) is not None:
-        if not isinstance(panels, str):
-            raise InputError("panels=: write one column.")
-        if panels not in asked.people.table.names:
-            asked.data.need(panels, "panels=")
-        asked.within = [panels]
+    _read.split(asked, words.get("panels"))
     asked.options |= {
-        "columns": {c: asked.data.label(c) for c in columns}, "flags": None,
-        "highest": stack, "lowest": None, "top_rows": None, "sort": sort,
-        "ascending": ascending, "missing_first": False,
-        "at_least": at_least, "keep": None, "percent_of": percent_of,
-        "at_risk": at_risk, "time_at_risk": None, "until": None, "time_unit": None,
-        "per": 100, "missing": missing, "across": None,
+        "columns": {c: asked.data.label(c) for c in columns}, "sort": sort,
+        "ascending": ascending, "at_least": at_least, "at_risk": at_risk,
+        "percent_of": percent_of,
     }  # fmt: skip
-    try:
-        board = _counts.make(asked, Look())
-    except InputError as error:  # within= is a word of the tables
-        text, hint, _ = str(error).partition(" Write within=")
-        if not hint:
-            raise
-        raise InputError(
-            f"{text} Write panels={percent_of!r}: then each value has its own panel."
-        ) from None
-    # The notes are those of the table, with the words of a figure.
-    notes = [n.replace("Rows with", f"{line.capitalize()}s with") for n in board.notes]
+    path = [c for c in columns if c != stack]
+    _check_order_words(asked, path)
+    counter = Counter(asked, path, stack)
+    panels = [b.label for b in asked.blocks()] or [""]
+    tops = [
+        term
+        for panel, block in zip(panels, asked.blocks(), strict=False)
+        for term in counter.lines(panel, block)
+    ]
+    lines = [one for top in tops for one in (top, *top.below)]
+    levels: list[str] = []
     if stack is not None:
-        label = asked.data.label(stack)
-        most = f"Each subject is counted at the highest {label}."
-        own = f"Each subject is counted at the highest {_read.in_text(label)}."
-        several = _several(asked, column, stack)
-        notes = [own if n == most else n for n in notes if several or n != most]
-    draft = Draft(notes)
-    return _lines(asked, board, column, heading), draft
+        seen = {level for one in lines for level in one.parts}
+        levels = [x.label for x in counter.all_levels(stack) if x.label in seen]
+    label = asked.data.label(column)
+    title = "" if label == column else label
+    notes = _notes(counter, tops, line)
+    return Terms(counter, label, panels, lines, levels, title), Draft(notes)
+
+
+def _check_order_words(asked: Ask, path: Sequence[str]) -> None:
+    """Stop if ``ascending=`` or ``levels=`` say what cannot happen."""
+    sort, ascending = asked.options["sort"], asked.options["ascending"]
+    for name in ascending if isinstance(ascending, Mapping) else ():
+        if name in asked.levels and not (isinstance(sort, Mapping) and name in sort):
+            raise InputError(
+                f"ascending=: levels= gives the order of {name}. To sort it, name it "
+                f'in sort= too: sort={{{name!r}: "alphabet"}}.'
+            )
+    said = asked.levels.get(path[-1])
+    if len(path) < 2 or path[-1] in asked.below or not isinstance(said, Mapping):
+        return
+    above = {one.label for one in levels_of(asked.data, path[0], asked.levels)}
+    for text, values in said.items():
+        if text in above and isinstance(values, list | tuple):
+            own = ", ".join(f"{str(v)!r}: {v!r}" for v in values)
+            raise InputError(
+                f"levels=: {text!r} is a row above {path[-1]}. For the levels below it "
+                f"write a dictionary: {{{path[-1]!r}: {{{text!r}: {{{own}}}}}}}. A "
+                "list joins its values in one row."
+            )
+
+
+# ---- notes
+
+
+def _notes(counter: Counter, tops: Sequence[Term], line: str) -> list[str]:
+    """What a reader must know about the counts."""
+    asked, column, stack = counter.asked, counter.columns[-1], counter.stack
+    notes = asked.notes()
+    if asked.people.id is None:
+        notes.append("Each row of the data is counted as one subject.")
+    elif stack is not None:
+        if _several(asked, column, stack):
+            bare = re.sub(WORST, "", asked.data.label(stack).strip()) or "level"
+            bare = _read.in_text(bare)
+            notes.append(f"Each subject is counted at the highest {bare}.")
+    elif _in_several(counter, tops):
+        notes.append(
+            "Each subject is counted once in each row and can be in more than one row."
+        )
+    if said := _base_text(asked, counter.base):
+        notes.append(f"Percentages are based on {said}.")
+    counter.warn_at_risk()
+    notes += _risk_notes(asked, counter.risk)
+    classes = asked.panels or len(counter.columns) > 1
+    notes.append(least_note(asked, asked.data.label(column) if classes else None))
+    for name in asked.options["columns"]:
+        if name in asked.levels:
+            notes.append(_not_shown(counter, name))
+    start = f"{line.capitalize()}s with"
+    return [text.replace("Rows with", start) for text in dict.fromkeys(notes) if text]
+
+
+WORST = re.compile(r"^(highest|maximum|minimum|worst)\s+", re.IGNORECASE)
+"""The start of a label. "At the highest worst grade" would say it twice."""
+
+
+def _not_shown(counter: Counter, name: str) -> str:
+    """The note on values that ``levels=`` does not name."""
+    asked, label = counter.asked, counter.asked.data.label(name)
+    levels = levels_of(asked.data, name, asked.levels)
+    also = counter.elsewhere.get(name)
+    text = not_shown(asked, name, levels, counter.grouped, label, also=also)
+    if text and name == counter.stack:
+        text += (
+            " A subject whose highest value is one of them is not shown at a lower one."
+        )
+    return text or ""
+
+
+def _in_several(counter: Counter, tops: Sequence[Term]) -> bool:
+    """Is a subject in two lines of a panel? The classes above do not count here."""
+    for panel in {top.panel for top in tops}:
+        own = [top for top in tops if top.panel == panel]
+        lines = [one for top in own for one in top.below] or own
+        each = [
+            np.unique(counter.subject[one.rows[counter.grouped[one.rows]]])
+            for one in lines
+        ]
+        together = np.concatenate(each)
+        if len(np.unique(together)) < len(together):
+            return True
+    return False
+
+
+def _base_text(asked: Ask, base: str) -> str:
+    """What 100% is, if it is not the whole group."""
+    label = asked.data.label
+    if base == GROUP:
+        return ""
+    if base == ANY:
+        # A panel of the data, such as one test, has its own
+        own = asked.panels
+        said = "subjects with at least one record in the data"
+        if own is None or asked.of_subject(own):
+            return said
+        return f"{said} for the same {label(own)}"
+    cut = [] if asked.of_subject(base) else _cut_whole(asked, base)
+    return f"subjects with the same {listed([label(base), *cut])}"
+
+
+def _cut_whole(asked: Ask, base: str) -> list[str]:
+    """The conditions of ``where=`` that also took subjects out of the 100%."""
+    who = asked.options.get("id") or asked.people.id
+    if asked.data.before is None or who is None:
+        return []
+    full, rules = asked.data.before
+    if base not in full.names:
+        return []
+    whole = full.codes(base)[0]
+    pairs = np.unique(
+        np.stack([whole, full.codes(who)[0]]), axis=1, return_inverse=True
+    )[1].reshape(-1)
+    said = []
+    for name, want in rules.items():
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            kept = full.where({name: want})
+        same = np.isin(whole, whole[kept])
+        if len(np.unique(pairs[same])) > len(np.unique(pairs[kept])):
+            said.append(condition(asked.data.label(name), want))
+    return said
+
+
+def _risk_notes(asked: Ask, risk: Mapping[str, Rules]) -> list[str]:
+    """Who 100% is in the lines of ``at_risk=``: one note for all that are alike."""
+
+    def label(name: str) -> str:
+        table = asked.data if name in asked.data.names else asked.people.table
+        return table.label(name)
+
+    alike: dict[Any, list[str]] = {}
+    for line, rules in risk.items():
+        said = tuple((label(name), want) for name, want in rules.items())
+        text = ", ".join(condition(name, want) for name, want in said)
+        alike.setdefault(text, []).append(line.strip())
+    return [
+        f"{_some(lines)}: percentages are based only on subjects with {text}."
+        for text, lines in alike.items()
+    ]
+
+
+def _some(names: Sequence[str]) -> str:
+    """``"A, B and C"``, and not more than five."""
+    if len(names) > 5:
+        return f"{', '.join(names[:4])} and {len(names) - 4} more rows"
+    return listed(names)
 
 
 def _several(asked: Ask, column: str, stack: str) -> bool:
@@ -200,8 +312,8 @@ def _several(asked: Ask, column: str, stack: str) -> bool:
 
 
 _ONLY_ROWS = (
-    ' If only subjects with a row count, write percent_of="any event", or the column '
-    'that tells 100% apart, such as percent_of="visit".'
+    ' If only subjects with a row count, write percent_of="with a record", or the '
+    'column that tells 100% apart, such as percent_of="visit".'
 )
 
 
@@ -218,33 +330,6 @@ def _with_people(data: Any, words: Mapping[str, Any]) -> Mapping[str, Any]:
     if len(each) > each[id].n_unique():
         return words  # a subject in two groups
     return {**words, "out_of": each.to_native()}
-
-
-def _lines(asked: Ask, board: Any, column: str, heading: str | None) -> Terms:
-    panels = [", ".join(b.labels) for b in asked.blocks()] or [""]
-    deep = 1 if asked.within else 0
-    panel, head = panels[0], ""
-    out: list[Term] = []
-    levels: list[str] = []
-    for row in board.rows:
-        if row.kind == "any":  # a table without events. The figure says "No events"
-            continue
-        if row.kind == "part":
-            if out:
-                out[-1].parts[row.label] = {
-                    k: asked.rows.subjects(mask()) for k, mask in row.behind.items()
-                }
-            levels += [row.label] * (row.label not in levels)
-        elif row.source is None:
-            if deep and row.indent == 0:
-                panel, head = row.label, ""
-        else:
-            is_heading = heading is not None and row.source.column == heading
-            head = row.label if is_heading else head
-            counts = {g.key: Count(*map(int, row.source.of(g))) for g in asked.groups}
-            out.append(Term(row.label, head, panel, is_heading, counts))
-    label = asked.data.label(column)
-    return Terms(asked, label, panels, out, levels, "" if label == column else label)
 
 
 def effect(
@@ -301,10 +386,10 @@ def effect_label(measure: str, reference: str, others: Sequence[str]) -> str:
     return f"{MEASURES[measure]} to {reference}"
 
 
-def reference_group(terms: Terms, compare: str) -> tuple[Group, list[Group]]:
-    """The group of ``compare=``, and those that share no subject with it."""
-    ref = terms.asked.people.group(compare, "compare=")
+def reference_group(terms: Terms, to: str) -> tuple[Group, list[Group]]:
+    """The group of ``to=``, and those that share no subject with it."""
+    ref = terms.asked.people.group(to)
     others = [g for g in terms.groups if not (g.members & ref.members).any()]
     if not others:
-        raise InputError(f"compare=: no group can be compared with {compare!r}.")
+        raise InputError(f"to=: no group can be compared with {to!r}.")
     return ref, others

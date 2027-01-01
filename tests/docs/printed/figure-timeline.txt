@@ -1,0 +1,19 @@
+<Report: 1 figure>
+  Figure 14.3.1.6
+  Adverse events of one patient
+
+Timeline of Subject 01-718-1427, High Dose: 12 bars, 7.2 x 2.8 inches
+Arrow at the end of a bar = no end recorded.
+subject | section | part | text | group | start | end
+01-718-1427 | Adverse events | bar | Back pain | MILD | 1 | 2
+01-718-1427 | Adverse events | bar | Nausea | MODERATE | 9 | 10
+01-718-1427 | Adverse events | bar | Nausea | MODERATE | 17 | 24
+01-718-1427 | Adverse events | bar | Nausea | MODERATE | 30 | 31
+01-718-1427 | Adverse events | bar | Nausea | SEVERE | 35 | 39
+01-718-1427 | Adverse events | bar | Nausea | MODERATE | 49 | 71
+01-718-1427 | Adverse events | bar | Amnesia | MILD | 15 | 34
+01-718-1427 | Adverse events | bar | Lethargy | MODERATE | 19 | 20
+01-718-1427 | Adverse events | bar | Application site pruritus | MODERATE | 41 | 43
+01-718-1427 | Adverse events | bar | Application site dermatitis | MODERATE | 41 | 42
+01-718-1427 | Adverse events | bar | Application site dermatitis | MILD | 43 | nan
+01-718-1427 | Adverse events | bar | Decreased appetite | MODERATE | 49 | 71

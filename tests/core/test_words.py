@@ -8,7 +8,7 @@ from tabsummary._words import (
     is_statistic,
     kind_of,
     read,
-    read_all,
+    read_cells,
     read_times,
     shown,
 )
@@ -80,7 +80,7 @@ def test_the_level_of_an_interval_follows_the_table():
 def test_ci_belongs_to_the_number_before_it():
     assert names("ci", "percent") == ("percent ci",)
     assert names("median (min, max), ci") == ("median", "min", "max", "median ci")
-    rows = read_all(["n", "geometric mean", "ci"])
+    rows = read_cells(["n", "geometric mean", "ci"])
     assert rows[2].names == ("geometric mean ci",)
     assert rows[2].lone_interval
 
@@ -112,11 +112,7 @@ def test_what_cannot_be_read_stops_with_help(text, say):
 
 def test_an_empty_list_stops():
     with pytest.raises(InputError, match="the list is empty"):
-        read_all([])
-
-
-def test_none_stays_none():
-    assert read_all(None) is None
+        read_cells([])
 
 
 def test_an_own_function_gives_the_name_of_the_row():
@@ -128,7 +124,7 @@ def test_an_own_function_gives_the_name_of_the_row():
 
 
 def test_every_word_can_be_written_and_has_a_kind():
-    for word in NAMES.keys() - {"stars"}:  # they stand behind a number
+    for word in NAMES:
         assert is_statistic(word)
         assert kind_of(word)
         assert names(word if word != "percent" else "%") == (word,)
@@ -164,10 +160,10 @@ def test_an_interval_can_be_called_by_its_full_name(text, slots, label):
 
 
 def test_a_lone_ci_is_the_interval_of_the_mean_not_of_the_sd_beside_it():
-    assert read_all(["mean (sd)", "ci"])[1].names == ("mean ci",)
+    assert read_cells(["mean (sd)", "ci"])[1].names == ("mean ci",)
     assert names("mean (sd), ci") == ("mean", "sd", "mean ci")
     assert names("sd (ci)") == ("sd", "sd ci")
-    assert read_all(["sd", "ci"])[1].names == ("sd ci",)
+    assert read_cells(["sd", "ci"])[1].names == ("sd ci",)
 
 
 @pytest.mark.parametrize(
@@ -183,13 +179,13 @@ def test_a_lone_ci_is_the_interval_of_the_mean_not_of_the_sd_beside_it():
     ],
 )
 def test_an_interval_stands_under_its_own_statistic_only(cells, below):
-    assert [c.below for c in read_all(cells)] == below
+    assert [c.below for c in read_cells(cells)] == below
 
 
 def test_an_interval_away_from_its_statistic_says_what_it_is_of():
-    away = read_all(["median", "n", "ci"])[2]
+    away = read_cells(["median", "n", "ci"])[2]
     assert away.label(0.9) == "Median 90% CI"
-    assert read_all(["median", "ci"])[1].label() == "95% CI"
+    assert read_cells(["median", "ci"])[1].label() == "95% CI"
 
 
 @pytest.mark.parametrize("text", ["mean}", "mean (sd)}", "mean {", "}mean{"])

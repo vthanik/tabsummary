@@ -4,9 +4,10 @@
 
 | | |
 |---|---|
-| [`survival`](../survival.md) | Kaplan-Meier estimates as a table |
+| [`.add_survival()`](../table/add_survival.md) | Kaplan-Meier estimates as a table |
 | [`plot.cumulative_incidence`](cumulative_incidence.md) | Cumulative incidence with a competing event |
 | [`plot.forest`](forest.md) | Forest plot: estimates with their intervals |
+| [`.add_comparison()`](../figure/put-something-in.md#add_comparison) | Hazard ratio and p-value, also in strata |
 | [Change a figure](../figure.md) | Legend, axes, colors, texts and size: a method for each part |
 | [Time to an event](../../guide/figures/time-to-event.md) | User guide |
 
@@ -17,12 +18,8 @@
 ## Parameters
 
 `data`
-:   Data frame with one row for each subject, or a table of [`ts.survival`](../survival.md), so that
-    the figure shows the same numbers as the table. `table.plot()` is a shorter way to write the
-    latter.
-
-    For such a table, set `time`, `event`, `by`, `where`, `time_unit`, `method` and `confidence`
-    when you make the table, not here.
+:   Data frame with one row for each subject. If it has several rows for each, such as one for each endpoint,
+    choose the rows with `where={"PARAMCD": "OS"}`.
 
 `time`
 :   Column with the time to the event, or to the last contact for subjects without the event. A
@@ -45,28 +42,15 @@
     an empty reason for discontinuation. Left out: unknown. The subject is excluded, and a note
     counts them.
 
-`compare`
-:   Reference group for the comparison, for example `compare="Chemotherapy"`. `True` uses the first
-    group. The figure then also prints the hazard ratio with its interval and the p-value of the
-    log-rank test. Requires `by`. With `panels`, each panel is analyzed separately.
-
-    To show fewer curves, hide a group: [`.group("2", visible=False)`](../figure/legend-and-texts.md#group).
-    The estimates do not change.
-
-    A group of `total` or `pool` that shares subjects with the reference group is drawn, but not
-    compared, and a note says so.
-
-    For a table, use [`.compare()`](../compare.md) before `.plot()`. It can also adjust for other
-    columns.
-
 `at`
 :   Time, or list of times, at which the figure prints the percent without the event with its interval, for
     example `at=[12, 24]`. The times are in the unit of the axis, so in months with `show_in="months"`. The
-    texts are those of the table [`ts.survival`](../survival.md) with the same `at`. Where no subject was
-    followed for that long, it prints `NE`. If everybody had the event before, it prints 0.
+    texts are those of a table with [`.add_survival(at=)`](../table/add_survival.md). Where no subject was
+    followed for that long, it prints `NE`. If everybody had the event before, it prints 0. `at` needs
+    `time_unit`, so that no one takes 12 days for 12 months.
 
     With `one_minus=True`, it is the percent with the event. More than four times have no room beside the
-    names: a warning says how to choose some of them. A table keeps its own `at` in `.plot()`.
+    names: a warning says how to choose some of them.
 
 `one_minus`
 :   If `True`, draws the percent with the event, which rises from 0%. This is easier to read for
@@ -76,7 +60,7 @@
 `time_unit`
 :   Unit of the time in the data: `"days"`, `"weeks"`, `"months"` or `"years"`. It labels the axis
     and sets suitable ticks, such as every 6 months. Default: the axis shows the label of the
-    column.
+    column. `at` needs it.
 
 `show_in`
 :   Unit to convert the times to, for example `time_unit="days", show_in="months"`. Requires
@@ -93,7 +77,8 @@
 
 `confidence`
 :   Confidence level, between 0 and 1: `confidence=0.90` gives 90% intervals. It applies to the
-    band, the median and the hazard ratio. Default: 0.95.
+    band, the median and the hazard ratio. Default: 0.95. The level can also stand in a word:
+    `.add_stats("median (90% ci)")`. A figure has one level, so two different ones raise an error.
 
 ## Examples
 
@@ -124,13 +109,14 @@ ts.plot.survival(lung, time="days", event={"died": 1})
 ts.plot.survival(lung, time="days", event={"died": 1}, by="sex")
 ```
 
-### `compare=`: hazard ratio and p-value
+### `.add_comparison()`: hazard ratio and p-value
 
-Set the reference group. The hazard ratio compares the risk of the event at any time in the
+`to` is the reference group. The hazard ratio compares the risk of the event at any time in the
 other group with that in the reference group. The p-value comes from the log-rank test:
 
 ```python
-ts.plot.survival(lung, time="days", event={"died": 1}, by="sex", compare="Men")
+sexes = ts.plot.survival(lung, time="days", event={"died": 1}, by="sex")
+sexes.add_comparison("hazard ratio (ci)", "p-value", to="Men")
 ```
 
 A hazard ratio below 1 means fewer events than in the reference group. With more than two groups, each one
@@ -138,10 +124,11 @@ is compared with the reference on its own: a Cox model and a log-rank test with 
 groups. The p-values are not adjusted for the number of comparisons:
 
 ```python
-ts.plot.survival(lung, time="days", event={"died": 1}, by="ecog", compare="0")
+status = ts.plot.survival(lung, time="days", event={"died": 1}, by="ecog")
+status.add_comparison("hazard ratio (ci)", "p-value", to="0")
 ```
 
-`pool` compares all other groups together with the reference:
+`levels` can combine groups. This compares all other groups together with the reference:
 
 ```python
 ts.plot.survival(
@@ -149,9 +136,26 @@ ts.plot.survival(
     time="days",
     event={"died": 1},
     by="ecog",
-    compare="0",
-    pool={"1 or more": ["1", "2", "3"]},
-)
+    levels={"ecog": {"0": 0, "1 or more": [1, 2, 3]}},
+).add_comparison("hazard ratio (ci)", "p-value", to="0")
+```
+
+Without `to`, one log-rank test compares all groups at once. Its p-value stands below the groups:
+
+```python
+status.add_comparison("p-value")
+```
+
+### `strata=`: a comparison within strata
+
+`strata` names a column, or a list of columns, for example the factors that a trial was randomized by. The groups
+are then compared only within each value of this column. Here, women are compared with men who have the same ECOG
+score. The notes say that the Cox model and the log-rank test are stratified, and the curves do not change:
+
+```python
+ts.plot.survival(
+    lung, time="days", event={"died": 1}, by="sex"
+).add_comparison("hazard ratio (ci)", "p-value", to="Men", strata="ecog")
 ```
 
 ### `at=`: survival at fixed times
@@ -170,7 +174,7 @@ ts.plot.survival(
 ).y_axis(label="Alive (%)")
 ```
 
-[`.stats()`](#stats-which-results-are-printed) chooses among the times and writes other headings.
+[`.add_stats()`](#add_stats-which-results-are-printed) chooses among the times and writes other headings.
 
 ### `time_unit=` and `show_in=`: convert days to months
 
@@ -201,40 +205,25 @@ efficacy = ts.subject_data(
     where={"ITTFL": "Y"},
     levels={"TRT01P": ["Chemotherapy", "New drug"]},
 )
-efficacy.plot.survival(
-    adtte,
-    time="AVAL",
-    event={"CNSR": 0},
-    where={"PARAMCD": "OS"},
-    compare="Chemotherapy",
-    time_unit="months",
-)
-```
-
-### From a table: `.plot()`
-
-A table of `ts.survival` has the method `.plot()`, so table and figure show the same numbers.
-`.p_values()` adds the p-value to both:
-
-```python
-overall = efficacy.survival(
-    adtte,
-    time={"AVAL": "Overall survival"},
-    event={"CNSR": 0},
-    where={"PARAMCD": "OS"},
-)
-compared = overall.compare("Chemotherapy").p_values()
+death = {"time": "AVAL", "time_unit": "months", "event": {"CNSR": 0}}
+overall = efficacy.plot.survival(adtte, where={"PARAMCD": "OS"}, **death)
+compared = overall.add_comparison("hazard ratio (ci)", "p-value", to="Chemotherapy")
 compared
 ```
 
-```python
-compared.plot().x_axis(label="Months", ticks="every 6")
-```
+### The same numbers as a table
 
-The other methods of the table apply too. This comparison is stratified by the stage:
+Figure and table calculate the same way. With the same time, event and comparison, the medians, the hazard ratio and
+the p-value are equal:
 
 ```python
-overall.compare("Chemotherapy", strata="STAGE").plot().x_axis(label="Months")
+(
+    efficacy.table(
+        adtte, where={"PARAMCD": "OS"}, labels={"AVAL": "Overall survival"}
+    )
+    .add_survival(**death)
+    .add_comparison("hazard ratio (ci)", "p-value", to="Chemotherapy")
+)
 ```
 
 ### `.axis_table()`: the numbers below
@@ -255,7 +244,7 @@ ts.plot.survival(five, time="time", event={"died": 1}).axis_table(
 brackets are all events up to and including this time, and the heading says so:
 
 ```python
-curves = overall.plot().x_axis(label="Months", ticks="every 6")
+curves = overall.x_axis(ticks="every 6")
 curves.axis_table("at risk (events)")
 ```
 
@@ -268,32 +257,32 @@ curves.axis_table({"at risk (events)": "No. at risk (cumulative deaths)"})
 
 By default, only the number at risk stands below the curve, as most journals ask for.
 
-### `.stats()`: which results are printed
+### `.add_stats()`: which results are printed
 
 Without a comparison, the figure prints the number of events and the median, the time at which
 half of the subjects have had the event. A curve that stays above 50% has no median. Possible names are
-`"events"`, `"median"`, `"hazard ratio"` and `"p"`, in the order that you want. A time of `at=[12, 24]` is
+`"events"`, `"median"`, `"hazard ratio"` and `"p-value"`, in the order that you want. A time of `at=[12, 24]` is
 called `"at 12"` or `"at 24"`:
 
 ```python
-compared.plot().stats("median", "hazard ratio")
+compared.add_stats("median", "hazard ratio")
 ```
 
 A dictionary writes your own heading:
 
 ```python
 ts.plot.survival(
-    lung, time="days", event={"died": 1}, by="sex", at=365
-).stats("events", {"at 365": "Alive after 1 year, % (95% CI)"})
+    lung, time="days", event={"died": 1}, by="sex", time_unit="days", at=365
+).add_stats("events", {"at 365": "Alive after 1 year, % (95% CI)"})
 ```
 
-In a corner of the plot, with the names at the curves:
+In a corner of the plot, with the legend below it:
 
 ```python
-compared.plot().stats("hazard ratio", "p", loc="upper right")
+compared.add_stats("hazard ratio", "p-value", loc="upper right")
 ```
 
-`.stats(visible=False)` prints none of them. `plot.results` always has all, not rounded.
+`.add_stats(visible=False)` prints none of them. `plot.results` always has all, not rounded.
 
 ### `.censored()` and `.medians()`: the marks on the curves
 
@@ -303,7 +292,7 @@ curves.censored(marker="open circle", markersize=4).texts(
 )
 ```
 
-What the mark means stands beside 0, 0. If a curve or a line lies there, it stands in the legend.
+Without a setting, each mark is a plus. What it means stands beside 0, 0. If a curve or a line lies there, it stands in the legend.
 
 Without the marks and without the lines to the medians:
 
@@ -372,7 +361,7 @@ ts.plot.survival(lung, method="plain", **few).bands()
 The curve starts at 0% and rises:
 
 ```python
-overall.plot(one_minus=True).x_axis(label="Months")
+efficacy.plot.survival(adtte, where={"PARAMCD": "OS"}, one_minus=True, **death)
 ```
 
 ### Show only some curves
@@ -380,10 +369,8 @@ overall.plot(one_minus=True).x_axis(label="Months")
 Hide a group. The estimates do not change, and the comparison with the reference group stays:
 
 ```python
-status = ts.plot.survival(
-    lung, time="days", event={"died": 1}, by="ecog", compare="0"
-)
-status.group("1", visible=False).group("3", visible=False)
+compared_status = status.add_comparison("hazard ratio (ci)", to="0")
+compared_status.group("1", visible=False).group("3", visible=False)
 ```
 
 ### `empty=`: count empty cells as no event
@@ -410,23 +397,23 @@ ts.plot.survival(
 A number that requires a comparison:
 
 ```{.python .error}
-overall.plot().stats("median", "hazard ratio")
+overall.add_stats("median", "hazard ratio")
 ```
 
 A percent at a certain time requires the time:
 
 ```{.python .error}
-overall.plot().stats("median", "at 12")
+overall.add_stats("median", "at 12")
 ```
 
-A table already contains its data. Set these parameters when you create the table:
+The column of the groups cannot be a stratum as well:
 
 ```{.python .error}
-overall.plot(time="AVAL")
+overall.add_comparison("p-value", to="Chemotherapy", strata="TRT01P")
 ```
 
 A part that this figure does not have:
 
 ```{.python .error}
-overall.plot().boxes(color="gray")
+overall.boxes(color="gray")
 ```

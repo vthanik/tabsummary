@@ -109,7 +109,9 @@ def test_each_score_can_have_its_own_direction() -> None:
 
 
 def test_the_reference_is_named_if_its_curve_is_hidden() -> None:
-    plot = FIGURES["survival"](compare="Arm A")
+    plot = FIGURES["survival"]().add_comparison(
+        "hazard ratio (ci)", "p-value", to="Arm A"
+    )
     assert "Reference group: Arm A." not in plot.notes
     plot = plot.group("Arm A", visible=False)
     assert "Reference group: Arm A." in plot._layout_of().notes
@@ -219,7 +221,6 @@ def test_the_look_of_a_line_that_is_not_there_is_an_error() -> None:
     with pytest.raises(InputError, match=r"add_shading\(x="):
         curves.shading(color="red")
     curves.add_refline(x=50).reflines(color="red")._layout_of()
-    curves.theme(ts.plot.Theme().reflines(color="red"))._layout_of()
     ts.plot.forest(
         pd.DataFrame({"who": ["A"], "hr": [0.8], "lo": [0.5], "hi": [1.6]}),
         label="who", estimate="hr", low="lo", high="hi",
@@ -252,7 +253,7 @@ def test_missing_cells_need_the_kind_that_gets_a_color() -> None:
         ("histogram", "bins", "Write binwidth="),
         ("bars", "orientation", "Write horizontal=True"),
         ("survival", "hue", "Write by="),
-        ("survival", "strata", r"\.compare\("),
+        ("survival", "strata", r"\.add_comparison\("),
         ("survival", "figsize", r"\.layout\(width=6\)"),
         ("survival", "title", r"\.title\("),
         ("survival", "ax", "combine"),
@@ -295,9 +296,7 @@ def test_an_error_says_what_to_write(draw: Any, says: str) -> None:
         draw()
 
 
-def test_a_theme_and_combined_figures_say_where_a_method_belongs() -> None:
-    with pytest.raises(AttributeError, match=r"A theme has no \.x_axis"):
-        ts.plot.Theme().x_axis(label="a")
+def test_combined_figures_say_where_a_method_belongs() -> None:
     both = ts.plot.combine([FIGURES["qq"](), FIGURES["ecdf"]()], letters="a")
     with pytest.raises(AttributeError, match="Change each figure first"):
         both.font("Arial")

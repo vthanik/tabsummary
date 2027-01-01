@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from functools import partial
+from types import SimpleNamespace as Look
 
 import numpy as np
 import pandas as pd
@@ -220,8 +221,8 @@ def test_numbers_beyond_the_bars_do_not_touch_the_column():
 
 
 def test_brackets_stand_at_the_right_of_all_between_them():
-    plot = lying(compare=ARMS[0]).add_bracket(ARMS[0], ARMS[1])
-    plot = plot.add_bracket(ARMS[0], ARMS[2], text="p = {p}")
+    plot = lying().add_comparison("p-value", to=ARMS[0]).add_bracket(ARMS[0], ARMS[1])
+    plot = plot.add_bracket(ARMS[0], ARMS[2], text="p = {p-value}")
     page = plot._layout_of()
     first = page.plots[0]
     strokes = [s for s in page.strokes if s.part == "brackets"]
@@ -234,7 +235,7 @@ def test_brackets_stand_at_the_right_of_all_between_them():
                  if m.part == "outliers" or m.part == "whiskers")  # fmt: skip
     assert long[1].x > long[0].x > 0
     assert long[1].x > beyond
-    upright = lying(compare=ARMS[0], horizontal=False)
+    upright = lying(horizontal=False).add_comparison("p-value", to=ARMS[0])
     p = upright.add_bracket(ARMS[0], ARMS[1])._layout_of()
     said = [t for t in texts(p) if t.startswith("p ")]
     assert said[0] in texts(page)
@@ -242,24 +243,30 @@ def test_brackets_stand_at_the_right_of_all_between_them():
 
 
 def test_brackets_and_columns_have_their_own_room():
-    plot = draw(horizontal=True, compare=ARMS[0]).axis_table("n", "mean (sd)")
+    plot = (
+        draw(horizontal=True)
+        .add_comparison("p-value", to=ARMS[0])
+        .axis_table("n", "mean (sd)")
+    )
     plot = plot.add_bracket(ARMS[0], ARMS[2])
     for wide in (4, 7):
         page = plot.layout(width=wide)._layout_of()
         assert faults(page) == []
         edge = max(s.x for s in page.strokes if s.part == "brackets")
         assert edge < min(t.x for t in page.texts if t.part == "axis_table")
-    one = draw(horizontal=True, compare=ARMS[0])
+    one = draw(horizontal=True).add_comparison("p-value", to=ARMS[0])
     one = one.add_bracket(ARMS[0], ARMS[2], y=24)
     assert len(one._spec.brackets) == 1
     with pytest.raises(InputError, match=r"stand at the y axis. Write y="):
         one.add_bracket(ARMS[0], ARMS[2], x=24)
     with pytest.raises(InputError, match=r"stand at the x axis. Write x="):
-        draw(compare=ARMS[0]).add_bracket(ARMS[0], ARMS[2], y=24)
+        draw().add_comparison("p-value", to=ARMS[0]).add_bracket(ARMS[0], ARMS[2], y=24)
 
 
 def test_brackets_at_horizontal_bars_stand_beyond_the_numbers():
-    plot = ts.plot.bars(people(), "stage", by="arm", compare=True, horizontal=True)
+    plot = ts.plot.bars(people(), "stage", by="arm", horizontal=True).add_comparison(
+        "p-value", to=ARMS[0]
+    )
     plot = plot.add_bracket(ARMS[0], ARMS[1], y="II", text="p = 0.02")
     page = plot._layout_of()
     first = page.plots[0]
@@ -324,9 +331,10 @@ def test_every_way_to_the_figure(tmp_path):
     plot = study.plot.boxplot("age", horizontal=True)
     assert plot._spec.horizontal
     assert isinstance(plot.numbers, pl.DataFrame)
-    theme = ts.plot.Theme().font(fontsize=7).group(ARMS[0], color="gray")
+    theme = Look(fontsize=7, colors=["gray", "black", "red"])
     for name in ("a.svg", "a.html", "a.png"):
-        assert plot.theme(theme).save(tmp_path / name).stat().st_size > 1000
+        plot.theme(theme).save(tmp_path / name)
+        assert (tmp_path / name).stat().st_size > 1000
     assert faults(ts.plot.combine([[plot, lying()]])._layout_of()) == []
     assert "axis_table" in str(plot.show(names=True)._repr_html_())
 

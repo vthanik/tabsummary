@@ -1,7 +1,7 @@
 # Means
 
 Tests and confidence intervals for means. For the same tests in a table, see
-[`.compare()`](../compare.md) and [`.p_values()`](../p_values.md).
+[`.add_comparison()`](../table/add_comparison.md).
 
 The examples on this page use these data:
 

@@ -1,4 +1,4 @@
-# Expected values for tests/stat/test_survey.py and tests/tables/test_weights.py.
+# Expected values for tests/stat/test_survey.py.
 # Run from the root of the repository: Rscript validation/derive/survey.R
 # R package survey (Lumley): only run, nothing copied. Its public data: api (schools of
 # California) and nhanes (a part of NHANES 2009-2010).

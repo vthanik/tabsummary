@@ -6,8 +6,8 @@
 |---|---|
 | [Get to know your data](../guide/first-look.md) | User guide |
 | [Check study data](../guide/check-data.md) | User guide |
-| [`summary`](summary.md) | The table of the subjects for a report or an article |
-| [`crosstab`](crosstab.md) | Two categories against each other, for a report or an article |
+| [`table`](table.md) | A table for a report or an article |
+| [`Table.add_count`](table/add_count.md) | Numbers and percentages for a report or an article |
 | [`stat`](stat/descriptive-statistics.md) | A single statistic, such as the mean of a list |
 
 ## Parameters

@@ -298,7 +298,7 @@ def test_texts_of_near_lines_do_not_cover_each_other():
 
 def test_a_file_with_everything(tmp_path):
     data = SPOTS.assign(sex=["F", "M"] * 30)
-    plot = ts.plot.scatter(data, "x", "y", by="sex").border().minor_grid()
+    plot = ts.plot.scatter(data, "x", "y", by="sex").borders().minor_grid()
     plot = plot.x_axis(minor_ticks=True).y_axis(scale="log").legend("right")
     plot = plot.x2_axis().y2_axis()
     assert faults(plot._layout_of()) == []

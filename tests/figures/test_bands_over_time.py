@@ -216,13 +216,6 @@ def test_an_area_that_cannot_be_drawn_is_an_error(plot, says):
     assert str(error.value).startswith("bands(): ") and says in str(error.value)
 
 
-def test_a_theme_does_not_show_areas_and_does_not_count_as_a_wish():
-    look = ts.plot.Theme().bands(alpha=0.4).intervals(linewidth=3)
-    assert not marks(means().theme(look), "bands")
-    plot = means().theme(look).bands()
-    assert marks(plot, "bands") and not marks(plot, "intervals")
-
-
 def test_panels_studies_and_polars():
     plot = means(pl.from_pandas(VISITS), panels="sex", id="id").bands()
     assert all(marks(plot, "bands", i) for i in range(2))

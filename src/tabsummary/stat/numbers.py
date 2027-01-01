@@ -452,9 +452,9 @@ def describe(x: ArrayLike, confidence: float = 0.95) -> dict[str, float | Pair]:
     """Calculate all descriptive statistics of a column.
 
     The result is a dictionary. Its keys are the lines that it prints, and the same
-    words work in ``.stats()``. ``mean ci``, ``median ci``, ``geometric mean ci`` and
-    ``sd ci`` are pairs: the lower and the upper limit. ``confidence`` changes only
-    these four.
+    words work in ``stats=`` of a table. ``mean ci``, ``median ci``,
+    ``geometric mean ci`` and ``sd ci`` are pairs: the lower and the upper limit.
+    ``confidence`` changes only these four.
     """
     return Named(calculate(x, WORDS, confidence))
 
@@ -1536,7 +1536,8 @@ def _number(
     word: str, call: str, question: str, sas: str, r: str, *words: str
 ) -> Entry:
     return Entry(
-        WORDS[word], question, f"ts.stat.{call}(x)", f'.stats("{word}")', sas, r, words
+        WORDS[word], question, f"ts.stat.{call}(x)",
+        f'.add_summary("age", stats="{word}")', sas, r, words,
     )
 
 
@@ -1577,7 +1578,8 @@ CATALOGUE: tuple[Entry, ...] = (
             "What is the difference between maximum and minimum?", "PROC MEANS RANGE",
             "diff(range(x))"),
     Entry("Percentile", "Below which value does a given percentage of the values lie?",
-          "ts.stat.quantile(x, 0.9)", '.stats("p90")', "PROC UNIVARIATE PCTLPTS=",
+          "ts.stat.quantile(x, 0.9)", '.add_summary("age", stats="p90")',
+          "PROC UNIVARIATE PCTLPTS=",
           "quantile(x, 0.9, type = 2)", ("quantile", "p5", "p95", "percentile")),
     _number("cv", "cv", "How large is the SD compared with the mean?",
             "PROC MEANS CV", "100 * sd(x) / mean(x)", "coefficient of variation"),
@@ -1617,7 +1619,7 @@ CATALOGUE: tuple[Entry, ...] = (
             "PROC TTEST CI=EQUAL", "", "confidence interval"),
     Entry("t test", "Do two means differ, and by how much?",
           "ts.stat.t_test(high, placebo)",
-          '.compare("Placebo", "difference (ci)").p_values()', "PROC TTEST",
+          '.add_comparison("difference (ci)", "p-value", to="Placebo")', "PROC TTEST",
           "t.test(x, y)", ("Welch", "Satterthwaite", "Student", "pooled")),
     Entry("Paired t test", "Did the mean change within the same subjects?",
           "ts.stat.t_test(after, before, paired=True)", "", "PROC TTEST PAIRED",
@@ -1625,10 +1627,12 @@ CATALOGUE: tuple[Entry, ...] = (
     Entry("Ratio of geometric means",
           "What is the ratio of the geometric means of two groups?",
           "ts.stat.geometric_mean_ratio(test, reference, confidence=0.90)",
-          '.compare("Placebo", "mean ratio (ci)")', "PROC TTEST DIST=LOGNORMAL",
+          '.add_summary("auc", stats="geometric mean (geometric cv)")'
+          '.add_comparison("mean ratio (ci)", to="Placebo")',
+          "PROC TTEST DIST=LOGNORMAL",
           "exp(t.test(log(x), log(y))$conf.int)", ("bioequivalence", "GMR", "AUC")),
     Entry("Analysis of variance", "Do the means of several groups differ?",
-          "ts.stat.anova(groups)", ".p_values()", "PROC GLM",
+          "ts.stat.anova(groups)", '.add_comparison("p-value")', "PROC GLM",
           "oneway.test(var.equal = TRUE)", ("ANOVA", "F test")),
     Entry("Welch analysis of variance",
           "Do the means of several groups differ, allowing for unequal variances?",

@@ -1,0 +1,66 @@
+<Report: 1 figure>
+  Figure 14.2.4
+  Time on treatment, new drug, stage III
+  Full analysis set
+
+Swimmer plot, 28 subjects, 7.2 x 6.83 inches
+Abbreviations: CR, complete response; NE, not evaluable; PD, progressive disease; PR, partial response; SD, stable disease.
+subject | panel | part | group | text | start | end
+C-114 |  | bar | SD |  | 0 | 23.3
+C-094 |  | bar | SD |  | 0 | 19.9
+C-046 |  | bar | PR |  | 0 | 17.9
+C-024 |  | bar | PR |  | 0 | 17.8
+C-034 |  | bar | PR |  | 0 | 16.7
+C-126 |  | bar | CR |  | 0 | 15.9
+C-020 |  | bar | PR |  | 0 | 15.6
+C-136 |  | bar | PD |  | 0 | 15.3
+C-062 |  | bar | PR |  | 0 | 14.4
+C-154 |  | bar | SD |  | 0 | 13.8
+C-070 |  | bar | CR |  | 0 | 13.6
+C-144 |  | bar | SD |  | 0 | 13.4
+C-044 |  | bar | SD |  | 0 | 12.4
+C-018 |  | bar | NE |  | 0 | 12.1
+C-058 |  | bar | PR |  | 0 | 11.8
+C-066 |  | bar | SD |  | 0 | 11.6
+C-152 |  | bar | SD |  | 0 | 11.3
+C-028 |  | bar | CR |  | 0 | 10.7
+C-076 |  | bar | SD |  | 0 | 7.3
+C-100 |  | bar | SD |  | 0 | 6.1
+C-006 |  | bar | PD |  | 0 | 4.5
+C-082 |  | bar | PR |  | 0 | 4.3
+C-110 |  | bar | PR |  | 0 | 4.2
+C-010 |  | bar | PD |  | 0 | 4
+C-130 |  | bar | PR |  | 0 | 3.8
+C-026 |  | bar | PD |  | 0 | 3.2
+C-016 |  | bar | SD |  | 0 | 2
+C-068 |  | bar | SD |  | 0 | 1.9
+C-094 |  | ongoing | Ongoing |  | 19.9 | 19.9
+C-046 |  | ongoing | Ongoing |  | 17.9 | 17.9
+C-024 |  | ongoing | Ongoing |  | 17.8 | 17.8
+C-034 |  | ongoing | Ongoing |  | 16.7 | 16.7
+C-126 |  | ongoing | Ongoing |  | 15.9 | 15.9
+C-020 |  | ongoing | Ongoing |  | 15.6 | 15.6
+C-062 |  | ongoing | Ongoing |  | 14.4 | 14.4
+C-154 |  | ongoing | Ongoing |  | 13.8 | 13.8
+C-070 |  | ongoing | Ongoing |  | 13.6 | 13.6
+C-044 |  | ongoing | Ongoing |  | 12.4 | 12.4
+C-018 |  | ongoing | Ongoing |  | 12.1 | 12.1
+C-058 |  | ongoing | Ongoing |  | 11.8 | 11.8
+C-028 |  | ongoing | Ongoing |  | 10.7 | 10.7
+C-020 |  | mark | Response |  | 4 | 4
+C-024 |  | mark | Response |  | 4 | 4
+C-028 |  | mark | Response |  | 4 | 4
+C-034 |  | mark | Response |  | 4 | 4
+C-046 |  | mark | Response |  | 4 | 4
+C-058 |  | mark | Response |  | 6 | 6
+C-062 |  | mark | Response |  | 4 | 4
+C-070 |  | mark | Response |  | 4 | 4
+C-082 |  | mark | Response |  | 2 | 2
+C-110 |  | mark | Response |  | 2.5 | 2.5
+C-126 |  | mark | Response |  | 2 | 2
+C-130 |  | mark | Response |  | 2.3 | 2.3
+C-006 |  | mark | Death |  | 10.8 | 10.8
+C-016 |  | mark | Death |  | 3.4 | 3.4
+C-026 |  | mark | Death |  | 21.2 | 21.2
+C-136 |  | mark | Death |  | 28.4 | 28.4
+C-144 |  | mark | Death |  | 17.6 | 17.6

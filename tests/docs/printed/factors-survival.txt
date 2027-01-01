@@ -1,0 +1,30 @@
+                                 Table 15
+                            Predictors of death
+───────────────────────────────────────────────────────────────────────────
+                                 n   Events  Hazard ratio (95% CI)  p-value
+───────────────────────────────────────────────────────────────────────────
+Alone
+  Age (years), per 10           213   151    1.25 (1.03, 1.51)       0.023
+
+  Sex
+    Men                         127   102    reference
+    Women                        86    49    0.59 (0.42, 0.83)       0.002
+
+  ECOG score                    213   151    1.60 (1.27, 2.02)      <0.001
+  Weight loss (pounds), per 10  213   151    1.01 (0.89, 1.13)       0.925
+
+Together
+  Age (years), per 10           213   151    1.14 (0.95, 1.38)       0.165
+
+  Sex
+    Men                         127   102    reference
+    Women                        86    49    0.55 (0.39, 0.78)      <0.001
+
+  ECOG score                    213   151    1.67 (1.31, 2.14)      <0.001
+  Weight loss (pounds), per 10  213   151    0.91 (0.80, 1.04)       0.176
+───────────────────────────────────────────────────────────────────────────
+Cox model, Efron method for ties, Wald confidence limits, Wald tests, type
+3.
+ECOG score is a number in the model: the estimate belongs to an increase of
+1.
+213 of 228 patients, those without a missing value.

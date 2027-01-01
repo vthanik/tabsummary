@@ -1,12 +1,12 @@
 """Exposure-adjusted incidence of adverse events
 
 Patients on placebo were treated for longer, so they had more time to develop an adverse event. The
-exposure-adjusted incidence rate accounts for this: the number of patients with the event, divided by the
-total time to the first event.
+exposure-adjusted incidence rate accounts for this: the patients with the event, divided by the time at
+risk of all patients, here per 100 patient-years. `until` ends the time of a patient at the first event
+of the row.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
@@ -19,25 +19,30 @@ safety = ts.subject_data(
     where={"SAFFL": "Y"},
     labels={"TRTDURD": "time on treatment"},
 )
-
-table = safety.counts(
-    adae,
-    {"AEBODSYS": "System organ class", "AEDECOD": "Preferred term"},
-    where={"TRTEMFL": "Y"},
-    time_at_risk="TRTDURD",
-    until="ASTDY",
-    time_unit="days",
-    per=100,
-    across="stats",
-    top_rows={"Any adverse event": "any"},
-    at_least="12%",
-).stats(["n", "Rate: {rate:.1f}"])
-
-report = tr.Report(table).title(
-    "Table 14.3.1.8", "Adverse events per 100 patient-years", "Safety population"
-)
-report.save(
-    "adverse-events-exposure.pdf",
-    "adverse-events-exposure.docx",
-    "adverse-events-exposure.rtf",
+rate = {
+    "count": "subjects",
+    "time": "TRTDURD",
+    "time_unit": "days",
+    "until": "ASTDY",
+    "per": "100 years",
+    "stats": ["n", "{rate:.1f}"],
+}
+(
+    safety.table(
+        adae,
+        columns=["TRT01A", "statistics"],
+        where={"TRTEMFL": "Y"},
+        labels={"AEBODSYS": "System organ class", "AEDECOD": "Preferred term"},
+    )
+    .add_rate(label="Any adverse event", **rate)
+    .add_rate("AEDECOD", inside="AEBODSYS", at_least="12%", sort="frequency", **rate)
+    .title(
+        "Table 14.3.1.8", "Adverse events per 100 patient-years", "Safety population"
+    )
+    .save(
+        "adverse-events-exposure.pdf",
+        "adverse-events-exposure.docx",
+        "adverse-events-exposure.rtf",
+        "adverse-events-exposure.xlsx",
+    )
 )

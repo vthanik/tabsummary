@@ -10,9 +10,9 @@ import numpy as np
 from narwhals.stable.v2.typing import IntoDataFrame
 
 from .. import _survival as tables
+from .._ask import Ask
 from .._data import Floats
 from .._errors import InputError
-from .._result import Result
 from .._words import ci
 from . import _axes, _times
 from ._colors import Style, styles
@@ -34,6 +34,7 @@ def hazard(
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
     panels: str | None = None,
+    pages: str | Sequence[str] | None = None,
     width: float | None = None,
     time_unit: Literal["days", "weeks", "months", "years"] | None = None,
     show_in: Literal["days", "weeks", "months", "years"] | None = None,
@@ -41,7 +42,6 @@ def hazard(
     confidence: float | None = None,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
-    pool: Mapping[str, Sequence[str]] | None = None,
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
@@ -63,6 +63,8 @@ def hazard(
         id: Column that identifies the subject.
         where: Selects rows, for example ``where={"PARAMCD": "OS"}``.
         panels: Column that splits the figure, one plot for each value.
+        pages: One picture for each value of this column, or for each combination of a
+            list of columns: ``pages=["SEX", "AGEGR1"]``.
         width: Width of the intervals, in the unit of the axis, for example
             ``width=10``. In a short interval, few events decide the hazard. Default:
             about 10 intervals.
@@ -75,7 +77,7 @@ def hazard(
             0.95.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and panels.
-        pool: Adds a line that combines groups.
+            One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a line for all subjects.
         labels: Labels for your columns.
 
@@ -95,8 +97,8 @@ def hazard(
     """
     said = {
         "time": time, "event": event, "by": by, "id": id, "where": where,
-        "within": panels, "empty": empty, "time_unit": time_unit, "show_in": show_in,
-        "confidence": confidence, "out_of": out_of, "levels": levels, "pool": pool,
+        "panels": panels, "empty": empty, "time_unit": time_unit, "show_in": show_in,
+        "confidence": confidence, "out_of": out_of, "levels": levels,
         "total": total or None, "labels": labels,
     }  # fmt: skip
     return Figure._of(_spec(_times.asked("hazard", data, said), width))
@@ -160,8 +162,7 @@ def _width(said: Any, last: float, unit: str) -> float:
     return float(said)
 
 
-def _spec(result: Result, width: Any) -> Spec:
-    ask = result._ask
+def _spec(ask: Ask, width: Any) -> Spec:
     times = tables.times_of(ask)
     curves = [c for c in tables.curves(ask) if c.curve.n]
     last = max((float(c.curve.time[-1]) for c in curves), default=0.0)
@@ -170,7 +171,7 @@ def _spec(result: Result, width: Any) -> Spec:
     blocks = {b.text: b for b in ask.blocks()}
     lines = [
         _line(
-            ", ".join(blocks[c.within].labels), ", ".join(c.group.names), c.curve,
+            blocks[c.within].label, ", ".join(c.group.names), c.curve,
             tables._pair(ask, blocks[c.within], c.group), edges, ask.confidence,
         )
         for c in curves
@@ -186,7 +187,7 @@ def _spec(result: Result, width: Any) -> Spec:
     def count(word: str, panel: str, group: str, at: Sequence[float]) -> list[str]:
         return _times.counted(known.get((panel, group)), word, at)
 
-    notes = _times.subject_notes(result)
+    notes = _times.subject_notes(ask)
     if lines:
         unit = (f" {per}" if step == 1 else f" {times.unit}") if per else ""
         notes.append(

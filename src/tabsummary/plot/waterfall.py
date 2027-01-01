@@ -23,6 +23,8 @@ FEWEST = 14
 """Places on the axis, also with fewer subjects, so that a bar is never a block."""
 MANY = 60
 """From so many bars on, their edges would hide their colors."""
+JOINED = 250
+"""From so many bars on, a gap is thinner than a dot of a screen, and gives stripes."""
 PLAIN = "#8FB1DC"
 """A bar that belongs to no group."""
 LOST = "Not recorded"
@@ -40,6 +42,7 @@ def waterfall(
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
     panels: str | None = None,
+    pages: str | Sequence[str] | None = None,
     sort: str | Sequence[str] | None = None,
     ascending: bool | Sequence[bool] | None = None,
     out_of: Any = None,
@@ -75,6 +78,8 @@ def waterfall(
         by: Column with the groups, for example ``"TRT01A"``. Each has its own color.
         where: Selects rows, for example ``where={"PARAMCD": "SUMDIAM"}``.
         panels: Column that splits the figure, one plot for each value.
+        pages: One picture for each value of this column, or for each combination of a
+            list of columns: ``pages=["SEX", "AGEGR1"]``.
         sort: Order of the bars from left to right: a column of the subjects, for
             example ``sort="BOR"``, a list such as ``sort=["BOR", "BESTCHG"]``, or
             ``"alphabet"`` for the ids. Default: the highest bar first, and this also
@@ -212,7 +217,7 @@ class _Waterfall:
         seen = split.in_legend({k for k, n in counts.items() if n})
         out = {k: (look[k], counts[k]) for k in seen}
         if lost := int(self.shown.sum()) - sum(counts.values()):
-            out[LOST] = Style(EDGE, UNKNOWN, "-", "circle"), lost
+            out[LOST] = Style(EDGE, UNKNOWN, "circle"), lost
         return out
 
     def _group(self, subject: int) -> str:
@@ -297,7 +302,8 @@ class _Waterfall:
 
     def _marks(self, subjects: Any) -> list[Mark]:
         at = self._places(subjects)
-        wide = (0.84 if self.most * len(self.parts) < MANY else 1.0) / len(self.parts)
+        count = self.most * len(self.parts)
+        wide = (0.84 if count < JOINED else 1.0) / len(self.parts)
         found: dict[tuple[str, int], list[_Bar]] = {}
         for s in at:
             for b in self.bars[s]:

@@ -185,6 +185,14 @@ def test_between_within() -> None:
     }
 
 
+def test_between_within_of_an_unstructured_covariance() -> None:
+    """SAS: with TYPE=UN every row has the degrees of freedom between the subjects."""
+    fit = adas(df="between-within", covariance="unstructured")
+    between = len(set(ADAS["id"])) - 14
+    assert {t.df2 for t in fit.tests} == {between}
+    assert {d.df for d in fit.differences} == {between}
+
+
 def test_one_visit_is_the_ancova() -> None:
     use = [v == 24 for v in ADAS["visit"]]
     d = {k: [v for v, u in zip(c, use, strict=True) if u] for k, c in ADAS.items()}

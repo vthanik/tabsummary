@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from looking import faults, texts
+from scipy import stats
 
 import tabsummary as ts
 from tabsummary import InputError
@@ -22,6 +23,7 @@ ROWS = pd.DataFrame(
 rng = np.random.default_rng(5)
 PEOPLE = pd.DataFrame(
     {
+        "id": range(210),
         "arm": ["Placebo", "Drug", "High"] * 70,
         "sex": rng.choice(["Women", "Men"], 210),
         "days": rng.exponential(300, 210).round() + 1,
@@ -45,46 +47,24 @@ def heights(page):
 # ---- p-values of a table
 
 
-def compared(arms):
-    people = PEOPLE[PEOPLE["arm"].isin(arms)]
-    table = ts.survival(people, time="days", event={"died": 1}, by="arm")
-    return table.compare("Placebo")
+def compared(arms=("Placebo", "Drug"), *words, people=PEOPLE, subgroups="sex"):
+    people = people[people["arm"].isin(arms)]
+    table = ts.table(people, id="id", columns="arm", subgroups=subgroups)
+    table = table.add_survival(
+        time="days", time_unit="days", event={"died": 1}, stats="events"
+    )
+    return table.add_comparison("hazard ratio (ci)", *words, to="Placebo")
 
 
-@pytest.mark.parametrize("interaction", [False, True])
-def test_the_p_value_of_each_subgroup_is_shown(interaction):
-    table = compared(["Placebo", "Drug"]).p_values()
-    table = table.subgroups("sex", interaction=interaction)
-    plot = table.plot()
-    said = texts(plot._layout_of(), "text_columns")
-    assert "p" in said
-    for row in ("All subjects", "Women", "Men"):
-        assert table.cell(row, "p, Drug and Placebo") in said
-    assert ("interaction" in " ".join(said)) == interaction
-    only = plot.text_columns("p")._layout_of()
-    assert table.cell("Women", "p, Drug and Placebo") in texts(only, "text_columns")
-
-
-def test_the_p_for_interaction_has_one_name_with_and_without_the_other_p():
-    one = compared(["Placebo", "Drug"])
-    for table in (one, one.p_values()):
-        plot = table.subgroups("sex", interaction=True).plot()
-        page = plot.text_columns("estimate", "p for interaction")._layout_of()
-        assert "interaction" in " ".join(texts(page, "text_columns"))
-        assert "p" not in texts(page, "text_columns")
-
-
-def test_each_comparison_has_its_own_p_values():
-    table = compared(["Placebo", "Drug", "High"]).p_values()
-    found = table.subgroups("sex", interaction=True)
-    want = {c.key: [r.cells.get(c.key, "") for r in found._board.rows]
-            for c in found._board.columns if c.role == "p"}  # fmt: skip
-    plot = found.plot()
-    page = plot.layout(width=11)._layout_of()
-    said = texts(page, "text_columns")
-    for cells in want.values():
-        for text in filter(None, cells):
-            assert said.count(text) >= sum(v.count(text) for v in want.values())
+def test_each_kind_of_p_value_can_be_asked_for():
+    plot = ts.plot.forest(compared(("Placebo", "Drug"), "p-value",
+                                   "interaction p-value"))  # fmt: skip
+    only = plot.text_columns("estimate", "p for interaction")._layout_of()
+    said = texts(only, "text_columns")
+    assert "Interaction" in said and said.count("p-value") == 1
+    only = plot.text_columns("p-value")._layout_of()
+    said = texts(only, "text_columns")
+    assert "Interaction" not in said and said.count("p-value") == 1
 
 
 # ---- a real minus
@@ -159,7 +139,6 @@ def test_a_forest_plot_has_no_y_axis():
         with pytest.raises(InputError, match=r"a forest plot has no y axis"):
             getattr(plot, part)(axis="y")
         getattr(plot, part)(axis="x")
-    plot.theme(ts.plot.Theme().grid(axis="y"))._layout_of()
 
 
 def test_minor_ticks_of_ratios():
@@ -175,50 +154,32 @@ def test_minor_ticks_of_ratios():
 # ---- results
 
 
-def test_a_p_value_that_cannot_be_calculated():
-    """Nobody of one group had the event: the ratio has no interval and no p-value."""
+def test_an_estimate_that_cannot_be_calculated():
+    """Nobody of one group had the event: the ratio has no interval."""
     people = pd.DataFrame({"id": range(40), "arm": ["A", "B"] * 20})
     events = pd.DataFrame({"id": [1, 3, 5, 0, 1], "term": ["Rash"] * 3 + ["Ache"] * 2})
     study = ts.subject_data(people, id="id", by="arm")
-    table = study.counts(events, "term").compare("A", measure="risk ratio (ci)")
-    found = table.plot().results.set_index(["label", "statistic"])
+    table = study.table(events).add_count("term")
+    table = table.add_comparison("risk ratio (ci)", "p-value", to="A")
+    found = ts.plot.forest(table).results.set_index(["label", "statistic"])
     assert found.loc[("Ache", "risk ratio"), "value"] == 1
-    assert np.isnan(found.loc[("Rash", "p"), "value"])
-    assert found.loc[("Rash", "p"), "text"] in ("", "NE")
+    assert np.isnan(found.loc[("Rash", "risk ratio ci low"), "value"])
+    assert found.loc[("Rash", "risk ratio"), "text"] == "NE"
+    assert found.loc[("Rash", "p-value"), "method"] == "Chi-square test"
 
 
-def test_every_p_value_of_the_table_is_in_the_results():
+def test_the_p_values_in_the_results_are_those_of_the_chosen_test():
     """With a Wilcoxon test, the results had the p-value of the t-test."""
     rng = np.random.default_rng(5)
-    data = pd.DataFrame(
-        {
-            "id": range(90), "arm": ["A", "B", "C"] * 30,
-            "x": rng.lognormal(1, 1, 90), "ok": rng.choice(["yes", "no"], 90),
-            "stage": np.repeat(["II", "III", "IV"], 30),
-        }
-    )  # fmt: skip
-    people = ts.subject_data(data, id="id", by="arm")
-    ok = people.summary("ok").compare("A").p_values()
-    x = people.summary("x").compare("A").p_values("wilcoxon")
-    for table in (ok, x.subgroups("stage", interaction=True)):
-        want = [
-            (r["group"], r["versus"], r["value"], r["text"], r["method"])
-            for r in table._board.numbers
-            if r["table"] in ("p_values", "interaction")
-        ]
-        found = table.plot().results.query("statistic.str.startswith('p')")
-        names = ["group", "versus", "value", "text", "method"]
-        assert len(want) > 1
-        assert sorted(found[names].itertuples(index=False, name=None)) == sorted(want)
-
-
-def test_the_p_value_in_the_results_is_the_printed_one():
-    table = compared(["Placebo", "Drug"]).p_values().precision(p=".4f")
-    table = table.subgroups("sex")
-    plot = table.plot()
-    found = plot.results.query("statistic == 'p' and label == 'Women'")
-    assert found["text"].item() == table.cell("Women", "p, Drug and Placebo")
-    assert found["text"].item() in texts(plot._layout_of())
+    data = pd.DataFrame({"id": range(90), "arm": ["A", "B", "C"] * 30,
+                         "x": rng.lognormal(1, 1, 90)})  # fmt: skip
+    table = ts.table(data, id="id", columns="arm").add_summary("x")
+    table = table.add_comparison("difference (ci)", "p-value", to="A", tests="wilcoxon")
+    found = ts.plot.forest(table).results.query("statistic == 'p-value'")
+    groups = {k: own["x"] for k, own in data.groupby("arm")}
+    for group, p in zip(found["group"], found["value"], strict=True):
+        want = stats.ranksums(groups[group], groups["A"]).pvalue
+        assert p == pytest.approx(want, rel=0.02)
 
 
 # ---- the axis
@@ -227,10 +188,11 @@ def test_the_p_value_in_the_results_is_the_printed_one():
 def test_the_axis_names_both_groups_that_are_compared():
     """A difference said only "minus Placebo", minus from what?"""
     two = PEOPLE[PEOPLE["arm"] != "High"]
-    table = ts.summary(two, "sex", by="arm").compare("Placebo", "difference")
-    said = texts(table.plot()._layout_of(), "axis_labels")
+    table = ts.table(two, id="id", columns="arm").add_count("sex")
+    plot = ts.plot.forest(table.add_comparison("difference (ci)", to="Placebo"))
+    said = texts(plot._layout_of(), "axis_labels")
     assert said == ["Difference (Drug minus Placebo)"]
-    ratio = compared(["Placebo", "Drug"]).subgroups("sex").plot()._layout_of()
+    ratio = ts.plot.forest(compared())._layout_of()
     assert texts(ratio, "axis_labels") == ["Hazard ratio (Drug / Placebo)"]
 
 
@@ -246,10 +208,14 @@ def test_ratios_of_zero_have_a_place_on_a_linear_axis():
     assert draw().x_axis(scale="linear")._layout_of().plots[0].x.scale.low > 0
 
 
-def test_the_axis_of_a_model_names_its_measure_once():
-    births = PEOPLE.assign(young=PEOPLE["days"] < 200)
-    table = ts.model(births, kind="logistic", event={"died": 1}, predictors="sex")
-    assert texts(table.plot()._layout_of(), "axis_labels") == ["Odds ratio"]
+def test_a_model_names_its_measure_and_its_interval_once():
+    table = ts.table(PEOPLE, id="id").add_model(
+        "logistic", event={"died": 1}, predictors="sex", classes="sex",
+        reference={"sex": "Men"},
+    )  # fmt: skip
+    page = ts.plot.forest(table)._layout_of()
+    assert texts(page, "axis_labels") == ["Odds ratio"]
+    assert " ".join(texts(page, "text_columns")).count("95% CI") == 1
 
 
 def test_the_diamond_is_not_smaller_than_the_squares():
@@ -263,33 +229,18 @@ def test_the_diamond_is_not_smaller_than_the_squares():
     assert sizes["D"] == sizes["s"]
 
 
-def test_the_heading_of_a_model_keeps_its_interval():
-    births = PEOPLE.assign(young=PEOPLE["days"] < 200)
-    table = ts.model(births, kind="logistic", event={"died": 1}, predictors="sex")
-    said = texts(table.plot()._layout_of(), "text_columns")
-    assert "(95% CI)" in " ".join(said)
-
-
 def test_ne_in_a_subgroup_is_explained():
     people = PEOPLE[PEOPLE["arm"] != "High"]
     people = people.assign(site=["A", "B"] * 69 + ["C", "C"], died=[0, 1] * 70)
     people.loc[people["site"] == "C", "died"] = 0
-    table = ts.survival(people, time="days", event={"died": 1}, by="arm")
-    plot = table.compare("Placebo").subgroups("site").plot()
+    plot = ts.plot.forest(compared(people=people, subgroups="site"))
     assert "NE" in texts(plot._layout_of(), "text_columns")
     assert any("NE, not estimable" in n for n in plot.notes)
 
 
-def test_the_interval_has_its_method_also_if_the_table_prints_none():
-    """The lines were drawn, but nothing said that they are 90% CI, or how made."""
+def test_the_interval_has_its_level_and_its_method():
     people = PEOPLE[PEOPLE["arm"] != "High"]
-    said = ts.summary(people, "days", by="arm")
-    own = "90% CI: t interval, unequal variances."
-    plain = said.compare("Placebo", "difference", confidence=0.9).plot()
-    assert plain.notes == (own,)
-    full = said.compare("Placebo", "difference (ci)").plot()
-    assert full.notes == ("Difference in means: t interval, unequal variances.",)
-    table = ts.survival(people, time="days", event={"died": 1}, by="arm")
-    ratio = table.compare("Placebo", "hazard ratio").subgroups("sex").plot()
-    assert "95% CI: Wald interval on the log scale." in ratio.notes
-    assert not any("% CI:" in n for n in compared(["Placebo", "Drug"]).plot().notes)
+    table = ts.table(people, id="id", columns="arm").add_summary("days")
+    plot = ts.plot.forest(table.add_comparison("difference (90% ci)", to="Placebo"))
+    assert "(90% CI)" in texts(plot._layout_of(), "text_columns")
+    assert plot.notes == ("Difference in means: t interval, unequal variances.",)

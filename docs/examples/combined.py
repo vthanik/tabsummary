@@ -1,11 +1,11 @@
 """Baseline and response in one table
 
-Baseline characteristics and response on one page. Each section has its own heading, and the group sizes
-are shown once at the top.
+Baseline characteristics and response in one table. `add_part` starts a section with its own heading,
+and all sections share the columns and their N. 100% is N, so patients whose response was not evaluable
+count too. The data are simulated.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
@@ -13,14 +13,25 @@ adsl = pd.read_csv("data/cancer_adsl.csv")
 patients = ts.subject_data(
     adsl, id="USUBJID", by="TRT01P", levels={"TRT01P": ["Chemotherapy", "New drug"]}
 )
-
-start = patients.summary(
-    {"AGE": "Age (years)", "SEX": "Sex"}, levels={"SEX": {"Women": "F", "Men": "M"}}
-).stats("mean (sd)")
-response = patients.summary(
-    {"BOR": "Best response"}, levels={"BOR": ["CR", "PR", "SD", "PD", "NE"]}
+(
+    patients.table(
+        levels={
+            "SEX": {"Women": "F", "Men": "M"},
+            "BOR": {
+                "Complete response": "CR",
+                "Partial response": "PR",
+                "Stable disease": "SD",
+                "Progressive disease": "PD",
+                "Not evaluable": "NE",
+            },
+        },
+        labels={"AGE": "Age (years)", "SEX": "Sex"},
+    )
+    .add_part("Baseline")
+    .add_summary("AGE", stats="mean (sd)")
+    .add_count("SEX")
+    .add_part("Best response")
+    .add_count("BOR", label="")
+    .title("Table 11", "Baseline characteristics and response")
+    .save("combined.pdf", "combined.docx", "combined.rtf", "combined.xlsx")
 )
-table = ts.combine({"Baseline": start, "Response": response})
-
-report = tr.Report(table).title("Table 11", "Baseline characteristics and response")
-report.save("combined.pdf", "combined.docx", "combined.rtf")

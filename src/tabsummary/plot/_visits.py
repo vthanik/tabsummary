@@ -1,7 +1,7 @@
 """Numbers of each group, visit by visit, for the figures over time.
 
-They are read as `ts.over_time` reads them, and calculated by the same functions as in
-the tables. Here is also the axis of the visits, with the numbers below it.
+The same functions as in the tables calculate them. Here is also the axis of the visits,
+with the numbers below it.
 """
 
 from __future__ import annotations
@@ -14,15 +14,15 @@ from typing import Any
 
 import numpy as np
 
-from .._ask import Ask, Block
+from .._ask import Ask
 from .._board import Board, Have
 from .._data import Codes, Data, Floats, Mask, text_of
 from .._errors import InputError, nearest
 from .._groups import Group, Level, levels_of, many, unnamed
+from .._precision import Look
 from .._print import Places, places
-from .._steps import Look
-from .._summary import METHODS, describe, no_logarithm
-from .._words import Pattern, read_all
+from .._statistics import METHODS, describe, no_logarithm
+from .._words import Pattern, read, read_cells
 from . import _dates, _read
 from ._base import Draft
 
@@ -110,8 +110,9 @@ def read_show(said: Any, word: str = "stats=") -> Show:
     """Read ``"mean (ci)"``, ``"mean (se)"`` or ``"median (q1, q3)"``."""
     help_ = 'Write for example "mean (ci)", "mean (se)" or "median (q1, q3)".'
     patterns: Sequence[Pattern] = ()
-    if said is not None:
-        patterns = read_all(said, "mean", word)
+    if said is not None:  # a dictionary with own names has no meaning here
+        own = isinstance(said, Mapping)
+        patterns = (read(said, "mean", word),) if own else read_cells(said, word)
     if len(patterns) != 1 or not patterns[0].names:
         raise InputError(f"{word}: one middle and its bar. {help_}")
     if re.search(r"\d\s*\*?\s*\b(?:sd|se)\b", str(said), re.IGNORECASE):
@@ -161,7 +162,6 @@ class Cell:
     subject: Any
     whole: int
     """Subjects of the group, also without a value."""
-    behind: Any = field(repr=False)
     rows: Codes = field(default_factory=lambda: np.zeros(0, np.int64), repr=False)
     """The rows of the data with these values."""
 
@@ -190,8 +190,6 @@ class Visits:
     """Decimals for the texts, for each panel."""
     unit: str = ""
     """``weeks``, if the names of the visits say so: ``Baseline``, ``Week 4``."""
-    calendar: bool = False
-    """Are the visits dates without names? Then the axis has the marks of a calendar."""
 
     @property
     def names(self) -> list[str]:
@@ -305,7 +303,7 @@ def _gather(
     names = _apart(apart, [v.label for v in kept])
     kept.sort(key=lambda v: v.label in names)  # these stand at the right
     visits, true_scale, unit = _places_of(asked, time, kept, names, draft)
-    panels = [", ".join(b.labels) for b in blocks] or [""]
+    panels = [b.label for b in blocks] or [""]
     cells: dict[tuple[str, str, str], Cell] = {}
     decimals = {}
     for panel, block in zip(panels, blocks, strict=False):
@@ -317,20 +315,18 @@ def _gather(
                 _one_row_each(asked, value, time, here, visit)
                 cells[panel, g.key, visit.label] = Cell(
                     panel, g, visit, y[here], subject[here], own.count,
-                    asked.behind(block, level.mask), np.flatnonzero(here),
+                    np.flatnonzero(here),
                 )  # fmt: skip
-    calendar = False
     if time is not None and true_scale and draft.dated["x"]:
         dates = {text_of(v) for v in data.codes(time)[1]}
-        calendar = all(v.label in dates for v in visits)
-        if calendar and names:
+        if names and all(v.label in dates for v in visits):
             raise InputError(
                 "apart=: give this visit a name, because a date has its own place on "
                 f'the axis: apart={{"End of study": "{next(iter(names))}"}}.'
             )
     out = Visits(
         asked, value, time, true_scale, panels, visits, asked.groups, cells, decimals,
-        unit, calendar,
+        unit,
     )  # fmt: skip
     for panel in out.panels if not blocks else ():
         for g in out.groups:
@@ -338,9 +334,8 @@ def _gather(
                 nobody = np.zeros(0)
                 cells[panel, g.key, visit.label] = Cell(
                     panel, g, visit, nobody, nobody.astype(int), g.count,
-                    asked.behind(Block((), (), known, asked.people)),
                 )  # fmt: skip
-        decimals[panel] = Places(0, 1)
+        decimals[panel] = Places(0, 1, 0)
     return out
 
 
@@ -544,22 +539,23 @@ class Below:
 
     def __init__(self, data: Visits) -> None:
         self.data = data
-        self.board = Board(Look(), data.asked.confidence)
+        self.board = Board(Look())
 
     def _head(self, p: Pattern) -> str:
         if p.text.strip() == "n":
             return "Number of subjects"
-        return p.label(self.board.confidence)
+        return p.label(p.level or self.data.asked.confidence)
 
     def _one(self, p: Pattern, panel: str, g: Group, visit: Visit) -> str:
         cell = self.data.cell(panel, g, visit)
         names = tuple(sorted({s.name for s in p.slots}))
+        level = p.level or self.data.asked.confidence
         have = Have(
-            cell.find(names, self.board.confidence), places=self.data.places[panel],
-            methods=METHODS, confidence=self.board.confidence,
+            cell.find(names, level), places=self.data.places[panel],
+            methods=METHODS, confidence=level,
         )  # fmt: skip
         text = self.board.write(
-            p, have, cell.behind, table="figure", column=self.data.value,
+            p, have, kind="figure", column=self.data.value,
             within=panel, group=g.key, rows=lambda: cell.values,
         )  # fmt: skip
         return re.sub(r"-(?=\d)", "\N{MINUS SIGN}", text)

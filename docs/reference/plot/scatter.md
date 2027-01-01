@@ -7,7 +7,7 @@
 | [`plot.pairs`](pairs.md) | Each two of several columns, as a matrix of plots |
 | [`plot.bland_altman`](bland_altman.md) | Agreement of two methods |
 | [`correlations`](../correlations.md) | Correlations of several columns as a table |
-| [`model`](../model.md) | Regression models with several predictors |
+| [`Table.add_model`](../table/add_model.md) | Regression models with several predictors, as a table |
 | [Change a figure](../figure.md) | Legend, axes, colors, texts and size: a method for each part |
 | [Relationship between two variables](../../guide/figures/two-numbers.md) | User guide |
 
@@ -61,8 +61,8 @@
       data with extreme values.
     - `"kendall"`: based on pairs, for small samples and many ties. Usually closer to 0.
 
-    To print no correlation, choose the other statistics with [`.stats()`](../figure/legend-and-texts.md#stats),
-    for example `.stats("n")`.
+    To print no correlation, choose the other statistics with [`.add_stats()`](../figure/legend-and-texts.md#add_stats),
+    for example `.add_stats("n")`.
 
 `log`
 :   Axis with logarithms: `"x"`, `"y"` or `"xy"`. The line, the slope and the Pearson correlation are
@@ -130,13 +130,13 @@ groups = ts.plot.scatter(
 groups
 ```
 
-### `.stats()`: which results are printed
+### `.add_stats()`: which results are printed
 
-Possible names are `"n"`, `"r"` and `"p"`, and with `fit="linear"` also `"slope"`, `"intercept"` and
+Possible names are `"n"`, `"r"` and `"p-value"`, and with `fit="linear"` also `"slope"`, `"intercept"` and
 `"r squared"`, in the order that you want. The p-value tests whether the correlation is 0:
 
 ```python
-groups.stats("n", "r", "r squared")
+groups.add_stats("n", "r", "r squared")
 ```
 
 A dictionary sets your own heading, and `loc` puts the results into a corner of the plot:
@@ -144,10 +144,10 @@ A dictionary sets your own heading, and `loc` puts the results into a corner of 
 ```python
 ts.plot.scatter(
     births, "mother_kg", "birth_weight", fit="linear", labels=names
-).stats({"r": "Correlation"}, {"slope": "Grams per kg"}, loc="upper right")
+).add_stats({"r": "Correlation"}, {"slope": "Grams per kg"}, loc="upper right")
 ```
 
-`.stats(visible=False)` prints none of them. `plot.results` always has all, not rounded:
+`.add_stats(visible=False)` prints none of them. `plot.results` always has all, not rounded:
 
 ```python
 groups.results

@@ -97,7 +97,7 @@ FIGURES: dict[str, Callable[..., Any]] = {
     "scatter": people("scatter", "x", "y"),
     "spider": people("spider", "y", x="week", data=VISITS),
     "survival": people("survival", **TIME),
-    "volcano": events("volcano", "term", compare="Arm A"),
+    "volcano": events("volcano", "term", to="Arm A"),
     "waterfall": people("waterfall", "change"),
 }
 """Every figure whose groups have a color."""
@@ -144,7 +144,7 @@ def colors(plot: Any) -> dict[str, Any]:
 
 
 def test_no_figure_is_forgotten() -> None:
-    known = {*FIGURES, *OTHERS, "Figure", "Theme", "Combined", "combine"}
+    known = {*FIGURES, *OTHERS, "Figure", "Combined", "combine"}
     assert known == {*ts.plot.__all__}
 
 

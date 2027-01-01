@@ -70,9 +70,9 @@ def random_forest(seed: int) -> tuple[Any, Any]:
         "right": lambda p: p.text_columns("estimate", loc="left"),
         "renamed": lambda p: p.text_columns({"estimate": name(3)}),
         "comma": lambda p: p.texts(decimal_mark=","),
-        "title": lambda p: p.title(name(8)).footnote(name(12)),
+        "title": lambda p: p.title(name(8)).add_footnote(name(12)),
         "line": lambda p: p.add_refline(x=ends[1] * 0.8, label=name(2)),
-        "border": lambda p: p.border(),
+        "border": lambda p: p.borders(),
         "no names": lambda p: p.text_columns(visible=False),
     })  # fmt: skip
 
@@ -106,24 +106,26 @@ def random_boxes(seed: int, horizontal: bool = False) -> tuple[Any, Any]:
     plot = ts.plot.boxplot(
         data, "y", x=None if kind == "none" else "x", by="group" if several else None,
         panels="panel" if len(panels) > 1 else None,
-        compare="all pairs" if several else None, notches=r.random() < 0.3,
+        notches=r.random() < 0.3,
         whiskers=r.choice(["1.5 iqr", "min, max", "p5, p95"]),
         labels={"y": name(r.choice([1, 9]))}, horizontal=horizontal,
     )  # fmt: skip
+    if several:
+        plot = plot.add_comparison("p-value", to="all pairs")
     values, at = ("x", "y") if horizontal else ("y", "x")
     steps: dict[str, Callable[[Any], Any]] = {
         "points": lambda p: p.points(), "means": lambda p: p.means(),
         "limits": lambda p: getattr(p, f"{values}_axis")(limits=(0, 3 * scale)),
         "rows": lambda p: p.axis_table("n", "median (q1, q3)"),
         "legend": lambda p: p.legend("right") if several and kind != "none" else p,
-        "title": lambda p: p.title(name(8)).footnote(name(12)),
+        "title": lambda p: p.title(name(8)).add_footnote(name(12)),
         "line": lambda p: p.add_refline(**{values: 2 * scale}, label=name(2)),
         "comma": lambda p: p.texts(decimal_mark=","),
     }  # fmt: skip
     if several:
         for k in range(2):
             pair = r.sample(groups, 2)
-            text = r.choice(["p = {p}", name(3)])
+            text = r.choice(["p = {p-value}", name(3)])
             place = None if kind == "none" else r.choice(places)
 
             def step(p: Any, pair: Any = pair, text: str = text, x: Any = place) -> Any:
@@ -181,16 +183,17 @@ def random_bars(seed: int) -> tuple[Any, Any]:
         data, "kind", by="group" if several else None, stack=stack,
         panels="panel" if split else None, horizontal=upright,
         stats=r.choice(["percent", "percent", "n"]), labels={"kind": name(3)},
-        compare="all pairs" if several and stack is not True else None,
     )  # fmt: skip
+    if several and stack is not True:
+        plot = plot.add_comparison("p-value", to="all pairs")
     parts = plot._spec.parts
     steps: dict[str, Callable[[Any], Any]] = {
-        "title": lambda p: p.title(name(8)).footnote(name(12)),
+        "title": lambda p: p.title(name(8)).add_footnote(name(12)),
         "comma": lambda p: p.texts(decimal_mark=","),
         "no numbers": lambda p: p.data_labels(visible=False),
         "legend": lambda p: p.legend("right"),
         "hatch": lambda p: p.bars(hatch="//"),
-        "border": lambda p: p.border(),
+        "border": lambda p: p.borders(),
     }
     if "intervals" in parts:
         steps["intervals"] = lambda p: p.intervals()

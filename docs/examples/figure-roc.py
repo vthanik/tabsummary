@@ -18,7 +18,8 @@ figure = ts.plot.roc(
     labels={"bilirubin": "Bilirubin", "copper": "Copper in urine"},
 )
 
-report = tr.figure(figure).title(
-    "Figure 5", "Discrimination of two laboratory values for cirrhosis"
+(
+    tr.Report(figure)
+    .title("Figure 5", "Discrimination of two laboratory values for cirrhosis")
+    .save("figure-roc.pdf", "figure-roc.docx", "figure-roc.rtf", "figure-roc.xlsx")
 )
-report.save("figure-roc.pdf", "figure-roc.docx", "figure-roc.rtf")

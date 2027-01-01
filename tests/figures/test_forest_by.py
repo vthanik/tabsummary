@@ -217,7 +217,7 @@ def test_the_numbers_say_which_result_they_are() -> None:
     one = results[(results["label"] == "Men") & (results["group"] == "Crude")]
     assert dict(zip(one["statistic"], one["value"], strict=True)) == {
         "hazard ratio": 0.41, "hazard ratio ci low": 0.20,
-        "hazard ratio ci high": 0.84, "p": 0.015,
+        "hazard ratio ci high": 0.84, "p-value": 0.015,
     }  # fmt: skip
     assert "group" not in ts.plot.forest(MODELS[:3], **WORDS).numbers
 
@@ -259,13 +259,14 @@ def test_what_a_figure_with_several_results_does_not_take(words, says) -> None:
 
 def test_a_table_has_its_rows_already() -> None:
     people = pd.DataFrame(
-        {"arm": ["A", "B"] * 40, "sex": ["F", "F", "M", "M"] * 20,
-         "days": range(1, 81), "died": [1, 0, 1, 1] * 20}
+        {"id": range(80), "arm": ["A", "B"] * 40, "sex": ["F", "F", "M", "M"] * 20,
+         "days": range(1, 81)}
     )  # fmt: skip
-    table = ts.survival(people, time="days", event={"died": 1}, by="arm").compare("A")
+    table = ts.table(people, id="id", columns="arm", subgroups="sex")
+    table = table.add_summary("days").add_comparison("difference (ci)", to="A")
     for words in ({"by": "sex"}, {"levels": {"sex": ["F", "M"]}}):
         with pytest.raises(InputError, match="one data frame"):
-            ts.plot.forest(table.subgroups("sex"), **words)
+            ts.plot.forest(table, **words)
 
 
 def test_without_by_there_is_no_legend_to_change() -> None:

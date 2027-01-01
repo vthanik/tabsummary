@@ -65,11 +65,6 @@ def test_a_faded_group_has_a_band_that_is_lighter_still():
     assert "alpha" not in looks.look("lines", "Arm A", own=own)
 
 
-def test_a_theme_is_for_many_figures_and_says_nothing():
-    study = ts.plot.Theme().group("Arm B", hatch="//", marker="star", color="gray")
-    assert FIGURES["survival"]().theme(study)._bytes("png", 60)
-
-
 def test_the_error_names_the_method_of_the_intervals():
     with pytest.raises(InputError, match=r"\.intervals\(group=\.\.\., linewidth="):
         OTHERS["forest"]().group("A", linewidth=3)
@@ -94,7 +89,7 @@ def test_the_error_names_the_method_of_the_intervals():
         (lambda p: p.lines(color="CX1D4E9E"), "Write '#1D4E9E'"),
         (lambda p: p.add_refline(x=[6, 12]), "one line for each call"),
         (lambda p: p.title("T", fontfamily="Arial"), r'\.font\("Arial"\)'),
-        (lambda p: p.title("T", fontstyle="italic"), "markdown"),
+        (lambda p: p.title("T", fontstyle="italic"), "Write italic="),
     ],
 )
 def test_words_of_other_tools_lead_to_ours(call, says):
@@ -107,8 +102,8 @@ def test_words_of_other_tools_lead_to_ours(call, says):
 
 
 def test_the_border_of_a_radar_plot_is_an_error():
-    with pytest.raises(InputError, match=r"border\(\): not for a radar plot"):
-        ({**FIGURES, **OTHERS})["radar"]().border(color="red")
+    with pytest.raises(InputError, match=r"borders\(\): not for a radar plot"):
+        ({**FIGURES, **OTHERS})["radar"]().borders(color="red")
 
 
 def test_a_figure_with_one_plot_has_no_panel_headings():
@@ -133,7 +128,7 @@ LOOKS: dict[str, tuple[Any, ...]] = {
     "color": ("#ff00ff",), "alpha": (0.3, 0.9), "linewidth": (4,),
     "linestyle": ("dashdot", (8, 2)), "marker": ("star",), "markersize": (12,),
     "hatch": ("xx",), "edgecolor": ("#ff00ff",), "fontsize": (12,),
-    "fontweight": ("bold", "normal"),
+    "bold": (True, False), "italic": (True,), "underline": (True,),
 }  # fmt: skip
 INNER = {
     "data": PEOPLE.head(12).assign(end=5),
@@ -171,7 +166,7 @@ def homes(part: str) -> list[str]:
 
 
 def shown(plot: Any, part: str) -> Any:
-    if part in ("title", "footnote"):
+    if part in ("title", "add_footnote"):
         return getattr(plot, part)("Text")
     return getattr(plot, part)(visible=True)
 

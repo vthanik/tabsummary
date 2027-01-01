@@ -110,8 +110,9 @@ def test_each_subject_has_one_bar_so_there_are_no_added_groups(word):
         draw(by="arm", **{word: True})
 
 
-def test_a_total_of_the_study_does_not_draw_a_subject_twice():
-    people = ts.subject_data(SIX, id="id", by="arm", total=True)
+def test_a_joined_group_does_not_draw_a_subject_twice():
+    both = {"x": "x", "y": "y", "Any": ["x", "y"]}
+    people = ts.subject_data(SIX, id="id", by="arm", levels={"arm": both})
     plot = people.plot.waterfall("change")
     assert len(plot.numbers) == 6
     assert plot._spec.groups == ("x", "y")
@@ -537,3 +538,12 @@ def test_an_empty_label_leaves_the_name_out():
 
 def test_a_symbol_alone_is_explained_too():
     assert "Died (2)" in legend(draw(marks={"Died": {"where": {"resp": "PD"}}}))
+
+
+@pytest.mark.parametrize(("n", "apart"), [(20, True), (147, True), (400, False)])
+def test_each_subject_can_be_seen_as_long_as_a_gap_can(n, apart):
+    """147 bars without a gap were one block of color. At 400, gaps are stripes."""
+    data = pd.DataFrame({"id": range(n), "change": np.linspace(60, -100, n)})
+    (bars,) = marks(draw(data))
+    gaps = np.sort(bars.x)[1:] - np.sort(bars.x2)[:-1]
+    assert np.allclose(gaps, 0.16 if apart else 0, atol=1e-9)

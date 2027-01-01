@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import polars as pl
 import pytest
-from looking import faults, texts
+from looking import and_joined, faults, texts
 
 import tabsummary as ts
 from tabsummary import InputError, SummaryWarning
@@ -72,7 +72,7 @@ def result(plot, statistic, group="All", panel="") -> pd.Series:
     return one
 
 
-def said(plot, part="stats") -> str:
+def said(plot, part="add_stats") -> str:
     return " ".join(texts(plot._layout_of(), part)).replace("\N{MINUS SIGN}", "-")
 
 
@@ -117,10 +117,10 @@ def test_two_scores_as_r(engine):
     row = result(plot, "difference", "start")
     assert (row.versus, row.method) == ("value", "DeLong")
     assert row.value == pytest.approx(parts[0])
-    assert result(plot, "p", "start").value == pytest.approx(parts[3])
+    assert result(plot, "p-value", "start").value == pytest.approx(parts[3])
     note = "Difference = area of start minus area of value. p-value: DeLong test."
     assert note in plot.notes
-    assert note not in plot.stats("area").notes, "nobody sees a difference then"
+    assert note not in plot.add_stats("area").notes, "nobody sees a difference then"
     assert faults(plot._layout_of()) == []
 
 
@@ -133,7 +133,9 @@ def test_two_scores_are_compared_in_each_panel():
         found = ts.stat.compare_roc(own["sex"] == "M", own["start"], own["value"])
         row = result(plot, "difference", "start", name)
         assert row.value == pytest.approx(found.estimate)
-        assert result(plot, "p", "start", name).value == pytest.approx(found.p_value)
+        assert result(plot, "p-value", "start", name).value == pytest.approx(
+            found.p_value
+        )
     assert said(plot).count("Difference (95% CI)") == 3
     assert faults(plot._layout_of()) == []
 
@@ -143,7 +145,7 @@ def test_three_scores_have_no_test():
     plot = ts.plot.roc(data, ["start", "value", "third"], event=MALE)
     assert "difference" not in set(plot.results["statistic"])
     with pytest.raises(InputError, match="'difference' needs two scores"):
-        plot.stats("difference")
+        plot.add_stats("difference")
 
 
 def test_the_best_cutoff():
@@ -189,9 +191,10 @@ def test_groups_and_panels():
     assert faults(plot._layout_of()) == []
 
 
-def test_groups_can_be_pooled():
-    both = {"Any dose": ["Low dose", "High dose"]}
-    plot = ts.plot.roc(BOTH, "value", event=MALE, by="group", pool=both)
+def test_a_group_can_contain_others():
+    arms = ["Placebo", "Low dose", "High dose"]
+    levels = {"group": and_joined(arms, "Any dose", arms[1:])}
+    plot = ts.plot.roc(BOTH, "value", event=MALE, by="group", levels=levels)
     want = (BOTH["group"] != "Placebo").sum()
     assert result(plot, "n", "Any dose").value == want
 
@@ -215,18 +218,18 @@ def test_the_plot_is_a_square_from_0_to_1_with_the_line_of_chance():
 def test_a_note_explains_only_what_is_printed():
     plot = ts.plot.roc(BOTH, "value", event=MALE)
     delong = "CI for the area: DeLong."
-    for one in (plot, plot.stats("area"), plot.stats("n", "area")):
+    for one in (plot, plot.add_stats("area"), plot.add_stats("n", "area")):
         assert delong in one.notes
-    for one in (plot.stats("n"), plot.stats(visible=False)):
+    for one in (plot.add_stats("n"), plot.add_stats(visible=False)):
         assert delong not in one.notes
 
 
 def test_the_statistics_in_the_order_and_the_words_of_the_user():
     plot = ts.plot.roc(BOTH, "value", event=MALE, by="group", best_cut=True)
-    page = plot.stats({"area": "AUC"}, "n")._layout_of()
-    heads = [t for t in texts(page, "stats") if t in ("AUC", "n", "Events")]
+    page = plot.add_stats({"area": "AUC"}, "n")._layout_of()
+    heads = [t for t in texts(page, "add_stats") if t in ("AUC", "n", "Events")]
     assert heads == ["AUC", "n"]
-    page = plot.stats("area", loc="lower right")._layout_of()
+    page = plot.add_stats("area", loc="lower right")._layout_of()
     assert faults(page) == []
 
 
@@ -240,13 +243,13 @@ def test_the_statistics_in_the_order_and_the_words_of_the_user():
 def test_a_wrong_statistic(word, match):
     plot = ts.plot.roc(BOTH, "value", event=MALE, best_cut=True)
     with pytest.raises(InputError, match=match):
-        plot.stats(word)
+        plot.add_stats(word)
 
 
 def test_a_part_that_was_not_calculated():
     plot = ts.plot.roc(BOTH, "value", event=MALE)
     with pytest.raises(InputError, match=r"'best cut' needs best_cut=True"):
-        plot.stats("best cut")
+        plot.add_stats("best cut")
     with pytest.raises(InputError, match=r"points\(\): no cutoff was selected"):
         plot.points(marker="s")
 
