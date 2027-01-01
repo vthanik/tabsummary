@@ -1,30 +1,37 @@
 """Before and after therapy
 
-Each group has the weight before, the weight after, and the mean change with its confidence interval. The
-rows below compare the change with usual care, adjusted for the weight before therapy (ANCOVA).
+Each group has the mean weight before and after therapy, and the mean change with its 95% confidence
+interval. The weight after therapy and the change are compared with usual care, adjusted for the weight
+before therapy (ANCOVA). With this adjustment both give the same difference.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 weights = pd.read_csv("data/anorexia.csv")
 weights["change"] = weights["after"] - weights["before"]
-
-table = (
-    ts.summary(
+(
+    ts.table(
         weights,
-        {"before": "Before", "after": "After", "change": "Change"},
-        by="therapy",
+        id="patient",
+        columns="therapy",
         levels={"therapy": ["Usual care", "Cognitive", "Family"]},
+        labels={"before": "Before", "after": "After", "change": "Change"},
     )
-    .stats("mean (sd)")
-    .stats({"change": "mean (ci)"})
+    .add_summary("before", "after", stats="mean (sd)")
+    .add_summary("change", stats="mean (ci)")
+    .add_comparison(
+        "adjusted mean (se)",
+        "difference (ci)",
+        "p-value",
+        to="Usual care",
+        covariates=["before"],
+    )
     .precision(".1f", p=".3f")
-    .compare("Usual care", of=["change"], adjust=["before"], place="below")
-    .p_values()
+    .page(fontsize=8)
+    .title("Table 6", "Weight (pounds) before and after therapy")
+    .save(
+        "before-after.pdf", "before-after.docx", "before-after.rtf", "before-after.xlsx"
+    )
 )
-
-report = tr.Report(table).title("Table 6", "Weight (pounds) before and after therapy")
-report.save("before-after.pdf", "before-after.docx", "before-after.rtf")

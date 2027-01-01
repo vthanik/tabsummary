@@ -1,35 +1,38 @@
 """Vital signs, one column for each statistic
 
-Some table shells show the statistics in columns and the groups below each other. `within` names the vital
-sign and the treatment, and `across="stats"` moves the statistics into columns.
+Some table shells show the statistics in columns and the treatments below each other. `columns="statistics"` does
+this, and `sections` names the vital sign, the treatment and the visit.
 
 `"ci"` belongs to the statistic before it, here the mean.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
-advs = pd.read_csv("data/advs.csv").merge(adsl[["USUBJID", "TRT01A"]])
-
-table = ts.over_time(
-    advs,
-    {"CHG": "Change"},
-    time="AVISIT",
-    id="USUBJID",
-    within=["PARAM", "TRT01A"],
-    levels={
-        "TRT01A": ["Placebo", "Low Dose", "High Dose"],
-        "AVISIT": ["Week 8", "Week 16", "Week 24"],
-    },
-    across="stats",
-).stats(["n", "mean", "ci", "sd", "median", "min, max"])
-
-report = tr.Report(table).title(
-    "Table 14.3.5.3",
-    "Vital signs: change from baseline",
-    "Safety population",
+advs = pd.read_csv("data/advs.csv")
+safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
+(
+    safety.table(
+        advs,
+        columns="statistics",
+        sections=["PARAM", "TRT01A", "AVISIT"],
+        where={"AVISITN": ">1"},
+        labels={
+            "AVISIT": "Visit",
+            "PARAM": "Parameter",
+            "TRT01A": "Treatment",
+            "CHG": "",
+        },
+    )
+    .add_summary("CHG", stats=["n", "mean", "ci", "sd", "median", "min, max"])
+    .page_breaks(keep_together="TRT01A")
+    .title("Table 14.3.5.3", "Vital signs: change from baseline", "Safety population")
+    .save(
+        "vital-columns.pdf",
+        "vital-columns.docx",
+        "vital-columns.rtf",
+        "vital-columns.xlsx",
+    )
 )
-report.save("vital-columns.pdf", "vital-columns.docx", "vital-columns.rtf")

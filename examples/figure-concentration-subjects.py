@@ -33,13 +33,13 @@ figure = (
     .layout(width=9, height=4.5)
 )
 
-report = tr.figure(figure).title(
+tr.Report(figure).title(
     "Figure 14.4.2",
     "Drug concentration of each subject, with the mean",
     "All subjects",
-)
-report.save(
+).save(
     "figure-concentration-subjects.pdf",
     "figure-concentration-subjects.docx",
     "figure-concentration-subjects.rtf",
+    "figure-concentration-subjects.xlsx",
 )

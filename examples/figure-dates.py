@@ -10,19 +10,21 @@ import tabreport as tr
 import tabsummary as ts
 
 adscreen = pd.read_csv("data/adscreen.csv", parse_dates=["RANDDT"])
-randomized = adscreen[adscreen["RANDDT"].notna()]
 
-figure = ts.plot.histogram(
-    randomized,
-    "RANDDT",
-    id="USUBJID",
-    binwidth="month",
-    stats="n",
-    labels={"RANDDT": "Date of randomization"},
+figure = (
+    ts.plot.histogram(
+        adscreen,
+        "RANDDT",
+        id="USUBJID",
+        where={"RANDDT": "not missing"},
+        binwidth="month",
+        stats="n",
+        labels={"RANDDT": "Date of randomization"},
+    )
+    .x_axis(ticks="every 3 months")
+    .y_axis(label="Number of patients")
 )
-figure = figure.x_axis(ticks="every 3 months").y_axis(label="Number of patients")
 
-report = tr.figure(figure).title(
+tr.Report(figure).title(
     "Figure 14.1.1.1", "Enrollment by month", "All randomized patients"
-)
-report.save("figure-dates.pdf", "figure-dates.docx", "figure-dates.rtf")
+).save("figure-dates.pdf", "figure-dates.docx", "figure-dates.rtf", "figure-dates.xlsx")

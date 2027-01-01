@@ -22,5 +22,6 @@ figure = ts.plot.pairs(
     by="species",
 )
 
-report = tr.figure(figure).title("Figure 3", "Measurements of 344 penguins")
-report.save("figure-pairs.pdf", "figure-pairs.docx", "figure-pairs.rtf")
+tr.Report(figure).title("Figure 3", "Measurements of 344 penguins").save(
+    "figure-pairs.pdf", "figure-pairs.docx", "figure-pairs.rtf", "figure-pairs.xlsx"
+)

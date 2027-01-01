@@ -1,70 +1,56 @@
 """Exposure-adjusted incidence by highest grade
 
-For each grade three columns: the subjects, the total time on treatment in years, and the rate for 100
-years. Only events during treatment count. The time is the same in each block, because every subject of the
-group was at risk. `beside=True` puts the tables next to each other. The data are simulated.
+For each grade three columns: the subjects with this grade as their highest one, the years on treatment
+of all subjects, and the subjects per 100 years. 100% is N. Only events during treatment count, because
+the years are years on treatment. `per_subject` chooses the highest grade, for each term again. The data
+are simulated.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 adsl = pd.read_csv("data/cancer_adsl.csv")
 adae = pd.read_csv("data/cancer_adae.csv")
-adsl["DAYS"] = adsl["TRTDURM"] * 30.4375
-
-# Only events during treatment count, because the years are years on treatment.
-adae = adae.merge(adsl[["USUBJID", "DAYS"]])
-adae = adae[adae["ASTDY"] <= adae["DAYS"]].drop(columns="DAYS")
-# For each subject and term, the event with the highest grade. The rate counts it once.
-worst = adae.sort_values("AETOXGR").drop_duplicates(["USUBJID", "AEDECOD"], keep="last")
-overall = adae.sort_values("AETOXGR").drop_duplicates("USUBJID", keep="last")
-rows = pd.concat([overall.assign(AEDECOD="Any adverse event"), worst])
-terms = ["Any adverse event", *sorted(adae["AEDECOD"].unique())]
-
+adsl["DAYS"] = adsl["TRTDURM"] * 30.4375  # a month has 365.25 / 12 days
+# Only the events during treatment
+last_day = adae["USUBJID"].map(adsl.set_index("USUBJID")["DAYS"])
+adae = adae[adae["ASTDY"] <= last_day]
 safety = ts.subject_data(
     adsl,
     id="USUBJID",
     where={"TRT01P": "New drug"},
     labels={"DAYS": "time on treatment"},
-    levels={"AEDECOD": terms},
 )
-grades = {"Grade 1": 1, "Grade 2": 2, "Grade 3": 3, "Grade 4-5": ">=4"}
-table = (
-    ts.combine(
-        {
-            grade: safety.counts(
-                rows,
-                {"AEDECOD": "Preferred term"},
-                where={"AETOXGR": value},
-                time_at_risk="DAYS",
-                time_unit="days",
-                per=100,
-                across="stats",
-            )
-            for grade, value in grades.items()
+rate = {
+    "count": "subjects",
+    "time": "DAYS",
+    "time_unit": "days",
+    "per": "100 years",
+    "stats": ["n (%)", "{years:.0f}", "{rate:.1f}"],
+}
+(
+    safety.table(
+        adae,
+        columns=["AETOXGR", "statistics"],
+        per_subject={"AETOXGR": "highest"},
+        levels={
+            "AETOXGR": {"Grade 1": 1, "Grade 2": 2, "Grade 3": 3, "Grade 4-5": ">=4"}
         },
-        beside=True,
+        labels={"AEDECOD": "Preferred term", "AETOXGR": "Highest grade"},
     )
-    .stats(["n (%)", "Years: {years:.0f}", "Rate: {event rate:.1f}"])
-    .texts(
-        {
-            "Event rate = all events, including repeated events, per 100 subject-years at risk.": (
-                "Rate: subjects with the event per 100 years on treatment."
-            )
-        }
+    .add_rate(label="Any adverse event", **rate)
+    .add_rate("AEDECOD", **rate)
+    .title(
+        "Table 14.3.1.15",
+        "Adverse events per 100 years on treatment, by highest grade",
+        "Safety population",
+        "Treatment: New drug",
     )
-)
-
-report = tr.Report(table).title(
-    "Table 14.3.1.15",
-    "Adverse events per 100 years on treatment, by highest grade",
-    "Safety population",
-    "Treatment: New drug (N = 80)",
-)
-report.save(
-    "adverse-events-exposure-grade.pdf",
-    "adverse-events-exposure-grade.docx",
-    "adverse-events-exposure-grade.rtf",
+    .save(
+        "adverse-events-exposure-grade.pdf",
+        "adverse-events-exposure-grade.docx",
+        "adverse-events-exposure-grade.rtf",
+        "adverse-events-exposure-grade.xlsx",
+    )
 )

@@ -27,7 +27,13 @@ figure = safety.plot.upset(
     most=12,
 )
 
-report = tr.figure(figure).title(
-    "Figure 14.3.1.5", "Combinations of adverse events", "Safety population"
+(
+    tr.Report(figure)
+    .title("Figure 14.3.1.5", "Combinations of adverse events", "Safety population")
+    .save(
+        "figure-upset.pdf",
+        "figure-upset.docx",
+        "figure-upset.rtf",
+        "figure-upset.xlsx",
+    )
 )
-report.save("figure-upset.pdf", "figure-upset.docx", "figure-upset.rtf")

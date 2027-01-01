@@ -1,39 +1,42 @@
 """Why subjects are not in the efficacy population
 
-From one population to the next: those who left because they withdrew, those left out for another reason,
-and those who remain. The reasons are simulated.
+From the safety population to the efficacy population: first those who remain, then those who left because they
+withdrew and those left out for another reason. 100% is all subjects of the safety population. The reasons
+are simulated.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 adexcl = pd.read_csv("data/adexcl.csv")  # one row for each subject who is left out
-safety = ts.subject_data(
-    adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"}, total=True
-)
-
+safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
+# A subject who is not in adexcl is in the efficacy population
 everybody = adsl[["USUBJID"]].merge(adexcl, how="left").fillna({"KIND": "In"})
-table = safety.counts(
-    everybody,
-    {"KIND": "Group", "REASON": "Reason"},
-    missing=False,
-    levels={
-        "KIND": {
-            "Excluded because of withdrawal": "Withdrawal",
-            "Excluded for another reason": "Other",
-            "In the efficacy population": "In",
-        }
-    },
-).blank_lines()
-
-report = tr.Report(table).title(
-    "Table 14.1.4.1",
-    "From the safety population to the efficacy population",
-    "Safety population",
-)
-report.save(
-    "populations-reasons.pdf", "populations-reasons.docx", "populations-reasons.rtf"
+(
+    safety.table(
+        everybody,
+        total=True,
+        levels={
+            "KIND": {
+                "Excluded because of withdrawal": "Withdrawal",
+                "Excluded for another reason": "Other",
+                "In the efficacy population": "In",
+            }
+        },
+        labels={"KIND": "Group", "REASON": "Reason"},
+    )
+    .add_count("REASON", inside="KIND", sort="frequency")
+    .title(
+        "Table 14.1.4.1",
+        "From the safety population to the efficacy population",
+        "Safety population",
+    )
+    .save(
+        "populations-reasons.pdf",
+        "populations-reasons.docx",
+        "populations-reasons.rtf",
+        "populations-reasons.xlsx",
+    )
 )

@@ -8,7 +8,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content=".compare() estimates the difference between groups. A regression model relates the outcome to several variables at the same time, for example age, sex, smoking and treatment.">
+        <meta name="description" content="A regression model relates an outcome to several variables at the same time, for example a low birth weight to age, smoking and race. .add_model() adds a model to a table.">
       
       
       
@@ -729,7 +729,7 @@
   <span class="md-ellipsis">
     
   
-  Define the study population
+  Define who is counted
 
     
   </span>
@@ -837,7 +837,7 @@
   <span class="md-ellipsis">
     
   
-  Order, labels and combined groups
+  Order, names and combined groups
 
     
   </span>
@@ -1254,6 +1254,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#each-predictor-alone-and-all-together" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Each predictor alone, and all together
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#time-to-event-cox-model" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1276,10 +1287,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#all-types-of-models" class="md-nav__link">
+  <a href="#a-ratio-of-geometric-means" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        All types of models
+        A ratio of geometric means
       </span>
     </span>
   </a>
@@ -1287,10 +1298,43 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#access-all-results" class="md-nav__link">
+  <a href="#all-visits-in-one-model-mmrm" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Access all results
+        All visits in one model: MMRM
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#all-kinds-of-models" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        All kinds of models
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#choose-the-method" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Choose the method
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#take-the-numbers-out" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Take the numbers out
       </span>
     </span>
   </a>
@@ -1342,7 +1386,7 @@
   <span class="md-ellipsis">
     
   
-  Combine tables and use existing results
+  Several parts in one table, several tables in one file
 
     
   </span>
@@ -1872,7 +1916,7 @@
   <span class="md-ellipsis">
     
   
-  Save to PDF, Word and RTF
+  Save to PDF, Word, RTF and Excel
 
     
   </span>
@@ -1899,7 +1943,7 @@
   <span class="md-ellipsis">
     
   
-  Apply a house style
+  Change the look
 
     
   </span>
@@ -1926,7 +1970,7 @@
   <span class="md-ellipsis">
     
   
-  Extract results
+  Get the numbers, or bring your own
 
     
   </span>
@@ -1956,8 +2000,6 @@
   
     
     
-      
-        
       
         
       
@@ -2024,33 +2066,6 @@
     
   
   Use with an AI assistant
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="./gtsummary.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  For users of gtsummary
 
     
   </span>
@@ -3627,7 +3642,7 @@
   <span class="md-ellipsis">
     
   
-  Change by visit
+  Change by visit (ANCOVA)
 
     
   </span>
@@ -7731,7 +7746,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../examples/means-letters.html" class="md-nav__link">
+      <a href="../examples/means-by-day.html" class="md-nav__link">
         
   
   
@@ -7740,7 +7755,7 @@
   <span class="md-ellipsis">
     
   
-  Letters for differences
+  Means on several days
 
     
   </span>
@@ -8096,7 +8111,7 @@
   <span class="md-ellipsis">
     
   
-  Models side by side
+  Three linear models
 
     
   </span>
@@ -9178,22 +9193,6 @@
       
         
       
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
     
     
     
@@ -9216,7 +9215,7 @@
   <span class="md-ellipsis">
     
   
-  Create a table
+  Start a table
 
     
   </span>
@@ -9238,7 +9237,7 @@
               <span class="md-nav__icon md-icon"></span>
               
   
-  Create a table
+  Start a table
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
@@ -9260,6 +9259,33 @@
     
   
   subject_data
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/table.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  table
 
     
   </span>
@@ -9306,141 +9332,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/summary.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  summary
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../reference/counts.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  counts
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../reference/over_time.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  over_time
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../reference/survival.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  survival
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../reference/crosstab.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  crosstab
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../reference/correlations.html" class="md-nav__link">
         
   
@@ -9449,114 +9340,6 @@
     
   
   correlations
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../reference/model.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  model
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../reference/listing.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  listing
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../reference/combine.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  combine
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../reference/from_numbers.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  from_numbers
 
     
   </span>
@@ -9584,15 +9367,95 @@
   
   
   
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../reference/table/rows/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Add rows and comparisons
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_1_3" id="__nav_3_1_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_1_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_1_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Add rows and comparisons
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
     <li class="md-nav__item">
-      <a href="../reference/model_options.html" class="md-nav__link">
+      <a href="../reference/table/add_count.html" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Options of a model
+  Table.add_count
 
     
   </span>
@@ -9611,17 +9474,209 @@
   
   
   
+    <li class="md-nav__item">
+      <a href="../reference/table/add_summary.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Table.add_summary
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/table/add_part.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Table.add_part
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/table/add_rate.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Table.add_rate
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/table/add_survival.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Table.add_survival
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/table/add_model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Table.add_model
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/table/add_numbers.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Table.add_numbers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/table/add_comparison.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Table.add_comparison
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
     
     
       
         
           
-        
-      
-        
-      
-        
-      
         
       
         
@@ -9649,14 +9704,14 @@
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../reference/cells/index.html" class="md-nav__link ">
+            <a href="../reference/table/using/index.html" class="md-nav__link ">
               
   
   
   <span class="md-ellipsis">
     
   
-  Change a table
+  Decimals and results
 
     
   </span>
@@ -9678,7 +9733,7 @@
               <span class="md-nav__icon md-icon"></span>
               
   
-  Change a table
+  Decimals and results
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
@@ -9692,14 +9747,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/stats.html" class="md-nav__link">
+      <a href="../reference/table/precision.html" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Result.stats
+  Table.precision
 
     
   </span>
@@ -9719,14 +9774,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/precision.html" class="md-nav__link">
+      <a href="../reference/table/numbers.html" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Result.precision
+  Table.numbers
 
     
   </span>
@@ -9746,14 +9801,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/headings.html" class="md-nav__link">
+      <a href="../reference/table/explain.html" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Result.headings
+  Table.explain
 
     
   </span>
@@ -9773,14 +9828,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/show_n.html" class="md-nav__link">
+      <a href="../reference/table/to_great_tables.html" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Result.show_n
+  Table.to_great_tables
 
     
   </span>
@@ -9800,95 +9855,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/texts.html" class="md-nav__link">
+      <a href="../reference/table/pipe.html" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Result.texts
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../reference/abbreviations.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Result.abbreviations
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../reference/blank_lines.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Result.blank_lines
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../reference/pipe.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Result.pipe
+  Table.pipe
 
     
   </span>
@@ -9916,243 +9890,15 @@
   
   
   
-    
-    
-      
-        
-          
-        
-      
-        
-      
-        
-      
-        
-      
-    
-    
-    
-      
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1_5" >
-        
-          
-          <div class="md-nav__link md-nav__container">
-            <a href="../reference/comparing/index.html" class="md-nav__link ">
-              
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Compare groups
-
-    
-  </span>
-  
-  
-
-            </a>
-            
-              
-              <label class="md-nav__link " for="__nav_3_1_5" id="__nav_3_1_5_label" tabindex="0">
-                <span class="md-nav__icon md-icon"></span>
-              </label>
-            
-          </div>
-        
-        
-          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_1_5_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_3_1_5">
-              <span class="md-nav__icon md-icon"></span>
-              
-  
-  Compare groups
-
-            </label>
-            <ul class="md-nav__list" data-md-scrollfix>
-              
-                
-              
-                
-                  
-  
-  
-  
-  
     <li class="md-nav__item">
-      <a href="../reference/compare.html" class="md-nav__link">
+      <a href="../reference/table/look.html" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Result.compare
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../reference/p_values.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Result.p_values
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../reference/subgroups.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Result.subgroups
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-            </ul>
-          </nav>
-        
-      
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    
-    
-      
-        
-          
-        
-      
-        
-      
-        
-      
-    
-    
-    
-      
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1_6" >
-        
-          
-          <div class="md-nav__link md-nav__container">
-            <a href="../reference/using/index.html" class="md-nav__link ">
-              
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Use the results
-
-    
-  </span>
-  
-  
-
-            </a>
-            
-              
-              <label class="md-nav__link " for="__nav_3_1_6" id="__nav_3_1_6_label" tabindex="0">
-                <span class="md-nav__icon md-icon"></span>
-              </label>
-            
-          </div>
-        
-        
-          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_1_6_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_3_1_6">
-              <span class="md-nav__icon md-icon"></span>
-              
-  
-  Use the results
-
-            </label>
-            <ul class="md-nav__list" data-md-scrollfix>
-              
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../reference/results.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Result
+  Titles, borders and files
 
     
   </span>
@@ -10179,7 +9925,7 @@
   <span class="md-ellipsis">
     
   
-  InputError
+  Errors and warnings
 
     
   </span>
@@ -10187,15 +9933,6 @@
   
 
       </a>
-    </li>
-  
-
-                
-              
-            </ul>
-          </nav>
-        
-      
     </li>
   
 
@@ -13013,6 +12750,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#each-predictor-alone-and-all-together" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Each predictor alone, and all together
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#time-to-event-cox-model" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -13035,10 +12783,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#all-types-of-models" class="md-nav__link">
+  <a href="#a-ratio-of-geometric-means" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        All types of models
+        A ratio of geometric means
       </span>
     </span>
   </a>
@@ -13046,10 +12794,43 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#access-all-results" class="md-nav__link">
+  <a href="#all-visits-in-one-model-mmrm" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Access all results
+        All visits in one model: MMRM
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#all-kinds-of-models" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        All kinds of models
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#choose-the-method" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Choose the method
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#take-the-numbers-out" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Take the numbers out
       </span>
     </span>
   </a>
@@ -13206,8 +12987,8 @@
 
 
 <h1 id="regression-models">Regression models<a class="headerlink" href="#regression-models" title="Permanent link">&para;</a></h1>
-<p><code>.compare()</code> estimates the difference between groups. A regression model relates the outcome to <strong>several
-variables at the same time</strong>, for example age, sex, smoking and treatment.</p>
+<p>A regression model relates an outcome to <strong>several variables at the same time</strong>, for example a low birth weight to age,
+smoking and race. <code>.add_model()</code> adds a model to a table. The rows are the predictors, and the columns are the estimates.</p>
 <table>
 <thead>
 <tr>
@@ -13225,190 +13006,290 @@ variables at the same time</strong>, for example age, sex, smoking and treatment
 <td>A variable that may be associated with the outcome, for example smoking</td>
 </tr>
 <tr>
-<td>Odds ratio</td>
-<td>The factor by which the odds of the outcome change with the predictor. 1 means no association</td>
+<td>Class</td>
+<td>A predictor with categories, such as race. All other predictors are numbers</td>
 </tr>
 <tr>
 <td>Reference</td>
 <td>The category that the other categories are compared with</td>
 </tr>
+<tr>
+<td>Odds ratio</td>
+<td>The factor by which the odds of the outcome change with the predictor. 1 means no association</td>
+</tr>
 </tbody>
 </table>
-<p>A call names the data, the type of model, the outcome and the predictors.</p>
+<p>To compare the treatments of a table, with or without covariates, you need no model of your own:
+<a href="compare.html#adjust-for-other-variables"><code>.add_comparison()</code></a> does that.</p>
 <h2 id="binary-outcome-logistic-regression">Binary outcome: logistic regression<a class="headerlink" href="#binary-outcome-logistic-regression" title="Permanent link">&para;</a></h2>
+<p>Say in this order:</p>
+<ol>
+<li>The kind of model, <code>"logistic"</code>.</li>
+<li>The outcome. <code>event={"low_weight": "yes"}</code> names the column and the value that means "it happened".</li>
+<li>The <code>predictors</code>, all of them.</li>
+<li>In <code>classes</code>, the predictors that have categories.</li>
+<li>In <code>reference</code>, the category to compare with, for each class.</li>
+</ol>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">tabsummary</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ts</span>
 
 <span class="n">births</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">"data/births.csv"</span><span class="p">)</span>
-<span class="n">model</span> <span class="o">=</span> <span class="n">ts</span><span class="o">.</span><span class="n">model</span><span class="p">(</span>
+<span class="n">births</span><span class="p">[</span><span class="s2">"age"</span><span class="p">]</span> <span class="o">=</span> <span class="n">births</span><span class="p">[</span><span class="s2">"age"</span><span class="p">]</span> <span class="o">/</span> <span class="mi">5</span>
+<span class="n">mothers</span> <span class="o">=</span> <span class="n">ts</span><span class="o">.</span><span class="n">table</span><span class="p">(</span>
     <span class="n">births</span><span class="p">,</span>
-    <span class="n">kind</span><span class="o">=</span><span class="s2">"logistic"</span><span class="p">,</span>
-    <span class="n">event</span><span class="o">=</span><span class="p">{</span><span class="s2">"low_weight"</span><span class="p">:</span> <span class="s2">"yes"</span><span class="p">},</span>
-    <span class="n">predictors</span><span class="o">=</span><span class="p">{</span><span class="s2">"age"</span><span class="p">:</span> <span class="s2">"Age (years)"</span><span class="p">,</span> <span class="s2">"smokes"</span><span class="p">:</span> <span class="s2">"Smokes"</span><span class="p">,</span> <span class="s2">"race"</span><span class="p">:</span> <span class="s2">"Race"</span><span class="p">},</span>
-    <span class="n">reference</span><span class="o">=</span><span class="p">{</span><span class="s2">"smokes"</span><span class="p">:</span> <span class="s2">"no"</span><span class="p">,</span> <span class="s2">"race"</span><span class="p">:</span> <span class="s2">"White"</span><span class="p">},</span>
-    <span class="n">per</span><span class="o">=</span><span class="p">{</span><span class="s2">"age"</span><span class="p">:</span> <span class="mi">5</span><span class="p">},</span>
-    <span class="n">alone</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="nb">id</span><span class="o">=</span><span class="s2">"mother"</span><span class="p">,</span>
+    <span class="n">labels</span><span class="o">=</span><span class="p">{</span><span class="s2">"age"</span><span class="p">:</span> <span class="s2">"Age, per 5 years"</span><span class="p">,</span> <span class="s2">"smokes"</span><span class="p">:</span> <span class="s2">"Smokes"</span><span class="p">,</span> <span class="s2">"race"</span><span class="p">:</span> <span class="s2">"Race"</span><span class="p">},</span>
 <span class="p">)</span>
-<span class="n">model</span>
+<span class="n">mothers</span><span class="o">.</span><span class="n">add_model</span><span class="p">(</span>
+    <span class="s2">"logistic"</span><span class="p">,</span>
+    <span class="n">event</span><span class="o">=</span><span class="p">{</span><span class="s2">"low_weight"</span><span class="p">:</span> <span class="s2">"yes"</span><span class="p">},</span>
+    <span class="n">predictors</span><span class="o">=</span><span class="p">[</span><span class="s2">"age"</span><span class="p">,</span> <span class="s2">"smokes"</span><span class="p">,</span> <span class="s2">"race"</span><span class="p">],</span>
+    <span class="n">classes</span><span class="o">=</span><span class="p">[</span><span class="s2">"smokes"</span><span class="p">,</span> <span class="s2">"race"</span><span class="p">],</span>
+    <span class="n">reference</span><span class="o">=</span><span class="p">{</span><span class="s2">"smokes"</span><span class="p">:</span> <span class="s2">"no"</span><span class="p">,</span> <span class="s2">"race"</span><span class="p">:</span> <span class="s2">"White"</span><span class="p">},</span>
+<span class="p">)</span>
 </code></pre></div>
-<div class="made"><div><div class="tabreport" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><colgroup><col style="width:1.442in"><col style="width:0.430in"><col style="width:0.688in"><col style="width:1.336in"><col style="width:0.564in"><col style="width:1.336in"><col style="width:0.564in"></colgroup><thead style="border:0;"><tr style="background:none"><th colspan="3" scope="colgroup" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);height:1.2em"></th><th colspan="2" scope="colgroup" style="padding:3pt 5.4pt 0pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4)"><div style="border-bottom:0.75pt solid light-dark(#ADB5BD,#5A6570);padding-bottom:3pt">Alone</div></th><th colspan="2" scope="colgroup" style="padding:3pt 5.4pt 0pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4)"><div style="border-bottom:0.75pt solid light-dark(#ADB5BD,#5A6570);padding-bottom:3pt">Together</div></th></tr><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> </th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">n</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Events</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Odds ratio (95% CI)</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">p</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Odds ratio (95% CI)</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">p</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Age (years), per 5</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left">189</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left">59</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:13ch;text-align:left">0.77 (0.57, 1.05)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left">0.105</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:13ch;text-align:left">0.84 (0.61, 1.17)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left">0.296</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Smokes</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">   </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">  </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">             </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">     </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">             </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">     </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">no</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left">115</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left">29</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:13ch;text-align:left">reference      </span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">     </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">             </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">     </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">yes</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left"> 74</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left">30</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:13ch;text-align:left">2.02 (1.08, 3.78)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left">0.028</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:13ch;text-align:left">3.01 (1.45, 6.23)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left">0.003</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Race</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">   </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">  </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">             </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">     </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">             </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">     </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Black</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left"> 26</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left">11</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:13ch;text-align:left">2.33 (0.94, 5.77)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left">0.068</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:13ch;text-align:left">2.75 (1.05, 7.23)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left">0.040</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Other</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left"> 67</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left">25</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:13ch;text-align:left">1.89 (0.96, 3.74)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left">0.067</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:13ch;text-align:left">2.88 (1.30, 6.38)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left">0.009</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">White</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:3ch;text-align:left"> 96</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:2ch;text-align:left">23</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:13ch;text-align:left">reference      </span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">     </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">             </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">     </td></tr></tbody><tfoot><tr style="background:none"><td colspan="7" style="padding:3px 0 0;border:0;text-align:left"><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">Alone = separate model for each predictor. Together = one model with all predictors. All models use the same rows.</div><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">Logistic regression, Wald confidence limits, Wald tests, type 3.</div></td></tr></tfoot></table></div></div></div>
-<p><code>alone=True</code> adds the unadjusted results: each predictor in a model of its own, beside the model with
-all predictors. This is the usual layout in articles. <code>per</code> sets the size of the difference that an odds
-ratio refers to. Here <code>per={"age": 5}</code> gives the odds ratio for a difference of 5 years, because the
-effect of a single year is small.</p>
+<div class="made"><div><div class="tabreport" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><colgroup><col style="width:1.336in"><col style="width:0.430in"><col style="width:0.688in"><col style="width:1.336in"><col style="width:0.723in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4);height:1.2em"></th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">n</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Events</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Odds ratio (95% CI)</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">p-value</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Age, per 5 years</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left;white-space:pre">189</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left;white-space:pre">59</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.84 (0.61, 1.17)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left;white-space:pre">0.296</span></td></tr><tr style="background:none"><td colspan="5" style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Smokes</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">   </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">  </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">     </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">no</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left;white-space:pre">115</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left;white-space:pre">29</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">reference</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">     </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">yes</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left;white-space:pre"> 74</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left;white-space:pre">30</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">3.01 (1.45, 6.23)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left;white-space:pre">0.003</span></td></tr><tr style="background:none"><td colspan="5" style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Race</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">   </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">  </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">     </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Black</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left;white-space:pre"> 26</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left;white-space:pre">11</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">2.75 (1.05, 7.23)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left;white-space:pre">0.040</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Other</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left;white-space:pre"> 67</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left;white-space:pre">25</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">2.88 (1.30, 6.38)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left;white-space:pre">0.009</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">White</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:3ch;text-align:left;white-space:pre"> 96</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:2ch;text-align:left;white-space:pre">23</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">reference</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">     </td></tr></tbody><tfoot><tr style="background:none"><td colspan="5" style="padding:3px 0 0;border:0;text-align:left"><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">Logistic regression, Wald confidence limits, Wald tests, type 3.</div></td></tr></tfoot></table></div></div></div>
+<p>The odds ratio of a number belongs to an increase of 1. The effect of a single year is small, so the program divides the
+age by 5 first and says so in the label. The odds ratio is then that of 5 years.</p>
+<p>A table with a model holds models only, because its columns are estimates and not treatments.</p>
+<h2 id="each-predictor-alone-and-all-together">Each predictor alone, and all together<a class="headerlink" href="#each-predictor-alone-and-all-together" title="Permanent link">&para;</a></h2>
+<p>Many articles show the unadjusted results, each predictor in a model of its own, and the results of the model with all
+predictors. <code>.add_part()</code> starts a part of the table with its own heading:</p>
+<div class="highlight"><pre><span></span><code><span class="n">low_weight</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"event"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"low_weight"</span><span class="p">:</span> <span class="s2">"yes"</span><span class="p">},</span>
+    <span class="s2">"predictors"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"age"</span><span class="p">,</span> <span class="s2">"smokes"</span><span class="p">,</span> <span class="s2">"race"</span><span class="p">],</span>
+    <span class="s2">"classes"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"smokes"</span><span class="p">,</span> <span class="s2">"race"</span><span class="p">],</span>
+    <span class="s2">"reference"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"smokes"</span><span class="p">:</span> <span class="s2">"no"</span><span class="p">,</span> <span class="s2">"race"</span><span class="p">:</span> <span class="s2">"White"</span><span class="p">},</span>
+<span class="p">}</span>
+<span class="p">(</span>
+    <span class="n">mothers</span><span class="o">.</span><span class="n">add_part</span><span class="p">(</span><span class="s2">"Unadjusted"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_model</span><span class="p">(</span><span class="s2">"logistic"</span><span class="p">,</span> <span class="n">separate</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="o">**</span><span class="n">low_weight</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_part</span><span class="p">(</span><span class="s2">"Adjusted"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_model</span><span class="p">(</span><span class="s2">"logistic"</span><span class="p">,</span> <span class="o">**</span><span class="n">low_weight</span><span class="p">)</span>
+<span class="p">)</span>
+</code></pre></div>
+<div class="made"><div><div class="tabreport" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><colgroup><col style="width:1.425in"><col style="width:0.430in"><col style="width:0.688in"><col style="width:1.336in"><col style="width:0.723in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4);height:1.2em"></th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">n</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Events</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Odds ratio (95% CI)</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">p-value</th></tr></thead><tbody><tr style="background:none"><td colspan="5" style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:bold;white-space:pre-wrap">Unadjusted</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Age, per 5 years</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left;white-space:pre">189</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left;white-space:pre">59</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.77 (0.57, 1.05)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left;white-space:pre">0.105</span></td></tr><tr style="background:none"><td colspan="5" style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Smokes</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">   </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">  </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">     </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 18.188pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">no</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left;white-space:pre">115</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left;white-space:pre">29</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">reference</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">     </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 18.188pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">yes</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left;white-space:pre"> 74</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left;white-space:pre">30</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">2.02 (1.08, 3.78)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left;white-space:pre">0.028</span></td></tr><tr style="background:none"><td colspan="5" style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Race</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">   </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">  </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">     </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 18.188pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Black</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left;white-space:pre"> 26</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left;white-space:pre">11</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">2.33 (0.94, 5.77)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left;white-space:pre">0.068</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 18.188pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Other</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left;white-space:pre"> 67</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left;white-space:pre">25</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">1.89 (0.96, 3.74)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left;white-space:pre">0.067</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 18.188pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">White</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left;white-space:pre"> 96</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left;white-space:pre">23</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">reference</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">     </td></tr><tr style="background:none"><td colspan="5" style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td></tr><tr style="background:none"><td colspan="5" style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:bold;white-space:pre-wrap">Adjusted</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Age, per 5 years</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left;white-space:pre">189</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left;white-space:pre">59</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.84 (0.61, 1.17)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left;white-space:pre">0.296</span></td></tr><tr style="background:none"><td colspan="5" style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Smokes</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">   </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">  </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">     </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 18.188pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">no</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left;white-space:pre">115</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left;white-space:pre">29</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">reference</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">     </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 18.188pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">yes</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left;white-space:pre"> 74</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left;white-space:pre">30</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">3.01 (1.45, 6.23)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left;white-space:pre">0.003</span></td></tr><tr style="background:none"><td colspan="5" style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Race</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">   </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">  </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">     </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 18.188pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Black</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left;white-space:pre"> 26</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left;white-space:pre">11</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">2.75 (1.05, 7.23)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left;white-space:pre">0.040</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 18.188pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Other</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left;white-space:pre"> 67</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left;white-space:pre">25</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">2.88 (1.30, 6.38)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left;white-space:pre">0.009</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 18.188pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">White</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:3ch;text-align:left;white-space:pre"> 96</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:2ch;text-align:left;white-space:pre">23</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">reference</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">     </td></tr></tbody><tfoot><tr style="background:none"><td colspan="5" style="padding:3px 0 0;border:0;text-align:left"><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">Logistic regression, Wald confidence limits, Wald tests, type 3.</div></td></tr></tfoot></table></div></div></div>
+<p><code>separate=True</code> makes one model for each predictor. <code>low_weight</code> is a dictionary with the words that both steps share, and
+<code>**</code> puts them into the call.</p>
 <h2 id="time-to-event-cox-model">Time to event: Cox model<a class="headerlink" href="#time-to-event-cox-model" title="Permanent link">&para;</a></h2>
+<p><code>"cox"</code> needs the time and the event:</p>
 <div class="highlight"><pre><span></span><code><span class="n">lung</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">"data/lung.csv"</span><span class="p">)</span>
-<span class="n">ts</span><span class="o">.</span><span class="n">model</span><span class="p">(</span>
-    <span class="n">lung</span><span class="p">,</span>
-    <span class="n">kind</span><span class="o">=</span><span class="s2">"cox"</span><span class="p">,</span>
+<span class="n">lung</span><span class="p">[</span><span class="s2">"age"</span><span class="p">]</span> <span class="o">=</span> <span class="n">lung</span><span class="p">[</span><span class="s2">"age"</span><span class="p">]</span> <span class="o">/</span> <span class="mi">10</span>
+<span class="n">patients</span> <span class="o">=</span> <span class="n">ts</span><span class="o">.</span><span class="n">table</span><span class="p">(</span>
+    <span class="n">lung</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="s2">"patient"</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="p">{</span><span class="s2">"age"</span><span class="p">:</span> <span class="s2">"Age, per 10 years"</span><span class="p">,</span> <span class="s2">"sex"</span><span class="p">:</span> <span class="s2">"Sex"</span><span class="p">,</span> <span class="s2">"ecog"</span><span class="p">:</span> <span class="s2">"ECOG score"</span><span class="p">}</span>
+<span class="p">)</span>
+<span class="n">patients</span><span class="o">.</span><span class="n">add_model</span><span class="p">(</span>
+    <span class="s2">"cox"</span><span class="p">,</span>
     <span class="n">time</span><span class="o">=</span><span class="s2">"days"</span><span class="p">,</span>
     <span class="n">event</span><span class="o">=</span><span class="p">{</span><span class="s2">"died"</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span>
-    <span class="n">predictors</span><span class="o">=</span><span class="p">{</span><span class="s2">"age"</span><span class="p">:</span> <span class="s2">"Age (years)"</span><span class="p">,</span> <span class="s2">"sex"</span><span class="p">:</span> <span class="s2">"Sex"</span><span class="p">,</span> <span class="s2">"ecog"</span><span class="p">:</span> <span class="s2">"ECOG score"</span><span class="p">},</span>
+    <span class="n">predictors</span><span class="o">=</span><span class="p">[</span><span class="s2">"age"</span><span class="p">,</span> <span class="s2">"sex"</span><span class="p">,</span> <span class="s2">"ecog"</span><span class="p">],</span>
+    <span class="n">classes</span><span class="o">=</span><span class="p">[</span><span class="s2">"sex"</span><span class="p">],</span>
     <span class="n">reference</span><span class="o">=</span><span class="p">{</span><span class="s2">"sex"</span><span class="p">:</span> <span class="s2">"Men"</span><span class="p">},</span>
-    <span class="n">per</span><span class="o">=</span><span class="p">{</span><span class="s2">"age"</span><span class="p">:</span> <span class="mi">10</span><span class="p">},</span>
 <span class="p">)</span>
 </code></pre></div>
-<div class="made"><div><div class="tabreport" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><colgroup><col style="width:1.531in"><col style="width:0.430in"><col style="width:0.688in"><col style="width:1.336in"><col style="width:0.657in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> </th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">n</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Events</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Hazard ratio (95% CI)</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">p</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Age (years), per 10</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left">227</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left">164</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:13ch;text-align:left">1.12 (0.93, 1.34)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:5.5ch;text-align:left"> 0.232</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Sex</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">   </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">   </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">             </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">      </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Men</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left">137</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left">111</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:13ch;text-align:left">reference      </span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">      </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Women</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left"> 90</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left"> 53</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:13ch;text-align:left">0.58 (0.41, 0.80)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:5.5ch;text-align:left">&lt;0.001</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">ECOG score</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:3ch;text-align:left">227</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:3ch;text-align:left">164</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:13ch;text-align:left">1.59 (1.27, 1.99)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:5.5ch;text-align:left">&lt;0.001</span></td></tr></tbody><tfoot><tr style="background:none"><td colspan="5" style="padding:3px 0 0;border:0;text-align:left"><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">227 of 228 subjects are included in the model. Missing values: ECOG score (1).</div><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">Cox model, Efron method for ties, Wald confidence limits, Wald tests, type 3.</div></td></tr></tfoot></table></div></div></div>
+<div class="made"><div><div class="tabreport" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><colgroup><col style="width:1.425in"><col style="width:0.430in"><col style="width:0.688in"><col style="width:1.336in"><col style="width:0.723in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4);height:1.2em"></th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">n</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Events</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Hazard ratio (95% CI)</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">p-value</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Age, per 10 years</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left;white-space:pre">227</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left;white-space:pre">164</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">1.12 (0.93, 1.34)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:5.5ch;text-align:left;white-space:pre"> 0.232</span></td></tr><tr style="background:none"><td colspan="5" style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Sex</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">   </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">   </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">      </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Men</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left;white-space:pre">137</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left;white-space:pre">111</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">reference</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">      </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Women</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left;white-space:pre"> 90</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left;white-space:pre"> 53</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.58 (0.41, 0.80)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:5.5ch;text-align:left;white-space:pre">&lt;0.001</span></td></tr><tr style="background:none"><td colspan="5" style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">ECOG score</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:3ch;text-align:left;white-space:pre">227</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:3ch;text-align:left;white-space:pre">164</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">1.59 (1.27, 1.99)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:5.5ch;text-align:left;white-space:pre">&lt;0.001</span></td></tr></tbody><tfoot><tr style="background:none"><td colspan="5" style="padding:3px 0 0;border:0;text-align:left"><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">Model: 227 of 228 subjects. Missing values: ECOG score (1).</div><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">ECOG score is a number in the model: the estimate belongs to an increase of 1.</div><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">Cox model, Efron method for ties, Wald confidence limits, Wald tests, type 3.</div></td></tr></tfoot></table></div></div></div>
+<p>One patient has no ECOG score. The model leaves this patient out, and a note gives the number.</p>
+<p>The ECOG score is a number here, so its hazard ratio belongs to one step on the scale. To get a hazard ratio for each
+score, write <code>ecog</code> in <code>classes</code> too, with a <code>reference</code>.</p>
 <h2 id="continuous-outcome-linear-model">Continuous outcome: linear model<a class="headerlink" href="#continuous-outcome-linear-model" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">model</span><span class="p">(</span>
-    <span class="n">births</span><span class="p">,</span>
-    <span class="n">kind</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">,</span>
+<p><code>"linear"</code> needs the column with the outcome in <code>value</code>. <code>show</code> names the predictors that print. The others stay in the
+model, and a note names them:</p>
+<div class="highlight"><pre><span></span><code><span class="n">mothers</span><span class="o">.</span><span class="n">add_model</span><span class="p">(</span>
+    <span class="s2">"linear"</span><span class="p">,</span>
     <span class="n">value</span><span class="o">=</span><span class="s2">"birth_weight"</span><span class="p">,</span>
-    <span class="n">predictors</span><span class="o">=</span><span class="p">{</span><span class="s2">"smokes"</span><span class="p">:</span> <span class="s2">"Smokes"</span><span class="p">,</span> <span class="s2">"race"</span><span class="p">:</span> <span class="s2">"Race"</span><span class="p">},</span>
-    <span class="n">reference</span><span class="o">=</span><span class="p">{</span><span class="s2">"smokes"</span><span class="p">:</span> <span class="s2">"no"</span><span class="p">,</span> <span class="s2">"race"</span><span class="p">:</span> <span class="s2">"White"</span><span class="p">},</span>
+    <span class="n">predictors</span><span class="o">=</span><span class="p">[</span><span class="s2">"smokes"</span><span class="p">,</span> <span class="s2">"race"</span><span class="p">,</span> <span class="s2">"age"</span><span class="p">],</span>
+    <span class="n">classes</span><span class="o">=</span><span class="p">[</span><span class="s2">"smokes"</span><span class="p">,</span> <span class="s2">"race"</span><span class="p">],</span>
+    <span class="n">reference</span><span class="o">=</span><span class="p">{</span><span class="s2">"smokes"</span><span class="p">:</span> <span class="s2">"no"</span><span class="p">},</span>
+    <span class="n">show</span><span class="o">=</span><span class="p">[</span><span class="s2">"smokes"</span><span class="p">],</span>
+    <span class="n">stats</span><span class="o">=</span><span class="p">[</span><span class="s2">"n"</span><span class="p">,</span> <span class="s2">"mean (ci)"</span><span class="p">,</span> <span class="s2">"estimate (ci)"</span><span class="p">,</span> <span class="s2">"p-value"</span><span class="p">],</span>
 <span class="p">)</span>
 </code></pre></div>
-<div class="made"><div><div class="tabreport" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><colgroup><col style="width:0.741in"><col style="width:0.430in"><col style="width:1.771in"><col style="width:0.657in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> </th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">n</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Difference (95% CI)</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">p</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Smokes</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">   </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                  </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">      </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">no</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left">115</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:18ch;text-align:left">reference           </span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">      </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">yes</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left"> 74</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:18ch;text-align:left">-428.7 (-643.9, -213.6)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:5.5ch;text-align:left">&lt;0.001</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Race</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">   </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                  </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">      </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Black</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left"> 26</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:18ch;text-align:left">-450.4 (-752.4, -148.3)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:5.5ch;text-align:left"> 0.004</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Other</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left"> 67</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:18ch;text-align:left">-452.9 (-682.7, -223.1)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:5.5ch;text-align:left">&lt;0.001</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">White</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:3ch;text-align:left"> 96</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:18ch;text-align:left">reference           </span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">      </td></tr></tbody><tfoot><tr style="background:none"><td colspan="4" style="padding:3px 0 0;border:0;text-align:left"><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">Linear model, type 3 F tests, t confidence limits.</div></td></tr></tfoot></table></div></div></div>
-<h2 id="all-types-of-models">All types of models<a class="headerlink" href="#all-types-of-models" title="Permanent link">&para;</a></h2>
+<div class="made"><div><div class="tabreport" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><colgroup><col style="width:0.741in"><col style="width:0.430in"><col style="width:1.869in"><col style="width:1.762in"><col style="width:0.723in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4);height:1.2em"></th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">n</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Adjusted mean (95% CI)</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Difference (95% CI)</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">p-value</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Smokes</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">   </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                   </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">      </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">no</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left;white-space:pre">115</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:19ch;text-align:left;white-space:pre">3034.0 (2894.5, 3173.4)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">reference</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">      </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">yes</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:3ch;text-align:left;white-space:pre"> 74</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:19ch;text-align:left;white-space:pre">2607.9 (2428.1, 2787.6)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">-426.1 (-643.1, -209.1)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:5.5ch;text-align:left;white-space:pre">&lt;0.001</span></td></tr></tbody><tfoot><tr style="background:none"><td colspan="5" style="padding:3px 0 0;border:0;text-align:left"><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">Linear model, type 3 F tests, t confidence limits.</div><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">Other terms in the model: Race, Age, per 5 years.</div></td></tr></tfoot></table></div></div></div>
+<p><code>stats</code> chooses the columns. <code>"mean (ci)"</code> is the adjusted mean of each category.</p>
+<h2 id="a-ratio-of-geometric-means">A ratio of geometric means<a class="headerlink" href="#a-ratio-of-geometric-means" title="Permanent link">&para;</a></h2>
+<p>Drug concentrations are analyzed on the log scale. <code>log=True</code> takes the logarithm of <code>value</code>, and the table shows the
+ratio of the geometric means. In this crossover trial, each subject has two records, so the subject is a predictor:</p>
+<div class="highlight"><pre><span></span><code><span class="n">crossover</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">"data/crossover.csv"</span><span class="p">)</span>
+<span class="n">ts</span><span class="o">.</span><span class="n">table</span><span class="p">(</span>
+    <span class="n">crossover</span><span class="p">,</span>
+    <span class="nb">id</span><span class="o">=</span><span class="s2">"SUBJECT"</span><span class="p">,</span>
+    <span class="n">labels</span><span class="o">=</span><span class="p">{</span><span class="s2">"SUBJECT"</span><span class="p">:</span> <span class="s2">"subject"</span><span class="p">,</span> <span class="s2">"PERIOD"</span><span class="p">:</span> <span class="s2">"period"</span><span class="p">,</span> <span class="s2">"TREATMENT"</span><span class="p">:</span> <span class="s2">"Treatment"</span><span class="p">},</span>
+<span class="p">)</span><span class="o">.</span><span class="n">add_model</span><span class="p">(</span>
+    <span class="s2">"linear"</span><span class="p">,</span>
+    <span class="n">value</span><span class="o">=</span><span class="s2">"AUC"</span><span class="p">,</span>
+    <span class="n">predictors</span><span class="o">=</span><span class="p">[</span><span class="s2">"SUBJECT"</span><span class="p">,</span> <span class="s2">"PERIOD"</span><span class="p">,</span> <span class="s2">"TREATMENT"</span><span class="p">],</span>
+    <span class="n">classes</span><span class="o">=</span><span class="p">[</span><span class="s2">"SUBJECT"</span><span class="p">,</span> <span class="s2">"PERIOD"</span><span class="p">,</span> <span class="s2">"TREATMENT"</span><span class="p">],</span>
+    <span class="n">reference</span><span class="o">=</span><span class="p">{</span><span class="s2">"TREATMENT"</span><span class="p">:</span> <span class="s2">"Reference"</span><span class="p">},</span>
+    <span class="n">show</span><span class="o">=</span><span class="p">[</span><span class="s2">"TREATMENT"</span><span class="p">],</span>
+    <span class="n">log</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">stats</span><span class="o">=</span><span class="p">[</span><span class="s2">"mean (90</span><span class="si">% c</span><span class="s2">i)"</span><span class="p">,</span> <span class="s2">"estimate (90</span><span class="si">% c</span><span class="s2">i)"</span><span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+<div class="made"><div><div class="tabreport" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><colgroup><col style="width:0.989in"><col style="width:1.655in"><col style="width:1.336in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4);height:1.2em"></th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Adjusted geometric mean (90% CI)</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Mean ratio (90% CI)</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Treatment</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">                </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Reference</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:16ch;text-align:left;white-space:pre">818.7 (784.6, 854.3)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">reference</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Test</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:16ch;text-align:left;white-space:pre">879.7 (843.0, 917.9)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">1.07 (1.01, 1.14)</td></tr></tbody><tfoot><tr style="background:none"><td colspan="3" style="padding:3px 0 0;border:0;text-align:left"><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">48 records from 24 subjects.</div><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">Linear model of the logarithms, t confidence limits.</div><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">Other terms in the model: subject, period.</div></td></tr></tfoot></table></div></div></div>
+<h2 id="all-visits-in-one-model-mmrm">All visits in one model: MMRM<a class="headerlink" href="#all-visits-in-one-model-mmrm" title="Permanent link">&para;</a></h2>
+<p>A mixed model for repeated measures uses all visits of a subject. It needs <code>value</code>, the column with the visit in <code>time</code>,
+and an <code>id</code> in the table. <code>"TRT01P*AVISIT"</code> adds the treatment, the visit and their interaction, so each visit has its own
+difference. Use the visits after baseline only:</p>
+<div class="highlight"><pre><span></span><code><span class="n">adsl</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">"data/adsl.csv"</span><span class="p">)</span>
+<span class="n">adqs</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">"data/adqs.csv"</span><span class="p">)</span>
+<span class="n">visits</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"Week 8"</span><span class="p">,</span> <span class="s2">"Week 16"</span><span class="p">,</span> <span class="s2">"Week 24"</span><span class="p">]</span>
+<span class="n">efficacy</span> <span class="o">=</span> <span class="n">ts</span><span class="o">.</span><span class="n">subject_data</span><span class="p">(</span>
+    <span class="n">adsl</span><span class="p">,</span>
+    <span class="nb">id</span><span class="o">=</span><span class="s2">"USUBJID"</span><span class="p">,</span>
+    <span class="n">by</span><span class="o">=</span><span class="s2">"TRT01P"</span><span class="p">,</span>
+    <span class="n">where</span><span class="o">=</span><span class="p">{</span><span class="s2">"EFFFL"</span><span class="p">:</span> <span class="s2">"Y"</span><span class="p">},</span>
+    <span class="n">levels</span><span class="o">=</span><span class="p">{</span><span class="s2">"TRT01P"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Placebo"</span><span class="p">,</span> <span class="s2">"Low Dose"</span><span class="p">,</span> <span class="s2">"High Dose"</span><span class="p">]},</span>
+<span class="p">)</span>
+<span class="n">efficacy</span><span class="o">.</span><span class="n">table</span><span class="p">(</span>
+    <span class="n">adqs</span><span class="p">,</span>
+    <span class="n">where</span><span class="o">=</span><span class="p">{</span><span class="s2">"AVISIT"</span><span class="p">:</span> <span class="n">visits</span><span class="p">},</span>
+    <span class="n">levels</span><span class="o">=</span><span class="p">{</span><span class="s2">"AVISIT"</span><span class="p">:</span> <span class="n">visits</span><span class="p">},</span>
+    <span class="n">labels</span><span class="o">=</span><span class="p">{</span><span class="s2">"AVISIT"</span><span class="p">:</span> <span class="s2">"visit"</span><span class="p">,</span> <span class="s2">"BASE"</span><span class="p">:</span> <span class="s2">"baseline score"</span><span class="p">},</span>
+<span class="p">)</span><span class="o">.</span><span class="n">add_model</span><span class="p">(</span>
+    <span class="s2">"mmrm"</span><span class="p">,</span>
+    <span class="n">value</span><span class="o">=</span><span class="s2">"CHG"</span><span class="p">,</span>
+    <span class="n">time</span><span class="o">=</span><span class="s2">"AVISIT"</span><span class="p">,</span>
+    <span class="n">predictors</span><span class="o">=</span><span class="p">[</span><span class="s2">"TRT01P*AVISIT"</span><span class="p">,</span> <span class="s2">"BASE*AVISIT"</span><span class="p">],</span>
+    <span class="n">classes</span><span class="o">=</span><span class="p">[</span><span class="s2">"TRT01P"</span><span class="p">,</span> <span class="s2">"AVISIT"</span><span class="p">],</span>
+    <span class="n">reference</span><span class="o">=</span><span class="p">{</span><span class="s2">"TRT01P"</span><span class="p">:</span> <span class="s2">"Placebo"</span><span class="p">},</span>
+    <span class="n">show</span><span class="o">=</span><span class="p">[</span><span class="s2">"TRT01P"</span><span class="p">],</span>
+    <span class="n">stats</span><span class="o">=</span><span class="p">[</span><span class="s2">"n"</span><span class="p">,</span> <span class="s2">"mean (se)"</span><span class="p">,</span> <span class="s2">"estimate (ci)"</span><span class="p">,</span> <span class="s2">"p-value"</span><span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+<div class="made"><div><div class="tabreport" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><colgroup><col style="width:0.998in"><col style="width:0.342in"><col style="width:0.945in"><col style="width:1.176in"><col style="width:0.723in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4);height:1.2em"></th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">n</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Adjusted mean (SE)</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Difference (95% CI)</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">p-value</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Week 8</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">  </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">        </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">     </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Placebo</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left;white-space:pre">79</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:7.5ch;text-align:left;white-space:pre">0.9 (0.48)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">reference</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">     </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Low Dose</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left;white-space:pre">81</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:7.5ch;text-align:left;white-space:pre">1.8 (0.47)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.9 (-0.4, 2.2)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left;white-space:pre">0.170</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">High Dose</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left;white-space:pre">74</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:7.5ch;text-align:left;white-space:pre">0.9 (0.49)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.1 (-1.3, 1.4)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left;white-space:pre">0.914</span></td></tr><tr style="background:none"><td colspan="5" style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Week 16</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">  </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">        </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">     </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Placebo</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left;white-space:pre">79</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:7.5ch;text-align:left;white-space:pre">2.0 (0.55)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">reference</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">     </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Low Dose</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left;white-space:pre">81</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:7.5ch;text-align:left;white-space:pre">1.6 (0.54)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">-0.4 (-1.9, 1.2)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left;white-space:pre">0.647</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">High Dose</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left;white-space:pre">74</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:7.5ch;text-align:left;white-space:pre">1.2 (0.57)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">-0.8 (-2.3, 0.8)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left;white-space:pre">0.329</span></td></tr><tr style="background:none"><td colspan="5" style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Week 24</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">  </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">        </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">     </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Placebo</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left;white-space:pre">79</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:7.5ch;text-align:left;white-space:pre">2.6 (0.59)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">reference</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">     </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Low Dose</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left;white-space:pre">81</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:7.5ch;text-align:left;white-space:pre">2.0 (0.59)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">-0.5 (-2.2, 1.1)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left;white-space:pre">0.515</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">High Dose</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:2ch;text-align:left;white-space:pre">74</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:7.5ch;text-align:left;white-space:pre">1.4 (0.62)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">-1.1 (-2.8, 0.6)</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:4.5ch;text-align:left;white-space:pre">0.190</span></td></tr></tbody><tfoot><tr style="background:none"><td colspan="5" style="padding:3px 0 0;border:0;text-align:left"><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">702 records from 234 subjects.</div><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">Mixed model for repeated measures (REML), unstructured covariance, Kenward-Roger degrees of freedom, type 3 F tests.</div><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">Differences are relative to Placebo at the same visit.</div><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">Other terms in the model: baseline score, baseline score * visit.</div></td></tr></tfoot></table></div></div></div>
+<h2 id="all-kinds-of-models">All kinds of models<a class="headerlink" href="#all-kinds-of-models" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
-<th><code>kind</code></th>
+<th>Kind</th>
 <th>Outcome</th>
-<th>Result</th>
+<th>Estimate</th>
 </tr>
 </thead>
 <tbody>
 <tr>
+<td><code>"linear"</code></td>
+<td><code>value</code>: a number</td>
+<td>Mean difference, or with <code>log=True</code> the ratio of geometric means</td>
+</tr>
+<tr>
 <td><code>"logistic"</code></td>
-<td><code>event</code>: binary</td>
-<td>Odds ratios</td>
+<td><code>event</code>: yes or no</td>
+<td>Odds ratio</td>
+</tr>
+<tr>
+<td><code>"ordinal"</code></td>
+<td><code>value</code>: ordered categories. <code>levels</code> of the table gives their order</td>
+<td>Odds ratio of a higher category</td>
+</tr>
+<tr>
+<td><code>"poisson"</code>, <code>"negative binomial"</code></td>
+<td><code>value</code>: a count</td>
+<td>Rate ratio</td>
 </tr>
 <tr>
 <td><code>"cox"</code></td>
 <td><code>time</code> and <code>event</code></td>
-<td>Hazard ratios</td>
-</tr>
-<tr>
-<td><code>"linear"</code></td>
-<td><code>value</code>: continuous</td>
-<td>Mean differences. With <code>means</code> also adjusted means</td>
+<td>Hazard ratio</td>
 </tr>
 <tr>
 <td><code>"mmrm"</code></td>
-<td><code>value</code>, with <code>time</code> for the visit and <code>id</code></td>
-<td>Mean differences at each visit</td>
-</tr>
-<tr>
-<td><code>"ordinal"</code></td>
-<td><code>value</code>: ordered categories</td>
-<td>Odds ratios</td>
-</tr>
-<tr>
-<td><code>"poisson"</code>, <code>"negative binomial"</code></td>
-<td><code>value</code>: a count, with <code>exposure</code> for the time</td>
-<td>Rate ratios</td>
+<td><code>value</code>, with the visit in <code>time</code></td>
+<td>Mean difference at each visit</td>
 </tr>
 </tbody>
 </table>
+<p>An asterisk between two predictors tests whether the effect of one depends on the other, for example
+<code>predictors=["treatment*sex"]</code>.</p>
+<h2 id="choose-the-method">Choose the method<a class="headerlink" href="#choose-the-method" title="Permanent link">&para;</a></h2>
+<p><code>options</code> holds the settings that an analysis plan fixes. Example: <code>options={"ci": "profile", "test": "likelihood ratio"}</code>.</p>
 <table>
 <thead>
 <tr>
-<th>Task</th>
-<th>Code</th>
+<th>Kind</th>
+<th>Setting</th>
+<th>Values, the default first</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Test whether the treatment effect differs between men and women</td>
-<td><code>predictors=["treatment*sex"]</code></td>
+<td>logistic</td>
+<td><code>method</code></td>
+<td><code>"maximum likelihood"</code>, <code>"firth"</code> for rare events</td>
 </tr>
 <tr>
-<td>Change the reference category, for example to <code>Black</code></td>
-<td><code>reference={"race": "Black"}</code></td>
+<td>logistic, ordinal, cox</td>
+<td><code>ci</code></td>
+<td><code>"wald"</code>, <code>"profile"</code></td>
 </tr>
 <tr>
-<td>Stratify a Cox model by hospital</td>
-<td><code>strata=["hospital"]</code></td>
+<td>all except linear and mmrm</td>
+<td><code>test</code></td>
+<td><code>"wald"</code>, <code>"likelihood ratio"</code></td>
+</tr>
+<tr>
+<td>cox</td>
+<td><code>ties</code></td>
+<td><code>"efron"</code>, <code>"breslow"</code>, <code>"exact"</code>, <code>"discrete"</code></td>
+</tr>
+<tr>
+<td>cox</td>
+<td><code>strata</code></td>
+<td>A list of columns, <code>["hospital"]</code></td>
+</tr>
+<tr>
+<td>cox</td>
+<td><code>robust</code></td>
+<td><code>False</code>, <code>True</code> for robust standard errors</td>
+</tr>
+<tr>
+<td>poisson, negative binomial</td>
+<td><code>exposure</code></td>
+<td>The column with the time at risk</td>
+</tr>
+<tr>
+<td>poisson</td>
+<td><code>scale</code></td>
+<td>None, <code>"pearson"</code>, <code>"deviance"</code> for counts that vary more than a Poisson model expects</td>
+</tr>
+<tr>
+<td>mmrm</td>
+<td><code>covariance</code></td>
+<td><code>"unstructured"</code>, <code>"toeplitz"</code>, <code>"ar(1)"</code>, <code>"compound symmetry"</code>, and the last three with <code>heterogeneous</code> in front</td>
+</tr>
+<tr>
+<td>mmrm</td>
+<td><code>df</code></td>
+<td><code>"kenward-roger"</code>, <code>"satterthwaite"</code>, <code>"between-within"</code></td>
+</tr>
+<tr>
+<td>all except ordinal and cox</td>
+<td><code>weights</code></td>
+<td><code>"equal"</code>, <code>"observed"</code>: how the adjusted means weigh the categories of the other classes</td>
 </tr>
 </tbody>
 </table>
-<h2 id="access-all-results">Access all results<a class="headerlink" href="#access-all-results" title="Permanent link">&para;</a></h2>
-<p>A model produces more results than the table shows. <code>.tables</code> lists them:</p>
-<div class="highlight"><pre><span></span><code><span class="n">model</span><span class="o">.</span><span class="n">tables</span>
+<h2 id="take-the-numbers-out">Take the numbers out<a class="headerlink" href="#take-the-numbers-out" title="Permanent link">&para;</a></h2>
+<p><code>numbers</code> is a data frame with every estimate, not rounded:</p>
+<div class="highlight"><pre><span></span><code><span class="n">table</span> <span class="o">=</span> <span class="n">patients</span><span class="o">.</span><span class="n">add_model</span><span class="p">(</span>
+    <span class="s2">"cox"</span><span class="p">,</span>
+    <span class="n">time</span><span class="o">=</span><span class="s2">"days"</span><span class="p">,</span>
+    <span class="n">event</span><span class="o">=</span><span class="p">{</span><span class="s2">"died"</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span>
+    <span class="n">predictors</span><span class="o">=</span><span class="p">[</span><span class="s2">"age"</span><span class="p">,</span> <span class="s2">"sex"</span><span class="p">],</span>
+    <span class="n">classes</span><span class="o">=</span><span class="p">[</span><span class="s2">"sex"</span><span class="p">],</span>
+    <span class="n">reference</span><span class="o">=</span><span class="p">{</span><span class="s2">"sex"</span><span class="p">:</span> <span class="s2">"Men"</span><span class="p">},</span>
+<span class="p">)</span>
+<span class="n">table</span><span class="o">.</span><span class="n">numbers</span><span class="p">[[</span><span class="s2">"column"</span><span class="p">,</span> <span class="s2">"level"</span><span class="p">,</span> <span class="s2">"versus"</span><span class="p">,</span> <span class="s2">"statistic"</span><span class="p">,</span> <span class="s2">"value"</span><span class="p">]]</span>
 </code></pre></div>
-<pre class="says wide">Name                    What it is                                                   Rows
-numbers                 Every number of the table, not rounded                         44
-estimates               Coefficients, standard errors, p                                5
-odds ratios             Odds ratios with 95% CI                                         4
-tests                   One test for each predictor (type 3)                            3
-overall test            All predictors together                                         1
-fit                     Rows, events, AIC, BIC, R squared (Cox and Snell), ROC area     1
-goodness of fit         Hosmer-Lemeshow test                                            1
-goodness of fit groups  Groups of the Hosmer-Lemeshow test                             10
-outcome                 How many had the event                                          2
-levels                  Categories and the reference                                    5
-alone                   Each predictor alone                                            4
-fitted                  not made: add fitted=True                                       -
-adjusted means          not made: add means=&quot;...&quot;                                       -
-differences             not made: add means=&quot;...&quot;                                       -
-
-Take one with .tables[&quot;estimates&quot;].</pre>
-<p>Select one by its name. The result is a data frame, and its values are not rounded:</p>
-<div class="highlight"><pre><span></span><code><span class="n">odds</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="s2">"odds ratios"</span><span class="p">]</span>
-<span class="n">odds</span><span class="p">[[</span><span class="s2">"column"</span><span class="p">,</span> <span class="s2">"level"</span><span class="p">,</span> <span class="s2">"reference"</span><span class="p">,</span> <span class="s2">"estimate"</span><span class="p">,</span> <span class="s2">"conf_low"</span><span class="p">,</span> <span class="s2">"conf_high"</span><span class="p">]]</span>
+<div class="made"><div><div class="tabreport" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><colgroup><col style="width:0.732in"><col style="width:0.714in"><col style="width:0.679in"><col style="width:1.513in"><col style="width:1.008in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">column</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">level</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">versus</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">statistic</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">value</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">age</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">n</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">228</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">age</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">events</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">165</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">age</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">hazard ratio</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">1.18584</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">age</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">hazard ratio ci low</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.989734</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">age</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">hazard ratio ci high</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">1.42081</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">age</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">p</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.064591</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">sex</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Men</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">n</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">138</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">sex</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Men</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">events</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">112</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">sex</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Women</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">n</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">90</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">sex</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Women</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">events</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">53</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">sex</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Women</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Men</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">hazard ratio</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.598566</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">sex</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Women</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Men</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">hazard ratio ci low</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.431094</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">sex</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Women</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Men</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">hazard ratio ci high</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.831099</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">sex</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Women</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Men</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">p</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">0.00217844</td></tr></tbody></table></div></div></div>
+<p><code>.explain()</code> says how one cell was calculated:</p>
+<div class="highlight"><pre><span></span><code><span class="n">table</span><span class="o">.</span><span class="n">explain</span><span class="p">(</span><span class="s2">"Women"</span><span class="p">,</span> <span class="s2">"Hazard ratio (95% CI)"</span><span class="p">)</span>
 </code></pre></div>
-<div class="made"><div><div class="tabreport" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><colgroup><col style="width:0.732in"><col style="width:0.563in"><col style="width:0.883in"><col style="width:0.830in"><col style="width:0.856in"><col style="width:0.927in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">column</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">level</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">reference</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">estimate</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">conf_low</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">conf_high</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">age</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">per 5</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.839949</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.60547</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">1.16524</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">smokes</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">yes</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">no</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">3.00582</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">1.44998</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">6.23108</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">race</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Black</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">White</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">2.74948</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">1.04532</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">7.23192</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">race</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Other</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">White</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">2.87695</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">1.29831</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">6.37506</td></tr></tbody></table></div></div></div>
-<p>To print how well the model fits below the table:</p>
-<div class="highlight"><pre><span></span><code><span class="n">model</span><span class="o">.</span><span class="n">show_fit</span><span class="p">()</span>
-</code></pre></div>
-<div class="made"><div><div class="tabreport" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><colgroup><col style="width:1.442in"><col style="width:0.430in"><col style="width:0.688in"><col style="width:1.336in"><col style="width:0.564in"><col style="width:1.336in"><col style="width:0.564in"></colgroup><thead style="border:0;"><tr style="background:none"><th colspan="3" scope="colgroup" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);height:1.2em"></th><th colspan="2" scope="colgroup" style="padding:3pt 5.4pt 0pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4)"><div style="border-bottom:0.75pt solid light-dark(#ADB5BD,#5A6570);padding-bottom:3pt">Alone</div></th><th colspan="2" scope="colgroup" style="padding:3pt 5.4pt 0pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4)"><div style="border-bottom:0.75pt solid light-dark(#ADB5BD,#5A6570);padding-bottom:3pt">Together</div></th></tr><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"> </th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">n</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Events</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Odds ratio (95% CI)</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">p</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">Odds ratio (95% CI)</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:center;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">p</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Age (years), per 5</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left">189</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left">59</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:13ch;text-align:left">0.77 (0.57, 1.05)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left">0.105</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:13ch;text-align:left">0.84 (0.61, 1.17)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left">0.296</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Smokes</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">   </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">  </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">             </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">     </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">             </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">     </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">no</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left">115</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left">29</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:13ch;text-align:left">reference      </span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">     </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">             </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">     </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">yes</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left"> 74</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left">30</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:13ch;text-align:left">2.02 (1.08, 3.78)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left">0.028</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:13ch;text-align:left">3.01 (1.45, 6.23)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left">0.003</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Race</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">   </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">  </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">             </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">     </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">             </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap">     </td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Black</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left"> 26</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left">11</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:13ch;text-align:left">2.33 (0.94, 5.77)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left">0.068</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:13ch;text-align:left">2.75 (1.05, 7.23)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left">0.040</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">Other</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:3ch;text-align:left"> 67</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:2ch;text-align:left">25</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:13ch;text-align:left">1.89 (0.96, 3.74)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left">0.067</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:13ch;text-align:left">2.88 (1.30, 6.38)</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap"><span style="display:inline-block;min-width:4.5ch;text-align:left">0.009</span></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 11.794pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">White</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:3ch;text-align:left"> 96</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:2ch;text-align:left">23</span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)"><span style="display:inline-block;min-width:13ch;text-align:left">reference      </span></td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">     </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">             </td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:center;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">     </td></tr></tbody><tfoot><tr style="background:none"><td colspan="7" style="padding:3px 0 0;border:0;text-align:left"><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">Alone = separate model for each predictor. Together = one model with all predictors. All models use the same rows.</div><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">Logistic regression, Wald confidence limits, Wald tests, type 3.</div><div style="min-height:1.2em;white-space:pre-wrap;text-align:left">Model with all predictors: N = 189; events = 59; area under the ROC curve = 0.634.</div></td></tr></tfoot></table></div></div></div>
-<p><a href="../reference/model.html#show_fit-how-well-the-model-fits">All statistics of <code>.show_fit()</code></a>. For more, use these data
-frames:</p>
-<table>
-<thead>
-<tr>
-<th>Statistic</th>
-<th>Data frame and column</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>R squared, for a linear or a logistic model</td>
-<td><code>model.tables["fit"]</code>, column <code>r_squared</code></td>
-</tr>
-<tr>
-<td>Area under the ROC curve of a logistic model</td>
-<td><code>model.tables["fit"]</code>, column <code>roc_area</code></td>
-</tr>
-<tr>
-<td>Hosmer-Lemeshow goodness-of-fit test of a logistic model</td>
-<td><code>model.tables["goodness of fit"]</code></td>
-</tr>
-<tr>
-<td>Analysis of variance of a linear model</td>
-<td><code>model.tables["overall test"]</code></td>
-</tr>
-<tr>
-<td>Variance inflation factor (VIF) of a linear model</td>
-<td><code>model.tables["estimates"]</code>, column <code>vif</code></td>
-</tr>
-</tbody>
-</table>
-<div class="highlight"><pre><span></span><code><span class="n">model</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="s2">"fit"</span><span class="p">][[</span><span class="s2">"rows_used"</span><span class="p">,</span> <span class="s2">"events"</span><span class="p">,</span> <span class="s2">"aic"</span><span class="p">,</span> <span class="s2">"r_squared"</span><span class="p">,</span> <span class="s2">"roc_area"</span><span class="p">]]</span>
-</code></pre></div>
-<div class="made"><div><div class="tabreport" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><colgroup><col style="width:0.998in"><col style="width:0.670in"><col style="width:0.741in"><col style="width:0.936in"><col style="width:0.830in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">rows_used</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">events</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">aic</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">r_squared</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">roc_area</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">189</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">59</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">228.862</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">0.0802466</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">0.633768</td></tr></tbody></table></div></div></div>
-<p>To find a data frame by its name in SAS or R, see <a href="names.html#the-data-frames-in-tables">SAS and R equivalents</a>.</p>
+<pre class="says">Sex &gt; Women | Hazard ratio (95% CI): 0.60 (0.43, 0.83)
+A cox model of 228 subjects with Age, per 10 years, Sex.
+hazard ratio = 0.5985659788 (Wald)
+hazard ratio ci low = 0.4310935776 (Wald)
+hazard ratio ci high = 0.8310985122 (Wald)</pre>
 <h2 id="checks">Checks<a class="headerlink" href="#checks" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -13419,25 +13300,41 @@ frames:</p>
 </thead>
 <tbody>
 <tr>
-<td>The event column contains only one value, for example <code>yes</code>, and missing values</td>
-<td>An error. If missing means "no event", add <code>empty="no"</code></td>
+<td>A text column is not in <code>classes</code></td>
+<td>An error that says what to write</td>
+</tr>
+<tr>
+<td>A column has only a few different whole numbers, and <code>classes</code> is missing</td>
+<td>An error: say whether it is a class. <code>classes=[]</code> means that all predictors are numbers</td>
 </tr>
 <tr>
 <td>The reference category is not in the data</td>
 <td>An error that lists the valid categories</td>
 </tr>
 <tr>
+<td>The event column contains only one value, for example <code>yes</code>, and empty cells</td>
+<td>An error. If empty means "no event", fill the column first</td>
+</tr>
+<tr>
+<td>A subject has several records</td>
+<td>An error, except for <code>"mmrm"</code>, or if the subject is a predictor</td>
+</tr>
+<tr>
 <td>A predictor is missing for some subjects</td>
-<td>These subjects are excluded, and a footnote gives their number</td>
+<td>These subjects are excluded, and a note gives their number</td>
 </tr>
 <tr>
 <td>No subject in a category had the event</td>
-<td>The row shows <code>NE</code> instead of an extremely large odds ratio</td>
+<td>The row shows <code>NE</code>, "not estimable", with a warning. <code>options={"method": "firth"}</code> gives an estimate</td>
 </tr>
 </tbody>
 </table>
+<p>For example, <code>race</code> holds text, and the call does not say that it is a class:</p>
+<div class="highlight"><pre><span></span><code><span class="n">mothers</span><span class="o">.</span><span class="n">add_model</span><span class="p">(</span><span class="s2">"logistic"</span><span class="p">,</span> <span class="n">event</span><span class="o">=</span><span class="p">{</span><span class="s2">"low_weight"</span><span class="p">:</span> <span class="s2">"yes"</span><span class="p">},</span> <span class="n">predictors</span><span class="o">=</span><span class="p">[</span><span class="s2">"age"</span><span class="p">,</span> <span class="s2">"race"</span><span class="p">])</span>
+</code></pre></div>
+<pre class="says wide">InputError: classes=: race holds no numbers, so it is a class. Write classes=[&#x27;race&#x27;].</pre>
 <h2 id="parameters">Parameters<a class="headerlink" href="#parameters" title="Permanent link">&para;</a></h2>
-<p>All parameters: <a href="../reference/model.html"><code>ts.model</code></a>.</p>
+<p>All parameters: <a href="../reference/table/add_model.html"><code>add_model</code></a>.</p>
 
 
 
@@ -13491,13 +13388,13 @@ frames:</p>
         
         
           
-          <a href="./combine.html" class="md-footer__link md-footer__link--next" aria-label="Next: Combine tables and use existing results">
+          <a href="./combine.html" class="md-footer__link md-footer__link--next" aria-label="Next: Several parts in one table, several tables in one file">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Combine tables and use existing results
+                Several parts in one table, several tables in one file
               </div>
             </div>
             <div class="md-footer__button md-icon">

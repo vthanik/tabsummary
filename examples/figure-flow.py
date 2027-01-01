@@ -23,5 +23,6 @@ figure = ts.plot.flow(
     analyzed={"SAFFL": "Y"},
 )
 
-report = tr.figure(figure).title("Figure 14.1.1", "Patient flow")
-report.save("figure-flow.pdf", "figure-flow.docx", "figure-flow.rtf")
+tr.Report(figure).title("Figure 14.1.1", "Patient flow").save(
+    "figure-flow.pdf", "figure-flow.docx", "figure-flow.rtf", "figure-flow.xlsx"
+)

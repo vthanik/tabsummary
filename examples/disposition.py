@@ -1,25 +1,22 @@
 """Subject disposition
 
-Two columns in one table: completion status, and the reason for discontinuation. The reason applies only
-to patients who discontinued, so an empty reason is not counted as `Missing`.
+How many subjects completed the study, and why the others stopped, the most frequent reason first. 100% is
+all subjects of the treatment. The reasons are counted with `where`, because only subjects who stopped early
+have one.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
-
-table = safety.counts(
-    adsl,
-    {"EOSSTT": "Status", "DCSREAS": "Reason"},
-    missing=False,
-    levels={"EOSSTT": {"Completed": "COMPLETED", "Discontinued": "DISCONTINUED"}},
+stopped = {"EOSSTT": "DISCONTINUED"}
+(
+    safety.table()
+    .add_count(rows={"Completed": {"EOSSTT": "COMPLETED"}, "Discontinued": stopped})
+    .add_part("Reason for discontinuation")
+    .add_count("DCSREAS", label="", where=stopped, sort="frequency")
+    .title("Table 14.1.2", "Disposition of patients", "Safety population")
+    .save("disposition.pdf", "disposition.docx", "disposition.rtf", "disposition.xlsx")
 )
-
-report = tr.Report(table).title(
-    "Table 14.1.2", "Disposition of patients", "Safety population"
-)
-report.save("disposition.pdf", "disposition.docx", "disposition.rtf")

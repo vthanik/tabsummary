@@ -1,28 +1,27 @@
 """Correlation matrix
 
 Each cell is the correlation of two measurements, from -1 to 1. The headings are the numbers of the
-rows, so column 1 is bill length. Each pair is shown once, and the stars mark small p-values.
+rows, so column 1 is bill length. Each pair is shown once.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 penguins = pd.read_csv("data/penguins.csv")
-
-table = ts.correlations(
-    penguins,
-    {
-        "bill_length": "Bill length",
-        "bill_depth": "Bill depth",
-        "flipper_length": "Flipper length",
-        "body_mass": "Body mass",
-    },
-    stars=True,
+names = {
+    "bill_length": "Bill length",
+    "bill_depth": "Bill depth",
+    "flipper_length": "Flipper length",
+    "body_mass": "Body mass",
+}
+(
+    ts.correlations(penguins, [*names], labels=names)
+    .title("Table 7", "Correlation of body measurements in penguins")
+    .save(
+        "correlations.pdf",
+        "correlations.docx",
+        "correlations.rtf",
+        "correlations.xlsx",
+    )
 )
-
-report = tr.Report(table).title(
-    "Table 7", "Correlation of body measurements in penguins"
-)
-report.save("correlations.pdf", "correlations.docx", "correlations.rtf")

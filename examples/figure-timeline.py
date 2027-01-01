@@ -16,14 +16,23 @@ figure = safety.plot.timeline(
     subject="01-718-1427",
     bars={
         "Adverse events": {
-            "data": adae.drop_duplicates(["USUBJID", "AEDECOD", "ASTDY"]),
+            "data": adae,
             "start": "ASTDY",
             "end": "AENDY",
             "text": "AEDECOD",
             "color": "AESEV",
         }
     },
+    labels={"AESEV": "Severity"},
 )
 
-report = tr.figure(figure).title("Figure 14.3.1.6", "Adverse events of one patient")
-report.save("figure-timeline.pdf", "figure-timeline.docx", "figure-timeline.rtf")
+(
+    tr.Report(figure)
+    .title("Figure 14.3.1.6", "Adverse events of one patient")
+    .save(
+        "figure-timeline.pdf",
+        "figure-timeline.docx",
+        "figure-timeline.rtf",
+        "figure-timeline.xlsx",
+    )
+)

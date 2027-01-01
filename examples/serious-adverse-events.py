@@ -6,52 +6,40 @@ this row has a percentage. The data are simulated.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 adsl = pd.read_csv("data/cancer_adsl.csv")
 adae = pd.read_csv("data/cancer_adae.csv")
-safety = ts.subject_data(adsl, id="USUBJID", by="TRT01P", total=True)
-
-serious = adae[adae["AESER"] == "Y"]
-related = serious["AEREL"] == "Y"
-fatal = serious["AEOUT"] == "Fatal"
-rows = {
-    "Number of subjects with serious events": serious,
-    "Number of serious events": serious,
-    "Number of related serious events": serious[related],
-    "Number of fatal serious events": serious[fatal],
-    "Number of related fatal serious events": serious[related & fatal],
-}
-# One copy of the events for each of the five rows. ROW says to which row a copy belongs.
-events = pd.concat([part.assign(ROW=name) for name, part in rows.items()])
+safety = ts.subject_data(adsl, id="USUBJID", by="TRT01P")
 
 
-def five_rows(**where):
-    return safety.counts(events, {"ROW": "Row"}, levels={"ROW": list(rows)}, **where)
-
-
-table = (
-    ts.combine(
-        {
-            "Any serious adverse event": five_rows(),
-            "": five_rows(within=["AEBODSYS", "AEDECOD"]),
-        }
+def add_rows(table):
+    return table.add_count(label="Number of subjects with serious events").add_count(
+        rows={
+            "Number of serious events": {},
+            "Number of related serious events": {"AEREL": "Y"},
+            "Number of fatal serious events": {"AEOUT": "Fatal"},
+            "Number of related fatal serious events": {"AEREL": "Y", "AEOUT": "Fatal"},
+        },
+        stats="events",
     )
-    .stats(categories="events")
-    .stats({"ROW": {"Number of subjects with serious events": "n (%)"}})
-    .headings("row", names=["System organ class, preferred term"])
-    .blank_lines()
-)
 
-report = tr.Report(table).title(
-    "Table 14.3.2.2",
-    "Serious adverse events by system organ class and preferred term",
-    "Safety population",
-)
-report.save(
-    "serious-adverse-events.pdf",
-    "serious-adverse-events.docx",
-    "serious-adverse-events.rtf",
+
+table = safety.table(adae, where={"AESER": "Y"}, total=True)
+table = add_rows(table.add_part("Any serious adverse event"))
+table = add_rows(table.add_part("", sections=["AEBODSYS", "AEDECOD"]))
+(
+    table.row_labels(heading="System organ class, preferred term")
+    .title(
+        "Table 14.3.2.2",
+        "Serious adverse events by system organ class and preferred term",
+        "Safety population",
+    )
+    .save(
+        "serious-adverse-events.pdf",
+        "serious-adverse-events.docx",
+        "serious-adverse-events.rtf",
+        "serious-adverse-events.xlsx",
+    )
 )

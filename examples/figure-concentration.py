@@ -20,9 +20,11 @@ figure = (
     .add_refline(x=24, label="Dose 2")
 )
 
-report = tr.figure(figure).title(
+tr.Report(figure).title(
     "Figure 14.4.1", "Drug concentration over two days", "All subjects"
-)
-report.save(
-    "figure-concentration.pdf", "figure-concentration.docx", "figure-concentration.rtf"
+).save(
+    "figure-concentration.pdf",
+    "figure-concentration.docx",
+    "figure-concentration.rtf",
+    "figure-concentration.xlsx",
 )

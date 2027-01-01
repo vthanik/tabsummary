@@ -10,19 +10,22 @@ import tabreport as tr
 import tabsummary as ts
 
 births = pd.read_csv("data/births.csv")
+births["age"] /= 5  # the odds ratio for 5 years
 
-table = ts.model(
+table = ts.table(
     births,
-    kind="logistic",
+    id="mother",
+    labels={"age": "Age (years), per 5", "smokes": "Smokes", "race": "Race"},
+).add_model(
+    "logistic",
     event={"low_weight": "yes"},
-    predictors={"age": "Age (years)", "smokes": "Smokes", "race": "Race"},
+    predictors=["age", "smokes", "race"],
+    classes=["smokes", "race"],
     reference={"smokes": "no", "race": "White"},
-    per={"age": 5},
-    labels={"low_weight": "birth weight below 2,500 g"},
 )
-figure = table.plot()
-
-report = tr.figure(figure).title(
-    "Figure 3", "Predictors of a birth weight below 2,500 g"
+figure = ts.plot.forest(table)
+(
+    tr.Report(figure)
+    .title("Figure 3", "Predictors of a birth weight below 2,500 g")
+    .save("figure-odds.pdf", "figure-odds.docx", "figure-odds.rtf", "figure-odds.xlsx")
 )
-report.save("figure-odds.pdf", "figure-odds.docx", "figure-odds.rtf")

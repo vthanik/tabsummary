@@ -1,11 +1,11 @@
 """Sensitivity and specificity
 
-How accurately do blood values identify patients with cirrhosis, with the biopsy as reference standard?
-`ts.stat.diagnostic` takes the four counts of each test, and `ts.from_numbers` creates the table.
+How accurately do blood values identify patients with cirrhosis, with the biopsy as the reference
+standard? `ts.stat.diagnostic` takes the four counts of each test and returns the estimates with their
+95% confidence intervals. `add_numbers` prints these finished numbers.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
@@ -16,7 +16,6 @@ tests = {
     "Albumin below 3.5 g/dL": ("albumin", liver["albumin"] < 3.5),
     "Platelets below 150": ("platelets", liver["platelets"] < 150),
 }
-
 rows = []
 for name, (column, positive) in tests.items():
     known = liver[column].notna()
@@ -30,14 +29,15 @@ for name, (column, positive) in tests.items():
         percents = [100 * x for x in (one.estimate, one.conf_low, one.conf_high)]
         rows.append((name, one.measure.capitalize(), *percents))
 numbers = pd.DataFrame(rows, columns=["test", "measure", "percent", "low", "high"])
-
-table = ts.from_numbers(numbers, rows="test", columns="measure").stats(
-    "{percent:.0f} ({low:.0f}, {high:.0f})"
-)
-
-report = (
-    tr.Report(table)
+(
+    ts.table()
+    .add_numbers(
+        numbers,
+        rows="test",
+        columns="measure",
+        stats="{percent:.0f} ({low:.0f}, {high:.0f})",
+    )
+    .add_footnote("Cirrhosis = histologic stage 4. 95% CI: Wilson interval.")
     .title("Table 16", "Diagnostic accuracy of blood values for cirrhosis, % (95% CI)")
-    .footnote("Cirrhosis = histologic stage 4. 95% CI: Wilson interval.")
+    .save("diagnosis.pdf", "diagnosis.docx", "diagnosis.rtf", "diagnosis.xlsx")
 )
-report.save("diagnosis.pdf", "diagnosis.docx", "diagnosis.rtf")

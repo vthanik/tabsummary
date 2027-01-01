@@ -19,19 +19,19 @@ efficacy = ts.subject_data(
     labels={"SEX": "Sex", "STAGE": "Stage", "ECOG": "ECOG score"},
 )
 
-table = efficacy.survival(
-    adtte,
-    time={"AVAL": "Overall survival"},
-    event={"CNSR": 0},
-    where={"PARAMCD": "OS"},
+table = (
+    efficacy.table(adtte, where={"PARAMCD": "OS"}, subgroups=["SEX", "STAGE", "ECOG"])
+    .add_survival(time="AVAL", time_unit="months", event={"CNSR": 0})
+    .add_comparison("hazard ratio (ci)", to="Chemotherapy")
 )
-# New drug against Chemotherapy
-effects = table.compare("Chemotherapy", "hazard ratio (ci)").subgroups(
-    ["SEX", "STAGE", "ECOG"]
+figure = ts.plot.forest(table, favors=("New drug better", "Chemotherapy better"))
+(
+    tr.Report(figure)
+    .title("Figure 14.2.2", "Overall survival by subgroup", "Full analysis set")
+    .save(
+        "figure-forest.pdf",
+        "figure-forest.docx",
+        "figure-forest.rtf",
+        "figure-forest.xlsx",
+    )
 )
-figure = effects.plot(favors=("New drug better", "Chemotherapy better"))
-
-report = tr.figure(figure).title(
-    "Figure 14.2.2", "Overall survival by subgroup", "Full analysis set"
-)
-report.save("figure-forest.pdf", "figure-forest.docx", "figure-forest.rtf")

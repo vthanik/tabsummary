@@ -26,5 +26,13 @@ figure = ts.plot.scatter(
     },
 )
 
-report = tr.figure(figure).title("Figure 2", "Mother's weight and birth weight")
-report.save("figure-scatter.pdf", "figure-scatter.docx", "figure-scatter.rtf")
+(
+    tr.Report(figure)
+    .title("Figure 2", "Mother's weight and birth weight")
+    .save(
+        "figure-scatter.pdf",
+        "figure-scatter.docx",
+        "figure-scatter.rtf",
+        "figure-scatter.xlsx",
+    )
+)

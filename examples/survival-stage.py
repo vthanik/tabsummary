@@ -1,39 +1,30 @@
 """Progression-free survival by stage, one page each
 
-`split_by` divides the patients into subgroups. Each page shows one stage, and N in the column headings is
-the number of patients with this stage.
+`pages="STAGE"` starts a page for each stage. N in the column headings is the number of patients with this stage,
+and it is 100%. The line above the table names the stage.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 adsl = pd.read_csv("data/cancer_adsl.csv")
 adtte = pd.read_csv("data/cancer_adtte.csv")
-efficacy = ts.subject_data(
-    adsl,
-    id="USUBJID",
-    by="TRT01P",
-    where={"ITTFL": "Y"},
-    levels={"TRT01P": ["Chemotherapy", "New drug"]},
-)
-
-reports = []
-for stage, patients in efficacy.split_by("STAGE").items():
-    table = patients.survival(
+efficacy = ts.subject_data(adsl, id="USUBJID", by="TRT01P", where={"ITTFL": "Y"})
+(
+    efficacy.table(
         adtte,
-        time={"AVAL": "Progression-free survival (months)"},
-        event={"CNSR": 0},
         where={"PARAMCD": "PFS"},
-        at=[6, 9, 12],
+        pages="STAGE",
+        labels={"AVAL": "Progression-free survival (months)", "STAGE": "Stage"},
     )
-    report = tr.Report(table).title(
-        "Table 14.2.5",
-        "Progression-free survival by stage",
-        "Full analysis set",
-        f"Stage: {stage}",
+    .add_survival(time="AVAL", time_unit="months", event={"CNSR": 0}, at=[6, 9, 12])
+    .page_header(right="Page {page} of {pages}")
+    .title("Table 14.2.5", "Progression-free survival by stage", "Full analysis set")
+    .save(
+        "survival-stage.pdf",
+        "survival-stage.docx",
+        "survival-stage.rtf",
+        "survival-stage.xlsx",
     )
-    reports.append(report.page(page_header={"right": "Page {page} of {npages}"}))
-
-tr.save(reports, "survival-stage.pdf", "survival-stage.docx", "survival-stage.rtf")
+)

@@ -40,5 +40,9 @@ figure = safety.plot.profile(
     },
 )
 
-report = tr.figure(figure).title("Figure 14.3.1.7", "Patient profile")
-report.save("figure-profile.pdf", "figure-profile.docx", "figure-profile.rtf")
+tr.Report(figure).title("Figure 14.3.1.7", "Patient profile").save(
+    "figure-profile.pdf",
+    "figure-profile.docx",
+    "figure-profile.rtf",
+    "figure-profile.xlsx",
+)

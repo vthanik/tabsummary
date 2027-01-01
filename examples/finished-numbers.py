@@ -1,11 +1,10 @@
 """Results from another program
 
-The results were calculated elsewhere, for example in SAS. `ts.from_numbers` does not calculate anything.
-It arranges the results in a table.
+The results were calculated elsewhere, for example in SAS. `add_numbers` calculates nothing. It puts the
+numbers into a table, and `stats` says how they are written.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
@@ -18,12 +17,19 @@ numbers = pd.DataFrame(
         "high": [5.3, 11.6, 21.5, 3.6, 7.9, 14.4],
     }
 )
-
-table = ts.from_numbers(numbers, rows="quartile", columns="arm").stats(
-    "{estimate:.1f} ({low:.1f}, {high:.1f})"
+(
+    ts.table()
+    .add_numbers(
+        numbers,
+        rows="quartile",
+        columns="arm",
+        stats="{estimate:.1f} ({low:.1f}, {high:.1f})",
+    )
+    .title("Table 18", "Time to relapse (months), with 95% confidence interval")
+    .save(
+        "finished-numbers.pdf",
+        "finished-numbers.docx",
+        "finished-numbers.rtf",
+        "finished-numbers.xlsx",
+    )
 )
-
-report = tr.Report(table).title(
-    "Table 18", "Time to relapse (months), with 95% confidence interval"
-)
-report.save("finished-numbers.pdf", "finished-numbers.docx", "finished-numbers.rtf")

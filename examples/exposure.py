@@ -1,27 +1,26 @@
 """Extent of exposure
 
-Duration of treatment as a numeric summary and in categories. `flags` adds a row for any condition.
+Days on treatment in numbers, and the patients who were treated for at least 8, 16 and 24 weeks. Each entry
+of `rows` is the text of a row and its condition. 100% is all patients of the treatment, also those without
+a known duration.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
-
-table = safety.summary(
-    {"TRTDURD": "Days on treatment"},
-    flags={
-        "At least 8 weeks": {"TRTDURD": ">=56"},
-        "At least 16 weeks": {"TRTDURD": ">=112"},
-        "At least 24 weeks": {"TRTDURD": ">=168"},
-    },
-    percent_of="group",
-).stats(["n", "mean (sd)", "median (q1, q3)", "min, max"])
-
-report = tr.Report(table).title(
-    "Table 14.1.8", "Extent of exposure", "Safety population"
+(
+    safety.table(labels={"TRTDURD": "Days on treatment"})
+    .add_summary("TRTDURD", stats=["n", "mean (sd)", "median (q1, q3)", "min, max"])
+    .add_count(
+        rows={
+            "At least 8 weeks": {"TRTDURD": ">=56"},
+            "At least 16 weeks": {"TRTDURD": ">=112"},
+            "At least 24 weeks": {"TRTDURD": ">=168"},
+        }
+    )
+    .title("Table 14.1.8", "Extent of exposure", "Safety population")
+    .save("exposure.pdf", "exposure.docx", "exposure.rtf", "exposure.xlsx")
 )
-report.save("exposure.pdf", "exposure.docx", "exposure.rtf")

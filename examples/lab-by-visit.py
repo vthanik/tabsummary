@@ -1,26 +1,36 @@
 """Laboratory values by visit
 
-The value and the change from baseline, in a section for each test. The number of decimal places follows the
-data of each test, so potassium has more than ALT.
+The value and its change from baseline, with a section for each test and each visit. The number of decimal
+places follows the data of each test, so calcium has more than ALT. `keep_together` keeps a test on one page.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 adlb = pd.read_csv("data/adlb.csv")
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
-
-table = safety.over_time(
-    adlb,
-    {"AVAL": "Value", "CHG": "Change"},
-    time="AVISIT",
-    within="PARAM",
-).stats("mean (sd)")
-
-report = tr.Report(table).title(
-    "Table 14.3.4.1", "Laboratory values and change from baseline", "Safety population"
+(
+    safety.table(
+        adlb,
+        sections=["PARAM", "AVISIT"],
+        levels={"AVISIT": "AVISITN"},
+        labels={
+            "AVISIT": "Visit",
+            "PARAM": "Parameter",
+            "AVAL": "Value",
+            "CHG": "Change",
+        },
+    )
+    .add_summary("AVAL", "CHG", stats="mean (sd)")
+    .page_breaks(keep_together="PARAM")
+    .title(
+        "Table 14.3.4.1",
+        "Laboratory values and change from baseline",
+        "Safety population",
+    )
+    .save(
+        "lab-by-visit.pdf", "lab-by-visit.docx", "lab-by-visit.rtf", "lab-by-visit.xlsx"
+    )
 )
-report.save("lab-by-visit.pdf", "lab-by-visit.docx", "lab-by-visit.rtf")

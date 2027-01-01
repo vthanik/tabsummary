@@ -1,7 +1,8 @@
 """Several tables and a figure in one file
 
-`tr.save` writes a list of reports to one file. Each report starts on a new page and keeps its own title,
-and the page numbers continue. To save a single report, use `reports[0].save("table.pdf")`.
+`tr.Report` takes a list of tables and figures. Each starts on a new page and keeps its own title, and the
+page numbers continue. `save` then writes all of them to one file. To save a single one, use
+`reports[0].save("table.pdf")`.
 """
 
 import pandas as pd
@@ -12,34 +13,37 @@ import tabsummary as ts
 adsl = pd.read_csv("data/adsl.csv")
 adae = pd.read_csv("data/adae.csv")
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
-
-table = safety.summary(
-    {"AGE": "Age (years)", "SEX": "Sex"}, levels={"SEX": {"Female": "F", "Male": "M"}}
-).stats(["n", "mean (sd)", "median", "min, max"])
-events = safety.counts(
-    adae, {"AEDECOD": "Preferred term"}, where={"TRTEMFL": "Y"}, at_least="12%"
+people = (
+    safety.table(
+        levels={"SEX": {"Female": "F", "Male": "M"}},
+        labels={"AGE": "Age (years)", "SEX": "Sex"},
+    )
+    .add_summary("AGE", stats=["n", "mean (sd)", "median", "min, max"])
+    .add_count("SEX")
 )
+events = safety.table(
+    adae, where={"TRTEMFL": "Y"}, labels={"AEDECOD": "Preferred term"}
+).add_count("AEDECOD", at_least="12%", sort="frequency")
 bars = safety.plot.dots(
     adae,
     "AEDECOD",
     where={"TRTEMFL": "Y"},
     levels={"TRT01A": ["Placebo", "High Dose"]},
-    compare="Placebo",
     at_least="12%",
     labels={"AEDECOD": "Adverse event", "TRT01A": "treatment"},
-)
-
-
+).add_comparison("difference (ci)", to="Placebo")
 reports = [
-    tr.Report(table).title("Table 14.1.9", "Age and sex", "Safety population"),
-    tr.Report(events).title(
+    people.title("Table 14.1.9", "Age and sex", "Safety population"),
+    events.title(
         "Table 14.3.1.13", "Most frequent adverse events", "Safety population"
     ),
-    tr.figure(bars).title(
+    tr.Report(bars).title(
         "Figure 14.3.1.8", "Most frequent adverse events", "Safety population"
     ),
 ]
-number = {"right": "Page {page} of {npages}"}
-reports = [report.page(page_header=number) for report in reports]
-
-tr.save(reports, "several-outputs.pdf", "several-outputs.docx", "several-outputs.rtf")
+tr.Report(reports).page_header(right="Page {page} of {pages}").save(
+    "several-outputs.pdf",
+    "several-outputs.docx",
+    "several-outputs.rtf",
+    "several-outputs.xlsx",
+)

@@ -1,27 +1,25 @@
 """Vital signs: categories of the change, treatments below each other
 
-One table for the change in blood pressure at each visit. `within=` takes two columns: the measurement and
-the visit.
+One table for the change in blood pressure at each visit. The categories of the change stand beside each other,
+and `add_count("TRT01A")` puts the treatments below each other. 100% is the subjects of the row, those with a
+value at this visit.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
-advs = pd.read_csv("data/advs.csv").merge(adsl[["USUBJID", "TRT01A"]])
-everybody = ts.subject_data(adsl, id="USUBJID", where={"SAFFL": "Y"})
-
-table = (
-    everybody.crosstab(
+advs = pd.read_csv("data/advs.csv")
+safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
+(
+    safety.table(
         advs,
-        rows={"TRT01A": "Treatment"},
-        columns={"CHG": "Change from baseline (mmHg), n (%)"},
-        within={"PARAM": "Measurement", "AVISIT": "Visit"},
-        where={"PARAMCD": ["SYSBP", "DIABP"], "AVISITN": ">1", "CHG": "!="},
+        columns="CHG",
+        sections=["PARAM", "AVISIT"],
+        where={"PARAMCD": ["SYSBP", "DIABP"], "AVISITN": ">1", "CHG": "not missing"},
+        percent_of="row",
         levels={
-            "TRT01A": ["Placebo", "Low Dose", "High Dose"],
             "PARAM": {
                 "Systolic blood pressure": "Systolic Blood Pressure (mmHg)",
                 "Diastolic blood pressure": "Diastolic Blood Pressure (mmHg)",
@@ -32,14 +30,24 @@ table = (
                 "Increase of 20 or more": ">=20",
             },
         },
-        percent_of="row",
-        total={"first column": "n"},
+        labels={
+            "TRT01A": "Treatment",
+            "PARAM": "Measurement",
+            "AVISIT": "Visit",
+            "CHG": "Change from baseline (mmHg)",
+        },
     )
-    .headings("column")
+    .add_count("TRT01A")
+    .section_headings("column")
     .blank_lines(after="AVISIT")
+    .column_headings(n=False)
+    .title(
+        "Table 14.3.6.6", "Change in blood pressure by category", "Safety population"
+    )
+    .save(
+        "vital-change-rows.pdf",
+        "vital-change-rows.docx",
+        "vital-change-rows.rtf",
+        "vital-change-rows.xlsx",
+    )
 )
-
-report = tr.Report(table).title(
-    "Table 14.3.6.6", "Change in blood pressure by category", "Safety population"
-)
-report.save("vital-change-rows.pdf", "vital-change-rows.docx", "vital-change-rows.rtf")

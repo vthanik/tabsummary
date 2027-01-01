@@ -1,8 +1,9 @@
 """Disposition in each study period
 
 Three tables with a block for each period: the status at its end, the reasons for withdrawal, and the
-outcome of the adverse events that led to withdrawal. `.headings("column")` gives the periods a column of
-their own. The data of the periods are simulated.
+outcome of the adverse events that led to withdrawal. 100% is N, all patients of the treatment, also
+those who did not enter the period. `section_headings("column")` gives the periods a column of their
+own. The data of the periods are simulated.
 """
 
 import pandas as pd
@@ -12,54 +13,50 @@ import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 adds = pd.read_csv("data/adds.csv")  # one row for each subject and period
-periods = ["Titration", "Maintenance", "Follow-up"]
-safety = ts.subject_data(
-    adsl,
-    id="USUBJID",
-    by="TRT01A",
-    where={"SAFFL": "Y"},
-    levels={
-        "PERIOD": periods,
-        "STATUS": ["Entered", "Completed", "Withdrawn", "Ongoing"],
-        "OUTCOME": ["Non-fatal", "Fatal"],
-    },
-)
-
-# Everybody with a row entered the period, so each row counts twice: as entered and with its status.
-entered = pd.concat([adds.assign(STATUS="Entered"), adds])
-withdrawn = adds[adds["STATUS"] == "Withdrawn"]
-
-status = safety.counts(entered, {"STATUS": "Status"}, within="PERIOD")
-reasons = safety.counts(
-    withdrawn,
-    {"REASON": "Primary reason", "SUBREAS": "Detail"},
-    within="PERIOD",
-    missing=False,
-)
-events = withdrawn[withdrawn["REASON"] == "Adverse event"]
-outcome = safety.counts(events, {"OUTCOME": "Outcome"}, within="PERIOD")
-table = status
-
-titles = {
-    "Subject status in each period": status.headings(
-        "column", names=["Period", "Status"]
-    ),
-    "Reasons for withdrawal in each period": reasons.headings(
-        "column", names=["Period", "Primary reason"], levels=1
-    ),
-    "Outcome of adverse events that led to withdrawal": outcome.headings(
-        "column", names=["Period", "Outcome"]
-    ),
+safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
+levels = {
+    "PERIOD": ["Titration", "Maintenance", "Follow-up"],
+    "STATUS": ["Completed", "Withdrawn", "Ongoing"],
+    "OUTCOME": ["Non-fatal", "Fatal"],
 }
-reports = [
-    tr.Report(result.blank_lines())
-    .title(f"Table 14.1.2.{number}", title, "Safety population")
-    .page(keep_together=True)
-    for number, (title, result) in enumerate(titles.items(), 2)
+labels = {
+    "PERIOD": "Period",
+    "STATUS": "Status",
+    "REASON": "Primary reason",
+    "SUBREAS": "Detail",
+    "OUTCOME": "Outcome",
+}
+
+
+def periods(where=None):
+    return (
+        safety.table(adds, sections="PERIOD", where=where, levels=levels, labels=labels)
+        .section_headings("column")
+        .page_breaks(keep_together="PERIOD")
+    )
+
+
+tables = [
+    periods()
+    .add_count(label="Entered")
+    .add_count("STATUS")
+    .title("Table 14.1.2.2", "Subject status in each period", "Safety population"),
+    periods(where={"STATUS": "Withdrawn"})
+    .add_count("SUBREAS", inside="REASON", sort="frequency")
+    .title(
+        "Table 14.1.2.3", "Reasons for withdrawal in each period", "Safety population"
+    ),
+    periods(where={"STATUS": "Withdrawn", "REASON": "Adverse event"})
+    .add_count("OUTCOME")
+    .title(
+        "Table 14.1.2.4",
+        "Outcome of adverse events that led to withdrawal",
+        "Safety population",
+    ),
 ]
-tr.save(
-    reports,
+tr.Report(tables).save(
     "disposition-periods.pdf",
     "disposition-periods.docx",
     "disposition-periods.rtf",
+    "disposition-periods.xlsx",
 )

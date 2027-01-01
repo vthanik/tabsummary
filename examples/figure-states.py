@@ -25,19 +25,22 @@ periods = pd.concat(
 )
 periods = periods[periods["start"] < periods["end"]]
 
-efficacy = ts.subject_data(
-    adsl, id="USUBJID", by="TRT01P", levels={"TRT01P": ["Chemotherapy", "New drug"]}
-)
+efficacy = ts.subject_data(adsl, id="USUBJID", by="TRT01P")
 figure = efficacy.plot.states(
     periods,
     "state",
     start="start",
     end="end",
-    levels={"state": ["Dead", "Off treatment", "On treatment"]},
     time_unit="months",
 )
 
-report = tr.figure(figure).title(
-    "Figure 14.1.2.3", "Treatment status over time", "All randomized subjects"
+(
+    tr.Report(figure)
+    .title("Figure 14.1.2.3", "Treatment status over time", "All randomized subjects")
+    .save(
+        "figure-states.pdf",
+        "figure-states.docx",
+        "figure-states.rtf",
+        "figure-states.xlsx",
+    )
 )
-report.save("figure-states.pdf", "figure-states.docx", "figure-states.rtf")

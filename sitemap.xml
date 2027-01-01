@@ -409,10 +409,10 @@
         <loc>https://vthanik.github.io/tabsummary/examples/liver-restart.html</loc>
       </url>
       <url>
-        <loc>https://vthanik.github.io/tabsummary/examples/means-groups.html</loc>
+        <loc>https://vthanik.github.io/tabsummary/examples/means-by-day.html</loc>
       </url>
       <url>
-        <loc>https://vthanik.github.io/tabsummary/examples/means-letters.html</loc>
+        <loc>https://vthanik.github.io/tabsummary/examples/means-groups.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/examples/medical-history.html</loc>
@@ -607,9 +607,6 @@
         <loc>https://vthanik.github.io/tabsummary/guide/first-look.html</loc>
       </url>
       <url>
-        <loc>https://vthanik.github.io/tabsummary/guide/gtsummary.html</loc>
-      </url>
-      <url>
         <loc>https://vthanik.github.io/tabsummary/guide/models.html</loc>
       </url>
       <url>
@@ -664,31 +661,7 @@
         <loc>https://vthanik.github.io/tabsummary/install.html</loc>
       </url>
       <url>
-        <loc>https://vthanik.github.io/tabsummary/reference/abbreviations.html</loc>
-      </url>
-      <url>
-        <loc>https://vthanik.github.io/tabsummary/reference/blank_lines.html</loc>
-      </url>
-      <url>
-        <loc>https://vthanik.github.io/tabsummary/reference/cells/index.html</loc>
-      </url>
-      <url>
-        <loc>https://vthanik.github.io/tabsummary/reference/combine.html</loc>
-      </url>
-      <url>
-        <loc>https://vthanik.github.io/tabsummary/reference/compare.html</loc>
-      </url>
-      <url>
-        <loc>https://vthanik.github.io/tabsummary/reference/comparing/index.html</loc>
-      </url>
-      <url>
         <loc>https://vthanik.github.io/tabsummary/reference/correlations.html</loc>
-      </url>
-      <url>
-        <loc>https://vthanik.github.io/tabsummary/reference/counts.html</loc>
-      </url>
-      <url>
-        <loc>https://vthanik.github.io/tabsummary/reference/crosstab.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/reference/describe.html</loc>
@@ -718,34 +691,10 @@
         <loc>https://vthanik.github.io/tabsummary/reference/figure/the-whole-figure.html</loc>
       </url>
       <url>
-        <loc>https://vthanik.github.io/tabsummary/reference/from_numbers.html</loc>
-      </url>
-      <url>
-        <loc>https://vthanik.github.io/tabsummary/reference/headings.html</loc>
-      </url>
-      <url>
         <loc>https://vthanik.github.io/tabsummary/reference/index.html</loc>
       </url>
       <url>
-        <loc>https://vthanik.github.io/tabsummary/reference/listing.html</loc>
-      </url>
-      <url>
         <loc>https://vthanik.github.io/tabsummary/reference/making/index.html</loc>
-      </url>
-      <url>
-        <loc>https://vthanik.github.io/tabsummary/reference/model.html</loc>
-      </url>
-      <url>
-        <loc>https://vthanik.github.io/tabsummary/reference/model_options.html</loc>
-      </url>
-      <url>
-        <loc>https://vthanik.github.io/tabsummary/reference/over_time.html</loc>
-      </url>
-      <url>
-        <loc>https://vthanik.github.io/tabsummary/reference/p_values.html</loc>
-      </url>
-      <url>
-        <loc>https://vthanik.github.io/tabsummary/reference/pipe.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/reference/plot/bars.html</loc>
@@ -892,15 +841,6 @@
         <loc>https://vthanik.github.io/tabsummary/reference/plot/waterfall.html</loc>
       </url>
       <url>
-        <loc>https://vthanik.github.io/tabsummary/reference/precision.html</loc>
-      </url>
-      <url>
-        <loc>https://vthanik.github.io/tabsummary/reference/results.html</loc>
-      </url>
-      <url>
-        <loc>https://vthanik.github.io/tabsummary/reference/show_n.html</loc>
-      </url>
-      <url>
         <loc>https://vthanik.github.io/tabsummary/reference/stat.html</loc>
       </url>
       <url>
@@ -943,25 +883,58 @@
         <loc>https://vthanik.github.io/tabsummary/reference/stat/survival.html</loc>
       </url>
       <url>
-        <loc>https://vthanik.github.io/tabsummary/reference/stats.html</loc>
-      </url>
-      <url>
-        <loc>https://vthanik.github.io/tabsummary/reference/subgroups.html</loc>
-      </url>
-      <url>
         <loc>https://vthanik.github.io/tabsummary/reference/subject_data.html</loc>
       </url>
       <url>
-        <loc>https://vthanik.github.io/tabsummary/reference/summary.html</loc>
+        <loc>https://vthanik.github.io/tabsummary/reference/table.html</loc>
       </url>
       <url>
-        <loc>https://vthanik.github.io/tabsummary/reference/survival.html</loc>
+        <loc>https://vthanik.github.io/tabsummary/reference/table/add_comparison.html</loc>
       </url>
       <url>
-        <loc>https://vthanik.github.io/tabsummary/reference/texts.html</loc>
+        <loc>https://vthanik.github.io/tabsummary/reference/table/add_count.html</loc>
       </url>
       <url>
-        <loc>https://vthanik.github.io/tabsummary/reference/using/index.html</loc>
+        <loc>https://vthanik.github.io/tabsummary/reference/table/add_model.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/reference/table/add_numbers.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/reference/table/add_part.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/reference/table/add_rate.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/reference/table/add_summary.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/reference/table/add_survival.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/reference/table/explain.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/reference/table/look.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/reference/table/numbers.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/reference/table/pipe.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/reference/table/precision.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/reference/table/rows/index.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/reference/table/to_great_tables.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/reference/table/using/index.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/skill.html</loc>

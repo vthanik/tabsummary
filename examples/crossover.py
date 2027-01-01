@@ -6,31 +6,31 @@ confidence interval of the ratio lies between 0.80 and 1.25. The data are simula
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 data = pd.read_csv("data/crossover.csv")
-
-tables = {}
-for name, label in {"AUC": "AUC (h*ng/mL)", "CMAX": "Cmax (ng/mL)"}.items():
-    tables[label] = ts.model(
+(
+    ts.table(
         data,
-        kind=ts.linear(log=True),
-        value=name,
-        predictors={
+        id="SUBJECT",
+        labels={
             "SUBJECT": "subject",
             "PERIOD": "period",
-            "TREATMENT": "Treatment",
+            "AUC": "AUC (h*ng/mL)",
+            "CMAX": "Cmax (ng/mL)",
         },
-        reference={"TREATMENT": "Reference"},
-        means="TREATMENT",
-        show="TREATMENT",
-        confidence=0.90,
     )
-table = ts.combine(tables)
-
-report = tr.Report(table).title(
-    "Table 14.4.1", "Relative bioavailability", "Pharmacokinetic population"
+    .add_model(
+        "linear",
+        value=["AUC", "CMAX"],
+        predictors=["SUBJECT", "PERIOD", "TREATMENT"],
+        classes=["SUBJECT", "PERIOD", "TREATMENT"],
+        reference={"TREATMENT": "Reference"},
+        show=["TREATMENT"],
+        log=True,
+        stats=["n", "mean (90% ci)", "estimate (90% ci)", "p-value"],
+    )
+    .title("Table 14.4.1", "Relative bioavailability", "Pharmacokinetic population")
+    .save("crossover.pdf", "crossover.docx", "crossover.rtf", "crossover.xlsx")
 )
-report.save("crossover.pdf", "crossover.docx", "crossover.rtf")

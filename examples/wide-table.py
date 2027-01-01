@@ -1,42 +1,35 @@
 """A table that is too wide for one page
 
-Three treatments with three columns each leave no room for the row labels. `panels=3` prints each treatment
-on its own page and repeats the row labels.
+Three treatments with three columns each leave no room for the row labels. `column_groups` prints each treatment
+on its own page and repeats the row labels. A subject counts once in each row, with the most severe event.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 adae = pd.read_csv("data/adae.csv")
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
-
-table = safety.counts(
-    adae,
-    {
-        "AEBODSYS": "System organ class",
-        "AEDECOD": "Preferred term",
-        "AESEV": "Severity",
-    },
-    where={"TRTEMFL": "Y"},
-    highest="AESEV",
-    across="levels",
-    levels={"AESEV": {"Mild": "MILD", "Moderate": "MODERATE", "Severe": "SEVERE"}},
-    top_rows={"Any adverse event": "any"},
-    at_least="10%",
-)
-
-report = (
-    tr.Report(table)
+(
+    safety.table(
+        adae,
+        columns=["TRT01A", "AESEV"],
+        where={"TRTEMFL": "Y"},
+        per_subject={"AESEV": ["MILD", "MODERATE", "SEVERE"]},
+        levels={"AESEV": {"Mild": "MILD", "Moderate": "MODERATE", "Severe": "SEVERE"}},
+        labels={
+            "AEBODSYS": "System organ class",
+            "AEDECOD": "Preferred term",
+            "AESEV": "Severity",
+        },
+    )
+    .add_count(label="Any adverse event")
+    .add_count("AEDECOD", inside="AEBODSYS", at_least="10%", sort="frequency")
+    .page_breaks(column_groups=[["Placebo"], ["Low Dose"], ["High Dose"]])
+    .page_header(right="Page {page} of {pages}")
     .title(
         "Table 14.3.1.11", "Frequent adverse events by severity", "Safety population"
     )
-    .page(
-        panels=3,
-        continuation="(continued)",
-        page_header={"right": "Page {page} of {npages}"},
-    )
+    .save("wide-table.pdf", "wide-table.docx", "wide-table.rtf", "wide-table.xlsx")
 )
-report.save("wide-table.pdf", "wide-table.docx", "wide-table.rtf")

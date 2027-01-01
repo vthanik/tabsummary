@@ -23,10 +23,17 @@ figure = efficacy.plot.hazard(
     time_unit="months",
     width=6,
 ).intervals()
-
-report = tr.figure(figure).title(
-    "Figure 14.2.1.4",
-    "Hazard of death in intervals of 6 months",
-    "All randomized subjects",
+(
+    tr.Report(figure)
+    .title(
+        "Figure 14.2.1.4",
+        "Hazard of death in intervals of 6 months",
+        "All randomized subjects",
+    )
+    .save(
+        "figure-hazard.pdf",
+        "figure-hazard.docx",
+        "figure-hazard.rtf",
+        "figure-hazard.xlsx",
+    )
 )
-report.save("figure-hazard.pdf", "figure-hazard.docx", "figure-hazard.rtf")

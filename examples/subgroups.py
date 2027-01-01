@@ -1,37 +1,32 @@
 """Overall survival by subgroup
 
-One row per subgroup, with the hazard ratio. The p-value for interaction tests whether the treatment effect
-differs between the subgroups.
+One row per subgroup, with the deaths and the number of patients, and the hazard ratio. The p-value for interaction
+tests whether the treatment effect differs between the subgroups.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 adsl = pd.read_csv("data/cancer_adsl.csv")
 adtte = pd.read_csv("data/cancer_adtte.csv")
-efficacy = ts.subject_data(
-    adsl,
-    id="USUBJID",
-    by="TRT01P",
-    where={"ITTFL": "Y"},
-    levels={"TRT01P": ["Chemotherapy", "New drug"]},
-    labels={"SEX": "Sex", "STAGE": "Stage", "ECOG": "ECOG score"},
-)
-
-table = (
-    efficacy.survival(
+efficacy = ts.subject_data(adsl, id="USUBJID", by="TRT01P", where={"ITTFL": "Y"})
+(
+    efficacy.table(
         adtte,
-        time={"AVAL": "Overall survival"},
-        event={"CNSR": 0},
         where={"PARAMCD": "OS"},
+        subgroups=["SEX", "STAGE", "ECOG"],
+        levels={"SEX": {"Women": "F", "Men": "M"}},
+        labels={
+            "AVAL": "Overall survival",
+            "SEX": "Sex",
+            "STAGE": "Stage",
+            "ECOG": "ECOG score",
+        },
     )
-    .compare("Chemotherapy", "hazard ratio (ci)")  # New drug against Chemotherapy
-    .subgroups(["SEX", "STAGE", "ECOG"], interaction=True)
+    .add_survival(time="AVAL", time_unit="months", event={"CNSR": 0}, stats="events/n")
+    .add_comparison("hazard ratio (ci)", "interaction p-value", to="Chemotherapy")
+    .row_labels(heading="Subgroup")
+    .title("Table 14.2.3", "Overall survival by subgroup", "Full analysis set")
+    .save("subgroups.pdf", "subgroups.docx", "subgroups.rtf", "subgroups.xlsx")
 )
-
-report = tr.Report(table).title(
-    "Table 14.2.3", "Overall survival by subgroup", "Full analysis set"
-)
-report.save("subgroups.pdf", "subgroups.docx", "subgroups.rtf")

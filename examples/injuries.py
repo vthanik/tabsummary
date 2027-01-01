@@ -1,25 +1,21 @@
 """Injuries by sport
 
-A player can have several injuries but is counted once in each row. `out_of` is the list of all players,
-which provides the denominator.
+A player can have several injuries, but each row counts the player once. 100% is all players of the sport,
+also those without an injury, because `subject_data` gets the list of all players.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 players = pd.read_csv("data/players.csv")
 injuries = pd.read_csv("data/injuries.csv")
-
-table = ts.counts(
-    injuries,
-    {"body_part": "Injured part"},
-    by="sport",
-    id="player",
-    out_of=players,
-    top_rows={"Any injury": "any", "Number of injuries": "events"},
+team = ts.subject_data(players, id="player", by="sport")
+(
+    team.table(injuries, labels={"body_part": "Injured part"})
+    .add_count(label="Any injury")
+    .add_count(label="Injuries", stats="events")
+    .add_count("body_part", sort="frequency")
+    .title("Table 9", "Injuries in one season")
+    .save("injuries.pdf", "injuries.docx", "injuries.rtf", "injuries.xlsx")
 )
-
-report = tr.Report(table).title("Table 9", "Injuries in one season")
-report.save("injuries.pdf", "injuries.docx", "injuries.rtf")

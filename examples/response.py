@@ -1,37 +1,28 @@
 """Best overall response
 
 The best response of each patient, followed by the two usual rates: the response rate includes complete and
-partial responses, and the disease control rate also includes stable disease.
+partial responses, and the disease control rate also includes stable disease. 100% is all patients of the
+treatment. The p-value beside `Best response` compares all five categories together.
 """
 
 import pandas as pd
-import tabreport as tr
 
 import tabsummary as ts
 
 adsl = pd.read_csv("data/cancer_adsl.csv")
-efficacy = ts.subject_data(
-    adsl,
-    id="USUBJID",
-    by="TRT01P",
-    where={"ITTFL": "Y"},
-    levels={"TRT01P": ["Chemotherapy", "New drug"]},
-)
-
-table = (
-    efficacy.summary(
-        {"BOR": "Best response"},
-        levels={"BOR": ["CR", "PR", "SD", "PD", "NE"]},
-        flags={
+efficacy = ts.subject_data(adsl, id="USUBJID", by="TRT01P", where={"ITTFL": "Y"})
+(
+    efficacy.table(
+        levels={"BOR": ["CR", "PR", "SD", "PD", "NE"]}, labels={"BOR": "Best response"}
+    )
+    .add_count("BOR")
+    .add_count(
+        rows={
             "Response (CR, PR)": {"BOR": ["CR", "PR"]},
             "Disease control (CR, PR, SD)": {"BOR": ["CR", "PR", "SD"]},
-        },
+        }
     )
-    .compare("Chemotherapy")  # New drug against Chemotherapy
-    .p_values()
+    .add_comparison("difference (ci)", "p-value", to="Chemotherapy")
+    .title("Table 14.2.1", "Best overall response", "Full analysis set")
+    .save("response.pdf", "response.docx", "response.rtf", "response.xlsx")
 )
-
-report = tr.Report(table).title(
-    "Table 14.2.1", "Best overall response", "Full analysis set"
-)
-report.save("response.pdf", "response.docx", "response.rtf")
